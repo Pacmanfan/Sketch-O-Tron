@@ -1,0 +1,103 @@
+{
+  "request_id": "REQ-CHAT-20261124-001",
+  "source": "chat",
+  "type": "PROCESS-CHANGE",
+  "priority": "HIGH",
+  "created": "2026-11-24T00:02:43-05:00",
+  "created_utc": "2026-11-24T05:02:43+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Process change: configure the development-control system for the Sketch-O-Tron project. devsys.json: build system cmake (source dir ., build dir build/debug), project.source_roots (core, ui, firmware, simulator, tests), architecture invariants (the portable core has no ESP32/Arduino/LVGL include; the UI never generates motor steps), and the no-test patterns for documentation and hardware reference files. AGENTS.md: replace the <PROJECT> placeholders and fill the PROJECT-SPECIFIC sections (repository constraints, real test data, build and test runner flags, deployment/flashing, crash diagnostics, user documentation) for Sketch-O-Tron. Register the project test suites in scripts/test_manifest.json. Follows from REQ-CHAT-20261123-001 (the user asked to initialize the project and implement the V1 specification).",
+  "file": "requests/inbox/2026-11-24-process-change-configure-the-d-req-chat-20261124-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "161a44726e2b45cb7a7a7be21f18bfa70716c2c3e84dbd3ce545890a2cc428c2",
+  "classification": {
+    "proposed_type": "PROCESS-CHANGE",
+    "proposed_source": "override",
+    "normalized_type": "PROCESS-CHANGE",
+    "heuristic_type": "PROCESS-CHANGE",
+    "final_type": "PROCESS-CHANGE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as process-change: AGENTS.md, Process change",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "Process change",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Process change: configure the development-control system for the Sketch-O-Tron project. devsys.json: build system cmake (source dir ., build dir build/debug), project.source_roots (core, ui, firmware,"
+      },
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "AGENTS.md",
+        "strength": "strong",
+        "note": "",
+        "sentence": "AGENTS.md: replace the <PROJECT> placeholders and fill the PROJECT-SPECIFIC sections (repository constraints, real test data, build and test runner flags, deployment/flashing, crash diagnostics, user "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 2,
+        "body": 0
+      }
+    },
+    "evidence_total": 5,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000002"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-11-24T05:23:29.917420+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "reason": "Process change to AGENTS.md and devsys.json (ADR-000205): human review is required by docs/process/process-protection.md. The linked t2 run fails only in two pre-existing, environmental framework tests that scan the untracked auto_ci_cd/ checkout inside the repository (VER-000002); moving or removing that directory is the operator's decision."
+  }
+}

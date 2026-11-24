@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000002",
+ "runs": [
+  {
+   "at": "2026-11-24T05:23:29.852157+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000002",
+   "request": "2026-11-24-process-change-configure-the-d-req-chat-20261124-001.md",
+   "request_id": "REQ-CHAT-20261124-001",
+   "request_fingerprint": "cce6c11866059dadb46eecb35b9bccb04708c4e186ce541b9e5a693078068458",
+   "request_code_paths": [
+    "devsys.json",
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [],
+   "evidence": [
+    "VER-000002"
+   ],
+   "head": "6eb54daced3c657f9466b3bb757a0435dd11706e",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [
+    "test run 20261124T001640-2782383: FAIL (tier t2, affected scope) \u2014 a linked run failed",
+    "no linked test run that passed and includes tier t2 (python3 scripts/run_tests.py --tier t2 --request <file>)"
+   ],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

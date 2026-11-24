@@ -1,4 +1,4 @@
-# <PROJECT> Agent Constitution
+# Sketch-O-Tron Agent Constitution
 
 This file contains durable operating rules for autonomous agents. It is not a
 project encyclopedia. Start with `docs/README.md`; use the canonical artifacts
@@ -25,9 +25,14 @@ docs/ and subsystem READMEs       current explanation and operations
 * `docs/requirements/` is the normative behavioral authority (sole source of truth). Use
   `docs/requirements/requirements.txt` to find the owner; extend an existing
   requirement instead of duplicating it.
-* PROJECT-SPECIFIC: name the project's wire-schema authority here
-  (`<PROJECT_WIRE_SCHEMA>`), if it has one. Generated output derived from it
-  must not be hand-edited.
+* Sketch-O-Tron product behaviour is owned by
+  `docs/requirements/sketch_o_tron.md`; `docs/SOFTWARE_SPEC.md` is the user's
+  V1 specification it traces to (kept verbatim, not edited). The wire formats
+  are documented, not generated: `docs/DRAWING_JOB_FORMAT.md` (job files) and
+  `docs/API.md` (browser API) describe `core/jobs/job.*` and
+  `core/network/api.*`; change code, document and tests together.
+  `firmware/src/web_assets.h` is generated from `ui/web/` at build time and
+  must not be edited or committed.
 * `docs/decisions/` contains active ADRs. `docs/history/` is historical and
   cannot silently override current requirements or architecture.
 * `work/` is the active work authority. Source-local task notes (if any) are
@@ -134,13 +139,40 @@ Agents and the operator can see each other and talk
 
 ## Repository Constraints
 
-PROJECT-SPECIFIC. List the project's durable architectural constraints here —
-module ownership, layering and dependency direction, framework boundaries,
-single integration funnels, resource-lifetime rules, removed technologies that
-must not return. Keep each one short, cite its requirement or ADR, and declare
-the checkable ones as rules in `devsys.json` `invariants`
-(`docs/process/configuration.md` "Architecture rules"), listed in
-`docs/audits/current-state.md`.
+Durable constraints of Sketch-O-Tron (`docs/ARCHITECTURE.md`, ADR-000204;
+the checkable ones are rules in `devsys.json` `invariants`):
+
+* **Portable core.** `core/` includes nothing from Arduino, ESP-IDF,
+  FreeRTOS, LVGL or the host OS; it is built unchanged for the firmware, the
+  simulator and the tests (SOT-ARCH-001/002, rule `core-portable`).
+* **One implementation.** The simulator and the tools use the same core,
+  the same touchscreen code (`ui/cyd/`) and the same pipeline
+  (`core/application/pipeline.*`) as the device. Do not add a simplified
+  copy of image processing, planning or the UI for any host (SOT-UI-009).
+* **Hardware only through `core/hal/hal.h`.** No motor GPIO, driver chip or
+  battery hardware is assigned or assumed anywhere; missing hardware reports
+  itself as unavailable and is never given invented readings (SOT-PROD-003,
+  SOT-HAL-001).
+* **Steps come from one place.** Only `MotionEngine::advance()` in the motion
+  context calls a stepper driver. UI, HTTP/WebSocket handlers and image code
+  never do (SOT-HAL-002, rules `ui-no-step-generation`,
+  `api-no-step-generation`).
+* **Everything goes through `Application`.** The touchscreen UI and the
+  browser API issue motion and job commands only through
+  `core/application/app.h`; nothing bypasses job validation, travel limits or
+  the control authority (SOT-NET-003, SOT-SEC-001).
+* **Never resume.** An interrupted drawing is marked interrupted and the
+  position invalid; no code path may continue it (SOT-PROD-004).
+* **Position.** Physical step counters are never reset or rewritten; setting
+  an origin changes only the logical frame (SOT-POS-001).
+* **Memory on the device.** The ESP32 has about 157 KB of usable heap (87 KB
+  with Wi-Fi). New code must not hold whole-image or whole-path copies, must
+  keep large responses as text rather than JSON trees, and must keep long
+  touchscreen lists paged. Measure on the device (`firmware/devtool.py`)
+  before raising a limit in `ResourceLimits::embedded()` (SOT-STO-003).
+* **Versioned formats.** Job files and settings carry a version; a change of
+  either format needs the version handling, the document and the tests
+  updated together (SOT-JOB-001, SOT-CFG-001).
 
 ## Configuration
 
@@ -159,12 +191,15 @@ All changes must be properly commented and committed at the completion of every 
 
 ## Real Test Data
 
-PROJECT-SPECIFIC. If the project verifies against real (not synthetic) data,
-name its location here (`$PROJECT_TEST_DATA`, including all subdirectories),
-state that it is the primary and default source, that paths must never be
-fabricated, and that it is read-only (REQ-DEVOPS-041). Say through which
-channel tests and agents exercise it (for example the project's automation
-interface, rather than application-internal test-only code paths).
+Sketch-O-Tron verifies against synthetic, committed data only:
+`tests/image_regression/images/` (generated by
+`tests/image_regression/make_images.py`) with the stored references in
+`tests/image_regression/reference.tsv` and `reference/`. There is no external
+test-data directory. References are updated only for an intended change of an
+algorithm (`SOT_UPDATE_REFERENCES=1 build/debug/sot_image_regression`), and
+the diff of `reference.tsv` is reviewed. The real board is the only "live"
+resource: checks against it go through its serial console
+(`firmware/devtool.py`), never through test-only code paths in the firmware.
 
 ## Build and Tests
 
@@ -198,19 +233,28 @@ alone; EXPECTED failures are listed in `scripts/test_quarantine.json` with an
 owner and an expiry. CRASH / TIMEOUT name the case and the rest of its shard
 still runs; a crash is never FLAKY or quarantined. Cases that need real
 hardware run only in the live lane (`PROJECT_LIVE_HW_ARGS`). Individual runners
-still work directly (PROJECT-SPECIFIC: document the project's runner flags
-here). Record the run id, classification, and known failures in `evidence/`,
+still work directly: `build/debug/sot_unit_tests`, `sot_integration_tests`,
+`sot_simulator_tests` and `sot_image_regression` take name filters as
+arguments (`sot_unit_tests motion_`) and `--list`; the browser test is
+`node tests/web/e2e.mjs build/debug/sketch-o-tron-sim`
+(`docs/BUILD_AND_TEST.md`). The firmware is built with `pio run`; it is not
+part of the CMake build, so a change under `core/`, `ui/cyd/` or `firmware/`
+is complete only when `pio run` also succeeds. Record the run id, classification, and known failures in `evidence/`,
 with a copy of the run record (`evidence/VER-NNNNNN/run-<run id>.json`;
 `scripts/evidence.py create --test-run <run id>` does both). A run that
 executed nothing is EMPTY and a stopped run INTERRUPTED; neither is a pass.
 
 ## Deployment
 
-PROJECT-SPECIFIC. Describe the one canonical packaging / deployment mechanism
-(command, output location, validation and smoke test run once per deployment)
-and what must not be done instead. Packaging does not re-run the development
-test suites (ADR-000186); it verifies the artifact once through the `package`
-lane of `scripts/test_manifest.json`.
+The deliverable is the firmware image for the ESP32-2432S028R:
+`pio run` builds `build/pio/cyd/firmware.bin` (and `firmware.factory.bin`),
+`pio run -t upload --upload-port <port>` flashes it. The browser interface is
+embedded by `firmware/embed_web.py`; there is no filesystem image to upload.
+After flashing, run `firmware/devtool.py boot` (the log must show
+`storage: LittleFS mounted` and `ready:`) and, for a release,
+`firmware/devtool.py bench`. Flashing overwrites the board: do it only when
+the operator has made the board available, and keep the backup in
+`hardware/backup/`. Do not flash from test suites.
 
 ## Crash Diagnostics
 
@@ -220,13 +264,17 @@ or the application's fallback dump directory if it has one (`crash.fallback_dir`
 Do not rely on logs alone.
 
 ```bash
-file log/dump/<APP>_*.core
-gdb build/debug/<APP_BINARY> log/dump/<APP>_*.core
+file log/dump/*.core
+gdb build/debug/sketch-o-tron-sim log/dump/<name>.core
 # bt
 # thread apply all bt
 # info registers
 # info sharedlibrary
 ```
+
+On the device there are no core files: a crash prints a backtrace on the
+serial port; decode it with the toolchain's `addr2line` against
+`build/pio/cyd/firmware.elf` of the same build.
 
 Use the executable and symbols matching the core. Crash artifacts are evidence
 and must be linked from the relevant `VER-*` record.
@@ -235,17 +283,22 @@ and must be linked from the relevant `VER-*` record.
 
 Keep `docs/README.md`, requirements manifests, decision manifests, work
 manifests, and evidence manifests current. Current docs must not point to
-deleted documentation locations (PROJECT-SPECIFIC: list them here and in
-`devsys.json` `doc_integrity.stale_paths`), `docs/architecture/desired/`, or old contract paths.
+deleted documentation locations (none so far for Sketch-O-Tron; list them here and in
+`devsys.json` `doc_integrity.stale_paths` when a document moves), `docs/architecture/desired/`, or old contract paths.
 Keep useful historical records, but label them historical and do not present
 them as current authority. Run the independent documentation cleanup pass
 before completing a structural or behavioral change.
 
 ## User Documentation
 
-PROJECT-SPECIFIC. If the project has user-facing documentation, say where its
-canonical sources live, how it is built and validated, and that generated
-output is never the source of truth.
+User-facing documentation is the Markdown under `docs/` listed in the root
+`README.md` (architecture, image processing, job format, API, hardware
+abstraction, board configuration, build and test, performance, known
+limitations). It is hand-written source, not generated. `docs/API.md`,
+`docs/IMAGE_PROCESSING.md` and `docs/DRAWING_JOB_FORMAT.md` describe code
+behaviour exactly: update them in the same change as the code.
+`docs/PERFORMANCE.md` holds measurements; replace numbers only with new
+measurements and say how they were taken.
 
 ## Reporting
 

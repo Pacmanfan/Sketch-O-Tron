@@ -209,6 +209,171 @@
      "expected_seconds": 60
     }
    }
+  },
+  {
+   "id": "sot_unit",
+   "kind": "binary",
+   "results": "junit",
+   "binary": "sot_unit_tests",
+   "sources": [
+    "core/**",
+    "third_party/**",
+    "tests/support/**",
+    "CMakeLists.txt",
+    "cmake/**",
+    "simulator/src/platform/**",
+    "simulator/include/platform/**",
+    "tests/unit/**"
+   ],
+   "groups": {
+    "unit": {
+     "tiers": [
+      "t1"
+     ],
+     "expected_seconds": 3
+    }
+   }
+  },
+  {
+   "id": "sot_integration",
+   "kind": "binary",
+   "results": "junit",
+   "binary": "sot_integration_tests",
+   "sources": [
+    "core/**",
+    "third_party/**",
+    "tests/support/**",
+    "CMakeLists.txt",
+    "cmake/**",
+    "simulator/src/platform/**",
+    "simulator/include/platform/**",
+    "tests/integration/**"
+   ],
+   "groups": {
+    "integration": {
+     "tiers": [
+      "t2"
+     ],
+     "expected_seconds": 5
+    }
+   }
+  },
+  {
+   "id": "sot_simulator",
+   "kind": "binary",
+   "results": "junit",
+   "binary": "sot_simulator_tests",
+   "sources": [
+    "CMakeLists.txt",
+    "cmake/**",
+    "core/**",
+    "examples/**",
+    "simulator/**",
+    "simulator/include/platform/**",
+    "simulator/src/platform/**",
+    "tests/simulator/**",
+    "tests/support/**",
+    "third_party/**",
+    "ui/**"
+   ],
+   "groups": {
+    "gui": {
+     "tiers": [
+      "t2"
+     ],
+     "expected_seconds": 15
+    }
+   }
+  },
+  {
+   "id": "sot_image_regression",
+   "kind": "binary",
+   "results": "junit",
+   "binary": "sot_image_regression",
+   "sources": [
+    "core/**",
+    "third_party/**",
+    "tests/support/**",
+    "CMakeLists.txt",
+    "cmake/**",
+    "simulator/src/platform/**",
+    "simulator/include/platform/**",
+    "tests/image_regression/**"
+   ],
+   "inputs": [
+    "tests/image_regression/images/**",
+    "tests/image_regression/reference.tsv"
+   ],
+   "groups": {
+    "regression": {
+     "tiers": [
+      "t2"
+     ],
+     "expected_seconds": 20
+    }
+   }
+  },
+  {
+   "id": "sot_web",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "node",
+    "tests/web/e2e.mjs",
+    "build/debug/sketch-o-tron-sim"
+   ],
+   "sources": [
+    "core/**",
+    "third_party/**",
+    "tests/support/**",
+    "CMakeLists.txt",
+    "cmake/**",
+    "simulator/src/platform/**",
+    "simulator/include/platform/**",
+    "ui/**",
+    "simulator/**",
+    "tests/web/**"
+   ],
+   "requires": [
+    "exe:node",
+    "exe:google-chrome"
+   ],
+   "groups": {
+    "browser": {
+     "tiers": [
+      "t2"
+     ],
+     "exclusive": true,
+     "expected_seconds": 60
+    }
+   }
+  },
+  {
+   "id": "sot_firmware",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "python3",
+    "firmware/build_check.py",
+    "cyd"
+   ],
+   "sources": [
+    "core/**",
+    "ui/cyd/**",
+    "ui/web/**",
+    "firmware/**",
+    "platformio.ini",
+    "third_party/**"
+   ],
+   "groups": {
+    "build": {
+     "tiers": [
+      "t2"
+     ],
+     "exclusive": true,
+     "expected_seconds": 90
+    }
+   }
   }
  ],
  "live_scripts": {

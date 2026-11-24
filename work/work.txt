@@ -3,3 +3,4 @@
 Format: `WORK-ID | status | title | record | requirements | evidence`
 
 WORK-000001 | completed | Sketch-O-Tron V1 software: portable core, touchscreen UI, simulator, browser interface, firmware | completed/WORK-000001-sketch-o-tron-v1-software-portable-core.md | SOT-PROD-001, SOT-PROD-002, SOT-PROD-003, SOT-PROD-004, SOT-ARCH-001, SOT-ARCH-002, SOT-HAL-001, SOT-HAL-002, SOT-UI-001, SOT-IMG-001, SOT-DRAW-001, SOT-JOB-001, SOT-POS-001, SOT-MOT-001, SOT-SIM-001, SOT-STO-001, SOT-CFG-001, SOT-NET-001, SOT-SEC-001, SOT-DIAG-001, SOT-PWR-001, SOT-PERF-001, SOT-TEST-001 | VER-000001
+WORK-000002 | needs-review | Configure the development-control system for Sketch-O-Tron | needs-review/WORK-000002-configure-the-development-control-system.md | REQ-DEVOPS-047, REQ-DEVOPS-046 | VER-000002

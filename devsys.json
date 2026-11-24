@@ -8,7 +8,12 @@
   "schema": 1,
   "project": {
     "name": "Sketch-O-Tron",
-    "source_roots": []
+    "source_roots": [
+      "core",
+      "ui/cyd",
+      "firmware/src",
+      "simulator/src"
+    ]
   },
   "paths": {
     "scratch": "tmp",
@@ -16,15 +21,71 @@
     "crash_dumps": "log/dump"
   },
   "build": {
-    "system": "none"
+    "system": "cmake",
+    "source_dir": ".",
+    "build_dir": "build/debug"
   },
   "tests": {
-    "selection": "auto"
+    "selection": "globs",
+    "no_test_patterns": [
+      "docs/*",
+      "*.md",
+      "requests/*",
+      "work/*",
+      "evidence/*",
+      ".agent/*",
+      "LICENSE",
+      ".gitignore",
+      ".vscode/*",
+      ".claude/*",
+      "*/__pycache__/*",
+      "*.pyc",
+      "hardware/*",
+      "examples/*",
+      "tmp/*"
+    ]
   },
   "completion": {
     "min_tier": "t2"
   },
-  "invariants": [],
+  "invariants": [
+    {
+      "id": "core-portable",
+      "kind": "forbid_pattern",
+      "files": [
+        "core/**"
+      ],
+      "pattern": "#include\\s*[<\"](Arduino|esp_|freertos/|lvgl|LittleFS|WiFi|SPI\\.h|X11/|unistd\\.h|sys/)",
+      "message": "the portable core has no ESP32, Arduino, LVGL or OS include (SOT-ARCH-002)"
+    },
+    {
+      "id": "ui-no-step-generation",
+      "kind": "forbid_pattern",
+      "files": [
+        "ui/**"
+      ],
+      "pattern": "IStepperDriver|motionTick\\(|\\.advance\\(|->step\\(|\\.step\\(",
+      "message": "the user interfaces never generate motor steps (SOT-HAL-002)"
+    },
+    {
+      "id": "api-no-step-generation",
+      "kind": "forbid_pattern",
+      "files": [
+        "core/network/**"
+      ],
+      "pattern": "IStepperDriver|motionTick\\(|\\.advance\\(|\\.enqueue\\(|->step\\(",
+      "message": "the browser API reaches motion only through Application (SOT-SEC-001)"
+    },
+    {
+      "id": "no-motor-gpio",
+      "kind": "forbid_pattern",
+      "files": [
+        "firmware/**"
+      ],
+      "pattern": "(STEP|DIR|MOTOR|STEPPER)_?(PIN|GPIO)\\s+\\d",
+      "message": "no motor GPIO is assigned until the hardware is selected (SOT-PROD-003)"
+    }
+  ],
   "_examples": {
     "build_cmake": {
       "system": "cmake",
