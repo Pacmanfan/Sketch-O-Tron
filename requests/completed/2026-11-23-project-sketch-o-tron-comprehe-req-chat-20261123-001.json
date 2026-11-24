@@ -1,0 +1,417 @@
+{
+  "request_id": "REQ-CHAT-20261123-001",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "HIGH",
+  "created": "2026-11-23T21:25:08-05:00",
+  "created_utc": "2026-11-24T02:25:08+00:00",
+  "id_date": "2026-11-23",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "# PROJECT: SKETCH-O-TRON\n## Comprehensive V1 Software Implementation Specification\n\n**Project:** Sketch-O-Tron  \n**Release:** V1.0  \n**Hardware target:** ESP32-2432S028 CYD (2.8-inch touchscreen, micro-USB variant)  \n**Firmware:** C++ / PlatformIO / Arduino framework  \n**UI:** LVGL  \n**Web interface:** HTML, CSS, JavaScript  \n**Desktop development:** Native C++ simulator and test environment  \n**License:** To be determined separately  \n**Development approach:** Incremental implementation, test-driven where practical, hardware-independent core.\n\n---\n\n# 1. YOUR ROLE AND OBJECTIVE\n\nYou are the lead embedded software architect and developer for Sketch-O-Tron.\n\nYour task is to design and implement the V1 software for a self-contained, automated Etch A Sketch drawing machine.\n\nThe physical machine will use two stepper motors to turn the original Etch A Sketch knobs, controlling the horizontal and vertical stylus movements.\n\nThe hardware has not yet been finalized. We will inventory available motors, drivers, electronics, and other components before designing the mechanical assembly.\n\n**Do not make hardware purchasing decisions or invent hardware configurations.**\n\nYour immediate objective is to implement the software foundation, user interface, image-processing system, drawing pipeline, and desktop simulator. Establish clean hardware interfaces so that physical motor integration can happen later without major architectural changes.\n\nThe finished software should feel like a polished consumer device, not an experimental development board.\n\nThe project is called Sketch-O-Tron. Use that name consistently throughout the UI, source code, documentation, and project configuration.\n\n---\n\n# 2. PRODUCT PHILOSOPHY\n\nThere are several fundamental product requirements.\n\n## 2.1 Fully self-contained operation\n\nSketch-O-Tron must be completely usable without Wi-Fi, a phone, a computer, internet access, or cloud services.\n\nThe device must be capable of:\n\n- Starting up independently.\n- Browsing artwork stored internally.\n- Selecting an existing image.\n- Configuring image conversion.\n- Previewing artwork.\n- Preparing drawing jobs.\n- Manually jogging the drawing mechanism.\n- Establishing a drawing origin.\n- Starting, pausing, and stopping drawings.\n- Managing settings.\n- Accessing diagnostics.\n\nThe CYD touchscreen is the primary user interface.\n\nWi-Fi is an optional convenience feature.\n\n**The machine must never depend on the browser interface for normal operation.**\n\n## 2.2 Optional Wi-Fi\n\nThe device should be capable of hosting its own local Wi-Fi access point.\n\nRequirements:\n\n- Open access point, no password.\n- No cloud dependency.\n- No internet connection required.\n- Browser-based artwork upload.\n- Artwork library management.\n- Detailed image conversion controls.\n- Drawing preview and simulation.\n- Optional remote machine controls.\n- Local status reporting.\n\nWi-Fi should be independently configurable and disableable.\n\nWhen Wi-Fi is disabled, every standalone device function must continue working.\n\nThe browser must not be responsible for generating or directly executing motor commands.\n\n## 2.3 Hardware independence\n\nThe software must not assume that the final motor, driver, power supply, battery, or mechanical transmission has been selected.\n\nUse hardware abstraction interfaces.\n\nDo not hardcode GPIO assignments.\n\nDo not assume that the CYD has sufficient free GPIO pins for every proposed peripheral.\n\nDo not assume an accelerometer, microSD card, limit switches, or external motor controller will be installed.\n\n## 2.4 Restart behavior\n\nAutomatic recovery of interrupted drawings is NOT required.\n\nIf power is lost or the machine restarts during a drawing:\n\n- Stop execution.\n- Initialize the software safely.\n- Mark the previous execution as interrupted.\n- Invalidate the previous physical position.\n- Return to the main screen.\n- Preserve saved artwork and committed drawing jobs.\n- Require the user to manually erase, reposition, establish a new origin, and start again.\n\nNever automatically resume an interrupted drawing.\n\n---\n\n# 3. TECHNOLOGY STACK\n\nUse the following baseline unless a specific compatibility issue makes a change necessary. Document any proposed deviation and its reasoning.\n\n| Component | Technology |\n|---|---|\n| Firmware language | C++ |\n| Embedded build | PlatformIO |\n| Embedded framework | Arduino |\n| Embedded UI | LVGL |\n| Primary hardware | ESP32-2432S028 CYD |\n| Web server | ESP32-compatible HTTP server |\n| Browser communication | HTTP API and WebSocket |\n| Browser UI | HTML, CSS, JavaScript |\n| Image processing | Portable C++ |\n| Desktop simulator | Native C++ application |\n| Desktop build | CMake |\n| Persistent storage | Internal flash filesystem, preferably LittleFS |\n| Automated testing | Native unit and integration tests |\n\nUse compatible, maintained libraries.\n\nPin dependency versions rather than relying on unspecified latest versions.\n\nThe firmware should be designed around the actual CYD board configuration. Verify the display controller, touch controller, board revision, available flash, and existing GPIO assignments before implementation.\n\nDo not assume all CYD revisions have identical pin assignments.\n\n---\n\n# 4. SOFTWARE ARCHITECTURE\n\nImplement a modular architecture with a portable application core.\n\nThe same image-processing, drawing-job, path-planning, and position-management code should be usable by:\n\n1. The ESP32 firmware.\n2. The desktop simulator.\n3. Automated unit tests.\n\nThe UI and hardware-specific code should be separate from the portable core.\n\n## 4.1 Required subsystems\n\n### A. Application Manager\n\nResponsible for:\n\n- Application initialization.\n- Startup sequence.\n- Application state.\n- Screen navigation.\n- Configuration loading.\n- Subsystem coordination.\n- Error reporting.\n\n### B. UI Manager\n\nResponsible for:\n\n- CYD touchscreen interface.\n- LVGL initialization.\n- Screen creation.\n- Touch interactions.\n- Navigation.\n- Status updates.\n- User notifications.\n\n### C. Network Manager\n\nResponsible for:\n\n- Wi-Fi access point.\n- HTTP server.\n- Browser API.\n- WebSocket communication.\n- Connection status.\n- Upload handling.\n- Network enable/disable.\n\n### D. Image Processing Engine\n\nResponsible for:\n\n- Image loading.\n- Image normalization.\n- Grayscale conversion.\n- Image adjustments.\n- Dithering.\n- Halftone generation.\n- Stippling.\n- Contour extraction.\n- Crosshatching.\n- Other supported image styles.\n\n### E. Drawing Style Engine\n\nResponsible for converting processed image information into drawable strokes and paths.\n\nThis must be separate from image conversion.\n\n### F. Path Planner and Optimizer\n\nResponsible for:\n\n- Path generation.\n- Segment ordering.\n- Path simplification.\n- Stroke continuity.\n- Direction changes.\n- Movement optimization.\n- Drawing-time estimation.\n\n### G. Drawing Job Manager\n\nResponsible for:\n\n- Job creation.\n- Job validation.\n- Job persistence.\n- Job state.\n- Execution coordination.\n- Progress reporting.\n- Job history.\n\n### H. Position Manager\n\nResponsible for:\n\n- Physical step counters.\n- Logical drawing coordinates.\n- Drawing origin.\n- Position validity.\n- Travel boundaries.\n- Coordinate conversion.\n\n### I. Motion Engine\n\nResponsible for:\n\n- Executing coordinated X/Y movement commands.\n- Motion timing.\n- Speed profiles.\n- Acceleration and deceleration.\n- Pause and stop behavior.\n- Driver abstraction.\n\nInitially, the motion engine must support a simulated implementation.\n\n### J. Storage Manager\n\nResponsible for:\n\n- Artwork library.\n- Original images.\n- Processed previews.\n- Drawing jobs.\n- Settings.\n- Conversion profiles.\n- History.\n- Storage capacity reporting.\n\n### K. Diagnostics Manager\n\nResponsible for:\n\n- System status.\n- Error logging.\n- Memory reporting.\n- Storage reporting.\n- Network status.\n- Motion status.\n- Job diagnostics.\n\n---\n\n# 5. HARDWARE ABSTRACTION\n\nCreate explicit interfaces for hardware that has not yet been selected.\n\nAt minimum:\n\n- Display interface.\n- Touch input interface.\n- Stepper motor interface.\n- Motion execution interface.\n- Power monitoring interface.\n- Storage interface.\n- Optional sensor interface.\n\nImplement desktop simulation versions where appropriate.\n\nFor the physical motor interface, define operations such as:\n\n- Initialize.\n- Enable.\n- Disable.\n- Set direction.\n- Move or execute coordinated motion.\n- Stop.\n- Query execution state.\n\nDo not implement a speculative GPIO mapping.\n\nDo not generate step pulses from the UI, web server, or image-processing code.\n\nUse a deterministic motion execution subsystem with appropriate timing mechanisms. The eventual ESP32 implementation should use suitable hardware timers, RMT, or another verified timing method rather than timing-critical work in ordinary web or UI callbacks.\n\nThe motion engine must support coordinated X/Y movement.\n\nBoth axes must be capable of moving simultaneously to draw diagonal lines and curves.\n\nThe desktop implementation must provide a virtual motor interface that follows the same command contract.\n\n---\n\n# 6. USER INTERFACE DESIGN\n\nThe UI should be polished, intuitive, consistent, and optimized for the 2.8-inch CYD display.\n\nUse a landscape-first layout.\n\nUse large touch targets and readable typography.\n\nAvoid tiny controls, excessive menus, unnecessary animations, and dense information displays.\n\nThe browser UI may provide more advanced controls than the touchscreen, but both interfaces must share the same application state and job model.\n\nEstablish a consistent visual design system:\n\n- Dark charcoal or graphite background.\n- High-contrast text.\n- Warm orange or amber accent.\n- Clear status indicators.\n- Consistent icons.\n- Rounded but restrained controls.\n- Simple, understandable navigation.\n\nAvoid a generic development-board appearance.\n\n## 6.1 Main screen\n\nThe main screen is the default startup screen.\n\nInclude:\n\n- Sketch-O-Tron branding.\n- Wi-Fi status.\n- Machine status.\n- Current selected artwork.\n- Artwork thumbnail.\n- Current job status.\n- Position validity indicator.\n- Storage status when useful.\n\nPrimary actions:\n\n1. Browse Artwork.\n2. New Image / Import.\n3. Manual Control.\n4. Drawing / Current Job.\n5. Settings.\n\nProvide a prominent Start Drawing action when a valid, prepared job exists and the machine is ready.\n\nDo not allow drawing to start when the position is invalid, the job has not been validated, or the machine is in a fault state.\n\n## 6.2 Artwork browser\n\nImplement a local artwork browser.\n\nDisplay a grid of thumbnails where practical.\n\nEach artwork entry should support:\n\n- Thumbnail.\n- Name.\n- Date added.\n- Original or processed status.\n- Conversion algorithm.\n- Associated drawing job.\n- Favorite status.\n\nFiltering:\n\n- All artwork.\n- Recently added.\n- Favorites.\n- Previously drawn.\n\nActions:\n\n- Select.\n- Preview.\n- Edit.\n- Rename.\n- Duplicate.\n- Delete.\n- View details.\n\nDeletion must require confirmation.\n\nThe library must work entirely from internal storage.\n\n## 6.3 Artwork detail screen\n\nShow:\n\n- Artwork preview.\n- Original image when available.\n- Conversion method.\n- Conversion profile.\n- Drawing dimensions.\n- Estimated drawing time.\n- Associated saved jobs.\n\nActions:\n\n- Edit Conversion.\n- Reprocess.\n- Prepare Drawing.\n- Save as New Version.\n- Return to Library.\n\n## 6.4 Image conversion workstation\n\nProvide a full image-conversion interface.\n\nThe browser version should offer advanced controls.\n\nThe CYD version should offer practical controls suitable for the smaller display.\n\nCommon adjustments:\n\n- Brightness.\n- Contrast.\n- Gamma.\n- Threshold.\n- Invert.\n- Crop.\n- Scale.\n- Rotation.\n- Detail level.\n- Algorithm-specific settings.\n\nThe user must be able to see the result of adjustments before creating a drawing job.\n\nProvide before/after preview functionality.\n\nProvide a preview of the actual generated drawing path, not merely the converted bitmap.\n\n## 6.5 Drawing preparation screen\n\nShow:\n\n- Converted artwork.\n- Actual connected-path preview.\n- Drawing width and height.\n- Estimated movement count.\n- Estimated drawing time.\n- Selected drawing style.\n- Selected speed profile.\n- Path optimization settings.\n- Travel-boundary validation.\n\nActions:\n\n- Edit.\n- Recalculate.\n- Save Job.\n- Manual Position.\n- Set Origin.\n- Ready to Draw.\n\nDo not allow preparation of a job that exceeds configured travel boundaries.\n\n## 6.6 Manual control screen\n\nImplement manual jog controls.\n\nDirectional controls:\n\n- Up.\n- Down.\n- Left.\n- Right.\n\nMovement increments:\n\n- Fine.\n- Medium.\n- Coarse.\n\nProvide adjustable movement speed.\n\nShow:\n\n- Logical X coordinate.\n- Logical Y coordinate.\n- Physical X counter.\n- Physical Y counter.\n- Origin status.\n- Position validity.\n- Travel boundaries.\n\nProvide:\n\n- Set Drawing Origin.\n- Clear Logical Origin.\n- Return to Drawing Preparation.\n\nThe software must distinguish physical motor counters from logical drawing coordinates.\n\nSetting a new logical origin must not reset physical counters.\n\nNever silently reset physical position counters.\n\n## 6.7 Drawing execution screen\n\nCreate a dedicated screen for active drawing jobs.\n\nShow:\n\n- Artwork thumbnail.\n- Job name.\n- Progress percentage.\n- Elapsed time.\n- Estimated remaining time.\n- Current speed.\n- Current X/Y coordinates.\n- Machine status.\n\nControls:\n\n- Pause.\n- Resume.\n- Stop.\n\nStopping must safely terminate motion.\n\nStopping or pausing must not leave the system in an ambiguous execution state.\n\nIf position becomes uncertain, invalidate it and require manual reinitialization.\n\n## 6.8 Settings screen\n\nImplement a dedicated settings interface organized into categories.\n\n### Machine Settings\n\n- Drawing width.\n- Drawing height.\n- X travel limits.\n- Y travel limits.\n- Axis direction.\n- Axis calibration.\n- Logical origin behavior.\n- Machine profile selection.\n\n### Motors and Motion\n\n- Maximum speed.\n- Default speed.\n- Acceleration.\n- Deceleration.\n- Movement smoothing.\n- Backlash compensation.\n- Step configuration.\n- Motor enable behavior.\n\nSettings that require physical calibration must be clearly marked as uncalibrated or unavailable until hardware is configured.\n\n### Drawing Settings\n\n- Default conversion algorithm.\n- Default drawing style.\n- Default quality.\n- Default path optimization.\n- Default speed profile.\n- Default image dimensions.\n- Default drawing presets.\n\n### Display\n\n- Brightness.\n- Screen timeout.\n- Theme.\n- Interface preferences.\n- Touch calibration where supported.\n\n### Wi-Fi and Network\n\n- Access point enabled/disabled.\n- Access point name.\n- Network status.\n- Device address.\n- Connected client status.\n\nThe access point must not require a password in V1.\n\n### Storage\n\n- Total storage.\n- Used storage.\n- Free storage.\n- Artwork count.\n- Job count.\n- Import/export where supported.\n- Delete artwork.\n- Clear temporary files.\n\n### Power\n\nProvide a hardware-independent power status interface.\n\nPrepare for:\n\n- Battery level.\n- Charging status.\n- Low battery warnings.\n- Idle behavior.\n- Safe shutdown.\n\nDo not display fabricated battery readings.\n\n### System\n\n- Firmware version.\n- Software version.\n- Hardware profile.\n- Diagnostics.\n- System information.\n- Restart.\n- Factory reset.\n\nFactory reset must require confirmation.\n\nDo not expose nonfunctional controls as if they are operational. Clearly label deferred or unavailable settings.\n\n## 6.9 First-run setup wizard\n\nCreate a first-run setup wizard.\n\nIt should guide the user through:\n\n1. Welcome.\n2. Device information.\n3. Initial machine profile.\n4. Network configuration (optional).\n5. Storage check.\n6. Motion calibration status.\n7. Test drawing in simulator or demonstration mode.\n8. Completion.\n\nDo not require Wi-Fi setup to complete initial configuration.\n\nThe machine must remain usable without network configuration.\n\n---\n\n# 7. IMAGE PROCESSING ENGINE\n\nThis is a major component of the product.\n\nImplement a modular image-processing pipeline.\n\nDo not tightly couple image-processing algorithms to the UI or motor control.\n\nAll algorithms should produce reproducible results for identical input images and settings.\n\nSupport these image formats for import:\n\n- PNG.\n- JPEG.\n- BMP.\n\nValidate uploaded images before processing.\n\nReject malformed files and unsupported formats gracefully.\n\nNormalize image orientation, dimensions, and color representation.\n\nSupport grayscale conversion and image adjustments.\n\n## 7.1 Required algorithms\n\nImplement the following algorithms as independent modules.\n\n### A. Floyd\u2013Steinberg dithering\n\n- Error diffusion.\n- Adjustable threshold behavior.\n- Contrast adjustment.\n- Detail controls.\n\n### B. Ordered / Bayer dithering\n\n- Multiple matrix sizes.\n- Adjustable pattern characteristics.\n- Threshold and contrast controls.\n\n### C. Halftone\n\n- Variable dot size.\n- Adjustable dot spacing.\n- Adjustable density.\n- Multiple halftone pattern options where practical.\n\n### D. Stippling\n\n- Adjustable point density.\n- Adjustable minimum spacing.\n- Adjustable distribution.\n- Deterministic random seed for reproducible output.\n\n### E. Contour tracing\n\n- Edge detection.\n- Threshold control.\n- Noise reduction.\n- Contour simplification.\n- Configurable detail.\n\n### F. Raster / serpentine drawing\n\n- Horizontal or vertical raster direction.\n- Alternating direction between passes.\n- Adjustable line spacing.\n- Adjustable density.\n- Path continuity.\n\n### G. Continuous-line drawing\n\n- Generate connected paths from image information.\n- Minimize unnecessary travel.\n- Preserve significant visual features.\n- Support configurable detail and complexity.\n\n### H. Crosshatching\n\n- Adjustable line angles.\n- Multiple directional layers.\n- Adjustable spacing.\n- Adjustable density.\n- Tonal control.\n- Optional adaptive crosshatching based on image brightness.\n\n### I. Artistic sketch effect\n\n- Generate hand-drawn-looking paths.\n- Support variable stroke density.\n- Preserve major image features.\n- Allow configurable irregularity.\n\n### J. Outline plus shading\n\n- Extract principal outlines.\n- Add optional shading.\n- Allow separate controls for outline and shading density.\n\nDo not treat every algorithm as an interchangeable bitmap filter. Some are image-processing algorithms; others are drawing styles or path-generation methods.\n\nThe system must allow compatible algorithms and styles to be combined.\n\nExamples:\n\n- Photograph + Floyd\u2013Steinberg + serpentine raster.\n- Portrait + halftone + connected paths.\n- Landscape + contour tracing + artistic paths.\n- Logo + threshold + outline tracing.\n- Portrait + grayscale + crosshatching.\n\n## 7.2 Conversion profiles\n\nImplement built-in presets:\n\n- Photograph.\n- Portrait.\n- Landscape.\n- High Contrast.\n- Fine Detail.\n- Line Art.\n- Logo.\n- Halftone Portrait.\n- Crosshatched Sketch.\n\nAllow users to modify presets and save custom profiles.\n\nPreserve the original built-in presets.\n\n## 7.3 Image preview\n\nProvide:\n\n- Original image preview.\n- Converted image preview.\n- Actual generated drawing-path preview.\n- Before/after comparison.\n- Zoom where practical.\n- Fit-to-screen.\n- Processing progress.\n\nThe final path preview is essential.\n\nThe user must see connecting lines and actual movement paths before drawing.\n\nDo not show an idealized image as if it represents the actual physical drawing.\n\n---\n\n# 8. THE ETCH A SKETCH DRAWING CONSTRAINT\n\nThis is a critical engineering consideration.\n\nAn Etch A Sketch has no pen-up mechanism.\n\nThe stylus is always in contact with the drawing surface.\n\nAny movement creates a line.\n\nThere is no independent travel movement that leaves the screen untouched.\n\nTherefore, conventional plotter assumptions do not apply.\n\nThe drawing engine must understand that movement between image features creates visible connecting lines.\n\n## 8.1 Drawing continuity strategies\n\nSupport at least these strategies:\n\n### Continuous\n\nConnect features using practical paths while attempting to minimize unnecessary travel.\n\n### Raster / serpentine\n\nUse alternating scan directions to minimize non-drawing return travel.\n\n### Artistic\n\nPrefer visually attractive connections between features, even when they are not the absolute shortest paths.\n\n### Crosshatching\n\nUse intersecting directional strokes to produce shading.\n\nThe system must show the actual resulting connected path in the preview.\n\n## 8.2 Path optimization\n\nImplement:\n\n- Adjacent collinear segment merging.\n- Redundant point removal.\n- Configurable simplification.\n- Stroke ordering.\n- Travel minimization.\n- Direction-change reduction.\n- Path continuity.\n- Coordinate quantization.\n- Boundary validation.\n\nDo not simplify paths beyond the selected quality tolerance.\n\nAvoid optimizing away important image features.\n\n## 8.3 Quality and speed profiles\n\nProvide:\n\n- Maximum Quality.\n- Balanced.\n- Fastest Drawing.\n\nProvide a path simplification control.\n\nProvide a drawing detail control.\n\nShow how settings affect estimated movement count and drawing time.\n\n---\n\n# 9. DRAWING JOB FORMAT\n\nCreate a documented, versioned, hardware-independent drawing-job format.\n\nThe job must contain enough information to reproduce the drawing independently of the original image-processing session.\n\nInclude:\n\n- Job format version.\n- Job identifier.\n- Job name.\n- Creation timestamp.\n- Source artwork reference.\n- Conversion algorithm.\n- Conversion settings.\n- Drawing style.\n- Drawing dimensions.\n- Coordinate system.\n- Path data.\n- Movement metadata.\n- Estimated movement count.\n- Estimated drawing time.\n- Optimization settings.\n- Validation status.\n\nUse efficient storage.\n\nAvoid excessive memory allocation.\n\nSupport versioning so that future firmware can identify older job formats.\n\nValidate every job before execution.\n\nReject jobs containing:\n\n- Invalid coordinates.\n- Out-of-bounds movements.\n- Invalid command sequences.\n- Unsupported format versions.\n- Corrupted data.\n\nDesign the format so that jobs can eventually be exported and imported between Sketch-O-Tron devices.\n\n---\n\n# 10. POSITION MANAGEMENT\n\nImplement position management as an independent subsystem.\n\nMaintain separate values for:\n\n1. Physical X motor step count.\n2. Physical Y motor step count.\n3. Logical X coordinate.\n4. Logical Y coordinate.\n5. Logical drawing origin.\n6. Position validity.\n\nThe physical counter must not be reset simply because the user establishes a logical origin.\n\n## 10.1 User positioning workflow\n\nThe intended workflow is:\n\n1. User manually shakes the Etch A Sketch to erase it.\n2. User manually jogs the stylus to the desired starting position.\n3. User selects Set Drawing Origin.\n4. Software establishes the logical drawing origin.\n5. The user selects and starts the drawing.\n\nThe system must not assume that shaking has been detected.\n\nNo accelerometer is required for V1.\n\nThe software should support a manual erase workflow without requiring any special sensor.\n\n## 10.2 Travel boundaries\n\nProvide configurable software travel limits.\n\nPrevent movements beyond the configured limits.\n\nAll movement commands must be validated before execution.\n\nIf the position becomes uncertain, invalidate it.\n\nNever pretend to know the physical position after an untracked interruption.\n\n---\n\n# 11. MOTION ENGINE\n\nImplement a deterministic motion engine with a simulated backend first.\n\nThe engine must support:\n\n- Coordinated X/Y movement.\n- Diagonal movements.\n- Speed control.\n- Acceleration.\n- Deceleration.\n- Pause.\n- Resume.\n- Stop.\n- Job progress.\n- Position tracking.\n\nUse appropriate motion-planning techniques.\n\nDo not implement timing-critical motor control inside:\n\n- LVGL callbacks.\n- HTTP request handlers.\n- WebSocket handlers.\n- Image-processing loops.\n\nUse a queued command architecture.\n\nThe motion engine should consume validated drawing commands independently of the UI.\n\nThe desktop simulator must execute the same motion commands using the same application-level interfaces.\n\n---\n\n# 12. DRAWING SIMULATOR\n\nThe desktop simulator is a required V1 deliverable.\n\nDo not treat it as a temporary debugging tool.\n\nIt is a permanent development and testing component.\n\nCreate a virtual Etch A Sketch drawing surface.\n\nIt should provide:\n\n- Configurable virtual drawing dimensions.\n- X/Y movement visualization.\n- Real-time drawing.\n- Drawing-path rendering.\n- Adjustable simulation speed.\n- Pause.\n- Resume.\n- Stop.\n- Step forward.\n- Reset simulation.\n- Logical origin display.\n- Configurable travel limits.\n- Position display.\n- Movement history.\n\nThe simulator must show the actual path produced by the drawing engine.\n\nIt must display connecting lines between features.\n\nIt should allow the user to load artwork, select a conversion algorithm, generate a drawing job, and watch the result being drawn.\n\nAdd a command inspection/debug view.\n\nThe simulator should be useful for evaluating image quality, path efficiency, and drawing time before physical hardware is connected.\n\n---\n\n# 13. DRAWING JOB STATE MACHINE\n\nImplement a formal job-state machine.\n\nRequired states:\n\n- Empty.\n- Importing.\n- Processing.\n- Prepared.\n- Ready.\n- Running.\n- Paused.\n- Completed.\n- Stopped.\n- Fault.\n- Interrupted.\n\nDefine valid transitions.\n\nPrevent invalid transitions.\n\nExamples:\n\n- A job cannot start before validation.\n- A job cannot resume after being invalidated.\n- A stopped job cannot silently continue.\n- A fault must be resolved before motion can restart.\n\n## 13.1 Interruption behavior\n\nAutomatic resume is not required.\n\nOn restart:\n\n- Detect that a previous execution was interrupted if possible.\n- Mark the job as interrupted.\n- Invalidate physical position.\n- Initialize the motion subsystem safely.\n- Disable motor outputs until initialization is complete.\n- Return to the main screen.\n\nPreserve saved artwork and committed jobs.\n\nRequire manual reinitialization and a new origin before executing another drawing.\n\nThe browser must not need to remain connected during drawing.\n\nOnce a job begins, the device owns execution.\n\n---\n\n# 14. STORAGE SYSTEM\n\nV1 uses internal storage only.\n\nDo not require microSD.\n\nImplement a storage abstraction that allows microSD support to be added later without rewriting the application.\n\nUse the available internal flash filesystem.\n\nVerify actual CYD flash capacity and partition configuration before deciding storage limits.\n\nStore:\n\n- Original artwork.\n- Normalized artwork.\n- Processed previews.\n- Drawing jobs.\n- Conversion profiles.\n- Machine settings.\n- Application settings.\n- Job history.\n\nProvide:\n\n- Storage usage.\n- Free space.\n- Artwork count.\n- Job count.\n- Delete functionality.\n- Temporary-file cleanup.\n- Safe file writes.\n- File integrity validation.\n\nUse atomic or recoverable file-writing practices where practical.\n\nAvoid excessive flash writes.\n\nDo not repeatedly save temporary processing buffers.\n\n## 14.1 Resource management\n\nThe ESP32 has constrained RAM.\n\nDo not assume that an arbitrarily large image can be loaded into memory.\n\nImplement:\n\n- Upload-size limits.\n- Image-dimension limits.\n- Memory-aware processing.\n- Streaming or tiled processing where appropriate.\n- Temporary buffer management.\n- Processing cancellation.\n- Allocation failure handling.\n\nProvide clear error messages when images exceed device capabilities.\n\nWhere practical, keep desktop and embedded image-processing behavior consistent.\n\n---\n\n# 15. WI-FI AND BROWSER INTERFACE\n\nImplement an optional local web application.\n\nThe ESP32 hosts an open access point with no password.\n\nProvide a predictable local device address and document it.\n\nThe browser interface should provide:\n\n### Dashboard\n\n- Device status.\n- Current artwork.\n- Current job.\n- Storage information.\n- Network status.\n\n### Artwork\n\n- Upload.\n- Browse.\n- Preview.\n- Rename.\n- Delete.\n- Favorites.\n- Organize.\n\n### Converter\n\n- Upload image.\n- Select algorithm.\n- Configure parameters.\n- Preview conversion.\n- Generate drawing path.\n- Preview actual connected drawing.\n- Save job.\n\n### Drawing\n\n- Current job.\n- Job details.\n- Estimated time.\n- Start.\n- Pause.\n- Resume.\n- Stop.\n- Progress.\n\n### Manual\n\n- Directional jog.\n- Movement increments.\n- Speed.\n- Position.\n- Set origin.\n\n### Settings\n\n- Machine configuration.\n- Drawing settings.\n- Display settings.\n- Wi-Fi.\n- Storage.\n- Diagnostics.\n\n## 15.1 API requirements\n\nCreate a documented local API.\n\nUse HTTP for operations and WebSocket for live status where appropriate.\n\nProvide endpoints or equivalent documented operations for:\n\n- Device information.\n- System status.\n- Artwork listing.\n- Artwork upload.\n- Artwork retrieval.\n- Artwork deletion.\n- Artwork metadata.\n- Conversion configuration.\n- Conversion execution.\n- Preview generation.\n- Job listing.\n- Job creation.\n- Job validation.\n- Job execution.\n- Pause.\n- Resume.\n- Stop.\n- Manual jog.\n- Position status.\n- Set origin.\n- Settings retrieval.\n- Settings updates.\n- Diagnostics.\n\nDefine request and response schemas.\n\nValidate all input.\n\nReject invalid commands.\n\nUse clear error codes and messages.\n\nThe browser must never directly manipulate motor GPIO.\n\n## 15.2 Network independence\n\nIf Wi-Fi disconnects:\n\n- The device continues operating.\n- An active drawing continues.\n- The job remains owned by the device.\n- The browser can reconnect and retrieve current status.\n\nThe device must never require an active WebSocket connection to continue execution.\n\nOnly one controller should have authority to issue motion commands at a time.\n\nSince the V1 access point is open, clearly document the security implications. Provide an optional local control-session mechanism if needed to prevent accidental competing commands. Do not claim that the open network is secure.\n\n---\n\n# 16. SETTINGS AND CONFIGURATION STORAGE\n\nCreate persistent configuration models.\n\nSettings must survive restarts.\n\nSeparate:\n\n- System settings.\n- Machine profiles.\n- Motion settings.\n- Image conversion defaults.\n- User conversion profiles.\n- Network settings.\n- Display settings.\n\nUse a versioned configuration format.\n\nImplement safe defaults.\n\nValidate configuration when loading.\n\nIf configuration is corrupt, fall back to safe defaults and report the problem.\n\nDo not silently discard configuration.\n\nAllow factory reset with confirmation.\n\nDo not allow invalid machine settings to authorize movement.\n\n---\n\n# 17. DIAGNOSTICS\n\nCreate a diagnostics screen on the CYD and a more detailed diagnostics page in the browser.\n\nShow:\n\n- Firmware version.\n- Hardware profile.\n- Available memory.\n- Storage capacity.\n- Storage used.\n- Wi-Fi status.\n- Active job.\n- Job state.\n- Position validity.\n- Motion subsystem status.\n- Error count.\n- Recent diagnostic messages.\n\nImplement structured logging.\n\nInclude timestamps where practical.\n\nDo not flood flash with diagnostic writes.\n\nAllow diagnostics to be retrieved through the browser API.\n\n---\n\n# 18. POWER MANAGEMENT INTERFACE\n\nPrepare a power-management subsystem without assuming the battery hardware.\n\nProvide interfaces for:\n\n- Battery level.\n- Charging state.\n- Input power state.\n- Low battery status.\n- Sleep behavior.\n- Shutdown.\n\nDo not fabricate readings.\n\nDo not enter deep sleep during an active drawing.\n\nAllow the display to dim or turn off independently of drawing execution when supported.\n\nThe motion subsystem must remain operational when the display is dimmed.\n\nActual battery integration will be implemented after the power hardware is selected.\n\n---\n\n# 19. SECURITY AND SAFETY\n\nAlthough V1 uses an open Wi-Fi access point, implement input validation and safe command handling.\n\nRequirements:\n\n- Validate uploads.\n- Validate file paths.\n- Prevent path traversal.\n- Reject malformed API requests.\n- Restrict motion commands to validated states.\n- Enforce travel limits.\n- Prevent concurrent conflicting motion commands.\n- Protect critical settings from malformed input.\n- Confirm destructive actions.\n- Ensure safe motor initialization.\n- Disable motion on startup until the subsystem is initialized.\n- Provide a clear fault state.\n\nDo not expose arbitrary filesystem access through the API.\n\nDo not permit arbitrary command execution.\n\nDo not allow browser input to bypass the job manager or motion validation.\n\n---\n\n# 20. PROJECT STRUCTURE\n\nCreate a clean and maintainable repository.\n\nUse an architecture similar to the following, adjusting where necessary and documenting deviations.\n\n    Sketch-O-Tron/\n    |\n    +-- README.md\n    +-- AGENTS.md\n    +-- platformio.ini\n    +-- CMakeLists.txt\n    +-- docs/\n    |   +-- ARCHITECTURE.md\n    |   +-- SOFTWARE_SPEC.md\n    |   +-- API.md\n    |   +-- DRAWING_JOB_FORMAT.md\n    |   +-- IMAGE_PROCESSING.md\n    |   +-- HARDWARE_ABSTRACTION.md\n    |   +-- BUILD_AND_TEST.md\n    |\n    +-- firmware/\n    |   +-- src/\n    |   +-- include/\n    |   +-- platformio.ini\n    |   +-- data/\n    |\n    +-- core/\n    |   +-- application/\n    |   +-- image/\n    |   +-- drawing/\n    |   +-- motion/\n    |   +-- position/\n    |   +-- jobs/\n    |   +-- storage/\n    |   +-- configuration/\n    |   +-- diagnostics/\n    |\n    +-- ui/\n    |   +-- cyd/\n    |   +-- web/\n    |\n    +-- simulator/\n    |   +-- src/\n    |   +-- include/\n    |\n    +-- tests/\n    |   +-- unit/\n    |   +-- integration/\n    |   +-- image_regression/\n    |   +-- simulator/\n    |\n    +-- scripts/\n    |\n    +-- examples/\n        +-- artwork/\n        +-- conversion_profiles/\n        +-- drawing_jobs/\n\nKeep the portable core independent of ESP32-specific headers.\n\nAvoid circular dependencies.\n\nUse clear interfaces and dependency injection where appropriate.\n\n---\n\n# 21. DESKTOP DEVELOPMENT AND TESTING\n\nThe project must compile and run on a normal Linux desktop development machine.\n\nThe desktop application should provide:\n\n- Artwork import.\n- Image conversion.\n- Conversion previews.\n- Drawing-path generation.\n- Drawing simulation.\n- Job management.\n- Position management.\n- Settings.\n- Diagnostics.\n\nThe desktop simulator should exercise the same core code as the ESP32 firmware.\n\nDo not create a separate simplified implementation of the image-processing or path-planning systems just for the simulator.\n\nUse the desktop environment for intensive image-processing tests and regression tests.\n\nThe CYD implementation should be a deployment target for the shared application core.\n\n---\n\n# 22. AUTOMATED TESTING\n\nImplement meaningful automated tests.\n\nAt minimum:\n\n## Image tests\n\n- Grayscale conversion.\n- Brightness and contrast.\n- Gamma.\n- Threshold.\n- Floyd\u2013Steinberg.\n- Bayer dithering.\n- Halftone.\n- Stippling.\n- Contour tracing.\n- Crosshatching.\n- Reproducibility.\n\n## Drawing tests\n\n- Path generation.\n- Path simplification.\n- Segment merging.\n- Movement ordering.\n- Connected-path behavior.\n- Coordinate conversion.\n- Boundary checking.\n- Diagonal movement.\n- Movement estimation.\n\n## Position tests\n\n- Physical counters.\n- Logical coordinates.\n- Origin changes.\n- Position invalidation.\n- Travel limits.\n- No accidental counter reset.\n\n## Job tests\n\n- Job creation.\n- Job validation.\n- Serialization.\n- Deserialization.\n- Version compatibility.\n- Invalid command rejection.\n- State transitions.\n- Pause/resume.\n- Stop.\n- Interrupted execution.\n\n## Storage tests\n\n- Save artwork.\n- Load artwork.\n- Delete artwork.\n- Save jobs.\n- Recover from incomplete writes.\n- Handle storage exhaustion.\n- Validate corrupted files.\n\n## Network tests\n\n- Upload validation.\n- API input validation.\n- Client disconnection.\n- Reconnection.\n- Conflicting command rejection.\n- Network-disabled standalone operation.\n\n## Safety tests\n\n- No movement outside configured limits.\n- No motion with invalid position.\n- No movement before initialization.\n- No automatic resume after restart.\n- Stop prevents further motion.\n- Invalid jobs cannot execute.\n\n---\n\n# 23. IMAGE REGRESSION SUITE\n\nCreate a set of test images for consistent algorithm evaluation.\n\nInclude:\n\n- Portrait.\n- Landscape.\n- High-detail photograph.\n- Logo.\n- Line drawing.\n- Geometric pattern.\n- High-contrast image.\n- Low-contrast image.\n- Fine texture.\n\nRun all relevant algorithms against these images.\n\nSave representative reference outputs.\n\nEnsure identical settings produce reproducible output.\n\nCreate a way to compare:\n\n- Output image.\n- Drawing path.\n- Movement count.\n- Total path length.\n- Estimated drawing time.\n- Processing time.\n- Memory consumption.\n\nThis is important for determining which algorithms actually produce good Etch A Sketch results.\n\n---\n\n# 24. PERFORMANCE REQUIREMENTS\n\nMeasure actual performance rather than inventing arbitrary capabilities.\n\nReport:\n\n- Firmware memory usage.\n- Available heap.\n- Largest practical image dimensions.\n- Conversion time.\n- Path-generation time.\n- Job storage size.\n- Maximum practical command count.\n- Simulator performance.\n- Browser upload performance.\n- Flash storage usage.\n\nThe CYD is a constrained embedded platform.\n\nPrioritize predictable memory use and responsiveness.\n\nAvoid unnecessary dynamic allocation.\n\nAvoid blocking UI operations.\n\nLong-running processing tasks must report progress and support cancellation where practical.\n\nDo not allow image processing to prevent the UI or safety subsystem from responding.\n\n---\n\n# 25. DEVELOPMENT MILESTONES\n\nImplement incrementally.\n\nDo not attempt to build everything in one unverified step.\n\nEach milestone must produce a working, buildable result.\n\n## MILESTONE 1 \u2014 Project foundation\n\n- Repository structure.\n- Build system.\n- Portable C++ core.\n- Desktop build.\n- PlatformIO firmware target.\n- CYD display initialization.\n- LVGL integration.\n- Basic logging.\n- Initial documentation.\n\nAcceptance:\n\nBoth desktop and embedded targets build successfully, subject to verified board support.\n\n## MILESTONE 2 \u2014 UI framework\n\nImplement:\n\n- Main screen.\n- Navigation.\n- Artwork browser.\n- Artwork details.\n- Settings.\n- Manual control.\n- Drawing screen.\n- Diagnostics.\n\nUse placeholder data where hardware is unavailable.\n\nAcceptance:\n\nThe touchscreen application is navigable and usable without Wi-Fi or motor hardware.\n\n## MILESTONE 3 \u2014 Storage and artwork library\n\nImplement:\n\n- Internal filesystem.\n- Artwork import.\n- Artwork metadata.\n- Thumbnails.\n- Library management.\n- Conversion profiles.\n- Configuration persistence.\n\nAcceptance:\n\nThe device can save, browse, retrieve, and delete artwork independently.\n\n## MILESTONE 4 \u2014 Image-processing engine\n\nImplement all required conversion algorithms.\n\nImplement adjustment controls and profiles.\n\nImplement browser and touchscreen previews.\n\nAcceptance:\n\nTest images can be processed reproducibly, and conversion results can be saved.\n\n## MILESTONE 5 \u2014 Drawing pipeline\n\nImplement:\n\n- Drawing styles.\n- Path generation.\n- Continuous-path planning.\n- Crosshatching.\n- Path optimization.\n- Job format.\n- Job validation.\n- Time estimation.\n\nAcceptance:\n\nA converted image can produce a valid, saved, hardware-independent drawing job.\n\n## MILESTONE 6 \u2014 Motion and desktop simulator\n\nImplement:\n\n- Motion abstraction.\n- Simulated motors.\n- Position manager.\n- Logical origin.\n- Travel limits.\n- Job execution.\n- Pause/resume/stop.\n- Virtual Etch A Sketch.\n\nAcceptance:\n\nA saved job can be executed and visualized in the simulator, including all connecting paths.\n\n## MILESTONE 7 \u2014 Optional browser interface\n\nImplement:\n\n- Open Wi-Fi access point.\n- HTTP API.\n- WebSocket.\n- Artwork upload.\n- Browser artwork library.\n- Conversion workstation.\n- Drawing preview.\n- Remote controls.\n- Connection handling.\n\nAcceptance:\n\nThe browser can manage artwork and jobs, but the device remains fully functional with Wi-Fi disabled.\n\n## MILESTONE 8 \u2014 Integration and hardening\n\n- Complete automated tests.\n- Performance measurements.\n- Memory optimization.\n- Storage reliability.\n- Error handling.\n- Diagnostics.\n- Documentation.\n- Clean release build.\n\nAcceptance:\n\nThe project meets the V1 acceptance criteria below.\n\n---\n\n# 26. V1 ACCEPTANCE CRITERIA\n\nV1 is not complete until the following end-to-end workflow works:\n\n1. Start Sketch-O-Tron.\n2. Use the touchscreen without Wi-Fi.\n3. Browse the internal artwork library.\n4. Select an existing image.\n5. Configure its image-processing algorithm.\n6. Preview the converted image.\n7. Generate the actual drawing paths.\n8. Inspect the connected-path preview.\n9. Save the drawing job.\n10. Enter manual positioning mode.\n11. Jog the simulated mechanism.\n12. Establish a logical drawing origin.\n13. Validate the drawing against travel limits.\n14. Start the drawing.\n15. Watch the virtual Etch A Sketch render the image.\n16. Pause, resume, and stop the drawing.\n17. Restart the application.\n18. Verify that artwork, settings, and saved jobs remain available.\n19. Verify that interrupted physical position is considered invalid.\n20. Disable Wi-Fi and verify that the entire standalone workflow still works.\n\nAlso demonstrate the optional browser workflow:\n\n1. Enable the open access point.\n2. Connect a browser.\n3. Upload an image.\n4. Convert it.\n5. Preview the actual drawing path.\n6. Save the job.\n7. Disconnect the browser.\n8. Verify that the device can independently execute the saved job.\n\n---\n\n# 27. EXPLICITLY DEFERRED FEATURES\n\nDo not make these dependencies of V1:\n\n- Physical motor GPIO assignments.\n- Final stepper driver selection.\n- Final mechanical calibration.\n- Battery charging hardware.\n- Battery monitoring hardware.\n- Accelerometer.\n- Automatic shake detection.\n- Automatic homing hardware.\n- Limit switches.\n- MicroSD.\n- OTA updates.\n- Cloud services.\n- Mobile application.\n- Internet dependency.\n- Automatic recovery of interrupted drawings.\n\nHowever, where appropriate, establish clean interfaces that permit these features to be added later.\n\n---\n\n# 28. DEVELOPMENT RULES\n\nFollow these rules throughout implementation.\n\n1. Inspect the repository and existing files before changing anything.\n2. Do not overwrite existing work without understanding it.\n3. Establish the actual CYD hardware configuration before configuring the embedded display and touch drivers.\n4. Keep the core portable.\n5. Use minimal, maintainable dependencies.\n6. Avoid unnecessary abstractions, but maintain clear subsystem boundaries.\n7. Do not invent hardware pin assignments.\n8. Do not fabricate hardware status.\n9. Do not implement fake functionality that appears operational.\n10. Document incomplete features.\n11. Build and test after each milestone.\n12. Fix compiler warnings and test failures rather than hiding them.\n13. Maintain reproducible builds.\n14. Keep configuration and job formats versioned.\n15. Provide useful diagnostics.\n16. Do not block the UI during lengthy processing.\n17. Never bypass motion validation.\n18. Never automatically resume an interrupted drawing.\n19. Never assume Wi-Fi is available.\n20. Keep the device usable without external connectivity.\n\nBefore making significant architectural changes, explain the reasoning and expected impact.\n\nWhen a requirement cannot be implemented on the CYD because of resource limitations, quantify the limitation and propose a practical solution rather than silently removing the feature.\n\n---\n\n# 29. REQUIRED DELIVERABLES\n\nAt the end of V1 implementation, provide:\n\n- Complete source code.\n- PlatformIO project.\n- Desktop simulator.\n- CMake build configuration.\n- CYD firmware build.\n- Browser interface.\n- Image-processing modules.\n- Drawing-path generation.\n- Drawing-job format.\n- Storage manager.\n- Position manager.\n- Motion abstraction.\n- Automated tests.\n- Test results.\n- Performance report.\n- Architecture documentation.\n- API documentation.\n- Build instructions.\n- Flashing instructions.\n- CYD configuration documentation.\n- Known limitations.\n- Deferred hardware integration requirements.\n\nProvide a concise summary of what works, what has been tested, what remains incomplete, and what hardware information will be required next.\n\n---\n\n# 30. FIRST ACTION\n\nDo not immediately generate the entire project in one large unverified code dump.\n\nStart by:\n\n1. Auditing the existing repository and development environment.\n2. Confirming the target CYD board configuration and identifying any missing hardware documentation.\n3. Proposing the final repository structure.\n4. Establishing the portable core and desktop build.\n5. Defining subsystem interfaces and data models.\n6. Producing a milestone implementation plan with testable acceptance criteria.\n\nThen begin Milestone 1.\n\nContinue through milestones in order, maintaining a working build at each stage.\n\nDo not stop after producing architecture documents or mockups. The goal is a working implementation.\n\n**The ultimate objective is a polished, completely self-contained Sketch-O-Tron drawing machine whose software is ready to integrate with the physical motors once we select and characterize the hardware.**",
+  "file": "requests/inbox/2026-11-23-project-sketch-o-tron-comprehe-req-chat-20261123-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "cd42ff2d6665234a31543ba4afd2e0b1734accc6ef7f6979c3014dbcabf2723a",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: framework",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "framework",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**Project:** Sketch-O-Tron **Release:** V1.0 **Hardware target:** ESP32-2432S028 CYD (2.8-inch touchscreen, micro-USB variant) **Firmware:** C++ / PlatformIO / Arduino framework **UI:** LVGL **Web int"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "design and implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Your task is to design and implement the V1 software for a self-contained, automated Etch A Sketch drawing machine."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "objective",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Your immediate objective is to implement the software foundation, user interface, image-processing system, drawing pipeline, and desktop simulator."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Your immediate objective is to implement the software foundation, user interface, image-processing system, drawing pipeline, and desktop simulator."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "integration",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Establish clean hardware interfaces so that physical motor integration can happen later without major architectural changes."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "feature",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wi-Fi is an optional convenience feature."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wi-Fi should be independently configurable and disableable."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "framework",
+        "strength": "strong",
+        "note": "",
+        "sentence": "| Embedded framework"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "integration",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Native unit and integration tests |"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement a modular architecture with a portable application core."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "enable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Network enable/disable."
+      },
+      {
+        "category": "PERFORMANCE",
+        "where": "body",
+        "phrase": "optimization",
+        "strength": "weak",
+        "note": "bullet",
+        "sentence": "Movement optimization."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must support",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Initially, the motion engine must support a simulated implementation."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create explicit interfaces for hardware that has not yet been selected."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement desktop simulation versions where appropriate."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Enable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Enable."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not implement a speculative GPIO mapping."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should use",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The eventual ESP32 implementation should use suitable hardware timers, RMT, or another verified timing method rather than timing-critical work in ordinary web or UI callbacks."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must support",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The motion engine must support coordinated X/Y movement."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The desktop implementation must provide a virtual motor interface that follows the same command contract."
+      },
+      {
+        "category": "PERFORMANCE",
+        "where": "body",
+        "phrase": "optimized",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The UI should be polished, intuitive, consistent, and optimized for the 2.8-inch CYD display."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The browser UI may provide more advanced controls than the touchscreen, but both interfaces must share the same application state and job model."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a prominent Start Drawing action when a valid, prepared job exists and the machine is ready."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not allow drawing to start when the position is invalid, the job has not been validated, or the machine is in a fault state."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement a local artwork browser."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should support",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Each artwork entry should support:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "added",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Date added."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "added",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Recently added."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a full image-conversion interface."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should offer",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The browser version should offer advanced controls."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should offer",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The CYD version should offer practical controls suitable for the smaller display."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must be able",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The user must be able to see the result of adjustments before creating a drawing job."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "creating",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The user must be able to see the result of adjustments before creating a drawing job."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide before/after preview functionality."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a preview of the actual generated drawing path, not merely the converted bitmap."
+      },
+      {
+        "category": "PERFORMANCE",
+        "where": "body",
+        "phrase": "optimization",
+        "strength": "weak",
+        "note": "bullet",
+        "sentence": "Path optimization settings."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not allow preparation of a job that exceeds configured travel boundaries."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement manual jog controls."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide adjustable movement speed."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide:"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 170
+      },
+      "BUG": {
+        "head": 0,
+        "body": 25
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 11
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 16
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 27
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 10
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 1
+      }
+    },
+    "evidence_total": 261,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000001"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-24T05:16:21.332231+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000001",
+        "at": "2026-11-24T05:16:16.462077+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "2ee6497d8a317fdd2373f42a6b471e0341cff600dbf07ad8e4a628ea45c4eaf3",
+        "test_runs": [
+          "20261124T001510-2775435"
+        ]
+      }
+    ]
+  }
+}

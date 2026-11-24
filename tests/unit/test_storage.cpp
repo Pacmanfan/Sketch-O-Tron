@@ -1,0 +1,414 @@
+#include "configuration/settings.h"
+#include "fixtures.h"
+#include "platform/posix_fs.h"
+#include "storage/library.h"
+#include "test.h"
+
+using namespace sot;
+using namespace sot_test;
+
+namespace {
+struct LibRig {
+    MemFileSystem fs;
+    Logger log{32};
+    Library lib;
+    explicit LibRig(uint64_t capacity = 4 * 1024 * 1024) : fs(capacity), lib(fs, log, ResourceLimits::desktop()) { lib.init(); }
+    std::string add(const std::string& name, int64_t now = 100) {
+        std::string png = encodePng(photoImage(120, 90));
+        ArtworkMeta m;
+        return lib.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), name, now, m).ok() ? m.id : "";
+    }
+};
+DrawingJob jobFor(const std::string& id, const std::string& art) {
+    DrawingJob j;
+    j.header.id = id;
+    j.header.name = "Job";
+    j.header.artworkId = art;
+    j.header.width = 560;
+    j.header.height = 400;
+    j.path = {{0, 0}, {10, 0}, {10, 10}};
+    return j;
+}
+}  // namespace
+
+TEST(storage_atomic_write_survives_an_interrupted_write) {
+    MemFileSystem fs;
+    REQUIRE_OK(writeSealed(fs, "/cfg/x", "version one"));
+    fs.failWriteAfter(1);                                       // power cut during the next write
+    CHECK(!writeSealed(fs, "/cfg/x", "version two, much longer").ok());
+    std::string payload;
+    REQUIRE_OK(readSealed(fs, "/cfg/x", payload));
+    CHECK_EQ(payload, std::string("version one"));              // the committed file is intact
+    CHECK(!fs.exists("/cfg/x.tmp"));
+}
+
+TEST(storage_sealed_files_detect_corruption_and_truncation) {
+    MemFileSystem fs;
+    REQUIRE_OK(writeSealed(fs, "/cfg/x", "{\"a\":1}"));
+    std::string payload;
+    std::string* raw = fs.raw("/cfg/x");
+    REQUIRE(raw != nullptr);
+    std::string original = *raw;
+    (*raw)[raw->size() - 2] = '9';
+    CHECK_CODE(readSealed(fs, "/cfg/x", payload), ErrorCode::Corrupt);
+    *raw = original.substr(0, original.size() - 3);
+    CHECK_CODE(readSealed(fs, "/cfg/x", payload), ErrorCode::Corrupt);
+    *raw = "garbage";
+    CHECK_CODE(readSealed(fs, "/cfg/x", payload), ErrorCode::Corrupt);
+    CHECK_CODE(readSealed(fs, "/cfg/missing", payload), ErrorCode::NotFound);
+}
+
+TEST(storage_save_load_delete_artwork) {
+    LibRig r;
+    std::string id = r.add("Flowers");
+    REQUIRE(!id.empty());
+    const ArtworkMeta* m = r.lib.find(id);
+    REQUIRE(m != nullptr);
+    CHECK_EQ(m->name, std::string("Flowers"));
+    CHECK_EQ(m->originalFormat, std::string("png"));
+    CHECK_EQ(m->width, 120);
+    GrayImage img, thumb;
+    REQUIRE_OK(r.lib.loadImage(id, img));
+    CHECK(img == photoImage(120, 90));
+    REQUIRE_OK(r.lib.loadThumb(id, thumb));
+    CHECK_EQ(thumb.width(), kThumbWidth);
+    CHECK_EQ(thumb.height(), kThumbHeight);
+    std::string original;
+    REQUIRE_OK(r.lib.loadOriginal(id, original));
+    CHECK(original.compare(1, 3, "PNG") == 0);
+    REQUIRE_OK(r.lib.remove(id));
+    CHECK(r.lib.find(id) == nullptr);
+    CHECK_CODE(r.lib.loadImage(id, img), ErrorCode::NotFound);
+    CHECK_CODE(r.lib.remove(id), ErrorCode::NotFound);
+    std::vector<FileInfo> left;
+    r.fs.list("/art", left);
+    CHECK(left.empty());                                        // no orphaned files
+}
+
+TEST(storage_library_persists_across_restart) {
+    MemFileSystem fs;
+    Logger log(16);
+    std::string id, jobId = "job-0001";
+    {
+        Library lib(fs, log, ResourceLimits::desktop());
+        lib.init();
+        std::string png = encodePng(photoImage(100, 80));
+        ArtworkMeta m;
+        REQUIRE_OK(lib.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Keep me", 5, m));
+        id = m.id;
+        REQUIRE_OK(lib.setFavorite(id, true));
+        REQUIRE_OK(lib.rename(id, "Renamed"));
+        REQUIRE_OK(lib.saveConversion(id, *findBuiltinProfile("Logo")));
+        REQUIRE_OK(lib.saveJob(jobFor(jobId, id)));
+        HistoryEntry e;
+        e.jobId = jobId;
+        e.result = "completed";
+        REQUIRE_OK(lib.addHistory(e));
+    }
+    Library again(fs, log, ResourceLimits::desktop());
+    REQUIRE_OK(again.init());
+    const ArtworkMeta* m = again.find(id);
+    REQUIRE(m != nullptr);
+    CHECK_EQ(m->name, std::string("Renamed"));
+    CHECK(m->favorite);
+    CHECK(m->processed);
+    CHECK(m->settings.algorithm() == Algorithm::Threshold);
+    CHECK_EQ(m->jobId, jobId);                                  // the job was linked to its artwork
+    REQUIRE(again.findJob(jobId) != nullptr);
+    CHECK_EQ(again.findJob(jobId)->pointCount, 3u);
+    CHECK_EQ(again.history().size(), static_cast<size_t>(1));
+    // New ids never collide with stored ones.
+    std::string png = encodePng(photoImage(50, 50));
+    ArtworkMeta other;
+    REQUIRE_OK(again.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Second", 6, other));
+    CHECK(other.id != id);
+    CHECK(again.newJobId() != jobId);
+}
+
+TEST(storage_recovers_from_incomplete_writes_at_startup) {
+    MemFileSystem fs;
+    Logger log(16);
+    {
+        Library lib(fs, log, ResourceLimits::desktop());
+        lib.init();
+    }
+    // Leftovers of a write that never committed, plus scratch files.
+    fs.writeFile("/art/art-0009.gray.tmp", "partial", 7);
+    fs.writeFile("/jobs/job-0003.sotj.tmp", "partial", 7);
+    fs.writeFile("/tmp/upload.part", "scratch", 7);
+    Library lib(fs, log, ResourceLimits::desktop());
+    REQUIRE_OK(lib.init());
+    CHECK(!fs.exists("/art/art-0009.gray.tmp"));
+    CHECK(!fs.exists("/jobs/job-0003.sotj.tmp"));
+    CHECK(!fs.exists("/tmp/upload.part"));
+    CHECK(lib.artworks().empty());
+    CHECK(lib.jobs().empty());
+}
+
+TEST(storage_skips_and_reports_corrupted_files) {
+    LibRig r;
+    std::string good = r.add("Good"), bad = r.add("Bad");
+    REQUIRE_OK(r.lib.saveJob(jobFor("job-0001", good)));
+    REQUIRE_OK(r.lib.saveJob(jobFor("job-0002", good)));
+    (*r.fs.raw("/art/" + bad + ".meta"))[30] ^= 0x55;           // damaged metadata
+    (*r.fs.raw("/jobs/job-0002.sotj"))[1] = 'X';                // damaged job
+    Library again(r.fs, r.log, ResourceLimits::desktop());
+    REQUIRE_OK(again.init());
+    CHECK(again.find(good) != nullptr);
+    CHECK(again.find(bad) == nullptr);
+    CHECK(again.findJob("job-0001") != nullptr);
+    CHECK(again.findJob("job-0002") == nullptr);
+    CHECK_EQ(again.problems().size(), static_cast<size_t>(2));  // reported, not silently dropped
+    CHECK(r.fs.exists("/art/" + bad + ".meta"));                // and never deleted automatically
+    // A damaged image is caught when it is loaded.
+    (*r.fs.raw("/art/" + good + ".gray"))[40] ^= 0x10;
+    GrayImage img;
+    CHECK_CODE(again.loadImage(good, img), ErrorCode::Corrupt);
+}
+
+TEST(storage_exhaustion_is_reported_and_leaves_nothing_behind) {
+    LibRig r(72 * 1024);                                        // a very small store
+    int stored = 0;
+    Status last;
+    for (int i = 0; i < 20; i++) {
+        std::string png = encodePng(photoImage(120, 90));
+        ArtworkMeta m;
+        last = r.lib.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Art", i, m);
+        if (!last.ok()) break;
+        stored++;
+    }
+    CHECK(stored >= 1);
+    CHECK_CODE(last, ErrorCode::StorageFull);
+    CHECK_EQ(r.lib.artworks().size(), static_cast<size_t>(stored));
+    std::vector<FileInfo> files;
+    r.fs.list("/art", files);
+    for (const auto& f : files) CHECK(f.name.find(".tmp") == std::string::npos);
+    // Everything that was stored is still readable.
+    GrayImage img;
+    for (const auto& a : r.lib.artworks()) CHECK_OK(r.lib.loadImage(a.id, img));
+    StorageUsage u = r.lib.usage();
+    CHECK(u.used <= u.total);
+    CHECK_EQ(u.artworkCount, static_cast<size_t>(stored));
+}
+
+TEST(storage_filters_duplicate_and_drawn_tracking) {
+    LibRig r;
+    std::string a = r.add("A", 10), b = r.add("B", 20), c = r.add("C", 30);
+    REQUIRE_OK(r.lib.setFavorite(b, true));
+    REQUIRE_OK(r.lib.markDrawn(a, 99));
+    auto all = r.lib.filtered(ArtworkFilter::All);
+    REQUIRE(all.size() == 3);
+    CHECK_EQ(all[0]->id, c);                                    // newest first
+    CHECK_EQ(r.lib.filtered(ArtworkFilter::Favorites).size(), static_cast<size_t>(1));
+    CHECK_EQ(r.lib.filtered(ArtworkFilter::Drawn)[0]->id, a);
+    ArtworkMeta copy;
+    REQUIRE_OK(r.lib.duplicate(a, "", 40, nullptr, copy));
+    CHECK_EQ(copy.name, std::string("A copy"));
+    CHECK_EQ(copy.parentId, a);
+    CHECK(copy.id != a);
+    GrayImage x, y;
+    REQUIRE_OK(r.lib.loadImage(a, x));
+    REQUIRE_OK(r.lib.loadImage(copy.id, y));
+    CHECK(x == y);
+    CHECK_CODE(r.lib.rename(a, "bad/name"), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.lib.rename("nope", "x"), ErrorCode::NotFound);
+}
+
+TEST(storage_jobs_save_list_delete_and_reject_invalid) {
+    LibRig r;
+    std::string art = r.add("A");
+    REQUIRE_OK(r.lib.saveJob(jobFor("job-0001", art)));
+    CHECK_EQ(r.lib.jobs().size(), static_cast<size_t>(1));
+    std::string data;
+    REQUIRE_OK(r.lib.readJob("job-0001", data));
+    DrawingJob back;
+    REQUIRE_OK(deserializeJob(data, back));
+    CHECK_EQ(back.path.size(), static_cast<size_t>(3));
+    DrawingJob bad = jobFor("job-0002", art);
+    bad.path[1] = IPt(9999, 0);
+    CHECK_CODE(r.lib.saveJob(bad), ErrorCode::OutOfRange);      // invalid jobs are never stored
+    CHECK(r.lib.findJob("job-0002") == nullptr);
+    CHECK_CODE(r.lib.importJob("not a job"), ErrorCode::Corrupt);
+    CHECK(r.lib.openJob("../../etc/passwd") == nullptr);        // ids cannot address other files
+    CHECK(r.lib.openJob("job-9999") == nullptr);
+    REQUIRE_OK(r.lib.removeJob("job-0001"));
+    CHECK(r.lib.find(art)->jobId.empty());                      // the artwork link is cleared
+    CHECK_CODE(r.lib.removeJob("job-0001"), ErrorCode::NotFound);
+}
+
+TEST(storage_run_marker_reports_an_interrupted_run_once) {
+    LibRig r;
+    std::string id, name;
+    CHECK(!r.lib.takeInterruptedRun(id, name));
+    REQUIRE_OK(r.lib.setRunMarker("job-0007", "Night sky"));
+    Library again(r.fs, r.log, ResourceLimits::desktop());
+    again.init();
+    REQUIRE(again.takeInterruptedRun(id, name));
+    CHECK_EQ(id, std::string("job-0007"));
+    CHECK_EQ(name, std::string("Night sky"));
+    CHECK(!again.takeInterruptedRun(id, name));                 // consumed
+    REQUIRE_OK(again.setRunMarker("job-0008", "x"));
+    REQUIRE_OK(again.clearRunMarker());
+    CHECK(!again.takeInterruptedRun(id, name));                 // a clean end leaves no marker
+}
+
+TEST(storage_posix_filesystem_roundtrip_and_path_safety) {
+    std::string dir = scratchDir("posixfs");
+    PosixFileSystem fs(dir, 64 * 1024);
+    REQUIRE_OK(fs.makeDir("/art"));
+    REQUIRE_OK(fs.writeFile("/art/a.bin", "hello", 5));
+    std::string data;
+    REQUIRE_OK(fs.readFile("/art/a.bin", data, 100));
+    CHECK_EQ(data, std::string("hello"));
+    CHECK_EQ(fs.fileSize("/art/a.bin"), static_cast<int64_t>(5));
+    CHECK_CODE(fs.readFile("/art/a.bin", data, 2), ErrorCode::TooLarge);
+    CHECK_CODE(fs.readFile("/../outside", data, 100), ErrorCode::InvalidArgument);   // no traversal
+    CHECK(!fs.writeFile("relative.txt", "x", 1).ok());
+    REQUIRE_OK(fs.rename("/art/a.bin", "/art/b.bin"));
+    std::vector<FileInfo> list;
+    REQUIRE_OK(fs.list("/art", list));
+    REQUIRE(list.size() == 1);
+    CHECK_EQ(list[0].name, std::string("b.bin"));
+    std::string big(70 * 1024, 'x');
+    CHECK_CODE(fs.writeFile("/art/big", big.data(), big.size()), ErrorCode::StorageFull);   // capacity enforced
+    auto in = fs.openRead("/art/b.bin");
+    REQUIRE(in != nullptr);
+    uint8_t buf[8];
+    CHECK_EQ(in->read(buf, 8), static_cast<size_t>(5));
+    REQUIRE_OK(fs.remove("/art/b.bin"));
+    CHECK(!fs.exists("/art/b.bin"));
+    removeHostTree(dir);
+}
+
+// ---- configuration ----------------------------------------------------------------
+
+TEST(config_defaults_are_valid_and_roundtrip) {
+    Settings s;
+    CHECK_OK(s.validate());
+    Settings back;
+    REQUIRE_OK(Settings::fromJson(s.toJson(), back));
+    CHECK_EQ(back.toJson().dump(), s.toJson().dump());
+    CHECK_EQ(back.version, kSettingsVersion);
+    CHECK(!back.network.apEnabled);                             // Wi-Fi is opt-in
+    CHECK(!back.machine.calibrated);                            // never claimed without a calibration
+}
+
+TEST(config_persists_and_survives_restart) {
+    MemFileSystem fs;
+    {
+        SettingsStore store(fs, Settings());
+        REQUIRE_OK(store.load());
+        Settings s = store.get();
+        s.display.brightness = 35;
+        s.network.ssid = "My Sketcher";
+        s.motion.defaultSpeed = 60;
+        s.system.firstRunDone = true;
+        REQUIRE_OK(store.update(s));
+    }
+    SettingsStore store(fs, Settings());
+    REQUIRE_OK(store.load());
+    CHECK_EQ(store.get().display.brightness, 35);
+    CHECK_EQ(store.get().network.ssid, std::string("My Sketcher"));
+    CHECK_NEAR(store.get().motion.defaultSpeed, 60, 1e-9);
+    CHECK(store.get().system.firstRunDone);
+}
+
+TEST(config_invalid_values_are_rejected_not_applied) {
+    MemFileSystem fs;
+    SettingsStore store(fs, Settings());
+    store.load();
+    Settings s = store.get();
+    s.machine.stepsPerUnitX = 0;
+    CHECK_CODE(store.update(s), ErrorCode::InvalidArgument);
+    s = store.get();
+    s.motion.defaultSpeed = s.motion.maxSpeed + 1;
+    CHECK_CODE(store.update(s), ErrorCode::InvalidArgument);
+    s = store.get();
+    s.machine.travelMaxX = -5;
+    CHECK_CODE(store.update(s), ErrorCode::InvalidArgument);
+    s = store.get();
+    s.machine.driver = "gpio-13";                               // no speculative hardware
+    CHECK_CODE(store.update(s), ErrorCode::InvalidArgument);
+    s = store.get();
+    s.network.ssid = std::string(33, 'a');
+    CHECK_CODE(store.update(s), ErrorCode::InvalidArgument);
+    CHECK_OK(store.get().validate());                           // the active settings were never touched
+    Json typed = Settings().toJson();
+    Json machine = typed.get("machine");
+    machine.set("draw_width", "wide");
+    typed.set("machine", machine);
+    Settings out;
+    CHECK_CODE(Settings::fromJson(typed, out), ErrorCode::InvalidArgument);
+    Json future = Settings().toJson();
+    future.set("version", 99);
+    CHECK_CODE(Settings::fromJson(future, out), ErrorCode::Unsupported);
+}
+
+TEST(config_corrupt_file_falls_back_to_defaults_and_reports) {
+    MemFileSystem fs;
+    {
+        SettingsStore store(fs, Settings());
+        Settings s;
+        s.display.brightness = 20;
+        REQUIRE_OK(store.update(s));
+    }
+    (*fs.raw("/cfg/settings"))[25] ^= 0x7F;
+    SettingsStore store(fs, Settings());
+    Status st = store.load();
+    CHECK(!st.ok());                                            // the problem is reported...
+    CHECK(!store.loadProblem().empty());
+    CHECK_EQ(store.get().display.brightness, Settings().display.brightness);   // ...safe defaults are active...
+    CHECK(fs.exists("/cfg/settings.bad"));                      // ...and the old file is kept, not discarded
+    CHECK_OK(store.get().validate());
+    // A stored but invalid value is treated the same way.
+    MemFileSystem fs2;
+    Json j = Settings().toJson();
+    Json machine = j.get("machine");
+    machine.set("steps_per_unit_x", 0);
+    j.set("machine", machine);
+    REQUIRE_OK(writeSealed(fs2, "/cfg/settings", j.dump()));
+    SettingsStore store2(fs2, Settings());
+    CHECK(!store2.load().ok());
+    CHECK_OK(store2.get().machine.validate());
+}
+
+TEST(config_user_profiles_never_overwrite_builtin_presets) {
+    MemFileSystem fs;
+    SettingsStore store(fs, Settings());
+    ConversionSettings mine = *findBuiltinProfile("Photograph");
+    mine.set(Param::Contrast, 55);
+    CHECK_CODE(store.saveProfile(mine), ErrorCode::Forbidden);  // still named "Photograph"
+    mine.name = "My Photo";
+    REQUIRE_OK(store.saveProfile(mine));
+    ConversionSettings found;
+    REQUIRE(store.findProfile("Photograph", found));
+    CHECK_EQ(found.get(Param::Contrast), 10);                   // the original preset is preserved
+    REQUIRE(store.findProfile("My Photo", found));
+    CHECK_EQ(found.get(Param::Contrast), 55);
+    CHECK_EQ(store.allProfiles().size(), static_cast<size_t>(10));
+    SettingsStore again(fs, Settings());
+    REQUIRE_OK(again.loadProfiles());
+    CHECK_EQ(again.userProfiles().size(), static_cast<size_t>(1));
+    CHECK_CODE(again.deleteProfile("Portrait"), ErrorCode::Forbidden);
+    REQUIRE_OK(again.deleteProfile("My Photo"));
+    CHECK_CODE(again.deleteProfile("My Photo"), ErrorCode::NotFound);
+}
+
+TEST(config_factory_reset_restores_defaults) {
+    MemFileSystem fs;
+    SettingsStore store(fs, Settings());
+    Settings s;
+    s.display.brightness = 30;
+    REQUIRE_OK(store.update(s));
+    ConversionSettings p;
+    p.name = "Mine";
+    REQUIRE_OK(store.saveProfile(p));
+    REQUIRE_OK(store.factoryReset());
+    CHECK_EQ(store.get().display.brightness, Settings().display.brightness);
+    CHECK(store.userProfiles().empty());
+    SettingsStore again(fs, Settings());
+    REQUIRE_OK(again.load());
+    REQUIRE_OK(again.loadProfiles());
+    CHECK_EQ(again.get().display.brightness, Settings().display.brightness);
+    CHECK(again.userProfiles().empty());
+}

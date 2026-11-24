@@ -1,0 +1,53 @@
+200
+device: ESP32-2432S028R (ILI9341), 4 MB flash 1.0.0 limits: {'max_upload_bytes': 196608, 'max_source_dim': 640, 'max_source_pixels': 76800, 'max_working_width': 160, 'max_normalized_dim': 160, 'max_path_points': 8000, 'max_job_bytes': 49152, 'max_artworks': 64, 'max_jobs': 64}
+heap at start: {'free': 108444, 'largest': 94196, 'min': 96552}
+| Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Sketch-O-Tron | Photograph | ok | 3453 | 763s | 362 | 688 | 1.4 | 35788 |
+| Sketch-O-Tron | Portrait | ok | 458 | 734s | 268 | 253 | 0.9 | 35352 |
+| Sketch-O-Tron | Landscape | ok | 416 | 190s | 359 | 222 | 0.9 | 31572 |
+| Sketch-O-Tron | High Contrast | ok | 3569 | 894s | 264 | 809 | 1.6 | 31572 |
+| Sketch-O-Tron | Fine Detail | too_large | | | | | 0.9 | 31572 |
+| Sketch-O-Tron | Line Art | ok | 79 | 72s | 323 | 83 | 0.9 | 31572 |
+| Sketch-O-Tron | Logo | ok | 78 | 70s | 263 | 41 | 0.9 | 31572 |
+| Sketch-O-Tron | Halftone Portrait | ok | 1150 | 390s | 269 | 386 | 1.0 | 31532 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1101 | 482s | 262 | 296 | 1.0 | 31532 |
+| Rings | Photograph | too_large | | | | | 0.8 | 31532 |
+| Rings | Portrait | ok | 661 | 762s | 270 | 292 | 1.0 | 31532 |
+| Rings | Landscape | ok | 1153 | 407s | 389 | 501 | 1.3 | 15612 |
+| Rings | High Contrast | too_large | | | | | 0.5 | 15612 |
+| Rings | Fine Detail | too_large | | | | | 0.5 | 15612 |
+| Rings | Line Art | ok | 427 | 175s | 389 | 244 | 1.0 | 15612 |
+| Rings | Logo | ok | 540 | 175s | 263 | 300 | 1.0 | 15612 |
+| Rings | Halftone Portrait | ok | 2106 | 616s | 270 | 488 | 1.0 | 14780 |
+| Rings | Crosshatched Sketch | ok | 1505 | 573s | 263 | 493 | 1.0 | 14780 |
+| Mountains | Photograph | too_large | | | | | 1.2 | 14780 |
+| Mountains | Portrait | ok | 310 | 393s | 268 | 165 | 1.0 | 14780 |
+| Mountains | Landscape | ok | 324 | 133s | 326 | 269 | 1.0 | 14780 |
+| Mountains | High Contrast | ok | 3388 | 927s | 261 | 968 | 1.4 | 14780 |
+| Mountains | Fine Detail | too_large | | | | | 0.5 | 14780 |
+| Mountains | Line Art | ok | 106 | 50s | 328 | 97 | 1.0 | 14780 |
+| Mountains | Logo | ok | 31 | 25s | 264 | 20 | 0.5 | 14780 |
+| Mountains | Halftone Portrait | ok | 1629 | 505s | 268 | 448 | 1.0 | 14780 |
+| Mountains | Crosshatched Sketch | ok | 424 | 304s | 262 | 305 | 1.0 | 14780 |
+| Sphere | Photograph | ok | 2399 | 554s | 389 | 399 | 1.0 | 14780 |
+| Sphere | Portrait | ok | 159 | 221s | 275 | 125 | 0.9 | 14780 |
+| Sphere | Landscape | ok | 227 | 92s | 395 | 178 | 0.9 | 14780 |
+| Sphere | High Contrast | ok | 1977 | 655s | 262 | 475 | 1.0 | 14780 |
+| Sphere | Fine Detail | too_large | | | | | 0.9 | 14780 |
+| Sphere | Line Art | ok | 37 | 24s | 351 | 50 | 1.0 | 14780 |
+| Sphere | Logo | ok | 55 | 20s | 264 | 23 | 0.5 | 14780 |
+| Sphere | Halftone Portrait | ok | 741 | 249s | 268 | 296 | 1.0 | 14780 |
+| Sphere | Crosshatched Sketch | ok | 252 | 158s | 261 | 201 | 1.0 | 14780 |
+heap at end: {'free': 87028, 'largest': 38900, 'min': 14780}
+after Photograph with wifi on: Memory is low while Wi-Fi is on: converted at reduced size (112 px wide, at most 4000 movements). None 3453 {'free': 64004, 'largest': 30708, 'min': 14780}
+    /workspace/preview/before 200 <image/bmp, 4598 bytes> {'free': 64004, 'largest': 30708, 'min': 14780}
+    /workspace/preview/after 200 <image/bmp, 1342 bytes> {'free': 64004, 'largest': 30708, 'min': 14780}
+    /workspace/preview/path.bin 200 <application/octet-stream, 13816 bytes> {'free': 64004, 'largest': 30708, 'min': 14780}
+    /artworks/art-0004/image 200 <image/bmp, 9318 bytes> {'free': 64004, 'largest': 30708, 'min': 14780}
+    /artworks/art-0004/thumb 200 <image/bmp, 1654 bytes> {'free': 64004, 'largest': 30708, 'min': 14780}
+    /profiles 200 {"profiles":[{"name":"Photograph","builtin":true,"algori {'free': 64004, 'largest': 30708, 'min': 14780}
+    /conversion/params 200 {"params":[{"key":"algorithm","label":"Algorithm","min": {'free': 64004, 'largest': 30708, 'min': 14780}
+    /status 200 {"revision":115,"device":{"name":"Sketch-O-Tron","versio {'free': 64004, 'largest': 30708, 'min': 14780}
+    /diagnostics 200 {"firmware_version":"1.0.0","hardware_profile":"ESP32-24 {'free': 64004, 'largest': 30708, 'min': 9288}
+save job 201 8050

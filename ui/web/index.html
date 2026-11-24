@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch-O-Tron</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Sketch-O-Tron</h1>
+  <div id="conn" class="pill off">connecting</div>
+  <div id="machine" class="pill">-</div>
+  <div id="ctl" class="pill">-</div>
+  <button id="takeControl" class="small">Take control</button>
+</header>
+<nav id="nav">
+  <button data-view="dashboard" class="active">Dashboard</button>
+  <button data-view="artwork">Artwork</button>
+  <button data-view="converter">Converter</button>
+  <button data-view="drawing">Drawing</button>
+  <button data-view="manual">Manual</button>
+  <button data-view="settings">Settings</button>
+  <button data-view="diagnostics">Diagnostics</button>
+</nav>
+<div id="notice" class="notice hidden"></div>
+<main>
+  <section id="view-dashboard" class="view"></section>
+
+  <section id="view-artwork" class="view hidden">
+    <div class="bar">
+      <label class="btn primary">Upload image<input id="upload" type="file" accept="image/png,image/jpeg,image/bmp" hidden></label>
+      <select id="artFilter">
+        <option value="all">All artwork</option><option value="recent">Recently added</option>
+        <option value="favorites">Favorites</option><option value="drawn">Previously drawn</option>
+      </select>
+      <span id="uploadInfo" class="muted"></span>
+    </div>
+    <div id="artGrid" class="grid"></div>
+  </section>
+
+  <section id="view-converter" class="view hidden">
+    <div class="cols">
+      <div class="card">
+        <div class="tabs" id="prevTabs">
+          <button data-mode="before">Before</button><button data-mode="after" class="active">After</button><button data-mode="path">Drawing path</button>
+        </div>
+        <div class="stage"><canvas id="stage" width="560" height="400"></canvas></div>
+        <div id="pathTools" class="hidden">
+          <input id="pathPos" type="range" min="0" max="1000" value="1000">
+          <button id="pathPlay" class="small">Simulate</button>
+          <span id="pathInfo" class="muted"></span>
+        </div>
+        <div id="progress" class="progress hidden"><div></div></div>
+        <div id="convMsg" class="muted"></div>
+      </div>
+      <div class="card">
+        <h2 id="convTitle">No artwork selected</h2>
+        <div class="row"><label>Profile</label><select id="profile"></select></div>
+        <div class="row"><label>Algorithm</label><select id="algorithm"></select></div>
+        <div class="row"><label>Drawing style</label><select id="style"></select></div>
+        <div id="params"></div>
+        <div class="bar">
+          <button id="doPreview">Preview conversion</button>
+          <button id="doPath" class="primary">Generate drawing path</button>
+          <button id="doCancel" class="hidden">Cancel</button>
+        </div>
+        <div class="bar">
+          <input id="jobName" placeholder="Job name" maxlength="40">
+          <button id="saveJob">Save job</button>
+          <button id="saveConv">Save settings with artwork</button>
+          <button id="saveProfile">Save as profile</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-drawing" class="view hidden">
+    <div class="cols">
+      <div class="card">
+        <h2 id="jobTitle">No job</h2>
+        <div id="jobDetails" class="kv"></div>
+        <div class="progress big"><div id="jobBar"></div></div>
+        <div id="jobProgress" class="muted"></div>
+        <div class="bar">
+          <button id="jobReady">Ready to draw</button>
+          <button id="jobStart" class="primary">Start</button>
+          <button id="jobPause">Pause</button>
+          <button id="jobResume">Resume</button>
+          <button id="jobStop" class="danger">Stop</button>
+        </div>
+        <div id="jobBlocker" class="warn"></div>
+      </div>
+      <div class="card">
+        <h2>Saved jobs</h2>
+        <div id="jobList"></div>
+        <div class="bar"><label class="btn">Import job file<input id="jobImport" type="file" accept=".sotj" hidden></label></div>
+        <h2>History</h2>
+        <div id="history" class="muted"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-manual" class="view hidden">
+    <div class="cols">
+      <div class="card">
+        <div class="dpad">
+          <button data-jog="0,-1">&#9650;</button>
+          <button data-jog="-1,0">&#9664;</button><button id="jogStop" class="danger">&#9632;</button><button data-jog="1,0">&#9654;</button>
+          <button data-jog="0,1">&#9660;</button>
+        </div>
+        <div class="row"><label>Increment</label>
+          <select id="jogStep"><option value="1">Fine (1 unit)</option><option value="10" selected>Medium (10 units)</option><option value="50">Coarse (50 units)</option></select></div>
+        <div class="row"><label>Speed <span id="jogSpeedVal">60</span>%</label><input id="jogSpeed" type="range" min="10" max="100" step="10" value="60"></div>
+      </div>
+      <div class="card">
+        <h2>Position</h2>
+        <div id="posInfo" class="kv"></div>
+        <div class="bar">
+          <button id="setOrigin" class="primary">Set drawing origin</button>
+          <button id="clearOrigin">Clear origin</button>
+          <button id="gotoOrigin">Go to origin</button>
+        </div>
+        <p class="muted">To draw: shake the Etch A Sketch to erase it, jog the stylus to the start, then set the origin. Setting the origin never changes the motor counters.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-settings" class="view hidden">
+    <div id="settingsForm"></div>
+    <div class="bar"><button id="saveSettings" class="primary">Save settings</button><span id="settingsMsg" class="muted"></span></div>
+    <div class="card">
+      <h2>System</h2>
+      <div class="bar">
+        <button id="clearTemp">Clear temporary files</button>
+        <button id="clearFault">Clear fault</button>
+        <button id="restart">Restart device</button>
+        <button id="factoryReset" class="danger">Factory reset</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-diagnostics" class="view hidden">
+    <div class="bar"><button id="diagRefresh">Refresh</button></div>
+    <div id="diag" class="kv card"></div>
+    <pre id="diagLog" class="card"></pre>
+  </section>
+</main>
+<footer>The Wi-Fi network of this device is open (no password). Anyone in range can connect; do not treat it as secure.</footer>
+<script src="app.js"></script>
+</body>
+</html>

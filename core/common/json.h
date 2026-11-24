@@ -1,0 +1,78 @@
+// Sketch-O-Tron — minimal JSON value, parser and writer.
+// Used for settings, profiles, job headers, metadata and the browser API.
+// Objects keep insertion order so written files are reproducible.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace sot {
+
+class Json {
+public:
+    enum class Type { Null, Bool, Number, String, Array, Object };
+
+    Json() = default;
+    Json(bool b) : type_(Type::Bool), num_(b ? 1 : 0) {}
+    Json(int v) : type_(Type::Number), num_(v) {}
+    Json(long v) : type_(Type::Number), num_(static_cast<double>(v)) {}
+    Json(long long v) : type_(Type::Number), num_(static_cast<double>(v)) {}
+    Json(unsigned v) : type_(Type::Number), num_(v) {}
+    Json(unsigned long v) : type_(Type::Number), num_(static_cast<double>(v)) {}
+    Json(unsigned long long v) : type_(Type::Number), num_(static_cast<double>(v)) {}
+    Json(double v) : type_(Type::Number), num_(v) {}
+    Json(const char* s) : type_(Type::String), str_(s ? s : "") {}
+    Json(const std::string& s) : type_(Type::String), str_(s) {}
+
+    static Json object() { Json j; j.type_ = Type::Object; return j; }
+    static Json array() { Json j; j.type_ = Type::Array; return j; }
+
+    Type type() const { return type_; }
+    bool isNull() const { return type_ == Type::Null; }
+    bool isBool() const { return type_ == Type::Bool; }
+    bool isNumber() const { return type_ == Type::Number; }
+    bool isString() const { return type_ == Type::String; }
+    bool isArray() const { return type_ == Type::Array; }
+    bool isObject() const { return type_ == Type::Object; }
+
+    bool asBool(bool def = false) const { return type_ == Type::Bool ? num_ != 0 : def; }
+    double asDouble(double def = 0) const { return type_ == Type::Number ? num_ : def; }
+    long long asInt(long long def = 0) const;
+    const std::string& asString() const { return str_; }
+    std::string asString(const std::string& def) const { return type_ == Type::String ? str_ : def; }
+
+    // Object access. get() returns a shared Null value for a missing key.
+    bool has(const std::string& key) const;
+    const Json& get(const std::string& key) const;
+    Json& set(const std::string& key, Json value);   // returns *this for chaining
+    const std::vector<std::pair<std::string, Json>>& members() const { return members_; }
+
+    // Array access.
+    size_t size() const { return type_ == Type::Array ? items_.size() : members_.size(); }
+    const Json& at(size_t i) const;
+    Json& push(Json value);                           // returns *this
+    const std::vector<Json>& items() const { return items_; }
+
+    std::string dump(bool pretty = false) const;
+
+    // Parses text into out. Rejects trailing garbage, nesting deeper than 32
+    // levels and documents larger than maxBytes.
+    static bool parse(const std::string& text, Json& out, std::string* error = nullptr,
+                      size_t maxBytes = 1 << 20);
+
+private:
+    void dumpTo(std::string& out, bool pretty, int indent) const;
+    Type type_ = Type::Null;
+    double num_ = 0;
+    std::string str_;
+    std::vector<Json> items_;
+    std::vector<std::pair<std::string, Json>> members_;
+};
+
+// Appends a JSON string literal (quoted and escaped). Large responses are
+// written as text with this instead of building a Json tree, which costs
+// several times the size of the text in heap.
+void jsonAppendString(std::string& out, const std::string& s);
+
+}  // namespace sot

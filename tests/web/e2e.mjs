@@ -1,0 +1,157 @@
+// Sketch-O-Tron — browser interface end-to-end test.
+// Drives the real web UI in headless Chrome (DevTools protocol, no npm
+// dependencies) against a headless simulator, following the optional
+// browser workflow of the V1 acceptance criteria.
+//
+//   node tests/web/e2e.mjs <simulator-binary> [screenshot-dir]
+import {spawn} from 'node:child_process';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+
+const simBin = resolve(process.argv[2] || 'build/debug/sketch-o-tron-sim');
+const shotDir = process.argv[3] ? resolve(process.argv[3]) : null;
+const chrome = ['google-chrome', 'chromium', 'chromium-browser'].map((c) => '/usr/bin/' + c).find(existsSync);
+if (!chrome) { console.log('SKIP no Chrome/Chromium found'); process.exit(0); }
+const work = mkdtempSync(join(tmpdir(), 'sot-e2e-'));
+const port = 18000 + Math.floor(Math.random() * 1000), dbg = port + 1;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+const check = (cond, what) => { console.log((cond ? 'PASS ' : 'FAIL ') + what); if (!cond) failures++; };
+
+const sim = spawn(simBin, ['--headless', '--data', join(work, 'data'), '--port', String(port), '--wifi', '--skip-setup', '--speed', '32'], {stdio: 'ignore'});
+const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=' + dbg, '--user-data-dir=' + join(work, 'chrome'),
+  '--window-size=1100,900', 'about:blank'], {stdio: 'ignore'});
+const cleanup = () => { sim.kill(); browser.kill(); try { rmSync(work, {recursive: true, force: true}); } catch (e) { /* best effort */ } };
+
+async function main() {
+  const base = 'http://127.0.0.1:' + port;
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(base + '/api/v1/device')).ok) break; } catch (e) { await sleep(100); } }
+  let target = null;
+  for (let i = 0; i < 80 && !target; i++) {
+    try { target = (await (await fetch('http://127.0.0.1:' + dbg + '/json')).json()).find((t) => t.type === 'page'); } catch (e) { await sleep(100); }
+  }
+  if (!target) throw new Error('Chrome did not start');
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let seq = 0;
+  const pending = new Map();
+  ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+  const cdp = (method, params = {}) => new Promise((res) => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({id, method, params})); });
+  const js = async (expr) => {
+    const r = await cdp('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
+    if (r.result.exceptionDetails) throw new Error('page error: ' + JSON.stringify(r.result.exceptionDetails.exception || r.result.exceptionDetails.text));
+    return r.result.result.value;
+  };
+  const until = async (expr, what, ms = 15000) => {
+    for (let t = 0; t < ms; t += 100) { if (await js(expr)) return true; await sleep(100); }
+    check(false, what + ' (timed out)');
+    return false;
+  };
+  const shot = async (name) => {
+    if (!shotDir) return;
+    mkdirSync(shotDir, {recursive: true});
+    const r = await cdp('Page.captureScreenshot', {format: 'png'});
+    writeFileSync(join(shotDir, name + '.png'), Buffer.from(r.result.data, 'base64'));
+  };
+  const api = async (method, path, body) => (await fetch(base + '/api/v1' + path, {method, body: body ? JSON.stringify(body) : undefined})).json();
+
+  await cdp('Page.enable');
+  await cdp('Runtime.enable');
+  await cdp('Page.navigate', {url: base + '/'});
+  // 2. connect a browser
+  check(await until("document.getElementById('conn').textContent === 'connected'", 'page connects to the device'), 'dashboard is live');
+  check((await js("document.getElementById('view-dashboard').textContent")).includes('open network'), 'dashboard states that the network is open');
+  await shot('web-dashboard');
+
+  // 3. upload an image (a picture larger than a constrained device would accept is fine here)
+  const png = join(work, 'upload.png');
+  writeFileSync(png, Buffer.from(await js(`(async () => {
+    const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 400, 300); grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#222');
+    g.fillStyle = grad; g.fillRect(0, 0, 400, 300); g.fillStyle = '#111'; g.beginPath(); g.arc(200, 150, 90, 0, 7); g.fill();
+    g.fillStyle = '#eee'; g.fillRect(150, 110, 100, 30);
+    return c.toDataURL('image/png').split(',')[1]; })()`), 'base64'));
+  await js("document.querySelector('[data-view=artwork]').click()");
+  const before = (await api('GET', '/artworks')).artworks.length;
+  const doc = await cdp('DOM.getDocument');
+  const node = await cdp('DOM.querySelector', {nodeId: doc.result.root.nodeId, selector: '#upload'});
+  await cdp('DOM.setFileInputFiles', {nodeId: node.result.nodeId, files: [png]});
+  await until("document.getElementById('uploadInfo').textContent.startsWith('Uploaded')", 'upload finishes');
+  const arts = (await api('GET', '/artworks')).artworks;
+  check(arts.length === before + 1 && arts.some((a) => a.name === 'upload'), 'uploaded image is in the device library');
+  await shot('web-artwork');
+
+  // 4. convert it
+  await js("document.querySelector('[data-view=converter]').click()");
+  await until("document.getElementById('convTitle').textContent === 'upload'", 'converter shows the uploaded artwork');
+  await js("(() => { const p = document.getElementById('profile'); p.value = 'Portrait'; p.dispatchEvent(new Event('change')); })()");
+  await until("document.getElementById('algorithm').selectedOptions[0].textContent === 'Grayscale'", 'profile applied');
+  await js("document.getElementById('doPreview').click()");
+  check(await until("document.getElementById('convMsg').textContent.startsWith('Converted')", 'conversion preview is produced'), 'image converted on the device');
+  // an adjustment made in the browser reaches the device
+  await js("(() => { const el = document.querySelector('[data-key=contrast]'); el.value = 35; el.dispatchEvent(new Event('change', {bubbles: true})); })()");
+  await sleep(400);
+  check((await api('GET', '/workspace')).settings.contrast === 35, 'conversion setting changed from the browser');
+
+  // 5. preview the actual drawing path
+  await js("document.getElementById('doPath').click()");
+  check(await until("/movements/.test(document.getElementById('convMsg').textContent)", 'path statistics appear'), 'drawing path generated on the device');
+  await until("document.getElementById('pathInfo').textContent.startsWith('movement')", 'path is drawn');
+  const inked = await js(`(() => { const c = document.getElementById('stage'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90) n++; return n; })()`);
+  check(inked > 300, 'the connected path is rendered in the browser (' + inked + ' dark pixels)');
+  await shot('web-converter-path');
+
+  // 6. save the job
+  await js("document.getElementById('jobName').value = 'Browser job'; document.getElementById('saveJob').click()");
+  await until("/saved as a job/.test(document.getElementById('convMsg').textContent)", 'job saved');
+  const jobs = (await api('GET', '/jobs')).jobs;
+  check(jobs.length === 1 && jobs[0].name === 'Browser job', 'the job is stored on the device');
+
+  // Remote control needs a control session; without it motion is refused.
+  await js("document.querySelector('[data-view=manual]').click()");
+  await js("document.getElementById('setOrigin').click()");
+  check(await until("/does not have control/.test(document.getElementById('notice').textContent)", 'refusal is shown'), 'motion without control is refused with an explanation');
+  check((await api('GET', '/position')).origin_set === false, 'the refused command changed nothing');
+  await js("document.getElementById('takeControl').click()");
+  await until("document.getElementById('ctl').textContent === 'control: this browser'", 'control acquired');
+  await js("document.querySelector('[data-jog=\"1,0\"]').click()");
+  await until("/^[1-9]/.test(document.getElementById('posInfo').children[3].textContent)", 'jog moved the motors');
+  await js("document.getElementById('setOrigin').click()");
+  check(await until("document.getElementById('posInfo').children[5].textContent === 'set'", 'origin set'), 'manual jog and origin from the browser');
+  await shot('web-manual');
+
+  // Start the drawing, then 7. disconnect the browser.
+  await js("document.querySelector('[data-view=drawing]').click()");
+  await js("document.getElementById('jobStart').click()");
+  check(await until("/running/.test(document.getElementById('jobTitle').textContent)", 'job runs'), 'drawing started from the browser');
+  await until("parseInt(document.getElementById('jobBar').style.width) > 3", 'progress is reported live');
+  await shot('web-drawing');
+  await cdp('Page.navigate', {url: 'about:blank'});   // the browser goes away
+  await sleep(500);
+  const p1 = (await api('GET', '/job')).progress.done;
+  await sleep(1500);
+  const j2 = await api('GET', '/job');
+  // 8. the device executes the saved job independently
+  check(j2.state === 'running' || j2.state === 'completed', 'the device keeps drawing without the browser (' + j2.state + ')');
+  check(j2.progress.done > p1 || j2.state === 'completed', 'progress continues while disconnected');
+  for (let i = 0; i < 300 && (await api('GET', '/job')).state === 'running'; i++) await sleep(200);
+  check((await api('GET', '/job')).state === 'completed', 'the job completes on its own');
+  // Reconnect: the page retrieves the current status.
+  await cdp('Page.navigate', {url: base + '/'});
+  await until("document.getElementById('conn').textContent === 'connected'", 'page reconnects');
+  check((await js("document.getElementById('view-dashboard').textContent")).includes('completed'), 'after reconnecting the page shows the current status');
+  await js("document.querySelector('[data-view=settings]').click()");
+  await until("document.querySelectorAll('[data-s]').length > 10", 'settings form is built');
+  await shot('web-settings');
+  await js("document.querySelector('[data-view=diagnostics]').click()");
+  check(await until("/Firmware version/.test(document.getElementById('diag').textContent)", 'diagnostics load'), 'diagnostics page');
+  ws.close();
+}
+
+main().catch((e) => { console.log('FAIL ' + e.message); failures++; }).finally(() => {
+  cleanup();
+  console.log(failures ? failures + ' check(s) failed' : 'all checks passed');
+  process.exit(failures ? 1 : 0);
+});

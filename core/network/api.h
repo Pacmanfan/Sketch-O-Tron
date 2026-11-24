@@ -1,0 +1,78 @@
+// Sketch-O-Tron — local browser API (section 15.1, docs/API.md).
+//
+// A transport-independent request router: the ESP32 web server and the
+// simulator's HTTP server both hand complete requests to Api::handle() and
+// send back what it returns. Every request is validated here and turned into
+// Application calls — the browser has no other way to reach storage, the job
+// manager or motion, and never touches a motor or a file path directly.
+#pragma once
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "application/app.h"
+#include "common/json.h"
+
+namespace sot {
+
+constexpr const char* kApiPrefix = "/api/v1";
+constexpr size_t kMaxJsonBody = 16 * 1024;
+
+struct ApiRequest {
+    std::string method;        // GET, POST, PUT, PATCH, DELETE
+    std::string path;          // without the query string
+    std::vector<std::pair<std::string, std::string>> query;   // decoded
+    std::string body;
+    std::string session;       // X-SOT-Session header: the browser's control session id
+
+    std::string queryValue(const std::string& key, const std::string& def = "") const;
+};
+
+struct ApiResponse {
+    int status = 200;
+    std::string contentType = "application/json";
+    std::string body;
+};
+
+class Api {
+public:
+    explicit Api(Application& app) : app_(app) {}
+
+    ApiResponse handle(const ApiRequest& req);
+
+    // Largest request body the transport should accept for a path (uploads
+    // are larger than JSON requests). Anything longer is answered with 413.
+    size_t maxBodyFor(const std::string& method, const std::string& path) const;
+
+    // The status document, also pushed over the WebSocket when it changes.
+    Json statusJson();
+    Json diagnosticsJson();
+
+    static int httpStatusFor(ErrorCode code);
+    static ApiResponse error(const Status& st);
+    static ApiResponse error(ErrorCode code, const std::string& message);
+
+private:
+    ApiResponse route(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse artworks(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse workspace(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse jobs(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse currentJob(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse manual(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse settings(const ApiRequest& req);
+    ApiResponse profiles(const ApiRequest& req, const std::vector<std::string>& seg);
+    ApiResponse system(const ApiRequest& req, const std::vector<std::string>& seg);
+    Json workspaceJson();
+    Json jobJson();
+    Json positionJson();
+    std::string controller(const ApiRequest& req) const;
+
+    Application& app_;
+};
+
+// Decodes "%41" and "+" in a URL component. Returns false on malformed input.
+bool urlDecode(const std::string& in, std::string& out);
+// Splits "a=1&b=2" into decoded pairs. Returns false on malformed input.
+bool parseQuery(const std::string& query, std::vector<std::pair<std::string, std::string>>& out);
+
+}  // namespace sot

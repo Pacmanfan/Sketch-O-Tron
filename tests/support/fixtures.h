@@ -1,0 +1,61 @@
+// Sketch-O-Tron tests — shared fixtures: synthetic images and a complete
+// application wired to in-memory storage, a manual clock and simulated motors.
+#pragma once
+#include <memory>
+#include <string>
+
+#include "application/app.h"
+#include "platform/desktop_platform.h"
+#include "storage/filesystem.h"
+
+namespace sot_test {
+
+// Deterministic synthetic images.
+sot::GrayImage gradientImage(int w, int h);              // black (left) to white (right)
+sot::GrayImage discImage(int w, int h);                  // black disc on white
+sot::GrayImage photoImage(int w, int h);                 // smooth tones with detail
+sot::GrayImage filledImage(int w, int h, uint8_t v);
+
+// Scratch directory unique to this process, removed by the caller if wanted.
+std::string scratchDir(const std::string& name);
+
+struct TestNetwork : sot::INetworkLink {
+    bool active = false;
+    bool failStart = false;
+    std::string ssid;
+    int clients = 0;
+    sot::Status start(const std::string& s) override;
+    void stop() override { active = false; }
+    sot::NetworkLinkStatus status() override;
+};
+
+// A started Application over a MemFileSystem (kept by the rig, so a second
+// rig can "restart" on the same storage).
+struct AppRig {
+    explicit AppRig(std::shared_ptr<sot::MemFileSystem> storage = nullptr, bool withNetwork = true);
+    std::shared_ptr<sot::MemFileSystem> fs;
+    sot::DesktopClock clock{true};
+    sot::DesktopSystem system;
+    TestNetwork network;
+    std::unique_ptr<sot::Application> app;
+
+    // Advances simulated time: motion in 1 ms slices, application tick every 10 ms.
+    void run(uint64_t ms);
+    // Runs until the predicate holds or the timeout passes; returns whether it held.
+    template <typename Pred>
+    bool runUntil(Pred pred, uint64_t timeoutMs = 600000) {
+        for (uint64_t t = 0; t < timeoutMs; t += 10) {
+            if (pred()) return true;
+            run(10);
+        }
+        return pred();
+    }
+    // Imports a synthetic image; returns the artwork id ("" on failure).
+    std::string addArtwork(const std::string& name = "Test art");
+    // Selects an artwork, applies a profile, generates the path and saves the job.
+    sot::Status prepareJob(const std::string& artworkId, const std::string& profile, std::string* jobId = nullptr);
+    // Sets the origin at the current position.
+    sot::Status originHere();
+};
+
+}  // namespace sot_test

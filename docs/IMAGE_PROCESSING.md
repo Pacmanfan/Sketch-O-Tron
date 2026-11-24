@@ -1,0 +1,491 @@
+# Image processing
+
+This document describes how Sketch-O-Tron turns an image file into the single continuous line an Etch A Sketch can
+draw. It describes what the code in `core/image`, `core/drawing`, `core/motion/profile.*` and
+`core/application/pipeline.*` does today, including the places where the behaviour is rough.
+
+## 1. The central constraint
+
+An Etch A Sketch stylus cannot lift. Every movement draws.
+
+- The result of the pipeline is always **one polyline**. There is no "travel move".
+- The lines that join separate strokes are real, visible lines. They are part of the path, they are drawn in every
+  path preview (`renderPath`), and they are included in every statistic (length, movements, estimated time). The share
+  of the length spent on joins is reported separately as the "connector length".
+- The path always starts at the logical origin `(0,0)`, the top-left corner of the drawing area. The first join runs
+  from the origin to the first stroke.
+
+## 2. Pipeline
+
+One function, `runConversionPipeline()` (`core/application/pipeline.cpp`), is used by the device, the simulator, the
+command-line tool and the regression suite.
+
+```
+ image file (PNG / JPEG / BMP)
+      |  import: probe, decode, alpha over white, EXIF orientation
+      v
+ GrayImage (upright, 8-bit, 0 = black, 255 = white)
+      |  library: reduce to maxNormalizedDim, store as "SOTG"
+      v
+ stored artwork  ------------------------------- pipeline starts here
+      |  frame:   crop, rotate, scale, detail -> white working canvas
+      |  adjust:  brightness, contrast, gamma, invert
+      v
+ working image ("tone")
+      |  convert: one algorithm
+      v
+ Converted { tone, mask (optional), dots (optional) }
+      |  strokes: one drawing style -> stroke sets (working pixels, float)
+      v
+ vector<StrokeSet>
+      |  plan:    order, simplify, join, scale, quantize, merge
+      v
+ path: vector<IPt> (integer drawing units) + PathStats
+      |  estimate: windowed speed planning
+      v
+ estimated seconds
+```
+
+Stage names reported through the optional trace callback are `frame`, `convert`, `strokes`, `plan`, `estimate`,
+`done`. With `withPath = false` the pipeline stops after `convert`. The working image is moved into the result as
+`tone` (no copy), and an optional `releaseSource` image is freed as soon as framing has run. Progress is reported as a
+percentage and a cancel flag; a cancelled stage returns `Cancelled`.
+
+The working canvas has the proportions of the drawing area (`drawWidth / drawHeight`, default 560 x 400 drawing
+units); proportions outside 0.2 .. 5.0 are refused with `InvalidArgument`.
+
+## 3. Import and validation
+
+Import (`core/image/decode.cpp`) accepts PNG, JPEG and BMP, decoded with stb_image built for these three formats only.
+
+Checks, in this order (`probeImage`), all before any pixel is decoded:
+
+| Check | Error |
+|---|---|
+| No data | `InvalidArgument` "The image file is empty" |
+| File larger than `maxUploadBytes` | `TooLarge` |
+| Signature is not PNG (8-byte signature), JPEG (`FF D8 FF`) or BMP (`BM`, at least 26 bytes) | `Unsupported` |
+| Header unreadable or width/height <= 0 | `Corrupt` |
+| Width or height above `maxSourceDim`, or width x height above `maxSourcePixels` | `TooLarge` (message names the size and the limits) |
+
+The format is taken from the file signature only, never from a file name.
+
+Decoding:
+
+- The image is decoded to 8-bit gray plus alpha (two bytes per pixel). The gray value is the one stb_image computes:
+  `(77 R + 150 G + 29 B) >> 8`, an integer form of the Rec. 601 weights. `lumaOf()` in `decode.h`
+  (`(299 R + 587 G + 114 B + 500) / 1000`) is the reference formula; the decoder does not call it, and the two differ
+  by at most one level.
+- Alpha is composited over white: `out = (g * a + 255 * (255 - a) + 127) / 255`.
+- For JPEG the EXIF orientation tag (0x0112, values 1..8) is read from the APP1 segment and applied (mirror and/or
+  quarter turns), so the result is upright. A missing or invalid tag counts as 1. PNG and BMP are never rotated.
+- A decoder failure is `Corrupt`; a failed allocation is `OutOfMemory`.
+- The containers of the C++ standard library report an exhausted heap by throwing `std::bad_alloc`. The points where
+  work is started (image import, background processing, API requests, touchscreen events) catch it (`core/common/guard.h`) and return
+  `OutOfMemory`, so an oversized request does not reset the device.
+
+Storing (`Library::storeImage`): the image is reduced by area averaging so that its long side does not exceed
+`maxNormalizedDim` (never enlarged) and is written in the stored format:
+
+```
+"SOTG" | u16 width | u16 height | width*height gray bytes | u32 CRC-32
+```
+
+All integers are little-endian; the CRC covers every preceding byte. Reading verifies magic, exact file size and
+checksum (`Corrupt` otherwise). The file is written piecewise (header, pixels, trailer) and read by stream straight
+into the pixel buffer, so no second copy of the image exists.
+
+Previews sent to the browser are BMP files (`encodePreviewBmp`): 1 bit per pixel when the image is purely black and
+white, 4 bits (16 gray levels) for other images when the platform sets `compactPreviews`, otherwise 8 bits.
+
+## 4. Framing
+
+`frameImage()` maps the stored artwork into the working canvas. No tone is changed here.
+
+1. **Canvas size.** `W = min(40 + 24 * detail, maxWorkingWidth)`, `H = max(8, round(W / aspect))`, filled with white.
+   Detail 1..10 gives 64..280 pixels.
+2. **Crop** in percent of the source, in source orientation: `cx = srcW * crop_x / 100` (clamped to `0 .. srcW-1`),
+   `cw = srcW * crop_w / 100` (clamped to `1 .. srcW-cx`); same for y. Integer division; a crop that runs past the
+   edge is shortened, not refused.
+3. **Rotation** by `rotation` quarter turns clockwise, applied to the cropped rectangle.
+4. **Scale.** `f = min(W / rw, H / rh) * scale / 100` output pixels per source pixel, where `rw x rh` is the rotated
+   crop. At 100 % the crop fits inside the canvas and is centred; white margins remain where the proportions differ.
+   Below 100 % the image is smaller and centred. Above 100 % only the centre of the crop that still fits the canvas is
+   used (zoom in).
+5. **Resampling** is area averaging straight from the stored artwork into the target rectangle; no intermediate image
+   is created.
+
+## 5. Adjustments
+
+`applyAdjustments()` builds one 256-entry lookup table and applies it in place. For an input level `i`:
+
+```
+b  = brightness * 1.275                      (-100..100 -> -127.5..127.5)
+c  = contrast * 2.55
+cf = 259 * (c + 255) / (255 * (259 - c))
+v  = i + b
+v  = cf * (v - 128) + 128
+v  = clamp(v, 0, 255)
+v  = 255 * (v / 255) ^ (1 / (gamma / 100))
+v  = 255 - v            if invert is on
+out = clamp(round(v), 0, 255)
+```
+
+The order is fixed: brightness, contrast, gamma, invert. Gamma above 100 lightens midtones. The white margins added by
+framing pass through the same table, so `invert` turns them black.
+
+## 6. Conversion algorithms
+
+Every algorithm receives the adjusted working image and returns a `Converted` value. The tone image is **always
+kept**. A mask uses 0 for a mark and 255 for empty. The "converted image" shown to the user is the mask when there is
+one, otherwise the tone.
+
+| Algorithm (key) | Produces | Parameters used |
+|---|---|---|
+| Threshold (`threshold`) | mask | `threshold` |
+| Floyd-Steinberg (`floyd`) | mask | `threshold`, `dither_strength` |
+| Bayer dither (`bayer`) | mask | `threshold`, `bayer_size`, `bayer_spread` |
+| Halftone (`halftone`) | mask + dots (grid patterns), mask only (lines) | `halftone_spacing`, `halftone_dot`, `halftone_pattern` |
+| Stippling (`stipple`) | mask + dots | `stipple_density`, `stipple_spacing`, `stipple_distribution`, `seed`, `threshold` (even mode only) |
+| Contour (`contour`) | mask of thin edges | `edge_threshold`, `edge_blur` |
+| Grayscale (`grayscale`) | nothing extra (tone only) | none |
+
+All algorithms are deterministic: the same working image and settings give the same bytes. Only stippling uses random
+numbers; it draws them from a xorshift generator seeded with `seed`.
+
+**Threshold.** A pixel is a mark when `tone < threshold`.
+
+**Floyd-Steinberg.** Error diffusion with weights 7/16, 3/16, 5/16, 1/16 in integer arithmetic (values scaled by 16),
+scanned serpentine (even rows left to right, odd rows right to left). A pixel is a mark when
+`tone + error < threshold`. The diffused error is multiplied by `dither_strength / 100`; at 0 the result equals a
+plain threshold. Memory is two rows of error.
+
+**Bayer.** Ordered dither with a 2x2, 4x4 or 8x8 matrix (`bayer_size` 0, 1, 2). With matrix value `m` and
+`cells = n * n`: `offset = ((2m + 1) * 255 / (2 * cells) - 127) * bayer_spread / 100`; a pixel is a mark when
+`tone < threshold + offset`.
+
+**Halftone.** Cell darkness is the mean of `1 - tone/255` over a `spacing x spacing` window around the cell centre
+(pixels outside the image count as white).
+- Square grid (0) and diagonal grid (1): centres every `spacing` pixels; in the diagonal grid odd rows are shifted by
+  half a cell. Radius `r = halftone_dot/100 * spacing/2 * sqrt(darkness) * 1.1` working pixels; dots with `r < 0.4`
+  are omitted. Each dot is stored (centre, radius) and filled as a disc in the mask.
+- Lines (2): horizontal lines every `spacing` pixels whose half-thickness at each column is
+  `darkness * spacing/2 * halftone_dot/100` (omitted below 0.3). This pattern produces a mask but no dots.
+
+**Stippling.** Random candidate positions are accepted or rejected:
+- Tonal (0): target count `density/100 * pixels * meanDarkness * 0.5`. A candidate is accepted with probability equal
+  to its darkness and must keep a distance of `spacing * (0.6 + 1.8 * (1 - darkness))` from existing points, so dark
+  areas are denser.
+- Even (1): target count `pixels / spacing^2`. Candidates are accepted only where `tone < threshold`, with a fixed
+  distance of `spacing`.
+- At most one point per `spacing`-sized grid cell; at most `40 * target` attempts. Each point is a dot of radius 0.5
+  and one mask pixel.
+- The target count is capped at `maxPathPoints`. This cap is not reported: the result simply has fewer points than
+  the density asks for.
+
+**Contour (edge detection).** `edge_blur` passes of a 3x3 box blur, a Sobel gradient
+(`magnitude = sqrt(gx^2 + gy^2) / 4`, clamped to 255), a threshold (`magnitude >= edge_threshold`) and non-maximum
+suppression along the gradient direction quantized to four directions. There is no hysteresis and no gap closing.
+Images smaller than 3x3 are refused (`InvalidArgument`).
+
+**Grayscale.** No processing; the styles that need tone read it directly.
+
+## 7. Drawing styles
+
+A style turns marks into strokes: polylines in working-pixel coordinates. A style knows nothing about motors or units.
+Which style can draw which algorithm's output is fixed by `isCompatible()`:
+
+| Style \ Algorithm | Threshold | Floyd-Steinberg | Bayer | Halftone | Stippling | Contour | Grayscale |
+|---|---|---|---|---|---|---|---|
+| Raster (`raster`) | yes | yes | yes | yes | - | - | yes |
+| Connected path (`connected`) | yes | yes | yes | yes | yes | - | - |
+| Outline (`outline`) | yes | - | - | - | - | yes | - |
+| Crosshatch (`crosshatch`) | - | - | - | - | - | - | yes |
+| Sketch (`sketch`) | - | - | - | - | - | yes | yes |
+| Outline + shading (`outline_shade`) | - | - | - | - | - | yes | yes |
+
+An incompatible pair is rejected when settings are loaded (`InvalidArgument`) and again by `generateStrokes()`
+(`Unsupported`).
+
+A style returns one or more stroke sets. A set is either *ordered* (drawn as given), *unordered* (the planner may
+reorder and reverse its strokes), or *generated* (strokes are produced one at a time while the planner consumes them,
+so the whole drawing never exists in floating point).
+
+**Raster.** A generated serpentine. Scan lines sit every `raster_spacing` pixels (horizontal or vertical,
+`raster_direction`); even lines run forward, odd lines backward. Every scan line is drawn over its full length whether
+or not it carries marks. At each pixel position the darkness of the band of `spacing` rows the line stands for is
+averaged (mask: share of marked pixels; tone: `1 - tone/255`). Where it is at least 0.08 the line makes a triangular
+tooth one pixel wide and `spacing * raster_amplitude/100 * 0.9 * darkness` high, on the side of the next scan line.
+Adjoining teeth share a point. Each scan line is one stroke; the join to the next line is a short line at the canvas
+edge. The exact upper bound of the point count is known before any stroke is generated and is given to the planner.
+
+**Connected path.** One tour through all marks. The points are the dots when the algorithm produced dots, otherwise
+the centres of all mask pixels. When a mask has more marks than `max(16, maxPathPoints / 2)`, a seeded random subset
+of about that size is kept (silently). More points than `maxPathPoints` is `TooLarge`. The tour is a greedy
+nearest-neighbour tour that starts from the point nearest to `(0,0)`, improved by 2-opt restricted to a sliding
+window: window 80 and up to 4 passes at Maximum quality, window 40 and up to 2 passes at Balanced, none at Fastest. A
+dot with a radius of at least 1 pixel (halftone) is drawn as a small diamond with half-diagonal `0.8 * r` around its
+centre. The tour is handed to the planner in pieces of 48 points; there are no separate joins, the tour itself is the
+line.
+
+**Outline.** For a Contour mask the edge pixels are traced directly. For a Threshold mask the boundary pixels are
+traced: marks with at least one empty 4-neighbour (outside the image counts as empty). Tracing follows 8-connected
+pixels (4-neighbours preferred) in both directions from a seed; a branch starts a new chain. Chains shorter than
+`contour_min_length` pixels are dropped, the rest are simplified with a tolerance of `contour_simplify / 10` pixels.
+The set is unordered: the planner chooses order and direction, and joins the chains with visible lines.
+
+**Crosshatch.** Up to four layers of parallel lines at `hatch_angle` plus 0, 90, 45 and 135 degrees. With
+`balance = 2 * (1 - hatch_tone/100)`, layer `k` (1-based) of `L` draws where darkness exceeds
+`clamp(k / (L + 1) * balance, 0.05, 0.95)`, so darker areas receive more layers. With adaptive hatching the line step
+is halved and every second line only draws where darkness exceeds `limit + 0.5 * (1 - limit)`. Lines are sampled every
+pixel with bilinear interpolation; each dark run becomes a two-point segment, runs shorter than 2 pixels are dropped.
+Lines alternate direction (serpentine) and the set is ordered. Every gap between segments, lines and layers is crossed
+by a visible join.
+
+**Sketch.** When `outline_density > 0`, outlines are traced as in Outline and each stroke is repeated `sketch_passes`
+times with random displacement of up to `sketch_irregularity/100 * 1.6` pixels per coordinate (segments longer than 6
+pixels get intermediate points; every second pass runs backward). The outlines form an unordered set. When
+`shading_density > 0` a second, ordered set follows: one hatch layer at a fixed 50 degrees, spacing
+`clamp(14 - shading_density / 10, 3, 14)`, tone balance 35 %, roughened once. The random displacement is seeded from
+`seed`, the stroke index and the pass. With both densities at 0 there is nothing to draw and planning fails.
+
+**Outline + shading.** When `outline_density > 0`, traced outlines (unordered set), then, when `shading_density > 0`,
+a crosshatch with the hatch parameters and a spacing of `clamp(hatch_spacing * (150 - shading_density) / 100, 2, 24)`.
+With both at 0 there is nothing to draw and planning fails.
+
+Edges for Sketch and Outline + shading: the edge threshold is scaled to `(160 - outline_density)` percent of
+`edge_threshold` (clamped to 5..250). The Contour mask from the conversion is reused only when the algorithm is
+Contour **and** `outline_density` is exactly 60; in every other case edges are detected again from the tone image with
+the scaled threshold. The drawn outlines can therefore differ from the Contour mask shown as the converted image. In
+both styles `outline_density = 0` draws no outlines.
+
+## 8. Planning and optimization
+
+`planPath()` builds the final path and quantizes it while building, so only the stroke currently being joined is held
+in floating point.
+
+1. The path starts with `(0,0)`.
+2. An unordered set is ordered greedily: the next stroke is the one whose nearer end is closest to the current
+   position; it is reversed when its far end is the nearer one. Ordered and generated sets are taken as they come.
+   Sets are never mixed.
+3. Each stroke is simplified with Ramer-Douglas-Peucker. The tolerance in working pixels is
+   `simplify / 10 * quality tolerance factor`.
+4. Points are clamped to the working canvas.
+5. The stroke is joined to the current position. *Shortest*: a straight line. *Artistic*: joins of at least 6 pixels
+   become a quadratic curve bulging 10..22 % of their length to a random side (seeded from `seed`), in
+   `clamp(length / 4, 2, 24)` segments, clamped to the canvas. Shorter joins stay straight.
+6. Points are scaled to drawing units (`x * drawWidth / W`, `y * drawHeight / H`), rounded, clamped to
+   `[0, drawWidth] x [0, drawHeight]`; a point equal to its predecessor is dropped.
+7. Adjacent collinear segments that continue in the same direction are merged. A reversal along the same line is kept.
+   This never changes the drawn line.
+
+Quality profiles:
+
+| Quality | Simplification tolerance factor | Speed factor | Connected-path 2-opt |
+|---|---|---|---|
+| Maximum quality | 0.5 | 0.6 | window 80, 4 passes |
+| Balanced | 1.0 | 0.8 | window 40, 2 passes |
+| Fastest drawing | 2.0 | 1.0 | none |
+
+The speed factor multiplies the configured default drawing speed (`MotionSettings::kinematics`), for the estimate and
+for the actual run.
+
+**Statistics** (`PathStats`): points, movements (points - 1), total length in drawing units, connector length,
+direction changes (every vertex that is not a straight continuation), stroke count and bounding box. The connector
+length is the sum of the straight distances between the end of one stroke and the start of the next (including the
+first join from the origin), measured in working pixels and multiplied by the mean of the two scale factors. For
+Artistic joins it is the chord, not the curve, so it understates slightly. For the Connected path it only counts the
+tour edges between the 48-point pieces and is not meaningful.
+
+**Time estimate.** `estimateDrawingTime()` plans vertex speeds in a sliding window of 96 vertices, committing 64 at a
+time, so memory is constant. Corner speed follows a junction-deviation model (`v = sqrt(accel * jd * s / (1 - s))`,
+`s = sqrt((1 + cos) / 2)`; straight on gives the maximum speed, a reversal the minimum speed), limited by a backward
+(braking) and a forward (acceleration) pass. Each segment is timed as a trapezoid. Each window assumes it must be able
+to stop at its end, which makes the estimate slightly conservative. With default motion settings the maximum speed is
+90 units/s times the speed factor, acceleration and deceleration 400 units/s^2, junction deviation
+`0.05 + smoothing/100 * 1.5` = 0.65.
+
+**Path preview.** `renderPath()` draws the path, joins included, as one-pixel lines into an existing image, scaled by
+`(imageWidth - 1) / drawWidth`. It can render only the first N segments.
+
+## 9. Parameters
+
+All parameters are integers defined in one table (`core/image/settings.cpp`). Setting a value through the API clamps
+it to the range; loading settings from JSON rejects out-of-range values, ignores unknown keys and keeps defaults for
+missing keys. "Applies to" is what the table declares (it drives which controls the user interfaces show).
+
+| Key | Label | Range | Default | Unit | Applies to |
+|---|---|---|---|---|---|
+| `algorithm` | Algorithm | 0..6 | 1 (Floyd-Steinberg) | choice | all |
+| `style` | Drawing style | 0..5 | 0 (Raster) | choice | all |
+| `connect` | Connections | 0..1 | 0 (Shortest) | choice: Shortest, Artistic | planning |
+| `quality` | Quality | 0..2 | 1 (Balanced) | choice | planning |
+| `brightness` | Brightness | -100..100 | 0 | - | all |
+| `contrast` | Contrast | -100..100 | 0 | - | all |
+| `gamma` | Gamma | 20..500 | 100 | x0.01 | all |
+| `threshold` | Threshold | 0..255 | 128 | gray level | declared for all; used by threshold, floyd, bayer, stipple (even) |
+| `invert` | Invert | 0..1 | 0 | Off, On | all |
+| `crop_x` | Crop left | 0..90 | 0 | % | framing |
+| `crop_y` | Crop top | 0..90 | 0 | % | framing |
+| `crop_w` | Crop width | 10..100 | 100 | % | framing |
+| `crop_h` | Crop height | 10..100 | 100 | % | framing |
+| `rotation` | Rotation | 0..3 | 0 | quarter turns (0, 90, 180, 270 deg) | framing |
+| `scale` | Scale | 25..200 | 100 | % | framing |
+| `detail` | Detail level | 1..10 | 5 | - | framing |
+| `dither_strength` | Diffusion | 0..100 | 100 | % | floyd |
+| `bayer_size` | Matrix size | 0..2 | 1 (4x4) | 2x2, 4x4, 8x8 | bayer |
+| `bayer_spread` | Pattern strength | 10..100 | 100 | % | bayer |
+| `halftone_spacing` | Dot spacing | 3..24 | 6 | px | halftone |
+| `halftone_dot` | Dot size | 20..150 | 100 | % | halftone |
+| `halftone_pattern` | Pattern | 0..2 | 1 (Diagonal grid) | Square grid, Diagonal grid, Lines | halftone |
+| `stipple_density` | Point density | 1..100 | 40 | % | stipple |
+| `stipple_spacing` | Min spacing | 1..12 | 2 | px | stipple |
+| `stipple_distribution` | Distribution | 0..1 | 0 (Tonal) | Tonal, Even | stipple |
+| `seed` | Random seed | 1..9999 | 1 | - | stipple; styles sketch, connected (also seeds Artistic joins in every style) |
+| `edge_threshold` | Edge threshold | 5..250 | 24 | - | contour; styles sketch, outline_shade |
+| `edge_blur` | Noise reduction | 0..4 | 1 | passes | contour; styles sketch, outline_shade |
+| `contour_simplify` | Contour simplify | 0..50 | 8 | x0.1 px | styles outline, sketch, outline_shade |
+| `contour_min_length` | Min contour length | 2..60 | 6 | px | styles outline, sketch, outline_shade |
+| `raster_direction` | Raster direction | 0..1 | 0 (Horizontal) | Horizontal, Vertical | raster |
+| `raster_spacing` | Line spacing | 1..12 | 3 | px | raster |
+| `raster_amplitude` | Mark height | 10..100 | 80 | % | raster |
+| `hatch_layers` | Hatch layers | 1..4 | 2 | - | crosshatch, outline_shade |
+| `hatch_angle` | Hatch angle | 0..179 | 45 | deg | crosshatch, outline_shade |
+| `hatch_spacing` | Hatch spacing | 2..24 | 5 | px | crosshatch, outline_shade |
+| `hatch_adaptive` | Adaptive hatching | 0..1 | 1 (On) | Off, On | crosshatch, outline_shade |
+| `hatch_tone` | Tonal balance | 10..90 | 50 | % | crosshatch, outline_shade |
+| `sketch_passes` | Stroke passes | 1..4 | 2 | - | sketch |
+| `sketch_irregularity` | Irregularity | 0..100 | 40 | % | sketch |
+| `outline_density` | Outline density | 0..100 | 70 | % | outline_shade, sketch |
+| `shading_density` | Shading density | 0..100 | 40 | % | outline_shade, sketch |
+| `simplify` | Path simplification | 0..50 | 5 | x0.1 px | planning |
+
+Pixel units are working pixels, so their size on the screen depends on the detail level.
+
+## 10. Built-in profiles
+
+Nine presets, never modified at run time. Values not listed are the defaults above.
+
+| Profile | Algorithm | Style | Other settings |
+|---|---|---|---|
+| Photograph | Floyd-Steinberg | Raster | contrast 10, detail 5, raster_spacing 3 |
+| Portrait | Grayscale | Crosshatch | contrast 15, gamma 110, hatch_layers 3, hatch_spacing 4, detail 6 |
+| Landscape | Contour | Sketch | connect Artistic, edge_threshold 20, sketch_passes 2, shading_density 30, detail 6 |
+| High Contrast | Threshold | Raster | contrast 40, raster_spacing 2, detail 5 |
+| Fine Detail | Floyd-Steinberg | Raster | quality Maximum, detail 9, raster_spacing 2, simplify 2 |
+| Line Art | Contour | Outline | edge_threshold 28, edge_blur 1, detail 7 |
+| Logo | Threshold | Outline | contrast 30, contour_simplify 5, detail 7 |
+| Halftone Portrait | Halftone | Connected path | halftone_spacing 5, halftone_pattern Diagonal grid, contrast 15, detail 6 |
+| Crosshatched Sketch | Grayscale | Outline + shading | connect Artistic, hatch_layers 2, outline_density 70, shading_density 50, detail 6 |
+
+## 11. Resource limits
+
+`ResourceLimits` (`core/image/image.cpp`). The embedded values are marked provisional in the code for the
+ESP32-2432S028 (no PSRAM); `docs/PERFORMANCE.md` has the measurements behind them.
+
+| Limit | Desktop | Embedded (ESP32) |
+|---|---|---|
+| `maxUploadBytes` (image file) | 16 MiB | 192 KiB |
+| `maxSourceDim` (width or height) | 8192 px | 640 px |
+| `maxSourcePixels` (width x height) | 40,000,000 | 76,800 (320 x 240) |
+| `maxNormalizedDim` (stored long side) | 320 px | 160 px |
+| `maxWorkingWidth` | 280 px | 160 px |
+| `maxPathPoints` | 400,000 | 8,000 |
+| `maxJobBytes` | 2 MiB | 48 KiB |
+| `compactPreviews` (reduced bit depth for previews) | off | on |
+| `lowMemoryThreshold` (free heap below which a conversion is reduced) | never | 110 KiB |
+| `lowMemoryWorkingWidth` | - | 128 px |
+| `lowMemoryPathPoints` | - | 5,000 |
+
+On the ESP32 the stored artwork is never larger than the widest working image.
+
+A result that would exceed a limit is refused with an explanatory message. A path is never cut short to make it fit:
+
+- Image file or dimensions too large: `TooLarge` at import, before decoding.
+- A generated stroke set (raster, connected path) announces its point count. If the announced total exceeds
+  `1.25 * maxPathPoints`, planning refuses with `TooLarge` before spending memory. The announced count is an upper
+  bound before simplification, so a drawing can be refused here although the simplified path might have fitted.
+- While joining, planning stops with `TooLarge` as soon as the path exceeds `maxPathPoints + 2`; the final path is
+  checked against `maxPathPoints`.
+- A connected path with more points than `maxPathPoints`: `TooLarge`.
+- Any failed allocation: `OutOfMemory`.
+- A conversion with fewer than two path points: `InvalidArgument` ("The conversion produced nothing to draw").
+
+Reductions that are applied and reported. `Application::startProcessing` sets a note on the workspace
+(`Workspace.note`), which the API returns as `note` with the workspace state:
+
+- **Low memory.** When the platform reports free heap below `lowMemoryThreshold`, the conversion runs with
+  `maxWorkingWidth` lowered to `lowMemoryWorkingWidth` and `maxPathPoints` lowered to `lowMemoryPathPoints`, instead
+  of failing. The note names the width and the movement limit used, and says when Wi-Fi is on. A path that exceeds the
+  lowered point limit is still refused with `TooLarge`, not shortened.
+- **Detail cap.** When the detail level asks for a wider working image than `maxWorkingWidth` (on the ESP32, detail
+  levels 6..10 all give 160 pixels), the note says the detail level was limited.
+
+The note exists only in the application. Code that calls `runConversionPipeline()` directly (command-line tool,
+regression suite) gets the capped width without a message.
+
+Two reductions are still applied without any report: the stipple target count is capped at `maxPathPoints`, and a
+mask drawn as a connected path is thinned to about `maxPathPoints / 2` marks.
+
+Measurements of this build on one ESP32-2432S028R board (full tables in `docs/PERFORMANCE.md`):
+
+- Free heap at start: about 157 KB with Wi-Fi off, about 87 KB with the access point running. The second figure is
+  below `lowMemoryThreshold`, so conversions started while the access point is up run at the reduced size.
+- Conversion of a 160-pixel-wide working image: about 0.4..0.6 s for framing and conversion, 0.02..2 s for path
+  generation.
+- A drawing with simulated motors took 218 s against an estimate of 217 s.
+
+## 12. Regression suite
+
+`tests/image_regression/` runs every built-in profile on nine synthetic images (81 combinations) through the shared
+pipeline.
+
+- **Images** (`images/*.png`, 400 x 286, generated by `make_images.py` with Pillow and fixed seeds; the PNGs are
+  committed): `portrait`, `landscape`, `photo_detail`, `logo`, `line_drawing`, `geometric`, `high_contrast`,
+  `low_contrast`, `fine_texture`. Each is decoded and reduced to a 320-pixel long side, as the library would store it.
+- **References** are one line per combination in `reference.tsv`: CRC-32 of the converted image (mask, else tone),
+  CRC-32 of the path points (x then y of each point as 16-bit little-endian, so the value does not depend on the
+  host), number of movements, path length, join length, estimated seconds. A refused combination
+  is recorded as `refused:<error code>`. The lines are compared as text, so any change in any of these values fails
+  the test.
+- **Reference pictures** (`reference/<image>__<profile>.png`, 280 x 200, path drawn on gray) are written only when
+  references are updated. They are for human review; the test does not compare them.
+- **Update** after an intended change: `SOT_UPDATE_REFERENCES=1 ./sot_image_regression`. Only the exact value `1`
+  triggers the update. It rewrites `reference.tsv` and the pictures; review the differences before committing.
+- Every run also writes a comparison table to `tmp/image-regression-table.md`.
+
+Tests in the suite: all images load; each combination run twice gives identical results; results match the references
+and each successful result forms a valid job within the default machine; fewer than a quarter of the combinations are
+refused; with the embedded limits every successful result stays within `maxPathPoints` and `maxJobBytes`, every
+refusal is `TooLarge` or `InvalidArgument`, and at least 60 combinations succeed. The embedded test reduces each image
+to the embedded `maxNormalizedDim` first.
+
+Currently two combinations are refused on desktop: Line Art on `low_contrast` and on `fine_texture` (no edges above
+the threshold, nothing to draw).
+
+## 13. Limitations
+
+- **Joins can dominate.** Strokes are joined by straight (or curved) visible lines, and nothing avoids crossing empty
+  areas. In the references the joins are 13..93 % of the path length for Portrait (crosshatch; 93 % on `line_drawing`,
+  60 % on `geometric`), 12..63 % for Landscape, 11..53 % for Crosshatched Sketch and 12..38 % for Line Art and Logo.
+  Raster and connected path profiles stay at 0..2 %.
+- **No travel along existing lines.** The planner never routes a join along a line that is already drawn, and never
+  retraces a stroke to get somewhere.
+- **Ordering is greedy and per set.** Only unordered sets are reordered, by a nearest-end heuristic; hatch lines and
+  layers are drawn in generation order. Outlines and shading are never interleaved.
+- **Raster shows every scan line.** Each scan line is drawn across the whole canvas, including white areas and the
+  framing margins; tone is carried only by the teeth. The length is therefore nearly independent of image content.
+- **Outlines are open chains.** A closed contour is not closed again, and every branch point splits the contour into
+  separate strokes with joins.
+- **Edge detection is basic.** A single threshold without hysteresis or gap closing; low-contrast images can yield
+  nothing at all.
+- **The connected path is heuristic.** Greedy tour plus windowed 2-opt; long jumps remain. Path simplification applies
+  to the tour as well, so a dot lying within the tolerance of a straight run is passed but not kept as a vertex.
+- **Halftone dots are symbols.** In the connected path a dot is a diamond outline, not a filled disc; dots below 1
+  pixel radius are plain vertices.
+- **Sketch and Outline + shading re-detect edges** unless `outline_density` is 60, so the converted-image preview is
+  not always what is drawn.
+- **Pixel-based parameters depend on detail.** Spacings and tolerances are in working pixels, and the horizontal and
+  vertical scale to drawing units can differ slightly because the canvas height is rounded.
+- **Statistics are approximate where noted** (connector length, section 8), and the time estimate assumes the motion
+  settings in effect at conversion.

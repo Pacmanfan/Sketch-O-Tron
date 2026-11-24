@@ -1,0 +1,113 @@
+# Sketch-O-Tron — Hardware Abstraction
+
+All hardware is reached through the interfaces in `core/hal/hal.h`. This
+document describes them, what implements them today, and what a real motor
+integration has to provide. No motor, driver, battery or sensor has been
+selected, and **the firmware assigns no GPIO to any of them**.
+
+## Interfaces
+
+| Interface | Purpose | Device implementation | Simulator / tests |
+|---|---|---|---|
+| `IClock` | monotonic milliseconds, wall time (0 = unknown) | `EspClock` (no RTC: wall time is unknown) | `DesktopClock` (real or manually advanced) |
+| `IDisplay` | panel size, backlight | `CydPanel` (PWM backlight) | `HeadlessDisplay`; X11 windows have no backlight |
+| `ITouchInput` | pointer reading | folded into the LVGL input device in `firmware/src/cyd_display.cpp` | LVGL X11 mouse, or injected touches |
+| `IStepperDriver` | two-axis stepper: initialize, enable, disable, set direction, step, stop, state | `SimStepperDriver` (demonstration profile) or `NullStepperDriver` | `SimStepperDriver` |
+| `IPowerMonitor` | battery, charging, external power, sleep, shutdown | `NullPowerMonitor` (reports "not available") | same |
+| `IFileSystem` | files, directories, capacity (`core/storage/filesystem.h`) | `LittleFsFileSystem` | `PosixFileSystem` (host directory with a capacity), `MemFileSystem` (tests, fault injection) |
+| `ISensor` | optional sensors (accelerometer, limit switches) | none | none |
+| `ISystem` | free memory, hardware profile text, restart | `EspSystem` | `DesktopSystem` |
+| `INetworkLink` | start/stop the open access point, status | `WifiApLink` | `LoopbackNetworkLink` |
+| `ITaskRunner` | run one background job | `FreeRtosTaskRunner` | `ThreadTaskRunner`, `InlineTaskRunner` |
+
+"Not present" is a first-class answer: `NullStepperDriver` returns
+`Unsupported` from `initialize()`, `NullPowerMonitor::read()` returns
+`available = false`, and the user interfaces show "No motor hardware" and
+"Unavailable" instead of numbers.
+
+## The stepper contract
+
+```cpp
+class IStepperDriver {
+    Status initialize();                    // outputs must stay off
+    Status enable();
+    void   disable();
+    void   setDirection(Axis axis, bool positive);
+    void   step(bool stepX, bool stepY);    // one coordinated step event: 0 or 1 step per axis
+    void   stop();
+    DriverState state() const;              // NotPresent, Uninitialized, Disabled, Enabled, Fault
+    const char* name() const;
+    bool   isSimulated() const;
+};
+```
+
+Rules the motion engine relies on:
+
+* `initialize()` leaves the outputs de-energized. The engine enables the
+  driver only when the first movement has been accepted, and disables it
+  again when idle unless "motors stay energized" is configured.
+* `step(true, true)` is one diagonal step: both axes move together. The
+  engine produces these with a Bresenham distribution, so lines at any angle
+  are coordinated.
+* `step()` is called only from the motion context (`MotionEngine::advance`).
+  The UI, the web server and image processing never call it.
+* A driver that detects a hardware fault reports `DriverState::Fault`; the
+  engine then stops, enters its fault state and invalidates the position.
+
+`SimStepperDriver` follows the same contract, counts steps independently of
+the position manager (tests cross-check the two) and records the travelled
+polyline for the virtual Etch A Sketch.
+
+## The motion engine around it
+
+`MotionEngine` (`core/motion/motion_engine.h`) accepts absolute step
+targets into a bounded queue (32 moves), validates each against the travel
+limits, plans junction speeds with look-ahead and trapezoidal ramps, and in
+`advance(elapsedMicroseconds)` emits the steps that are due. Timing is a pure
+function of the elapsed time passed in, which makes it deterministic and
+testable. Pause and stop decelerate along the path; an emergency stop at
+speed invalidates the position because real steppers may lose steps.
+
+## Integrating real motors (deferred hardware work)
+
+What has to be decided and measured before code is written:
+
+1. **Motors, drivers and their interface** (step/direction, UART, I2C…),
+   supply voltage and current, microstepping.
+2. **Available pins.** On the ESP32-2432S028R only IO22 and IO27 are freely
+   usable outputs (IO35 is input-only); more pins exist only by giving up
+   the microSD slot (IO5, IO18, IO19, IO23), the RGB LED (IO4, IO16, IO17)
+   or the serial port. Two step/direction drivers need at least four
+   outputs, plus enable.
+3. **Step timing.** A step/direction driver needs pulses with stable timing
+   up to the chosen speed. An I2C port expander (for example an MCP23017 on
+   IO22/IO27) is suitable for enable, direction and slow signals; whether it
+   is fast and regular enough for step pulses at the required rate must be
+   measured — at 400 kHz one register write takes about 0.1 ms, and bus
+   stretching or Wi-Fi activity adds jitter. Drivers with their own motion
+   generation (UART/I2C stepper controllers) avoid the problem.
+4. **Mechanics.** Steps per knob revolution, knob revolutions across the
+   screen (gives steps per drawing unit), backlash per axis, the largest
+   speed and acceleration that never loses steps, and the true drawing area.
+
+What the software then needs:
+
+* A new `IStepperDriver` implementation and a driver name beside `"none"`
+  and `"simulated"` in `MachineProfile::validate()`
+  (`core/configuration/settings.cpp`) and `Application::applyMachine()`.
+* If step pulses come from a hardware timer or the RMT peripheral, the
+  motion task in `firmware/src/main.cpp` is replaced by that timer calling
+  `MotionEngine::advance()` (or by a backend that executes whole queued
+  moves); the engine's queue, validation and state handling stay as they are.
+* Calibration values in the machine profile (`steps_per_unit_*`,
+  `calibrated = true`), and backlash compensation, which is shown as
+  unavailable today.
+* Optional: limit switches or homing through `ISensor`, which would allow
+  the position to be validated without the manual origin step.
+
+## Power
+
+`IPowerMonitor` covers battery level, charging, external power, low battery,
+sleep and shutdown. Nothing implements it yet. The application refuses sleep
+while a drawing is active (`Application::sleepAllowed`), and the display dims
+independently of motion.

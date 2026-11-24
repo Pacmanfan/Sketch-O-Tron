@@ -1,0 +1,177 @@
+// Sketch-O-Tron firmware — HTTP + WebSocket transport for the browser API.
+// A thin adapter: complete requests are handed to the portable Api router
+// under the application lock; nothing here touches motion or storage.
+#include "web_server.h"
+
+#include <ESPAsyncWebServer.h>
+
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+
+#include "web_assets.h"
+
+namespace sot {
+
+namespace {
+AsyncWebServer server(80);
+AsyncWebSocket socket("/ws");
+Api* g_api = nullptr;
+std::mutex* g_lock = nullptr;
+std::string g_lastStatus;
+uint32_t g_lastPushMs = 0;
+bool g_started = false;
+
+const char* methodName(WebRequestMethodComposite m) {
+    if (m == HTTP_GET) return "GET";
+    if (m == HTTP_POST) return "POST";
+    if (m == HTTP_PUT) return "PUT";
+    if (m == HTTP_PATCH) return "PATCH";
+    if (m == HTTP_DELETE) return "DELETE";
+    return "OTHER";
+}
+
+// Per-request upload buffer. _tempObject is released with free() by the
+// server when the request ends, so this is a plain malloc'ed block.
+struct Body {
+    size_t length;
+    bool rejected;
+    uint8_t data[1];
+};
+
+void onBody(AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+    if (index == 0) {
+        const size_t limit = g_api->maxBodyFor(methodName(request->method()), request->url().c_str());
+        Body* b = static_cast<Body*>(malloc(sizeof(Body) + (total <= limit ? total : 0)));
+        if (!b) return;   // answered with 507 by the handler
+        b->length = total;
+        b->rejected = total > limit;
+        request->_tempObject = b;
+    }
+    Body* b = static_cast<Body*>(request->_tempObject);
+    if (!b || b->rejected || index + len > b->length) return;
+    memcpy(b->data + index, data, len);
+}
+
+void sendApi(AsyncWebServerRequest* request, ApiResponse& r) {
+    // The body is moved into a shared buffer and sent in chunks from there:
+    // no second copy of a large response is ever made.
+    std::shared_ptr<std::string> body = std::make_shared<std::string>(std::move(r.body));
+    AsyncWebServerResponse* out = request->beginResponse(r.contentType.c_str(), body->size(), [body](uint8_t* buffer, size_t maxLen, size_t index) -> size_t {
+        if (index >= body->size()) return 0;
+        size_t n = body->size() - index;
+        if (n > maxLen) n = maxLen;
+        memcpy(buffer, body->data() + index, n);
+        return n;
+    });
+    out->setCode(r.status);
+    out->addHeader("Cache-Control", "no-store");
+    out->addHeader("X-Content-Type-Options", "nosniff");
+    request->send(out);
+}
+
+void sendError(AsyncWebServerRequest* request, ErrorCode code, const char* message) {
+    ApiResponse r = Api::error(code, message);
+    sendApi(request, r);
+}
+
+void onRequest(AsyncWebServerRequest* request) {
+    const String url = request->url();
+    if (url.startsWith(kApiPrefix)) {
+        Body* b = static_cast<Body*>(request->_tempObject);
+        if (request->contentLength() > 0 && !b) {
+            // The server parses form-encoded and multipart bodies itself and never hands them over.
+            const String type = request->contentType();
+            if (type.startsWith("application/x-www-form-urlencoded") || type.startsWith("multipart/"))
+                sendError(request, ErrorCode::Unsupported, "Send the body as application/json or application/octet-stream, not as a form");
+            else
+                sendError(request, ErrorCode::OutOfMemory, "Not enough memory to receive this request");
+            return;
+        }
+        if (b && b->rejected) {
+            sendError(request, ErrorCode::TooLarge, "The request body is too large");
+            return;
+        }
+        ApiRequest req;
+        req.method = methodName(request->method());
+        req.path = url.c_str();
+        for (size_t i = 0; i < request->params(); i++) {
+            const AsyncWebParameter* p = request->getParam(i);
+            if (!p->isPost() && !p->isFile()) req.query.emplace_back(p->name().c_str(), p->value().c_str());
+        }
+        if (b) req.body.assign(reinterpret_cast<const char*>(b->data), b->length);
+        if (request->hasHeader("X-SOT-Session")) req.session = request->header("X-SOT-Session").c_str();
+        ApiResponse r;
+        {
+            std::lock_guard<std::mutex> lock(*g_lock);
+            r = g_api->handle(req);
+        }
+        sendApi(request, r);
+        return;
+    }
+    if (request->method() != HTTP_GET) {
+        request->send(405, "text/plain", "Method not allowed");
+        return;
+    }
+    // Static files come only from the fixed table compiled into the firmware.
+    const String path = url == "/" ? String("/index.html") : url;
+    for (const WebAsset& a : kWebAssets) {
+        if (path == a.path) {
+            AsyncWebServerResponse* resp = request->beginResponse(200, a.mime, a.data, a.size);
+            resp->addHeader("Content-Encoding", "gzip");
+            resp->addHeader("Cache-Control", "no-cache");
+            request->send(resp);
+            return;
+        }
+    }
+    request->send(404, "text/plain", "Not found");
+}
+
+void onSocket(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, void*, uint8_t*, size_t) {
+    if (type == WS_EVT_CONNECT) {
+        // A (re)connecting browser gets the current status at once.
+        std::string status;
+        {
+            std::lock_guard<std::mutex> lock(*g_lock);
+            status = g_api->statusJson().dump();
+        }
+        client->text(status.c_str(), status.size());
+    }
+}
+}  // namespace
+
+void webServerBegin(Api& api, std::mutex& appLock) {
+    g_api = &api;
+    g_lock = &appLock;
+    socket.onEvent(onSocket);
+    server.addHandler(&socket);
+    server.onNotFound(onRequest);
+    server.onRequestBody(onBody);
+}
+
+void webServerSetActive(bool active) {
+    if (active == g_started) return;
+    if (active) {
+        server.begin();
+    } else {
+        socket.closeAll();
+        server.end();
+    }
+    g_started = active;
+}
+
+// Called from the main loop with the application lock held.
+void webServerPushStatus(uint32_t nowMs) {
+    if (!g_started || nowMs - g_lastPushMs < 250) return;
+    g_lastPushMs = nowMs;
+    socket.cleanupClients(4);
+    if (socket.count() == 0) return;
+    std::string status = g_api->statusJson().dump();
+    if (status == g_lastStatus) return;
+    g_lastStatus.swap(status);
+    socket.textAll(g_lastStatus.c_str(), g_lastStatus.size());
+}
+
+int webServerClients() { return g_started ? static_cast<int>(socket.count()) : 0; }
+
+}  // namespace sot

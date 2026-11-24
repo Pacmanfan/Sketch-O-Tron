@@ -1,0 +1,8 @@
+# Sketch-O-Tron partition table for 4 MB flash.
+# One application partition (OTA updates are deferred in V1) and the rest of
+# the flash as the internal LittleFS store for artwork, jobs and settings.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+phy_init, data, phy,      0xe000,   0x1000
+factory,  app,  factory,  0x10000,  0x200000
+littlefs, data, littlefs, 0x210000, 0x1F0000

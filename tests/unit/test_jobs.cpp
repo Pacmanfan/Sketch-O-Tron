@@ -1,0 +1,213 @@
+#include "common/util.h"
+#include "jobs/job.h"
+#include "jobs/job_state.h"
+#include "test.h"
+
+using namespace sot;
+
+namespace {
+DrawingJob sampleJob() {
+    DrawingJob j;
+    j.header.id = "job-0001";
+    j.header.name = "Sample";
+    j.header.created = 1700000000;
+    j.header.artworkId = "art-0001";
+    j.header.settings = *findBuiltinProfile("Portrait");
+    j.header.width = 560;
+    j.header.height = 400;
+    j.header.pathLength = 1234.5;
+    j.header.estimatedSeconds = 42;
+    j.path = {{0, 0}, {100, 0}, {100, 50}, {560, 400}, {0, 400}, {3, 399}};
+    return j;
+}
+void fixCrc(std::string& data) {
+    uint32_t c = crc32(data.data(), data.size() - 4);
+    for (int i = 0; i < 4; i++) data[data.size() - 4 + static_cast<size_t>(i)] = static_cast<char>((c >> (8 * i)) & 0xFF);
+}
+}  // namespace
+
+TEST(job_creation_and_serialization_roundtrip) {
+    DrawingJob job = sampleJob();
+    std::string data = serializeJob(job);
+    CHECK(data.compare(0, 4, "SOTJ") == 0);
+    CHECK_EQ(static_cast<int>(data[4]), static_cast<int>(kJobFormatVersion));
+    DrawingJob back;
+    REQUIRE_OK(deserializeJob(data, back));
+    CHECK(back.path == job.path);
+    CHECK_EQ(back.header.id, job.header.id);
+    CHECK_EQ(back.header.name, job.header.name);
+    CHECK_EQ(back.header.artworkId, job.header.artworkId);
+    CHECK_EQ(back.header.width, 560);
+    CHECK_EQ(back.header.pointCount, 6u);
+    CHECK_EQ(back.header.movements, 5u);
+    CHECK_NEAR(back.header.pathLength, 1234.5, 1e-6);
+    CHECK_EQ(back.header.coordinates, std::string(kJobCoordinateSystem));
+    CHECK(back.header.settings.algorithm() == Algorithm::Grayscale);     // conversion settings travel with the job
+    CHECK(back.header.settings.style() == Style::Crosshatch);
+    CHECK_EQ(serializeJob(back), data);                                  // stable encoding
+}
+
+TEST(job_storage_is_compact) {
+    DrawingJob job = sampleJob();
+    job.path.clear();
+    job.path.push_back(IPt(0, 0));
+    for (int i = 1; i <= 5000; i++) job.path.push_back(IPt(i % 500, (i / 500) * 3 + (i % 2)));
+    std::string data = serializeJob(job);
+    CHECK(data.size() < 5001u * 3u + 2500u);                             // about 2-3 bytes per point, not 4+
+    DrawingJob back;
+    REQUIRE_OK(deserializeJob(data, back));
+    CHECK(back.path == job.path);
+}
+
+TEST(job_streaming_reader_matches_in_memory_path) {
+    DrawingJob job = sampleJob();
+    StringReadStream in(serializeJob(job));
+    JobHeader h;
+    JobLayout layout;
+    REQUIRE_OK(readJobHeader(in, h, layout));
+    JobPathReader reader;
+    REQUIRE_OK(reader.open(in, layout));
+    IPt p;
+    size_t i = 0;
+    while (reader.next(p)) {
+        REQUIRE(i < job.path.size());
+        CHECK(p == job.path[i]);
+        i++;
+    }
+    CHECK_EQ(i, job.path.size());
+    CHECK(!reader.failed());
+    CHECK(!reader.next(p));                                              // stays at the end
+}
+
+TEST(job_validation_rejects_corrupted_data) {
+    std::string good = serializeJob(sampleJob());
+    DrawingJob out;
+    for (size_t pos : {size_t(20), good.size() / 2, good.size() - 6}) {
+        std::string bad = good;
+        bad[pos] = static_cast<char>(bad[pos] ^ 0x21);
+        CHECK(!deserializeJob(bad, out).ok());                           // any flipped bit is caught
+    }
+    CHECK_CODE(deserializeJob(good.substr(0, good.size() - 9), out), ErrorCode::Corrupt);   // truncated
+    CHECK_CODE(deserializeJob("", out), ErrorCode::Corrupt);
+    std::string notJob = good;
+    notJob[0] = 'X';
+    CHECK_CODE(deserializeJob(notJob, out), ErrorCode::Corrupt);
+    CHECK_CODE(deserializeJob(good + "extra", out), ErrorCode::Corrupt);
+}
+
+TEST(job_version_compatibility_unknown_version_is_unsupported) {
+    std::string data = serializeJob(sampleJob());
+    data[4] = 9;                                                         // a future format
+    fixCrc(data);
+    DrawingJob out;
+    Status st = deserializeJob(data, out);
+    CHECK_CODE(st, ErrorCode::Unsupported);
+    CHECK(st.message.find("9") != std::string::npos);
+    // The current version is identified and accepted.
+    REQUIRE_OK(deserializeJob(serializeJob(sampleJob()), out));
+    CHECK_EQ(out.header.formatVersion, static_cast<int>(kJobFormatVersion));
+}
+
+TEST(job_validation_rejects_invalid_coordinates_and_sequences) {
+    MachineProfile m;
+    DrawingJob job = sampleJob();
+    CHECK_OK(validateJob(job, &m));
+    DrawingJob outside = sampleJob();
+    outside.path[2] = IPt(561, 50);
+    CHECK_CODE(validateJob(outside, &m), ErrorCode::OutOfRange);         // out-of-bounds movement
+    DrawingJob negative = sampleJob();
+    negative.path[2] = IPt(-1, 50);
+    CHECK_CODE(validateJob(negative, &m), ErrorCode::OutOfRange);
+    DrawingJob notAtOrigin = sampleJob();
+    notAtOrigin.path[0] = IPt(5, 5);
+    CHECK_CODE(validateJob(notAtOrigin, &m), ErrorCode::Corrupt);        // invalid command sequence
+    DrawingJob repeated = sampleJob();
+    repeated.path[2] = repeated.path[1];
+    CHECK_CODE(validateJob(repeated, &m), ErrorCode::Corrupt);           // zero-length movement
+    DrawingJob tooShort = sampleJob();
+    tooShort.path.resize(1);
+    CHECK(!validateJob(tooShort, &m).ok());
+    DrawingJob badId = sampleJob();
+    badId.header.id = "../x";
+    CHECK(!validateJob(badId, &m).ok());
+    DrawingJob badSize = sampleJob();
+    badSize.header.width = 0;
+    CHECK(!validateJob(badSize, &m).ok());
+}
+
+TEST(job_validation_checks_travel_limits_of_the_machine) {
+    DrawingJob job = sampleJob();
+    MachineProfile small;
+    small.travelMaxX = 400;
+    CHECK_CODE(validateJob(job, &small), ErrorCode::OutOfRange);         // the drawing does not fit this machine
+    CHECK_OK(validateJob(job, nullptr));                                 // content alone is valid
+    MachineProfile invalid;
+    invalid.stepsPerUnitX = 0;
+    CHECK_CODE(validateJob(job, &invalid), ErrorCode::InvalidState);     // invalid machine settings never authorize a job
+}
+
+TEST(job_state_machine_valid_transitions) {
+    JobStateMachine sm;
+    CHECK(sm.state() == JobState::Empty);
+    for (JobState s : {JobState::Importing, JobState::Processing, JobState::Prepared, JobState::Ready, JobState::Running,
+                       JobState::Paused, JobState::Running, JobState::Completed, JobState::Prepared, JobState::Ready,
+                       JobState::Running, JobState::Stopped, JobState::Empty})
+        CHECK_OK(sm.transition(s));
+    CHECK(!sm.active());
+}
+
+TEST(job_state_machine_refuses_invalid_transitions) {
+    using S = JobState;
+    CHECK(!canTransition(S::Prepared, S::Running));      // cannot start before validation
+    CHECK(!canTransition(S::Empty, S::Running));
+    CHECK(!canTransition(S::Processing, S::Running));
+    CHECK(!canTransition(S::Stopped, S::Running));       // a stopped job cannot silently continue
+    CHECK(!canTransition(S::Stopped, S::Paused));
+    CHECK(!canTransition(S::Stopped, S::Ready));
+    CHECK(!canTransition(S::Interrupted, S::Running));   // never resume after an interruption
+    CHECK(!canTransition(S::Interrupted, S::Paused));
+    CHECK(!canTransition(S::Interrupted, S::Ready));
+    CHECK(!canTransition(S::Fault, S::Running));         // a fault must be resolved first
+    CHECK(!canTransition(S::Fault, S::Ready));
+    CHECK(!canTransition(S::Completed, S::Running));
+    CHECK(!canTransition(S::Paused, S::Completed));
+    CHECK(!canTransition(S::Ready, S::Paused));
+    CHECK(!canTransition(S::Running, S::Running));
+    JobStateMachine sm;
+    CHECK_CODE(sm.transition(S::Running), ErrorCode::InvalidState);
+    CHECK(sm.state() == S::Empty);                       // a refused transition changes nothing
+    int allowed = 0;
+    for (int a = 0; a < static_cast<int>(S::Count); a++)
+        for (int b = 0; b < static_cast<int>(S::Count); b++) allowed += canTransition(static_cast<S>(a), static_cast<S>(b));
+    CHECK(allowed > 20 && allowed < 60);
+    CHECK_EQ(std::string(jobStateName(S::Interrupted)), std::string("interrupted"));
+}
+
+TEST(job_render_stream_draws_the_path) {
+    StringReadStream in(serializeJob(sampleJob()));
+    GrayImage img;
+    img.create(57, 41, 255);
+    REQUIRE_OK(renderJobStream(in, img));
+    CHECK_EQ(static_cast<int>(img.at(5, 0)), 0);         // first movement along the top edge
+    CHECK_EQ(static_cast<int>(img.at(28, 40)), 0);       // bottom edge
+}
+
+TEST(job_validation_rejects_foreign_files_and_trailing_path_data) {
+    DrawingJob out;
+    std::string foreign(200, 'x');
+    Status st = deserializeJob(foreign, out);
+    CHECK_CODE(st, ErrorCode::Corrupt);
+    CHECK(st.message.find("Not a Sketch-O-Tron job") != std::string::npos);     // named for what it is
+    // Extra bytes inside the path section (with a consistent length field and checksum) are refused.
+    std::string data = serializeJob(sampleJob());
+    size_t crcPos = data.size() - 4;
+    data.insert(crcPos, std::string(2, '\0'));
+    size_t hlen = static_cast<uint8_t>(data[8]) | (static_cast<uint8_t>(data[9]) << 8);
+    size_t lenPos = 12 + hlen + 4;
+    uint32_t pathLen = static_cast<uint8_t>(data[lenPos]) | (static_cast<uint8_t>(data[lenPos + 1]) << 8);
+    pathLen += 2;
+    data[lenPos] = static_cast<char>(pathLen & 0xFF);
+    data[lenPos + 1] = static_cast<char>((pathLen >> 8) & 0xFF);
+    fixCrc(data);
+    CHECK_CODE(deserializeJob(data, out), ErrorCode::Corrupt);
+}

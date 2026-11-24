@@ -1,0 +1,162 @@
+// Sketch-O-Tron — storage manager: artwork library, saved jobs, job history
+// and capacity reporting, on top of IFileSystem (section 14).
+//
+// Layout of the store:
+//   /art/<id>.meta    sealed JSON metadata
+//   /art/<id>.gray    normalized grayscale artwork ("SOTG")
+//   /art/<id>.thumb   64x48 thumbnail ("SOTG")
+//   /art/<id>.orig    original file as imported (when space allows)
+//   /jobs/<id>.sotj   drawing jobs
+//   /cfg/...          settings, profiles, id counters, history, run marker
+//   /tmp/...          scratch, cleared at start-up
+// Every write is atomic (temporary file + rename) and metadata is sealed
+// with a checksum, so an interrupted write never corrupts stored work.
+#pragma once
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "common/status.h"
+#include "diagnostics/logger.h"
+#include "image/image.h"
+#include "image/settings.h"
+#include "jobs/job.h"
+#include "storage/filesystem.h"
+
+namespace sot {
+
+constexpr int kThumbWidth = 64;
+constexpr int kThumbHeight = 48;
+constexpr size_t kMaxArtworks = 64;
+constexpr size_t kMaxJobs = 64;
+constexpr size_t kMaxHistory = 30;
+
+struct ArtworkMeta {
+    std::string id;
+    std::string name;
+    int64_t created = 0;
+    bool favorite = false;
+    std::string originalFormat;      // "png" | "jpeg" | "bmp" | "" (no original stored)
+    int width = 0;                   // normalized image size
+    int height = 0;
+    bool processed = false;          // conversion settings were saved for it
+    ConversionSettings settings;
+    std::string jobId;               // associated saved job, may be empty
+    uint32_t drawnCount = 0;
+    int64_t lastDrawn = 0;
+    std::string parentId;            // artwork this is a version/duplicate of
+
+    Json toJson() const;
+    static Status fromJson(const Json& j, ArtworkMeta& out);
+};
+
+enum class ArtworkFilter { All = 0, Recent, Favorites, Drawn };
+
+struct JobSummary {
+    std::string id;
+    std::string name;
+    std::string artworkId;
+    int64_t created = 0;
+    int width = 0, height = 0;
+    uint32_t pointCount = 0;
+    double pathLength = 0;
+    double estimatedSeconds = 0;
+    std::string algorithm, style;
+    uint64_t bytes = 0;
+};
+
+struct HistoryEntry {
+    std::string jobId;
+    std::string jobName;
+    std::string result;      // completed | stopped | fault | interrupted
+    int64_t when = 0;
+    double seconds = 0;      // drawing time
+    int percent = 0;
+};
+
+struct StorageUsage {
+    uint64_t total = 0, used = 0, free = 0;
+    size_t artworkCount = 0, jobCount = 0;
+};
+
+class Library {
+public:
+    Library(IFileSystem& fs, Logger& log, const ResourceLimits& limits) : fs_(fs), log_(log), limits_(limits) {}
+
+    // Creates the directories, removes leftovers of interrupted writes and
+    // scratch files, and indexes the stored artwork and jobs. Damaged
+    // entries are skipped and reported, never deleted automatically.
+    Status init();
+    const std::vector<std::string>& problems() const { return problems_; }
+
+    // ---- artwork ------------------------------------------------------------------
+    const std::vector<ArtworkMeta>& artworks() const { return artworks_; }
+    std::vector<const ArtworkMeta*> filtered(ArtworkFilter f) const;   // newest first
+    const ArtworkMeta* find(const std::string& id) const;
+
+    // Validates, decodes, normalizes and stores an image file.
+    Status importImage(const uint8_t* data, size_t len, const std::string& name, int64_t now, ArtworkMeta& out);
+    // Stores an already decoded image (bundled samples).
+    Status addImage(const GrayImage& img, const std::string& name, int64_t now, ArtworkMeta& out);
+    Status loadImage(const std::string& id, GrayImage& out);
+    Status loadThumb(const std::string& id, GrayImage& out);
+    Status loadOriginal(const std::string& id, std::string& data);
+    Status rename(const std::string& id, const std::string& name);
+    Status setFavorite(const std::string& id, bool favorite);
+    // Copies an artwork (optionally with new conversion settings: "Save as New Version").
+    Status duplicate(const std::string& id, const std::string& name, int64_t now, const ConversionSettings* settings, ArtworkMeta& out);
+    Status remove(const std::string& id);
+    Status saveConversion(const std::string& id, const ConversionSettings& s);
+    Status markDrawn(const std::string& id, int64_t now);
+
+    // ---- jobs ----------------------------------------------------------------------
+    const std::vector<JobSummary>& jobs() const { return jobs_; }
+    const JobSummary* findJob(const std::string& id) const;
+    std::string newJobId();
+    // Validates and stores the job, and links it to its artwork.
+    Status saveJob(const DrawingJob& job);
+    // Stores a serialized job. linkArtwork: associate it with the local
+    // artwork it names (only meaningful for jobs created on this device).
+    Status importJob(const std::string& data, JobSummary* out = nullptr, bool linkArtwork = false);
+    std::unique_ptr<IReadStream> openJob(const std::string& id);
+    Status readJob(const std::string& id, std::string& data);
+    Status removeJob(const std::string& id);
+
+    // ---- history / interruption marker ----------------------------------------------
+    const std::vector<HistoryEntry>& history() const { return history_; }
+    Status addHistory(const HistoryEntry& e);
+    // Written when a drawing starts, removed when it ends in any way. If it
+    // exists at start-up, the previous execution was interrupted.
+    Status setRunMarker(const std::string& jobId, const std::string& jobName);
+    Status clearRunMarker();
+    bool takeInterruptedRun(std::string& jobId, std::string& jobName);
+
+    // ---- capacity -------------------------------------------------------------------
+    StorageUsage usage();
+    int clearTemp();
+    // Removes all artwork, jobs and history (factory reset).
+    Status eraseAll();
+
+private:
+    Status writeMeta(const ArtworkMeta& m);
+    Status storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen);
+    Status indexJob(const std::string& id, JobSummary& out);
+    std::string newId(const char* prefix, const char* counterKey);
+    ArtworkMeta* findMutable(const std::string& id);
+    Status saveHistory();
+
+    IFileSystem& fs_;
+    Logger& log_;
+    ResourceLimits limits_;
+    std::vector<ArtworkMeta> artworks_;
+    std::vector<JobSummary> jobs_;
+    std::vector<HistoryEntry> history_;
+    std::vector<std::string> problems_;
+    uint32_t nextArt_ = 1, nextJob_ = 1;
+};
+
+// Thumbnail of an image: fitted into 64x48 on white.
+Status makeThumbnail(const GrayImage& img, GrayImage& thumb);
+
+}  // namespace sot

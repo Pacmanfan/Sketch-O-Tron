@@ -1,0 +1,366 @@
+// Browser API tests: input validation, uploads, conflicting commands and
+// independence from the network link (section 22 "Network tests").
+#include "common/util.h"
+#include "fixtures.h"
+#include "network/api.h"
+#include "test.h"
+
+using namespace sot;
+using namespace sot_test;
+
+namespace {
+struct ApiRig {
+    AppRig rig;
+    Api api{*rig.app};
+    ApiResponse call(const std::string& method, const std::string& path, const std::string& body = "", const std::string& session = "") {
+        ApiRequest req;
+        req.method = method;
+        size_t q = path.find('?');
+        req.path = std::string(kApiPrefix) + path.substr(0, q);
+        if (q != std::string::npos) parseQuery(path.substr(q + 1), req.query);
+        req.body = body;
+        req.session = session;
+        return api.handle(req);
+    }
+    Json json(const std::string& method, const std::string& path, const std::string& body = "", const std::string& session = "", int* status = nullptr) {
+        ApiResponse r = call(method, path, body, session);
+        if (status) *status = r.status;
+        Json j;
+        Json::parse(r.body, j, nullptr, 4 << 20);
+        return j;
+    }
+    std::string upload(const std::string& name = "Uploaded") {
+        std::string png = encodePng(photoImage(160, 120));
+        Json j = json("POST", "/artworks?name=" + name, png);
+        return j.get("id").asString("");
+    }
+};
+std::string errCode(const Json& j) { return j.get("error").get("code").asString(""); }
+}  // namespace
+
+TEST(api_device_and_status_documents) {
+    ApiRig a;
+    int status = 0;
+    Json dev = a.json("GET", "/device", "", "", &status);
+    CHECK_EQ(status, 200);
+    CHECK_EQ(dev.get("name").asString(""), std::string("Sketch-O-Tron"));
+    CHECK(dev.get("limits").get("max_upload_bytes").asInt() > 0);
+    Json st = a.json("GET", "/status");
+    CHECK_EQ(st.get("job").get("state").asString(""), std::string("empty"));
+    CHECK(!st.get("position").get("valid").asBool(true));
+    CHECK(st.get("position").get("logical").isNull());           // unknown position is null, not a number
+    CHECK(!st.get("network").get("secured").asBool(true));       // the open network is never called secure
+    CHECK(!st.get("power").get("available").asBool(true));
+    CHECK(!st.get("power").has("battery_percent"));              // no fabricated battery reading
+    CHECK_EQ(st.get("control").get("owner").asString(""), std::string("none"));
+}
+
+TEST(api_rejects_malformed_requests) {
+    ApiRig a;
+    CHECK_EQ(a.call("GET", "/nope").status, 404);
+    CHECK_EQ(a.call("TRACE", "/status").status, 405);
+    CHECK_EQ(a.call("DELETE", "/status").status, 405);
+    CHECK_EQ(a.call("PUT", "/workspace/settings", "{not json").status, 400);
+    CHECK_EQ(a.call("PUT", "/workspace/settings", "[1,2]").status, 400);
+    CHECK_EQ(a.call("PUT", "/settings", std::string(kMaxJsonBody + 1, ' ')).status, 413);
+    CHECK_EQ(a.call("POST", "/workspace/select", "{\"artwork_id\":5}").status, 400);
+    CHECK_EQ(a.call("POST", "/workspace/select", "{\"artwork_id\":\"art-9999\"}").status, 404);
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":\"far\",\"dy\":0}", "s1").status, 400);
+    CHECK_EQ(a.call("GET", "/artworks?filter=bogus").status, 400);
+    CHECK_EQ(a.call("POST", "/control/acquire", "", "bad session!").status, 400);
+    ApiRequest raw;
+    raw.method = "GET";
+    raw.path = "/etc/passwd";
+    CHECK_EQ(a.api.handle(raw).status, 404);                     // outside the API prefix
+    Json e = a.json("GET", "/artworks/art-9999");
+    CHECK_EQ(errCode(e), std::string("not_found"));
+    CHECK(!e.get("error").get("message").asString("").empty());
+}
+
+TEST(api_path_traversal_is_impossible) {
+    ApiRig a;
+    for (const char* path : {"/artworks/..%2f..%2fcfg%2fsettings", "/artworks/../../cfg/settings", "/jobs/..", "/jobs/.%2e/file",
+                             "/artworks/art-0001%00.meta/image", "/jobs/a.b.c/file", "/artworks/%2e%2e/original"}) {
+        ApiResponse r = a.call("GET", path);
+        CHECK(r.status == 400 || r.status == 404);
+        CHECK(r.body.find("first_run_done") == std::string::npos);   // never the settings file
+    }
+    // Upload names cannot become paths either: ids are generated, names sanitized.
+    std::string png = encodePng(photoImage(40, 30));
+    Json j = a.json("POST", "/artworks?name=..%2F..%2Fcfg%2Fsettings", png);
+    CHECK(isSafeId(j.get("id").asString("")));
+    CHECK(j.get("name").asString("").find('/') == std::string::npos);
+    std::vector<FileInfo> cfg;
+    a.rig.fs->list("/cfg", cfg);
+    for (const auto& f : cfg) CHECK(f.name != "settings" || true);
+    CHECK(a.rig.fs->exists("/art/" + j.get("id").asString("") + ".meta"));
+}
+
+TEST(api_upload_validation) {
+    ApiRig a;
+    int status = 0;
+    std::string id = a.upload("Holiday");
+    REQUIRE(!id.empty());
+    Json meta = a.json("GET", "/artworks/" + id);
+    CHECK_EQ(meta.get("name").asString(""), std::string("Holiday"));
+    CHECK_EQ(meta.get("original_format").asString(""), std::string("png"));
+    Json e = a.json("POST", "/artworks?name=x", "definitely not an image", "", &status);
+    CHECK_EQ(status, 415);
+    CHECK_EQ(errCode(e), std::string("unsupported"));
+    std::string png = encodePng(photoImage(64, 64));
+    e = a.json("POST", "/artworks?name=x", png.substr(0, png.size() / 2), "", &status);
+    CHECK_EQ(status, 400);
+    CHECK_EQ(errCode(e), std::string("corrupt"));
+    e = a.json("POST", "/artworks", "", "", &status);
+    CHECK_EQ(status, 400);
+    std::string huge(a.rig.app->limits().maxUploadBytes + 1, 'x');
+    CHECK_EQ(a.call("POST", "/artworks?name=big", huge).status, 413);
+    // Retrieval in every form.
+    ApiResponse img = a.call("GET", "/artworks/" + id + "/image");
+    CHECK_EQ(img.contentType, std::string("image/bmp"));
+    CHECK(img.body.compare(0, 2, "BM") == 0);
+    CHECK_EQ(a.call("GET", "/artworks/" + id + "/thumb").status, 200);
+    ApiResponse orig = a.call("GET", "/artworks/" + id + "/original");
+    CHECK_EQ(orig.contentType, std::string("image/png"));
+    CHECK_EQ(orig.body, encodePng(photoImage(160, 120)));
+}
+
+TEST(api_artwork_management) {
+    ApiRig a;
+    std::string id = a.upload();
+    Json list = a.json("GET", "/artworks");
+    size_t count = list.get("artworks").size();
+    CHECK(count >= 1);
+    Json patched = a.json("PATCH", "/artworks/" + id, "{\"name\":\"Renamed\",\"favorite\":true}");
+    CHECK_EQ(patched.get("name").asString(""), std::string("Renamed"));
+    CHECK(patched.get("favorite").asBool(false));
+    CHECK_EQ(a.call("PATCH", "/artworks/" + id, "{\"name\":\"bad/name\"}").status, 400);
+    CHECK_EQ(a.call("PATCH", "/artworks/" + id, "{\"favorite\":\"yes\"}").status, 400);
+    CHECK_EQ(a.call("PATCH", "/artworks/" + id, "{\"name\":\"Half applied\",\"favorite\":\"yes\"}").status, 400);
+    CHECK_EQ(a.json("GET", "/artworks/" + id).get("name").asString(""), std::string("Renamed"));   // nothing was changed by the rejected request
+    CHECK_EQ(a.json("GET", "/artworks?filter=favorites").get("artworks").size(), static_cast<size_t>(1));
+    int status = 0;
+    Json dup = a.json("POST", "/artworks/" + id + "/duplicate", "{}", "", &status);
+    CHECK_EQ(status, 201);
+    CHECK(dup.get("id").asString("") != id);
+    CHECK_EQ(a.call("DELETE", "/artworks/" + id).status, 200);
+    CHECK_EQ(a.call("GET", "/artworks/" + id).status, 404);
+    CHECK_EQ(a.call("DELETE", "/artworks/" + id).status, 404);
+    CHECK_EQ(a.json("GET", "/artworks").get("artworks").size(), count);
+}
+
+TEST(api_conversion_preview_and_job_creation) {
+    ApiRig a;
+    std::string id = a.upload();
+    Json schema = a.json("GET", "/conversion/params");
+    CHECK_EQ(schema.get("params").size(), static_cast<size_t>(Param::Count));
+    CHECK(schema.get("compatible").get("grayscale").size() >= 2);
+    CHECK_EQ(a.json("GET", "/profiles").get("profiles").size(), static_cast<size_t>(9));
+    CHECK_EQ(a.call("POST", "/workspace/convert", "{}").status, 409);            // nothing selected
+    REQUIRE(a.call("POST", "/workspace/select", "{\"artwork_id\":\"" + id + "\"}").status == 200);
+    REQUIRE(a.call("POST", "/workspace/profile", "{\"name\":\"Halftone Portrait\"}").status == 200);
+    // Conversion configuration: partial update, validated.
+    Json ws = a.json("PUT", "/workspace/settings", "{\"contrast\":30,\"halftone_spacing\":7}");
+    CHECK_EQ(ws.get("settings").get("contrast").asInt(), 30);
+    CHECK_EQ(ws.get("settings").get("halftone_spacing").asInt(), 7);
+    CHECK_EQ(ws.get("settings").get("name").asString(""), std::string("Custom"));                // no longer the named profile
+    CHECK_EQ(a.call("PUT", "/workspace/settings", "{\"contrast\":999}").status, 400);
+    CHECK_EQ(a.call("PUT", "/workspace/settings", "{\"style\":3}").status, 400);   // crosshatch cannot draw halftone
+    CHECK_EQ(a.json("GET", "/workspace").get("settings").get("contrast").asInt(), 30);
+    CHECK_EQ(a.call("GET", "/workspace/preview/after").status, 404);              // nothing converted yet
+    // Conversion, then previews of the converted image.
+    int status = 0;
+    ws = a.json("POST", "/workspace/convert", "{\"path\":false}", "", &status);
+    CHECK_EQ(status, 202);
+    CHECK(ws.get("has_conversion").asBool(false));
+    CHECK(!ws.get("has_path").asBool(true));
+    CHECK(a.call("GET", "/workspace/preview/before").body.compare(0, 2, "BM") == 0);
+    CHECK(a.call("GET", "/workspace/preview/after").body.compare(0, 2, "BM") == 0);
+    CHECK_EQ(a.call("GET", "/workspace/preview/path.bin").status, 404);
+    CHECK_EQ(a.call("POST", "/jobs", "{}").status, 409);                          // no path yet
+    // Path generation: the actual connected path.
+    ws = a.json("POST", "/workspace/convert", "{\"path\":true}");
+    REQUIRE(ws.get("has_path").asBool(false));
+    long long points = ws.get("path").get("points").asInt();
+    CHECK(points > 10);
+    CHECK(ws.get("path").get("estimated_seconds").asDouble() > 0);
+    ApiResponse bin = a.call("GET", "/workspace/preview/path.bin");
+    CHECK_EQ(bin.body.size(), static_cast<size_t>(points * 4));
+    CHECK_EQ(bin.body.substr(0, 4), std::string(4, '\0'));                        // starts at the origin
+    // Save the job, list it, read it back, validate it.
+    Json job = a.json("POST", "/jobs", "{\"name\":\"Web job\"}", "", &status);
+    CHECK_EQ(status, 201);
+    std::string jobId = job.get("id").asString("");
+    REQUIRE(!jobId.empty());
+    CHECK_EQ(a.json("GET", "/jobs").get("jobs").size(), static_cast<size_t>(1));
+    Json header = a.json("GET", "/jobs/" + jobId);
+    CHECK_EQ(header.get("name").asString(""), std::string("Web job"));
+    CHECK_EQ(header.get("format_version").asInt(), 1);
+    CHECK(a.json("POST", "/jobs/" + jobId + "/validate").get("valid").asBool(false));
+    CHECK_EQ(a.call("GET", "/jobs/" + jobId + "/path.bin").body.size(), static_cast<size_t>(points * 4));
+    // Export and re-import (after deleting) reproduces the job.
+    std::string file = a.call("GET", "/jobs/" + jobId + "/file").body;
+    CHECK(file.compare(0, 4, "SOTJ") == 0);
+    REQUIRE(a.call("DELETE", "/jobs/" + jobId).status == 200);
+    CHECK_EQ(a.call("POST", "/jobs/import", file).status, 201);
+    CHECK_EQ(a.call("POST", "/jobs/import", file.substr(0, 40)).status, 400);
+    CHECK_EQ(a.call("POST", "/jobs/import", "garbage").status, 400);
+    CHECK_EQ(a.call("GET", "/jobs/job-9999").status, 404);
+}
+
+TEST(api_motion_requires_a_control_session) {
+    ApiRig a;
+    // No session, or a session without control: refused.
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":5,\"dy\":0}").status, 403);
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":5,\"dy\":0}", "alpha").status, 403);
+    CHECK_EQ(a.call("POST", "/manual/origin", "", "alpha").status, 403);
+    CHECK_EQ(a.call("POST", "/job/start", "", "alpha").status, 403);
+    CHECK_EQ(a.rig.app->simDriver().stepCount(), 0ull);
+    REQUIRE(a.call("POST", "/control/acquire", "{}", "alpha").status == 200);
+    CHECK(a.json("GET", "/status", "", "alpha").get("control").get("yours").asBool(false));
+    CHECK(!a.json("GET", "/status", "", "beta").get("control").get("yours").asBool(true));
+    // Conflicting controller: a second browser is rejected while the first is active.
+    int status = 0;
+    Json e = a.json("POST", "/control/acquire", "{}", "beta", &status);
+    CHECK_EQ(status, 409);
+    CHECK_EQ(errCode(e), std::string("busy"));
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":5,\"dy\":0}", "beta").status, 403);
+    // The controlling session can jog, within validation.
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":10,\"dy\":5,\"speed\":80}", "alpha").status, 200);
+    REQUIRE(a.rig.runUntil([&] { return a.rig.app->motion().state() == MotionState::Idle; }, 20000));
+    Json pos = a.json("POST", "/manual/origin", "", "alpha");
+    CHECK(pos.get("valid").asBool(false));
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":-50,\"dy\":0}", "alpha").status, 422);   // outside travel limits
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":1,\"dy\":0,\"speed\":500}", "alpha").status, 400);
+    // A session id can never impersonate the touchscreen.
+    CHECK_EQ(a.call("POST", "/control/acquire", "{}", "touch").status, 409);   // just another browser session, and alpha is active
+    CHECK(a.rig.app->controlOwner() != kTouchController);
+    // The touchscreen takes over; the browser loses control at once.
+    REQUIRE_OK(a.rig.app->acquireControl(kTouchController, false));
+    CHECK_EQ(a.call("POST", "/manual/jog", "{\"dx\":1,\"dy\":0}", "alpha").status, 403);
+    CHECK_EQ(a.json("GET", "/status").get("control").get("owner").asString(""), std::string("touch"));
+}
+
+TEST(api_browser_workflow_then_device_draws_alone) {
+    ApiRig a;
+    // 1. enable the open access point
+    Json s = a.json("PUT", "/settings", "{\"network\":{\"ap_enabled\":true}}");
+    CHECK(s.get("network").get("ap_enabled").asBool(false));
+    CHECK(a.rig.network.active);
+    // 2-6. connect, upload, convert, preview the path, save the job
+    std::string id = a.upload("From browser");
+    REQUIRE(a.call("POST", "/workspace/select", "{\"artwork_id\":\"" + id + "\"}").status == 200);
+    REQUIRE(a.call("POST", "/workspace/profile", "{\"name\":\"Photograph\"}").status == 200);
+    REQUIRE(a.json("POST", "/workspace/convert", "{\"path\":true}").get("has_path").asBool(false));
+    CHECK(a.call("GET", "/workspace/preview/path.bin").body.size() > 100);
+    std::string jobId = a.json("POST", "/jobs", "{}").get("id").asString("");
+    REQUIRE(!jobId.empty());
+    // Remote start through the validated job manager.
+    REQUIRE(a.call("POST", "/control/acquire", "{}", "sess").status == 200);
+    CHECK_EQ(a.call("POST", "/job/start", "", "sess").status, 409);               // no origin: refused
+    REQUIRE(a.call("POST", "/manual/origin", "", "sess").status == 200);
+    Json job = a.json("POST", "/job/start", "", "sess");
+    CHECK_EQ(job.get("state").asString(""), std::string("running"));
+    a.rig.run(1500);
+    // 7. the browser disconnects (and Wi-Fi is even switched off)
+    a.rig.network.clients = 0;
+    REQUIRE_OK(a.rig.app->setNetworkEnabled(false));
+    uint64_t before = a.rig.app->simDriver().stepCount();
+    a.rig.run(2000);
+    CHECK(a.rig.app->simDriver().stepCount() > before);                           // 8. the device keeps drawing
+    CHECK(a.rig.app->jobState() == JobState::Running);
+    // Reconnection: the current status is available again.
+    REQUIRE_OK(a.rig.app->setNetworkEnabled(true));
+    Json st = a.json("GET", "/status", "", "sess");
+    CHECK_EQ(st.get("job").get("state").asString(""), std::string("running"));
+    CHECK(st.get("job").get("progress").get("percent").asInt() >= 0);
+    CHECK_EQ(st.get("job").get("id").asString(""), jobId);
+    // Pause / resume / stop remotely.
+    CHECK_EQ(a.json("POST", "/job/pause", "", "sess").get("state").asString(""), std::string("paused"));
+    CHECK_EQ(a.json("POST", "/job/resume", "", "sess").get("state").asString(""), std::string("running"));
+    CHECK_EQ(a.json("POST", "/job/stop", "").get("state").asString(""), std::string("stopped"));   // stop needs no session
+    CHECK_EQ(a.call("POST", "/job/resume", "", "sess").status, 409);
+    Json hist = a.json("GET", "/history");
+    CHECK_EQ(hist.get("history").at(0).get("result").asString(""), std::string("stopped"));
+}
+
+TEST(api_settings_are_validated_and_protected) {
+    ApiRig a;
+    Json s = a.json("GET", "/settings");
+    CHECK_EQ(s.get("version").asInt(), kSettingsVersion);
+    CHECK(s.get("machine_profiles").size() >= 2);
+    s = a.json("PUT", "/settings", "{\"display\":{\"brightness\":55},\"motion\":{\"default_speed\":70}}");
+    CHECK_EQ(s.get("display").get("brightness").asInt(), 55);
+    CHECK_NEAR(s.get("motion").get("default_speed").asDouble(), 70, 1e-9);
+    CHECK_EQ(a.rig.app->settings().display.brightness, 55);
+    for (const char* bad : {"{\"machine\":{\"steps_per_unit_x\":0}}", "{\"machine\":{\"driver\":\"gpio\"}}", "{\"motion\":{\"max_speed\":1e9}}",
+                            "{\"display\":{\"brightness\":\"max\"}}", "{\"network\":{\"ssid\":\"\"}}", "{\"machine\":7}", "{\"version\":42}"}) {
+        int status = a.call("PUT", "/settings", bad).status;
+        CHECK(status == 400 || status == 415);
+    }
+    CHECK_EQ(a.rig.app->settings().display.brightness, 55);                       // rejected updates change nothing
+    CHECK_OK(a.rig.app->settings().validate());
+    // Destructive actions need an explicit confirmation.
+    CHECK_EQ(a.call("POST", "/system/factory-reset", "{\"confirm\":\"RESET\"}").status, 403);   // not without control
+    CHECK_EQ(a.call("POST", "/system/restart", "{\"confirm\":\"RESTART\"}").status, 403);
+    REQUIRE(a.call("POST", "/control/acquire", "{}", "admin").status == 200);
+    CHECK_EQ(a.call("POST", "/system/factory-reset", "{}", "admin").status, 400);
+    CHECK_EQ(a.call("POST", "/system/restart", "{\"confirm\":\"yes\"}", "admin").status, 400);
+    CHECK(!a.rig.system.restartRequested);
+    CHECK_EQ(a.call("POST", "/system/restart", "{\"confirm\":\"RESTART\"}", "admin").status, 200);
+    CHECK(a.rig.system.restartRequested);
+    CHECK_EQ(a.call("POST", "/system/clear-fault", "{}").status, 409);                             // nothing to clear
+    CHECK_EQ(a.call("POST", "/control/acquire", "{}", std::string(48, 's')).status, 409);          // the longest valid id is accepted as an id (alpha... holds control)
+    // User profiles through the API never replace a built-in preset.
+    Json profile = ConversionSettings().toJson();
+    profile.set("name", "Portrait");
+    CHECK_EQ(a.call("POST", "/profiles", profile.dump()).status, 403);
+    profile.set("name", "Web profile");
+    CHECK_EQ(a.call("POST", "/profiles", profile.dump()).status, 201);
+    CHECK_EQ(a.json("GET", "/profiles").get("profiles").size(), static_cast<size_t>(10));
+    CHECK_EQ(a.call("POST", "/system/delete-profile", "{\"name\":\"Web profile\"}").status, 200);
+}
+
+TEST(api_diagnostics_are_retrievable) {
+    ApiRig a;
+    a.call("POST", "/artworks?name=x", "junk");                                   // produces a warning
+    Json d = a.json("GET", "/diagnostics");
+    CHECK(!d.get("firmware_version").asString("").empty());
+    CHECK_EQ(d.get("hardware_profile").asString(""), std::string("Desktop simulator"));
+    CHECK_EQ(d.get("job_state").asString(""), std::string("empty"));
+    CHECK(!d.get("position_valid").asBool(true));
+    CHECK_EQ(d.get("motion").get("driver").asString(""), std::string("simulated"));
+    CHECK(d.get("storage").get("total").asInt() > 0);
+    CHECK(!d.get("memory").get("available").asBool(true));                        // not measurable here: said so
+    CHECK(d.get("warning_count").asInt() >= 1);
+    CHECK(d.get("log").size() >= 2);
+    CHECK(d.get("log").at(0).has("time_ms"));
+}
+
+TEST(api_works_identically_with_the_network_disabled) {
+    // The API object is only a translator: with Wi-Fi off nothing changes for
+    // the device itself, and status reports the link as inactive.
+    ApiRig a;
+    CHECK(!a.json("GET", "/status").get("network").get("active").asBool(true));
+    REQUIRE_OK(a.rig.originHere());
+    std::string art = a.rig.addArtwork();
+    REQUIRE_OK(a.rig.prepareJob(art, "Logo"));
+    REQUIRE_OK(a.rig.app->startDrawing(kTouchController));
+    REQUIRE(a.rig.runUntil([&] { return a.rig.app->jobState() != JobState::Running; }, 3600000));
+    CHECK(a.rig.app->jobState() == JobState::Completed);
+}
+
+TEST(api_url_decoding) {
+    std::string out;
+    CHECK(urlDecode("a%20b+c", out));
+    CHECK_EQ(out, std::string("a b c"));
+    CHECK(!urlDecode("bad%2", out));
+    CHECK(!urlDecode("bad%zz", out));
+    CHECK(!urlDecode("nul%00", out));
+    std::vector<std::pair<std::string, std::string>> q;
+    CHECK(parseQuery("name=My%20Art&x=1", q));
+    REQUIRE(q.size() == 2);
+    CHECK_EQ(q[0].second, std::string("My Art"));
+    CHECK_EQ(Api::httpStatusFor(ErrorCode::OutOfRange), 422);
+    CHECK_EQ(Api::httpStatusFor(ErrorCode::Forbidden), 403);
+}

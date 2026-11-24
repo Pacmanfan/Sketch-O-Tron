@@ -1,0 +1,206 @@
+// Sketch-O-Tron firmware — ESP32-2432S028R (CYD) entry point.
+//
+// Execution contexts:
+//   loop task      LVGL, the touchscreen UI and Application::tick()
+//   motion task    Application::motionTick(): the only place steps are made
+//   process task   image conversion / path planning (created on demand)
+//   async_tcp      HTTP/WebSocket; enters the application under appLock
+#include <Arduino.h>
+
+#include <mutex>
+
+#include "application/app.h"
+#include "board.h"
+#include "cyd/ui.h"
+#include "cyd_display.h"
+#include "esp_platform.h"
+#include "network/api.h"
+#include "web_server.h"
+
+using namespace sot;
+
+namespace {
+LittleFsFileSystem fileSystem;
+EspClock espClock;
+EspSystem espSystem;
+WifiApLink wifiLink;
+FreeRtosTaskRunner taskRunner;
+CydPanel panel;
+std::mutex appLock;
+Application* app = nullptr;
+Api* api = nullptr;
+Ui* ui = nullptr;
+bool storageOk = false;
+
+void logSink(const LogEntry& e, void*) {
+    Serial.printf("[%8.3f] %-5s %-8s %s\n", static_cast<double>(e.timeMs) / 1000.0, logLevelName(e.level), e.tag.c_str(), e.message.c_str());
+}
+
+void motionTask(void*) {
+    int64_t last = esp_timer_get_time();
+    TickType_t wake = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&wake, 1);   // 1 ms period
+        int64_t now = esp_timer_get_time();
+        app->motionTick(static_cast<uint32_t>(now - last));
+        last = now;
+    }
+}
+
+// Serial console (115200 baud) for bring-up, measurement and automated
+// checks of the real device. It goes through the same validated API as the
+// browser; it is not a second control path.
+//   status | diag | heap | lvmem | where | screen <n> | settings <category> | tap <x> <y>
+//   api <METHOD> <path> [json-body]
+void serialConsole() {
+    static std::string line;
+    while (Serial.available()) {
+        char c = static_cast<char>(Serial.read());
+        if (c == '\r') continue;
+        if (c != '\n') {
+            if (line.size() < 700) line += c;
+            continue;
+        }
+        std::string cmd;
+        cmd.swap(line);
+        if (cmd.empty() || !app || !api) continue;
+        if (cmd.compare(0, 7, "screen ") == 0 && ui) {
+            ui->goNow(static_cast<Screen>(atoi(cmd.c_str() + 7)));
+            Serial.printf("screen %s\n", screenName(ui->current()));
+        } else if (cmd.compare(0, 9, "settings ") == 0 && ui) {
+            ui->setSettingsCategory(atoi(cmd.c_str() + 9));
+            ui->goNow(Screen::SettingsPage);
+            Serial.printf("screen settings %d\n", ui->settingsCategory());
+        } else if (cmd.compare(0, 4, "tap ") == 0) {
+            int x = 0, y = 0;
+            if (sscanf(cmd.c_str() + 4, "%d %d", &x, &y) == 2) cydInjectTouch(x, y, 120);
+            Serial.printf("tap %d %d\n", x, y);
+        } else if (cmd == "where" && ui) {
+            Serial.printf("screen %s modal %d\n", screenName(ui->current()), ui->modalOpen() ? 1 : 0);
+        } else if (cmd == "lvmem") {
+            lv_mem_monitor_t mon;
+            lv_mem_monitor(&mon);
+            Serial.printf("lvmem total %u free %u max_used %u frag %u%%\n", static_cast<unsigned>(mon.total_size), static_cast<unsigned>(mon.free_size), static_cast<unsigned>(mon.max_used), static_cast<unsigned>(mon.frag_pct));
+        } else if (cmd == "heap") {
+            Serial.printf("heap free %u largest %u min %u\n", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)));
+        } else if (cmd == "status") {
+            Serial.println(api->statusJson().dump().c_str());
+        } else if (cmd == "diag") {
+            Serial.println(api->diagnosticsJson().dump().c_str());
+        } else if (cmd.compare(0, 4, "api ") == 0) {
+            ApiRequest req;
+            size_t a = cmd.find(' ', 4);
+            req.method = cmd.substr(4, a == std::string::npos ? std::string::npos : a - 4);
+            size_t b = a == std::string::npos ? std::string::npos : cmd.find(' ', a + 1);
+            std::string target = a == std::string::npos ? "" : cmd.substr(a + 1, b == std::string::npos ? std::string::npos : b - a - 1);
+            size_t q = target.find('?');
+            req.path = std::string(kApiPrefix) + target.substr(0, q);
+            if (q != std::string::npos) parseQuery(target.substr(q + 1), req.query);
+            if (b != std::string::npos) req.body = cmd.substr(b + 1);
+            req.session = "serial";
+            ApiResponse r = api->handle(req);
+            if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
+            else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
+        } else {
+            Serial.println("commands: status | diag | heap | api <METHOD> <path> [json]");
+        }
+    }
+}
+
+void fatalScreen(const char* message) {
+    // The display works without storage: say what is wrong instead of a blank screen.
+    lv_obj_t* scr = lv_screen_active();
+    lv_obj_set_style_bg_color(scr, lv_color_hex(0x17191C), 0);
+    lv_obj_t* l = lv_label_create(scr);
+    lv_obj_set_width(l, 300);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_color(l, lv_color_hex(0xE5484D), 0);
+    lv_label_set_text(l, message);
+    lv_obj_center(l);
+}
+}  // namespace
+
+// LVGL ran out of its memory pool or hit an internal assertion: say so and
+// restart cleanly (a drawing in progress is then reported as interrupted).
+extern "C" void sot_lvgl_assert_failed(void) {
+    Serial.println("FATAL: LVGL assertion failed (out of LVGL memory?) - restarting");
+    Serial.flush();
+    delay(100);
+    ESP.restart();
+}
+
+void setup() {
+    Serial.begin(115200);
+    delay(50);
+    Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, SOT_HARDWARE_PROFILE);
+    Serial.printf("flash %u MB, free heap %u, largest block %u\n", static_cast<unsigned>(ESP.getFlashChipSize() >> 20), ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+
+    panel.begin();
+    lv_display_t* display = cydDisplayBegin();
+    if (!display) {
+        Serial.println("FATAL: display buffer could not be allocated");
+        return;
+    }
+    storageOk = fileSystem.begin();
+    Serial.printf("storage: %s, %u of %u bytes used\n", storageOk ? "LittleFS mounted" : "MOUNT FAILED", static_cast<unsigned>(fileSystem.usedBytes()),
+                  static_cast<unsigned>(fileSystem.totalBytes()));
+    if (!storageOk) {
+        fatalScreen("Sketch-O-Tron\n\nThe internal storage could not be mounted. The device cannot start.");
+        return;
+    }
+
+    Platform p;
+    p.fs = &fileSystem;
+    p.clock = &espClock;
+    p.system = &espSystem;
+    p.network = &wifiLink;
+    p.tasks = &taskRunner;
+    p.display = &panel;
+    p.limits = ResourceLimits::embedded();
+    p.simHistory = 0;   // no path history on the device: nothing draws it
+    // No motor hardware is selected yet: the device starts with motion
+    // unavailable. The setup wizard offers the simulated-motor demonstration.
+    p.defaults.machine = builtinMachineProfiles()[1];
+    app = new Application(p);
+    app->log().setSink(logSink, nullptr);
+    Status st = app->start();
+    if (!st.ok()) {
+        fatalScreen(("Sketch-O-Tron\n\nStart-up failed: " + st.message).c_str());
+        return;
+    }
+    api = new Api(*app);
+    webServerBegin(*api, appLock);
+    ui = new Ui(*app, &panel);
+    ui->begin(display);
+    xTaskCreatePinnedToCore(motionTask, "sot-motion", 4096, nullptr, 3, nullptr, 1);
+    Serial.printf("ready: free heap %u, largest block %u, min free %u\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap(), ESP.getMinFreeHeap());
+}
+
+void loop() {
+    static uint32_t lastReport = 0;
+    {
+        std::lock_guard<std::mutex> lock(appLock);
+        lv_timer_handler();
+        if (app && ui) {
+            app->tick();
+            ui->tick();
+            webServerSetActive(wifiLink.active());
+            webServerPushStatus(millis());
+            serialConsole();
+        }
+    }
+    if (espSystem.restartAtMs && millis() > espSystem.restartAtMs) ESP.restart();
+#if SOT_TOUCH_DEBUG
+    static uint32_t lastTouch = 0;
+    uint16_t rx, ry;
+    if (millis() - lastTouch > 250 && cydTouchRaw(rx, ry)) {
+        lastTouch = millis();
+        Serial.printf("touch raw x=%u y=%u\n", rx, ry);
+    }
+#endif
+    if (millis() - lastReport > 60000) {
+        lastReport = millis();
+        Serial.printf("heap free %u, largest %u, min %u\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap(), ESP.getMinFreeHeap());
+    }
+    delay(5);
+}

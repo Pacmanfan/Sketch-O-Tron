@@ -1,0 +1,908 @@
+#include "application/app.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "application/pipeline.h"
+#include "common/guard.h"
+#include "common/util.h"
+
+#ifndef SOT_VERSION
+#define SOT_VERSION "1.0.0"
+#endif
+
+namespace sot {
+
+namespace {
+const uint64_t kControlHoldMs = 15000;   // a controller idle this long can be replaced
+const char* kSeededFlag = "/cfg/seeded";
+
+uint64_t logTime(void* ctx) { return static_cast<IClock*>(ctx)->nowMs(); }
+}  // namespace
+
+// Input and output of one background processing run. The worker touches
+// nothing else, so no application state is shared across threads.
+struct Application::ProcessResult {
+    // in
+    GrayImage source;
+    ConversionSettings settings;
+    bool withPath = false;
+    int drawWidth = 0, drawHeight = 0;
+    ResourceLimits limits;
+    Kinematics kinematics;
+    IClock* clock = nullptr;
+    Progress* progress = nullptr;
+    // out
+    Status status;
+    Converted converted;
+    std::vector<IPt> path;
+    PathStats stats;
+    double estimatedSeconds = 0;
+    double convertMs = 0, pathMs = 0;
+};
+
+Application::Application(const Platform& platform)
+    : p_(platform),
+      log_(platform.limits.maxPathPoints > 100000 ? 256 : 48),
+      library_(*platform.fs, log_, platform.limits),
+      settings_(*platform.fs, platform.defaults),
+      motion_(position_, log_),
+      sim_(platform.simHistory) {
+    log_.setTimeSource(logTime, p_.clock);
+    if (!p_.power) p_.power = &nullPower_;
+    if (!p_.tasks) p_.tasks = &inlineRunner_;
+}
+
+Application::~Application() {
+    cancelProcessing();
+    // A worker may still be running: wait for it before members go away.
+    while (processing_.load() && !processingDone_.load()) {
+    }
+}
+
+const char* Application::version() const { return SOT_VERSION; }
+
+void Application::notify(LogLevel level, const std::string& text) {
+    notice_.seq++;
+    notice_.level = level;
+    notice_.text = text;
+    log_.log(level, "app", text);
+    revision_++;
+}
+
+Kinematics Application::stepKinematics(double speedFactor) const {
+    Kinematics k = settings_.get().motion.kinematics(speedFactor);
+    const MachineProfile& m = settings_.get().machine;
+    const double scale = 0.5 * (m.stepsPerUnitX + m.stepsPerUnitY);   // units -> steps
+    k.maxSpeed *= scale;
+    k.accel *= scale;
+    k.decel *= scale;
+    k.minSpeed *= scale;
+    k.junctionDeviation *= scale;
+    return k;
+}
+
+void Application::applyMachine() {
+    const MachineProfile& m = settings_.get().machine;
+    position_.configure(m);
+    IStepperDriver* wanted = m.simulated() ? static_cast<IStepperDriver*>(&sim_) : static_cast<IStepperDriver*>(&nullDriver_);
+    if (motion_.driver() != wanted || motion_.state() == MotionState::Uninitialized) {
+        motion_.setDriver(wanted);
+        Status st = motion_.initialize();
+        if (!st.ok()) log_.log(LogLevel::Info, "motion", "Motion unavailable: " + st.message);
+    }
+    motion_.setHoldWhenIdle(settings_.get().motion.holdMotorsWhenIdle);
+    motion_.setKinematics(stepKinematics(1.0));
+}
+
+Status Application::start() {
+    if (!p_.fs || !p_.clock || !p_.system) return makeError(ErrorCode::InvalidArgument, "Platform is incomplete");
+    log_.logf(LogLevel::Info, "app", "Sketch-O-Tron %s starting on %s", version(), p_.system->hardwareProfile().c_str());
+
+    Status st = library_.init();
+    if (!st.ok()) {
+        notify(LogLevel::Error, "Storage could not be initialized: " + st.message);
+        return st;
+    }
+    for (const auto& problem : library_.problems()) notify(LogLevel::Warn, problem);
+
+    st = settings_.load();
+    if (!st.ok()) notify(LogLevel::Error, settings_.loadProblem());
+    st = settings_.loadProfiles();
+    if (!st.ok()) notify(LogLevel::Warn, "Saved conversion profiles could not be loaded: " + st.message);
+
+    // Bundled sample artwork, once per (factory-reset) store.
+    // An interrupted first start continues where it stopped.
+    if (!p_.fs->exists(kSeededFlag)) {
+        for (const auto& sample : sampleArtworks()) {
+            bool present = false;
+            for (const auto& a : library_.artworks()) present = present || a.name == sample.name;
+            if (present) continue;
+            GrayImage img;
+            if (!img.create(240, 172)) break;
+            sample.render(img);
+            ArtworkMeta meta;
+            Status s2 = library_.addImage(img, sample.name, p_.clock->unixTime(), meta);
+            if (!s2.ok()) {
+                log_.log(LogLevel::Warn, "app", "Sample artwork was not stored: " + s2.message);
+                break;
+            }
+        }
+        p_.fs->writeFile(kSeededFlag, "1", 1);
+    }
+
+    // A run marker left behind means the previous drawing was cut short.
+    // It is never resumed: the job is marked interrupted and the position
+    // (which is invalid after every start anyway) stays invalid.
+    std::string jobId, jobName;
+    position_.invalidate("No drawing origin has been set since start-up");
+    if (library_.takeInterruptedRun(jobId, jobName)) {
+        interruptedAtStartup_ = true;
+        HistoryEntry e;
+        e.jobId = jobId;
+        e.jobName = jobName;
+        e.result = "interrupted";
+        e.when = p_.clock->unixTime();
+        library_.addHistory(e);
+        position_.invalidate("The previous drawing was interrupted by a restart; erase, reposition and set a new origin");
+        if (const JobSummary* s = library_.findJob(jobId)) {
+            std::unique_ptr<IReadStream> in = library_.openJob(s->id);
+            JobLayout layout;
+            if (in && readJobHeader(*in, jobHeader_, layout).ok()) {
+                ws_.savedJobId = jobHeader_.id;
+                job_.restore(JobState::Interrupted);
+            }
+        }
+        notify(LogLevel::Warn, "The drawing '" + jobName + "' was interrupted. It will not resume: erase the screen, reposition and set a new origin.");
+    }
+
+    applyMachine();   // motion initializes with the outputs disabled
+    if (p_.display && p_.display->supportsBacklight()) p_.display->setBacklight(settings_.get().display.brightness);
+    if (settings_.get().network.apEnabled && p_.network) {
+        st = p_.network->start(settings_.get().network.ssid);
+        if (!st.ok()) notify(LogLevel::Warn, "The Wi-Fi access point could not be started: " + st.message);
+    }
+    started_ = true;
+    revision_++;
+    log_.logf(LogLevel::Info, "app", "Ready: %u artwork(s), %u job(s)", static_cast<unsigned>(library_.artworks().size()),
+              static_cast<unsigned>(library_.jobs().size()));
+    return Status::Ok();
+}
+
+// ---- artwork and conversion ---------------------------------------------------------
+
+Status Application::importArtwork(const uint8_t* data, size_t len, const std::string& name, ArtworkMeta& out) {
+    Status st;
+    SOT_GUARD_BEGIN
+    st = library_.importImage(data, len, name, p_.clock->unixTime(), out);
+    SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to import this image"))
+    if (!st.ok()) {
+        log_.log(LogLevel::Warn, "app", "Import rejected: " + st.message);
+        return st;
+    }
+    revision_++;
+    return st;
+}
+
+Status Application::deleteArtwork(const std::string& id) {
+    if (processing_.load() && ws_.artworkId == id) return makeError(ErrorCode::Busy, "This artwork is being processed");
+    Status st = library_.remove(id);
+    if (!st.ok()) return st;
+    if (ws_.artworkId == id) {
+        std::string keepJob = ws_.savedJobId;
+        ws_ = Workspace();
+        ws_.savedJobId = keepJob;
+    }
+    revision_++;
+    return st;
+}
+
+Status Application::selectArtwork(const std::string& id) {
+    const ArtworkMeta* m = library_.find(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    if (ws_.artworkId == id) return Status::Ok();
+    uint32_t rev = ws_.revision + 1;
+    ws_ = Workspace();
+    ws_.revision = rev;
+    ws_.artworkId = id;
+    if (m->processed) {
+        ws_.settings = m->settings;
+    } else {
+        ConversionSettings def;
+        if (settings_.findProfile(settings_.get().drawing.profile, def)) ws_.settings = def;
+        ws_.settings.set(Param::Quality, settings_.get().drawing.quality);
+    }
+    revision_++;
+    return Status::Ok();
+}
+
+Status Application::setWorkingSettings(const ConversionSettings& s) {
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    if (!isCompatible(s.algorithm(), s.style()))
+        return makeError(ErrorCode::InvalidArgument, std::string(styleLabel(s.style())) + " cannot draw the output of " + algorithmLabel(s.algorithm()));
+    if (!(s == ws_.settings)) {
+        ws_.settings = s;
+        ws_.hasPath = false;        // the previews no longer match the settings
+        ws_.hasConversion = false;
+        ws_.savedJobId.clear();
+        ws_.revision++;
+        revision_++;
+    }
+    return Status::Ok();
+}
+
+Status Application::applyProfile(const std::string& profileName) {
+    ConversionSettings p;
+    if (!settings_.findProfile(profileName, p)) return makeError(ErrorCode::NotFound, "No such conversion profile");
+    return setWorkingSettings(p);
+}
+
+Status Application::startProcessing(bool withPath) {
+    if (ws_.artworkId.empty()) return makeError(ErrorCode::InvalidState, "Select an artwork first");
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is already in progress");
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    if (job_.state() == JobState::Fault) return makeError(ErrorCode::InvalidState, "Clear the fault before preparing a drawing");
+    const MachineProfile& m = settings_.get().machine;
+    Status st = m.validate();
+    if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
+
+    // The previous previews are released first: a constrained device cannot
+    // hold the old and the new result at the same time.
+    ws_.hasConversion = ws_.hasPath = false;
+    ws_.converted = Converted();
+    std::vector<IPt>().swap(ws_.path);
+    ws_.revision++;
+    std::unique_ptr<ProcessResult> job(new ProcessResult());
+    st = library_.loadImage(ws_.artworkId, job->source);
+    if (!st.ok()) return st;
+    job->settings = ws_.settings;
+    job->withPath = withPath;
+    job->drawWidth = m.drawWidth;
+    job->drawHeight = m.drawHeight;
+    job->limits = p_.limits;
+    ws_.note.clear();
+    const int wantedWidth = workingWidthForDetail(ws_.settings.get(Param::Detail));
+    // Memory-aware processing: with little free heap (Wi-Fi running) the
+    // conversion is done at a reduced size rather than failing. Never silent.
+    MemoryInfo mem = p_.system->memory();
+    if (p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
+        job->limits.maxWorkingWidth = std::min(job->limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
+        job->limits.maxPathPoints = std::min(job->limits.maxPathPoints, p_.limits.lowMemoryPathPoints);
+        ws_.note = "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
+                   std::to_string(std::min(wantedWidth, job->limits.maxWorkingWidth)) + " px wide, at most " + std::to_string(job->limits.maxPathPoints) + " movements).";
+    } else if (wantedWidth > p_.limits.maxWorkingWidth) {
+        ws_.note = "This device converts at most " + std::to_string(p_.limits.maxWorkingWidth) + " px wide; detail level " +
+                   std::to_string(ws_.settings.get(Param::Detail)) + " was limited to that.";
+    }
+    job->kinematics = settings_.get().motion.kinematics(qualitySpeedFactor(ws_.settings.quality()));
+    job->clock = p_.clock;
+    job->progress = &progress_;
+
+    stateBeforeProcessing_ = job_.state();
+    if (job_.state() != JobState::Processing) {
+        st = job_.transition(JobState::Processing);
+        if (!st.ok()) return st;
+    }
+    jobHeader_ = JobHeader();
+    ws_.savedJobId.clear();
+    progress_.percent.store(0);
+    progress_.cancel.store(false);
+    processingDone_.store(false);
+    processingStatus_ = Status::Ok();
+    pending_ = std::move(job);
+    processing_.store(true);
+    revision_++;
+    if (!p_.tasks->run(&Application::processEntry, this)) {
+        processing_.store(false);
+        pending_.reset();
+        job_.transition(JobState::Empty);
+        return makeError(ErrorCode::Busy, "The processing task could not be started");
+    }
+    if (processingDone_.load()) finishProcessing();   // inline runner: already complete
+    return Status::Ok();
+}
+
+void Application::processEntry(void* ctx) { static_cast<Application*>(ctx)->runProcessing(); }
+
+void Application::runProcessing() {
+    ProcessResult& r = *pending_;
+    PipelineInput in;
+    in.source = &r.source;
+    in.releaseSource = &r.source;
+    in.settings = r.settings;
+    in.withPath = r.withPath;
+    in.drawWidth = r.drawWidth;
+    in.drawHeight = r.drawHeight;
+    in.limits = r.limits;
+    in.kinematics = r.kinematics;
+    in.clock = r.clock;
+    in.progress = r.progress;
+    in.trace = [](const char* stage, void* ctx) {
+        Application* self = static_cast<Application*>(ctx);
+        MemoryInfo m = self->p_.system->memory();
+        if (m.available) self->log_.logf(LogLevel::Debug, "pipeline", "%s: heap free %u, largest block %u", stage, static_cast<unsigned>(m.freeHeap), static_cast<unsigned>(m.largestBlock));
+    };
+    in.traceCtx = this;
+    PipelineOutput out;
+    SOT_GUARD_BEGIN
+    r.status = runConversionPipeline(in, out);
+    SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
+    r.source.clear();
+    if (r.status.ok()) {
+        r.converted = std::move(out.converted);
+        r.path = std::move(out.path);
+        r.stats = out.stats;
+        r.estimatedSeconds = out.estimatedSeconds;
+        r.convertMs = out.convertMs;
+        r.pathMs = out.pathMs;
+    }
+    if (r.status.ok() && r.progress->cancelled()) r.status = makeError(ErrorCode::Cancelled, "Processing was cancelled");
+    processingDone_.store(true);
+}
+
+void Application::finishProcessing() {
+    std::unique_ptr<ProcessResult> r = std::move(pending_);
+    processing_.store(false);
+    processingDone_.store(false);
+    processingStatus_ = r->status;
+    ws_.revision++;
+    if (!r->status.ok()) {
+        ws_.hasConversion = ws_.hasPath = false;
+        ws_.converted = Converted();
+        std::vector<IPt>().swap(ws_.path);
+        job_.transition(JobState::Empty);
+        if (r->status.code != ErrorCode::Cancelled) notify(LogLevel::Warn, "Processing failed: " + r->status.message);
+        else revision_++;
+        return;
+    }
+    ws_.converted = std::move(r->converted);
+    ws_.hasConversion = true;
+    ws_.convertMs = r->convertMs;
+    ws_.drawWidth = r->drawWidth;
+    ws_.drawHeight = r->drawHeight;
+    if (r->withPath) {
+        ws_.path = std::move(r->path);
+        ws_.stats = r->stats;
+        ws_.estimatedSeconds = r->estimatedSeconds;
+        ws_.pathMs = r->pathMs;
+        ws_.hasPath = true;
+        job_.transition(JobState::Prepared);
+        log_.logf(LogLevel::Info, "app", "Prepared path: %u movements, %.0f units, est. %s (convert %.0f ms, path %.0f ms)",
+                  static_cast<unsigned>(ws_.stats.movements), ws_.stats.length, formatDuration(ws_.estimatedSeconds).c_str(), ws_.convertMs, ws_.pathMs);
+    } else {
+        ws_.hasPath = false;
+        std::vector<IPt>().swap(ws_.path);
+        job_.transition(JobState::Empty);
+    }
+    revision_++;
+}
+
+void Application::cancelProcessing() {
+    if (processing_.load()) progress_.cancel.store(true);
+}
+
+Status Application::saveConversion() {
+    if (ws_.artworkId.empty()) return makeError(ErrorCode::InvalidState, "Select an artwork first");
+    Status st = library_.saveConversion(ws_.artworkId, ws_.settings);
+    if (st.ok()) revision_++;
+    return st;
+}
+
+// ---- jobs ---------------------------------------------------------------------------
+
+Status Application::saveJob(const std::string& name, std::string* jobIdOut) {
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    if (!ws_.savedJobId.empty() && library_.findJob(ws_.savedJobId)) {
+        if (jobIdOut) *jobIdOut = ws_.savedJobId;
+        return Status::Ok();
+    }
+    if (!ws_.hasPath) return makeError(ErrorCode::InvalidState, "Generate the drawing path first");
+    const ArtworkMeta* art = library_.find(ws_.artworkId);
+    DrawingJob job;
+    job.header.id = library_.newJobId();
+    job.header.name = sanitizeName(!name.empty() ? name : (art ? art->name : std::string("Drawing")));
+    job.header.created = p_.clock->unixTime();
+    job.header.artworkId = art ? art->id : std::string();
+    job.header.settings = ws_.settings;
+    job.header.settings.name = sanitizeName(ws_.settings.name);
+    job.header.width = ws_.drawWidth;
+    job.header.height = ws_.drawHeight;
+    job.header.pathLength = ws_.stats.length;
+    job.header.directionChanges = ws_.stats.directionChanges;
+    job.header.estimatedSeconds = ws_.estimatedSeconds;
+    job.header.pointCount = static_cast<uint32_t>(ws_.path.size());
+    job.header.movements = job.header.pointCount - 1;
+    job.path = ws_.path;
+    // Validate against the machine before the job is committed to storage.
+    Status st = validateJob(job, &settings_.get().machine);
+    if (!st.ok()) return st;
+    job.header.validated = true;
+    st = library_.saveJob(job);
+    if (!st.ok()) return st;
+    if (art) library_.saveConversion(art->id, ws_.settings);
+    ws_.savedJobId = job.header.id;
+    jobHeader_ = job.header;
+    if (job_.state() != JobState::Prepared && job_.state() != JobState::Ready) job_.transition(JobState::Prepared);
+    if (jobIdOut) *jobIdOut = job.header.id;
+    notify(LogLevel::Info, "Job '" + job.header.name + "' saved");
+    return Status::Ok();
+}
+
+Status Application::loadJob(const std::string& id) {
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    std::unique_ptr<IReadStream> in = library_.openJob(id);
+    if (!in) return makeError(ErrorCode::NotFound, "No such job");
+    JobHeader h;
+    Status st = validateJobStream(*in, nullptr, &h);
+    if (!st.ok()) return st;
+    if (job_.state() != JobState::Prepared) {
+        st = job_.transition(JobState::Prepared);
+        if (!st.ok()) return st;
+    }
+    jobHeader_ = h;
+    if (ws_.savedJobId != id) {
+        // The workspace previews belong to another conversion.
+        std::string art = library_.find(h.artworkId) ? h.artworkId : std::string();
+        uint32_t rev = ws_.revision + 1;
+        ws_ = Workspace();
+        ws_.revision = rev;
+        ws_.artworkId = art;
+        ws_.settings = h.settings;
+        ws_.savedJobId = id;
+    }
+    revision_++;
+    return Status::Ok();
+}
+
+Status Application::deleteJob(const std::string& id) {
+    if (job_.active() && jobHeader_.id == id) return makeError(ErrorCode::InvalidState, "This job is being drawn");
+    Status st = library_.removeJob(id);
+    if (!st.ok()) return st;
+    if (jobHeader_.id == id) {
+        jobHeader_ = JobHeader();
+        ws_.savedJobId.clear();
+        if (!ws_.hasPath && job_.state() != JobState::Empty) job_.transition(JobState::Empty);
+    }
+    revision_++;
+    return Status::Ok();
+}
+
+Status Application::clearJob() {
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    jobHeader_ = JobHeader();
+    ws_.savedJobId.clear();
+    if (job_.state() != JobState::Empty) {
+        Status st = job_.transition(JobState::Empty);
+        if (!st.ok()) return st;
+    }
+    revision_++;
+    return Status::Ok();
+}
+
+bool Application::atOrigin() const {
+    if (!position_.valid()) return false;
+    return std::fabs(position_.logicalX()) < 0.75 && std::fabs(position_.logicalY()) < 0.75;
+}
+
+Status Application::startBlocker() const {
+    const JobState s = job_.state();
+    if (s == JobState::Fault || motion_.state() == MotionState::Fault)
+        return makeError(ErrorCode::InvalidState, "The machine is in a fault state: " + motion_.faultMessage());
+    if (s != JobState::Prepared && s != JobState::Ready)
+        return makeError(ErrorCode::InvalidState, s == JobState::Empty ? "No drawing job is prepared" : std::string("The job is ") + jobStateName(s) + "; prepare it again");
+    if (jobHeader_.id.empty() || !library_.findJob(jobHeader_.id)) return makeError(ErrorCode::InvalidState, "Save the job before drawing");
+    Status st = settings_.get().machine.validate();
+    if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
+    if (!settings_.get().machine.hasMotors()) return makeError(ErrorCode::Unsupported, "No motor hardware is configured");
+    if (motion_.state() == MotionState::Uninitialized) return makeError(ErrorCode::InvalidState, "Motion is not initialized");
+    if (!position_.valid()) return makeError(ErrorCode::InvalidState, "The position is not valid: jog to the start and set a drawing origin");
+    if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
+    if (!atOrigin()) return makeError(ErrorCode::InvalidState, "The stylus is not at the origin: return to it or set a new origin");
+    return position_.checkDrawingFits(jobHeader_.width, jobHeader_.height);
+}
+
+Status Application::makeReady() {
+    if (job_.state() == JobState::Prepared && jobHeader_.id.empty() && ws_.hasPath) {
+        Status st = saveJob("", nullptr);
+        if (!st.ok()) return st;
+    }
+    Status st = startBlocker();
+    if (!st.ok()) return st;
+    if (job_.state() != JobState::Ready) {
+        st = job_.transition(JobState::Ready);
+        if (st.ok()) revision_++;
+    }
+    return st;
+}
+
+Status Application::startDrawing(const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    st = makeReady();
+    if (!st.ok()) return st;
+    std::unique_ptr<IReadStream> in = library_.openJob(jobHeader_.id);
+    if (!in) return makeError(ErrorCode::NotFound, "The job file is missing");
+    // Full validation (checksum, every movement, travel limits) right before execution.
+    JobHeader h;
+    st = validateJobStream(*in, &settings_.get().machine, &h);
+    if (!st.ok()) return st;
+    JobLayout layout;
+    st = readJobHeader(*in, h, layout);
+    if (!st.ok()) return st;
+    runStream_ = std::move(in);
+    st = runReader_.open(*runStream_, layout);
+    if (!st.ok()) {
+        runStream_.reset();
+        return st;
+    }
+    Kinematics k = stepKinematics(qualitySpeedFactor(h.settings.quality()));
+    motion_.setKinematics(k);
+    runCruiseSteps_ = k.maxSpeed;
+    runEstimate_ = h.estimatedSeconds;
+    st = library_.setRunMarker(h.id, h.name);
+    if (!st.ok()) {
+        runStream_.reset();
+        return makeError(st.code, "The run could not be recorded: " + st.message);
+    }
+    st = job_.transition(JobState::Running);
+    if (!st.ok()) {
+        runStream_.reset();
+        library_.clearRunMarker();
+        return st;
+    }
+    jobHeader_ = h;
+    runFeedDone_ = false;
+    runTotal_ = layout.pointCount;
+    runStartMs_ = p_.clock->nowMs();
+    runPausedMs_ = 0;
+    notify(LogLevel::Info, "Drawing '" + h.name + "' started");
+    feedMotion();
+    return Status::Ok();
+}
+
+void Application::feedMotion() {
+    while (!runFeedDone_ && motion_.queueFree() > 0) {
+        IPt p;
+        if (!runReader_.next(p)) {
+            if (runReader_.failed()) {
+                motion_.stop();
+                notify(LogLevel::Error, "The job data could not be read; the drawing was stopped");
+                endRun(JobState::Fault, "fault");
+                return;
+            }
+            runFeedDone_ = true;
+            break;
+        }
+        MotionCommand cmd;
+        position_.logicalToPhysical(p.x, p.y, cmd.x, cmd.y);
+        cmd.cruise = runCruiseSteps_;
+        cmd.tag = runReader_.index();
+        Status st = motion_.enqueue(cmd);
+        if (!st.ok()) {
+            if (st.code == ErrorCode::Busy) return;   // queue full; cannot happen after queueFree()
+            motion_.stop();
+            notify(LogLevel::Error, "A movement was refused (" + st.message + "); the drawing was stopped");
+            endRun(JobState::Fault, "fault");
+            return;
+        }
+    }
+}
+
+void Application::endRun(JobState finalState, const char* result) {
+    JobProgress pr = progress();
+    runStream_.reset();
+    runFeedDone_ = true;
+    library_.clearRunMarker();
+    HistoryEntry e;
+    e.jobId = jobHeader_.id;
+    e.jobName = jobHeader_.name;
+    e.result = result;
+    e.when = p_.clock->unixTime();
+    e.seconds = pr.elapsedSeconds;
+    e.percent = finalState == JobState::Completed ? 100 : pr.percent;
+    library_.addHistory(e);
+    if (finalState == JobState::Completed && !jobHeader_.artworkId.empty()) library_.markDrawn(jobHeader_.artworkId, p_.clock->unixTime());
+    job_.transition(finalState);
+    motion_.setKinematics(stepKinematics(1.0));
+    revision_++;
+}
+
+Status Application::pauseDrawing(const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    if (job_.state() == JobState::Paused) return Status::Ok();
+    if (job_.state() != JobState::Running) return makeError(ErrorCode::InvalidState, "No drawing is running");
+    st = motion_.pause();
+    if (!st.ok() && motion_.state() != MotionState::Idle) return st;
+    job_.transition(JobState::Paused);
+    pauseStartMs_ = p_.clock->nowMs();
+    notify(LogLevel::Info, "Drawing paused");
+    return Status::Ok();
+}
+
+Status Application::resumeDrawing(const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    if (job_.state() != JobState::Paused) return makeError(ErrorCode::InvalidState, "The drawing is not paused");
+    if (!position_.valid()) return makeError(ErrorCode::InvalidState, "The position is no longer valid; the drawing cannot continue");
+    motion_.resume();   // the engine may already be idle (queue drained while pausing)
+    job_.transition(JobState::Running);
+    runPausedMs_ += p_.clock->nowMs() - pauseStartMs_;
+    notify(LogLevel::Info, "Drawing resumed");
+    return Status::Ok();
+}
+
+Status Application::stopDrawing() {
+    if (job_.active()) {
+        if (job_.state() == JobState::Paused) runPausedMs_ += p_.clock->nowMs() - pauseStartMs_;
+        motion_.stop();
+        endRun(JobState::Stopped, "stopped");
+        notify(LogLevel::Info, "Drawing stopped");
+        return Status::Ok();
+    }
+    if (motion_.moving() || motion_.state() == MotionState::Paused) {
+        motion_.stop();
+        revision_++;
+    }
+    return Status::Ok();
+}
+
+JobProgress Application::progress() const {
+    JobProgress pr;
+    if (runTotal_ < 2) return pr;
+    pr.total = runTotal_ - 1;
+    const JobState s = job_.state();
+    if (s == JobState::Completed) {
+        pr.done = pr.total;
+    } else if (s == JobState::Running || s == JobState::Paused) {
+        uint32_t tag = motion_.completedTag();
+        pr.done = tag > 0 ? std::min(tag - 1, pr.total) : 0;
+    } else {
+        return pr;
+    }
+    pr.percent = static_cast<int>(static_cast<uint64_t>(pr.done) * 100 / pr.total);
+    if (job_.active()) {
+        uint64_t now = p_.clock->nowMs();
+        uint64_t paused = runPausedMs_ + (s == JobState::Paused ? now - pauseStartMs_ : 0);
+        pr.elapsedSeconds = static_cast<double>(now - runStartMs_ - paused) / 1000.0;
+        double frac = static_cast<double>(pr.done) / pr.total;
+        // Blend the planned estimate with the observed rate once there is data.
+        double planned = runEstimate_ * (1.0 - frac);
+        pr.remainingSeconds = (frac > 0.05) ? 0.5 * planned + 0.5 * pr.elapsedSeconds * (1.0 - frac) / frac : planned;
+        const MachineProfile& m = settings_.get().machine;
+        pr.speed = motion_.speed() / (0.5 * (m.stepsPerUnitX + m.stepsPerUnitY));
+    }
+    return pr;
+}
+
+// ---- manual control -------------------------------------------------------------------
+
+Status Application::requireIdleMotion() const {
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    if (!settings_.get().machine.hasMotors()) return makeError(ErrorCode::Unsupported, "No motor hardware is configured");
+    if (motion_.state() == MotionState::Fault) return makeError(ErrorCode::InvalidState, "Motion fault: " + motion_.faultMessage());
+    if (motion_.state() == MotionState::Uninitialized) return makeError(ErrorCode::InvalidState, "Motion is not initialized");
+    return Status::Ok();
+}
+
+Status Application::jog(double dxUnits, double dyUnits, int speedPercent, const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    st = requireIdleMotion();
+    if (!st.ok()) return st;
+    if (!std::isfinite(dxUnits) || !std::isfinite(dyUnits) || std::fabs(dxUnits) > 2000 || std::fabs(dyUnits) > 2000 || (dxUnits == 0 && dyUnits == 0))
+        return makeError(ErrorCode::InvalidArgument, "Invalid jog distance");
+    if (speedPercent < 5 || speedPercent > 100) return makeError(ErrorCode::InvalidArgument, "Jog speed must be 5..100 percent");
+    if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
+    st = settings_.get().machine.validate();
+    if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
+    const MachineProfile& m = settings_.get().machine;
+    MotionCommand cmd;
+    cmd.x = position_.physicalX() + static_cast<int32_t>(std::lround((m.invertX ? -dxUnits : dxUnits) * m.stepsPerUnitX));
+    cmd.y = position_.physicalY() + static_cast<int32_t>(std::lround((m.invertY ? -dyUnits : dyUnits) * m.stepsPerUnitY));
+    Kinematics k = stepKinematics(1.0);
+    k.maxSpeed = settings_.get().motion.maxSpeed * 0.5 * (m.stepsPerUnitX + m.stepsPerUnitY);
+    motion_.setKinematics(k);
+    cmd.cruise = k.maxSpeed * speedPercent / 100.0;
+    // Without an origin there is no frame for the travel limits: the jog is
+    // "unreferenced" (this is how the user reaches the start position).
+    cmd.unreferenced = !position_.valid();
+    st = motion_.enqueue(cmd);
+    if (st.ok()) revision_++;
+    return st;
+}
+
+Status Application::goToOrigin(const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    st = requireIdleMotion();
+    if (!st.ok()) return st;
+    if (!position_.valid()) return makeError(ErrorCode::InvalidState, "No drawing origin is set");
+    if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
+    MotionCommand cmd;
+    position_.logicalToPhysical(0, 0, cmd.x, cmd.y);
+    motion_.setKinematics(stepKinematics(1.0));
+    st = motion_.enqueue(cmd);
+    if (st.ok()) revision_++;
+    return st;
+}
+
+Status Application::setOrigin(const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    st = requireIdleMotion();
+    if (!st.ok()) return st;
+    if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "Wait until the machine has stopped");
+    position_.setOrigin();   // logical frame only: the physical counters are untouched
+    notify(LogLevel::Info, "Drawing origin set");
+    return Status::Ok();
+}
+
+Status Application::clearOrigin(const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    position_.clearOrigin();
+    notify(LogLevel::Info, "Drawing origin cleared");
+    return Status::Ok();
+}
+
+// ---- control authority -------------------------------------------------------------------
+
+Status Application::acquireControl(const std::string& controller, bool force) {
+    if (controller.empty() || controller.size() > 56) return makeError(ErrorCode::InvalidArgument, "Invalid controller id");
+    const uint64_t now = p_.clock->nowMs();
+    const bool free = controlOwner_.empty() || controlOwner_ == controller || now - controlActivityMs_ > kControlHoldMs;
+    // The touchscreen is physically at the machine and always wins.
+    if (!free && !force && controller != kTouchController)
+        return makeError(ErrorCode::Busy, "Another controller (" + std::string(controlOwner_ == kTouchController ? "the touchscreen" : "a browser session") + ") is in control");
+    if (controlOwner_ != controller) {
+        log_.logf(LogLevel::Info, "app", "Control taken by %s", controller == kTouchController ? "touchscreen" : "browser session");
+        revision_++;
+    }
+    controlOwner_ = controller;
+    controlActivityMs_ = now;
+    return Status::Ok();
+}
+
+void Application::releaseControl(const std::string& controller) {
+    if (controlOwner_ == controller) {
+        controlOwner_.clear();
+        revision_++;
+    }
+}
+
+Status Application::checkControl(const std::string& controller) {
+    if (controller == kTouchController) return acquireControl(controller, false);
+    if (controller.empty() || controlOwner_ != controller)
+        return makeError(ErrorCode::Forbidden, "This session does not have control; take control first");
+    controlActivityMs_ = p_.clock->nowMs();
+    return Status::Ok();
+}
+
+// ---- settings / system ---------------------------------------------------------------------
+
+Status Application::updateSettings(const Settings& s) {
+    const Settings& cur = settings_.get();
+    const MachineProfile &a = s.machine, &b = cur.machine;
+    const bool machineChanged = a.name != b.name || a.driver != b.driver || a.drawWidth != b.drawWidth || a.drawHeight != b.drawHeight ||
+                                a.travelMinX != b.travelMinX || a.travelMaxX != b.travelMaxX || a.travelMinY != b.travelMinY ||
+                                a.travelMaxY != b.travelMaxY || a.invertX != b.invertX || a.invertY != b.invertY ||
+                                a.stepsPerUnitX != b.stepsPerUnitX || a.stepsPerUnitY != b.stepsPerUnitY || a.calibrated != b.calibrated;
+    const bool motionChanged = s.motion.maxSpeed != cur.motion.maxSpeed || s.motion.defaultSpeed != cur.motion.defaultSpeed ||
+                               s.motion.acceleration != cur.motion.acceleration || s.motion.deceleration != cur.motion.deceleration ||
+                               s.motion.smoothing != cur.motion.smoothing || s.motion.holdMotorsWhenIdle != cur.motion.holdMotorsWhenIdle;
+    if ((machineChanged || motionChanged) && (job_.active() || motion_.moving()))
+        return makeError(ErrorCode::InvalidState, "Machine and motion settings cannot change while the machine is moving");
+    const bool apChanged = s.network.apEnabled != cur.network.apEnabled || s.network.ssid != cur.network.ssid;
+    if (s.network.apEnabled && !p_.network) return makeError(ErrorCode::Unsupported, "Wi-Fi is not available on this platform");
+    Status st = settings_.update(s);
+    if (!st.ok()) return st;
+    if (machineChanged || motionChanged) {
+        applyMachine();
+        if (machineChanged && (ws_.hasPath || !jobHeader_.id.empty())) {
+            // Prepared work was planned for the previous machine.
+            if (job_.state() == JobState::Ready) job_.transition(JobState::Prepared);
+        }
+    }
+    if (p_.display && p_.display->supportsBacklight()) p_.display->setBacklight(settings_.get().display.brightness);
+    if (apChanged && p_.network) {
+        p_.network->stop();
+        if (s.network.apEnabled) {
+            st = p_.network->start(s.network.ssid);
+            if (!st.ok()) notify(LogLevel::Warn, "The Wi-Fi access point could not be started: " + st.message);
+        }
+    }
+    revision_++;
+    return Status::Ok();
+}
+
+Status Application::setNetworkEnabled(bool enabled) {
+    Settings s = settings_.get();
+    s.network.apEnabled = enabled;
+    return updateSettings(s);
+}
+
+Status Application::factoryReset() {
+    if (job_.active() || motion_.moving()) return makeError(ErrorCode::InvalidState, "Stop the machine before a factory reset");
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    if (p_.network) p_.network->stop();
+    library_.eraseAll();
+    if (p_.fs->exists(kSeededFlag)) p_.fs->remove(kSeededFlag);
+    Status st = settings_.factoryReset();
+    ws_ = Workspace();
+    jobHeader_ = JobHeader();
+    job_.restore(JobState::Empty);
+    position_.invalidate("Factory reset: set a drawing origin");
+    applyMachine();
+    notify(LogLevel::Warn, "Factory reset complete; restart to finish");
+    return st;
+}
+
+NetworkLinkStatus Application::networkStatus() const { return p_.network ? p_.network->status() : NetworkLinkStatus(); }
+PowerStatus Application::powerStatus() const { return p_.power->read(); }
+MemoryInfo Application::memoryInfo() const { return p_.system->memory(); }
+std::string Application::hardwareProfile() const { return p_.system->hardwareProfile(); }
+
+void Application::requestRestart() {
+    if (job_.active()) stopDrawing();
+    log_.log(LogLevel::Warn, "app", "Restart requested");
+    p_.system->restart();
+}
+
+Status Application::clearMotionFault() {
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    if (motion_.state() != MotionState::Fault && job_.state() != JobState::Fault) return makeError(ErrorCode::InvalidState, "There is no fault to clear");
+    if (motion_.state() == MotionState::Fault) {
+        Status st = motion_.clearFault();
+        if (!st.ok()) return st;
+        st = motion_.initialize();
+        if (!st.ok()) return st;
+    }
+    if (job_.state() == JobState::Fault) job_.transition(jobHeader_.id.empty() ? JobState::Empty : JobState::Prepared);
+    notify(LogLevel::Info, "Fault cleared; set a new drawing origin");
+    return Status::Ok();
+}
+
+// ---- main loop ----------------------------------------------------------------------------
+
+void Application::motionTick(uint32_t elapsedMicros) { motion_.advance(elapsedMicros); }
+
+void Application::tick() {
+    if (processing_.load() && processingDone_.load()) finishProcessing();
+
+    const MotionState ms = motion_.state();
+    if (job_.active()) {
+        if (ms == MotionState::Fault) {
+            notify(LogLevel::Error, "Motion fault: " + motion_.faultMessage());
+            endRun(JobState::Fault, "fault");
+        } else if (!position_.valid()) {
+            // The position became uncertain mid-run: never keep drawing blind.
+            motion_.stop();
+            notify(LogLevel::Error, "The position became uncertain; the drawing was stopped. " + position_.invalidReason());
+            endRun(JobState::Stopped, "stopped");
+        } else if (job_.state() == JobState::Running) {
+            feedMotion();
+            if (job_.state() == JobState::Running && runFeedDone_ && motion_.state() == MotionState::Idle && motion_.queueDepth() == 0) {
+                endRun(JobState::Completed, "completed");
+                notify(LogLevel::Info, "Drawing '" + jobHeader_.name + "' completed");
+            }
+        }
+    } else if (job_.state() == JobState::Ready && !startBlocker().ok()) {
+        job_.transition(JobState::Prepared);   // e.g. the origin was cleared or the stylus moved
+        revision_++;
+    } else if (ms == MotionState::Fault && job_.state() != JobState::Fault && job_.state() != JobState::Empty &&
+               canTransition(job_.state(), JobState::Fault)) {
+        job_.transition(JobState::Fault);
+        revision_++;
+    }
+    if (ms != lastMotionState_) {
+        lastMotionState_ = ms;
+        revision_++;
+    }
+}
+
+}  // namespace sot

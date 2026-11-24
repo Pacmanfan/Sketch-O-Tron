@@ -1,0 +1,412 @@
+// Sketch-O-Tron browser interface.
+// Talks to the device only through the documented local API (/api/v1) and a
+// status WebSocket. It never generates motor commands: conversion, path
+// planning, validation and execution all happen on the device.
+'use strict';
+const API = '/api/v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const session = (() => {
+  let s = sessionStorage.getItem('sot-session');
+  if (!s) { s = 's' + Math.random().toString(36).slice(2, 12); sessionStorage.setItem('sot-session', s); }
+  return s;
+})();
+const state = {status: null, device: null, schema: null, profiles: [], ws: null, view: 'dashboard', mode: 'after', path: null, pathDims: [560, 400], settings: null, wsRev: -1, noticeSeq: -1};
+
+async function api(method, path, body, raw) {
+  const opt = {method, headers: {'X-SOT-Session': session}};
+  if (body !== undefined) opt.body = (body instanceof Blob || body instanceof ArrayBuffer) ? body : JSON.stringify(body);
+  const r = await fetch(API + path, opt);
+  if (raw && r.ok) return r;
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* not JSON */ }
+  if (!r.ok) throw new Error(j && j.error ? j.error.message : 'Request failed (' + r.status + ')');
+  return j;
+}
+function notify(text, level) {
+  const n = $('notice');
+  n.textContent = text;
+  n.className = 'notice ' + (level || 'warn');
+  clearTimeout(notify.t);
+  notify.t = setTimeout(() => n.classList.add('hidden'), 6000);
+}
+const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { notify(e.message, 'error'); } };
+const dur = (s) => { s = Math.round(s || 0); return s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's'; };
+const bytes = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B';
+const kv = (pairs) => pairs.map(([k, v]) => '<div class="k">' + esc(k) + '</div><div>' + esc(v) + '</div>').join('');
+
+// ---- live status: WebSocket with polling fallback -----------------------------------------
+function connect() {
+  let ws;
+  try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { return; }
+  state.ws = ws;
+  ws.onmessage = (ev) => { try { onStatus(JSON.parse(ev.data)); } catch (e) { /* ignore */ } };
+  ws.onclose = () => { state.ws = null; setConn(false); setTimeout(connect, 2000); };
+}
+async function poll() {
+  // The device does not need this page: if the link drops we simply ask again later.
+  if (!state.ws || state.ws.readyState !== 1 || !state.status) {
+    try { onStatus(await api('GET', '/status')); } catch (e) { setConn(false); }
+  }
+  setTimeout(poll, 1500);
+}
+function setConn(ok) { $('conn').textContent = ok ? 'connected' : 'disconnected'; $('conn').className = 'pill ' + (ok ? 'ok' : 'off'); }
+
+function onStatus(s) {
+  const first = !state.status;
+  const wsRev = s.workspace.revision + ':' + s.workspace.processing;
+  state.status = s;
+  setConn(true);
+  const fault = s.motion.state === 'fault' || s.job.state === 'fault';
+  $('machine').textContent = fault ? 'FAULT' : !s.motion.available ? 'no motors' : s.motion.simulated ? 'demo (simulated motors)' : s.motion.state;
+  $('machine').className = 'pill ' + (fault ? 'off' : s.motion.available ? 'ok' : 'warn');
+  const mine = s.control.owner === 'browser' && state.mine;
+  $('ctl').textContent = 'control: ' + (mine ? 'this browser' : s.control.owner);
+  $('ctl').className = 'pill ' + (mine ? 'ok' : '');
+  if (s.control.owner !== 'browser') state.mine = false;
+  if (s.notice.seq !== state.noticeSeq) {
+    if (state.noticeSeq !== -1 && s.notice.text) notify(s.notice.text, s.notice.level === 'error' ? 'error' : s.notice.level === 'warn' ? 'warn' : 'info');
+    state.noticeSeq = s.notice.seq;
+  }
+  renderDashboard();
+  renderJob();
+  renderPosition();
+  $('progress').classList.toggle('hidden', !s.workspace.processing);
+  $('progress').firstElementChild.style.width = s.workspace.percent + '%';
+  $('doCancel').classList.toggle('hidden', !s.workspace.processing);
+  if (wsRev !== state.wsRev) { state.wsRev = wsRev; if (!s.workspace.processing) refreshWorkspace(); }
+  if (first) { loadArtwork(); loadJobs(); }
+}
+
+// ---- dashboard ---------------------------------------------------------------------------
+function renderDashboard() {
+  const s = state.status;
+  if (!s) return;
+  const art = s.workspace.artwork_id || s.job.artwork_id;
+  $('view-dashboard').innerHTML =
+    '<div class="cols"><div class="card"><h2>Device</h2><div class="kv">' + kv([
+      ['Status', s.motion.state + (s.motion.simulated ? ' (simulated motors)' : '')], ['Version', s.device.version], ['Hardware', s.device.hardware],
+      ['Machine', s.machine.name], ['Drawing area', s.machine.draw_width + ' x ' + s.machine.draw_height + ' units'],
+      ['Position', s.position.valid ? 'valid' : 'not valid - ' + s.position.reason]]) + '</div></div>' +
+    '<div class="card"><h2>Current artwork</h2>' + (art ? '<img src="' + API + '/artworks/' + art + '/thumb" width="128" style="image-rendering:pixelated;background:#fff;border-radius:4px">' : '<div class="muted">None selected</div>') + '</div>' +
+    '<div class="card"><h2>Current job</h2><div class="kv">' + kv([['State', s.job.state], ['Name', s.job.name || '-'], ['Progress', s.job.progress.percent + '%'],
+      ['Remaining', s.job.progress.total ? dur(s.job.progress.remaining_seconds) : '-']]) + '</div></div>' +
+    '<div class="card"><h2>Storage</h2><div class="kv">' + kv([['Used', bytes(s.storage.used) + ' of ' + bytes(s.storage.total)], ['Free', bytes(s.storage.free)],
+      ['Artwork', s.storage.artworks], ['Jobs', s.storage.jobs]]) + '</div></div>' +
+    '<div class="card"><h2>Network</h2><div class="kv">' + kv([['Access point', s.network.active ? s.network.ssid : 'off'], ['Address', s.network.address || '-'],
+      ['Clients', s.network.clients], ['Security', 'open network (no password)']]) + '</div></div></div>';
+}
+
+// ---- artwork -----------------------------------------------------------------------------
+const loadArtwork = run(async () => {
+  const list = (await api('GET', '/artworks?filter=' + $('artFilter').value)).artworks;
+  $('artGrid').innerHTML = list.length ? list.map((a) =>
+    '<div class="art" data-id="' + a.id + '"><img src="' + API + '/artworks/' + a.id + '/thumb" alt=""><div class="name">' + (a.favorite ? '&#9733; ' : '') + esc(a.name) + '</div>' +
+    '<div class="meta">' + (a.processed ? esc(a.algorithm + ' / ' + a.style) : 'original') + (a.job_id ? ' &middot; job saved' : '') + (a.drawn_count ? ' &middot; drawn ' + a.drawn_count + 'x' : '') + '</div>' +
+    '<div class="acts"><button class="small primary" data-act="convert">Convert</button><button class="small" data-act="fav">' + (a.favorite ? 'Unfavorite' : 'Favorite') + '</button>' +
+    '<button class="small" data-act="rename">Rename</button><button class="small" data-act="dup">Duplicate</button><button class="small danger" data-act="del">Delete</button></div></div>').join('')
+    : '<div class="muted">No artwork here yet. Upload an image to begin.</div>';
+  state.art = list;
+});
+$('artFilter').onchange = loadArtwork;
+$('artGrid').onclick = run(async (ev) => {
+  const act = ev.target.dataset.act;
+  if (!act) return;
+  const id = ev.target.closest('.art').dataset.id;
+  const a = state.art.find((x) => x.id === id);
+  if (act === 'convert') { await api('POST', '/workspace/select', {artwork_id: id}); show('converter'); await refreshWorkspace(); return; }
+  if (act === 'fav') await api('PATCH', '/artworks/' + id, {favorite: !a.favorite});
+  if (act === 'rename') { const n = prompt('New name', a.name); if (!n) return; await api('PATCH', '/artworks/' + id, {name: n}); }
+  if (act === 'dup') await api('POST', '/artworks/' + id + '/duplicate', {});
+  if (act === 'del') { if (!confirm('Delete "' + a.name + '"? Saved jobs are kept.')) return; await api('DELETE', '/artworks/' + id); }
+  loadArtwork();
+});
+// Images larger than the device can decode are reduced here before the
+// upload; the device still validates whatever it receives.
+async function fitForDevice(file) {
+  const lim = state.device.limits;
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, lim.max_source_dim / Math.max(bmp.width, bmp.height), Math.sqrt(lim.max_source_pixels / (bmp.width * bmp.height)));
+  if (scale >= 1 && file.size <= lim.max_upload_bytes) return file;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.floor(bmp.width * scale));
+  c.height = Math.max(1, Math.floor(bmp.height * scale));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  let blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+  if (blob.size > lim.max_upload_bytes) blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+  $('uploadInfo').textContent = 'Reduced to ' + c.width + ' x ' + c.height + ' for this device';
+  return blob;
+}
+$('upload').onchange = run(async (ev) => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  $('uploadInfo').textContent = 'Uploading...';
+  const t0 = performance.now();
+  const blob = await fitForDevice(file);
+  const name = file.name.replace(/\.[^.]*$/, '').slice(0, 40) || 'Upload';
+  const a = await api('POST', '/artworks?name=' + encodeURIComponent(name), blob);
+  $('uploadInfo').textContent = 'Uploaded ' + bytes(blob.size) + ' in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+  await loadArtwork();
+  await api('POST', '/workspace/select', {artwork_id: a.id});
+  refreshWorkspace();
+});
+
+// ---- converter -----------------------------------------------------------------------------
+async function loadSchema() {
+  state.schema = await api('GET', '/conversion/params');
+  state.profiles = (await api('GET', '/profiles')).profiles;
+  $('profile').innerHTML = state.profiles.map((p) => '<option>' + esc(p.name) + '</option>').join('') + '<option>Custom</option>';
+  $('algorithm').innerHTML = state.schema.algorithms.map((a, i) => '<option value="' + i + '">' + esc(a.label) + '</option>').join('');
+}
+function applies(p, alg, style) {
+  if (!/^(alg|style):/.test(p.group)) return p.group !== 'core';
+  return p.group.split(';').some((cl) => {
+    const [kind, list] = cl.split(':');
+    return list.split(',').includes(kind === 'alg' ? alg : style);
+  });
+}
+function renderParams(ws) {
+  const s = ws.settings, sc = state.schema;
+  const alg = sc.algorithms[s.algorithm].key;
+  const ok = sc.compatible[alg];
+  $('style').innerHTML = sc.styles.map((st, i) => ok.includes(st.key) ? '<option value="' + i + '">' + esc(st.label) + '</option>' : '').join('');
+  $('style').value = s.style;
+  $('algorithm').value = s.algorithm;
+  $('profile').value = state.profiles.some((p) => p.name === s.name) ? s.name : 'Custom';
+  const style = sc.styles[s.style].key;
+  $('params').innerHTML = sc.params.filter((p) => applies(p, alg, style)).map((p) => {
+    const v = s[p.key];
+    if (p.choices) return '<div class="row"><label>' + esc(p.label) + '</label><select data-key="' + p.key + '">' + p.choices.map((c, i) => '<option value="' + (p.min + i) + '"' + (v === p.min + i ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select><span></span></div>';
+    return '<div class="row"><label>' + esc(p.label) + '</label><input type="range" data-key="' + p.key + '" min="' + p.min + '" max="' + p.max + '" value="' + v + '"><span class="val">' + fmt(p, v) + '</span></div>';
+  }).join('');
+}
+const fmt = (p, v) => p.unit === 'x0.01' ? (v / 100).toFixed(2) : p.unit.startsWith('x0.1') ? (v / 10).toFixed(1) : v + (p.unit === '%' ? '%' : '');
+const refreshWorkspace = run(async () => {
+  if (!state.schema) return;
+  const ws = await api('GET', '/workspace');
+  state.workspace = ws;
+  const a = (state.art || []).find((x) => x.id === ws.artwork_id);
+  $('convTitle').textContent = ws.artwork_id ? (a ? a.name : ws.artwork_id) : 'No artwork selected - choose one under Artwork';
+  renderParams(ws);
+  let msg = '';
+  if (ws.error) msg = ws.error.message;
+  else if (ws.path) msg = ws.path.movements + ' movements, ' + Math.round(ws.path.length) + ' units of line (' + Math.round(ws.path.connector_length) + ' joining strokes), about ' + dur(ws.path.estimated_seconds) + (ws.saved_job_id ? ' - saved as a job' : '');
+  else if (ws.has_conversion) msg = 'Converted. Generate the drawing path to see what will really be drawn.';
+  if (ws.note && !ws.error) msg += (msg ? ' ' : '') + ws.note;
+  $('convMsg').textContent = msg;
+  $('saveJob').disabled = !ws.has_path || !!ws.saved_job_id;
+  [...$('prevTabs').children].forEach((b) => { if (b.dataset.mode === 'path') b.disabled = !ws.has_path; });
+  if (state.mode === 'path' && !ws.has_path) state.mode = 'after';
+  state.path = null;
+  drawStage();
+});
+async function drawStage() {
+  const ws = state.workspace, cv = $('stage'), g = cv.getContext('2d');
+  [...$('prevTabs').children].forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+  $('pathTools').classList.toggle('hidden', state.mode !== 'path');
+  g.fillStyle = '#c9ccc6';
+  g.fillRect(0, 0, cv.width, cv.height);
+  if (!ws || !ws.artwork_id) return;
+  try {
+    if (state.mode === 'path' && ws.has_path) {
+      if (!state.path) {
+        const buf = await (await api('GET', '/workspace/preview/path.bin', undefined, true)).arrayBuffer();
+        state.path = new Int16Array(buf);
+        state.pathDims = [ws.path.width, ws.path.height];
+      }
+      drawPath(+$('pathPos').value / 1000);
+    } else {
+      const src = ws.has_conversion ? API + '/workspace/preview/' + (state.mode === 'before' ? 'before' : 'after') + '?r=' + ws.revision : API + '/artworks/' + ws.artwork_id + '/image';
+      const img = new Image();
+      img.onload = () => { g.imageSmoothingEnabled = false; const f = Math.min(cv.width / img.width, cv.height / img.height); g.drawImage(img, (cv.width - img.width * f) / 2, (cv.height - img.height * f) / 2, img.width * f, img.height * f); };
+      img.src = src;
+    }
+  } catch (e) { /* the preview is replaced on the next refresh */ }
+}
+// Draws the first `fraction` of the path exactly as the device will draw it:
+// one unbroken line, including the strokes that join separate features.
+function drawPath(fraction) {
+  const cv = $('stage'), g = cv.getContext('2d'), p = state.path;
+  if (!p) return;
+  const sx = cv.width / state.pathDims[0], sy = cv.height / state.pathDims[1];
+  const n = Math.max(1, Math.floor(p.length / 2 * fraction));
+  g.fillStyle = '#c9ccc6';
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.strokeStyle = '#2a2a2a';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(p[0] * sx, p[1] * sy);
+  for (let i = 1; i < n; i++) g.lineTo(p[i * 2] * sx, p[i * 2 + 1] * sy);
+  g.stroke();
+  g.fillStyle = '#e5484d';
+  g.fillRect(p[(n - 1) * 2] * sx - 2, p[(n - 1) * 2 + 1] * sy - 2, 5, 5);
+  $('pathInfo').textContent = 'movement ' + (n - 1) + ' of ' + (p.length / 2 - 1);
+}
+$('prevTabs').onclick = (ev) => { if (ev.target.dataset.mode) { state.mode = ev.target.dataset.mode; drawStage(); } };
+$('pathPos').oninput = () => drawPath(+$('pathPos').value / 1000);
+$('pathPlay').onclick = () => {
+  let v = 0;
+  clearInterval(state.play);
+  state.play = setInterval(() => { v += 5; $('pathPos').value = v; drawPath(v / 1000); if (v >= 1000) clearInterval(state.play); }, 30);
+};
+const putSettings = run(async (patch) => { await api('PUT', '/workspace/settings', patch); await refreshWorkspace(); });
+$('params').onchange = (ev) => { const k = ev.target.dataset.key; if (k) putSettings({[k]: +ev.target.value, name: 'Custom'}); };
+$('params').oninput = (ev) => { const k = ev.target.dataset.key; const p = state.schema.params.find((x) => x.key === k); if (p && ev.target.type === 'range') ev.target.nextElementSibling.textContent = fmt(p, +ev.target.value); };
+$('algorithm').onchange = () => {
+  const alg = state.schema.algorithms[+$('algorithm').value].key;
+  const ok = state.schema.compatible[alg];
+  let style = +$('style').value;
+  if (!ok.includes(state.schema.styles[style].key)) style = state.schema.styles.findIndex((s) => s.key === ok[0]);
+  putSettings({algorithm: +$('algorithm').value, style, name: 'Custom'});
+};
+$('style').onchange = () => putSettings({style: +$('style').value, name: 'Custom'});
+$('profile').onchange = run(async () => { if ($('profile').value !== 'Custom') { await api('POST', '/workspace/profile', {name: $('profile').value}); await refreshWorkspace(); } });
+$('doPreview').onclick = run(async () => { state.mode = 'after'; await api('POST', '/workspace/convert', {path: false}); });
+$('doPath').onclick = run(async () => { state.mode = 'path'; $('pathPos').value = 1000; await api('POST', '/workspace/convert', {path: true}); });
+$('doCancel').onclick = run(() => api('POST', '/workspace/cancel', {}));
+$('saveConv').onclick = run(async () => { await api('POST', '/workspace/save', {}); notify('Conversion settings saved with the artwork', 'info'); loadArtwork(); });
+$('saveJob').onclick = run(async () => { const body = {}; if ($('jobName').value) body.name = $('jobName').value; await api('POST', '/jobs', body); await refreshWorkspace(); loadJobs(); });
+$('saveProfile').onclick = run(async () => {
+  const name = prompt('Profile name', 'My profile');
+  if (!name) return;
+  await api('POST', '/profiles', Object.assign({}, state.workspace.settings, {name}));
+  await loadSchema();
+  await putSettings({name});
+});
+
+// ---- drawing -------------------------------------------------------------------------------
+function renderJob() {
+  const j = state.status.job, p = j.progress;
+  $('jobTitle').textContent = j.name ? j.name + ' (' + j.state + ')' : 'No job (' + j.state + ')';
+  $('jobDetails').innerHTML = j.id ? kv([['Size', j.width + ' x ' + j.height + ' units'], ['Movements', j.movements], ['Estimated time', dur(j.estimated_seconds)],
+    ['Method', j.algorithm + ' / ' + j.style]]) : '<div class="muted">Prepare a job in the Converter or load a saved one.</div>';
+  $('jobBar').style.width = p.percent + '%';
+  $('jobProgress').textContent = p.total ? p.percent + '% - ' + p.done + ' of ' + p.total + ' movements - elapsed ' + dur(p.elapsed_seconds) + ', remaining ' + dur(p.remaining_seconds) + ' - ' + Math.round(p.speed) + ' units/s' : '';
+  const active = j.state === 'running' || j.state === 'paused';
+  $('jobBlocker').textContent = active || j.can_start ? '' : j.blocker;
+  $('jobReady').disabled = j.state !== 'prepared';
+  $('jobStart').disabled = active || !(j.state === 'ready' || j.state === 'prepared');
+  $('jobPause').disabled = j.state !== 'running';
+  $('jobResume').disabled = j.state !== 'paused';
+  $('jobStop').disabled = !active;
+}
+const jobOp = (op) => run(async () => { await api('POST', '/job/' + op, {}); });
+$('jobReady').onclick = jobOp('ready');
+$('jobStart').onclick = jobOp('start');
+$('jobPause').onclick = jobOp('pause');
+$('jobResume').onclick = jobOp('resume');
+$('jobStop').onclick = run(async () => { if (confirm('Stop the drawing? It cannot be continued.')) await api('POST', '/job/stop', {}); });
+const loadJobs = run(async () => {
+  const jobs = (await api('GET', '/jobs')).jobs;
+  $('jobList').innerHTML = jobs.length ? jobs.map((j) => '<div class="job" data-id="' + j.id + '"><div class="t"><b>' + esc(j.name) + '</b><div class="muted">' + j.movements + ' movements, ' + dur(j.estimated_seconds) + ', ' + bytes(j.bytes) + '</div></div>' +
+    '<button class="small primary" data-act="load">Load</button><button class="small" data-act="check">Validate</button><a class="btn small" href="' + API + '/jobs/' + j.id + '/file" download="' + esc(j.name) + '.sotj">Export</a><button class="small danger" data-act="del">Delete</button></div>').join('')
+    : '<div class="muted">No saved jobs.</div>';
+  const hist = (await api('GET', '/history')).history;
+  $('history').innerHTML = hist.length ? hist.slice(0, 8).map((h) => esc(h.job_name) + ': ' + h.result + (h.result !== 'completed' ? ' at ' + h.percent + '%' : '') + ' (' + dur(h.seconds) + ')').join('<br>') : 'Nothing drawn yet.';
+});
+$('jobList').onclick = run(async (ev) => {
+  const act = ev.target.dataset.act;
+  if (!act) return;
+  const id = ev.target.closest('.job').dataset.id;
+  if (act === 'load') await api('POST', '/jobs/' + id + '/load', {});
+  if (act === 'check') { const r = await api('POST', '/jobs/' + id + '/validate', {}); notify(r.valid ? 'The job is valid for this machine' : 'Invalid: ' + r.message, r.valid ? 'info' : 'error'); }
+  if (act === 'del') { if (!confirm('Delete this job?')) return; await api('DELETE', '/jobs/' + id); }
+  loadJobs();
+});
+$('jobImport').onchange = run(async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) { await api('POST', '/jobs/import', f); loadJobs(); } });
+
+// ---- manual control ----------------------------------------------------------------------------
+function renderPosition() {
+  const p = state.status.position;
+  $('posInfo').innerHTML = kv([['Logical X / Y', p.logical ? p.logical.x.toFixed(1) + ' / ' + p.logical.y.toFixed(1) : 'unknown (no origin)'],
+    ['Motor steps X / Y', p.physical.x + ' / ' + p.physical.y], ['Origin', p.origin_set ? 'set' : 'not set'],
+    ['Position', p.valid ? 'valid' : 'not valid - ' + p.reason], ['Travel limits', 'X ' + p.travel.min_x + '..' + p.travel.max_x + ', Y ' + p.travel.min_y + '..' + p.travel.max_y]]);
+}
+document.querySelectorAll('[data-jog]').forEach((b) => b.onclick = run(async () => {
+  const [dx, dy] = b.dataset.jog.split(',').map(Number), step = +$('jogStep').value;
+  await api('POST', '/manual/jog', {dx: dx * step, dy: dy * step, speed: +$('jogSpeed').value});
+}));
+$('jogSpeed').oninput = () => { $('jogSpeedVal').textContent = $('jogSpeed').value; };
+$('jogStop').onclick = run(() => api('POST', '/job/stop', {}));
+$('setOrigin').onclick = run(() => api('POST', '/manual/origin', {}));
+$('clearOrigin').onclick = run(() => api('DELETE', '/manual/origin'));
+$('gotoOrigin').onclick = run(() => api('POST', '/manual/goto-origin', {}));
+$('takeControl').onclick = run(async () => {
+  try { await api('POST', '/control/acquire', {}); } catch (e) {
+    if (!confirm(e.message + '. Take control anyway?')) return;
+    await api('POST', '/control/acquire', {force: true});
+  }
+  state.mine = true;
+  notify('This browser now controls the machine', 'info');
+});
+
+// ---- settings -----------------------------------------------------------------------------------
+const SECTIONS = {machine: 'Machine', motion: 'Motors and motion', drawing: 'Drawing', display: 'Display', network: 'Wi-Fi and network'};
+const loadSettings = run(async () => {
+  const s = await api('GET', '/settings');
+  state.settings = s;
+  $('settingsForm').innerHTML = Object.keys(SECTIONS).map((sec) => '<div class="card"><h2>' + SECTIONS[sec] + '</h2>' + Object.keys(s[sec]).map((k) => {
+    const v = s[sec][k], id = sec + '.' + k, label = esc(k.replace(/_/g, ' '));
+    if (sec === 'machine' && k === 'driver') return '<div class="row"><label>' + label + '</label><select data-s="' + id + '">' + s.machine_profiles.map((m) => '<option value="' + m.driver + '"' + (m.driver === v ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select><span></span></div>';
+    if (typeof v === 'boolean') return '<div class="row"><label>' + label + '</label><select data-s="' + id + '" data-t="b"><option value="1"' + (v ? ' selected' : '') + '>yes</option><option value="0"' + (v ? '' : ' selected') + '>no</option></select><span></span></div>';
+    return '<div class="row"><label>' + label + '</label><input data-s="' + id + '" data-t="' + (typeof v === 'number' ? 'n' : 's') + '" value="' + esc(v) + '"><span></span></div>';
+  }).join('') + (sec === 'machine' ? '<div class="warn">' + (s.machine.calibrated ? '' : 'Uncalibrated: steps per unit are placeholders until the motor hardware is characterized.') + '</div>' : '') +
+    (sec === 'network' ? '<div class="warn">The access point is open: it has no password.</div>' : '') + '</div>').join('');
+});
+$('saveSettings').onclick = run(async () => {
+  const out = {};
+  document.querySelectorAll('[data-s]').forEach((el) => {
+    const [sec, k] = el.dataset.s.split('.');
+    out[sec] = out[sec] || {};
+    out[sec][k] = el.dataset.t === 'b' ? el.value === '1' : el.dataset.t === 'n' ? Number(el.value) : el.value;
+  });
+  if (out.machine && out.machine.driver) { const m = state.settings.machine_profiles.find((x) => x.driver === out.machine.driver); if (m) out.machine.name = m.name; }
+  await api('PUT', '/settings', out);
+  $('settingsMsg').textContent = 'Saved';
+  loadSettings();
+});
+$('clearTemp').onclick = run(async () => { const r = await api('POST', '/system/clear-temp', {}); notify(r.removed + ' temporary file(s) removed', 'info'); });
+$('clearFault').onclick = run(() => api('POST', '/system/clear-fault', {}));
+$('restart').onclick = run(async () => { if (confirm('Restart the device? A running drawing is not resumed.')) await api('POST', '/system/restart', {confirm: 'RESTART'}); });
+$('factoryReset').onclick = run(async () => {
+  if (prompt('This erases ALL artwork, jobs, profiles and settings. Type RESET to confirm.') !== 'RESET') return;
+  await api('POST', '/system/factory-reset', {confirm: 'RESET'});
+  location.reload();
+});
+
+// ---- diagnostics -----------------------------------------------------------------------------------
+const loadDiag = run(async () => {
+  const d = await api('GET', '/diagnostics');
+  $('diag').innerHTML = kv([['Firmware version', d.firmware_version], ['Hardware profile', d.hardware_profile], ['Uptime', dur(d.uptime_ms / 1000)],
+    ['Available memory', d.memory.available ? bytes(d.memory.free_heap) + ' free, largest block ' + bytes(d.memory.largest_block) + ', minimum ' + bytes(d.memory.min_free_heap) : 'not reported on this platform'],
+    ['Storage', bytes(d.storage.used) + ' used of ' + bytes(d.storage.total) + ' (' + d.storage.kind + ')'], ['Wi-Fi', d.wifi.active ? d.wifi.ssid + ', ' + d.wifi.clients + ' client(s)' : 'off'],
+    ['Active job', (d.active_job || 'none') + ' / ' + d.job_state], ['Position', d.position_valid ? 'valid' : 'invalid - ' + d.position_reason],
+    ['Motion', d.motion.state + ', driver ' + d.motion.driver + ' (' + d.motion.driver_state + '), ' + d.motion.steps_executed + ' steps' + (d.motion.fault ? ', ' + d.motion.fault : '')],
+    ['Errors / warnings', d.error_count + ' / ' + d.warning_count], ['Problems', [d.settings_problem].concat(d.storage_problems).filter(Boolean).join('; ') || 'none']]);
+  $('diagLog').textContent = d.log.map((e) => (e.time_ms / 1000).toFixed(1).padStart(8) + 's ' + e.level.padEnd(5) + ' ' + e.tag.padEnd(8) + ' ' + e.message).join('\n');
+});
+$('diagRefresh').onclick = loadDiag;
+
+// ---- navigation -----------------------------------------------------------------------------------
+function show(view) {
+  state.view = view;
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('hidden', v.id !== 'view-' + view));
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  if (view === 'artwork') loadArtwork();
+  if (view === 'converter') refreshWorkspace();
+  if (view === 'drawing') loadJobs();
+  if (view === 'settings') loadSettings();
+  if (view === 'diagnostics') loadDiag();
+}
+$('nav').onclick = (ev) => { if (ev.target.dataset.view) show(ev.target.dataset.view); };
+
+run(async () => {
+  state.device = await api('GET', '/device');
+  await loadSchema();
+  connect();
+  poll();
+})();

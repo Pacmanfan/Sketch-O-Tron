@@ -1,0 +1,551 @@
+// End-to-end tests of the application core: the standalone workflow of
+// section 26, the safety rules of section 22 and restart behaviour.
+#include "common/util.h"
+#include "fixtures.h"
+#include "test.h"
+
+using namespace sot;
+using namespace sot_test;
+
+namespace {
+const std::string kTouch = kTouchController;
+
+// Brings a rig to a Ready job: artwork, job, origin.
+Status readyRig(AppRig& r, const char* profile = "Logo", std::string* jobId = nullptr) {
+    std::string art = r.addArtwork();
+    if (art.empty()) return makeError(ErrorCode::IoError, "import failed");
+    Status st = r.prepareJob(art, profile, jobId);
+    if (!st.ok()) return st;
+    st = r.originHere();
+    if (!st.ok()) return st;
+    return r.app->makeReady();
+}
+}  // namespace
+
+TEST(app_starts_safely_with_samples_and_invalid_position) {
+    AppRig r;
+    CHECK(r.app->started());
+    CHECK(r.app->jobState() == JobState::Empty);
+    CHECK(!r.app->position().valid());                         // nothing is known about the stylus at start-up
+    CHECK(r.app->motion().state() == MotionState::Idle);
+    CHECK(r.app->simDriver().state() == DriverState::Disabled);   // motor outputs off until a move is accepted
+    CHECK_EQ(r.app->library().artworks().size(), sampleArtworks().size());   // usable without Wi-Fi
+    CHECK(!r.network.active);                                  // Wi-Fi is off by default
+    CHECK(!r.app->interruptedAtStartup());
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+}
+
+TEST(app_standalone_workflow_end_to_end) {
+    AppRig r(nullptr, false);                                  // a platform without any network at all
+    // 3-4. browse the internal library and select an existing image
+    auto list = r.app->library().filtered(ArtworkFilter::All);
+    REQUIRE(!list.empty());
+    std::string art = list.back()->id;
+    REQUIRE_OK(r.app->selectArtwork(art));
+    // 5-6. configure the algorithm and preview the converted image
+    REQUIRE_OK(r.app->applyProfile("Photograph"));
+    ConversionSettings s = r.app->workspace().settings;
+    s.set(Param::Contrast, 25);
+    REQUIRE_OK(r.app->setWorkingSettings(s));
+    REQUIRE_OK(r.app->startProcessing(false));
+    REQUIRE(r.app->workspace().hasConversion);
+    CHECK(!r.app->workspace().hasPath);
+    CHECK(r.app->workspace().converted.hasMask());
+    // 7-8. generate the actual drawing path and inspect it
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE_OK(r.app->processingStatus());
+    const Workspace& ws = r.app->workspace();
+    REQUIRE(ws.hasPath);
+    CHECK(r.app->jobState() == JobState::Prepared);
+    CHECK(ws.path.front() == IPt(0, 0));
+    CHECK(ws.stats.movements > 100);
+    CHECK(ws.estimatedSeconds > 1);
+    // 9. save the job
+    std::string jobId;
+    REQUIRE_OK(r.app->saveJob("My drawing", &jobId));
+    REQUIRE(r.app->library().findJob(jobId) != nullptr);
+    CHECK_EQ(r.app->library().find(art)->jobId, jobId);
+    CHECK(r.app->library().find(art)->processed);
+    // The job cannot start yet: no origin.
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);
+    CHECK(r.app->jobState() == JobState::Prepared);
+    // 10-11. manual positioning: jog the simulated mechanism
+    REQUIRE_OK(r.app->jog(30, 0, 100, kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 20000));
+    REQUIRE_OK(r.app->jog(0, 20, 50, kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 20000));
+    const MachineProfile& m = r.app->settings().machine;
+    CHECK_EQ(r.app->position().physicalX(), static_cast<int32_t>(30 * m.stepsPerUnitX));
+    CHECK_EQ(r.app->position().physicalY(), static_cast<int32_t>(20 * m.stepsPerUnitY));
+    // 12. establish the logical origin: physical counters stay
+    int32_t px = r.app->position().physicalX();
+    REQUIRE_OK(r.app->setOrigin(kTouch));
+    CHECK_EQ(r.app->position().physicalX(), px);
+    CHECK(r.app->position().valid());
+    CHECK_NEAR(r.app->position().logicalX(), 0, 1e-9);
+    // 13. validate against travel limits, 14. start
+    REQUIRE_OK(r.app->makeReady());
+    CHECK(r.app->jobState() == JobState::Ready);
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    CHECK(r.app->jobState() == JobState::Running);
+    // 15-16. watch it draw; pause, resume
+    r.run(3000);
+    int midPercent = r.app->progress().percent;
+    CHECK(r.app->simDriver().stepCount() > 100);
+    REQUIRE_OK(r.app->pauseDrawing(kTouch));
+    CHECK(r.app->jobState() == JobState::Paused);
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Paused || r.app->motion().state() == MotionState::Idle; }, 5000));
+    uint64_t heldSteps = r.app->simDriver().stepCount();
+    r.run(2000);
+    CHECK_EQ(r.app->simDriver().stepCount(), heldSteps);       // nothing moves while paused
+    REQUIRE_OK(r.app->resumeDrawing(kTouch));
+    CHECK(r.app->jobState() == JobState::Running);
+    REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+    CHECK(r.app->jobState() == JobState::Completed);
+    CHECK(r.app->progress().percent == 100);
+    CHECK(midPercent < 100);
+    // The simulated stylus ended exactly where the job's path ends.
+    DrawingJob stored;
+    std::string data;
+    REQUIRE_OK(r.app->library().readJob(jobId, data));
+    REQUIRE_OK(deserializeJob(data, stored));
+    CHECK_NEAR(r.app->position().logicalX(), stored.path.back().x, 0.26);
+    CHECK_NEAR(r.app->position().logicalY(), stored.path.back().y, 0.26);
+    CHECK_EQ(r.app->library().find(art)->drawnCount, 1u);
+    REQUIRE(!r.app->library().history().empty());
+    CHECK_EQ(r.app->library().history()[0].result, std::string("completed"));
+    CHECK(r.app->simDriver().state() == DriverState::Disabled);
+}
+
+TEST(app_drawn_path_matches_the_job_path) {
+    AppRig r;
+    std::string jobId;
+    REQUIRE_OK(readyRig(r, "Line Art", &jobId));
+    r.app->simDriver().clearHistory();
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+    REQUIRE(r.app->jobState() == JobState::Completed);
+    std::string data;
+    DrawingJob job;
+    REQUIRE_OK(r.app->library().readJob(jobId, data));
+    REQUIRE_OK(deserializeJob(data, job));
+    // Render the job and the simulated stylus trail at the same scale: the
+    // machine drew the path, including every connecting line.
+    GrayImage want, got;
+    want.create(141, 101, 255);
+    got.create(141, 101, 255);
+    renderPath(job.path, job.header.width, job.header.height, want);
+    const MachineProfile& m = r.app->settings().machine;
+    std::vector<IPt> trail;
+    for (const auto& v : r.app->simDriver().history())
+        trail.push_back(IPt(static_cast<int>(std::lround(r.app->position().physicalToLogicalX(v.x))), static_cast<int>(std::lround(r.app->position().physicalToLogicalY(v.y)))));
+    (void)m;
+    renderPath(trail, job.header.width, job.header.height, got);
+    size_t wantMarks = 0, missing = 0;
+    for (int y = 0; y < want.height(); y++)
+        for (int x = 0; x < want.width(); x++) {
+            if (want.at(x, y) != 0) continue;
+            wantMarks++;
+            bool near = false;
+            for (int dy = -1; dy <= 1 && !near; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (got.get(x + dx, y + dy) == 0) { near = true; break; }
+            if (!near) missing++;
+        }
+    REQUIRE(wantMarks > 200);
+    CHECK_EQ(missing, static_cast<size_t>(0));
+}
+
+TEST(app_stop_ends_the_job_and_it_cannot_continue) {
+    AppRig r;
+    REQUIRE_OK(readyRig(r, "Photograph"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    r.run(2000);
+    REQUIRE_OK(r.app->stopDrawing());
+    CHECK(r.app->jobState() == JobState::Stopped);
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 5000));
+    uint64_t steps = r.app->simDriver().stepCount();
+    r.run(5000);
+    CHECK_EQ(r.app->simDriver().stepCount(), steps);            // stop prevents further motion
+    CHECK_CODE(r.app->resumeDrawing(kTouch), ErrorCode::InvalidState);   // a stopped job cannot continue
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);    // nor restart without being prepared again
+    CHECK_EQ(r.app->library().history()[0].result, std::string("stopped"));
+    CHECK(r.app->position().valid());                           // a controlled stop keeps the position
+    // Drawing again is an explicit new preparation from the origin.
+    std::string jobId = r.app->currentJob().id;
+    REQUIRE_OK(r.app->loadJob(jobId));
+    CHECK_CODE(r.app->makeReady(), ErrorCode::InvalidState);    // the stylus is not at the origin
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 60000));
+    REQUIRE_OK(r.app->makeReady());
+}
+
+TEST(app_no_drawing_with_invalid_position_or_unvalidated_job) {
+    AppRig r;
+    std::string art = r.addArtwork();
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);   // no job at all
+    REQUIRE_OK(r.app->selectArtwork(art));
+    REQUIRE_OK(r.app->applyProfile("Logo"));
+    REQUIRE_OK(r.app->startProcessing(true));
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);   // prepared, but no origin
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+    REQUIRE_OK(r.originHere());
+    REQUIRE_OK(r.app->makeReady());
+    // Losing the origin drops the job out of Ready by itself.
+    REQUIRE_OK(r.app->clearOrigin(kTouch));
+    r.run(20);
+    CHECK(r.app->jobState() == JobState::Prepared);
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+    CHECK(!r.app->startBlocker().ok());
+}
+
+TEST(app_job_larger_than_travel_limits_is_refused) {
+    AppRig r;
+    std::string art = r.addArtwork();
+    Settings s = r.app->settings();
+    s.machine.travelMaxX = 300;                                // smaller than the 560-unit drawing
+    REQUIRE_OK(r.app->updateSettings(s));
+    REQUIRE_OK(r.app->selectArtwork(art));
+    REQUIRE_OK(r.app->applyProfile("Logo"));
+    REQUIRE_OK(r.app->startProcessing(true));
+    CHECK_CODE(r.app->saveJob("", nullptr), ErrorCode::OutOfRange);    // cannot even be committed
+    CHECK(r.app->library().jobs().empty());
+    REQUIRE_OK(r.originHere());
+    CHECK(!r.app->makeReady().ok());
+    CHECK(r.app->jobState() != JobState::Ready);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+}
+
+TEST(app_jog_respects_travel_limits_once_an_origin_exists) {
+    AppRig r;
+    REQUIRE_OK(r.originHere());
+    CHECK_CODE(r.app->jog(-5, 0, 100, kTouch), ErrorCode::OutOfRange);
+    CHECK_CODE(r.app->jog(0, 401, 100, kTouch), ErrorCode::OutOfRange);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+    REQUIRE_OK(r.app->jog(560, 0, 100, kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 60000));
+    CHECK_CODE(r.app->jog(1, 0, 100, kTouch), ErrorCode::OutOfRange);
+    CHECK_CODE(r.app->jog(0, 0, 100, kTouch), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.app->jog(1e9, 0, 100, kTouch), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.app->jog(1, 0, 0, kTouch), ErrorCode::InvalidArgument);
+}
+
+TEST(app_interrupted_drawing_is_never_resumed_after_restart) {
+    auto storage = std::make_shared<MemFileSystem>();
+    std::string jobId, art;
+    size_t artworks = 0;
+    {
+        AppRig r(storage);
+        REQUIRE_OK(readyRig(r, "Photograph", &jobId));
+        art = r.app->currentJob().artworkId;
+        artworks = r.app->library().artworks().size();
+        Settings s = r.app->settings();
+        s.display.brightness = 42;
+        REQUIRE_OK(r.app->updateSettings(s));
+        REQUIRE_OK(r.app->startDrawing(kTouch));
+        r.run(3000);
+        CHECK(r.app->jobState() == JobState::Running);
+        // Power is cut here: the rig is destroyed without any shutdown.
+    }
+    AppRig r(storage);
+    CHECK(r.app->interruptedAtStartup());                      // the interruption was detected
+    CHECK(r.app->jobState() == JobState::Interrupted);
+    CHECK_EQ(r.app->currentJob().id, jobId);
+    CHECK(!r.app->position().valid());                         // the physical position is not trusted
+    CHECK(r.app->position().invalidReason().find("interrupted") != std::string::npos);
+    CHECK(r.app->motion().state() == MotionState::Idle);
+    CHECK(r.app->simDriver().state() == DriverState::Disabled);
+    r.run(5000);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);            // nothing resumes on its own
+    CHECK(r.app->jobState() == JobState::Interrupted);
+    CHECK_CODE(r.app->resumeDrawing(kTouch), ErrorCode::InvalidState);
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);
+    // Artwork, settings and the committed job survived.
+    CHECK_EQ(r.app->library().artworks().size(), artworks);
+    CHECK(r.app->library().find(art) != nullptr);
+    CHECK(r.app->library().findJob(jobId) != nullptr);
+    CHECK_EQ(r.app->settings().display.brightness, 42);
+    REQUIRE(!r.app->library().history().empty());
+    CHECK_EQ(r.app->library().history()[0].result, std::string("interrupted"));
+    CHECK(r.app->notice().text.find("interrupted") != std::string::npos);
+    // Manual re-initialization: load, new origin, validate, start.
+    REQUIRE_OK(r.app->loadJob(jobId));
+    CHECK_CODE(r.app->makeReady(), ErrorCode::InvalidState);
+    REQUIRE_OK(r.originHere());
+    REQUIRE_OK(r.app->makeReady());
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    CHECK(r.app->jobState() == JobState::Running);
+    // A third start shows no stale interruption.
+    r.app->stopDrawing();
+    AppRig again(storage);
+    CHECK(!again.app->interruptedAtStartup());
+    CHECK(again.app->jobState() == JobState::Empty);
+}
+
+TEST(app_clean_restart_keeps_artwork_settings_and_jobs) {
+    auto storage = std::make_shared<MemFileSystem>();
+    std::string jobId, art;
+    {
+        AppRig r(storage);
+        art = r.addArtwork("Persistent");
+        REQUIRE_OK(r.prepareJob(art, "Portrait", &jobId));
+        ConversionSettings mine = r.app->workspace().settings;
+        mine.name = "Mine";
+        REQUIRE_OK(r.app->settingsStore().saveProfile(mine));
+    }
+    AppRig r(storage);
+    REQUIRE(r.app->library().find(art) != nullptr);
+    CHECK_EQ(r.app->library().find(art)->name, std::string("Persistent"));
+    CHECK(r.app->library().findJob(jobId) != nullptr);
+    CHECK_EQ(r.app->settingsStore().userProfiles().size(), static_cast<size_t>(1));
+    CHECK(!r.app->position().valid());                         // position is never carried across a restart
+    REQUIRE_OK(r.app->loadJob(jobId));
+    CHECK(r.app->jobState() == JobState::Prepared);
+    REQUIRE_OK(r.app->selectArtwork(art));
+    CHECK(r.app->workspace().settings.algorithm() == Algorithm::Grayscale);   // saved conversion is restored
+}
+
+TEST(app_emergency_position_loss_stops_the_drawing) {
+    AppRig r;
+    REQUIRE_OK(readyRig(r, "Photograph"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    r.run(2000);
+    r.app->motion().emergencyStop("test");
+    r.run(50);
+    CHECK(r.app->jobState() == JobState::Stopped);
+    CHECK(!r.app->position().valid());
+    uint64_t steps = r.app->simDriver().stepCount();
+    r.run(3000);
+    CHECK_EQ(r.app->simDriver().stepCount(), steps);
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);
+}
+
+TEST(app_motion_fault_must_be_cleared_before_motion) {
+    AppRig r;
+    REQUIRE_OK(readyRig(r, "Logo"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    r.run(500);
+    r.app->simDriver().injectFault();
+    r.run(50);
+    CHECK(r.app->jobState() == JobState::Fault);
+    CHECK(r.app->motion().state() == MotionState::Fault);
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::InvalidState);
+    CHECK_CODE(r.app->jog(5, 0, 100, kTouch), ErrorCode::InvalidState);
+    CHECK_CODE(r.app->startProcessing(true), ErrorCode::InvalidState);
+    CHECK_EQ(r.app->library().history()[0].result, std::string("fault"));
+}
+
+TEST(app_machine_without_motors_never_pretends_to_move) {
+    AppRig r;
+    Settings s = r.app->settings();
+    s.machine = builtinMachineProfiles()[1];                   // "Hardware (not configured)"
+    REQUIRE_OK(r.app->updateSettings(s));
+    CHECK(r.app->motion().state() == MotionState::Uninitialized);
+    CHECK_CODE(r.app->jog(5, 0, 100, kTouch), ErrorCode::Unsupported);
+    CHECK_CODE(r.app->setOrigin(kTouch), ErrorCode::Unsupported);
+    std::string art = r.addArtwork();
+    REQUIRE_OK(r.prepareJob(art, "Logo"));                     // conversion and jobs still work
+    CHECK_CODE(r.app->startDrawing(kTouch), ErrorCode::Unsupported);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+    CHECK(!r.app->powerStatus().available);                    // and no fabricated power readings
+}
+
+TEST(app_settings_cannot_change_under_a_running_drawing) {
+    AppRig r;
+    REQUIRE_OK(readyRig(r, "Photograph"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    r.run(500);
+    Settings s = r.app->settings();
+    s.machine.stepsPerUnitX = 9;
+    CHECK_CODE(r.app->updateSettings(s), ErrorCode::InvalidState);
+    s = r.app->settings();
+    s.motion.maxSpeed = 500;
+    CHECK_CODE(r.app->updateSettings(s), ErrorCode::InvalidState);
+    s = r.app->settings();
+    s.display.brightness = 50;                                 // unrelated settings are fine
+    CHECK_OK(r.app->updateSettings(s));
+    CHECK_CODE(r.app->factoryReset(), ErrorCode::InvalidState);
+    CHECK_CODE(r.app->startProcessing(true), ErrorCode::InvalidState);
+    CHECK(!r.app->sleepAllowed());                             // no sleep during a drawing
+    CHECK(r.app->jobState() == JobState::Running);
+}
+
+TEST(app_control_authority_one_controller_at_a_time) {
+    AppRig r;
+    REQUIRE_OK(readyRig(r, "Photograph"));
+    // A browser session without control cannot move anything.
+    CHECK_CODE(r.app->jog(5, 0, 100, "web-abc"), ErrorCode::Forbidden);
+    CHECK_CODE(r.app->startDrawing("web-abc"), ErrorCode::Forbidden);
+    // The touchscreen was just used, so the browser is refused...
+    CHECK_CODE(r.app->acquireControl("web-abc", false), ErrorCode::Busy);
+    // ...until the touchscreen has been idle for a while.
+    r.run(16000);
+    REQUIRE_OK(r.app->acquireControl("web-abc", false));
+    CHECK_CODE(r.app->acquireControl("web-other", false), ErrorCode::Busy);   // a second browser is refused
+    CHECK_CODE(r.app->pauseDrawing("web-other"), ErrorCode::Forbidden);
+    REQUIRE_OK(r.app->startDrawing("web-abc"));
+    r.run(500);
+    // Stop is always accepted, whoever asks.
+    CHECK_OK(r.app->stopDrawing());
+    CHECK(r.app->jobState() == JobState::Stopped);
+    // The touchscreen can always take control back.
+    REQUIRE_OK(r.app->acquireControl(kTouch, false));
+    CHECK_EQ(r.app->controlOwner(), kTouch);
+    CHECK_CODE(r.app->goToOrigin("web-abc"), ErrorCode::Forbidden);
+    r.app->releaseControl(kTouch);
+    CHECK(r.app->controlOwner().empty());
+}
+
+TEST(app_network_is_optional_and_independent_of_drawing) {
+    AppRig r;
+    CHECK(!r.app->networkStatus().active);
+    REQUIRE_OK(r.app->setNetworkEnabled(true));
+    CHECK(r.network.active);
+    CHECK_EQ(r.network.ssid, std::string("Sketch-O-Tron"));
+    CHECK(r.app->settings().network.apEnabled);
+    REQUIRE_OK(readyRig(r, "Photograph"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    r.run(1000);
+    uint64_t before = r.app->simDriver().stepCount();
+    REQUIRE_OK(r.app->setNetworkEnabled(false));               // Wi-Fi goes away mid-drawing
+    CHECK(!r.network.active);
+    r.run(1000);
+    CHECK(r.app->jobState() == JobState::Running);             // the device owns the job
+    CHECK(r.app->simDriver().stepCount() > before);
+    r.app->stopDrawing();
+    // A platform without a radio refuses to enable it instead of pretending.
+    AppRig offline(nullptr, false);
+    CHECK_CODE(offline.app->setNetworkEnabled(true), ErrorCode::Unsupported);
+    CHECK(!offline.app->networkStatus().supported);
+    // A radio that fails to start is reported; the device keeps working.
+    AppRig broken;
+    broken.network.failStart = true;
+    CHECK_OK(broken.app->setNetworkEnabled(true));
+    CHECK(!broken.app->networkStatus().active);
+    CHECK(broken.app->notice().text.find("could not be started") != std::string::npos);
+    CHECK_OK(broken.originHere());
+}
+
+TEST(app_import_validates_and_processing_can_be_cancelled) {
+    AppRig r;
+    ArtworkMeta meta;
+    const uint8_t junk[] = "this is not an image at all.....";
+    CHECK_CODE(r.app->importArtwork(junk, sizeof(junk), "x", meta), ErrorCode::Unsupported);
+    size_t before = r.app->library().artworks().size();
+    std::string png = encodePng(photoImage(64, 48));
+    REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "../../evil\nname", meta));
+    CHECK_EQ(meta.name, std::string("....evilname"));           // names are sanitized, ids are generated
+    CHECK(isSafeId(meta.id));
+    CHECK_EQ(r.app->library().artworks().size(), before + 1);
+    CHECK_CODE(r.app->startProcessing(true), ErrorCode::InvalidState);   // nothing selected
+    CHECK_CODE(r.app->selectArtwork("nope"), ErrorCode::NotFound);
+    REQUIRE_OK(r.app->selectArtwork(meta.id));
+    ConversionSettings bad = r.app->workspace().settings;
+    bad.v[static_cast<int>(Param::Algorithm)] = static_cast<int>(Algorithm::Stipple);
+    bad.v[static_cast<int>(Param::Style)] = static_cast<int>(Style::Raster);
+    CHECK_CODE(r.app->setWorkingSettings(bad), ErrorCode::InvalidArgument);
+    // Deleting the artwork requires nothing else; its saved job is kept.
+    std::string jobId;
+    REQUIRE_OK(r.prepareJob(meta.id, "Logo", &jobId));
+    REQUIRE_OK(r.app->deleteArtwork(meta.id));
+    CHECK(r.app->library().findJob(jobId) != nullptr);
+}
+
+TEST(app_factory_reset_clears_user_data) {
+    auto storage = std::make_shared<MemFileSystem>();
+    {
+        AppRig r(storage);
+        std::string art = r.addArtwork();
+        REQUIRE_OK(r.prepareJob(art, "Logo"));
+        Settings s = r.app->settings();
+        s.display.brightness = 33;
+        s.system.firstRunDone = true;
+        REQUIRE_OK(r.app->updateSettings(s));
+        REQUIRE_OK(r.app->factoryReset());
+        CHECK(r.app->library().artworks().empty());
+        CHECK(r.app->library().jobs().empty());
+        CHECK(r.app->jobState() == JobState::Empty);
+    }
+    AppRig r(storage);
+    CHECK_EQ(r.app->settings().display.brightness, Settings().display.brightness);
+    CHECK(!r.app->settings().system.firstRunDone);             // the setup wizard runs again
+    CHECK_EQ(r.app->library().artworks().size(), sampleArtworks().size());   // samples return
+    CHECK(r.app->library().jobs().empty());
+}
+
+TEST(app_embedded_limits_reject_oversized_work_with_clear_messages) {
+    auto storage = std::make_shared<MemFileSystem>(1500 * 1024);
+    DesktopClock clock(true);
+    DesktopSystem system;
+    Platform p;
+    p.fs = storage.get();
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    std::string big = encodePng(photoImage(1024, 768));
+    ArtworkMeta meta;
+    Status st = app.importArtwork(reinterpret_cast<const uint8_t*>(big.data()), big.size(), "big", meta);
+    CHECK_CODE(st, ErrorCode::TooLarge);
+    CHECK(!st.message.empty());
+    // Every built-in profile stays within the device's path budget on a sample.
+    std::string art = app.library().artworks()[0].id;
+    for (const auto& profile : builtinProfiles()) {
+        REQUIRE_OK(app.selectArtwork(art));
+        REQUIRE_OK(app.applyProfile(profile.name));
+        REQUIRE_OK(app.startProcessing(true));
+        const Status& ps = app.processingStatus();
+        if (ps.ok()) {
+            CHECK(app.workspace().path.size() <= p.limits.maxPathPoints);
+            CHECK(app.workspace().converted.tone.width() <= p.limits.maxWorkingWidth);
+        } else {
+            CHECK_CODE(ps, ErrorCode::TooLarge);               // refused with a reason, never a crash
+            CHECK(ps.message.find("detail") != std::string::npos);
+        }
+    }
+}
+
+TEST(app_low_memory_reduces_the_conversion_and_says_so) {
+    struct TightSystem : ISystem {
+        uint32_t freeHeap = 200000;
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = freeHeap;
+            m.minFreeHeap = freeHeap;
+            m.largestBlock = freeHeap / 2;
+            return m;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    MemFileSystem fs(1500 * 1024);
+    DesktopClock clock(true);
+    TightSystem system;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    std::string art = app.library().artworks()[0].id;
+    REQUIRE_OK(app.selectArtwork(art));
+    REQUIRE_OK(app.applyProfile("Portrait"));          // detail 6: wider than the device's limit
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    CHECK_EQ(app.workspace().converted.tone.width(), p.limits.maxWorkingWidth);
+    CHECK(app.workspace().note.find("at most 160 px") != std::string::npos);   // the cap is reported
+    system.freeHeap = 80000;                            // as with the access point running
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    CHECK_EQ(app.workspace().converted.tone.width(), p.limits.lowMemoryWorkingWidth);
+    CHECK(app.workspace().path.size() <= p.limits.lowMemoryPathPoints);
+    CHECK(app.workspace().note.find("reduced size") != std::string::npos);
+    REQUIRE_OK(app.applyProfile("Logo"));
+    system.freeHeap = 200000;
+    REQUIRE_OK(app.startProcessing(true));
+    CHECK(app.workspace().note.find("reduced") == std::string::npos);
+}

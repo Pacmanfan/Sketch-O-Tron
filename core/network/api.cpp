@@ -1,0 +1,842 @@
+#include "network/api.h"
+
+#include <cmath>
+#include <cstring>
+
+#include "common/guard.h"
+#include "common/util.h"
+#include "image/decode.h"
+
+namespace sot {
+
+namespace {
+ApiResponse okJson(const Json& j, int status = 200) {
+    ApiResponse r;
+    r.status = status;
+    r.body = j.dump();
+    return r;
+}
+ApiResponse okEmpty() { return okJson(Json::object().set("ok", true)); }
+ApiResponse binary(const std::string& data, const char* type) {
+    ApiResponse r;
+    r.contentType = type;
+    r.body = data;
+    return r;
+}
+ApiResponse notFound() { return Api::error(ErrorCode::NotFound, "No such resource"); }
+ApiResponse badMethod() {
+    ApiResponse r = Api::error(ErrorCode::InvalidArgument, "Method not allowed for this resource");
+    r.status = 405;
+    return r;
+}
+
+// Parses a JSON object body; an empty body is an empty object.
+bool parseBody(const ApiRequest& req, Json& out, ApiResponse& err) {
+    if (req.body.empty()) {
+        out = Json::object();
+        return true;
+    }
+    std::string perr;
+    if (req.body.size() > kMaxJsonBody || !Json::parse(req.body, out, &perr, kMaxJsonBody) || !out.isObject()) {
+        err = Api::error(ErrorCode::InvalidArgument, "The request body must be a JSON object" + (perr.empty() ? std::string() : " (" + perr + ")"));
+        return false;
+    }
+    return true;
+}
+
+std::string pathBinary(const std::vector<IPt>& path) {
+    std::string out;
+    out.reserve(path.size() * 4);
+    for (const IPt& p : path) {
+        out += static_cast<char>(p.x & 0xFF);
+        out += static_cast<char>((p.x >> 8) & 0xFF);
+        out += static_cast<char>(p.y & 0xFF);
+        out += static_cast<char>((p.y >> 8) & 0xFF);
+    }
+    return out;
+}
+
+Json artworkJson(const ArtworkMeta& m) {
+    Json j = Json::object();
+    j.set("id", m.id).set("name", m.name).set("created", static_cast<long long>(m.created));
+    j.set("favorite", m.favorite).set("has_original", !m.originalFormat.empty()).set("original_format", m.originalFormat);
+    j.set("width", m.width).set("height", m.height).set("processed", m.processed);
+    j.set("algorithm", algorithmKey(m.settings.algorithm())).set("style", styleKey(m.settings.style()));
+    j.set("profile", m.settings.name).set("job_id", m.jobId);
+    j.set("drawn_count", m.drawnCount).set("last_drawn", static_cast<long long>(m.lastDrawn));
+    return j;
+}
+
+Json jobSummaryJson(const JobSummary& s) {
+    Json j = Json::object();
+    j.set("id", s.id).set("name", s.name).set("artwork_id", s.artworkId).set("created", static_cast<long long>(s.created));
+    j.set("width", s.width).set("height", s.height).set("point_count", s.pointCount).set("movements", s.pointCount ? s.pointCount - 1 : 0);
+    j.set("path_length", s.pathLength).set("estimated_seconds", s.estimatedSeconds);
+    j.set("algorithm", s.algorithm).set("style", s.style).set("bytes", static_cast<unsigned long long>(s.bytes));
+    return j;
+}
+
+const char* mimeFor(const std::string& format) {
+    if (format == "png") return "image/png";
+    if (format == "jpeg") return "image/jpeg";
+    if (format == "bmp") return "image/bmp";
+    return "application/octet-stream";
+}
+}  // namespace
+
+std::string ApiRequest::queryValue(const std::string& key, const std::string& def) const {
+    for (const auto& kv : query)
+        if (kv.first == key) return kv.second;
+    return def;
+}
+
+bool urlDecode(const std::string& in, std::string& out) {
+    out.clear();
+    for (size_t i = 0; i < in.size(); i++) {
+        char c = in[i];
+        if (c == '+') {
+            out += ' ';
+        } else if (c == '%') {
+            if (i + 2 >= in.size()) return false;
+            int v = 0;
+            for (int k = 1; k <= 2; k++) {
+                char h = in[i + static_cast<size_t>(k)];
+                v <<= 4;
+                if (h >= '0' && h <= '9') v |= h - '0';
+                else if (h >= 'a' && h <= 'f') v |= h - 'a' + 10;
+                else if (h >= 'A' && h <= 'F') v |= h - 'A' + 10;
+                else return false;
+            }
+            if (v == 0) return false;   // no embedded NUL
+            out += static_cast<char>(v);
+            i += 2;
+        } else {
+            out += c;
+        }
+    }
+    return true;
+}
+
+bool parseQuery(const std::string& query, std::vector<std::pair<std::string, std::string>>& out) {
+    out.clear();
+    size_t pos = 0;
+    while (pos < query.size()) {
+        size_t amp = query.find('&', pos);
+        if (amp == std::string::npos) amp = query.size();
+        std::string part = query.substr(pos, amp - pos);
+        pos = amp + 1;
+        if (part.empty()) continue;
+        size_t eq = part.find('=');
+        std::string k, v;
+        if (!urlDecode(part.substr(0, eq), k)) return false;
+        if (eq != std::string::npos && !urlDecode(part.substr(eq + 1), v)) return false;
+        out.emplace_back(k, v);
+        if (out.size() > 16) return false;
+    }
+    return true;
+}
+
+int Api::httpStatusFor(ErrorCode code) {
+    switch (code) {
+        case ErrorCode::Ok: return 200;
+        case ErrorCode::InvalidArgument:
+        case ErrorCode::Corrupt: return 400;
+        case ErrorCode::Forbidden: return 403;
+        case ErrorCode::NotFound: return 404;
+        case ErrorCode::InvalidState:
+        case ErrorCode::Busy:
+        case ErrorCode::Cancelled: return 409;
+        case ErrorCode::TooLarge: return 413;
+        case ErrorCode::Unsupported: return 415;
+        case ErrorCode::OutOfRange: return 422;
+        case ErrorCode::StorageFull:
+        case ErrorCode::OutOfMemory: return 507;
+        default: return 500;
+    }
+}
+
+ApiResponse Api::error(const Status& st) { return error(st.code, st.message); }
+
+ApiResponse Api::error(ErrorCode code, const std::string& message) {
+    ApiResponse r;
+    r.status = httpStatusFor(code);
+    r.body = Json::object().set("error", Json::object().set("code", errorCodeName(code)).set("message", message)).dump();
+    return r;
+}
+
+size_t Api::maxBodyFor(const std::string& method, const std::string& path) const {
+    if (method != "POST") return kMaxJsonBody;
+    const std::string prefix = kApiPrefix;
+    if (path == prefix + "/artworks") return app_.limits().maxUploadBytes;
+    if (path == prefix + "/jobs/import") return app_.limits().maxJobBytes;
+    return kMaxJsonBody;
+}
+
+std::string Api::controller(const ApiRequest& req) const {
+    // Browser sessions live in their own namespace and can never be "touch".
+    return isSafeId(req.session) ? "web-" + req.session : std::string();
+}
+
+ApiResponse Api::handle(const ApiRequest& req) {
+    const std::string prefix = kApiPrefix;
+    if (req.path.compare(0, prefix.size(), prefix) != 0 || (req.path.size() > prefix.size() && req.path[prefix.size()] != '/')) return notFound();
+    if (req.method != "GET" && req.method != "POST" && req.method != "PUT" && req.method != "PATCH" && req.method != "DELETE") return badMethod();
+    if (req.body.size() > maxBodyFor(req.method, req.path)) return error(ErrorCode::TooLarge, "The request body is too large");
+    if (req.path.size() > 160) return error(ErrorCode::InvalidArgument, "The request path is too long");
+    // Path segments are restricted to safe identifiers (plus a dotted file
+    // name such as "path.bin"), so no segment can be a path of its own.
+    std::vector<std::string> seg;
+    size_t pos = prefix.size();
+    while (pos < req.path.size()) {
+        size_t next = req.path.find('/', pos + 1);
+        if (next == std::string::npos) next = req.path.size();
+        std::string s = req.path.substr(pos + 1, next - pos - 1);
+        pos = next;
+        if (s.empty()) continue;
+        std::string check = s;
+        size_t dot = check.find('.');
+        if (dot != std::string::npos && check.find('.', dot + 1) == std::string::npos && dot > 0 && dot + 1 < check.size()) check[dot] = '_';
+        if (!isSafeId(check)) return error(ErrorCode::InvalidArgument, "Invalid path");
+        seg.push_back(s);
+        if (seg.size() > 5) return notFound();
+    }
+    if (seg.empty()) return notFound();
+    SOT_GUARD_BEGIN
+    return route(req, seg);
+    SOT_GUARD_END(return error(ErrorCode::OutOfMemory, "Not enough memory to serve this request"))
+}
+
+ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& seg) {
+    const std::string& top = seg[0];
+    const bool get = req.method == "GET";
+    if (top == "device" && seg.size() == 1) {
+        if (!get) return badMethod();
+        Json j = Json::object();
+        j.set("name", "Sketch-O-Tron").set("version", app_.version()).set("api", "v1").set("hardware", app_.hardwareProfile());
+        const ResourceLimits& l = app_.limits();
+        Json lim = Json::object();
+        lim.set("max_upload_bytes", static_cast<unsigned long long>(l.maxUploadBytes)).set("max_source_dim", l.maxSourceDim);
+        lim.set("max_source_pixels", static_cast<unsigned long long>(l.maxSourcePixels)).set("max_working_width", l.maxWorkingWidth);
+        lim.set("max_normalized_dim", l.maxNormalizedDim);
+        lim.set("max_path_points", static_cast<unsigned long long>(l.maxPathPoints)).set("max_job_bytes", static_cast<unsigned long long>(l.maxJobBytes));
+        lim.set("max_artworks", static_cast<unsigned long long>(kMaxArtworks)).set("max_jobs", static_cast<unsigned long long>(kMaxJobs));
+        j.set("limits", lim);
+        j.set("formats", Json::array().push("png").push("jpeg").push("bmp"));
+        return okJson(j);
+    }
+    if (top == "status" && seg.size() == 1) {
+        if (!get) return badMethod();
+        Json j = statusJson();
+        Json control = j.get("control");
+        control.set("yours", !controller(req).empty() && app_.controlOwner() == controller(req));
+        j.set("control", control);
+        return okJson(j);
+    }
+    if (top == "artworks") return artworks(req, seg);
+    if (top == "workspace") return workspace(req, seg);
+    if (top == "jobs") return jobs(req, seg);
+    if (top == "job") return currentJob(req, seg);
+    if (top == "manual" || top == "position") return manual(req, seg);
+    if (top == "settings" && seg.size() == 1) return settings(req);
+    if (top == "profiles" || top == "conversion") return profiles(req, seg);
+    if (top == "control" && seg.size() == 2 && req.method == "POST") {
+        std::string c = controller(req);
+        if (c.empty()) return error(ErrorCode::InvalidArgument, "A valid X-SOT-Session header is required");
+        if (seg[1] == "acquire") {
+            Json body;
+            ApiResponse err;
+            if (!parseBody(req, body, err)) return err;
+            Status st = app_.acquireControl(c, body.get("force").asBool(false));
+            return st.ok() ? okEmpty() : error(st);
+        }
+        if (seg[1] == "release") {
+            app_.releaseControl(c);
+            return okEmpty();
+        }
+        return notFound();
+    }
+    if (top == "diagnostics" && seg.size() == 1) return get ? okJson(diagnosticsJson()) : badMethod();
+    if (top == "history" && seg.size() == 1) {
+        if (!get) return badMethod();
+        Json arr = Json::array();
+        for (const auto& e : app_.library().history()) {
+            Json h = Json::object();
+            h.set("job_id", e.jobId).set("job_name", e.jobName).set("result", e.result);
+            h.set("when", static_cast<long long>(e.when)).set("seconds", e.seconds).set("percent", e.percent);
+            arr.push(h);
+        }
+        return okJson(Json::object().set("history", arr));
+    }
+    if (top == "system") return system(req, seg);
+    return notFound();
+}
+
+// ---- artwork --------------------------------------------------------------------------
+
+ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>& seg) {
+    Library& lib = app_.library();
+    if (seg.size() == 1) {
+        if (req.method == "GET") {
+            std::string f = req.queryValue("filter", "all");
+            ArtworkFilter filter = f == "recent" ? ArtworkFilter::Recent : f == "favorites" ? ArtworkFilter::Favorites : f == "drawn" ? ArtworkFilter::Drawn : ArtworkFilter::All;
+            if (f != "all" && filter == ArtworkFilter::All) return error(ErrorCode::InvalidArgument, "Unknown filter");
+            Json arr = Json::array();
+            for (const ArtworkMeta* m : lib.filtered(filter)) arr.push(artworkJson(*m));
+            return okJson(Json::object().set("artworks", arr));
+        }
+        if (req.method == "POST") {   // upload: the body is the image file itself
+            ArtworkMeta meta;
+            Status st = app_.importArtwork(reinterpret_cast<const uint8_t*>(req.body.data()), req.body.size(), req.queryValue("name", "Upload"), meta);
+            return st.ok() ? okJson(artworkJson(meta), 201) : error(st);
+        }
+        return badMethod();
+    }
+    const std::string& id = seg[1];
+    const ArtworkMeta* m = lib.find(id);
+    if (!m) return error(ErrorCode::NotFound, "No such artwork");
+    if (seg.size() == 2) {
+        if (req.method == "GET") {
+            Json j = artworkJson(*m);
+            j.set("settings", m->settings.toJson());
+            return okJson(j);
+        }
+        if (req.method == "PATCH") {
+            Json body;
+            ApiResponse err;
+            if (!parseBody(req, body, err)) return err;
+            // Validate everything before changing anything.
+            if (body.has("name") && (!body.get("name").isString() || !isValidName(body.get("name").asString())))
+                return error(ErrorCode::InvalidArgument, "'name' must be 1-40 characters without slashes");
+            if (body.has("favorite") && !body.get("favorite").isBool()) return error(ErrorCode::InvalidArgument, "'favorite' must be true or false");
+            if (body.has("name")) {
+                Status st = lib.rename(id, body.get("name").asString());
+                if (!st.ok()) return error(st);
+            }
+            if (body.has("favorite")) {
+                Status st = lib.setFavorite(id, body.get("favorite").asBool());
+                if (!st.ok()) return error(st);
+            }
+            app_.touchRevision();
+            return okJson(artworkJson(*lib.find(id)));
+        }
+        if (req.method == "DELETE") {
+            Status st = app_.deleteArtwork(id);
+            return st.ok() ? okEmpty() : error(st);
+        }
+        return badMethod();
+    }
+    if (seg.size() == 3 && req.method == "GET") {
+        GrayImage img;
+        if (seg[2] == "image") {
+            Status st = lib.loadImage(id, img);
+            return st.ok() ? binary(encodePreviewBmp(img, app_.limits().compactPreviews), "image/bmp") : error(st);
+        }
+        if (seg[2] == "thumb") {
+            Status st = lib.loadThumb(id, img);
+            return st.ok() ? binary(encodePreviewBmp(img, app_.limits().compactPreviews), "image/bmp") : error(st);
+        }
+        if (seg[2] == "original") {
+            std::string data;
+            Status st = lib.loadOriginal(id, data);
+            return st.ok() ? binary(data, mimeFor(m->originalFormat)) : error(st);
+        }
+    }
+    if (seg.size() == 3 && req.method == "POST" && seg[2] == "duplicate") {
+        Json body;
+        ApiResponse err;
+        if (!parseBody(req, body, err)) return err;
+        std::string name = body.get("name").asString("");
+        if (!name.empty() && !isValidName(name)) return error(ErrorCode::InvalidArgument, "Invalid name");
+        ArtworkMeta copy;
+        Status st = lib.duplicate(id, name, app_.platform().clock->unixTime(), nullptr, copy);
+        if (st.ok()) app_.touchRevision();
+        return st.ok() ? okJson(artworkJson(copy), 201) : error(st);
+    }
+    return notFound();
+}
+
+// ---- workspace: conversion and previews -----------------------------------------------------
+
+Json Api::workspaceJson() {
+    const Workspace& ws = app_.workspace();
+    Json j = Json::object();
+    j.set("artwork_id", ws.artworkId).set("settings", ws.settings.toJson());
+    j.set("has_conversion", ws.hasConversion).set("has_path", ws.hasPath).set("revision", ws.revision);
+    j.set("saved_job_id", ws.savedJobId);
+    j.set("note", ws.note);
+    j.set("processing", app_.processing()).set("percent", app_.processingPercent());
+    if (!app_.processingStatus().ok())
+        j.set("error", Json::object().set("code", errorCodeName(app_.processingStatus().code)).set("message", app_.processingStatus().message));
+    if (ws.hasConversion) {
+        j.set("image_width", ws.converted.tone.width()).set("image_height", ws.converted.tone.height());
+        j.set("convert_ms", ws.convertMs);
+    }
+    if (ws.hasPath) {
+        Json p = Json::object();
+        p.set("width", ws.drawWidth).set("height", ws.drawHeight);
+        p.set("points", ws.stats.points).set("movements", ws.stats.movements).set("length", ws.stats.length);
+        p.set("connector_length", ws.stats.connectorLength).set("direction_changes", ws.stats.directionChanges).set("strokes", ws.stats.strokes);
+        p.set("estimated_seconds", ws.estimatedSeconds).set("path_ms", ws.pathMs);
+        j.set("path", p);
+    }
+    return j;
+}
+
+ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>& seg) {
+    if (seg.size() == 1) return req.method == "GET" ? okJson(workspaceJson()) : badMethod();
+    const std::string& op = seg[1];
+    if (op == "preview" && seg.size() == 3 && req.method == "GET") {
+        const Workspace& ws = app_.workspace();
+        if (app_.processing()) return error(ErrorCode::Busy, "Processing is in progress");
+        if (seg[2] == "before" || seg[2] == "after") {
+            if (!ws.hasConversion) return error(ErrorCode::NotFound, "No conversion preview; run the conversion first");
+            return binary(encodePreviewBmp(seg[2] == "before" ? ws.converted.tone : ws.converted.preview(), app_.limits().compactPreviews), "image/bmp");
+        }
+        if (seg[2] == "path.bin") {
+            if (!ws.hasPath) return error(ErrorCode::NotFound, "No drawing path; generate it first");
+            return binary(pathBinary(ws.path), "application/octet-stream");
+        }
+        return notFound();
+    }
+    if (seg.size() != 2) return notFound();
+    Json body;
+    ApiResponse err;
+    if (req.method == "GET") return badMethod();
+    if (!parseBody(req, body, err)) return err;
+    Status st;
+    if (op == "select" && req.method == "POST") {
+        if (!body.get("artwork_id").isString() || !isSafeId(body.get("artwork_id").asString())) return error(ErrorCode::InvalidArgument, "'artwork_id' is required");
+        st = app_.selectArtwork(body.get("artwork_id").asString());
+    } else if (op == "settings" && req.method == "PUT") {
+        // Start from the current settings so a partial update is possible.
+        Json merged = app_.workspace().settings.toJson();
+        for (const auto& kv : body.members()) merged.set(kv.first, kv.second);
+        // Changed values are no longer the named profile.
+        if (!body.has("name") && !body.members().empty()) merged.set("name", "Custom");
+        ConversionSettings s;
+        st = ConversionSettings::fromJson(merged, s);
+        if (st.ok()) st = app_.setWorkingSettings(s);
+    } else if (op == "profile" && req.method == "POST") {
+        if (!body.get("name").isString()) return error(ErrorCode::InvalidArgument, "'name' is required");
+        st = app_.applyProfile(body.get("name").asString());
+    } else if (op == "convert" && req.method == "POST") {
+        if (body.has("path") && !body.get("path").isBool()) return error(ErrorCode::InvalidArgument, "'path' must be true or false");
+        st = app_.startProcessing(body.get("path").asBool(false));
+        if (st.ok()) return okJson(workspaceJson(), 202);
+    } else if (op == "cancel" && req.method == "POST") {
+        app_.cancelProcessing();
+    } else if (op == "save" && req.method == "POST") {
+        st = app_.saveConversion();
+    } else {
+        return notFound();
+    }
+    return st.ok() ? okJson(workspaceJson()) : error(st);
+}
+
+// ---- jobs ---------------------------------------------------------------------------------
+
+Json Api::jobJson() {
+    Json j = Json::object();
+    j.set("state", jobStateName(app_.jobState()));
+    const JobHeader& h = app_.currentJob();
+    j.set("id", h.id).set("name", h.name).set("artwork_id", h.artworkId);
+    if (!h.id.empty()) {
+        j.set("width", h.width).set("height", h.height).set("movements", h.movements);
+        j.set("estimated_seconds", h.estimatedSeconds);
+        j.set("algorithm", algorithmKey(h.settings.algorithm())).set("style", styleKey(h.settings.style()));
+        j.set("quality", static_cast<int>(h.settings.quality()));
+    }
+    JobProgress p = app_.progress();
+    Json pr = Json::object();
+    pr.set("percent", p.percent).set("done", p.done).set("total", p.total);
+    pr.set("elapsed_seconds", p.elapsedSeconds).set("remaining_seconds", p.remainingSeconds).set("speed", p.speed);
+    j.set("progress", pr);
+    Status blocker = app_.startBlocker();
+    j.set("can_start", blocker.ok());
+    j.set("blocker", blocker.ok() ? std::string() : blocker.message);
+    return j;
+}
+
+ApiResponse Api::jobs(const ApiRequest& req, const std::vector<std::string>& seg) {
+    Library& lib = app_.library();
+    if (seg.size() == 1) {
+        if (req.method == "GET") {
+            Json arr = Json::array();
+            for (const auto& s : lib.jobs()) arr.push(jobSummaryJson(s));
+            return okJson(Json::object().set("jobs", arr));
+        }
+        if (req.method == "POST") {   // save the prepared workspace path as a job
+            Json body;
+            ApiResponse err;
+            if (!parseBody(req, body, err)) return err;
+            std::string name = body.get("name").asString("");
+            if (!name.empty() && !isValidName(name)) return error(ErrorCode::InvalidArgument, "Invalid job name");
+            std::string id;
+            Status st = app_.saveJob(name, &id);
+            if (!st.ok()) return error(st);
+            return okJson(jobSummaryJson(*lib.findJob(id)), 201);
+        }
+        return badMethod();
+    }
+    if (seg[1] == "import" && seg.size() == 2) {
+        if (req.method != "POST") return badMethod();
+        if (app_.drawingActive()) return error(ErrorCode::InvalidState, "Jobs cannot be imported while a drawing is in progress");
+        JobSummary s;
+        Status st = lib.importJob(req.body, &s);
+        if (st.ok()) app_.touchRevision();
+        return st.ok() ? okJson(jobSummaryJson(s), 201) : error(st);
+    }
+    const std::string& id = seg[1];
+    const JobSummary* s = lib.findJob(id);
+    if (!s) return error(ErrorCode::NotFound, "No such job");
+    if (seg.size() == 2) {
+        if (req.method == "GET") {
+            std::unique_ptr<IReadStream> in = lib.openJob(id);
+            JobHeader h;
+            JobLayout layout;
+            Status st = in ? readJobHeader(*in, h, layout) : makeError(ErrorCode::NotFound, "No such job");
+            if (!st.ok()) return error(st);
+            Json j = h.toJson();
+            j.set("bytes", static_cast<unsigned long long>(s->bytes));
+            return okJson(j);
+        }
+        if (req.method == "DELETE") {
+            Status st = app_.deleteJob(id);
+            return st.ok() ? okEmpty() : error(st);
+        }
+        return badMethod();
+    }
+    if (seg.size() != 3) return notFound();
+    if (req.method == "GET" && seg[2] == "file") {
+        std::string data;
+        Status st = lib.readJob(id, data);
+        return st.ok() ? binary(data, "application/octet-stream") : error(st);
+    }
+    if (req.method == "GET" && seg[2] == "path.bin") {
+        std::string data;
+        DrawingJob job;
+        Status st = lib.readJob(id, data);
+        if (st.ok()) st = deserializeJob(data, job);
+        return st.ok() ? binary(pathBinary(job.path), "application/octet-stream") : error(st);
+    }
+    if (req.method == "POST" && seg[2] == "validate") {
+        std::unique_ptr<IReadStream> in = lib.openJob(id);
+        Status st = in ? validateJobStream(*in, &app_.settings().machine, nullptr) : makeError(ErrorCode::NotFound, "No such job");
+        Json j = Json::object();
+        j.set("valid", st.ok());
+        if (!st.ok()) j.set("code", errorCodeName(st.code)).set("message", st.message);
+        return okJson(j);
+    }
+    if (req.method == "POST" && seg[2] == "load") {
+        Status st = app_.loadJob(id);
+        return st.ok() ? okJson(jobJson()) : error(st);
+    }
+    return notFound();
+}
+
+ApiResponse Api::currentJob(const ApiRequest& req, const std::vector<std::string>& seg) {
+    if (seg.size() == 1) return req.method == "GET" ? okJson(jobJson()) : badMethod();
+    if (seg.size() != 2 || req.method != "POST") return notFound();
+    const std::string& op = seg[1];
+    const std::string c = controller(req);
+    Status st;
+    if (op == "stop") {
+        st = app_.stopDrawing();          // always accepted, from anyone
+    } else if (op == "ready") {
+        st = app_.makeReady();
+    } else if (op == "clear") {
+        st = app_.clearJob();
+    } else if (op == "start") {
+        st = app_.startDrawing(c);
+    } else if (op == "pause") {
+        st = app_.pauseDrawing(c);
+    } else if (op == "resume") {
+        st = app_.resumeDrawing(c);
+    } else {
+        return notFound();
+    }
+    return st.ok() ? okJson(jobJson()) : error(st);
+}
+
+// ---- manual control / position ------------------------------------------------------------
+
+Json Api::positionJson() {
+    PositionManager& p = app_.position();
+    const MachineProfile& m = app_.settings().machine;
+    Json j = Json::object();
+    j.set("valid", p.valid()).set("origin_set", p.originSet()).set("reason", p.invalidReason());
+    j.set("physical", Json::object().set("x", p.physicalX()).set("y", p.physicalY()));
+    if (p.valid()) j.set("logical", Json::object().set("x", p.logicalX()).set("y", p.logicalY()));
+    else j.set("logical", Json());      // unknown: never a made-up number
+    j.set("at_origin", app_.atOrigin());
+    j.set("travel", Json::object().set("min_x", m.travelMinX).set("max_x", m.travelMaxX).set("min_y", m.travelMinY).set("max_y", m.travelMaxY));
+    return j;
+}
+
+ApiResponse Api::manual(const ApiRequest& req, const std::vector<std::string>& seg) {
+    if (seg[0] == "position") return (seg.size() == 1 && req.method == "GET") ? okJson(positionJson()) : notFound();
+    if (seg.size() != 2) return notFound();
+    const std::string c = controller(req);
+    Json body;
+    ApiResponse err;
+    if (!parseBody(req, body, err)) return err;
+    Status st;
+    if (seg[1] == "jog" && req.method == "POST") {
+        if (!body.get("dx").isNumber() || !body.get("dy").isNumber()) return error(ErrorCode::InvalidArgument, "'dx' and 'dy' (drawing units) are required");
+        if (body.has("speed") && !body.get("speed").isNumber()) return error(ErrorCode::InvalidArgument, "'speed' must be a number");
+        st = app_.jog(body.get("dx").asDouble(), body.get("dy").asDouble(), static_cast<int>(body.get("speed").asInt(50)), c);
+    } else if (seg[1] == "origin" && req.method == "POST") {
+        st = app_.setOrigin(c);
+    } else if (seg[1] == "origin" && req.method == "DELETE") {
+        st = app_.clearOrigin(c);
+    } else if (seg[1] == "goto-origin" && req.method == "POST") {
+        st = app_.goToOrigin(c);
+    } else {
+        return notFound();
+    }
+    return st.ok() ? okJson(positionJson()) : error(st);
+}
+
+// ---- settings, profiles, system -----------------------------------------------------------
+
+ApiResponse Api::settings(const ApiRequest& req) {
+    if (req.method == "GET") {
+        Json j = app_.settings().toJson();
+        Json machines = Json::array();
+        for (const auto& m : builtinMachineProfiles()) machines.push(Json::object().set("name", m.name).set("driver", m.driver));
+        j.set("machine_profiles", machines);
+        return okJson(j);
+    }
+    if (req.method != "PUT") return badMethod();
+    Json body;
+    ApiResponse err;
+    if (!parseBody(req, body, err)) return err;
+    Settings s = app_.settings();   // partial updates: missing keys keep their values
+    Status st = Settings::fromJson(body, s);
+    if (st.ok()) st = app_.updateSettings(s);
+    return st.ok() ? okJson(app_.settings().toJson()) : error(st);
+}
+
+ApiResponse Api::profiles(const ApiRequest& req, const std::vector<std::string>& seg) {
+    if (seg[0] == "conversion") {
+        if (seg.size() != 2 || seg[1] != "params" || req.method != "GET") return notFound();
+        // Written as text: this is the largest document of the API.
+        ApiResponse r;
+        std::string& o = r.body;
+        o.reserve(5200);
+        o += "{\"params\":[";
+        const ParamInfo* table = paramTable();
+        for (int i = 0; i < static_cast<int>(Param::Count); i++) {
+            const ParamInfo& p = table[i];
+            if (i) o += ',';
+            o += "{\"key\":";
+            jsonAppendString(o, p.key);
+            o += ",\"label\":";
+            jsonAppendString(o, p.label);
+            o += ",\"min\":" + std::to_string(p.min) + ",\"max\":" + std::to_string(p.max) + ",\"default\":" + std::to_string(p.def);
+            o += ",\"group\":";
+            jsonAppendString(o, p.group);
+            o += ",\"unit\":";
+            jsonAppendString(o, p.unit);
+            if (p.choices) {
+                o += ",\"choices\":[";
+                std::string all = p.choices;
+                size_t pos = 0;
+                bool first = true;
+                while (pos <= all.size()) {
+                    size_t bar = all.find('|', pos);
+                    if (bar == std::string::npos) bar = all.size();
+                    if (!first) o += ',';
+                    first = false;
+                    jsonAppendString(o, all.substr(pos, bar - pos));
+                    pos = bar + 1;
+                }
+                o += ']';
+            }
+            o += '}';
+        }
+        o += "],\"algorithms\":[";
+        for (int a = 0; a < static_cast<int>(Algorithm::Count); a++) {
+            if (a) o += ',';
+            o += "{\"key\":";
+            jsonAppendString(o, algorithmKey(static_cast<Algorithm>(a)));
+            o += ",\"label\":";
+            jsonAppendString(o, algorithmLabel(static_cast<Algorithm>(a)));
+            o += '}';
+        }
+        o += "],\"styles\":[";
+        for (int st = 0; st < static_cast<int>(Style::Count); st++) {
+            if (st) o += ',';
+            o += "{\"key\":";
+            jsonAppendString(o, styleKey(static_cast<Style>(st)));
+            o += ",\"label\":";
+            jsonAppendString(o, styleLabel(static_cast<Style>(st)));
+            o += '}';
+        }
+        o += "],\"compatible\":{";
+        for (int a = 0; a < static_cast<int>(Algorithm::Count); a++) {
+            if (a) o += ',';
+            jsonAppendString(o, algorithmKey(static_cast<Algorithm>(a)));
+            o += ":[";
+            bool first = true;
+            for (int st = 0; st < static_cast<int>(Style::Count); st++) {
+                if (!isCompatible(static_cast<Algorithm>(a), static_cast<Style>(st))) continue;
+                if (!first) o += ',';
+                first = false;
+                jsonAppendString(o, styleKey(static_cast<Style>(st)));
+            }
+            o += ']';
+        }
+        o += "}}";
+        return r;
+    }
+    SettingsStore& store = app_.settingsStore();
+    if (seg.size() == 1) {
+        if (req.method == "GET") {
+            ApiResponse r;
+            r.body.reserve(9 * 1024);
+            r.body += "{\"profiles\":[";
+            bool first = true;
+            for (const auto& p : builtinProfiles()) {
+                if (!first) r.body += ',';
+                first = false;
+                p.appendJson(r.body);
+            }
+            for (const auto& p : store.userProfiles()) {
+                r.body += ',';
+                p.appendJson(r.body);
+            }
+            r.body += "]}";
+            return r;
+        }
+        if (req.method == "POST") {
+            Json body;
+            ApiResponse err;
+            if (!parseBody(req, body, err)) return err;
+            ConversionSettings p;
+            Status st = ConversionSettings::fromJson(body, p);
+            if (st.ok()) st = store.saveProfile(p);
+            if (st.ok()) app_.touchRevision();
+            return st.ok() ? okJson(p.toJson(), 201) : error(st);
+        }
+        return badMethod();
+    }
+    return notFound();
+}
+
+ApiResponse Api::system(const ApiRequest& req, const std::vector<std::string>& seg) {
+    if (seg.size() != 2 || req.method != "POST") return notFound();
+    Json body;
+    ApiResponse err;
+    if (!parseBody(req, body, err)) return err;
+    if (seg[1] == "clear-fault") {
+        Status st = app_.clearMotionFault();
+        return st.ok() ? okEmpty() : error(st);
+    }
+    if (seg[1] == "clear-temp") {
+        return okJson(Json::object().set("removed", app_.library().clearTemp()));
+    }
+    if (seg[1] == "delete-profile") {
+        if (!body.get("name").isString()) return error(ErrorCode::InvalidArgument, "'name' is required");
+        Status st = app_.settingsStore().deleteProfile(body.get("name").asString());
+        if (st.ok()) app_.touchRevision();
+        return st.ok() ? okEmpty() : error(st);
+    }
+    // Destructive operations need the control session and an explicit confirmation word.
+    if (seg[1] == "restart" || seg[1] == "factory-reset") {
+        Status ctl = app_.checkControl(controller(req));
+        if (!ctl.ok()) return error(ctl);
+    }
+    if (seg[1] == "restart") {
+        if (body.get("confirm").asString("") != "RESTART") return error(ErrorCode::InvalidArgument, "Confirmation required: {\"confirm\":\"RESTART\"}");
+        if (app_.drawingActive()) return error(ErrorCode::InvalidState, "A drawing is in progress; stop it first");
+        app_.requestRestart();
+        return okEmpty();
+    }
+    if (seg[1] == "factory-reset") {
+        if (body.get("confirm").asString("") != "RESET") return error(ErrorCode::InvalidArgument, "Confirmation required: {\"confirm\":\"RESET\"}");
+        Status st = app_.factoryReset();
+        return st.ok() ? okEmpty() : error(st);
+    }
+    return notFound();
+}
+
+// ---- status and diagnostics -----------------------------------------------------------------
+
+Json Api::statusJson() {
+    Json j = Json::object();
+    j.set("revision", app_.revision());
+    j.set("device", Json::object().set("name", "Sketch-O-Tron").set("version", app_.version()).set("hardware", app_.hardwareProfile()));
+    j.set("job", jobJson());
+    j.set("position", positionJson());
+    MotionEngine& me = app_.motion();
+    const MachineProfile& m = app_.settings().machine;
+    Json mo = Json::object();
+    mo.set("state", motionStateName(me.state())).set("driver", me.driver() ? me.driver()->name() : "none");
+    mo.set("simulated", m.simulated()).set("available", me.state() != MotionState::Uninitialized && me.state() != MotionState::Fault);
+    mo.set("fault", me.faultMessage()).set("calibrated", m.calibrated);
+    j.set("motion", mo);
+    Json mach = Json::object();
+    mach.set("name", m.name).set("draw_width", m.drawWidth).set("draw_height", m.drawHeight);
+    j.set("machine", mach);
+    const Workspace& ws = app_.workspace();
+    Json w = Json::object();
+    w.set("artwork_id", ws.artworkId).set("has_conversion", ws.hasConversion).set("has_path", ws.hasPath).set("revision", ws.revision);
+    w.set("processing", app_.processing()).set("percent", app_.processingPercent());
+    j.set("workspace", w);
+    NetworkLinkStatus n = app_.networkStatus();
+    j.set("network", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients).set("secured", false));
+    StorageUsage u = app_.library().usage();
+    j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
+                         .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
+                         .set("jobs", static_cast<unsigned long long>(u.jobCount)));
+    const std::string& owner = app_.controlOwner();
+    j.set("control", Json::object().set("owner", owner.empty() ? "none" : (owner == kTouchController ? "touch" : "browser")));
+    PowerStatus pw = app_.powerStatus();
+    Json power = Json::object();
+    power.set("available", pw.available);
+    if (pw.available) {
+        power.set("battery_present", pw.batteryPresent).set("charging", pw.charging).set("external_power", pw.externalPower).set("low_battery", pw.lowBattery);
+        if (pw.batteryPercent >= 0) power.set("battery_percent", pw.batteryPercent);
+    }
+    j.set("power", power);
+    const Notice& nt = app_.notice();
+    j.set("notice", Json::object().set("seq", nt.seq).set("level", logLevelName(nt.level)).set("text", nt.text));
+    return j;
+}
+
+Json Api::diagnosticsJson() {
+    Json j = Json::object();
+    j.set("firmware_version", app_.version()).set("hardware_profile", app_.hardwareProfile());
+    j.set("uptime_ms", static_cast<unsigned long long>(app_.nowMs()));
+    MemoryInfo mem = app_.memoryInfo();
+    Json memory = Json::object();
+    memory.set("available", mem.available);
+    if (mem.available) memory.set("free_heap", mem.freeHeap).set("min_free_heap", mem.minFreeHeap).set("largest_block", mem.largestBlock);
+    j.set("memory", memory);
+    StorageUsage u = app_.library().usage();
+    j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
+                         .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
+                         .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("kind", app_.platform().fs->kind()));
+    NetworkLinkStatus n = app_.networkStatus();
+    j.set("wifi", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients));
+    j.set("active_job", app_.currentJob().id).set("job_state", jobStateName(app_.jobState()));
+    j.set("position_valid", app_.position().valid()).set("position_reason", app_.position().invalidReason());
+    MotionEngine& me = app_.motion();
+    j.set("motion", Json::object().set("state", motionStateName(me.state())).set("driver", me.driver() ? me.driver()->name() : "none")
+                        .set("driver_state", me.driver() ? driverStateName(me.driver()->state()) : "not_present")
+                        .set("steps_executed", static_cast<unsigned long long>(me.stepsExecuted())).set("queue_depth", static_cast<unsigned long long>(me.queueDepth()))
+                        .set("fault", me.faultMessage()));
+    j.set("error_count", app_.log().errorCount()).set("warning_count", app_.log().warningCount());
+    j.set("settings_problem", app_.settingsStore().loadProblem());
+    Json problems = Json::array();
+    for (const auto& p : app_.library().problems()) problems.push(p);
+    j.set("storage_problems", problems);
+    Json log = Json::array();
+    for (const auto& e : app_.log().recent(40))
+        log.push(Json::object().set("seq", e.seq).set("time_ms", static_cast<unsigned long long>(e.timeMs)).set("level", logLevelName(e.level)).set("tag", e.tag).set("message", e.message));
+    j.set("log", log);
+    return j;
+}
+
+}  // namespace sot

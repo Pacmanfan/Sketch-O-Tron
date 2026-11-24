@@ -1,0 +1,40 @@
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 249512, largest block 110580
+storage: LittleFS mounted, 45056 of 2031616 bytes used
+[   0.620] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+
+PASS boots with motion unavailable (no motor hardware) 
+PASS position invalid at start-up 
+PASS Wi-Fi off by default 
+PASS control acquired by the serial session 
+PASS jog refused without motor hardware {'error': {'code': 'unsupported', 'message': 'No motor hardware is configured'}}
+PASS demo machine profile selected 
+PASS motion available, reported as simulated 
+PASS four sample artworks in the internal library 
+PASS path generated on the device {'width': 560, 'height': 400, 'points': 448, 'movements': 447, 'length': 14939.9, 'connector_length': 5244.26, 'direction_changes': 446, 'strokes': 74, 'estimated_seconds': 217.358, 'path_ms': 217}
+PASS job saved to flash 2137
+PASS start refused without an origin The position is not valid: jog to the start and set a drawing origin
+PASS jog accepted 
+PASS motor counters after jog {'x': 80, 'y': 40}
+PASS origin set, counters untouched 
+PASS jog outside the travel limits refused 
+PASS drawing started 
+PASS drawing progresses {'percent': 3, 'done': 14, 'total': 447, 'elapsed_seconds': 4.086, 'remaining_seconds': 210.55, 'speed': 72}
+PASS pause holds 
+PASS resume continues 
+heap while drawing {'free': 146380, 'largest': 94196, 'min': 85512}
+PASS restart logs the interruption 
+PASS job marked interrupted 
+PASS position invalid after restart The previous drawing was interrupted by a restart; erase, reposition and set a new origin
+PASS nothing moved after restart: never resumes 
+PASS resume refused after interruption 
+PASS start refused until re-prepared and re-origined The job is interrupted; prepare it again
+PASS artwork, job and settings survived the restart 
+PASS after loading the job and setting a new origin it starts again 
+PASS stop ends the job 
+PASS a stopped job cannot continue 
+PASS reloaded, returned to the origin, started again 
+PASS drawing completes on the device completed in 218s (estimate 217s)
+FAIL touchscreen navigation by injected taps [('browser', 'browser'), ('detail', 'detail'), ('prepare', 'prepare'), ('detail', 'prepare'), ('browser', 'detail'), ('main', 'browser'), ('settings', 'browser'), ('settings_page', 'browser')]
+history [('completed', 100), ('stopped', 0), ('interrupted', 0)]
+lvgl lvmem total 26220 free 14820 max_used 14784 frag 1% {'free': 95836, 'largest': 45044, 'min': 53404}

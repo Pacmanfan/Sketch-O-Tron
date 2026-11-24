@@ -1,0 +1,173 @@
+// Sketch-O-Tron — touchscreen interface (UI Manager, section 4.1 B / 6).
+//
+// Portable LVGL code: the firmware and the desktop simulator create an LVGL
+// display + pointer device and hand them to this class, so the device and
+// the simulator show the same interface. The UI only reads state from, and
+// issues commands to, the Application; it never touches motion or storage
+// directly and does no timing-critical work.
+#pragma once
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "application/app.h"
+#include "lvgl.h"
+
+namespace sot {
+
+enum class Screen {
+    Main = 0,
+    Browser,
+    Detail,
+    Convert,
+    Params,
+    Prepare,
+    Manual,
+    Drawing,
+    Jobs,
+    Import,
+    Settings,
+    SettingsPage,
+    Diagnostics,
+    Wizard,
+    Count
+};
+
+const char* screenName(Screen s);
+
+class Ui {
+public:
+    Ui(Application& app, IDisplay* panel);
+    ~Ui();
+
+    // Builds the interface on the given LVGL display (320x240 landscape).
+    void begin(lv_display_t* display);
+    // Call from the main loop after lv_timer_handler(): applies pending
+    // navigation, refreshes live values, shows notices, dims the backlight.
+    void tick();
+
+    Screen current() const { return current_; }
+    void go(Screen s);                 // deferred to the next tick()
+    void back();
+    // Test/automation helpers.
+    void goNow(Screen s);
+    int settingsCategory() const { return settingsCategory_; }
+    void setSettingsCategory(int c) { settingsCategory_ = c; listPage_ = 0; }
+    void setListPage(int page) { listPage_ = page; }
+    int listPageCount() const { return listPages(current_ == Screen::Diagnostics ? 1 : 0); }
+    void setWizardStep(int s) { wizardStep_ = s; }
+    bool modalOpen() const { return modal_ != nullptr; }
+
+private:
+    typedef std::function<void()> Fn;
+    // ---- framework (ui.cpp) ----
+    void build();
+    lv_obj_t* header(const char* title, bool withBack);
+    lv_obj_t* content();
+    lv_obj_t* button(lv_obj_t* parent, const char* text, int x, int y, int w, int h, Fn fn, int kind = 0);
+    lv_obj_t* label(lv_obj_t* parent, const std::string& text, int x, int y, int w = 0, const lv_font_t* font = nullptr, uint32_t color = 0);
+    lv_obj_t* panel(lv_obj_t* parent, int x, int y, int w, int h);
+    void onClick(lv_obj_t* obj, Fn fn);
+    void onEvent(lv_obj_t* obj, lv_event_code_t code, Fn fn);
+    void setDisabled(lv_obj_t* obj, bool disabled);
+    lv_obj_t* grayImage(lv_obj_t* parent, GrayImage* img, lv_image_dsc_t* dsc, int x, int y, int scalePercent = 100);
+    void toast(const std::string& text, uint32_t color);
+    void report(const Status& st);                 // shows an error (or nothing when ok)
+    void confirm(const std::string& title, const std::string& message, const char* okText, Fn onOk);
+    void menu(const std::string& title, const std::vector<std::string>& items, std::function<void(int)> onPick);
+    void textInput(const std::string& title, const std::string& initial, std::function<void(const std::string&)> onDone);
+    void closeModal();
+    void rebuild() { pendingRebuild_ = true; }
+    static void eventTrampoline(lv_event_t* e);
+
+    // ---- screens ----
+    void buildMain();
+    void buildBrowser();
+    void buildDetail();
+    void buildConvert();
+    void buildParams();
+    void buildPrepare();
+    void buildManual();
+    void buildDrawing();
+    void buildJobs();
+    void buildImport();
+    void buildSettings();
+    void buildSettingsPage();
+    void buildDiagnostics();
+    void buildWizard();
+    void refreshLive();
+    void updatePreview();
+    void startProcessing(bool withPath);
+    void settingRow(lv_obj_t* list, const std::string& name, const std::string& value, Fn minus, Fn plus, bool available = true);
+    void infoRow(lv_obj_t* list, const std::string& name, const std::string& value, uint32_t color = 0);
+    bool nextRow(int& y);                 // false: this row is on another page
+    void listPager(lv_obj_t* parent, int x, int extraPages = 0);
+    int listPages(int extraPages = 0) const;
+    void applySettings(const Settings& s);
+    std::string statusLine() const;
+
+    Application& app_;
+    IDisplay* panel_;
+    lv_display_t* display_ = nullptr;
+    lv_obj_t* root_ = nullptr;
+    lv_obj_t* body_ = nullptr;
+    lv_obj_t* statusIcons_ = nullptr;
+    lv_obj_t* modal_ = nullptr;
+    lv_obj_t* toast_ = nullptr;
+    uint64_t toastUntil_ = 0;
+    std::vector<std::unique_ptr<Fn>> handlers_;
+    std::vector<Screen> stack_;
+    Screen current_ = Screen::Main;
+    Screen pending_ = Screen::Count;
+    bool pendingBack_ = false;
+    bool pendingRebuild_ = false;
+    bool pendingCloseModal_ = false;
+    uint32_t seenRevision_ = 0;
+    uint32_t seenNotice_ = 0;
+    uint64_t lastLiveMs_ = 0;
+    bool dimmed_ = false;
+
+    // screen state
+    std::string detailId_;
+    int browserFilter_ = 0;
+    int browserPage_ = 0;
+    int previewMode_ = 1;               // 0 before, 1 after, 2 path
+    int jogStep_ = 1;                   // 0 fine, 1 medium, 2 coarse
+    int jogSpeed_ = 60;
+    int settingsCategory_ = 0;
+    int wizardStep_ = 0;
+    // Paged lists: long lists are shown four rows at a time, which bounds the
+    // number of LVGL objects (the device's LVGL pool is small).
+    int listPage_ = 0;
+    int rowIndex_ = 0;
+    int rowsShown_ = 0;
+    bool wasProcessing_ = false;
+    bool wantPathAfter_ = false;
+    // images shown by the current screen (LVGL references the pixel data)
+    std::vector<std::unique_ptr<GrayImage>> images_;
+    std::vector<std::unique_ptr<lv_image_dsc_t>> dscs_;
+    GrayImage preview_;
+    lv_image_dsc_t previewDsc_;
+    lv_obj_t* previewImg_ = nullptr;
+    uint32_t previewRevision_ = 0xFFFFFFFFu;
+    // live widgets (valid for the current screen only)
+    lv_obj_t* live_[12] = {nullptr};
+};
+
+// Colours of the design system (graphite + amber).
+namespace theme {
+constexpr uint32_t kBg = 0x17191C;
+constexpr uint32_t kPanel = 0x24272C;
+constexpr uint32_t kPanelHi = 0x30343B;
+constexpr uint32_t kText = 0xF2F2F2;
+constexpr uint32_t kMuted = 0x9AA0A8;
+constexpr uint32_t kAccent = 0xFF9A1F;
+constexpr uint32_t kAccentDark = 0xB86A0C;
+constexpr uint32_t kOk = 0x4CC38A;
+constexpr uint32_t kWarn = 0xF2C14E;
+constexpr uint32_t kError = 0xE5484D;
+constexpr uint32_t kScreen = 0xC9CCC6;   // the "magic screen" grey of previews
+}  // namespace theme
+
+}  // namespace sot

@@ -1,0 +1,2 @@
+PASS touchscreen navigation on the device by injected taps: browser > detail > prepare > detail > browser > main > settings > settings_page > settings > main > manual
+artwork selected by touch: art-0004 has_path True job prepared

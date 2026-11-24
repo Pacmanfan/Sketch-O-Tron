@@ -1,0 +1,131 @@
+# Sketch-O-Tron — Build, Flash and Test
+
+Two builds share the same sources: the **desktop** build (CMake: core,
+simulator, tests) and the **firmware** build (PlatformIO: ESP32-2432S028R).
+
+## Requirements
+
+| For | Needed | Verified with |
+|---|---|---|
+| Desktop build | Linux, a C++17 compiler, CMake ≥ 3.16, Ninja or Make, X11 development headers (optional: without them the simulator is headless only), git and network access on the first configure (LVGL is fetched) | g++ 13.3, CMake 3.28, Ninja 1.11 |
+| Firmware | PlatformIO Core 6 with the pioarduino ESP32 platform 55.03.313 (Arduino core 3.3.13); fetched automatically from `platformio.ini` | PlatformIO 6.2 |
+| Browser test | Node.js ≥ 22 and Chrome or Chromium | Node 22.23, Chrome |
+| Regenerating test images | Python 3 with Pillow | Pillow 12.1 |
+
+Pinned dependencies: LVGL 9.2.2 (CMake `SOT_LVGL_VERSION`, PlatformIO
+`lib_deps`), ESPAsyncWebServer 3.7.10, AsyncTCP 3.4.5, the ESP32 platform
+archive by URL, and `third_party/stb` (stb_image 2.30, stb_image_write 1.16,
+vendored at commit `f58f558`).
+
+## Desktop
+
+```bash
+cmake -S . -B build/debug -G Ninja            # Debug; fetches LVGL into build/debug/_deps
+cmake --build build/debug
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build/release
+```
+
+Options: `-DSOT_BUILD_SIMULATOR=OFF` (core and core tests only, no LVGL),
+`-DSOT_BUILD_TESTS=OFF`, `-DSOT_LVGL_DIR=<path>` (use an existing LVGL 9.2.2
+tree instead of downloading).
+
+### Simulator
+
+```bash
+build/debug/sketch-o-tron-sim                         # touchscreen window + virtual Etch A Sketch window
+build/debug/sketch-o-tron-sim --wifi --port 8080      # also serve the browser interface on http://127.0.0.1:8080/
+build/debug/sketch-o-tron-sim --headless --wifi       # browser interface only
+build/debug/sketch-o-tron-sim --embedded-limits       # behave like the ESP32 regarding sizes
+build/debug/sketch-o-tron-sim --speed 8 --data my-data --skip-setup
+```
+
+Storage is a host directory (`--data`, default `sim-data`), limited to the
+size of the device's filesystem. Delete it to start from a factory state.
+The second window shows the virtual screen with stylus, origin and travel
+limits, simulation speed, pause, single step, erase ("shake"), and the
+command inspection view.
+
+Command-line tools on the same core:
+
+```bash
+build/debug/sketch-o-tron-sim profiles
+build/debug/sketch-o-tron-sim convert --image photo.jpg --profile "Portrait" --out out/ [--set contrast=30] [--embedded-limits]
+build/debug/sketch-o-tron-sim screenshots --out shots/          # PNG of every touchscreen screen
+build/debug/sketch-o-tron-sim bench --images tests/image_regression/images --out bench.md
+```
+
+## Firmware
+
+```bash
+pio run                                   # build (environment "cyd": ILI9341 panel)
+pio run -t upload --upload-port /dev/ttyUSB0
+pio device monitor                        # 115200 baud
+pio run -e cyd-st7789                     # ST7789 panel variant (builds; not verified on hardware)
+```
+
+There is no filesystem upload step: the browser files are embedded by
+`firmware/embed_web.py` at build time, and the LittleFS partition is created
+and formatted by the firmware on first start. The partition table
+(`firmware/partitions.csv`) has one 2 MB application partition and a 1.94 MB
+LittleFS partition; over-the-air update is not part of V1.
+
+**Flashing overwrites the board's previous firmware.** A backup of the
+original contents of the development board is in
+`hardware/backup/cyd-original-flash-4MB.bin`; restore it with
+`esptool --port /dev/ttyUSB0 write-flash 0 hardware/backup/cyd-original-flash-4MB.bin`.
+
+Board-specific settings (panel type, rotation, colour order, touch mapping)
+are build flags described in `docs/CYD_CONFIGURATION.md`.
+
+### Serial console and device helper
+
+The firmware has a console on the USB serial port for bring-up and
+measurement. It uses the same validated API as the browser.
+
+```text
+status | diag | heap | lvmem | where
+screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
+api <METHOD> <path> [json]                           e.g. api GET /status
+```
+
+`firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
+wraps it: `boot`, `cmd`, `api`, and `bench`, which converts every sample
+with every built-in profile on the device and prints time and heap.
+Opening the serial port resets the board.
+
+## Tests
+
+| Suite | Binary / command | What it covers |
+|---|---|---|
+| Unit | `build/debug/sot_unit_tests` | JSON, CRC, RNG, logger, image algorithms, drawing styles and planner, position, motion engine, job format and state machine, storage, configuration |
+| Integration | `build/debug/sot_integration_tests` | the application end to end on in-memory storage (workflow, safety, restart, limits, control authority) and the browser API |
+| Simulator | `build/debug/sot_simulator_tests` | the LVGL interface driven by simulated touches, the virtual screen, HTTP and WebSocket over real sockets, command-line tools |
+| Image regression | `build/debug/sot_image_regression` | nine images × nine profiles against stored references |
+| Browser | `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim [screenshot-dir]` | the real web UI in headless Chrome against a headless simulator |
+| Device | `firmware/devtool.py bench`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`) |
+
+```bash
+ctest --test-dir build/debug --output-on-failure      # the four binaries
+build/debug/sot_unit_tests motion_                    # run cases whose name contains "motion_"
+build/debug/sot_unit_tests --list
+python3 scripts/run_tests.py --tier t2                # through the development-control framework
+```
+
+Each binary prints one `PASS`/`FAIL` line per case and writes a JUnit file
+when `PROJECT_TEST_JUNIT` is set.
+
+### Image regression references
+
+`tests/image_regression/images/*.png` are generated by
+`tests/image_regression/make_images.py` (deterministic, committed).
+`reference.tsv` holds, per image and profile, the checksum of the converted
+image, the checksum of the path, the movement count, path length, joining
+length and estimated time; `reference/*.png` are the rendered paths for
+visual comparison. After an intended change of an algorithm:
+
+```bash
+SOT_UPDATE_REFERENCES=1 build/debug/sot_image_regression
+git diff tests/image_regression/reference.tsv          # review what changed
+```
+
+The run also writes a comparison table to `tmp/image-regression-table.md`.

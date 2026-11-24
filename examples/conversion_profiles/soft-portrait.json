@@ -1,0 +1,17 @@
+{
+  "name": "Soft Portrait",
+  "algorithm": 6,
+  "style": 3,
+  "connect": 1,
+  "quality": 0,
+  "brightness": 5,
+  "contrast": 20,
+  "gamma": 120,
+  "detail": 6,
+  "hatch_layers": 3,
+  "hatch_angle": 30,
+  "hatch_spacing": 5,
+  "hatch_adaptive": 1,
+  "hatch_tone": 45,
+  "simplify": 4
+}

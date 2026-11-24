@@ -1,0 +1,569 @@
+#include "storage/library.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+
+#include "common/util.h"
+#include "image/decode.h"
+
+namespace sot {
+
+namespace {
+const uint64_t kReserveBytes = 48 * 1024;                    // kept free for jobs and settings
+
+std::string artPath(const std::string& id, const char* ext) { return "/art/" + id + ext; }
+
+// Writes an image in the stored format piecewise: no second copy of the pixels.
+Status writeGrayFile(IFileSystem& fs, const std::string& path, const GrayImage& img) {
+    uint8_t header[8], trailer[4];
+    grayFileFraming(img, header, trailer);
+    const FilePart parts[3] = {{header, 8}, {img.data(), img.size()}, {trailer, 4}};
+    return atomicWriteParts(fs, path, parts, 3);
+}
+
+// Reads a stored image straight into its pixel buffer and verifies the checksum.
+Status readGrayFile(IFileSystem& fs, const std::string& path, GrayImage& out) {
+    std::unique_ptr<IReadStream> in = fs.openRead(path);
+    if (!in) return makeError(ErrorCode::NotFound, "File not found: " + path);
+    uint8_t header[8];
+    if (in->size() < 13 || in->read(header, 8) != 8 || memcmp(header, "SOTG", 4) != 0) return makeError(ErrorCode::Corrupt, "Not a stored image");
+    const int w = header[4] | (header[5] << 8), h = header[6] | (header[7] << 8);
+    const size_t n = static_cast<size_t>(w) * static_cast<size_t>(h);
+    if (w <= 0 || h <= 0 || in->size() != n + 12) return makeError(ErrorCode::Corrupt, "Stored image has a wrong size");
+    GrayImage img;
+    if (!img.create(w, h)) return makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+    size_t got = 0;
+    while (got < n) {
+        size_t r = in->read(img.data() + got, n - got);
+        if (r == 0) return makeError(ErrorCode::Corrupt, "Stored image is truncated");
+        got += r;
+    }
+    uint8_t trailer[4];
+    if (in->read(trailer, 4) != 4) return makeError(ErrorCode::Corrupt, "Stored image is truncated");
+    uint32_t stored = 0;
+    for (int i = 0; i < 4; i++) stored |= static_cast<uint32_t>(trailer[i]) << (8 * i);
+    if (crc32(img.data(), n, crc32(header, 8)) != stored) return makeError(ErrorCode::Corrupt, "Stored image checksum mismatch");
+    out = std::move(img);
+    return Status::Ok();
+}
+std::string jobPath(const std::string& id) { return "/jobs/" + id + ".sotj"; }
+
+bool endsWith(const std::string& s, const char* suffix) {
+    size_t n = strlen(suffix);
+    return s.size() >= n && s.compare(s.size() - n, n, suffix) == 0;
+}
+}  // namespace
+
+Json ArtworkMeta::toJson() const {
+    Json j = Json::object();
+    j.set("id", id).set("name", name).set("created", static_cast<long long>(created));
+    j.set("favorite", favorite).set("original_format", originalFormat);
+    j.set("width", width).set("height", height).set("processed", processed);
+    j.set("settings", settings.toJson());
+    j.set("job_id", jobId).set("drawn_count", drawnCount).set("last_drawn", static_cast<long long>(lastDrawn));
+    j.set("parent_id", parentId);
+    return j;
+}
+
+Status ArtworkMeta::fromJson(const Json& j, ArtworkMeta& out) {
+    if (!j.isObject()) return makeError(ErrorCode::Corrupt, "Artwork metadata is not an object");
+    ArtworkMeta m;
+    m.id = j.get("id").asString("");
+    m.name = j.get("name").asString("");
+    if (!isSafeId(m.id) || !isValidName(m.name)) return makeError(ErrorCode::Corrupt, "Artwork metadata has an invalid id or name");
+    m.created = j.get("created").asInt(0);
+    m.favorite = j.get("favorite").asBool(false);
+    m.originalFormat = j.get("original_format").asString("");
+    m.width = static_cast<int>(j.get("width").asInt(0));
+    m.height = static_cast<int>(j.get("height").asInt(0));
+    if (m.width < 1 || m.height < 1 || m.width > 16384 || m.height > 16384) return makeError(ErrorCode::Corrupt, "Artwork metadata has invalid dimensions");
+    m.processed = j.get("processed").asBool(false);
+    if (j.has("settings") && !ConversionSettings::fromJson(j.get("settings"), m.settings).ok())
+        return makeError(ErrorCode::Corrupt, "Artwork metadata has invalid conversion settings");
+    m.jobId = j.get("job_id").asString("");
+    if (!m.jobId.empty() && !isSafeId(m.jobId)) m.jobId.clear();
+    m.drawnCount = static_cast<uint32_t>(j.get("drawn_count").asInt(0));
+    m.lastDrawn = j.get("last_drawn").asInt(0);
+    m.parentId = j.get("parent_id").asString("");
+    if (!m.parentId.empty() && !isSafeId(m.parentId)) m.parentId.clear();
+    out = m;
+    return Status::Ok();
+}
+
+Status makeThumbnail(const GrayImage& img, GrayImage& thumb) {
+    if (img.empty()) return makeError(ErrorCode::InvalidArgument, "Empty image");
+    GrayImage t;
+    if (!t.create(kThumbWidth, kThumbHeight, 255)) return makeError(ErrorCode::OutOfMemory, "Not enough memory for a thumbnail");
+    double f = std::min(static_cast<double>(kThumbWidth) / img.width(), static_cast<double>(kThumbHeight) / img.height());
+    int w = std::max(1, static_cast<int>(img.width() * f + 0.5)), h = std::max(1, static_cast<int>(img.height() * f + 0.5));
+    w = std::min(w, kThumbWidth);
+    h = std::min(h, kThumbHeight);
+    GrayImage small;
+    Status st = resizeImage(img, w, h, small);
+    if (!st.ok()) return st;
+    int ox = (kThumbWidth - w) / 2, oy = (kThumbHeight - h) / 2;
+    for (int y = 0; y < h; y++) memcpy(&t.at(ox, oy + y), &small.data()[static_cast<size_t>(y) * static_cast<size_t>(w)], static_cast<size_t>(w));
+    thumb = std::move(t);
+    return Status::Ok();
+}
+
+Status Library::init() {
+    problems_.clear();
+    artworks_.clear();
+    jobs_.clear();
+    history_.clear();
+    for (const char* d : {"/art", "/jobs", "/cfg", "/tmp"}) {
+        Status st = fs_.makeDir(d);
+        if (!st.ok()) return st;
+    }
+    int leftovers = removeTempFiles(fs_, "/art") + removeTempFiles(fs_, "/jobs") + removeTempFiles(fs_, "/cfg");
+    if (leftovers) log_.logf(LogLevel::Warn, "storage", "Removed %d incomplete file(s) left by an interrupted write", leftovers);
+    clearTemp();
+
+    // Id counters. A missing/damaged counter file is rebuilt from the stored ids.
+    std::string payload;
+    Json ids;
+    if (readSealed(fs_, "/cfg/ids", payload).ok() && Json::parse(payload, ids)) {
+        nextArt_ = static_cast<uint32_t>(std::max<long long>(1, ids.get("art").asInt(1)));
+        nextJob_ = static_cast<uint32_t>(std::max<long long>(1, ids.get("job").asInt(1)));
+    }
+    auto bump = [](const std::string& id, uint32_t& next) {
+        size_t dash = id.find('-');
+        if (dash == std::string::npos) return;
+        unsigned n = 0;
+        if (sscanf(id.c_str() + dash + 1, "%u", &n) == 1 && n >= next) next = n + 1;
+    };
+
+    std::vector<FileInfo> entries;
+    fs_.list("/art", entries);
+    for (const auto& e : entries) {
+        if (e.isDir || !endsWith(e.name, ".meta")) continue;
+        std::string id = e.name.substr(0, e.name.size() - 5);
+        ArtworkMeta m;
+        Json j;
+        Status st = readSealed(fs_, "/art/" + e.name, payload);
+        if (st.ok() && !Json::parse(payload, j)) st = makeError(ErrorCode::Corrupt, "invalid JSON");
+        if (st.ok()) st = ArtworkMeta::fromJson(j, m);
+        if (st.ok() && m.id != id) st = makeError(ErrorCode::Corrupt, "id mismatch");
+        if (st.ok() && !fs_.exists(artPath(id, ".gray"))) st = makeError(ErrorCode::Corrupt, "image data missing");
+        if (!st.ok()) {
+            problems_.push_back("Artwork '" + id + "' is damaged and was skipped: " + st.message);
+            log_.log(LogLevel::Error, "storage", problems_.back());
+            continue;
+        }
+        bump(m.id, nextArt_);
+        artworks_.push_back(m);
+    }
+    fs_.list("/jobs", entries);
+    for (const auto& e : entries) {
+        if (e.isDir || !endsWith(e.name, ".sotj")) continue;
+        std::string id = e.name.substr(0, e.name.size() - 5);
+        JobSummary s;
+        Status st = isSafeId(id) ? indexJob(id, s) : makeError(ErrorCode::Corrupt, "invalid file name");
+        if (!st.ok()) {
+            problems_.push_back("Job '" + id + "' is damaged and was skipped: " + st.message);
+            log_.log(LogLevel::Error, "storage", problems_.back());
+            continue;
+        }
+        bump(s.id, nextJob_);
+        jobs_.push_back(s);
+    }
+    std::sort(jobs_.begin(), jobs_.end(), [](const JobSummary& a, const JobSummary& b) { return a.id > b.id; });
+
+    Json h;
+    if (fs_.exists("/cfg/history")) {
+        if (readSealed(fs_, "/cfg/history", payload).ok() && Json::parse(payload, h) && h.isArray()) {
+            for (const Json& item : h.items()) {
+                HistoryEntry e;
+                e.jobId = item.get("job_id").asString("");
+                e.jobName = item.get("job_name").asString("");
+                e.result = item.get("result").asString("");
+                e.when = item.get("when").asInt(0);
+                e.seconds = item.get("seconds").asDouble(0);
+                e.percent = static_cast<int>(item.get("percent").asInt(0));
+                history_.push_back(e);
+            }
+        } else {
+            problems_.push_back("The job history was damaged and has been reset");
+            log_.log(LogLevel::Warn, "storage", problems_.back());
+        }
+    }
+    return Status::Ok();
+}
+
+std::vector<const ArtworkMeta*> Library::filtered(ArtworkFilter f) const {
+    std::vector<const ArtworkMeta*> out;
+    for (const auto& a : artworks_) {
+        if (f == ArtworkFilter::Favorites && !a.favorite) continue;
+        if (f == ArtworkFilter::Drawn && a.drawnCount == 0) continue;
+        out.push_back(&a);
+    }
+    // Newest first; ids break ties so the order is stable without a clock.
+    std::sort(out.begin(), out.end(), [](const ArtworkMeta* a, const ArtworkMeta* b) {
+        return a->created != b->created ? a->created > b->created : a->id > b->id;
+    });
+    if (f == ArtworkFilter::Recent && out.size() > 8) out.resize(8);
+    return out;
+}
+
+const ArtworkMeta* Library::find(const std::string& id) const {
+    for (const auto& a : artworks_)
+        if (a.id == id) return &a;
+    return nullptr;
+}
+
+ArtworkMeta* Library::findMutable(const std::string& id) {
+    for (auto& a : artworks_)
+        if (a.id == id) return &a;
+    return nullptr;
+}
+
+std::string Library::newId(const char* prefix, const char* counterKey) {
+    uint32_t& next = strcmp(counterKey, "art") == 0 ? nextArt_ : nextJob_;
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%s-%04u", prefix, static_cast<unsigned>(next));
+    next++;
+    Json ids = Json::object();
+    ids.set("art", nextArt_).set("job", nextJob_);
+    writeSealed(fs_, "/cfg/ids", ids.dump());   // best effort; init() re-derives from stored ids
+    return buf;
+}
+
+std::string Library::newJobId() { return newId("job", "job"); }
+
+Status Library::writeMeta(const ArtworkMeta& m) { return writeSealed(fs_, artPath(m.id, ".meta"), m.toJson().dump()); }
+
+Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen) {
+    if (artworks_.size() >= kMaxArtworks) return makeError(ErrorCode::StorageFull, "The library is full (" + std::to_string(kMaxArtworks) + " artworks). Delete some artwork first");
+    // Reduce to the stored size only when needed (no copy otherwise).
+    GrayImage reduced;
+    const GrayImage* norm = &img;
+    Status st;
+    if (std::max(img.width(), img.height()) > limits_.maxNormalizedDim) {
+        st = fitWithin(img, limits_.maxNormalizedDim, reduced);
+        if (!st.ok()) return st;
+        norm = &reduced;
+    }
+    GrayImage thumb;
+    st = makeThumbnail(*norm, thumb);
+    if (!st.ok()) return st;
+    uint64_t total = fs_.totalBytes(), used = fs_.usedBytes();
+    if (used + norm->size() + thumb.size() + 1024 + kReserveBytes > total)
+        return makeError(ErrorCode::StorageFull, "Not enough free storage for this artwork");
+    meta.id = newId("art", "art");
+    meta.width = norm->width();
+    meta.height = norm->height();
+    // Data files first, metadata last: an artwork exists once its .meta does.
+    st = writeGrayFile(fs_, artPath(meta.id, ".gray"), *norm);
+    if (st.ok()) st = writeGrayFile(fs_, artPath(meta.id, ".thumb"), thumb);
+    if (st.ok() && original && originalLen) {
+        // The original is optional: keep it only when comfortable space remains.
+        if (fs_.usedBytes() + originalLen + kReserveBytes * 2 <= total && atomicWrite(fs_, artPath(meta.id, ".orig"), original, originalLen).ok()) {
+            // format already set by the caller
+        } else {
+            meta.originalFormat.clear();
+        }
+    } else {
+        meta.originalFormat.clear();
+    }
+    if (st.ok()) st = writeMeta(meta);
+    if (!st.ok()) {
+        for (const char* ext : {".gray", ".thumb", ".orig", ".meta"})
+            if (fs_.exists(artPath(meta.id, ext))) fs_.remove(artPath(meta.id, ext));
+        return st;
+    }
+    artworks_.push_back(meta);
+    return Status::Ok();
+}
+
+Status Library::importImage(const uint8_t* data, size_t len, const std::string& name, int64_t now, ArtworkMeta& out) {
+    GrayImage img;
+    ImageInfo info;
+    Status st = decodeImage(data, len, limits_, img, &info);
+    if (!st.ok()) return st;
+    ArtworkMeta m;
+    m.name = sanitizeName(name);
+    m.created = now;
+    m.originalFormat = imageFormatName(info.format);
+    st = storeImage(img, m, data, len);
+    if (!st.ok()) return st;
+    log_.logf(LogLevel::Info, "storage", "Imported '%s' (%dx%d %s) as %s", m.name.c_str(), info.width, info.height, imageFormatName(info.format), m.id.c_str());
+    out = m;
+    return Status::Ok();
+}
+
+Status Library::addImage(const GrayImage& img, const std::string& name, int64_t now, ArtworkMeta& out) {
+    if (img.empty()) return makeError(ErrorCode::InvalidArgument, "Empty image");
+    ArtworkMeta m;
+    m.name = sanitizeName(name);
+    m.created = now;
+    Status st = storeImage(img, m, nullptr, 0);
+    if (st.ok()) out = m;
+    return st;
+}
+
+Status Library::loadImage(const std::string& id, GrayImage& out) {
+    if (!find(id)) return makeError(ErrorCode::NotFound, "No such artwork");
+    return readGrayFile(fs_, artPath(id, ".gray"), out);
+}
+
+Status Library::loadThumb(const std::string& id, GrayImage& out) {
+    if (!find(id)) return makeError(ErrorCode::NotFound, "No such artwork");
+    Status st = readGrayFile(fs_, artPath(id, ".thumb"), out);
+    if (!st.ok()) {   // a missing/damaged thumbnail is rebuilt from the image
+        GrayImage img;
+        st = loadImage(id, img);
+        if (!st.ok()) return st;
+        st = makeThumbnail(img, out);
+    }
+    return st;
+}
+
+Status Library::loadOriginal(const std::string& id, std::string& data) {
+    const ArtworkMeta* m = find(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (m->originalFormat.empty()) return makeError(ErrorCode::NotFound, "The original image was not kept");
+    return fs_.readFile(artPath(id, ".orig"), data, limits_.maxUploadBytes);
+}
+
+Status Library::rename(const std::string& id, const std::string& name) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (!isValidName(name)) return makeError(ErrorCode::InvalidArgument, "Invalid name (1-40 characters, no slashes)");
+    ArtworkMeta next = *m;
+    next.name = name;
+    Status st = writeMeta(next);
+    if (st.ok()) *m = next;
+    return st;
+}
+
+Status Library::setFavorite(const std::string& id, bool favorite) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    ArtworkMeta next = *m;
+    next.favorite = favorite;
+    Status st = writeMeta(next);
+    if (st.ok()) *m = next;
+    return st;
+}
+
+Status Library::duplicate(const std::string& id, const std::string& name, int64_t now, const ConversionSettings* settings, ArtworkMeta& out) {
+    const ArtworkMeta* src = find(id);
+    if (!src) return makeError(ErrorCode::NotFound, "No such artwork");
+    GrayImage img;
+    Status st = loadImage(id, img);
+    if (!st.ok()) return st;
+    ArtworkMeta m;
+    m.name = sanitizeName(name.empty() ? src->name + " copy" : name);
+    m.created = now;
+    m.processed = settings ? true : src->processed;
+    m.settings = settings ? *settings : src->settings;
+    m.parentId = id;
+    st = storeImage(img, m, nullptr, 0);
+    if (st.ok()) out = m;
+    return st;
+}
+
+Status Library::remove(const std::string& id) {
+    if (!find(id)) return makeError(ErrorCode::NotFound, "No such artwork");
+    // Metadata first: without it the artwork no longer exists, whatever happens next.
+    Status st = fs_.remove(artPath(id, ".meta"));
+    if (!st.ok()) return st;
+    for (const char* ext : {".gray", ".thumb", ".orig"})
+        if (fs_.exists(artPath(id, ext))) fs_.remove(artPath(id, ext));
+    artworks_.erase(std::remove_if(artworks_.begin(), artworks_.end(), [&](const ArtworkMeta& a) { return a.id == id; }), artworks_.end());
+    log_.logf(LogLevel::Info, "storage", "Deleted artwork %s", id.c_str());
+    return Status::Ok();
+}
+
+Status Library::saveConversion(const std::string& id, const ConversionSettings& s) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (!isCompatible(s.algorithm(), s.style())) return makeError(ErrorCode::InvalidArgument, "The style cannot draw the selected algorithm");
+    ArtworkMeta next = *m;
+    next.settings = s;
+    next.processed = true;
+    Status st = writeMeta(next);
+    if (st.ok()) *m = next;
+    return st;
+}
+
+Status Library::markDrawn(const std::string& id, int64_t now) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    ArtworkMeta next = *m;
+    next.drawnCount++;
+    next.lastDrawn = now;
+    Status st = writeMeta(next);
+    if (st.ok()) *m = next;
+    return st;
+}
+
+const JobSummary* Library::findJob(const std::string& id) const {
+    for (const auto& j : jobs_)
+        if (j.id == id) return &j;
+    return nullptr;
+}
+
+Status Library::indexJob(const std::string& id, JobSummary& out) {
+    std::unique_ptr<IReadStream> in = fs_.openRead(jobPath(id));
+    if (!in) return makeError(ErrorCode::NotFound, "No such job");
+    JobHeader h;
+    JobLayout layout;
+    Status st = readJobHeader(*in, h, layout);   // full validation happens before execution
+    if (!st.ok()) return st;
+    if (h.id != id) return makeError(ErrorCode::Corrupt, "id mismatch");
+    out.id = h.id;
+    out.name = h.name;
+    out.artworkId = h.artworkId;
+    out.created = h.created;
+    out.width = h.width;
+    out.height = h.height;
+    out.pointCount = h.pointCount;
+    out.pathLength = h.pathLength;
+    out.estimatedSeconds = h.estimatedSeconds;
+    out.algorithm = algorithmKey(h.settings.algorithm());
+    out.style = styleKey(h.settings.style());
+    out.bytes = in->size();
+    return Status::Ok();
+}
+
+Status Library::saveJob(const DrawingJob& job) {
+    if (!isSafeId(job.header.id)) return makeError(ErrorCode::InvalidArgument, "Invalid job id");
+    Status st = validateJob(job, nullptr);
+    if (!st.ok()) return st;
+    return importJob(serializeJob(job), nullptr, true);
+}
+
+Status Library::importJob(const std::string& data, JobSummary* out, bool linkArtwork) {
+    if (data.size() > limits_.maxJobBytes)
+        return makeError(ErrorCode::TooLarge, "The job is too large to store (" + formatBytes(data.size()) + ", limit " + formatBytes(limits_.maxJobBytes) + ")");
+    JobHeader h;
+    {
+        StringReadStream in(data);
+        Status st = validateJobStream(in, nullptr, &h);
+        if (!st.ok()) return st;
+    }
+    const bool replacing = findJob(h.id) != nullptr;
+    if (!replacing && jobs_.size() >= kMaxJobs) return makeError(ErrorCode::StorageFull, "The job list is full (" + std::to_string(kMaxJobs) + "). Delete some jobs first");
+    if (fs_.usedBytes() + data.size() + 4096 > fs_.totalBytes()) return makeError(ErrorCode::StorageFull, "Not enough free storage for this job");
+    Status st = atomicWrite(fs_, jobPath(h.id), data.data(), data.size());
+    if (!st.ok()) return st;
+    JobSummary s;
+    st = indexJob(h.id, s);
+    if (!st.ok()) return st;
+    jobs_.erase(std::remove_if(jobs_.begin(), jobs_.end(), [&](const JobSummary& j) { return j.id == h.id; }), jobs_.end());
+    jobs_.insert(jobs_.begin(), s);
+    if (ArtworkMeta* m = linkArtwork ? findMutable(h.artworkId) : nullptr) {
+        ArtworkMeta next = *m;
+        next.jobId = h.id;
+        if (writeMeta(next).ok()) *m = next;
+    }
+    log_.logf(LogLevel::Info, "storage", "Saved job %s (%u points, %s)", h.id.c_str(), static_cast<unsigned>(h.pointCount), formatBytes(data.size()).c_str());
+    if (out) *out = s;
+    return Status::Ok();
+}
+
+std::unique_ptr<IReadStream> Library::openJob(const std::string& id) {
+    if (!isSafeId(id) || !findJob(id)) return nullptr;
+    return fs_.openRead(jobPath(id));
+}
+
+Status Library::readJob(const std::string& id, std::string& data) {
+    if (!isSafeId(id) || !findJob(id)) return makeError(ErrorCode::NotFound, "No such job");
+    return fs_.readFile(jobPath(id), data, limits_.maxJobBytes + 1024);
+}
+
+Status Library::removeJob(const std::string& id) {
+    if (!isSafeId(id) || !findJob(id)) return makeError(ErrorCode::NotFound, "No such job");
+    Status st = fs_.remove(jobPath(id));
+    if (!st.ok()) return st;
+    jobs_.erase(std::remove_if(jobs_.begin(), jobs_.end(), [&](const JobSummary& j) { return j.id == id; }), jobs_.end());
+    for (auto& a : artworks_) {
+        if (a.jobId != id) continue;
+        ArtworkMeta next = a;
+        next.jobId.clear();
+        if (writeMeta(next).ok()) a = next;
+    }
+    return Status::Ok();
+}
+
+Status Library::saveHistory() {
+    Json arr = Json::array();
+    for (const auto& e : history_) {
+        Json j = Json::object();
+        j.set("job_id", e.jobId).set("job_name", e.jobName).set("result", e.result);
+        j.set("when", static_cast<long long>(e.when)).set("seconds", e.seconds).set("percent", e.percent);
+        arr.push(j);
+    }
+    return writeSealed(fs_, "/cfg/history", arr.dump());
+}
+
+Status Library::addHistory(const HistoryEntry& e) {
+    history_.insert(history_.begin(), e);
+    if (history_.size() > kMaxHistory) history_.resize(kMaxHistory);
+    return saveHistory();
+}
+
+Status Library::setRunMarker(const std::string& jobId, const std::string& jobName) {
+    Json j = Json::object();
+    j.set("job_id", jobId).set("job_name", jobName);
+    return writeSealed(fs_, "/cfg/running", j.dump());
+}
+
+Status Library::clearRunMarker() {
+    if (!fs_.exists("/cfg/running")) return Status::Ok();
+    return fs_.remove("/cfg/running");
+}
+
+bool Library::takeInterruptedRun(std::string& jobId, std::string& jobName) {
+    if (!fs_.exists("/cfg/running")) return false;
+    std::string payload;
+    Json j;
+    jobId.clear();
+    jobName = "Unknown job";
+    if (readSealed(fs_, "/cfg/running", payload).ok() && Json::parse(payload, j)) {
+        jobId = j.get("job_id").asString("");
+        jobName = j.get("job_name").asString("Unknown job");
+    }
+    fs_.remove("/cfg/running");
+    return true;
+}
+
+StorageUsage Library::usage() {
+    StorageUsage u;
+    u.total = fs_.totalBytes();
+    u.used = fs_.usedBytes();
+    u.free = u.total > u.used ? u.total - u.used : 0;
+    u.artworkCount = artworks_.size();
+    u.jobCount = jobs_.size();
+    return u;
+}
+
+int Library::clearTemp() {
+    std::vector<FileInfo> entries;
+    fs_.list("/tmp", entries);
+    int n = 0;
+    for (const auto& e : entries)
+        if (!e.isDir && fs_.remove("/tmp/" + e.name).ok()) n++;
+    return n;
+}
+
+Status Library::eraseAll() {
+    for (const char* dir : {"/art", "/jobs", "/tmp"}) {
+        std::vector<FileInfo> entries;
+        fs_.list(dir, entries);
+        for (const auto& e : entries)
+            if (!e.isDir) fs_.remove(std::string(dir) + "/" + e.name);
+    }
+    for (const char* f : {"/cfg/history", "/cfg/ids", "/cfg/running"})
+        if (fs_.exists(f)) fs_.remove(f);
+    artworks_.clear();
+    jobs_.clear();
+    history_.clear();
+    nextArt_ = nextJob_ = 1;
+    return Status::Ok();
+}
+
+}  // namespace sot
