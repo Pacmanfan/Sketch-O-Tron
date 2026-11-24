@@ -1,0 +1,11 @@
+# development-control system runtime state (scripts/devsys.py init)
+.agent/state/claims/
+.agent/state/runtime/
+/.audit/runs/
+/tmp/
+__pycache__/
+*.pyc
+/build/
+
+# The framework distribution this project was installed from (its own git repository).
+/auto_ci_cd/
