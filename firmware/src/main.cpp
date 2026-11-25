@@ -52,6 +52,8 @@ void motionTask(void*) {
 // browser; it is not a second control path.
 //   status | diag | heap | lvmem | where | screen <n> | settings <category> | tap <x> <y>
 //   api <METHOD> <path> [json-body]
+bool touchLog = false;   // console "touchlog 1": print raw touch readings
+
 void serialConsole() {
     static std::string line;
     while (Serial.available()) {
@@ -81,6 +83,33 @@ void serialConsole() {
             lv_mem_monitor_t mon;
             lv_mem_monitor(&mon);
             Serial.printf("lvmem total %u free %u max_used %u frag %u%%\n", static_cast<unsigned>(mon.total_size), static_cast<unsigned>(mon.free_size), static_cast<unsigned>(mon.max_used), static_cast<unsigned>(mon.frag_pct));
+        } else if (cmd == "panel") {
+            // Raw register read-back: ID (04), status (09), power mode (0A),
+            // MADCTL (0B), pixel format (0C), ILI9341 ID4 (D3).
+            static const uint8_t regs[] = {0x04, 0x09, 0x0A, 0x0B, 0x0C, 0xD3};
+            for (uint8_t reg : regs) {
+                uint8_t b[5] = {0};
+                cydPanelReadRaw(reg, b, sizeof b);
+                Serial.printf("panel reg %02X: %02X %02X %02X %02X %02X\n", reg, b[0], b[1], b[2], b[3], b[4]);
+            }
+            Serial.printf("panel board '%s', backlight pin %d duty %u of 255\n", cydBoard().profile, cydBoard().backlightPin, static_cast<unsigned>(ledcRead(cydBoard().backlightPin)));
+        } else if (cmd.compare(0, 7, "invert ") == 0) {
+            cydPanelSetInvert(atoi(cmd.c_str() + 7) != 0);
+            Serial.printf("invert %d (until restart)\n", atoi(cmd.c_str() + 7) != 0);
+        } else if (cmd.compare(0, 9, "touchlog ") == 0) {
+            touchLog = atoi(cmd.c_str() + 9) != 0;
+            Serial.printf("touchlog %d\n", touchLog ? 1 : 0);
+        } else if (cmd == "touchspi") {
+            cydTouchSpiProbe(Serial);
+        } else if (cmd == "touchscan") {
+            cydTouchBusScan(Serial);
+        } else if (cmd == "touchraw") {
+            uint16_t rx = 0, ry = 0;
+            bool pressed = cydTouchRaw(rx, ry);
+            Serial.printf("touchraw pressed %d x %u y %u irq %d responding %d\n", pressed ? 1 : 0, rx, ry, digitalRead(SOT_TOUCH_IRQ), cydTouchResponding() ? 1 : 0);
+        } else if (cmd.compare(0, 3, "bl ") == 0) {
+            panel.setBacklight(atoi(cmd.c_str() + 3));
+            Serial.printf("backlight %d\n", atoi(cmd.c_str() + 3));
         } else if (cmd == "heap") {
             Serial.printf("heap free %u largest %u min %u\n", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)));
         } else if (cmd == "status") {
@@ -102,7 +131,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | api <METHOD> <path> [json]");
         }
     }
 }
@@ -132,7 +161,7 @@ extern "C" void sot_lvgl_assert_failed(void) {
 void setup() {
     Serial.begin(115200);
     delay(50);
-    Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, SOT_HARDWARE_PROFILE);
+    Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, cydBoard().profile);
     Serial.printf("flash %u MB, free heap %u, largest block %u\n", static_cast<unsigned>(ESP.getFlashChipSize() >> 20), ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 
     panel.begin();
@@ -190,14 +219,14 @@ void loop() {
         }
     }
     if (espSystem.restartAtMs && millis() > espSystem.restartAtMs) ESP.restart();
-#if SOT_TOUCH_DEBUG
-    static uint32_t lastTouch = 0;
-    uint16_t rx, ry;
-    if (millis() - lastTouch > 250 && cydTouchRaw(rx, ry)) {
-        lastTouch = millis();
-        Serial.printf("touch raw x=%u y=%u\n", rx, ry);
+if (touchLog) {
+        static uint32_t lastTouch = 0;
+        uint16_t rx, ry;
+        if (millis() - lastTouch > 200 && cydTouchRaw(rx, ry)) {
+            lastTouch = millis();
+            Serial.printf("touch raw x=%u y=%u screen %s\n", rx, ry, ui ? screenName(ui->current()) : "-");
+        }
     }
-#endif
     if (millis() - lastReport > 60000) {
         lastReport = millis();
         Serial.printf("heap free %u, largest %u, min %u\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap(), ESP.getMinFreeHeap());

@@ -1,7 +1,26 @@
 # Sketch-O-Tron — CYD Board Configuration
 
-Target: **ESP32-2432S028R**, the 2.8-inch "Cheap Yellow Display" with a
-resistive touch panel, single micro-USB variant.
+Targets: the 240 × 320 "Cheap Yellow Display" boards. One firmware image
+supports the variants below and tells capacitive from resistive at start-up:
+
+| Variant | Touch | Backlight | Recognized by |
+|---|---|---|---|
+| resistive (ESP32-2432S028R and relatives) | XPT2046 on its own SPI pins | IO21 or IO27 depending on the board — both are driven | default when no GT911 answers |
+| capacitive (GT911 boards, e.g. ESP32-2432S032C) | GT911 on I2C IO33/IO32, reset IO25, interrupt IO21 | IO27 | GT911 answers on I2C with id "911" |
+
+The start-up line and Diagnostics show which one was found
+(`ESP32-2432S028R (ILI9341)` or `CYD 240x320, GT911 capacitive touch (ST7789)`).
+
+Two boards have been used (REQ-CHAT-20261124-002):
+
+* **The development board** (MAC ending 39:1f:60) is resistive, with an
+  ILI9341-type panel and the backlight on **IO27**. Its exact model number
+  has not been read from the board. Its pen-interrupt line never signalled
+  a touch, so touch is detected from the measured pressure instead.
+* **A second, capacitive board** was flashed first by mistake. Its screen
+  stayed dark until the variant detection existed (backlight on IO27, IO21
+  is the GT911 interrupt). The owner confirmed that the interface is shown
+  on it; its touch mapping and colours were not checked further.
 
 ## What was established about the actual board
 
@@ -13,15 +32,21 @@ resistive touch panel, single micro-USB variant.
 | Original firmware | partition table nvs / otadata / app0 (3 MB) / spiffs (896 KB) / coredump | read from the flash backup (`hardware/backup/`) |
 | Firmware runs | boots, mounts LittleFS (2,031,616 bytes), serves the API on the serial console, runs conversions and a complete simulated-motor drawing | serial log and `firmware/devtool.py` (see `docs/PERFORMANCE.md`) |
 | Touchscreen UI runs | every screen builds and renders into the display driver; taps injected over the console navigate it | console `screen`, `tap`, `where`, `lvmem` |
+| Panel controller (development board) | answers: power mode 0x9C (awake, display on), pixel format 0x05 (16 bit) | console `panel` |
+| Touch controller (development board) | XPT2046 on its own pins (pressure and temperature channels answer); nothing on the display bus, no I2C touch chip | console `touchspi`, `touchscan` |
+| Touch calibration (development board) | corners pressed by the owner: 0x90 channel 3600 (left) … 200 (right), 0xD0 channel 3700 (top) … 280 (bottom) — both axes reversed | console `touchlog 1` |
+| Picture (development board) | visible with IO27 high | owner looking at the board |
+| Capacitive board: touch controller | GT911 at I2C address 0x5D, id "911", configured for 240 × 320 | console probe (reset IO25 released, I2C on IO33/IO32) |
+| Capacitive board: panel controller | not identifiable: every register read-back returns 0; ST7789 is assumed (`SOT_CAP_PANEL`) and the owner saw the interface working | console `panel`; owner |
 | Wi-Fi access point | starts, reports 192.168.4.1 | device status over the console; **not** confirmed from a second device (the development host did not see the network in one scan and did not join it) |
 
-**Not verified — needs a person looking at the board:**
+**Not verified:**
 
-* that the picture is visible, upright, not mirrored and has correct colours
-  (panel controller, rotation, colour order and inversion are configuration);
-* that a finger touch lands where it is pressed (the touch mapping uses the
-  typical calibration values for this board and has not been checked against
-  the physical panel);
+* that touches land exactly where pressed after the calibration above (the
+  owner has not confirmed it yet), and the touch mapping of the capacitive
+  board;
+* correct colours and orientation in detail (the owner reported a working
+  picture, not a colour check);
 * backlight brightness control.
 
 If the picture or touch is wrong, change the build flags below — no code
@@ -36,19 +61,26 @@ by the board; they are in `firmware/include/board.h`.
 | Function | GPIO |
 |---|---|
 | Display SPI (HSPI): SCK / MOSI / MISO / CS / DC | 14 / 13 / 12 / 15 / 2 |
-| Display backlight (PWM) | 21 |
-| Touch XPT2046: CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
+| Display backlight (PWM) | 21 and 27 (resistive: both driven, `SOT_TFT_BACKLIGHT2`) · 27 (capacitive) |
+| Touch XPT2046 (resistive): CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
+| Touch GT911 (capacitive): SDA / SCL / RST / INT | 33 / 32 / 25 / 21 |
 | microSD (unused in V1): CS / SCK / MISO / MOSI | 5 / 18 / 19 / 23 |
 | RGB LED (unused, active low): R / G / B | 4 / 16 / 17 |
 | Light sensor (unused) | 34 |
 | Speaker amplifier (unused) | 26 |
 | BOOT button | 0 |
 
-**Free for external hardware:** IO22 and IO27 (connector CN1, also 3.3 V and
+**Free for external hardware (resistive ESP32-2432S028R with the backlight on IO21):** IO22 and IO27 (connector CN1, also 3.3 V and
 GND), IO35 (connector P3, input only, no pull-up). Everything else must be
 taken from the SD slot, the LED or the serial port. This is the main
 constraint for the motor hardware decision
 (`docs/HARDWARE_ABSTRACTION.md`). The firmware defines no motor pin.
+
+On the development board IO27 is the backlight, so it is **not** free
+there (IO21 may be instead — not checked). On the capacitive variant IO27
+is the backlight and IO21 the touch interrupt, so neither is free; which pins its connectors offer depends on
+the exact board model and must be read from the board before motor hardware
+is planned.
 
 ## Build flags
 
@@ -57,15 +89,26 @@ differs.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `SOT_PANEL` | `1` | `1` = ILI9341, `2` = ST7789 (environment `cyd-st7789`) |
+| `SOT_PANEL` | `1` | resistive board: `1` = ILI9341, `2` = ST7789 (environment `cyd-st7789`) |
+| `SOT_CAP_PANEL` | `2` | capacitive board: `1` = ILI9341, `2` = ST7789 |
+| `SOT_CAP_PANEL_BGR`, `SOT_CAP_PANEL_INVERT` | `0` | capacitive board: colour order and inversion |
+| `SOT_CAP_TOUCH_INVERT_X`, `SOT_CAP_TOUCH_INVERT_Y` | `0` | capacitive board: flip a touch axis (panel-native portrait frame) |
 | `SOT_DISPLAY_ROTATION` | `90` | landscape orientation: `90` or `270` (turns the picture by 180°) |
-| `SOT_PANEL_BGR` | `1` | colour order; set `0` if red and blue are swapped |
-| `SOT_PANEL_INVERT` | `0` | set `1` if colours are inverted |
+| `SOT_PANEL_BGR` | `1` | resistive board: colour order; set `0` if red and blue are swapped |
+| `SOT_PANEL_INVERT` | `0` | resistive board: set `1` if colours are inverted |
 | `SOT_PANEL_MIRROR_X`, `SOT_PANEL_MIRROR_Y` | `0` | mirror the picture |
 | `SOT_TFT_SPI_HZ` | `40000000` | display SPI clock |
-| `SOT_TOUCH_X_MIN/MAX`, `SOT_TOUCH_Y_MIN/MAX` | 200/3700, 240/3800 | raw touch range mapped to 320 × 240 |
-| `SOT_TOUCH_SWAP_XY`, `SOT_TOUCH_INVERT_X`, `SOT_TOUCH_INVERT_Y` | `0` | touch axis corrections |
-| `SOT_TOUCH_DEBUG` | `0` | `1` prints raw touch readings on the serial port (for finding the ranges) |
+| `SOT_TFT_BACKLIGHT2` | `27` | resistive board: second backlight pin driven together with IO21; `-1` keeps IO27 free |
+| `SOT_TOUCH_X_MIN/MAX`, `SOT_TOUCH_Y_MIN/MAX` | 150/3680, 220/3800 | resistive board: raw touch range mapped to 320 × 240 (measured on the development board) |
+| `SOT_TOUCH_SWAP_XY` | `0` | resistive board: exchange the touch axes |
+| `SOT_TOUCH_INVERT_X`, `SOT_TOUCH_INVERT_Y` | `1` | resistive board: reverse a touch axis |
+
+Serial console helpers for bring-up: `panel` (register read-back, detected
+variant, backlight pin and duty), `invert 0|1` (colour inversion until the
+next restart), `bl <percent>` (backlight), `touchlog 0|1` (print raw touch
+readings while pressed), `touchraw` (one reading), `touchspi` (does an
+XPT2046 answer, and on which bus), `touchscan` (I2C touch chips; on a
+resistive board touch then needs a restart).
 
 Touch calibration is fixed at build time in V1; there is no on-device
 calibration screen (shown as "not supported" in Settings → Display).
@@ -77,11 +120,14 @@ calibration screen (shown as "not supported" in Settings → Display).
 2. The screen should show the setup wizard ("Sketch-O-Tron", dark background,
    amber title). Upside down → `SOT_DISPLAY_ROTATION=270`. Mirrored →
    `SOT_PANEL_MIRROR_X/Y`. Wrong colours → `SOT_PANEL_BGR=0` or
-   `SOT_PANEL_INVERT=1`. Nothing at all with the backlight on → try the
-   `cyd-st7789` environment.
-3. Press "Next". If another control reacts, build with `SOT_TOUCH_DEBUG=1`,
-   touch the four corners and set the ranges and inversion flags from the
-   printed values.
+   `SOT_PANEL_INVERT=1` (capacitive board: the `SOT_CAP_*` flags; `invert 1`
+   on the console shows the effect at once). Nothing at all with the
+   backlight on → the other panel controller (`cyd-st7789`, or
+   `SOT_CAP_PANEL=1`). Backlight dark → check the variant in the start-up
+   line.
+3. Press "Next". If another control reacts, send `touchlog 1` on the
+   console, touch the four corners and set the ranges and inversion flags
+   from the printed values.
 
 ## Memory on this board (measured)
 

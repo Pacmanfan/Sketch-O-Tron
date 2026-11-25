@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include "board.h"
+#include "cyd_display.h"
 
 namespace sot {
 
@@ -139,7 +140,7 @@ MemoryInfo EspSystem::memory() {
 
 std::string EspSystem::hardwareProfile() {
     char buf[64];
-    snprintf(buf, sizeof(buf), "%s, %u MB flash", SOT_HARDWARE_PROFILE, static_cast<unsigned>(ESP.getFlashChipSize() / (1024 * 1024)));
+    snprintf(buf, sizeof(buf), "%s, %u MB flash", cydBoard().profile, static_cast<unsigned>(ESP.getFlashChipSize() / (1024 * 1024)));
     return buf;
 }
 
@@ -196,7 +197,8 @@ bool FreeRtosTaskRunner::run(Fn fn, void* ctx) {
 }
 
 void CydPanel::begin() {
-    ledcAttach(SOT_TFT_BACKLIGHT, 5000, 8);
+    ledcAttach(cydBoard().backlightPin, 5000, 8);
+    if (cydBoard().backlightPin2 >= 0) ledcAttach(cydBoard().backlightPin2, 5000, 8);
     setBacklight(80);
 }
 int CydPanel::width() const { return SOT_SCREEN_WIDTH; }
@@ -204,7 +206,8 @@ int CydPanel::height() const { return SOT_SCREEN_HEIGHT; }
 void CydPanel::setBacklight(int percent) {
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
-    ledcWrite(SOT_TFT_BACKLIGHT, static_cast<uint32_t>(percent * 255 / 100));
+    ledcWrite(cydBoard().backlightPin, static_cast<uint32_t>(percent * 255 / 100));
+    if (cydBoard().backlightPin2 >= 0) ledcWrite(cydBoard().backlightPin2, static_cast<uint32_t>(percent * 255 / 100));
 }
 
 }  // namespace sot

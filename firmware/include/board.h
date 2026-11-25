@@ -1,5 +1,12 @@
-// Sketch-O-Tron firmware — board profile of the ESP32-2432S028R ("CYD",
-// 2.8-inch resistive touch, single micro-USB variant).
+// Sketch-O-Tron firmware — board profiles of the 240 x 320 "CYD" boards.
+//
+// Two variants are supported by one firmware image and told apart at
+// start-up (cydBoard() in cyd_display.cpp):
+//   * resistive: ESP32-2432S028R — XPT2046 touch on its own SPI pins,
+//     backlight on IO21;
+//   * capacitive: boards with a GT911 touch controller on I2C (IO33/IO32,
+//     reset IO25, interrupt IO21) and the backlight on IO27, e.g. the
+//     ESP32-2432S032C. Detected by the GT911 answering on I2C.
 //
 // These are the board's own, fixed connections (display, touch, backlight).
 // Sources: the manufacturer's specification/schematic package and the
@@ -20,7 +27,14 @@
 #define SOT_TFT_MISO 12
 #define SOT_TFT_CS 15
 #define SOT_TFT_DC 2
-#define SOT_TFT_BACKLIGHT 21
+#define SOT_TFT_BACKLIGHT 21       // resistive variant
+// Some resistive boards have the backlight on IO27 instead and cannot be told
+// apart, so both pins are driven. Build with -D SOT_TFT_BACKLIGHT2=-1 to keep
+// IO27 free on a board whose backlight is on IO21.
+#ifndef SOT_TFT_BACKLIGHT2
+#define SOT_TFT_BACKLIGHT2 27
+#endif
+#define SOT_CAP_TFT_BACKLIGHT 27   // capacitive variant (IO21 is the touch interrupt there)
 #ifndef SOT_TFT_SPI_HZ
 #define SOT_TFT_SPI_HZ 40000000
 #endif
@@ -47,35 +61,55 @@
 #define SOT_PANEL_INVERT 0
 #endif
 
+// ---- Capacitive variant: panel and GT911 touch (I2C) -------------------------
+// The panel controller cannot be identified by read-back on these boards,
+// so it is configuration: 1 = ILI9341, 2 = ST7789.
+#ifndef SOT_CAP_PANEL
+#define SOT_CAP_PANEL 2
+#endif
+#ifndef SOT_CAP_PANEL_BGR
+#define SOT_CAP_PANEL_BGR 0
+#endif
+#ifndef SOT_CAP_PANEL_INVERT
+#define SOT_CAP_PANEL_INVERT 0
+#endif
+#define SOT_CAP_TOUCH_SDA 33
+#define SOT_CAP_TOUCH_SCL 32
+#define SOT_CAP_TOUCH_RST 25
+#define SOT_CAP_TOUCH_INT 21
+// The GT911 reports positions in the panel's native portrait frame (240 x 320).
+#ifndef SOT_CAP_TOUCH_INVERT_X
+#define SOT_CAP_TOUCH_INVERT_X 0
+#endif
+#ifndef SOT_CAP_TOUCH_INVERT_Y
+#define SOT_CAP_TOUCH_INVERT_Y 0
+#endif
+
 // ---- Resistive touch controller XPT2046 (its own SPI pins) ------------------
 #define SOT_TOUCH_SCK 25
 #define SOT_TOUCH_MOSI 32
 #define SOT_TOUCH_MISO 39
 #define SOT_TOUCH_CS 33
 #define SOT_TOUCH_IRQ 36
-// Raw ADC range and axis mapping for the landscape orientation above.
-// Typical values for this board; fixed in V1 (no on-device calibration).
+// Raw ADC range and axis mapping for the landscape orientation above,
+// measured on the development board by pressing the four corners
+// (docs/CYD_CONFIGURATION.md). X uses the 0x90 channel, Y the 0xD0 channel.
+// Fixed in V1 (no on-device calibration).
 #ifndef SOT_TOUCH_X_MIN
-#define SOT_TOUCH_X_MIN 200
-#define SOT_TOUCH_X_MAX 3700
-#define SOT_TOUCH_Y_MIN 240
+#define SOT_TOUCH_X_MIN 150
+#define SOT_TOUCH_X_MAX 3680
+#define SOT_TOUCH_Y_MIN 220
 #define SOT_TOUCH_Y_MAX 3800
 #endif
 #ifndef SOT_TOUCH_SWAP_XY
 #define SOT_TOUCH_SWAP_XY 0
 #endif
 #ifndef SOT_TOUCH_INVERT_X
-#define SOT_TOUCH_INVERT_X 0
+#define SOT_TOUCH_INVERT_X 1
 #endif
 #ifndef SOT_TOUCH_INVERT_Y
-#define SOT_TOUCH_INVERT_Y 0
+#define SOT_TOUCH_INVERT_Y 1
 #endif
 
 #define SOT_SCREEN_WIDTH 320
 #define SOT_SCREEN_HEIGHT 240
-
-#if SOT_PANEL == 2
-#define SOT_HARDWARE_PROFILE "ESP32-2432S028R (ST7789)"
-#else
-#define SOT_HARDWARE_PROFILE "ESP32-2432S028R (ILI9341)"
-#endif

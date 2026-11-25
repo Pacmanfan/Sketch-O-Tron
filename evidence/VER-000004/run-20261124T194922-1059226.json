@@ -1,0 +1,212 @@
+{
+ "run_id": "20261124T194922-1059226",
+ "runner_version": 2,
+ "started_at": "2026-11-25T00:49:32.779019+00:00",
+ "wall_seconds": 10.2,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-24-the-screen-is-blank-req-chat-20261124-002.md",
+ "changed": [
+  "docs/CYD_CONFIGURATION.md",
+  "docs/HARDWARE_ABSTRACTION.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/devtool.py",
+  "firmware/include/board.h",
+  "firmware/src/cyd_display.cpp",
+  "firmware/src/cyd_display.h",
+  "firmware/src/esp_platform.cpp",
+  "firmware/src/esp_platform.h",
+  "firmware/src/main.cpp",
+  "platformio.ini",
+  "requests/inbox/2026-11-24-the-screen-is-blank-req-chat-20261124-002.json",
+  "requests/inbox/2026-11-24-the-screen-is-blank-req-chat-20261124-002.md",
+  "requests/processing/2026-11-24-the-screen-is-blank-req-chat-20261124-002.json",
+  "requests/processing/2026-11-24-the-screen-is-blank-req-chat-20261124-002.md",
+  "work/active/WORK-000003-blank-screen-detect-the-capacitive-cyd-v.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "e7943369a4413949153e3c408a29a5c250d340f6",
+ "describe": "e794336",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 11,
+  "diff_sha256": "d95e29508515840650d8843b11c6b10fcca260a326a7db1d583db0d1442ab08e",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-24-the-screen-is-blank-req-chat-20261124-002.md",
+ "request_fingerprint": "9b27d09d76f9a7aceda6f81c063fe797f11002b5978b25a8f2bad6b35d020dfc",
+ "request_code_paths": [
+  "firmware/devtool.py",
+  "firmware/include/board.h",
+  "firmware/src/cyd_display.cpp",
+  "firmware/src/cyd_display.h",
+  "firmware/src/esp_platform.cpp",
+  "firmware/src/esp_platform.h",
+  "firmware/src/main.cpp",
+  "platformio.ini"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11492146004457027,
+   "wall": 0.11492146004457027,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1147470639552921,
+   "wall": 0.1147470639552921,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06379184103570879,
+   "wall": 0.06379184103570879,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11452267796266824,
+   "wall": 0.11452267796266824,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 10.045551149058156,
+   "wall": 10.045551149058156,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source firmware/devtool.py (+7)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1059226/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1059226/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1059226/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1059226/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 10.05,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1059226/005/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

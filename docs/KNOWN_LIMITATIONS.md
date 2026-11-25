@@ -2,14 +2,15 @@
 
 ## Not verified
 
-* **The picture and touch response of the physical display** have not been
-  seen by a person. The firmware runs on the board and every screen builds
-  and reacts to injected taps, but orientation, colours and the touch
-  calibration are untested (`docs/CYD_CONFIGURATION.md`).
+* **Touch accuracy and colours of the physical display.** The owner has
+  seen the interface on the board; the touch calibration measured from the
+  four corners has not been confirmed in use yet, and colours were not
+  checked in detail (`docs/CYD_CONFIGURATION.md`).
 * **The Wi-Fi access point from a second device.** It starts and reports its
   address; no phone or computer has joined it yet. The browser interface was
   tested against the simulator (headless Chrome), not against the board.
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
+  The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
 
 ## Limits of the ESP32-2432S028R (no PSRAM)
@@ -74,8 +75,11 @@ a mobile app; automatic recovery of an interrupted drawing.
 3. Measured backlash of each axis and the highest speed and acceleration
    that never lose steps.
 4. The real drawing area and where the mechanical end stops are.
-5. Which pins or bus will drive the motors, given that only IO22, IO27 and
-   input-only IO35 are free on the board (an MCP23017 I2C expander is being
+5. Which pins or bus will drive the motors. On the development
+   board IO27 is the backlight, so it is not free; its exact model and free
+   pins have to be read from the board. On a resistive ESP32-2432S028R with
+   the backlight on IO21 only IO22, IO27 and input-only IO35 are free
+   (an MCP23017 I2C expander is being
    considered; whether it can generate step pulses fast and evenly enough
    has to be measured — see `docs/HARDWARE_ABSTRACTION.md`).
 6. Whether the picture on the display is correct and touch lands where

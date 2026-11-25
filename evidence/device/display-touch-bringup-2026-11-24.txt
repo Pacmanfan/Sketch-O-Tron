@@ -1,0 +1,23 @@
+Display and touch bring-up on two boards, 2026-11-24 (REQ-CHAT-20261124-002)
+Taken over the serial console of the firmware; observations of the screen are the owner's.
+
+Board A (flashed first, by mistake; capacitive)
+  panel read-back: all registers 0
+  I2C on IO33/IO32 with IO25 high: device at 0x5D, GT911 id "911", configured 240 x 320
+  before the fix: backlight driven on IO21 -> owner: "the screen is blank"
+  after variant detection (backlight IO27, ST7789, GT911): owner: "had the working UI"
+
+Board B (development board, MAC 30:c9:22:39:1f:60; resistive)
+  panel reg 09: EA 29 82   0A: 9C   0B: A8   0C: 05   (awake, display on, 16 bit)
+  backlight on IO21 only -> owner: "the screen is black"; IO27 high -> owner: "the screen is working"
+  touchscan: no I2C device
+  touchspi: own pins 25/32/39: z1 1 z2 4075 temp 853 ; display bus: all 0 ; penirq (IO36) 1
+  touch read gated by PENIRQ -> owner: "Touch is not working"; pressure-based read -> readings arrive
+  corners pressed by the owner (raw 0xD0 channel x, 0x90 channel y):
+    top-left     x 3700 y 3600
+    top-right    x 3693 y  250
+    bottom-right x  277 y  200
+    bottom-left  x  320 y 3520
+    "Next" button x 700 y 750
+  -> SOT_TOUCH_INVERT_X=1, SOT_TOUCH_INVERT_Y=1, ranges 150..3680 / 220..3800
+  NOT yet confirmed by the owner: that touches land where pressed with this calibration.

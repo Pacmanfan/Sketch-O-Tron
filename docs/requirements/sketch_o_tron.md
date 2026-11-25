@@ -25,7 +25,7 @@ the real ESP32-2432S028R in `docs/PERFORMANCE.md`.
 |---|---|---|---|
 | SOT-ARCH-001 | Image processing, drawing, planning, jobs, position and motion live in a portable core used unchanged by firmware, simulator and tests. | 4, 21 | desktop build + `pio run` (both link `core/`), `tool_pipeline_and_batch_conversion` |
 | SOT-ARCH-002 | The core contains no ESP32, Arduino or LVGL dependency. | 4, 20 | invariant `core-portable` (`devsys.json`) |
-| SOT-HAL-001 | Display, touch, stepper, power, storage, sensor, system, network and task interfaces are explicit; missing hardware is reported as unavailable, never simulated silently. | 5, 18 | `app_machine_without_motors_never_pretends_to_move`, `api_device_and_status_documents` |
+| SOT-HAL-001 | Display, touch, stepper, power, storage, sensor, system, network and task interfaces are explicit; missing hardware is reported as unavailable, never simulated silently. The firmware recognizes the supported board variants (resistive XPT2046 / capacitive GT911, with their different backlight pins) at start-up and reports which one it runs on. | 5, 18 | `app_machine_without_motors_never_pretends_to_move`, `api_device_and_status_documents` |
 | SOT-HAL-002 | Step generation happens only in the motion engine's own execution context, never in UI, HTTP, WebSocket or image code. | 5, 11 | invariant `ui-no-step-generation`, `motion_*` |
 
 ## User interface

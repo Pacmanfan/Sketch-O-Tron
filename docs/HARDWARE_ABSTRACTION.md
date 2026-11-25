@@ -74,7 +74,10 @@ What has to be decided and measured before code is written:
 
 1. **Motors, drivers and their interface** (step/direction, UART, I2C…),
    supply voltage and current, microstepping.
-2. **Available pins.** On the ESP32-2432S028R only IO22 and IO27 are freely
+2. **Available pins.** On the development board IO27 drives the backlight
+   (`docs/CYD_CONFIGURATION.md`), so it is not free there; which other pins
+   its connectors offer must be read from the board itself. On a resistive
+   ESP32-2432S028R with the backlight on IO21 only IO22 and IO27 are freely
    usable outputs (IO35 is input-only); more pins exist only by giving up
    the microSD slot (IO5, IO18, IO19, IO23), the RGB LED (IO4, IO16, IO17)
    or the serial port. Two step/direction drivers need at least four
