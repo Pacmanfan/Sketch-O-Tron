@@ -34,8 +34,10 @@ const TouchCalibration kBuiltinCal = [] {
     c.yMin = SOT_TOUCH_Y_MIN;
     c.yMax = SOT_TOUCH_Y_MAX;
     c.swapXY = SOT_TOUCH_SWAP_XY;
-    c.invertX = SOT_TOUCH_INVERT_X;
-    c.invertY = SOT_TOUCH_INVERT_Y;
+    // The defaults are given for rotation 90; with the picture turned by 180
+    // degrees (270) both directions of the resistive panel are the other way round.
+    c.invertX = (SOT_TOUCH_INVERT_X != 0) != (SOT_DISPLAY_ROTATION == 270);
+    c.invertY = (SOT_TOUCH_INVERT_Y != 0) != (SOT_DISPLAY_ROTATION == 270);
     return c;
 }();
 TouchCalibration touchCal = kBuiltinCal;

@@ -51,7 +51,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 - [ ] `cyd_pcb_t` — PCB thickness
 - [ ] `cyd_active_dx` and the active area's position on the board
 - [ ] `cyd_back_h` — tallest part on the back (sets the electronics height)
-- [ ] `cyd_sd_side`, `cyd_sd_x0`, `cyd_sd_x1` — **which long edge carries the microSD slot** (seen from the screen side, with the photoresistor as the landmark), where along it, and how far an inserted card sticks out
+- [ ] `cyd_sd_x0`, `cyd_sd_x1` — where along its edge the microSD slot is, and how far an inserted card sticks out
 - [ ] `cyd_usb_edge`, `cyd_usb_offset` — which short edge, position along it
 - [ ] Which way up the firmware draws relative to the USB connector (for `cyd_flip`)
 

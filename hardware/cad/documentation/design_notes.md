@@ -166,20 +166,18 @@ screws; the board is screwed in from underneath before the base plate goes on.
   assuming the two-pad footprint beside the corner hole is the
   photoresistor. **Check it on your board** before printing the body; the
   bezel coupon includes the hole.
-* **Board turned 180 degrees** (`cyd_flip = true`, on request): the USB end
-  is on the left, the photoresistor hole right of the screen toward the toy.
-  **The firmware's screen rotation and touch mapping have to be turned to
-  match**; that is a firmware setting and has not been changed.
-* **microSD:** the board now sits against the front wall and an opening in
-  the wall (20 x 6 mm, flared outward) is in line with the card slot. Two
-  things here are not from a measurement: (1) *which long edge* carries the
-  slot. The reference model puts the slot on the same side of the board as
-  the photoresistor, which after the turn would be the rear; the model was
-  changed to the other edge because the owner states the slot faces the user
-  after the turn. Confirm on the board. (2) how far a card sticks out: the
-  slot's edge is 3 mm behind the outer face of the wall, so a card that does
-  not protrude at least that far has to be pushed and pulled with a
-  fingernail or tweezers.
+* **Board orientation:** USB end on the right, photoresistor (and its light
+  hole) at the left front, microSD edge toward the user. The board is not
+  turned in the case; the *picture* is turned 180 degrees in the firmware
+  instead (`SOT_DISPLAY_ROTATION = 270`), so that it is upright for the user
+  in this orientation.
+* **microSD:** the board sits against the front wall and an opening in the
+  wall (20 x 6 mm, flared outward) is in line with the card slot. The slot's
+  edge and its position along it are from the reference model and the
+  manufacturer's board image, which agree; how far a card sticks out is not
+  known: the slot's edge is 3 mm behind the outer face of the wall, so a card
+  that does not protrude at least that far has to be pushed and pulled with
+  a fingernail or tweezers.
 * **micro-USB:** no access from outside. To program the board in place, take
   the base plate off (four screws) and attach a plug from underneath.
 

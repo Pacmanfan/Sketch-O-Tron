@@ -93,7 +93,7 @@ differs.
 | `SOT_CAP_PANEL` | `2` | capacitive board: `1` = ILI9341, `2` = ST7789 |
 | `SOT_CAP_PANEL_BGR`, `SOT_CAP_PANEL_INVERT` | `0` | capacitive board: colour order and inversion |
 | `SOT_CAP_TOUCH_INVERT_X`, `SOT_CAP_TOUCH_INVERT_Y` | `0` | capacitive board: flip a touch axis (panel-native portrait frame) |
-| `SOT_DISPLAY_ROTATION` | `90` | landscape orientation: `90` or `270` (turns the picture by 180°) |
+| `SOT_DISPLAY_ROTATION` | `270` | landscape orientation: `270` suits the Sketch-O-Tron case (USB end right, microSD edge toward the user); `90` turns the picture by 180°. The built-in touch directions follow automatically; a stored touch calibration made in the other orientation must be redone (`touchcal reset`) |
 | `SOT_PANEL_BGR` | `1` | resistive board: colour order; set `0` if red and blue are swapped |
 | `SOT_PANEL_INVERT` | `0` | resistive board: set `1` if colours are inverted |
 | `SOT_PANEL_MIRROR_X`, `SOT_PANEL_MIRROR_Y` | `0` | mirror the picture |
@@ -131,7 +131,7 @@ built-in values; `touchcal` prints what is stored. A capacitive board shows
 1. `pio run -t upload`, then `pio device monitor`. The log must show
    `storage: LittleFS mounted` and `ready:`.
 2. The screen should show the setup wizard ("Sketch-O-Tron", dark background,
-   amber title). Upside down → `SOT_DISPLAY_ROTATION=270`. Mirrored →
+   amber title). Upside down → the other value of `SOT_DISPLAY_ROTATION` (`90`). Mirrored →
    `SOT_PANEL_MIRROR_X/Y`. Wrong colours → `SOT_PANEL_BGR=0` or
    `SOT_PANEL_INVERT=1` (capacitive board: the `SOT_CAP_*` flags; `invert 1`
    on the console shows the effect at once). Nothing at all with the

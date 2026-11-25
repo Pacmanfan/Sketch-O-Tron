@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261125-002",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-25T00:13:49-05:00",
+  "created_utc": "2026-11-25T05:13:49+00:00",
+  "id_date": "2026-11-25",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "you changed the position of the photoresistor hole again. Move it back.",
+  "file": "requests/inbox/2026-11-25-you-changed-the-position-of-th-req-chat-20261125-002.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "caed4a710fc8b1cca66a1144b849016e9528e4a807c26b1aae19858677d0e949",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000014"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T05:16:53.244324+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000014",
+        "at": "2026-11-25T05:16:53.078523+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "79db19540d4d857dff86166e30e78c2fd4287f796b9ae5e19e200177f25b3b3b",
+        "test_runs": [
+          "20261125T001510-1855871"
+        ]
+      }
+    ]
+  }
+}

@@ -44,8 +44,11 @@
 #define SOT_PANEL 1
 #endif
 // Landscape orientation: LVGL rotation of the natively portrait 240x320 panel (90 or 270).
+// 270 is the orientation for the Sketch-O-Tron case (hardware/cad): the board lies with its
+// USB end to the right and its microSD edge toward the user. 90 turns the picture by 180 degrees.
+// The touch defaults below are given for 90 and are turned automatically for 270.
 #ifndef SOT_DISPLAY_ROTATION
-#define SOT_DISPLAY_ROTATION 90
+#define SOT_DISPLAY_ROTATION 270
 #endif
 // Colour order and mirroring corrections (0/1).
 #ifndef SOT_PANEL_BGR

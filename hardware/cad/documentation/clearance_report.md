@@ -59,13 +59,13 @@ A check is only as good as its inputs. Parameter status in `config.scad`: **11 v
 | gear cover beyond the toy's side edge | 9.94 | INFO | the knob is close to the side edge (REFERENCE) |
 | nothing over the screen | 0.30 | PASS | the LCD module sits in an opening of its own size; this is the gap around it |
 | board screw thread in the deck | 2.70 | PASS | self-tapping M3 x 4: short, it only holds the board up |
-| photoresistor light hole | [38.8, -19.3, 3] | INFO | X, Y, diameter. REFERENCE position from the manufacturer's board image: check it on the board |
+| photoresistor light hole | [-38.8, -47.5, 3] | INFO | X, Y, diameter. REFERENCE position from the manufacturer's board image: check it on the board |
 | photoresistor hole clear of the screen opening | 0.90 | PASS |  |
 | photoresistor pocket clear of the board screws | 0.40 | PASS | for a photoresistor at the end of the board away from the USB connector |
 | board fits the centre section | 3.00 | PASS |  |
 | micro-USB access | none from outside | INFO | not required; for programming in place take the base plate off |
 | microSD slot faces the user | 1.00 | PASS | REFERENCE: which long edge carries the slot is taken from the owner's statement, not from a measurement |
-| microSD opening in the front wall | [-4.9, 34.75, 20, 6] | INFO | X, Z above the table, width, height (REFERENCE slot position along the edge) |
+| microSD opening in the front wall | [4.9, 34.75, 20, 6] | INFO | X, Z above the table, width, height (REFERENCE slot position along the edge) |
 | microSD: card slot edge behind the outer wall face | 3.00 | INFO | how far a card must stick out of the board to reach the surface; not known for this socket |
 | microSD opening under the deck | 2.40 | PASS | room above the card inside the opening |
 | switch and jack on the front wall | 60.00 | PASS | both face the user; centre to centre distance |

@@ -60,10 +60,10 @@ cyd_usb_w        = 7.8;     // [R] USB receptacle width (stand-in model)
 cyd_usb_h        = 2.5;     // [R] USB receptacle height below the PCB (stand-in model)
 cyd_sd_x0        = -2.6;    // [R] microSD socket, start along the long side (stand-in model; no access is provided in this revision)
 cyd_sd_x1        = 12.4;    // [R] microSD socket, end along the long side (stand-in model)
-cyd_sd_side      = 1;       // [R] long edge of the board that carries the microSD socket (+1/-1 along the short side). Set from the owner's statement that the slot faces the user once the board is turned (2026-11-25); the stand-in model has it on the other edge. CONFIRM on the board
+cyd_sd_side      = -1;      // [R] microSD socket is on the -short-side long edge of the board as modelled (stand-in model and the manufacturer's board image agree): the same side as the photoresistor
 cyd_sd_card_w    = 11.0;    // [R] width of a microSD card (standard)
 cyd_sd_h         = 1.8;     // [R] microSD socket height below the PCB (stand-in model)
-cyd_flip         = true;    // [D] true: board rotated 180 deg in its plane (owner's request): USB end to the left, photoresistor at the right; the firmware's screen rotation must match
+cyd_flip         = false;   // [D] false: USB end to the right, photoresistor at the left front, microSD edge toward the user. (true turns the board 180 deg in its plane.) The firmware turns the PICTURE to suit: SOT_DISPLAY_ROTATION in firmware/include/board.h
 
 /* [Stepper motors — measured by the owner 2026-11-24, hardware/models/stepper-motor] */
 motor_body       = 41.75;   // [V] body, square cross-section
