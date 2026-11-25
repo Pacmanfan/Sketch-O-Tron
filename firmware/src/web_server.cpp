@@ -54,6 +54,28 @@ void onBody(AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t in
 }
 
 void sendApi(AsyncWebServerRequest* request, ApiResponse& r) {
+    if (r.stream) {
+        // A large body (job file, drawing path) is read from storage while it
+        // is sent; it is never in memory as a whole.
+        std::shared_ptr<IReadStream> in = r.stream;
+        const size_t total = static_cast<size_t>(in->size());
+        AsyncWebServerResponse* out = request->beginResponse(r.contentType.c_str(), total, [in, total](uint8_t* buffer, size_t maxLen, size_t index) -> size_t {
+            if (index >= total) return 0;
+            size_t want = total - index;
+            if (want > maxLen) want = maxLen;
+            size_t got = in->read(buffer, want);
+            if (got == 0) {   // the source went away (a new conversion replaced it): keep the announced length
+                memset(buffer, 0, want);
+                got = want;
+            }
+            return got;
+        });
+        out->setCode(r.status);
+        out->addHeader("Cache-Control", "no-store");
+        out->addHeader("X-Content-Type-Options", "nosniff");
+        request->send(out);
+        return;
+    }
     // The body is moved into a shared buffer and sent in chunks from there:
     // no second copy of a large response is ever made.
     std::shared_ptr<std::string> body = std::make_shared<std::string>(std::move(r.body));

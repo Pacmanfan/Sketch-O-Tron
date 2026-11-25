@@ -38,7 +38,10 @@ Content types:
   `--embedded-limits`. Read the depth from the BMP header.
 - Paths (`path.bin`) are `application/octet-stream`: one record per point, 4 bytes each,
   `x` then `y` as little-endian signed 16-bit integers in drawing units. The first point is `0,0`.
-  `movements = points - 1`.
+  `movements = points - 1`. A path and an exported job file (`/jobs/{id}/file`) are sent from storage as
+  they are read, with a `Content-Length`; they are never assembled in memory on the device. If the
+  workspace path is replaced by a new conversion while it is being downloaded, the rest of that
+  download is zero bytes; fetch it again.
 - Every API response carries `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`.
 - The simulator closes the connection after each response, requires `Content-Length` for a body,
   rejects headers over 8192 bytes with `431`, and drops idle HTTP connections after 15 s.
@@ -167,7 +170,7 @@ job document (5.6), "position doc" the position document (5.7).
 | `version` | string | Firmware version |
 | `api` | string | `"v1"` |
 | `hardware` | string | Hardware profile, e.g. `"Desktop simulator"` |
-| `limits` | object | `max_upload_bytes`, `max_source_dim`, `max_source_pixels`, `max_working_width`, `max_normalized_dim`, `max_path_points`, `max_job_bytes`, `max_artworks`, `max_jobs` (section 7) |
+| `limits` | object | `max_upload_bytes`, `max_source_dim`, `max_source_pixels`, `max_working_width`, `max_normalized_dim`, `max_path_points`, `max_mark_points`, `max_job_bytes`, `max_artworks`, `max_jobs` (section 7) |
 | `formats` | array | `["png","jpeg","bmp"]` |
 
 ### 5.2 System status
@@ -573,19 +576,27 @@ started with `--embedded-limits`.
 | Source image pixels | `max_source_pixels` | 40000000 | 76800 (320x240) |
 | Stored image long side | `max_normalized_dim` | 320 px | 160 px |
 | Working image width | `max_working_width` | 280 px | 160 px |
-| Path points | `max_path_points` | 400000 | 8000 |
-| Job file / import body | `max_job_bytes` | 2 MiB (2097152) | 48 KiB (49152) |
+| Path points | `max_path_points` | 400000 | 4000000 (the job format's bound; in practice free storage, see below) |
+| Marks ordered in memory (stipple dots, connected-path points) | `max_mark_points` | 400000 | 8000 |
+| Job import body | `max_job_bytes` | 2 MiB (2097152) | 48 KiB (49152) |
 | Artworks | `max_artworks` | 64 | 64 |
 | Jobs | `max_jobs` | 64 | 64 |
 | Preview BMP depth (non black/white images) | (not reported) | 8 bit | 4 bit |
 | Low-memory threshold (free heap) | (not reported) | none | 110 KiB (112640) |
-| Low-memory working width / path points | (not reported) | n/a | 128 px / 5000 |
+| Low-memory working width / mark points | (not reported) | n/a | 112 px / 4000 |
+| Path bytes kept in memory before the scratch file is used | (not reported) | 64 MiB (never on storage) | 8192 |
 | User conversion profiles | (not reported) | 24 | 24 |
 | History entries | (not reported) | 30 | 30 |
 | JSON request body | (not reported) | 16384 bytes | 16384 bytes |
 
 Body limits per route: `POST /artworks` -> `max_upload_bytes`; `POST /jobs/import` ->
 `max_job_bytes`; every other request -> 16384 bytes. Larger bodies get `413` before they are read.
+
+On the device a planned path longer than 8192 encoded bytes (about 3,500 movements) continues in a scratch file on the
+internal flash. That file may take half of the free storage (the other half is left for saving the
+path as a job); a conversion whose path does not fit ends with the code `storage_full` in the
+workspace `error`, with a message that names the storage available. `max_job_bytes` limits imports only: a
+job saved on the device (`POST /jobs`) may be larger, and `GET /jobs/{id}/file` exports it whole.
 
 An image within the byte limit is still refused with `413` when either side exceeds
 `max_source_dim` or its pixel count exceeds `max_source_pixels`. The bundled browser UI therefore

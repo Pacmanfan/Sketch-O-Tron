@@ -146,5 +146,6 @@ built-in values; `touchcal` prints what is stored. A capacitive board shows
 
 See `docs/PERFORMANCE.md`. In short: about 157 KB of heap is free with Wi-Fi
 off and about 87 KB with the access point running, which is why the device
-converts images at most 160 pixels wide (128 with Wi-Fi on) and limits a
-drawing to 8,000 movements (5,000 with Wi-Fi on).
+converts images at most 160 pixels wide (112 with Wi-Fi on). The drawing
+path itself is not held in memory: it is written to a scratch file on the
+internal flash, so its length is bounded by free storage, not by the heap.

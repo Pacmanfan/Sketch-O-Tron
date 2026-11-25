@@ -43,9 +43,18 @@ double qualitySpeedFactor(Quality q);       // Maximum 0.6, Balanced 0.8, Fastes
 
 // Orders (unordered sets only), simplifies and joins the strokes, scales
 // working pixels to drawing units, quantizes, and merges collinear segments.
-// Fails with TooLarge when the result exceeds maxPoints and with OutOfRange
+// The points go to `sink` as they become final, so the path is never held
+// in memory here; statistics, the bounds check and (with `kinematics`) the
+// drawing-time estimate are computed in the same pass.
+// Fails with TooLarge when the result exceeds maxPoints, with the sink's own
+// failure when it cannot take a point (storage full), and with OutOfRange
 // if a point would leave the drawing area (it cannot: points are clamped;
 // the check guards the invariant).
+Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, const PlanOptions& opt,
+                  IPathSink& sink, PathStats& stats, const Kinematics* kinematics = nullptr,
+                  double* estimatedSeconds = nullptr, Progress* progress = nullptr);
+
+// The same into a vector (desktop tools and tests).
 Status planPath(std::vector<StrokeSet>& sets, int workWidth, int workHeight, const PlanOptions& opt,
                 std::vector<IPt>& path, PathStats& stats, Progress* progress = nullptr);
 
@@ -55,11 +64,42 @@ void mergeCollinear(std::vector<IPt>& path);
 
 PathStats measurePath(const std::vector<IPt>& path);
 
+// Path statistics, one point at a time (constant memory).
+class PathMeasure {
+public:
+    void add(const IPt& p);
+    const PathStats& stats() const { return st_; }
+
+private:
+    PathStats st_;
+    IPt prev_, prev2_;
+};
+
+// Drawing time of a path, one point at a time (constant memory). Speeds are
+// planned in a sliding window, like the motion engine's bounded look-ahead.
+class DrawingTimeEstimator {
+public:
+    explicit DrawingTimeEstimator(const Kinematics& k) : k_(k), vStart_(k.minSpeed) {}
+    void add(const IPt& p);
+    double finish();   // total seconds; call once, after the last point
+
+private:
+    enum { kWindow = 96, kCommit = 64 };
+    void window(bool last);
+    Kinematics k_;
+    IPt pts_[kWindow + 1];
+    size_t n_ = 0;
+    double total_ = 0, vStart_;
+};
+
 // Every point inside [0,width] x [0,height]?
 Status validatePathBounds(const std::vector<IPt>& path, int width, int height);
 
 // Drawing time for a path at the given kinematics (in drawing units).
 double estimateDrawingTime(const std::vector<IPt>& path, const Kinematics& k);
+
+// Draws one path segment into an existing image (black line).
+void renderSegment(const IPt& a, const IPt& b, int drawWidth, int drawHeight, GrayImage& out);
 
 // Renders the first `count` segments of the path (all by default) into an
 // existing image: black line on the image's current content.

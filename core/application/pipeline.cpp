@@ -38,10 +38,15 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     opt.maxPoints = in.limits.maxPathPoints;
     opt.seed = static_cast<uint32_t>(in.settings.get(Param::Seed));
     trace("plan");
-    st = planPath(sets, out.converted.tone.width(), out.converted.tone.height(), opt, out.path, out.stats, in.progress);
-    if (!st.ok()) return st;
-    trace("estimate");
-    out.estimatedSeconds = estimateDrawingTime(out.path, in.kinematics);
+    if (in.pathSink) {
+        st = planPathTo(sets, out.converted.tone.width(), out.converted.tone.height(), opt, *in.pathSink, out.stats, &in.kinematics, &out.estimatedSeconds, in.progress);
+        if (!st.ok()) return st;
+    } else {
+        st = planPath(sets, out.converted.tone.width(), out.converted.tone.height(), opt, out.path, out.stats, in.progress);
+        if (!st.ok()) return st;
+        trace("estimate");
+        out.estimatedSeconds = estimateDrawingTime(out.path, in.kinematics);
+    }
     trace("done");
     out.pathMs = in.clock ? static_cast<double>(in.clock->nowMs() - t1) : 0;
     return Status::Ok();

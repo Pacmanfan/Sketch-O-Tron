@@ -20,7 +20,9 @@ struct ApiRig {
         if (q != std::string::npos) parseQuery(path.substr(q + 1), req.query);
         req.body = body;
         req.session = session;
-        return api.handle(req);
+        ApiResponse r = api.handle(req);
+        r.materialize();   // large bodies are streamed; the tests look at them whole
+        return r;
     }
     Json json(const std::string& method, const std::string& path, const std::string& body = "", const std::string& session = "", int* status = nullptr) {
         ApiResponse r = call(method, path, body, session);
@@ -198,6 +200,7 @@ TEST(api_conversion_preview_and_job_creation) {
     CHECK_EQ(header.get("format_version").asInt(), 1);
     CHECK(a.json("POST", "/jobs/" + jobId + "/validate").get("valid").asBool(false));
     CHECK_EQ(a.call("GET", "/jobs/" + jobId + "/path.bin").body.size(), static_cast<size_t>(points * 4));
+    CHECK(a.call("GET", "/jobs/" + jobId + "/path.bin").body == bin.body);        // the stored job is the previewed path
     // Export and re-import (after deleting) reproduces the job.
     std::string file = a.call("GET", "/jobs/" + jobId + "/file").body;
     CHECK(file.compare(0, 4, "SOTJ") == 0);

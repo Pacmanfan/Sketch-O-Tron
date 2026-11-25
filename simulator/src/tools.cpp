@@ -316,8 +316,8 @@ int toolBench(const std::string& outFile, const std::string& imageDir) {
     for (int pass = 0; pass < 2; pass++) {
         const bool embedded = pass == 1;
         const ResourceLimits limits = embedded ? ResourceLimits::embedded() : ResourceLimits::desktop();
-        snprintf(line, sizeof(line), "\n### %s limits (working width <= %d px, path <= %zu points)\n\n", embedded ? "ESP32 (embedded)" : "Desktop",
-                 limits.maxWorkingWidth, limits.maxPathPoints);
+        snprintf(line, sizeof(line), "\n### %s limits (working width <= %d px, marks held in memory <= %zu)\n\n", embedded ? "ESP32 (embedded)" : "Desktop",
+                 limits.maxWorkingWidth, limits.maxMarkPoints);
         md += line;
         md += "| Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |\n|---|---|---:|---:|---:|---:|---:|---:|\n";
         for (const auto& src : sources) {

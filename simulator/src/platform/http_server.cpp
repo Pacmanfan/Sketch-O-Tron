@@ -305,6 +305,7 @@ bool HttpServer::handleHttp(Conn& c) {
     c.in.clear();
     if (isApi) {
         ApiResponse r = api_.handle(req);
+        r.materialize();   // a desktop can afford a streamed body in memory
         respond(c, r.status, r.contentType, r.body);
     } else if (req.method == "GET") {
         serveFile(c, req.path);

@@ -1,0 +1,57 @@
+{
+ "work": "WORK-000007",
+ "runs": [
+  {
+   "at": "2026-11-25T03:44:22.554125+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000007",
+   "request": "2026-11-24-i-am-also-getting-an-erro-mess-req-chat-20261124-007.md",
+   "request_id": "REQ-CHAT-20261124-007",
+   "request_fingerprint": "cb6300807f0cdc28cac2697edbe4c40c17745497257ecaa739098885d2cf6da4",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/application/pipeline.cpp",
+    "core/application/pipeline.h",
+    "core/drawing/geometry.h",
+    "core/drawing/planner.cpp",
+    "core/drawing/planner.h",
+    "core/drawing/styles.cpp",
+    "core/image/convert.cpp",
+    "core/image/image.cpp",
+    "core/image/image.h",
+    "core/jobs/job.cpp",
+    "core/jobs/job.h",
+    "core/jobs/path_store.cpp",
+    "core/jobs/path_store.h",
+    "core/network/api.cpp",
+    "core/network/api.h",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/web_server.cpp",
+    "simulator/src/platform/http_server.cpp",
+    "simulator/src/simulator.cpp",
+    "simulator/src/tools.cpp",
+    "tests/image_regression/test_regression.cpp",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/unit/test_drawing.cpp",
+    "tests/unit/test_jobs.cpp",
+    "ui/cyd/ui_work.cpp"
+   ],
+   "test_runs": [
+    "20261124T224311-1453578"
+   ],
+   "evidence": [
+    "VER-000009"
+   ],
+   "head": "3c8ce60aee5ad801829a9907e514188667515344",
+   "agent_id": "agent-dev-20261124220633-0032da",
+   "fails": [],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

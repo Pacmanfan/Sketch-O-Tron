@@ -74,7 +74,7 @@ Status JobHeader::fromJson(const Json& j, JobHeader& out) {
     h.coordinates = j.get("coordinates").asString("");
     if (h.coordinates != kJobCoordinateSystem) return makeError(ErrorCode::Unsupported, "Job uses an unknown coordinate system");
     long long pc = j.get("point_count").asInt(-1);
-    if (pc < 2 || pc > 4000000) return corrupt("Job has an invalid point count");
+    if (pc < 2 || pc > static_cast<long long>(kMaxJobPoints)) return corrupt("Job has an invalid point count");
     h.pointCount = static_cast<uint32_t>(pc);
     h.movements = static_cast<uint32_t>(j.get("movements").asInt(0));
     h.pathLength = j.get("path_length").asDouble(0);
@@ -86,31 +86,40 @@ Status JobHeader::fromJson(const Json& j, JobHeader& out) {
     return Status::Ok();
 }
 
-std::string serializeJob(const DrawingJob& job) {
-    JobHeader h = job.header;
-    h.pointCount = static_cast<uint32_t>(job.path.size());
-    h.movements = h.pointCount ? h.pointCount - 1 : 0;
-    std::string header = h.toJson().dump();
-    std::string path;
-    path.reserve(job.path.size() * 2);
-    int32_t px = 0, py = 0;
-    for (const IPt& p : job.path) {
-        putVarint(path, p.x - px);
-        putVarint(path, p.y - py);
-        px = p.x;
-        py = p.y;
-    }
+void appendPathPoint(std::string& out, const IPt& prev, const IPt& p) {
+    putVarint(out, p.x - prev.x);
+    putVarint(out, p.y - prev.y);
+}
+
+std::string jobFilePrefix(const JobHeader& header, uint32_t pointCount, uint32_t pathBytes) {
+    JobHeader h = header;
+    h.pointCount = pointCount;
+    h.movements = pointCount ? pointCount - 1 : 0;
+    const std::string json = h.toJson().dump();
     std::string out;
-    out.reserve(header.size() + path.size() + 24);
+    out.reserve(json.size() + 24);
     out += "SOTJ";
     out += static_cast<char>(kJobFormatVersion);
     out += '\0';
     out += '\0';
     out += '\0';
-    put32(out, static_cast<uint32_t>(header.size()));
-    out += header;
-    put32(out, h.pointCount);
-    put32(out, static_cast<uint32_t>(path.size()));
+    put32(out, static_cast<uint32_t>(json.size()));
+    out += json;
+    put32(out, pointCount);
+    put32(out, pathBytes);
+    return out;
+}
+
+std::string serializeJob(const DrawingJob& job) {
+    std::string path;
+    path.reserve(job.path.size() * 2);
+    IPt prev(0, 0);
+    for (const IPt& p : job.path) {
+        appendPathPoint(path, prev, p);
+        prev = p;
+    }
+    std::string out = jobFilePrefix(job.header, static_cast<uint32_t>(job.path.size()), static_cast<uint32_t>(path.size()));
+    out.reserve(out.size() + path.size() + 4);
     out += path;
     put32(out, crc32(out.data(), out.size()));
     return out;
@@ -284,20 +293,41 @@ Status renderJobStream(IReadStream& in, GrayImage& out, uint32_t maxPoints) {
     JobPathReader reader;
     st = reader.open(in, layout);
     if (!st.ok()) return st;
-    std::vector<IPt> seg(2);
-    IPt p;
+    IPt p, prev;
     uint32_t n = 0;
-    bool have = false;
     while (n < maxPoints && reader.next(p)) {
-        if (have) {
-            seg[1] = p;
-            renderPath(seg, h.width, h.height, out);
-        }
-        seg[0] = p;
-        have = true;
+        if (n > 0) renderSegment(prev, p, h.width, h.height, out);
+        prev = p;
         n++;
     }
     return reader.failed() ? corrupt("The job path data is malformed") : Status::Ok();
+}
+
+PathBinStream::PathBinStream(std::unique_ptr<IReadStream> in, const JobLayout& layout) : in_(std::move(in)), layout_(layout) { seek(0); }
+
+bool PathBinStream::seek(uint64_t pos) {
+    if (pos != 0 || !in_) return false;
+    pendingLen_ = pendingPos_ = 0;
+    open_ = reader_.open(*in_, layout_).ok();
+    return open_;
+}
+
+size_t PathBinStream::read(uint8_t* buf, size_t n) {
+    size_t done = 0;
+    while (done < n) {
+        if (pendingPos_ >= pendingLen_) {
+            IPt p;
+            if (!open_ || !reader_.next(p)) break;
+            pending_[0] = static_cast<uint8_t>(p.x & 0xFF);
+            pending_[1] = static_cast<uint8_t>((p.x >> 8) & 0xFF);
+            pending_[2] = static_cast<uint8_t>(p.y & 0xFF);
+            pending_[3] = static_cast<uint8_t>((p.y >> 8) & 0xFF);
+            pendingLen_ = 4;
+            pendingPos_ = 0;
+        }
+        buf[done++] = pending_[pendingPos_++];
+    }
+    return done;
 }
 
 }  // namespace sot

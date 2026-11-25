@@ -188,7 +188,8 @@ TEST(regression_embedded_limits_never_exceed_the_device_budget) {
             Result r = runOne(img, profile, limits);
             if (r.status.ok()) {
                 ok++;
-                CHECK(r.path.size() <= limits.maxPathPoints);
+                // The path length is bounded by storage on the device: the job
+                // must fit twice (scratch file + job) into its 2 MB filesystem.
                 DrawingJob job;
                 job.header.id = "job-ref";
                 job.header.name = "ref";
@@ -196,7 +197,7 @@ TEST(regression_embedded_limits_never_exceed_the_device_budget) {
                 job.header.width = 560;
                 job.header.height = 400;
                 job.path = r.path;
-                CHECK(serializeJob(job).size() <= limits.maxJobBytes);
+                CHECK(serializeJob(job).size() <= 900u * 1024u);
             } else if (r.status.code != ErrorCode::TooLarge && r.status.code != ErrorCode::InvalidArgument) {
                 sot_test::fail(__FILE__, __LINE__, std::string(name) + " / " + profile.name + ": " + r.status.message);
             }

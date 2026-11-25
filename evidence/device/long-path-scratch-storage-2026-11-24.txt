@@ -1,0 +1,135 @@
+Sketch-O-Tron device measurements, 2026-11-24, REQ-CHAT-20261124-007 (planned path streamed to scratch storage).
+Board: ESP32-2432S028R development board on /dev/ttyUSB0, firmware build/pio/cyd/firmware.bin 1,820,192 bytes, motors simulated.
+
+## tmp/measure_long_path.py wifi ; tmp/measure_long_path.py nowifi  (Fine Detail, detail 10, raster_spacing 1, simplify 0)
+ready: free heap 165336, largest block 110580, min free 165280
+wifi active: True storage: {'total': 2031616, 'used': 159744, 'free': 1871872, 'artworks': 4, 'jobs': 0}
+before heap {'free': 106224, 'largest': 94196, 'min': 93368}
+Sketch-O-Tron: 8091 movements, est 1285s, convert 273 ms, path 1554 ms, wall 2.2s, note='Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).'
+after convert heap {'free': 81848, 'largest': 45044, 'min': 35220}
+save job: 201 1.9s {'id': 'job-0009', 'point_count': 8092, 'bytes': 17343}
+after save heap {'free': 80832, 'largest': 45044, 'min': 35220}
+Rings: 11619 movements, est 1379s, convert 272 ms, path 2072 ms, wall 2.6s, note='Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).'
+after convert heap {'free': 80392, 'largest': 40948, 'min': 34880}
+save job: 201 2.0s {'id': 'job-0010', 'point_count': 11620, 'bytes': 24366}
+after save heap {'free': 80272, 'largest': 40948, 'min': 34880}
+Mountains: 10729 movements, est 1349s, convert 269 ms, path 2093 ms, wall 2.8s, note='Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).'
+after convert heap {'free': 79848, 'largest': 40948, 'min': 34880}
+save job: 201 2.3s {'id': 'job-0011', 'point_count': 10730, 'bytes': 22617}
+after save heap {'free': 79752, 'largest': 40948, 'min': 34880}
+Sphere: 6488 movements, est 1140s, convert 271 ms, path 1111 ms, wall 1.7s, note='Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).'
+after convert heap {'free': 79436, 'largest': 40948, 'min': 34880}
+save job: 201 1.3s {'id': 'job-0012', 'point_count': 6489, 'bytes': 14187}
+after save heap {'free': 79328, 'largest': 40948, 'min': 34880}
+end storage: {'total': 2031616, 'used': 176128, 'free': 1855488, 'artworks': 4, 'jobs': 0}
+ready: free heap 165492, largest block 110580, min free 165436
+wifi active: True storage: {'total': 2031616, 'used': 159744, 'free': 1871872, 'artworks': 4, 'jobs': 0}
+switch AP: 200
+before heap {'free': 140636, 'largest': 94196, 'min': 92524}
+Sketch-O-Tron: 16365 movements, est 2135s, convert 474 ms, path 3133 ms, wall 3.9s, note='This device converts at most 160 px wide; detail level 10 was limited to that.'
+after convert heap {'free': 95628, 'largest': 63476, 'min': 41308}
+save job: 201 2.6s {'id': 'job-0013', 'point_count': 16366, 'bytes': 33900}
+after save heap {'free': 94824, 'largest': 63476, 'min': 41308}
+Rings: 23638 movements, est 2351s, convert 444 ms, path 4082 ms, wall 4.8s, note='This device converts at most 160 px wide; detail level 10 was limited to that.'
+after convert heap {'free': 96584, 'largest': 63476, 'min': 41308}
+save job: 201 2.5s {'id': 'job-0014', 'point_count': 23639, 'bytes': 48404}
+after save heap {'free': 96464, 'largest': 63476, 'min': 41308}
+Mountains: 21834 movements, est 2289s, convert 470 ms, path 4149 ms, wall 4.9s, note='This device converts at most 160 px wide; detail level 10 was limited to that.'
+after convert heap {'free': 96020, 'largest': 63476, 'min': 40536}
+save job: 201 3.0s {'id': 'job-0015', 'point_count': 21835, 'bytes': 44810}
+after save heap {'free': 95896, 'largest': 63476, 'min': 40536}
+Sphere: 13195 movements, est 1843s, convert 495 ms, path 2500 ms, wall 3.3s, note='This device converts at most 160 px wide; detail level 10 was limited to that.'
+after convert heap {'free': 95480, 'largest': 63476, 'min': 40536}
+save job: 201 2.6s {'id': 'job-0016', 'point_count': 13196, 'bytes': 27582}
+after save heap {'free': 95364, 'largest': 63476, 'min': 40536}
+restore AP: True 200
+end storage: {'total': 2031616, 'used': 188416, 'free': 1843200, 'artworks': 4, 'jobs': 0}
+
+## firmware/devtool.py bench logic, each Wi-Fi state from a fresh start (tmp/bench_both.py)
+
+=== access point ON ===
+device: ESP32-2432S028R (ILI9341), 4 MB flash 1.0.0 limits: {'max_upload_bytes': 196608, 'max_source_dim': 640, 'max_source_pixels': 76800, 'max_working_width': 160, 'max_normalized_dim': 160, 'max_path_points': 4000000, 'max_mark_points': 8000, 'max_job_bytes': 49152, 'max_artworks': 64, 'max_jobs': 64}
+heap at start: {'free': 106224, 'largest': 94196, 'min': 101532}
+| Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Sketch-O-Tron | Photograph | ok | 3453 | 763s | 272 | 739 | 1.3 | 41424 |
+| Sketch-O-Tron | Portrait | ok | 458 | 734s | 271 | 211 | 1.1 | 40968 |
+| Sketch-O-Tron | Landscape | ok | 416 | 190s | 315 | 230 | 1.1 | 37900 |
+| Sketch-O-Tron | High Contrast | ok | 3569 | 894s | 265 | 843 | 1.4 | 35072 |
+| Sketch-O-Tron | Fine Detail | ok | 5400 | 951s | 271 | 1402 | 2.0 | 29800 |
+| Sketch-O-Tron | Line Art | ok | 79 | 72s | 319 | 42 | 1.1 | 29800 |
+| Sketch-O-Tron | Logo | ok | 78 | 70s | 271 | 41 | 0.6 | 29800 |
+| Sketch-O-Tron | Halftone Portrait | ok | 1150 | 390s | 270 | 363 | 1.1 | 29504 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1101 | 482s | 264 | 368 | 1.1 | 29504 |
+| Rings | Photograph | ok | 4849 | 961s | 269 | 1034 | 1.7 | 29504 |
+| Rings | Portrait | ok | 661 | 762s | 271 | 260 | 1.1 | 29504 |
+| Rings | Landscape | ok | 1153 | 407s | 346 | 469 | 1.1 | 8728 |
+| Rings | High Contrast | ok | 5288 | 1123s | 264 | 1388 | 2.0 | 8728 |
+| Rings | Fine Detail | ok | 7436 | 1102s | 271 | 1772 | 2.4 | 8728 |
+| Rings | Line Art | ok | 427 | 175s | 343 | 292 | 1.1 | 8728 |
+| Rings | Logo | ok | 540 | 175s | 265 | 230 | 1.1 | 8700 |
+| Rings | Halftone Portrait | ok | 2106 | 616s | 271 | 461 | 1.1 | 8700 |
+| Rings | Crosshatched Sketch | ok | 1505 | 573s | 264 | 568 | 1.1 | 8700 |
+| Mountains | Photograph | ok | 4392 | 905s | 271 | 1122 | 1.8 | 8700 |
+| Mountains | Portrait | ok | 310 | 393s | 268 | 112 | 1.1 | 8700 |
+| Mountains | Landscape | ok | 324 | 133s | 317 | 213 | 1.1 | 8700 |
+| Mountains | High Contrast | ok | 3388 | 927s | 266 | 927 | 1.8 | 8700 |
+| Mountains | Fine Detail | ok | 7034 | 1059s | 270 | 1741 | 2.4 | 8700 |
+| Mountains | Line Art | ok | 106 | 50s | 318 | 38 | 1.1 | 8700 |
+| Mountains | Logo | ok | 31 | 25s | 265 | 20 | 0.6 | 8700 |
+| Mountains | Halftone Portrait | ok | 1629 | 505s | 270 | 390 | 1.1 | 8700 |
+| Mountains | Crosshatched Sketch | ok | 424 | 304s | 261 | 236 | 1.1 | 8700 |
+| Sphere | Photograph | ok | 2399 | 554s | 271 | 481 | 1.1 | 8700 |
+| Sphere | Portrait | ok | 159 | 221s | 271 | 59 | 1.1 | 8700 |
+| Sphere | Landscape | ok | 227 | 92s | 327 | 200 | 1.1 | 8700 |
+| Sphere | High Contrast | ok | 1977 | 655s | 265 | 446 | 1.1 | 8700 |
+| Sphere | Fine Detail | ok | 4736 | 778s | 271 | 1009 | 1.6 | 8700 |
+| Sphere | Line Art | ok | 37 | 24s | 327 | 27 | 1.1 | 8700 |
+| Sphere | Logo | ok | 55 | 20s | 265 | 21 | 0.6 | 8700 |
+| Sphere | Halftone Portrait | ok | 741 | 249s | 269 | 233 | 1.1 | 8700 |
+| Sphere | Crosshatched Sketch | ok | 252 | 158s | 267 | 164 | 1.1 | 8700 |
+heap at end: {'free': 87112, 'largest': 40948, 'min': 8700}
+
+=== access point OFF ===
+device: ESP32-2432S028R (ILI9341), 4 MB flash 1.0.0 limits: {'max_upload_bytes': 196608, 'max_source_dim': 640, 'max_source_pixels': 76800, 'max_working_width': 160, 'max_normalized_dim': 160, 'max_path_points': 4000000, 'max_mark_points': 8000, 'max_job_bytes': 49152, 'max_artworks': 64, 'max_jobs': 64}
+heap at start: {'free': 176876, 'largest': 110580, 'min': 166888}
+| Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Sketch-O-Tron | Photograph | ok | 6902 | 1306s | 492 | 1807 | 2.7 | 73888 |
+| Sketch-O-Tron | Portrait | ok | 723 | 1074s | 486 | 224 | 1.1 | 73216 |
+| Sketch-O-Tron | Landscape | ok | 665 | 226s | 574 | 272 | 1.1 | 60160 |
+| Sketch-O-Tron | High Contrast | ok | 7164 | 1474s | 479 | 2217 | 3.0 | 60160 |
+| Sketch-O-Tron | Fine Detail | ok | 10827 | 1600s | 491 | 2894 | 4.0 | 58556 |
+| Sketch-O-Tron | Line Art | ok | 90 | 72s | 575 | 85 | 1.1 | 58556 |
+| Sketch-O-Tron | Logo | ok | 114 | 73s | 479 | 43 | 1.1 | 58556 |
+| Sketch-O-Tron | Halftone Portrait | ok | 2190 | 597s | 489 | 459 | 1.4 | 50200 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1874 | 662s | 476 | 473 | 1.2 | 50200 |
+| Rings | Photograph | ok | 9601 | 1626s | 493 | 2401 | 3.3 | 50200 |
+| Rings | Portrait | ok | 1047 | 1147s | 488 | 259 | 1.1 | 50200 |
+| Rings | Landscape | ok | 1631 | 441s | 632 | 530 | 1.4 | 25476 |
+| Rings | High Contrast | ok | 10338 | 1870s | 481 | 3018 | 3.8 | 25476 |
+| Rings | Fine Detail | ok | 15088 | 1888s | 494 | 3864 | 5.0 | 25476 |
+| Rings | Line Art | ok | 524 | 172s | 634 | 151 | 1.1 | 25440 |
+| Rings | Logo | ok | 694 | 184s | 481 | 234 | 1.1 | 25440 |
+| Rings | Halftone Portrait | ok | 4016 | 956s | 492 | 685 | 1.4 | 25440 |
+| Rings | Crosshatched Sketch | ok | 2779 | 807s | 479 | 619 | 1.4 | 25440 |
+| Mountains | Photograph | ok | 8839 | 1542s | 493 | 2393 | 3.2 | 25440 |
+| Mountains | Portrait | ok | 442 | 556s | 487 | 187 | 1.1 | 25440 |
+| Mountains | Landscape | ok | 438 | 142s | 577 | 238 | 1.1 | 25440 |
+| Mountains | High Contrast | ok | 6840 | 1515s | 481 | 2352 | 3.2 | 25440 |
+| Mountains | Fine Detail | ok | 14284 | 1853s | 494 | 4069 | 5.2 | 25440 |
+| Mountains | Line Art | ok | 118 | 50s | 578 | 83 | 1.1 | 25440 |
+| Mountains | Logo | ok | 38 | 25s | 481 | 24 | 1.1 | 25440 |
+| Mountains | Halftone Portrait | ok | 3319 | 801s | 490 | 620 | 1.4 | 25408 |
+| Mountains | Crosshatched Sketch | ok | 683 | 410s | 478 | 244 | 1.1 | 25408 |
+| Sphere | Photograph | ok | 4852 | 916s | 492 | 950 | 1.8 | 25408 |
+| Sphere | Portrait | ok | 244 | 313s | 487 | 169 | 1.1 | 25408 |
+| Sphere | Landscape | ok | 290 | 94s | 595 | 209 | 1.1 | 25408 |
+| Sphere | High Contrast | ok | 3951 | 1040s | 481 | 790 | 1.5 | 25408 |
+| Sphere | Fine Detail | ok | 9697 | 1294s | 492 | 2263 | 3.2 | 25408 |
+| Sphere | Line Art | ok | 55 | 27s | 596 | 49 | 1.1 | 25408 |
+| Sphere | Logo | ok | 72 | 20s | 481 | 26 | 1.1 | 25408 |
+| Sphere | Halftone Portrait | ok | 1456 | 390s | 489 | 329 | 1.1 | 25408 |
+| Sphere | Crosshatched Sketch | ok | 447 | 217s | 479 | 223 | 1.1 | 25408 |
+heap at end: {'free': 148276, 'largest': 94196, 'min': 25408}
+restored AP: True

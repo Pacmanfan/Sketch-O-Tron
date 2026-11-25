@@ -427,7 +427,7 @@ Status convertImage(GrayImage&& owned, const ConversionSettings& s, const Resour
             break;
         case Algorithm::Stipple:
             st = stipple(working, s.get(Param::StippleDensity), s.get(Param::StippleSpacing), s.get(Param::StippleDistribution),
-                         s.get(Param::Threshold), static_cast<uint32_t>(s.get(Param::Seed)), limits.maxPathPoints, c.mask, c.dots, progress);
+                         s.get(Param::Threshold), static_cast<uint32_t>(s.get(Param::Seed)), limits.maxMarkPoints, c.mask, c.dots, progress);
             break;
         case Algorithm::Contour:
             st = detectEdges(working, s.get(Param::EdgeThreshold), s.get(Param::EdgeBlur), c.mask, progress);

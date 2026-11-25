@@ -21,6 +21,7 @@
 #include "image/convert.h"
 #include "jobs/job.h"
 #include "jobs/job_state.h"
+#include "jobs/path_store.h"
 #include "motion/motion_engine.h"
 #include "motion/sim_stepper.h"
 #include "position/position_manager.h"
@@ -66,7 +67,7 @@ struct Workspace {
     bool hasConversion = false;     // converted is valid
     bool hasPath = false;           // path, stats and estimate are valid
     Converted converted;            // tone = "before" (framed, adjusted), preview() = "after"
-    std::vector<IPt> path;          // the actual connected path, drawing units
+    PathStore path;                 // the actual connected path, drawing units (in memory or in a scratch file)
     PathStats stats;
     double estimatedSeconds = 0;
     int drawWidth = 0, drawHeight = 0;

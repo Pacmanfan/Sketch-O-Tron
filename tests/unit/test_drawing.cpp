@@ -1,6 +1,11 @@
+#include <cstring>
+
 #include "drawing/planner.h"
 #include "drawing/styles.h"
 #include "fixtures.h"
+#include "jobs/path_store.h"
+#include "motion/profile.h"
+#include "storage/filesystem.h"
 #include "test.h"
 
 using namespace sot;
@@ -335,4 +340,129 @@ TEST(drawing_render_path_draws_connecting_lines) {
     GrayImage partial = filledImage(51, 51, 255);
     renderPath(path, 100, 100, partial, 1);                     // only the first movement
     CHECK_EQ(static_cast<int>(partial.at(50, 25)), 255);
+}
+
+namespace {
+// Many short zig-zag strokes: far more points than the device ever held in memory.
+std::vector<StrokeSet> longDrawing(int rows, int perRow) {
+    StrokeSet set;
+    set.ordered = true;
+    for (int r = 0; r < rows; r++) {
+        Stroke st;
+        for (int i = 0; i < perRow; i++) {
+            float x = static_cast<float>(i) * 280.0f / static_cast<float>(perRow);
+            st.push_back(Pt(r % 2 ? 280.0f - x : x, static_cast<float>(r) * 0.25f + ((i & 1) ? 0.9f : 0.0f)));
+        }
+        set.strokes.push_back(st);
+    }
+    std::vector<StrokeSet> sets;
+    sets.push_back(set);
+    return sets;
+}
+}  // namespace
+
+TEST(pathstore_long_path_spills_to_storage_and_reads_back) {
+    MemFileSystem fs(2 * 1024 * 1024);
+    fs.makeDir("/tmp");
+    PathStore store;
+    store.begin(&fs, "/tmp/path.scratch", 2048, 900 * 1024);
+    std::vector<IPt> want;
+    for (int i = 0; i < 150000; i++) {
+        IPt p((i * 37) % 561, (i * 91 + i / 7) % 401);
+        want.push_back(p);
+        REQUIRE(store.add(p));
+    }
+    REQUIRE_OK(store.finish());
+    CHECK(store.onStorage());                                   // not in memory
+    CHECK_EQ(store.points(), 150000u);
+    CHECK_EQ(fs.fileSize("/tmp/path.scratch"), static_cast<int64_t>(store.bytes()));
+    std::vector<IPt> back;
+    REQUIRE_OK(store.toVector(back));
+    CHECK(back == want);
+    // Moving the store moves the ownership of the file with it.
+    PathStore moved(std::move(store));
+    CHECK_EQ(moved.points(), 150000u);
+    CHECK(store.empty());
+    store.clear();
+    CHECK(fs.exists("/tmp/path.scratch"));
+    moved.clear();
+    CHECK(!fs.exists("/tmp/path.scratch"));                     // no scratch file is left behind
+    // A short path never touches storage.
+    PathStore small;
+    small.begin(&fs, "/tmp/path.scratch", 2048, 900 * 1024);
+    for (int i = 0; i < 100; i++) REQUIRE(small.add(IPt(i, i % 3)));
+    REQUIRE_OK(small.finish());
+    CHECK(!small.onStorage());
+    CHECK(!fs.exists("/tmp/path.scratch"));
+    REQUIRE_OK(small.toVector(back));
+    CHECK_EQ(back.size(), static_cast<size_t>(100));
+}
+
+TEST(pathstore_reports_storage_running_out_instead_of_a_point_limit) {
+    MemFileSystem fs(2 * 1024 * 1024);
+    PathStore store;
+    store.begin(&fs, "/tmp/path.scratch", 2048, 20 * 1024);    // only 20 KB may be used
+    bool ok = true;
+    int n = 0;
+    for (; n < 100000 && ok; n++) ok = store.add(IPt((n * 37) % 561, (n * 91) % 401));
+    CHECK(!ok);
+    CHECK_CODE(store.failure(), ErrorCode::StorageFull);
+    CHECK(store.failure().message.find("storage") != std::string::npos);
+    CHECK(n > 4000);                                            // well past the old fixed limit before storage ends it
+    CHECK(fs.fileSize("/tmp/path.scratch") <= 20 * 1024);
+    store.clear();
+    CHECK(!fs.exists("/tmp/path.scratch"));
+}
+
+TEST(drawing_streamed_planning_equals_planning_in_memory) {
+    PlanOptions opt;
+    opt.maxPoints = ResourceLimits::embedded().maxPathPoints;
+    Kinematics k;
+    std::vector<StrokeSet> a = longDrawing(600, 300), b = longDrawing(600, 300);
+    std::vector<IPt> inMemory;
+    PathStats s1, s2;
+    REQUIRE_OK(planPath(a, 280, 200, opt, inMemory, s1));
+    REQUIRE(inMemory.size() > 100000);                          // far beyond the 8000 points the device used to allow
+
+    MemFileSystem fs(4 * 1024 * 1024);
+    PathStore store;
+    store.begin(&fs, "/tmp/path.scratch", ResourceLimits::embedded().pathMemoryBytes, 1500 * 1024);
+    double seconds = 0;
+    REQUIRE_OK(planPathTo(b, 280, 200, opt, store, s2, &k, &seconds));
+    REQUIRE_OK(store.finish());
+    CHECK(store.onStorage());
+    std::vector<IPt> streamed;
+    REQUIRE_OK(store.toVector(streamed));
+    CHECK(streamed == inMemory);                                // the same line, point for point
+    CHECK_EQ(s2.points, s1.points);
+    CHECK_EQ(s2.directionChanges, s1.directionChanges);
+    CHECK_NEAR(s2.length, s1.length, 1e-6);
+    CHECK_NEAR(seconds, estimateDrawingTime(inMemory, k), 1e-6);
+    PathStats direct = measurePath(inMemory);
+    CHECK_EQ(direct.points, s1.points);
+    CHECK_EQ(direct.directionChanges, s1.directionChanges);
+    // The merged result is what mergeCollinear leaves alone.
+    std::vector<IPt> again = inMemory;
+    mergeCollinear(again);
+    CHECK(again == inMemory);
+    // Both previews are the same picture.
+    GrayImage p1, p2;
+    REQUIRE(p1.create(168, 120, 255));
+    REQUIRE(p2.create(168, 120, 255));
+    renderPath(inMemory, opt.drawWidth, opt.drawHeight, p1);
+    REQUIRE_OK(store.render(opt.drawWidth, opt.drawHeight, p2));
+    CHECK(memcmp(p1.data(), p2.data(), p1.size()) == 0);
+}
+
+TEST(drawing_planning_stops_cleanly_when_the_sink_is_full) {
+    PlanOptions opt;
+    opt.maxPoints = ResourceLimits::embedded().maxPathPoints;
+    std::vector<StrokeSet> sets = longDrawing(600, 300);
+    MemFileSystem fs(4 * 1024 * 1024);
+    PathStore store;
+    store.begin(&fs, "/tmp/path.scratch", 2048, 64 * 1024);
+    PathStats stats;
+    Status st = planPathTo(sets, 280, 200, opt, store, stats);
+    CHECK_CODE(st, ErrorCode::StorageFull);
+    CHECK(st.message.find("free storage") != std::string::npos);
 }

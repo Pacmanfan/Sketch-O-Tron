@@ -16,6 +16,9 @@ namespace sot {
 namespace {
 const uint64_t kControlHoldMs = 15000;   // a controller idle this long can be replaced
 const char* kSeededFlag = "/cfg/seeded";
+// A long planned path continues here; /tmp is emptied at every start.
+const char* kPathScratch = "/tmp/path.scratch";
+const uint64_t kStorageReserve = 32 * 1024;   // storage left alone by the path scratch file
 
 uint64_t logTime(void* ctx) { return static_cast<IClock*>(ctx)->nowMs(); }
 }  // namespace
@@ -35,7 +38,7 @@ struct Application::ProcessResult {
     // out
     Status status;
     Converted converted;
-    std::vector<IPt> path;
+    PathStore path;
     PathStats stats;
     double estimatedSeconds = 0;
     double convertMs = 0, pathMs = 0;
@@ -43,7 +46,7 @@ struct Application::ProcessResult {
 
 Application::Application(const Platform& platform)
     : p_(platform),
-      log_(platform.limits.maxPathPoints > 100000 ? 256 : 48),
+      log_(platform.limits.compactPreviews ? 48 : 256),
       library_(*platform.fs, log_, platform.limits),
       settings_(*platform.fs, platform.defaults),
       motion_(position_, log_),
@@ -251,7 +254,7 @@ Status Application::startProcessing(bool withPath) {
     // hold the old and the new result at the same time.
     ws_.hasConversion = ws_.hasPath = false;
     ws_.converted = Converted();
-    std::vector<IPt>().swap(ws_.path);
+    ws_.path.clear();
     ws_.revision++;
     std::unique_ptr<ProcessResult> job(new ProcessResult());
     st = library_.loadImage(ws_.artworkId, job->source);
@@ -268,12 +271,20 @@ Status Application::startProcessing(bool withPath) {
     MemoryInfo mem = p_.system->memory();
     if (p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
         job->limits.maxWorkingWidth = std::min(job->limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
-        job->limits.maxPathPoints = std::min(job->limits.maxPathPoints, p_.limits.lowMemoryPathPoints);
+        job->limits.maxMarkPoints = std::min(job->limits.maxMarkPoints, p_.limits.lowMemoryMarkPoints);
         ws_.note = "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
-                   std::to_string(std::min(wantedWidth, job->limits.maxWorkingWidth)) + " px wide, at most " + std::to_string(job->limits.maxPathPoints) + " movements).";
+                   std::to_string(std::min(wantedWidth, job->limits.maxWorkingWidth)) + " px wide).";
     } else if (wantedWidth > p_.limits.maxWorkingWidth) {
         ws_.note = "This device converts at most " + std::to_string(p_.limits.maxWorkingWidth) + " px wide; detail level " +
                    std::to_string(ws_.settings.get(Param::Detail)) + " was limited to that.";
+    }
+    // The path is written out as it is planned. What does not fit in the
+    // small memory allowance goes to a scratch file, which may take half of
+    // the free storage: saving the path as a job needs the other half.
+    {
+        const uint64_t total = p_.fs->totalBytes(), used = p_.fs->usedBytes();
+        const uint64_t freeBytes = total > used ? total - used : 0;
+        job->path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, freeBytes > kStorageReserve ? (freeBytes - kStorageReserve) / 2 : 0);
     }
     job->kinematics = settings_.get().motion.kinematics(qualitySpeedFactor(ws_.settings.quality()));
     job->clock = p_.clock;
@@ -318,6 +329,7 @@ void Application::runProcessing() {
     in.kinematics = r.kinematics;
     in.clock = r.clock;
     in.progress = r.progress;
+    in.pathSink = &r.path;
     in.trace = [](const char* stage, void* ctx) {
         Application* self = static_cast<Application*>(ctx);
         MemoryInfo m = self->p_.system->memory();
@@ -329,9 +341,10 @@ void Application::runProcessing() {
     r.status = runConversionPipeline(in, out);
     SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
     r.source.clear();
+    if (r.status.ok() && r.withPath) r.status = r.path.finish();
+    if (!r.status.ok()) r.path.clear();
     if (r.status.ok()) {
         r.converted = std::move(out.converted);
-        r.path = std::move(out.path);
         r.stats = out.stats;
         r.estimatedSeconds = out.estimatedSeconds;
         r.convertMs = out.convertMs;
@@ -350,7 +363,7 @@ void Application::finishProcessing() {
     if (!r->status.ok()) {
         ws_.hasConversion = ws_.hasPath = false;
         ws_.converted = Converted();
-        std::vector<IPt>().swap(ws_.path);
+        ws_.path.clear();
         job_.transition(JobState::Empty);
         if (r->status.code != ErrorCode::Cancelled) notify(LogLevel::Warn, "Processing failed: " + r->status.message);
         else revision_++;
@@ -372,7 +385,7 @@ void Application::finishProcessing() {
                   static_cast<unsigned>(ws_.stats.movements), ws_.stats.length, formatDuration(ws_.estimatedSeconds).c_str(), ws_.convertMs, ws_.pathMs);
     } else {
         ws_.hasPath = false;
-        std::vector<IPt>().swap(ws_.path);
+        ws_.path.clear();
         job_.transition(JobState::Empty);
     }
     revision_++;
@@ -399,33 +412,31 @@ Status Application::saveJob(const std::string& name, std::string* jobIdOut) {
     }
     if (!ws_.hasPath) return makeError(ErrorCode::InvalidState, "Generate the drawing path first");
     const ArtworkMeta* art = library_.find(ws_.artworkId);
-    DrawingJob job;
-    job.header.id = library_.newJobId();
-    job.header.name = sanitizeName(!name.empty() ? name : (art ? art->name : std::string("Drawing")));
-    job.header.created = p_.clock->unixTime();
-    job.header.artworkId = art ? art->id : std::string();
-    job.header.settings = ws_.settings;
-    job.header.settings.name = sanitizeName(ws_.settings.name);
-    job.header.width = ws_.drawWidth;
-    job.header.height = ws_.drawHeight;
-    job.header.pathLength = ws_.stats.length;
-    job.header.directionChanges = ws_.stats.directionChanges;
-    job.header.estimatedSeconds = ws_.estimatedSeconds;
-    job.header.pointCount = static_cast<uint32_t>(ws_.path.size());
-    job.header.movements = job.header.pointCount - 1;
-    job.path = ws_.path;
-    // Validate against the machine before the job is committed to storage.
-    Status st = validateJob(job, &settings_.get().machine);
-    if (!st.ok()) return st;
-    job.header.validated = true;
-    st = library_.saveJob(job);
+    JobHeader header;
+    header.id = library_.newJobId();
+    header.name = sanitizeName(!name.empty() ? name : (art ? art->name : std::string("Drawing")));
+    header.created = p_.clock->unixTime();
+    header.artworkId = art ? art->id : std::string();
+    header.settings = ws_.settings;
+    header.settings.name = sanitizeName(ws_.settings.name);
+    header.width = ws_.drawWidth;
+    header.height = ws_.drawHeight;
+    header.pathLength = ws_.stats.length;
+    header.directionChanges = ws_.stats.directionChanges;
+    header.estimatedSeconds = ws_.estimatedSeconds;
+    header.pointCount = ws_.path.points();
+    header.movements = header.pointCount - 1;
+    // The job is written piece by piece from the stored path and validated
+    // against the machine before it becomes a job; a job that fails is not kept.
+    header.validated = true;
+    Status st = library_.saveJobFromPath(header, ws_.path, &settings_.get().machine);
     if (!st.ok()) return st;
     if (art) library_.saveConversion(art->id, ws_.settings);
-    ws_.savedJobId = job.header.id;
-    jobHeader_ = job.header;
+    ws_.savedJobId = header.id;
+    jobHeader_ = header;
     if (job_.state() != JobState::Prepared && job_.state() != JobState::Ready) job_.transition(JobState::Prepared);
-    if (jobIdOut) *jobIdOut = job.header.id;
-    notify(LogLevel::Info, "Job '" + job.header.name + "' saved");
+    if (jobIdOut) *jobIdOut = header.id;
+    notify(LogLevel::Info, "Job '" + header.name + "' saved");
     return Status::Ok();
 }
 

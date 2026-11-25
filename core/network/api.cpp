@@ -44,16 +44,11 @@ bool parseBody(const ApiRequest& req, Json& out, ApiResponse& err) {
     return true;
 }
 
-std::string pathBinary(const std::vector<IPt>& path) {
-    std::string out;
-    out.reserve(path.size() * 4);
-    for (const IPt& p : path) {
-        out += static_cast<char>(p.x & 0xFF);
-        out += static_cast<char>((p.x >> 8) & 0xFF);
-        out += static_cast<char>(p.y & 0xFF);
-        out += static_cast<char>((p.y >> 8) & 0xFF);
-    }
-    return out;
+ApiResponse streamed(std::unique_ptr<IReadStream> in, const char* contentType) {
+    ApiResponse r;
+    r.contentType = contentType;
+    r.stream = std::shared_ptr<IReadStream>(in.release());
+    return r;
 }
 
 Json artworkJson(const ArtworkMeta& m) {
@@ -218,7 +213,8 @@ ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& se
         lim.set("max_upload_bytes", static_cast<unsigned long long>(l.maxUploadBytes)).set("max_source_dim", l.maxSourceDim);
         lim.set("max_source_pixels", static_cast<unsigned long long>(l.maxSourcePixels)).set("max_working_width", l.maxWorkingWidth);
         lim.set("max_normalized_dim", l.maxNormalizedDim);
-        lim.set("max_path_points", static_cast<unsigned long long>(l.maxPathPoints)).set("max_job_bytes", static_cast<unsigned long long>(l.maxJobBytes));
+        lim.set("max_path_points", static_cast<unsigned long long>(l.maxPathPoints)).set("max_mark_points", static_cast<unsigned long long>(l.maxMarkPoints));
+        lim.set("max_job_bytes", static_cast<unsigned long long>(l.maxJobBytes));
         lim.set("max_artworks", static_cast<unsigned long long>(kMaxArtworks)).set("max_jobs", static_cast<unsigned long long>(kMaxJobs));
         j.set("limits", lim);
         j.set("formats", Json::array().push("png").push("jpeg").push("bmp"));
@@ -394,7 +390,9 @@ ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>
         }
         if (seg[2] == "path.bin") {
             if (!ws.hasPath) return error(ErrorCode::NotFound, "No drawing path; generate it first");
-            return binary(pathBinary(ws.path), "application/octet-stream");
+            std::unique_ptr<IReadStream> in = ws.path.openBytes();
+            if (!in) return error(ErrorCode::IoError, "The drawing path could not be read");
+            return streamed(std::unique_ptr<IReadStream>(new PathBinStream(std::move(in), ws.path.layout())), "application/octet-stream");
         }
         return notFound();
     }
@@ -508,16 +506,18 @@ ApiResponse Api::jobs(const ApiRequest& req, const std::vector<std::string>& seg
     }
     if (seg.size() != 3) return notFound();
     if (req.method == "GET" && seg[2] == "file") {
-        std::string data;
-        Status st = lib.readJob(id, data);
-        return st.ok() ? binary(data, "application/octet-stream") : error(st);
+        std::unique_ptr<IReadStream> in = lib.openJob(id);
+        if (!in) return error(ErrorCode::NotFound, "No such job");
+        return streamed(std::move(in), "application/octet-stream");
     }
     if (req.method == "GET" && seg[2] == "path.bin") {
-        std::string data;
-        DrawingJob job;
-        Status st = lib.readJob(id, data);
-        if (st.ok()) st = deserializeJob(data, job);
-        return st.ok() ? binary(pathBinary(job.path), "application/octet-stream") : error(st);
+        std::unique_ptr<IReadStream> in = lib.openJob(id);
+        if (!in) return error(ErrorCode::NotFound, "No such job");
+        JobHeader h;
+        JobLayout layout;
+        Status st = readJobHeader(*in, h, layout);
+        if (!st.ok()) return error(st);
+        return streamed(std::unique_ptr<IReadStream>(new PathBinStream(std::move(in), layout)), "application/octet-stream");
     }
     if (req.method == "POST" && seg[2] == "validate") {
         std::unique_ptr<IReadStream> in = lib.openJob(id);
@@ -837,6 +837,14 @@ Json Api::diagnosticsJson() {
         log.push(Json::object().set("seq", e.seq).set("time_ms", static_cast<unsigned long long>(e.timeMs)).set("level", logLevelName(e.level)).set("tag", e.tag).set("message", e.message));
     j.set("log", log);
     return j;
+}
+
+void ApiResponse::materialize() {
+    if (!stream) return;
+    body.clear();
+    uint8_t buf[1024];
+    for (size_t n; (n = stream->read(buf, sizeof(buf))) > 0;) body.append(reinterpret_cast<const char*>(buf), n);
+    stream.reset();
 }
 
 }  // namespace sot

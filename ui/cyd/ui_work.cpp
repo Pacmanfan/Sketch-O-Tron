@@ -56,7 +56,7 @@ void Ui::updatePreview() {
     if (app_.processing()) return;   // the workspace is being replaced
     if (previewMode_ == 2) {
         if (ws.hasPath) {
-            renderPath(ws.path, ws.drawWidth, ws.drawHeight, preview_);
+            ws.path.render(ws.drawWidth, ws.drawHeight, preview_);
         } else if (!ws.savedJobId.empty()) {
             std::unique_ptr<IReadStream> in = app_.library().openJob(ws.savedJobId);
             if (in) renderJobStream(*in, preview_);

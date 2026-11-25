@@ -469,7 +469,7 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
             if (st.ok()) out.push_back(std::move(set));
             break;
         case Style::Connected:
-            st = connectedPath(c, s.get(Param::Quality), static_cast<uint32_t>(s.get(Param::Seed)), limits.maxPathPoints, set, progress);
+            st = connectedPath(c, s.get(Param::Quality), static_cast<uint32_t>(s.get(Param::Seed)), limits.maxMarkPoints, set, progress);
             if (st.ok()) out.push_back(std::move(set));
             break;
         case Style::Outline:

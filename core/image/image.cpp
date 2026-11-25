@@ -16,11 +16,13 @@ ResourceLimits ResourceLimits::desktop() {
     l.maxNormalizedDim = 320;
     l.maxWorkingWidth = 280;
     l.maxPathPoints = 400000;
+    l.maxMarkPoints = 400000;
+    l.pathMemoryBytes = 64u * 1024u * 1024u;   // a desktop keeps the path in memory
     l.maxJobBytes = 2u * 1024u * 1024u;
     l.compactPreviews = false;
     l.lowMemoryThreshold = 0;
     l.lowMemoryWorkingWidth = 0;
-    l.lowMemoryPathPoints = 0;
+    l.lowMemoryMarkPoints = 0;
     return l;
 }
 
@@ -31,13 +33,20 @@ ResourceLimits ResourceLimits::embedded() {
     l.maxSourcePixels = 320u * 240u;
     l.maxNormalizedDim = 160;   // stored artwork is no larger than the widest working image
     l.maxWorkingWidth = 160;
-    l.maxPathPoints = 8000;
+    // The path itself goes to a scratch file, so its length is bounded by
+    // free storage; this is only the bound of the job format.
+    l.maxPathPoints = 4000000;
+    l.maxMarkPoints = 8000;
+    // A short path (up to about 3,500 movements) stays in memory, which is
+    // less than the vector it used to be; a longer one continues in the
+    // scratch file. Measured: docs/PERFORMANCE.md.
+    l.pathMemoryBytes = 8192;
     l.maxJobBytes = 48u * 1024u;
     l.compactPreviews = true;
     // With the Wi-Fi access point running about 70 KB less heap is free.
     l.lowMemoryThreshold = 110u * 1024u;
     l.lowMemoryWorkingWidth = 112;
-    l.lowMemoryPathPoints = 4000;
+    l.lowMemoryMarkPoints = 4000;
     return l;
 }
 

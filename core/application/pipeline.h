@@ -23,6 +23,10 @@ struct PipelineInput {
     Kinematics kinematics;                  // for the drawing-time estimate (drawing units)
     IClock* clock = nullptr;                // optional: measures the stages
     Progress* progress = nullptr;           // optional: progress and cancellation
+    // Optional: where the planned path goes. With a sink the path is written
+    // there point by point and PipelineOutput::path stays empty (the device);
+    // without one it is returned in memory (tools, tests).
+    IPathSink* pathSink = nullptr;
     // Optional: called at the start of each stage (memory diagnostics).
     void (*trace)(const char* stage, void* ctx) = nullptr;
     void* traceCtx = nullptr;

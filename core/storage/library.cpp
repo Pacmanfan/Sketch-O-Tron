@@ -450,19 +450,73 @@ Status Library::importJob(const std::string& data, JobSummary* out, bool linkArt
     if (fs_.usedBytes() + data.size() + 4096 > fs_.totalBytes()) return makeError(ErrorCode::StorageFull, "Not enough free storage for this job");
     Status st = atomicWrite(fs_, jobPath(h.id), data.data(), data.size());
     if (!st.ok()) return st;
+    return adoptJob(h.id, h.artworkId, linkArtwork, out);
+}
+
+Status Library::adoptJob(const std::string& id, const std::string& artworkId, bool linkArtwork, JobSummary* out) {
     JobSummary s;
-    st = indexJob(h.id, s);
+    Status st = indexJob(id, s);
     if (!st.ok()) return st;
-    jobs_.erase(std::remove_if(jobs_.begin(), jobs_.end(), [&](const JobSummary& j) { return j.id == h.id; }), jobs_.end());
+    jobs_.erase(std::remove_if(jobs_.begin(), jobs_.end(), [&](const JobSummary& j) { return j.id == id; }), jobs_.end());
     jobs_.insert(jobs_.begin(), s);
-    if (ArtworkMeta* m = linkArtwork ? findMutable(h.artworkId) : nullptr) {
+    if (ArtworkMeta* m = linkArtwork ? findMutable(artworkId) : nullptr) {
         ArtworkMeta next = *m;
-        next.jobId = h.id;
+        next.jobId = id;
         if (writeMeta(next).ok()) *m = next;
     }
-    log_.logf(LogLevel::Info, "storage", "Saved job %s (%u points, %s)", h.id.c_str(), static_cast<unsigned>(h.pointCount), formatBytes(data.size()).c_str());
+    log_.logf(LogLevel::Info, "storage", "Saved job %s (%u points, %s)", id.c_str(), static_cast<unsigned>(s.pointCount), formatBytes(s.bytes).c_str());
     if (out) *out = s;
     return Status::Ok();
+}
+
+Status Library::saveJobFromPath(const JobHeader& header, const PathStore& path, const MachineProfile* machine, JobSummary* out) {
+    if (!isSafeId(header.id)) return makeError(ErrorCode::InvalidArgument, "Invalid job id");
+    if (path.points() < 2) return makeError(ErrorCode::InvalidState, "There is no drawing path to save");
+    if (path.points() > kMaxJobPoints)
+        return makeError(ErrorCode::TooLarge, "The drawing has " + std::to_string(path.points()) + " points; a job holds at most " + std::to_string(kMaxJobPoints));
+    const bool replacing = findJob(header.id) != nullptr;
+    if (!replacing && jobs_.size() >= kMaxJobs) return makeError(ErrorCode::StorageFull, "The job list is full (" + std::to_string(kMaxJobs) + "). Delete some jobs first");
+    const std::string prefix = jobFilePrefix(header, path.points(), static_cast<uint32_t>(path.bytes()));
+    const uint64_t need = prefix.size() + path.bytes() + 4;
+    if (fs_.usedBytes() + need + 4096 > fs_.totalBytes())
+        return makeError(ErrorCode::StorageFull, "Not enough free storage for this job (" + formatBytes(need) + " needed); delete artwork or jobs");
+    std::unique_ptr<IReadStream> in = path.openBytes();
+    if (!in || in->size() != path.bytes()) return makeError(ErrorCode::IoError, "The drawing path could not be read back");
+
+    const std::string tmp = jobPath(header.id) + ".tmp";
+    Status st = fs_.writeFile(tmp, prefix.data(), prefix.size());
+    uint32_t crc = crc32(prefix.data(), prefix.size());
+    {
+        std::vector<uint8_t> buf(2048);
+        uint64_t left = path.bytes();
+        while (st.ok() && left > 0) {
+            size_t got = in->read(buf.data(), left < buf.size() ? static_cast<size_t>(left) : buf.size());
+            if (got == 0) {
+                st = makeError(ErrorCode::IoError, "The drawing path could not be read back");
+                break;
+            }
+            crc = crc32(buf.data(), got, crc);
+            st = fs_.appendFile(tmp, buf.data(), got);
+            left -= got;
+        }
+    }
+    in.reset();
+    if (st.ok()) {
+        const uint8_t tail[4] = {static_cast<uint8_t>(crc & 0xFF), static_cast<uint8_t>((crc >> 8) & 0xFF), static_cast<uint8_t>((crc >> 16) & 0xFF),
+                                 static_cast<uint8_t>((crc >> 24) & 0xFF)};
+        st = fs_.appendFile(tmp, tail, 4);
+    }
+    // Nothing unchecked becomes a job: the file just written is validated in full.
+    if (st.ok()) {
+        std::unique_ptr<IReadStream> written = fs_.openRead(tmp);
+        st = written ? validateJobStream(*written, machine, nullptr) : makeError(ErrorCode::IoError, "The job could not be read back");
+    }
+    if (st.ok()) st = fs_.rename(tmp, jobPath(header.id));
+    if (!st.ok()) {
+        fs_.remove(tmp);
+        return st;
+    }
+    return adoptJob(header.id, header.artworkId, true, out);
 }
 
 std::unique_ptr<IReadStream> Library::openJob(const std::string& id) {

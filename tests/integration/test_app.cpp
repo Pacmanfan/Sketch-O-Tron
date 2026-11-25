@@ -57,7 +57,10 @@ TEST(app_standalone_workflow_end_to_end) {
     const Workspace& ws = r.app->workspace();
     REQUIRE(ws.hasPath);
     CHECK(r.app->jobState() == JobState::Prepared);
-    CHECK(ws.path.front() == IPt(0, 0));
+    std::vector<IPt> planned;
+    REQUIRE_OK(ws.path.toVector(planned));
+    CHECK(planned.front() == IPt(0, 0));
+    CHECK_EQ(planned.size(), static_cast<size_t>(ws.stats.points));
     CHECK(ws.stats.movements > 100);
     CHECK(ws.estimatedSeconds > 1);
     // 9. save the job
@@ -498,7 +501,8 @@ TEST(app_embedded_limits_reject_oversized_work_with_clear_messages) {
         REQUIRE_OK(app.startProcessing(true));
         const Status& ps = app.processingStatus();
         if (ps.ok()) {
-            CHECK(app.workspace().path.size() <= p.limits.maxPathPoints);
+            CHECK(app.workspace().path.points() >= 2);
+            CHECK(app.workspace().path.bytes() < 700 * 1024);       // the scratch file leaves room to save the job
             CHECK(app.workspace().converted.tone.width() <= p.limits.maxWorkingWidth);
         } else {
             CHECK_CODE(ps, ErrorCode::TooLarge);               // refused with a reason, never a crash
@@ -542,10 +546,133 @@ TEST(app_low_memory_reduces_the_conversion_and_says_so) {
     REQUIRE_OK(app.startProcessing(true));
     REQUIRE_OK(app.processingStatus());
     CHECK_EQ(app.workspace().converted.tone.width(), p.limits.lowMemoryWorkingWidth);
-    CHECK(app.workspace().path.size() <= p.limits.lowMemoryPathPoints);
     CHECK(app.workspace().note.find("reduced size") != std::string::npos);
     REQUIRE_OK(app.applyProfile("Logo"));
     system.freeHeap = 200000;
     REQUIRE_OK(app.startProcessing(true));
     CHECK(app.workspace().note.find("reduced") == std::string::npos);
+}
+
+TEST(app_device_path_is_bounded_by_storage_not_by_a_point_count) {
+    // The device as the user had it: embedded limits, the access point on
+    // (little free heap), its 2 MB filesystem.
+    struct LowHeap : ISystem {
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = m.minFreeHeap = 80000;
+            m.largestBlock = 40000;
+            return m;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    MemFileSystem fs(2031616);
+    DesktopClock clock(true);
+    LowHeap system;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    std::string png = encodePng(photoImage(320, 240));
+    ArtworkMeta meta;
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "photo", meta));
+    REQUIRE_OK(app.selectArtwork(meta.id));
+    // The densest raster drawing the device offers: every line of the image, no simplification.
+    REQUIRE_OK(app.applyProfile("Fine Detail"));
+    ConversionSettings s = app.workspace().settings;
+    s.set(Param::Detail, 10);
+    s.set(Param::RasterSpacing, 1);
+    s.set(Param::Simplify, 0);
+    REQUIRE_OK(app.setWorkingSettings(s));
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());                         // used to fail: "more than 4000 points"
+    const Workspace& ws = app.workspace();
+    REQUIRE(ws.hasPath);
+    CHECK(ws.stats.points > 8000);                              // beyond both former limits (8000, 4000 with Wi-Fi)
+    CHECK_EQ(ws.path.points(), ws.stats.points);
+    CHECK(ws.path.onStorage());                                 // in the scratch file, not on the heap
+    CHECK(fs.exists("/tmp/path.scratch"));
+    CHECK(ws.estimatedSeconds > 10);
+    CHECK(ws.note.find("reduced size") != std::string::npos);   // the smaller working image is still reported
+
+    // Saved as a job without the path ever being in memory, and the job is complete and valid.
+    std::string jobId;
+    REQUIRE_OK(app.saveJob("Dense", &jobId));
+    const JobSummary* sum = app.library().findJob(jobId);
+    REQUIRE(sum != nullptr);
+    CHECK_EQ(sum->pointCount, ws.stats.points);
+    CHECK(sum->bytes > 20000);
+    std::unique_ptr<IReadStream> in = app.library().openJob(jobId);
+    REQUIRE(in != nullptr);
+    JobHeader h;
+    REQUIRE_OK(validateJobStream(*in, &app.settings().machine, &h));
+    CHECK(h.validated);
+    CHECK_EQ(h.pointCount, ws.stats.points);
+    std::vector<IPt> planned;
+    REQUIRE_OK(ws.path.toVector(planned));
+    std::string data;
+    REQUIRE_OK(fs.readFile("/jobs/" + jobId + ".sotj", data, 4 << 20));
+    DrawingJob stored;
+    REQUIRE_OK(deserializeJob(data, stored));
+    CHECK(stored.path == planned);
+    CHECK(!fs.exists("/jobs/" + jobId + ".sotj.tmp"));
+
+    // The job starts and draws like any other.
+    REQUIRE_OK(app.setOrigin(kTouch));
+    REQUIRE_OK(app.makeReady());
+    REQUIRE_OK(app.startDrawing(kTouch));
+    for (int i = 0; i < 200; i++) {
+        clock.advance(1);
+        app.motionTick(1000);
+        app.tick();
+    }
+    CHECK(app.jobState() == JobState::Running);
+    REQUIRE_OK(app.stopDrawing());
+
+    // A new conversion replaces the scratch file; selecting other artwork removes it.
+    REQUIRE_OK(app.selectArtwork(app.library().artworks()[0].id));
+    CHECK(!fs.exists("/tmp/path.scratch"));
+}
+
+TEST(app_path_too_long_for_free_storage_is_refused_with_the_reason) {
+    MemFileSystem fs(260 * 1024);                               // a nearly full store
+    DesktopClock clock(true);
+    DesktopSystem system;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    std::string png = encodePng(photoImage(320, 240));
+    ArtworkMeta meta;
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "photo", meta));
+    REQUIRE_OK(app.selectArtwork(meta.id));
+    REQUIRE_OK(app.applyProfile("Fine Detail"));
+    ConversionSettings s = app.workspace().settings;
+    s.set(Param::Detail, 10);
+    s.set(Param::RasterSpacing, 1);
+    s.set(Param::Simplify, 0);
+    REQUIRE_OK(app.setWorkingSettings(s));
+    REQUIRE_OK(app.startProcessing(true));
+    CHECK_CODE(app.processingStatus(), ErrorCode::StorageFull);
+    CHECK(app.processingStatus().message.find("free storage") != std::string::npos);
+    CHECK(!app.workspace().hasPath);
+    CHECK(!fs.exists("/tmp/path.scratch"));                     // nothing is left behind
+    CHECK(app.jobState() == JobState::Empty);
+}
+
+TEST(app_scratch_path_of_an_interrupted_session_is_removed_at_startup) {
+    auto storage = std::make_shared<MemFileSystem>();
+    {
+        AppRig r(storage);
+    }
+    storage->writeFile("/tmp/path.scratch", "leftover", 8);     // as after a power cut during a conversion
+    AppRig r(storage);
+    CHECK(!storage->exists("/tmp/path.scratch"));
 }

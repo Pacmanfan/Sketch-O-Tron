@@ -174,8 +174,12 @@ reader also accepts non-minimal encodings of a value.
 ## 8. Storage, import and export
 
 - Jobs are stored as `/jobs/<id>.sotj`. New identifiers are `job-0001`, `job-0002`, ...
-- A job file may not exceed `maxJobBytes`: 2 MiB on desktop, 48 KiB on the ESP32 (`TooLarge`). At most 64 jobs are
-  kept, and a new job needs its size plus 4096 bytes of free storage (`StorageFull`).
+- A job saved from a conversion is written piece by piece from the stored path (`Library::saveJobFromPath`): prefix,
+  path bytes in 2 KiB pieces, checksum, into `<id>.sotj.tmp`; that file is validated in full and only then renamed.
+  Its size is bounded by free storage and by the format (at most 4,000,000 points), not by `maxJobBytes`.
+- An imported job arrives in memory and may not exceed `maxJobBytes`: 2 MiB on desktop, 48 KiB on the ESP32
+  (`TooLarge`). A job larger than that, made on a device, can be exported but not imported into a device.
+- At most 64 jobs are kept, and a new job needs its size plus 4096 bytes of free storage (`StorageFull`).
 - Files are written atomically; incomplete files left by an interrupted write are removed at start-up.
 - **Export** returns the file bytes unchanged.
 - **Import** stores the bytes unchanged under the `id` in the header. An existing job with the same `id` is replaced.

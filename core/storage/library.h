@@ -23,6 +23,7 @@
 #include "image/settings.h"
 #include "jobs/job.h"
 #include "storage/filesystem.h"
+#include "jobs/path_store.h"
 
 namespace sot {
 
@@ -116,6 +117,10 @@ public:
     std::string newJobId();
     // Validates and stores the job, and links it to its artwork.
     Status saveJob(const DrawingJob& job);
+    // Writes a job from a stored path, piece by piece (the job never exists
+    // in memory), validates the written file (with a machine profile: also
+    // against its travel limits) and only then makes it a job.
+    Status saveJobFromPath(const JobHeader& header, const PathStore& path, const MachineProfile* machine, JobSummary* out = nullptr);
     // Stores a serialized job. linkArtwork: associate it with the local
     // artwork it names (only meaningful for jobs created on this device).
     Status importJob(const std::string& data, JobSummary* out = nullptr, bool linkArtwork = false);
@@ -142,6 +147,7 @@ private:
     Status writeMeta(const ArtworkMeta& m);
     Status storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen);
     Status indexJob(const std::string& id, JobSummary& out);
+    Status adoptJob(const std::string& id, const std::string& artworkId, bool linkArtwork, JobSummary* out);
     std::string newId(const char* prefix, const char* counterKey);
     ArtworkMeta* findMutable(const std::string& id);
     Status saveHistory();

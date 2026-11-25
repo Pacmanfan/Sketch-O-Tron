@@ -6,6 +6,7 @@
 // Application calls — the browser has no other way to reach storage, the job
 // manager or motion, and never touches a motor or a file path directly.
 #pragma once
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -32,6 +33,13 @@ struct ApiResponse {
     int status = 200;
     std::string contentType = "application/json";
     std::string body;
+    // A large binary body (a job file, a drawing path) is handed over as a
+    // stream instead: the transport sends stream->size() bytes read from it
+    // in order and `body` is empty. The stream is self-contained; it may be
+    // read after the request has been handled.
+    std::shared_ptr<IReadStream> stream;
+    // Reads the stream into `body` (transports and tests that want it whole).
+    void materialize();
 };
 
 class Api {

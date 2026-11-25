@@ -224,7 +224,7 @@ const std::vector<IPt>& Simulator::inspectedPath() {
             DrawingJob job;
             if (app_->library().readJob(app_->currentJob().id, data).ok() && deserializeJob(data, job).ok()) inspected_ = std::move(job.path);
         } else if (ws.hasPath && !app_->processing()) {
-            inspected_ = ws.path;
+            ws.path.toVector(inspected_);
         }
     }
     return inspected_;

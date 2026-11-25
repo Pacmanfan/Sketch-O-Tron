@@ -65,6 +65,15 @@ struct DrawingJob {
 // Serializes a job (fills pointCount from the path).
 std::string serializeJob(const DrawingJob& job);
 
+// The pieces of a job file, for writing one without holding it in memory:
+//   jobFilePrefix() | path bytes | CRC-32 of everything before it (4 bytes LE)
+// Path bytes: one appendPathPoint() per point, each relative to the point
+// before it; the first point is relative to (0,0).
+void appendPathPoint(std::string& out, const IPt& prev, const IPt& p);
+std::string jobFilePrefix(const JobHeader& header, uint32_t pointCount, uint32_t pathBytes);
+// The largest point count a job file may declare.
+constexpr uint32_t kMaxJobPoints = 4000000;
+
 // Reads the header and positions information about the path section.
 struct JobLayout {
     uint64_t pathOffset = 0;
@@ -112,5 +121,24 @@ Status validateJob(const DrawingJob& job, const MachineProfile* machine);
 
 // Renders a stored job's path into an existing image (streaming).
 Status renderJobStream(IReadStream& in, GrayImage& out, uint32_t maxPoints = 0xFFFFFFFFu);
+
+// A job's path as a byte stream of little-endian int16 x,y pairs (the
+// browser's path format), produced point by point from the job's own stream.
+class PathBinStream : public IReadStream {
+public:
+    // Takes ownership of `in`, which holds path bytes described by `layout`.
+    PathBinStream(std::unique_ptr<IReadStream> in, const JobLayout& layout);
+    size_t read(uint8_t* buf, size_t n) override;
+    uint64_t size() const override { return static_cast<uint64_t>(layout_.pointCount) * 4; }
+    bool seek(uint64_t pos) override;   // only back to the start
+
+private:
+    std::unique_ptr<IReadStream> in_;
+    JobLayout layout_;
+    JobPathReader reader_;
+    uint8_t pending_[4];
+    size_t pendingLen_ = 0, pendingPos_ = 0;
+    bool open_ = false;
+};
 
 }  // namespace sot

@@ -18,11 +18,28 @@
 Measured figures are in `docs/PERFORMANCE.md`.
 
 * Stored artwork is reduced to 160 pixels on the long side; conversions run
-  at most 160 pixels wide, 128 while the Wi-Fi access point is on.
-* A drawing may have at most 8,000 movements (5,000 with Wi-Fi on). Dense
-  raster conversions exceed this at the default detail level and are refused
-  with a message that says how to reduce them. Detail levels above 5 give no
+  at most 160 pixels wide, 112 while the free heap is low (in practice:
+  while the Wi-Fi access point is on). Detail levels above 5 give no
   additional resolution on the device; the interface says so.
+* The length of a drawing is not limited by a movement count. The planned
+  path is written to a scratch file on the internal flash while it is
+  generated (`/tmp/path.scratch`, removed at start-up and when the
+  conversion is replaced), so what bounds it is free storage: the scratch
+  file may use half of the free space (the saved job needs the other half),
+  about 900 KB or 400,000 movements on an empty store. When storage is what
+  runs out, the conversion is refused with a message that says so. The job
+  format itself allows 4,000,000 points. The microSD slot is not used: with
+  the 160-pixel working image the largest drawing measured on the board was
+  23,639 movements (a 48 KB job), far below what the internal flash holds.
+* What still depends on memory: stippling and the connected-path style keep
+  their marks in memory while ordering them and thin them to 8,000 (4,000
+  with little free heap) without a message; the outline, sketch and
+  crosshatch styles keep their strokes in memory until they are joined. If
+  that memory runs out the conversion ends with "Not enough memory for this
+  conversion", it does not reset the device.
+* A job file imported through the browser is limited to 48 KB, because an
+  upload arrives in memory. Jobs made on the device can be larger and can be
+  exported whole; such an export cannot be imported into a device again.
 * Uploads are limited to 192 KB and 320 × 240 pixels; the browser interface
   reduces larger pictures before uploading.
 * Previews sent to the browser use 16 grey levels (pure black/white previews

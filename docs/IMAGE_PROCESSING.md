@@ -47,7 +47,8 @@ command-line tool and the regression suite.
 ```
 
 Stage names reported through the optional trace callback are `frame`, `convert`, `strokes`, `plan`, `estimate`,
-`done`. With `withPath = false` the pipeline stops after `convert`. The working image is moved into the result as
+`done` (with a path sink the estimate is part of `plan` and `estimate` is not reported). With `withPath = false` the
+pipeline stops after `convert`. The working image is moved into the result as
 `tone` (no copy), and an optional `releaseSource` image is freed as soon as framing has run. Progress is reported as a
 percentage and a cancel flag; a cancelled stage returns `Cancelled`.
 
@@ -180,7 +181,7 @@ plain threshold. Memory is two rows of error.
   distance of `spacing`.
 - At most one point per `spacing`-sized grid cell; at most `40 * target` attempts. Each point is a dot of radius 0.5
   and one mask pixel.
-- The target count is capped at `maxPathPoints`. This cap is not reported: the result simply has fewer points than
+- The target count is capped at `maxMarkPoints`. This cap is not reported: the result simply has fewer points than
   the density asks for.
 
 **Contour (edge detection).** `edge_blur` passes of a 3x3 box blur, a Sobel gradient
@@ -220,8 +221,8 @@ Adjoining teeth share a point. Each scan line is one stroke; the join to the nex
 edge. The exact upper bound of the point count is known before any stroke is generated and is given to the planner.
 
 **Connected path.** One tour through all marks. The points are the dots when the algorithm produced dots, otherwise
-the centres of all mask pixels. When a mask has more marks than `max(16, maxPathPoints / 2)`, a seeded random subset
-of about that size is kept (silently). More points than `maxPathPoints` is `TooLarge`. The tour is a greedy
+the centres of all mask pixels. When a mask has more marks than `max(16, maxMarkPoints / 2)`, a seeded random subset
+of about that size is kept (silently). More points than `maxMarkPoints` is `TooLarge`. The tour is a greedy
 nearest-neighbour tour that starts from the point nearest to `(0,0)`, improved by 2-opt restricted to a sliding
 window: window 80 and up to 4 passes at Maximum quality, window 40 and up to 2 passes at Balanced, none at Fastest. A
 dot with a radius of at least 1 pixel (halftone) is drawn as a small diamond with half-diagonal `0.8 * r` around its
@@ -390,14 +391,26 @@ ESP32-2432S028 (no PSRAM); `docs/PERFORMANCE.md` has the measurements behind the
 | `maxSourcePixels` (width x height) | 40,000,000 | 76,800 (320 x 240) |
 | `maxNormalizedDim` (stored long side) | 320 px | 160 px |
 | `maxWorkingWidth` | 280 px | 160 px |
-| `maxPathPoints` | 400,000 | 8,000 |
-| `maxJobBytes` | 2 MiB | 48 KiB |
+| `maxPathPoints` | 400,000 | 4,000,000 (the bound of the job format; free storage is reached first) |
+| `maxMarkPoints` (marks a style orders in memory) | 400,000 | 8,000 |
+| `pathMemoryBytes` (encoded path kept in memory before it continues in a scratch file) | 64 MiB | 8,192 |
+| `maxJobBytes` (imported job files) | 2 MiB | 48 KiB |
 | `compactPreviews` (reduced bit depth for previews) | off | on |
 | `lowMemoryThreshold` (free heap below which a conversion is reduced) | never | 110 KiB |
-| `lowMemoryWorkingWidth` | - | 128 px |
-| `lowMemoryPathPoints` | - | 5,000 |
+| `lowMemoryWorkingWidth` | - | 112 px |
+| `lowMemoryMarkPoints` | - | 4,000 |
 
 On the ESP32 the stored artwork is never larger than the widest working image.
+
+**Where the path goes.** The planner does not build the path in memory. It hands each point, once it is final, to a
+sink (`IPathSink`, `planPathTo`): repeated points are dropped and collinear segments merged on the way (only the newest
+point is held back, because the next one may extend it), and the statistics, the bounds check and the drawing-time
+estimate are computed in the same pass. In the application the sink is a `PathStore` (`core/jobs/path_store.h`), which
+keeps the path in the job file's path encoding: in memory up to `pathMemoryBytes`, beyond that in the scratch file
+`/tmp/path.scratch` with a 2 KiB write buffer. The scratch file may take half of the free storage minus 32 KiB (the
+other half is for saving the path as a job). Preview, job saving and the browser download read the path back as a
+stream. The in-memory variant `planPath` (tools, tests) uses the same code with a vector as the sink, and the results
+are identical point for point.
 
 A result that would exceed a limit is refused with an explanatory message. A path is never cut short to make it fit:
 
@@ -407,7 +420,9 @@ A result that would exceed a limit is refused with an explanatory message. A pat
   bound before simplification, so a drawing can be refused here although the simplified path might have fitted.
 - While joining, planning stops with `TooLarge` as soon as the path exceeds `maxPathPoints + 2`; the final path is
   checked against `maxPathPoints`.
-- A connected path with more points than `maxPathPoints`: `TooLarge`.
+- A path that does not fit in the storage available to the scratch file: `StorageFull`, with the available size in
+  the message; the scratch file is removed.
+- A connected path with more points than `maxMarkPoints`: `TooLarge`.
 - Any failed allocation: `OutOfMemory`.
 - A conversion with fewer than two path points: `InvalidArgument` ("The conversion produced nothing to draw").
 
@@ -415,17 +430,16 @@ Reductions that are applied and reported. `Application::startProcessing` sets a 
 (`Workspace.note`), which the API returns as `note` with the workspace state:
 
 - **Low memory.** When the platform reports free heap below `lowMemoryThreshold`, the conversion runs with
-  `maxWorkingWidth` lowered to `lowMemoryWorkingWidth` and `maxPathPoints` lowered to `lowMemoryPathPoints`, instead
-  of failing. The note names the width and the movement limit used, and says when Wi-Fi is on. A path that exceeds the
-  lowered point limit is still refused with `TooLarge`, not shortened.
+  `maxWorkingWidth` lowered to `lowMemoryWorkingWidth` and `maxMarkPoints` lowered to `lowMemoryMarkPoints`, instead
+  of failing. The note names the width used and says when Wi-Fi is on. The length of the path is not reduced.
 - **Detail cap.** When the detail level asks for a wider working image than `maxWorkingWidth` (on the ESP32, detail
   levels 6..10 all give 160 pixels), the note says the detail level was limited.
 
 The note exists only in the application. Code that calls `runConversionPipeline()` directly (command-line tool,
 regression suite) gets the capped width without a message.
 
-Two reductions are still applied without any report: the stipple target count is capped at `maxPathPoints`, and a
-mask drawn as a connected path is thinned to about `maxPathPoints / 2` marks.
+Two reductions are still applied without any report: the stipple target count is capped at `maxMarkPoints`, and a
+mask drawn as a connected path is thinned to about `maxMarkPoints / 2` marks.
 
 Measurements of this build on one ESP32-2432S028R board (full tables in `docs/PERFORMANCE.md`):
 
@@ -456,7 +470,7 @@ pipeline.
 
 Tests in the suite: all images load; each combination run twice gives identical results; results match the references
 and each successful result forms a valid job within the default machine; fewer than a quarter of the combinations are
-refused; with the embedded limits every successful result stays within `maxPathPoints` and `maxJobBytes`, every
+refused; with the embedded limits every successful result gives a job that fits the device's storage twice over, every
 refusal is `TooLarge` or `InvalidArgument`, and at least 60 combinations succeed. The embedded test reduces each image
 to the embedded `maxNormalizedDim` first.
 

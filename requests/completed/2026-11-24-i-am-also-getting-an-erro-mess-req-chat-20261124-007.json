@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261124-007",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-24T22:06:33-05:00",
+  "created_utc": "2026-11-25T03:06:33+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I am also getting an erro message on this about hitting a max of 4000 point, and to lower the resolution? We can use the SD card for scratch storage if needed, Remove this limitation",
+  "file": "requests/inbox/2026-11-24-i-am-also-getting-an-erro-mess-req-chat-20261124-007.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "d0fd172c66b80b4f50bdbe94490ef6617e8e3bb751923d0a302dfc4118d45f25",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000007"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T03:44:33.718966+00:00",
+    "by": "agent-dev-20261124220633-0032da",
+    "gates": [
+      {
+        "work": "WORK-000007",
+        "at": "2026-11-25T03:44:22.554125+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "cb6300807f0cdc28cac2697edbe4c40c17745497257ecaa739098885d2cf6da4",
+        "test_runs": [
+          "20261124T224311-1453578"
+        ]
+      }
+    ]
+  }
+}

@@ -5,6 +5,8 @@
 #include <functional>
 #include <vector>
 
+#include "common/status.h"
+
 namespace sot {
 
 // A point in working-image pixels (style engine) — fractional.
@@ -44,6 +46,31 @@ struct IPt {
     IPt(int px, int py) : x(static_cast<int16_t>(px)), y(static_cast<int16_t>(py)) {}
     bool operator==(const IPt& o) const { return x == o.x && y == o.y; }
     bool operator!=(const IPt& o) const { return !(*this == o); }
+};
+
+// Receives the points of a planned path one at a time, in drawing order.
+// The planner writes into a sink, so a path never has to exist in memory as
+// a whole: on the device the sink is a scratch file (jobs/path_store.h).
+class IPathSink {
+public:
+    virtual ~IPathSink() = default;
+    // False when the point could not be taken (storage full, I/O error).
+    // The producer stops and reports failure().
+    virtual bool add(const IPt& p) = 0;
+    virtual Status failure() const { return Status::Ok(); }
+};
+
+// Sink into a vector (desktop tools and tests).
+class VectorPathSink : public IPathSink {
+public:
+    explicit VectorPathSink(std::vector<IPt>& out) : out_(out) {}
+    bool add(const IPt& p) override {
+        out_.push_back(p);
+        return true;
+    }
+
+private:
+    std::vector<IPt>& out_;
 };
 
 }  // namespace sot

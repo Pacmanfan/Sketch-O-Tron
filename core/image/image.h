@@ -18,14 +18,20 @@ struct ResourceLimits {
     size_t maxSourcePixels;    // largest accepted width*height of a source image
     int maxNormalizedDim;      // stored artwork is reduced to this long side
     int maxWorkingWidth;       // widest working image (detail level cap)
-    size_t maxPathPoints;      // largest drawing path
-    size_t maxJobBytes;        // largest stored job file
+    size_t maxPathPoints;      // largest drawing path (points)
+    // Marks a style holds in memory while it orders them (stipple dots, the
+    // points of a connected path). More are thinned out, not refused.
+    size_t maxMarkPoints;
+    // Encoded path bytes kept in memory before the path continues in a
+    // scratch file on storage (jobs/path_store.h).
+    size_t pathMemoryBytes;
+    size_t maxJobBytes;        // largest job file accepted as an import (it arrives in memory)
     bool compactPreviews;      // send previews with reduced bit depth (little RAM)
     // Below this much free heap a conversion is run at a reduced size
     // (0 = never). The reduction is reported to the user.
     size_t lowMemoryThreshold;
     int lowMemoryWorkingWidth;
-    size_t lowMemoryPathPoints;
+    size_t lowMemoryMarkPoints;
 
     static ResourceLimits desktop();
     // Provisional values for the ESP32-2432S028 (no PSRAM); see
