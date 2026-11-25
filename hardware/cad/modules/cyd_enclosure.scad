@@ -39,10 +39,23 @@ module cyd_mount_cut() {
     zcyl(ldr_hole_d, z_pcb, deck_top + 1, ldr_xy);
     // groove in the inside of the front wall for the board's front edge (and the parts on it)
     box([-cyd_pcb_l / 2 - 0.5, y_cav_front - front_seat, z_pcb - cyd_pcb_t - cyd_sd_h - 2.5], [cyd_pcb_l / 2 + 0.5, y_cav_front + 0.1, deck_z + 0.01]);
-    // microSD: a rounded finger recess in the outside of the front wall, centred just below the card
+    // microSD: a rounded finger recess in the outside of the front wall, centred on the card,
+    // so that it shows above the card as well as below. It stops under the deck: the board
+    // and the screen are directly above the card.
     if (sd_front) intersection() {
-        translate([sd_x, y_front - sd_scoop[0] + sd_scoop[1], sd_z - 2]) sphere(r = sd_scoop[0], $fa = 3);
-        box([sd_x - 30, y_front - 1, 0.8], [sd_x + 30, y_front + wall, deck_z - 0.6]);
+        translate([sd_x, y_front - sd_scoop[0] + sd_scoop[1], sd_z]) sphere(r = sd_scoop[0], $fa = 3);
+        box([sd_x - 30, y_front - 1, 0.8], [sd_x + 30, y_front + wall, deck_z - 0.3]);
+    }
+    // ... and its upper part, in the front edge of the deck: the same outline, but shallow,
+    // because only a narrow strip of deck is in front of the screen there.
+    if (sd_front) {
+        rr = sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]);     // radius of the recess on the wall
+        top_depth = 0.6;
+        R = (rr * rr + top_depth * top_depth) / (2 * top_depth);
+        intersection() {
+            translate([sd_x, y_front - R + top_depth, sd_z]) sphere(r = R, $fa = 1.5);
+            box([sd_x - 30, y_front - 1, deck_z - 0.3], [sd_x + 30, y_front + wall, deck_top + 1]);
+        }
     }
     // microSD: opening in the front wall, when the card edge of the board faces the user
     if (sd_front) hull() {

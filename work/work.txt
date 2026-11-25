@@ -17,3 +17,4 @@ WORK-000012 | completed | Attachment CAD: CYD screen flush with the deck, light 
 WORK-000013 | completed | Attachment CAD: keyed pinion with insert hole, board turned 180 degrees, SD card opening in the front | completed/WORK-000013-attachment-cad-keyed-pinion-with-insert.md | SOT-MECH-003, SOT-MECH-004 | VER-000014
 WORK-000014 | completed | Photoresistor hole back in place: board not turned in the case, screen image turned 180 degrees in the firmware | completed/WORK-000014-photoresistor-hole-back-in-place-board-n.md | SOT-MECH-004, SOT-HAL-001 | VER-000015
 WORK-000016 | completed | Attachment CAD: CYD board seated into the front wall to shorten the reach to the SD card | completed/WORK-000016-attachment-cad-cyd-board-seated-into-the.md | SOT-MECH-004 | VER-000016
+WORK-000017 | completed | Attachment CAD: SD card finger recess above the card as well as below | completed/WORK-000017-attachment-cad-sd-card-finger-recess-abo.md | SOT-MECH-004 | VER-000017

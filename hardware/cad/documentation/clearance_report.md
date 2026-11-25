@@ -70,6 +70,7 @@ A check is only as good as its inputs. Parameter status in `config.scad`: **11 v
 | front wall left in front of the board | 1.20 | PASS | skin of the front wall at the board's edge |
 | microSD finger recess | [16.1382, 1.7] | INFO | diameter on the wall and depth; it breaks through where the wall is thin at the card, and is a dish below it |
 | finger recess leaves wall below the card | 0.70 | PASS |  |
+| finger recess leaves deck in front of the screen | 0.60 | PASS | the upper part of the recess is only 0.6 mm deep |
 | finger recess clear of switch and jack | 8.95 | PASS |  |
 | deck strip in front of the screen | 1.20 | INFO | narrow: the screen now reaches almost to the front edge |
 | microSD opening under the deck | 2.40 | PASS | room above the card inside the opening |
@@ -123,4 +124,4 @@ Each pair of solids is intersected in the assembled position (right-hand side; t
 | body | motor | TOUCH (intended) | crush ribs of the motor pocket on the motor body (bay_rib) |
 | knob_gear | toy | TOUCH (intended) | grip ribs of the socket on the knob (knob_grip) |
 
-**Summary:** 44 checks passed, 0 failed; 30 pairs clear, 2 intended contacts, 0 collisions.
+**Summary:** 45 checks passed, 0 failed; 30 pairs clear, 2 intended contacts, 0 collisions.

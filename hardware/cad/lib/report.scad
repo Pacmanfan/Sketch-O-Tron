@@ -91,6 +91,7 @@ module report() {
     check("front wall left in front of the board", wall - front_seat, wall - front_seat >= 1.0, "skin of the front wall at the board's edge");
     info("microSD finger recess", [2 * sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]), sd_scoop[1]], "diameter on the wall and depth; it breaks through where the wall is thin at the card, and is a dish below it");
     check("finger recess leaves wall below the card", wall - sd_scoop[1], wall - sd_scoop[1] >= 0.6);
+    check("finger recess leaves deck in front of the screen", cyd_y - cyd_lcd_w / 2 - lcd_side_clr - y_front - 0.6, cyd_y - cyd_lcd_w / 2 - lcd_side_clr - y_front - 0.6 >= 0.5, "the upper part of the recess is only 0.6 mm deep");
     check("finger recess clear of switch and jack", min(abs(switch_x - sd_x) - switch_nut_d / 2, abs(jack_x - sd_x) - jack_r) - sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]),
           min(abs(switch_x - sd_x) - switch_nut_d / 2, abs(jack_x - sd_x) - jack_r) - sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]) >= 2);
     info("deck strip in front of the screen", cyd_y - cyd_lcd_w / 2 - lcd_side_clr - y_front, "narrow: the screen now reaches almost to the front edge");

@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000017",
+ "runs": [
+  {
+   "at": "2026-11-25T05:24:12.586833+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000017",
+   "request": "2026-11-25-the-rounded-finger-recess-shou-req-chat-20261125-005.md",
+   "request_id": "REQ-CHAT-20261125-005",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261125T002411-1957969"
+   ],
+   "evidence": [
+    "VER-000017"
+   ],
+   "head": "908b844b0e45147b647f7e97a37d2a7d018fa64c",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [
+    "1 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

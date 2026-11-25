@@ -175,11 +175,12 @@ screws; the board is screwed in from underneath before the base plate goes on.
   of the front wall, so the card slot's edge is 1.5 mm behind the outer face
   (it was 3.0). An opening in the wall (20 x 6 mm, flared outward) is in
   line with the slot, and a rounded finger recess (about 16 mm across,
-  1.7 mm deep) is let into the outside of the wall just below it: it breaks
-  through at the card, where the wall is thin, and is a dish underneath, so a
-  fingertip can get under the end of the card. The space above the card is
-  taken by the board and the screen, so the card can only be gripped from
-  below and by its end. How far an inserted card sticks out of this socket
+  1.7 mm deep) is let into the outside of the wall, centred on the card, so
+  it shows above and below the opening: it breaks through around the card,
+  where the wall is thin, and is a dish underneath. Above the card it continues
+  with the same outline into the front edge of the deck, but only 0.6 mm
+  deep: the board and the screen are directly behind that strip, so the upper
+  half guides a fingertip to the card and cannot give room behind it. How far an inserted card sticks out of this socket
   is still not known. Consequences: the front wall is 1.2 mm thick over the
   board's width at the board's height, the strip of deck in front of the
   screen is 1.2 mm wide, and the board goes in tilted, front edge first.
