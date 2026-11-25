@@ -78,6 +78,16 @@ nothing in the design can lower them. Everything else is at 51.35 or below.
   It does not check the real knob position, the printed tooth quality or
   the torque. The gear-mesh coupon is for the printer.
 
+## Pinion on the shaft
+
+The pinion's hub (18 mm diameter, 8 mm high, above the teeth) has a bore
+keyed to a flat on the shaft and, on the side of the flat, a 4.0 mm hole for
+an M3 threaded insert; the clamping screw bears on the flat. **Flat to
+grind: 0.5 mm deep (4.5 mm across the flat) on the top 12 mm of each
+shaft.** Only the hub part of the bore is keyed, so the flat does not have
+to reach down to the motor. The bore through the teeth is round. If you
+grind a different depth, set `motor_shaft_flat` to match.
+
 ## Motors without screws
 
 Each motor is held by three things, none of them a fastener:
@@ -96,8 +106,8 @@ What this gives up: the mesh adjustment, and a clamped motor face. The motor
 reaction torque goes through the ribs; if the ribs wear or the printed pocket
 is loose, the motor body can turn slightly at each reversal, which shows as
 backlash. The motor-pocket coupon is there to get this fit right first. The
-pinion's set screw is now also what keeps the motor in: it is still one small
-screw per motor, on the pinion, not on the body.
+pinion's clamping screw is now also what keeps the motor in: it is still one
+small screw per motor, on the pinion, not on the body.
 
 ## Snap-fit gear covers
 
@@ -156,11 +166,22 @@ screws; the board is screwed in from underneath before the base plate goes on.
   assuming the two-pad footprint beside the corner hole is the
   photoresistor. **Check it on your board** before printing the body; the
   bezel coupon includes the hole.
-* **micro-USB and microSD:** no access from outside, as requested; the deck
-  is closed around the screen. To program the board in place, take the base
-  plate off (four screws) and attach a plug from underneath; about 26 mm is
-  free between the board edge and the motor pocket wall, enough for a
-  right-angle plug.
+* **Board turned 180 degrees** (`cyd_flip = true`, on request): the USB end
+  is on the left, the photoresistor hole right of the screen toward the toy.
+  **The firmware's screen rotation and touch mapping have to be turned to
+  match**; that is a firmware setting and has not been changed.
+* **microSD:** the board now sits against the front wall and an opening in
+  the wall (20 x 6 mm, flared outward) is in line with the card slot. Two
+  things here are not from a measurement: (1) *which long edge* carries the
+  slot. The reference model puts the slot on the same side of the board as
+  the photoresistor, which after the turn would be the rear; the model was
+  changed to the other edge because the owner states the slot faces the user
+  after the turn. Confirm on the board. (2) how far a card sticks out: the
+  slot's edge is 3 mm behind the outer face of the wall, so a card that does
+  not protrude at least that far has to be pushed and pulled with a
+  fingernail or tweezers.
+* **micro-USB:** no access from outside. To program the board in place, take
+  the base plate off (four screws) and attach a plug from underneath.
 
 ## Front panel
 
@@ -198,8 +219,8 @@ battery space.
 
 1. Gear split (reduction against cover size) after the screen position and
    knob torque are known.
-2. Pinion fixing: a set screw on a round shaft is the weak point, and it now
-   also keeps the motor in; if the shafts have a flat, set `motor_shaft_flat`.
+2. The threaded insert for the pinion hub (hole 4.0 mm, 5 mm long are
+   typical values, not a selected part).
 3. Whether the two shaft caps at 62.75 mm are acceptable.
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.

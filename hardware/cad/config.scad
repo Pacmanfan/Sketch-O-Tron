@@ -60,9 +60,10 @@ cyd_usb_w        = 7.8;     // [R] USB receptacle width (stand-in model)
 cyd_usb_h        = 2.5;     // [R] USB receptacle height below the PCB (stand-in model)
 cyd_sd_x0        = -2.6;    // [R] microSD socket, start along the long side (stand-in model; no access is provided in this revision)
 cyd_sd_x1        = 12.4;    // [R] microSD socket, end along the long side (stand-in model)
-cyd_sd_side      = -1;      // [R] microSD socket is on the -short-side long edge of the board as modelled
+cyd_sd_side      = 1;       // [R] long edge of the board that carries the microSD socket (+1/-1 along the short side). Set from the owner's statement that the slot faces the user once the board is turned (2026-11-25); the stand-in model has it on the other edge. CONFIRM on the board
+cyd_sd_card_w    = 11.0;    // [R] width of a microSD card (standard)
 cyd_sd_h         = 1.8;     // [R] microSD socket height below the PCB (stand-in model)
-cyd_flip         = false;   // [D] true: board rotated 180 deg in its plane; the firmware's screen rotation must match
+cyd_flip         = true;    // [D] true: board rotated 180 deg in its plane (owner's request): USB end to the left, photoresistor at the right; the firmware's screen rotation must match
 
 /* [Stepper motors — measured by the owner 2026-11-24, hardware/models/stepper-motor] */
 motor_body       = 41.75;   // [V] body, square cross-section
@@ -71,7 +72,8 @@ motor_boss_d     = 22.0;    // [V] round boss diameter (approximate)
 motor_boss_h     = 2.0;     // [V] boss height
 motor_shaft_d    = 5.0;     // [V] shaft diameter
 motor_shaft_len  = 20.0;    // [V] shaft length above the boss
-motor_shaft_flat = 0.0;     // [P] depth of a flat on the shaft (0 = round; not known)
+motor_shaft_flat = 0.5;     // [D] depth of the flat the owner will grind on each shaft (shaft measures 4.5 mm across the flat); the pinion bore is keyed to it
+shaft_flat_len   = 12.0;    // [D] length of the flat, measured down from the end of the shaft
 motor_hole_pitch = 31.0;    // [P] mounting-hole square (assumed NEMA 17 value; not measured; NOT USED by the design: the motors are held without screws)
 motor_screw_d    = 3.0;     // [P] mounting thread (assumed M3; not measured)
 motor_thread_depth = 4.0;   // [P] usable thread depth in the motor face (unknown)
@@ -110,8 +112,10 @@ z_knob           = 49;      // [D] teeth of the knob gear (ratio z_knob / z_pini
 gear_w           = 7.0;     // [D] face width
 gear_lift        = 0.6;     // [D] gap between the deck and the underside of the gears
 gear_clear       = 1.0;     // [D] gap between gear tips and the gear cover
-pinion_hub_d     = 14.0;    // [D] pinion hub diameter (above the teeth, takes the set screw)
-pinion_hub_h     = 7.0;     // [D] pinion hub height
+pinion_hub_d     = 18.0;    // [D] pinion hub diameter (above the teeth)
+pinion_hub_h     = 8.0;     // [D] pinion hub height
+insert_hole_d    = 4.0;     // [P] hole for the M3 threaded (heat-set) insert in the hub (typical for a 4.6 mm insert; check the insert's data)
+insert_len       = 5.0;     // [P] length of the insert
 
 /* [Knob gear: the press-down interface on the toy's knobs] */
 knob_fit         = "split"; // [D] "split" (compliant fingers with grip ribs, default), "ribs" (crush ribs in a closed bore), "plain" or "knurled"
@@ -147,6 +151,8 @@ screen_recess    = 0.0;     // [D] screen surface below the deck top: 0 = flush 
 lcd_side_clr     = 0.3;     // [D] gap around the LCD module in the deck opening
 ldr_hole_d       = 3.0;     // [D] light hole above the photoresistor
 ldr_pocket_d     = 6.0;     // [D] pocket under the deck around the photoresistor
+cyd_front_gap    = 0.6;     // [D] gap between the board's front edge and the inside of the front wall (the card slot is at that edge)
+sd_open          = [20, 6]; // [D] opening in the front wall for the microSD card [width, height]
 
 /* [Electronics] */
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
@@ -201,12 +207,15 @@ z_socket1   = z_knob_top + knob_top_gap;                // [C] socket ceiling
 z_journal0  = deck_top - journal_len;                   // [C] lower end of the journal collar under the deck
 
 // CYD
-cyd_y       = (y_cav_front + y_cav_rear) / 2;           // [C] board centre
+cyd_y       = y_cav_front + cyd_front_gap + cyd_pcb_w / 2;   // [C] board centre: the board sits against the front wall
 z_pcb       = deck_top - screen_recess - cyd_lcd_h;     // [C] front (upper) face of the PCB
 flip        = cyd_flip ? -1 : 1;                        // [C]
 ldr_xy      = [flip * cyd_ldr[0], cyd_y + flip * cyd_ldr[1]];   // [C] photoresistor in the assembly
 usb_side    = cyd_usb_edge * flip;                      // [C] +1: USB opening right of the screen, -1: left
 usb_y       = cyd_y + flip * cyd_usb_offset;            // [C]
+sd_front    = cyd_sd_side * flip < 0;                   // [C] the microSD edge faces the user
+sd_x        = flip * (cyd_sd_x0 + cyd_sd_x1) / 2;       // [C] centre of the card slot
+sd_z        = z_pcb - cyd_pcb_t - cyd_sd_h / 2;         // [C] height of the card
 z_elec_top  = z_pcb - cyd_pcb_t - cyd_back_h;           // [C] underside of the board's components: top of the electronics space
 
 // Front panel

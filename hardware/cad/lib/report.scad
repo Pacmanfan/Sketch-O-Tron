@@ -45,6 +45,10 @@ module report() {
     check("contact ratio", contact_ratio, contact_ratio >= 1.2, "at least 1.2 for continuous tooth contact");
     check("no undercut on the pinion", z_pinion, z_pinion >= 2 / pow(sin(gear_pressure), 2), "minimum tooth count for this pressure angle");
     check("pinion wall around the shaft", root_r(z_pinion) - motor_shaft_d / 2, root_r(z_pinion) - motor_shaft_d / 2 >= 3);
+    info("pinion bore", [motor_shaft_d, motor_shaft_flat, shaft_flat_len], "shaft diameter, depth of the flat to grind (4.5 mm across the flat) and its length from the shaft end");
+    check("flat covers the pinion hub", shaft_top - shaft_flat_len - gear_top, shaft_top - shaft_flat_len <= gear_top, "the keyed part of the bore starts at the top of the teeth");
+    check("hub wall takes the threaded insert", (pinion_hub_d - motor_shaft_d) / 2 - insert_len, (pinion_hub_d - motor_shaft_d) / 2 - insert_len >= 1, "PLACEHOLDER insert size");
+    check("insert hole inside the hub height", (pinion_hub_h - insert_hole_d) / 2, (pinion_hub_h - insert_hole_d) / 2 >= 1.6, "material above and below the hole");
     check("knob gear rim outside the journal", root_r(z_knob) - journal_d / 2 - 4, root_r(z_knob) - journal_d / 2 - 4 >= 0, "tooth root outside the thrust ring");
     check("gears under the cover", cover_top - skin - gear_top, cover_top - skin - gear_top >= 0.8);
     info("motor fixing", "no screws", "boss in a close deck bore (centring), crush ribs in the square pocket (turning), pinion larger than the bore (cannot drop out)");
@@ -81,7 +85,10 @@ module report() {
           min(norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] + cyd_hole_dy / 2]), norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] - cyd_hole_dy / 2])) - 3.5 - ldr_pocket_d / 2 >= 0.3, "for a photoresistor at the end of the board away from the USB connector");
     check("board fits the centre section", min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2), min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2) >= 2);
     info("micro-USB access", "none from outside", "not required; for programming in place take the base plate off");
-    info("microSD access", "none", "not required in this revision");
+    check("microSD slot faces the user", sd_front ? 1 : 0, sd_front, "REFERENCE: which long edge carries the slot is taken from the owner's statement, not from a measurement");
+    info("microSD opening in the front wall", [sd_x, sd_z, sd_open[0], sd_open[1]], "X, Z above the table, width, height (REFERENCE slot position along the edge)");
+    info("microSD: card slot edge behind the outer wall face", wall + cyd_front_gap, "how far a card must stick out of the board to reach the surface; not known for this socket");
+    check("microSD opening under the deck", deck_z - 0.6 - sd_z, deck_z - 0.6 - sd_z >= 1.5, "room above the card inside the opening");
     // ---- power -------------------------------------------------------------
     check("switch and jack on the front wall", abs(jack_x - switch_x), true, "both face the user; centre to centre distance");
     info("front panel holes: switch / jack", [switch_hole_d, jack_thread_d], "diameters given by the owner");

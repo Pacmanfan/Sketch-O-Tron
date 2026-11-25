@@ -28,7 +28,7 @@ module drive_side(s, e, ref, covers) {
             translate([0, 0, e * 70]) gear_cover();
             translate([motor_x, motor_y, e * 90]) pinion_cap();
         }
-        if (ref) translate([motor_x, motor_y, deck_z - e * 50]) motor_reference();
+        if (ref) translate([motor_x, motor_y, deck_z - e * 50]) motor_reference(pinion_turn());
     }
 }
 

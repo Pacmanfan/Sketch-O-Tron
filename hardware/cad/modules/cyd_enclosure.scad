@@ -14,7 +14,9 @@
 //     the deck. A pocket under the deck clears it and a light hole above it
 //     goes through to the top. Its position is taken from the manufacturer's
 //     board image and must be checked on the board (cyd_ldr).
-//   * micro-USB and microSD: no access from outside (not required).
+//   * microSD: the card edge of the board faces the user and the board sits
+//     against the front wall; an opening in the wall is in line with the slot.
+//   * micro-USB: no access from outside (not required).
 // Everything hangs from the deck, so it prints without support with the
 // body upside down.
 include <../config.scad>
@@ -33,6 +35,11 @@ module cyd_mount_cut() {
     // photoresistor: pocket under the deck and light hole to the top
     zcyl(ldr_pocket_d, z_pcb - 1, min(z_pcb + cyd_ldr_h + 0.5, deck_top - 0.8), ldr_xy);
     zcyl(ldr_hole_d, z_pcb, deck_top + 1, ldr_xy);
+    // microSD: opening in the front wall, when the card edge of the board faces the user
+    if (sd_front) hull() {
+        box([sd_x - sd_open[0] / 2, y_front + 1, sd_z - sd_open[1] / 2], [sd_x + sd_open[0] / 2, y_cav_front + cyd_front_gap + 0.1, min(sd_z + sd_open[1] / 2, deck_z - 0.6)]);
+        box([sd_x - sd_open[0] / 2 - 1.5, y_front - 0.1, sd_z - sd_open[1] / 2 - 1.5], [sd_x + sd_open[0] / 2 + 1.5, y_front, min(sd_z + sd_open[1] / 2, deck_z - 0.6)]);
+    }
 }
 
 // Stand-alone sample of the mounting area (also the coupon for the screen fit).

@@ -12,7 +12,7 @@
 //     the shaft above the deck, so the motor hangs from its own pinion when
 //     the attachment is lifted. On the table the motor stands on the table
 //     and the pinion clears the deck by gear_lift.
-// To replace a motor: gear cover off, loosen the pinion's set screw, pull the
+// To replace a motor: gear cover off, loosen the pinion's clamping screw, pull the
 // pinion, and the motor drops out underneath.
 // There is no mesh adjustment any more: the centre distance is the printed
 // one. Tune gear_backlash with the gear-mesh coupon instead.

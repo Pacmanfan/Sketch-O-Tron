@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261125-001",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-25T00:04:03-05:00",
+  "created_utc": "2026-11-25T05:04:03+00:00",
+  "id_date": "2026-11-25",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The gears need to be attached to the 5mm shaft of the stepper motors. I will grind a flat on a side of the shaft. I want a hole in the side of the cylinder on top of the gear big enough to put a threaded insert for a 3mm screw. I see where you put the hole for the photoresistor. The orientation indicates we need to rotate the screen 180 degrees. Do that. This will also position the sdcard towards the front - make a hold for the sd card now that it is facing the user.",
+  "file": "requests/inbox/2026-11-25-the-gears-need-to-be-attached--req-chat-20261125-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "0a94abf3a9c3da22523e5d75df6f6790b7b11cae7eeda986952430c1749a9a64",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want, need to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The gears need to be attached to the 5mm shaft of the stepper motors."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want a hole in the side of the cylinder on top of the gear big enough to put a threaded insert for a 3mm screw."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The orientation indicates we need to rotate the screen 180 degrees."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 3,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000013"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T05:07:21.628805+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000013",
+        "at": "2026-11-25T05:07:21.455942+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261125T000720-1831950"
+        ]
+      }
+    ]
+  }
+}

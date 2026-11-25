@@ -18,7 +18,9 @@
 // It is captive between the deck and the gear cover and comes off the knob
 // with the attachment. Print: teeth down, no supports.
 //
-// MOTOR PINION: teeth plus a hub above them with a radial M3 set screw.
+// MOTOR PINION: teeth plus a hub above them. The bore is keyed to the flat
+// ground on the shaft; a hole in the side of the hub, over the flat, takes an
+// M3 threaded insert for the clamping screw.
 // Print: teeth down, no supports.
 include <../config.scad>
 use <../lib/util.scad>
@@ -55,10 +57,10 @@ module motor_pinion() {
         // shaft bore, with a flat when the shaft has one
         difference() {
             zcyl(motor_shaft_d + 2 * press_clr, gear_z0 - 1, gear_top + pinion_hub_h + 1);
-            if (motor_shaft_flat > 0) box([motor_shaft_d / 2 - motor_shaft_flat + press_clr, -5, gear_z0 - 2], [motor_shaft_d, 5, gear_top + pinion_hub_h + 2]);
+            if (motor_shaft_flat > 0) box([motor_shaft_d / 2 - motor_shaft_flat + press_clr, -5, gear_top], [motor_shaft_d, 5, gear_top + pinion_hub_h + 2]);   // keyed in the hub only: the flat is needed on the upper part of the shaft
         }
-        // set screw
-        translate([0, 0, gear_top + pinion_hub_h / 2]) rotate([0, 90, 0]) cylinder(d = screw_pilot_d, h = pinion_hub_d);
+        // hole for the M3 threaded insert, on the side of the flat: the screw bears on the flat
+        translate([0, 0, gear_top + pinion_hub_h / 2]) rotate([0, 90, 0]) cylinder(d = insert_hole_d, h = pinion_hub_d);
     }
 }
 

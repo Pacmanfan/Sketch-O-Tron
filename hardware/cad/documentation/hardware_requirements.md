@@ -38,7 +38,8 @@ The motors and the gear covers need no screws.
 
 | Use | Qty | Screw |
 |---|---|---|
-| Pinion set screws | 2 | M3 x 6 |
+| Pinion clamping screws | 2 | M3 x 6 set screw or short cap screw, in an M3 threaded (heat-set) insert |
+| M3 threaded inserts for the pinion hubs | 2 | hole 4.0 mm, length up to 5 mm (placeholder until the insert is chosen) |
 
 Boards on the base plate: screws, stand-offs or cable ties as the selected
 boards require.

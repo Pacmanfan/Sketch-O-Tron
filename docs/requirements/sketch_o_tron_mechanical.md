@@ -47,7 +47,9 @@ pulleys or tensioners. The centre distance follows from the gear geometry
 and is fixed by the body, which locates each motor without screws (boss in a
 deck bore, body in a ribbed pocket, retained by its pinion); the knob gear's tooth forces
 are carried by the body and not by the knob, and module, pressure angle,
-tooth counts, face width, backlash, bore and hub are parameters. Gears are
+tooth counts, face width, backlash, bore and hub are parameters. The pinion
+is keyed to a flat on the motor shaft and clamped by a screw in a threaded
+insert in its hub. Gears are
 replaceable and protected by low covers that snap into the body.
 
 *Verification:* clearance report (centre distance and its minimum, contact
@@ -59,8 +61,9 @@ rotation phases; gear detail previews.
 The power switch and the DC barrel jack are in the front face, toward the
 user. The CYD is mounted without pressure on the LCD or touch surface, and a
 light hole in the case sits over its photoresistor.
-Outside access to its micro-USB connector and microSD slot is not required
-(REQ-CHAT-20261124-010); the deck is closed around the screen. Internal space, mounting provisions, cable
+The microSD slot faces the user and is reachable through an opening in the
+front face (REQ-CHAT-20261125-001). Outside access to the micro-USB
+connector is not required (REQ-CHAT-20261124-010). Internal space, mounting provisions, cable
 routes and a removable service panel are provided for drivers, regulation
 and wiring; there is no battery compartment; no driver or regulator model is
 assumed.

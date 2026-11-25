@@ -32,7 +32,7 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 | `main_body` | deck (upside down) | none | 247 x 108 mm: needs a 250 mm bed. Walls, bosses, posts and the rims under the ears rise from the deck. The deck top is the visible surface. |
 | `base_plate` | flat | none | countersinks on the bed side |
 | `knob_gear` | tooth face (upside down) | none | sleeve and socket fingers rise from the gear; the socket ceiling is inside the gear |
-| `motor_pinion` | teeth | none | hub on top |
+| `motor_pinion` | teeth | none | hub on top; the insert hole is a horizontal 4 mm hole. Press the insert in with a soldering iron before fitting |
 | `gear_cover` | roof (upside down) | none | the three snap tongues rise with the wall; their hooks are 0.6 mm overhangs |
 | `pinion_cap` | roof (upside down) | none | |
 

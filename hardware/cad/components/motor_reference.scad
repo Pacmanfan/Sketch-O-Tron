@@ -4,10 +4,15 @@
 include <../config.scad>
 use <../lib/util.scad>
 
-module motor_reference() {
+// flat_turn: direction of the flat ground on the shaft (it turns with the pinion).
+module motor_reference(flat_turn = 0) {
     color("#3b3b3b") box([-motor_body / 2, -motor_body / 2, -motor_len], [motor_body / 2, motor_body / 2, 0]);
     color("#c9c9c9") zcyl(motor_boss_d, 0, motor_boss_h);
-    color("#e6e6e6") zcyl(motor_shaft_d, 0, motor_boss_h + motor_shaft_len);
+    color("#e6e6e6") difference() {
+        zcyl(motor_shaft_d, 0, motor_boss_h + motor_shaft_len);
+        // the flat the owner will grind (upper part of the shaft)
+        if (motor_shaft_flat > 0) rotate(flat_turn) translate([motor_shaft_d / 2 - motor_shaft_flat, -5, motor_boss_h + motor_shaft_len - shaft_flat_len]) cube([5, 10, motor_shaft_len]);
+    }
     // assumed mounting holes, shown as marks
     color("#ff3030") for (x = [-1, 1], y = [-1, 1])
         zcyl(motor_screw_d, -0.2, 0.05, [x * motor_hole_pitch / 2, y * motor_hole_pitch / 2]);

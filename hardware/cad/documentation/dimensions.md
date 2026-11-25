@@ -51,15 +51,20 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 - [ ] `cyd_pcb_t` — PCB thickness
 - [ ] `cyd_active_dx` and the active area's position on the board
 - [ ] `cyd_back_h` — tallest part on the back (sets the electronics height)
+- [ ] `cyd_sd_side`, `cyd_sd_x0`, `cyd_sd_x1` — **which long edge carries the microSD slot** (seen from the screen side, with the photoresistor as the landmark), where along it, and how far an inserted card sticks out
 - [ ] `cyd_usb_edge`, `cyd_usb_offset` — which short edge, position along it
 - [ ] Which way up the firmware draws relative to the USB connector (for `cyd_flip`)
 
 **Motors**
 
 - [ ] the boss diameter exactly (it is given as "about 22"; the deck bore centres the motor on it) and the body's corner chamfers
-- [ ] `motor_shaft_flat` — is there a flat on the shaft, and how deep
+- [ ] `motor_shaft_flat`, `shaft_flat_len` — the flat as ground: depth (model: 0.5) and length from the shaft end (model: 12)
 - [ ] Where the cable leaves the motor and how long it is
 - [ ] Label text / model, step angle, rated current (for the driver choice)
+
+**Pinion insert**
+
+- [ ] `insert_hole_d`, `insert_len` — hole diameter and length the chosen M3 insert needs
 
 **Switch and jack**
 
