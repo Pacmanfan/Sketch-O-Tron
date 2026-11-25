@@ -1,139 +1,155 @@
-# Design notes
+# Design notes (revision 2)
 
-What was decided, why, and what was considered and not done. Numbers are
-from `config.scad` at the time of writing; `clearance_report.md` has the
-current ones.
+What was decided, why, and what remains open. Numbers are from
+`config.scad` at the time of writing; `clearance_report.md` has the current
+ones.
 
-## Assumptions to confirm
+## What changed from the first concept
 
-1. **The toy lies flat on the desk, screen up**, with its bottom edge toward
-   the user. "Below the knobs" is then "in front of the toy's bottom edge".
-   The attachment is defined relative to the toy, so it also works with the
-   toy propped up at an angle, but the display tilt and the feet were chosen
-   for the flat position.
-2. **The toy's dimensions are those of the reference model** (Printables
-   153135, "dimensionally accurate model of an etch a sketch", no model
-   number). It is 5 % narrower than the commonly quoted size of the classic
-   toy. Everything that touches the toy follows these parameters and moves
-   with them.
+| First concept | Revision 2 |
+|---|---|
+| GT2 belts and pulleys, bearing, floating cup | **two printed spur gears per axis**, nothing else |
+| motors hung from raised plates, 20 mm above the floor | **motors stand on the table**, in pockets open underneath |
+| tilted console, 90 mm high | **CYD flat in the deck**, 41.75 mm above the table |
+| six clips, cheeks, pads on the toy's housing | **press down onto the two knobs**, nothing else touches the toy |
+| jack on the side, switch on the console | **both in the front wall** |
+| 90 mm overall height | deck 41.75, gear covers 52.35, two shaft caps 62.75 |
 
-## Arrangement
+## The stack of heights, and what sets each
 
-```text
-          toy (flat, screen up)
-   +-----------------------------------------+
-   |  (knob)                         (knob)  |      Y = 0: bottom edge of the toy
-===+====|==============================|=====+===   bottom-edge wall, clips, cheeks
- | drive |  shoulder | console | shoulder | drive |
- | motor |           |  CYD    |          | motor |  about 72 mm in front of the toy
- +-------+-----------+---------+----------+-------+
-                     user
-```
+Everything stands on the table (Z = 0).
 
-* The **main bridge** is one printed box beam across the full width: floor,
-  front wall, bottom-edge wall and four cross walls. The motor bays are tied
-  together by it; the console only stands on it.
-* Each **drive plate** carries its motor *and* the bearing of its knob
-  spindle, so belt tension and gear forces stay inside the plate. The knob
-  sees torque only.
-* The **console** is a wedge with the bezel as its front face, 30 degrees
-  from vertical (`display_tilt`).
-
-## Transmission: the four options
-
-The knob axis is 18.6 mm above the toy's bottom edge and the motor body is
-41.75 mm square, so a motor "below the knob" cannot be coaxial with it: its
-axis must be at least 43 mm away (half the motor, a wall, the toy's edge).
-The motor shaft is parallel to the knob axis and points up.
-
-| Option | Verdict | Reason |
+| Level | Z | Set by |
 |---|---|---|
-| Direct, coaxial | **not possible in this layout** | A coaxial motor sits *above* the knob, which the layout rule forbids. |
-| Right-angle (bevel) gears, motor lying down | evaluated, **not modelled** | Does not shorten anything: the motor's 42 mm body still has to clear the toy's edge, and the bevel pair sits above the knob like the pulley does. Printed bevel gears need shimming in two directions to control backlash and push axially on the spindle. |
-| **Belt and pulleys (GT2)** | **default** (`transmission = "belt"`) | Parallel axes at a free centre distance is exactly what a belt does. Least backlash, quiet, tension set by sliding the motor in its slots. 20 : 60 teeth = 3 : 1, a standard closed 200 mm belt gives a 58.6 mm centre distance. Needs two purchased belts and (preferably) two purchased motor pulleys. |
-| Printed spur gears | **modelled option** (`transmission = "gear"`) | Pinion 14, idler 37, knob gear 42 teeth, module 0.9: 58.5 mm centre distance (the motor slots take up the 0.1 mm difference), 3 : 1. Nothing to buy except an M5 axle, but two meshes of backlash, which a drawing machine shows as a step at every reversal. Use it if belts are not available; the firmware's backlash compensation would have to cover it. |
+| motor bottom, toy back, body bottom | 0 | requirement: one plane |
+| motor mounting face = deck underside | 37.75 | motor length (measured) |
+| deck top = screen bezel | 41.75 | 4 mm deck: the motors hang from it, the screw heads are sunk in it |
+| gears | 42.35 – 49.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
+| gear cover top | 52.35 | 1 mm air, 2 mm roof |
+| motor shaft end | 59.75 | shaft length (measured: 20 mm above the boss) |
+| shaft cap top | 62.75 | 1 mm air, 2 mm roof |
 
-The choice is deliberately **not final**: tooth counts, belt length and the
-option are parameters, and the motor torque and the torque the knobs need
-are both unknown. 3 : 1 was chosen because it triples the torque and the
-resolution of a motor whose data is not known; it also costs speed.
+For comparison the toy's front face is at 31.9 and its knob tops at 42.8
+(reference values). **The two shaft caps are the highest points and they
+are there only because the motor shafts are 20 mm long**; the gears need
+about 10 mm of it. Short of shortening the shafts, which is not proposed,
+nothing in the design can lower them. Everything else is at 52.35 or below.
 
-## Knob coupler
+## Gear drive
 
-A cup that drops over the knob and floats on a hex (2 mm up, about 1 mm
-down): no axial force on the toy, engagement depth sets itself, and
-installation tolerates a toy that is thicker or thinner than modelled by the
-float. Grip is by twelve crush ribs on a round bore, because the knob's
-knurl is not measured; a knurled bore and a plain bore are parameters.
-The misalignment the cup can absorb is small (the hex clearance and the
-ribs). If the measured knob spacing differs from the model, change
-`knob_spacing`, do not rely on the cup. An Oldham-type coupler would absorb
-more and is the next step if binding shows up in testing.
+* **One pinion and one knob gear per axis**, involute spur gears, module 1,
+  20 degree pressure angle (`lib/util.scad`, `gear2d`). Motor and knob axes
+  are parallel.
+* **The centre distance is computed, not chosen**: module x (teeth of both)
+  / 2 = 44.0 mm, and the motor is placed at that distance from the knob.
+* **Why not smaller:** the motor body (41.75 mm) has to stay in front of
+  the toy's bottom edge, and the knob is 18.56 mm behind that edge. With the
+  1 mm gap to the toy, a 2 mm wall and the adjustment travel the smallest
+  possible distance is 43.7 mm. The tooth sum must therefore be at least 88
+  at module 1.
+* **39 : 49 teeth (1.26 : 1)** is the default. The tooth sum is fixed by
+  the centre distance, so the choice is only how to split it. A larger
+  reduction means a larger gear over the knob, and the knob sits in the
+  corner of the toy next to the drawing screen:
 
-## Retention
+  | Teeth | Reduction | Knob gear cover radius |
+  |---|---|---|
+  | 39 : 49 | 1.26 | 28.5 |
+  | 35 : 53 | 1.51 | 30.5 |
+  | 29 : 59 | 2.03 | 33.5 |
 
-Lowered onto the toy from above, not slid on: rigid locating faces take the
-loads (bottom-edge wall, cheeks at both sides, stop posts on the front
-face), and six clips with noses under the toy's back edge keep it from
-lifting off. The clips are horizontal beams that bend in the plane of the
-layers. Removal is a firm pull upward on the housings; the noses have a
-shallow return face so that they release without a tool.
+  With the **placeholder** screen position the first clears the screen
+  corner by 0.3 mm and the others cover it. Once the real screen position
+  and the knob torque are measured, pick the largest gear that stays clear.
+  39 and 49 share no factor, so wear spreads evenly.
+* **Mesh adjustment:** the motor's four screws and its boss sit in slots,
+  +/- 0.8 mm toward the knob.
+* **Where the forces go:** the knob gear has a sleeve under its teeth that
+  runs in a bore of the deck. The tooth force goes into the body there. The
+  socket that grips the knob is a separate ring inside the sleeve, so the
+  knob sees torque, not the gear's side load.
+* **What "validated" means here:** contact ratio 1.73, no undercut, and the
+  two modelled gears were intersected in two rotation phases with zero
+  overlap. That checks the gear geometry and the modelled centre distance.
+  It does not check the real knob position, the printed tooth quality or
+  the torque. The gear-mesh coupon is for the printer.
 
-Consequences worth knowing:
+## Press-down mounting
 
-* The noses are under the toy, so **the toy's bottom edge is lifted 3.5 mm**
-  and the toy tilts by about one degree.
-* The clips resist lifting only moderately by design. Do not carry the
-  assembly by the attachment.
-* Whether the toy's back edge is square, rounded or chamfered is not known
-  (`eas_back_edge_r`). The clip coupon answers it in a few minutes.
-* Only two stop posts per side fit, both on the inboard side of the knob:
-  the knob is 18.6 mm from the toy's side edge and the cup takes 16.4 of them.
+The knob gears are captive in the body (between the deck and a boss inside
+each gear cover), so lowering the body puts both sockets over the knobs and
+lifting it pulls them off. The two knobs fix the attachment in X, Y and
+rotation; the table carries it. The body keeps 1 mm from the toy's bottom
+edge and the deck stays 0.85 mm or more above the toy's front face: nothing
+else touches the toy.
 
-## Console, microSD and micro-USB
+* **Socket:** eight fingers with a short grip rib each (0.15 mm
+  interference), so the grip gives instead of crushing the knob. A closed
+  bore with ribs, a plain bore and a knurled bore are parameters (`knob_fit`).
+* **Tolerance for the toy:** 2 mm between knob top and socket ceiling. A
+  toy that is more than 2 mm thicker than the model (or a taller knob)
+  would lift the attachment off the table; a thinner toy only reduces the
+  engagement.
+* **Stability** is by weight (the two motors stand directly on the table;
+  their weight has not been measured) and the two sockets. No additional stabiliser was added. If testing
+  shows the rear of the deck lifting when a knob is driven hard, the smallest
+  addition would be two felt dots under the ears, resting on the toy's front
+  face; they are not in the model.
+* **Limit worth knowing:** nothing holds the attachment down except its
+  weight and the socket friction, by design.
 
-* The board is turned so that its **microSD edge is up** (`cyd_flip`): the
-  card is reached through a well in the console top, where nothing is in the
-  way. The other orientation puts the slot at the bottom of the console, at
-  the bridge wall, where a card cannot be inserted. **The firmware must use
-  the matching screen rotation**; it is a setting, not a rebuild of the UI.
-* The board is 5 mm above the middle of the bezel (`cyd_shift_u`) so that the
-  card edge is about 4.6 mm below the console top instead of 9.6.
-* **Micro-USB: a right-angle plug is required.** The connector is on a short
-  edge of the board and points sideways at a motor housing 27 mm away. The
-  knobs are 190 mm apart, the motors must be under them and the board is
-  86 mm wide; a straight plug needs about 45 mm. Ways out, none taken yet:
-  move the motors outward (`motor_offset_*`, makes the attachment wider than
-  the toy), a longer belt with the motors further forward, or a console that
-  protrudes in front of the motor housings. Programming over the board's
-  serial header is also possible.
+## Flat CYD
 
-## Power input and switch
+The deck is the bezel: an opening for the active area, a pocket for the LCD
+module under it, four bosses for the board's screws. The screen is 1.5 mm
+below the deck top. The board is screwed in from underneath before the base
+plate goes on.
 
-* **Barrel jack: on the right end wall**, low, in the space behind the motor
-  (`jack_face` moves it to the left). The specification's first choice, the
-  rear of the console, faces the toy: a straight plug there would lie across
-  the toy's lower frame toward the drawing screen. The end wall is the
-  alternative the specification allows.
-* **Switch: on the console top**, behind the screen, shielded by the
-  screen's upper edge. A raised guard was not modelled.
-* The opening sizes are placeholders; coupons exist for both.
+* **micro-USB** points sideways at a motor, as in the first concept. An
+  opening in the deck beside the screen lets a plug be put in from above
+  without adding height; 25.8 mm is free between the board edge and the
+  motor pocket wall, enough for a right-angle plug or a short straight one.
+  `cyd_flip` moves the opening to the other side of the screen.
+* **microSD:** no access, as specified.
+
+## Front panel
+
+The push-on/push-off switch (12.5 mm hole) and the barrel jack (11 mm hole)
+are in the front wall, 60 mm apart, both 11.6 mm above the table, each with
+its 25 mm of depth and 31 mm left behind. Their nut sizes are placeholders.
 
 ## Electronics
 
-Nothing is selected, so nothing is shaped for a board: a removable tray
-with a 10 mm grid of pilot holes, the floor underneath for power wiring,
-cable ports from each motor bay, tie anchors. There is no battery
-compartment.
+Under the board: 142.8 x 56 x 26 mm between the base plate and the board's
+components (whose height is a placeholder), minus the switch and jack at the
+front. Nothing is shaped for a particular driver: the base plate has a 10 mm
+grid of pilot holes and is the service panel, flush with the bottom. No
+battery space.
 
-## Remaining design decisions
+## Validation against the revision's checklist
 
-1. Toy orientation and the measured toy dimensions (above).
-2. Belt or gears; ratio; purchased or printed motor pulleys.
-3. Micro-USB access: right-angle plug accepted, or one of the alternatives.
-4. Jack and switch types; then their openings.
+| Requirement | Result | How it is shown |
+|---|---|---|
+| No belts or pulleys | met | none in the model; `transmission.scad` holds only the two gears |
+| Both axes use printed gears | met | `knob_gear`, `motor_pinion`, two of each |
+| Removable gear interface on each knob | met | socket in the knob gear, press on / lift off |
+| Motors below their knobs | met | motor axis 44 mm toward the user from the knob |
+| Motor bottoms on the table plane | met | `deck_z = motor_len`, pockets open underneath; `view_side`, `view_bottom` |
+| CYD centred, flat, not in a console, about flush | met | board centre X = 0, screen 1.5 mm below the deck |
+| Barrel jack and switch face the user | met | front wall; `detail_power` |
+| Toy unmodified | met | nothing is fastened to it |
+| Gear meshes geometrically correct | met **for the model** | computed centre distance, contact ratio, interference test; not for the real toy |
+| Adequate gear clearance | met | 1 mm to the cover, 0.6 mm above the deck |
+| Stable on a flat surface | by design, **not tested** | flat bottom, motors on the table |
+| Printable and serviceable | by design, **not tested** | print orientations without support; covers, base plate |
+
+## Remaining decisions
+
+1. Gear split (reduction against cover size) after the screen position and
+   knob torque are known.
+2. Pinion fixing: a set screw on a round shaft is the weak point; if the
+   shafts have a flat, set `motor_shaft_flat`.
+3. Whether the two shaft caps at 62.75 mm are acceptable.
+4. micro-USB: opening as modelled, or a panel extension to the front wall.
 5. Drivers and regulator; then real mounting positions and ventilation.
-6. Splitting the main bridge (239 mm wide) for printers with a smaller bed.
-7. Feet: the floor sits flat on the desk; rubber feet or a recess for them.
-8. Rounded outer edges and other styling: left plain until the geometry is
-   settled.
+6. Bed size: the main body is 247 mm wide with its ears.

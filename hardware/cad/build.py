@@ -24,55 +24,44 @@ EXPORTS = HERE / "exports"
 
 # (part name in main.scad, quantity, material/notes)
 PARTS = [
-    ("main_bridge", 1, "PETG"),
-    ("drive_plate_right", 1, "PETG"),
-    ("drive_plate_left", 1, "PETG"),
-    ("belt_cover", 2, "PETG"),
-    ("knob_pulley", 2, "PETG"),
-    ("knob_cup", 2, "PETG"),
-    ("console_shell", 1, "PETG"),
-    ("console_rear_cover", 1, "PETG"),
-    ("shoulder_cover", 2, "PETG"),
-    ("electronics_tray", 1, "PETG"),
-    ("contact_pad", 6, "TPU, optional"),
-    ("contact_pad_half", 2, "TPU, optional"),
-    ("stop_cap", 4, "TPU, optional"),
-    ("motor_pulley_printed", 2, "PETG, optional (a purchased pulley is preferred)"),
+    ("main_body", 1, "PETG"),
+    ("base_plate", 1, "PETG"),
+    ("knob_gear", 2, "PETG"),
+    ("motor_pinion", 2, "PETG"),
+    ("gear_cover", 2, "PETG"),
+    ("pinion_cap", 2, "PETG"),
 ]
-GEAR_PARTS = [("knob_gear", 2, "PETG, gear option"), ("idler_gear", 2, "PETG, gear option"), ("motor_pinion", 2, "PETG, gear option")]
-COUPONS = ["coupon_knob_rings", "coupon_knob_grip", "coupon_clip", "coupon_fits", "coupon_pulley", "coupon_jack", "coupon_switch"]
+GEAR_PARTS = []
+COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_bezel", "coupon_jack", "coupon_switch"]
 
-# name -> (part/view, camera "tx,ty,tz,rx,ry,rz,dist", orthographic?)
+# name -> (part/view, camera "tx,ty,tz,rx,ry,rz,dist", orthographic?, fit the whole model?)
 VIEWS = {
-    "assembly": ("assembly", "0,0,30,60,0,25,600", False),
-    "assembly_rear": ("assembly", "0,0,30,60,0,160,600", False),
-    "exploded": ("exploded", "0,0,60,65,0,25,800", False),
-    "view_front": ("assembly", "0,0,0,90,0,0,600", True),
-    "view_rear": ("assembly", "0,0,0,90,0,180,600", True),
-    "view_side": ("assembly", "0,0,0,90,0,90,600", True),
-    "view_top": ("assembly", "0,0,0,0,0,0,600", True),
-    "drive_assembly": ("drive", "0,0,40,60,0,25,500", False),
-    "coupler_assembly": ("coupler", "0,0,40,65,0,25,400", False),
-    "console": ("console", "0,0,50,65,0,150,400", False),
-    "retention": ("retention", "0,0,10,50,0,155,500", False),
-    "electronics": ("electronics", "0,0,10,40,0,20,500", False),
+    "assembly": ("assembly", "0,0,20,60,0,25,600", False, True),
+    "assembly_open": ("open", "0,0,20,60,0,25,600", False, True),
+    "exploded": ("exploded", "0,0,20,68,0,25,800", False, True),
+    "install": ("install", "0,0,20,72,0,25,700", False, True),
+    "view_front": ("assembly", "0,0,0,90,0,0,600", True, True),
+    "view_side": ("assembly", "0,0,0,90,0,90,600", True, True),
+    "view_top": ("assembly", "0,0,0,0,0,0,600", True, True),
+    "view_bottom": ("assembly", "0,0,0,180,0,0,600", True, True),
+    "detail_gear_left": ("open", "-95,-2,45,50,0,20,230", False, False),
+    "detail_gear_right": ("open", "95,-2,45,50,0,-20,230", False, False),
+    "detail_cyd": ("assembly", "0,-32,42,35,0,0,260", False, False),
+    "detail_power": ("assembly", "0,-62,14,82,0,0,260", False, False),
 }
 
 # Pairs of solids that must not collide, and pairs that touch on purpose.
 CLEAR = [
-    ("bridge", "plate"), ("bridge", "motor"), ("bridge", "motor_rear"), ("bridge", "motor_front"), ("bridge", "console"),
-    ("bridge", "rear_cover"), ("bridge", "shoulder"), ("bridge", "tray"), ("bridge", "jack"), ("bridge", "cyd"),
-    ("plate", "toy"), ("plate", "motor"), ("plate", "bearing"), ("plate", "knob_pulley"), ("plate", "knob_cup_up"),
-    ("plate", "belt_cover"), ("plate", "shoulder"), ("plate", "console"),
-    ("belt_cover", "belt"), ("belt_cover", "knob_pulley"), ("belt_cover", "motor_pulley"), ("belt_cover", "motor"), ("belt_cover", "toy"),
-    ("belt_cover", "console"), ("knob_pulley", "bearing"), ("knob_pulley", "knob_cup_up"), ("knob_pulley", "knob_cup"),
-    ("console", "cyd"), ("console", "switch"), ("console", "rear_cover"), ("console", "shoulder"), ("console", "tray"), ("console", "toy"),
-    ("cyd", "tray"), ("cyd", "switch"), ("cyd", "rear_cover"), ("rear_cover", "toy"), ("rear_cover", "switch"),
-    ("jack", "motor_rear"), ("jack", "tray"), ("motor", "tray"),
+    ("body", "toy"), ("body", "motor"), ("body", "motor_near"), ("body", "motor_far"), ("body", "base"), ("body", "cyd"),
+    ("body", "knob_gear"), ("body", "pinion"), ("body", "gear_cover"), ("body", "jack"), ("body", "switch"),
+    ("knob_gear", "pinion"), ("knob_gear_turned", "pinion_turned"),
+    ("knob_gear", "gear_cover"), ("knob_gear", "motor"), ("pinion", "gear_cover"), ("pinion", "pinion_cap"), ("pinion", "motor"),
+    ("gear_cover", "toy"), ("gear_cover", "motor"), ("gear_cover", "pinion_cap"), ("pinion_cap", "motor"),
+    ("base", "cyd"), ("base", "motor"), ("base", "jack"), ("base", "switch"), ("base", "toy"),
+    ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
 ]
 TOUCH = [
-    ("bridge", "toy", "clip noses under the toy's back edge (clip_preload)"),
-    ("knob_cup", "toy", "crush ribs on the knob (cup_rib_h - cup_clr)"),
+    ("knob_gear", "toy", "grip ribs of the socket on the knob (knob_grip)"),
 ]
 
 
@@ -194,7 +183,7 @@ def cmd_check():
             print("FAIL", name, value, note)
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
-              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`.",
+              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
               "", "| A | B | Result | Note |", "|---|---|---|---|"]
     for a, b, res, note in inter:
         lines.append(f"| {a} | {b} | {res} | {note} |")
@@ -215,7 +204,7 @@ def cmd_check():
 def cmd_parts():
     out_dir = EXPORTS / "concept-stl"
     out_dir.mkdir(parents=True, exist_ok=True)
-    gear = any("gear" in e for e in EXTRA)
+    gear = False
     ok_all = True
     for name, qty, note in PARTS + (GEAR_PARTS if gear else []) + [(c, 1, "test coupon") for c in COUPONS]:
         out = out_dir / f"CONCEPT_{name}.stl"
@@ -229,8 +218,8 @@ def cmd_parts():
     return ok_all
 
 
-def png(source, out, defs, camera, ortho, size="1500,1000", extra=None):
-    args = ["--render=true", f"--imgsize={size}", f"--camera={camera}", "--viewall", "--autocenter"] + (extra or [])
+def png(source, out, defs, camera, ortho, size="1500,1000", extra=None, fit=True):
+    args = ["--render=true", f"--imgsize={size}", f"--camera={camera}"] + (["--viewall", "--autocenter"] if fit else []) + (extra or [])
     if ortho:
         args.append("--projection=o")
     return scad(source, out, defs, args)
@@ -240,8 +229,8 @@ def cmd_views():
     out_dir = EXPORTS / "previews"
     out_dir.mkdir(parents=True, exist_ok=True)
     ok_all = True
-    for name, (part, camera, ortho) in VIEWS.items():
-        ok, text = png("main.scad", out_dir / f"{name}.png", {"part": part}, camera, ortho)
+    for name, (part, camera, ortho, fit) in VIEWS.items():
+        ok, text = png("main.scad", out_dir / f"{name}.png", {"part": part}, camera, ortho, fit=fit)
         print(f"{'ok  ' if ok else 'FAIL'} {name}")
         if not ok:
             print(text[-600:])

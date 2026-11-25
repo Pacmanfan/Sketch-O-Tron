@@ -1,30 +1,23 @@
-// Sketch-O-Tron CAD — on/off switch opening. No switch is selected: the
-// cut-out is built from the placeholder values in config.scad (a snap-in
-// rocker; a toggle switch needs a round hole of its bushing diameter instead).
-//
-// Position: the top of the console, behind the screen. It is reachable from
-// above without touching the screen or the knobs, and the raised screen edge
-// in front of it shields it from accidental knocks from the user's side.
+// Sketch-O-Tron CAD — on/off switch opening, revision 2.
+// A push-on/push-off switch with a round body: a 12.5 mm hole in the FRONT
+// wall, facing the user, beside the barrel jack, and 25 mm of clearance
+// behind the panel (both given by the owner). The size of its nut or collar
+// on the panel is still a placeholder (switch_nut_d).
 include <../config.scad>
 use <../lib/util.scad>
 
-// Cut-out through the console top (world coordinates).
+// Cut-out through the front wall (world coordinates).
 module switch_cutout() {
-    box([switch_x - switch_cut_l / 2, switch_y - switch_cut_w / 2, console_top - skin - 1],
-        [switch_x + switch_cut_l / 2, switch_y + switch_cut_w / 2, console_top + 1]);
-    // thin the panel to the thickness the switch's snap tabs need
-    if (switch_panel_t < skin)
-        box([switch_x - switch_cut_l / 2 - 2.5, switch_y - switch_cut_w / 2 - 2.5, console_top - skin - 1],
-            [switch_x + switch_cut_l / 2 + 2.5, switch_y + switch_cut_w / 2 + 2.5, console_top - switch_panel_t]);
+    translate([switch_x, y_front - 1, switch_z]) rotate([-90, 0, 0]) cylinder(d = switch_hole_d + 0.3, h = wall + 2);
 }
 
-// Coupon: a piece of panel with the cut-out, to try the switch in.
+// Coupon: a piece of the front wall with the hole, to try the switch in.
 module switch_coupon() {
-    translate([-switch_x, -switch_y, -console_top + skin]) difference() {
-        box([switch_x - switch_cut_l / 2 - 6, switch_y - switch_cut_w / 2 - 6, console_top - skin],
-            [switch_x + switch_cut_l / 2 + 6, switch_y + switch_cut_w / 2 + 6, console_top]);
+    difference() {
+        box([switch_x - 13, y_front, 0], [switch_x + 13, y_front + wall, switch_z + 13]);
         switch_cutout();
     }
+    box([switch_x - 13, y_front, 0], [switch_x + 13, y_front + 12, 1.6]);
 }
 
 switch_coupon();

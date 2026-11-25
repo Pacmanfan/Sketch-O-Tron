@@ -1,13 +1,10 @@
 // Sketch-O-Tron CAD — interference test between two solids of the assembly.
-// build.py renders intersection(a, b) for every pair it lists; an empty
-// result means the two do not collide.
+// build.py renders intersection(a, b) for every pair it lists and measures
+// the volume; (near) zero means the two do not collide.
 include <../config.scad>
 use <util.scad>
 use <../modules/main_bridge.scad>
-use <../modules/motor_mount.scad>
-use <../modules/motor_couplers.scad>
 use <../modules/transmission.scad>
-use <../modules/cyd_enclosure.scad>
 use <../modules/electronics_compartment.scad>
 use <../modules/access_panels.scad>
 use <../components/etch_reference.scad>
@@ -16,32 +13,26 @@ use <../components/motor_reference.scad>
 use <../components/barrel_jack_reference.scad>
 use <../components/switch_reference.scad>
 
-a = "bridge";
-b = "plate";
+a = "body";
+b = "motor";
+u = [knob_x - motor_x, knob_y - motor_y] / drive_centre;
 
 module solid(n) {
-    m = motor_xy(1);
-    if (n == "bridge") main_bridge();
-    else if (n == "plate") drive_plate(1);
-    else if (n == "plate_left") drive_plate(-1);
-    else if (n == "belt_cover") belt_cover();
-    else if (n == "knob_pulley") translate([knob_x, knob_y, 0]) { if (transmission == "gear") knob_gear(); else knob_pulley(); }
-    else if (n == "knob_cup") translate([knob_x, knob_y, 0]) knob_cup();
-    else if (n == "knob_cup_up") translate([knob_x, knob_y, float_up]) knob_cup();
-    else if (n == "console") console_shell();
-    else if (n == "rear_cover") console_rear_cover();
-    else if (n == "shoulder") shoulder_cover();
-    else if (n == "tray") electronics_tray();
+    if (n == "body") main_body();
+    else if (n == "base") base_plate();
+    else if (n == "knob_gear") translate([knob_x, knob_y]) rotate(knob_gear_turn()) knob_gear();
+    else if (n == "pinion") translate([motor_x, motor_y]) rotate(pinion_turn()) motor_pinion();
+    else if (n == "pinion_turned") translate([motor_x, motor_y]) rotate(pinion_turn() + 180 / z_pinion * 0.5) motor_pinion();
+    else if (n == "knob_gear_turned") translate([knob_x, knob_y]) rotate(knob_gear_turn() - 180 / z_knob * 0.5) knob_gear();
+    else if (n == "gear_cover") gear_cover();
+    else if (n == "pinion_cap") translate([motor_x, motor_y]) pinion_cap();
     else if (n == "toy") etch_reference(1);
-    else if (n == "motor") translate([m[0], m[1], plate_z]) motor_reference();
-    else if (n == "motor_rear") translate([m[0], m[1] + motor_adjust, plate_z]) motor_reference();
-    else if (n == "motor_front") translate([m[0], m[1] - motor_adjust, plate_z]) motor_reference();
-    else if (n == "motor_pulley") translate([m[0], m[1], belt_z - 1 - (belt_w + 1.5) / 2]) motor_pulley_reference();
-    else if (n == "belt") belt_reference(m, pd_motor, [knob_x, knob_y], pd_knob, belt_z, belt_w);
-    else if (n == "bearing") translate([knob_x, knob_y, plate_top - bearing[2]]) bearing_reference();
-    else if (n == "cyd") face_frame() translate([0, face_c, pcb_n]) rotate(cyd_flip ? 180 : 0) cyd_reference();
-    else if (n == "switch") translate([switch_x, switch_y, console_top]) switch_reference();
-    else if (n == "jack") translate([jack_side * x_out, jack_y, jack_z]) mirror([jack_side > 0 ? 0 : 1, 0, 0]) barrel_jack_reference();
+    else if (n == "motor") translate([motor_x, motor_y, deck_z]) motor_reference();
+    else if (n == "motor_near") translate([motor_x + u[0] * mesh_adjust, motor_y + u[1] * mesh_adjust, deck_z]) motor_reference();
+    else if (n == "motor_far") translate([motor_x - u[0] * mesh_adjust, motor_y - u[1] * mesh_adjust, deck_z]) motor_reference();
+    else if (n == "cyd") translate([0, cyd_y, z_pcb]) rotate(cyd_flip ? 180 : 0) cyd_reference();
+    else if (n == "switch") translate([switch_x, y_front, switch_z]) rotate([90, 0, 0]) switch_reference();
+    else if (n == "jack") translate([jack_x, y_front, jack_z]) rotate(-90) barrel_jack_reference(wall);
     else assert(false, str("unknown solid ", n));
 }
 

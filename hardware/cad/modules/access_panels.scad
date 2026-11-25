@@ -1,56 +1,57 @@
-// Sketch-O-Tron CAD — removable covers.
+// Sketch-O-Tron CAD — removable covers, revision 2.
 //
-//   console_rear_cover  closes the back of the console: access to the CYD
-//                       connectors and wiring (four screws, reachable with
-//                       the attachment on the toy)
-//   shoulder_cover      closes the centre section beside the console (two
-//                       screws each): access to the electronics tray ends
-//   belt_cover          closes a drive: belt, pulleys and motor screws
-// The motor bays are serviced by lifting the drive plate (motor_mount.scad);
-// the console itself comes off with four screws from underneath.
-//
-// Print: all flat, outside face on the bed, no supports.
+//   gear_cover   low cap over one gear pair (three screws). It also keeps the
+//                knob gear in the body: the gear is captive between the deck
+//                and a thrust boss inside the cover. The same part fits both
+//                sides when motor_angle = 0.
+//   pinion_cap   small cap over the end of a motor shaft. The shaft is the
+//                tallest part of the hardware; the cap covers only it, so the
+//                gear cover stays low. Pressed into the cover.
+//   base plate   see electronics_compartment.scad.
+// Print: gear cover roof down, cap roof down; no supports.
 include <../config.scad>
 use <../lib/util.scad>
 
-module console_rear_cover() {
-    color(c_panel) difference() {
-        box([-console_half_w, y_shell_rear, z_rim], [console_half_w, y_wall_face, console_top]);
-        for (s = [-1, 1]) {
-            translate([s * cover_lug_x, y_wall_face + 1, cover_lug_z]) rotate([90, 0, 0]) cylinder(d = screw_clear_d, h = skin + 2);
-            translate([s * ear_x, y_wall_face + 1, ear_z]) rotate([90, 0, 0]) cylinder(d = screw_clear_d, h = skin + 2);
-        }
-        // ventilation: rows of slots above the toy's front face
-        for (z = [z_face + 10 : vent_w + vent_gap : console_top - 16])
-            hull() for (x = [-1, 1]) translate([x * (console_half_w - 22), y_wall_face + 1, z]) rotate([90, 0, 0]) cylinder(d = vent_w, h = skin + 2);
+// Outline of the right-hand gear cover and of the deck under it, in plan view.
+module cover_outline() {
+    hull() {
+        translate([knob_x, knob_y]) circle(r = r_cover_knob);
+        translate([motor_x, motor_y]) circle(r = r_cover_pinion);
+        for (p = cover_screws) translate([knob_x + p[0], knob_y + p[1]]) circle(r = 4.6);
     }
 }
 
-// Right-hand shoulder cover; the left one is the same part turned around.
-module shoulder_cover() {
-    color(c_panel) difference() {
-        box([console_half_w + fit_clr, y_front, z_rim], [x_bay_in - fit_clr, y_wall_face, z_rim + skin]);
-        for (y = shoulder_y) zcyl(screw_clear_d, z_rim - 1, z_rim + skin + 1, [shoulder_x, y]);
-        vent_slots_y([console_half_w + 4, shoulder_y[0] + 8], [x_bay_in - 4, shoulder_y[1] - 8], z_rim - 1, z_rim + skin + 1, vent_w, vent_gap);
-    }
-}
+cap_hole_d = pinion_hub_d + 4;    // opening in the gear cover for the pinion hub and shaft
 
-// Belt cover of the right side (the left one is its mirror image only in the
-// screw positions, which are symmetric: the same part fits both sides).
-module belt_cover() {
+module gear_cover() {
     color(c_cover) difference() {
         union() {
             difference() {
-                rbox([x_bay_in, y_front, plate_top], [x_out, y_drive_end, cover_top], corner_r);
-                rbox([x_bay_in + skin, y_front + skin, plate_top - 1], [x_out - skin, y_drive_end - skin, cover_top - skin], corner_r - skin);
+                translate([0, 0, deck_top]) linear_extrude(cover_top - deck_top) cover_outline();
+                translate([0, 0, deck_top - 1]) linear_extrude(cover_top - skin - deck_top + 1) offset(delta = -skin) cover_outline();
             }
-            for (p = belt_cover_screws) zcyl(8.5, plate_top, cover_top - 0.01, [knob_x + p[0], p[1]]);
+            for (p = cover_screws) zcyl(8.5, deck_top, cover_top - 0.01, [knob_x + p[0], knob_y + p[1]]);
+            // thrust boss over the middle of the knob gear
+            zcyl(12, gear_top + 0.35, cover_top - 0.01, [knob_x, knob_y]);
         }
-        for (p = belt_cover_screws) {
-            zcyl(screw_clear_d, plate_top - 1, cover_top + 1, [knob_x + p[0], p[1]]);
-            zcyl(6.2, plate_top + 5, cover_top + 1, [knob_x + p[0], p[1]]);
+        for (p = cover_screws) {
+            zcyl(screw_clear_d, deck_top - 1, cover_top + 1, [knob_x + p[0], knob_y + p[1]]);
+            zcyl(6.2, deck_top + 4, cover_top + 1, [knob_x + p[0], knob_y + p[1]]);
         }
+        zcyl(cap_hole_d, cover_top - skin - 1, cover_top + 1, [motor_x, motor_y]);
     }
 }
 
-console_rear_cover();
+// Cap over a shaft end, on the Z axis at its working height.
+module pinion_cap() {
+    color(c_cover) difference() {
+        union() {
+            zcyl(cap_hole_d + 2 * skin, cover_top, cap_top);
+            zcyl(cap_hole_d - 2 * press_clr, cover_top - skin, cover_top + 0.01);     // spigot pressed into the cover
+        }
+        zcyl(cap_hole_d - 2.4, cover_top - skin - 1, cap_top - skin);
+    }
+}
+
+gear_cover();
+translate([motor_x, motor_y]) pinion_cap();

@@ -1,104 +1,72 @@
-// Sketch-O-Tron CAD — transmission parts.
+// Sketch-O-Tron CAD — the drive: two printed involute spur gears per axis.
 //
-// The motor axis is parallel to the knob axis and drive_centre away from it
-// (the motor sits below the knob, toward the user). Two interchangeable
-// options are modelled (config.scad, transmission):
+//   motor pinion (z_pinion teeth, on the motor shaft)  -->  knob gear (z_knob
+//   teeth, over the toy's knob).  No belt, no pulley, no idler.
 //
-//   "belt"  GT2 belt, purchased or printed pulley on the motor, printed
-//           pulley on the knob spindle. Lowest backlash, tension set with the
-//           motor slots. DEFAULT.
-//   "gear"  printed spur gears: pinion, idler on an M5 axle, knob gear.
-//           No purchased belt, but two meshes of backlash.
+// Motor and knob axes are parallel; their distance is not chosen but follows
+// from the gears: drive_centre = module * (z_pinion + z_knob) / 2, and the
+// motor is placed at that distance from the knob (config.scad). The smallest
+// possible distance is set by the toy: the motor body has to stay in front of
+// the toy's bottom edge (report: "motor clear of the rear wall").
 //
-// Direct drive and a right-angle (bevel) drive were evaluated and not
-// modelled: documentation/design_notes.md.
+// KNOB GEAR: one printed part.
+//   teeth    above the deck, in the plane of the pinion
+//   sleeve   a ring under the teeth that runs in the deck's journal bore: the
+//            tooth forces go into the body, not into the toy's knob
+//   socket   inside the sleeve, separate from it: slips over the knob
+//            (motor_couplers.scad)
+// It is captive between the deck and the gear cover and comes off the knob
+// with the attachment. Print: teeth down, no supports.
 //
-// All parts here are built on the Z axis at their working height (world Z)
-// and moved to the knob or motor axis by the assembly.
+// MOTOR PINION: teeth plus a hub above them with a radial M3 set screw.
+// Print: teeth down, no supports.
 include <../config.scad>
 use <../lib/util.scad>
+use <motor_couplers.scad>
 
-journal_d = bearing[0] - 2 * press_clr;    // light press fit in the bearing's inner ring
-
-// Journal, shoulder, drive hex and retaining-screw bore shared by the belt and the gear version.
-module spindle_body() {
-    zcyl(journal_d, plate_z - journal_below, pulley_z0 + 0.01);                  // through the bearing
-    zcyl(bearing[0] + 3, plate_top, pulley_z0 + 0.01);                           // shoulder on the inner ring
-    hexprism(hex_af - 2 * fit_clr, z_hex_end, plate_z - journal_below + 0.01);   // drives the knob cup
-}
-
-// Knob pulley (belt option). Print upside down: top flange on the bed.
-module knob_pulley() {
-    od = pd_knob - 0.76;
-    color(c_drive) difference() {
-        union() {
-            spindle_body();
-            translate([0, 0, pulley_z0]) cylinder(d1 = od + 2.4, d2 = od, h = flange_h);
-            translate([0, 0, pulley_z0 + flange_h - 0.01]) linear_extrude(drive_w + 0.02) gt2_pulley2d(z_knob, belt_pitch);
-            translate([0, 0, pulley_z0 + flange_h + drive_w]) cylinder(d1 = od, d2 = od + 2.4, h = flange_h);
-        }
-        zcyl(screw_clear_d, z_hex_end - 1, pulley_top + 1);
-    }
-}
-
-// Knob gear (gear option), same spindle.
+// Knob gear on the Z axis at its working height.
 module knob_gear() {
-    color(c_drive) difference() {
-        union() {
-            spindle_body();
-            zcyl(bearing[0] + 6, pulley_z0, pulley_z0 + flange_h + 0.01);
-            translate([0, 0, pulley_z0 + flange_h]) linear_extrude(drive_w) gear2d(gear_module, gear_z_knob);
+    color(c_gear) {
+        difference() {
+            union() {
+                translate([0, 0, gear_z0]) linear_extrude(gear_w) gear2d(gear_module, z_knob, gear_pressure, gear_backlash);
+                // thrust ring: the gear rides on the deck on this ring
+                difference() { zcyl(journal_d + 8, deck_top + 0.15, gear_z0 + 0.01); zcyl(journal_d + 3, deck_top, gear_z0 + 1); }
+                // journal sleeve
+                difference() { zcyl(journal_d, z_journal0 + 0.3, gear_z0 + 0.01); zcyl(journal_d - 2 * journal_wall, z_journal0, gear_z0 - 0.01); }
+            }
+            // room for the knob top inside the gear
+            zcyl(socket_d, gear_z0 - 1, z_socket1);
         }
-        zcyl(screw_clear_d, z_hex_end - 1, pulley_top + 1);
+        knob_socket(gear_z0 + 0.01);
     }
 }
 
-// Hub that clamps on the motor shaft: a radial self-tapping M3 screw bears on the shaft.
-// (Whether the shafts have a flat is not known; a flat makes this far more secure.)
-module shaft_hub(z0, h, d = 16) {
-    difference() {
-        zcyl(d, z0, z0 + h);
-        translate([0, 0, z0 + h / 2]) rotate([0, 90, 0]) cylinder(d = screw_pilot_d, h = d);
-    }
-}
+// The knob gear turned over for printing: tooth face on the bed, sleeve and socket rising.
+module knob_gear_print() { translate([0, 0, gear_z0 + gear_top]) rotate([180, 0, 0]) knob_gear(); }
 
-// Printed motor pulley (belt option). A purchased aluminium 20-tooth pulley is the better choice.
-module motor_pulley_printed() {
-    od = pd_motor - 0.76;
-    z0 = pulley_z0;
-    color(c_drive) difference() {
-        union() {
-            translate([0, 0, z0]) cylinder(d1 = od + 3, d2 = od, h = flange_h);
-            translate([0, 0, z0 + flange_h - 0.01]) linear_extrude(drive_w + 0.02) gt2_pulley2d(z_motor, belt_pitch);
-            translate([0, 0, z0 + flange_h + drive_w]) cylinder(d1 = od, d2 = od + 3, h = flange_h);
-            shaft_hub(z0 + pulley_h - 0.01, 7);
-        }
-        zcyl(motor_shaft_d + 2 * press_clr, z0 - 1, z0 + pulley_h + 8);
-    }
-}
-
-// Motor pinion (gear option).
+// Motor pinion on the Z axis at its working height.
 module motor_pinion() {
-    z0 = pulley_z0 + flange_h;
-    color(c_drive) difference() {
+    color(c_pinion) difference() {
         union() {
-            translate([0, 0, z0]) linear_extrude(drive_w) gear2d(gear_module, gear_z_motor);
-            shaft_hub(z0 + drive_w - 0.01, 7, 14);
+            translate([0, 0, gear_z0]) linear_extrude(gear_w) gear2d(gear_module, z_pinion, gear_pressure, gear_backlash);
+            zcyl(pinion_hub_d, gear_top - 0.01, gear_top + pinion_hub_h);
         }
-        zcyl(motor_shaft_d + 2 * press_clr, z0 - 1, z0 + drive_w + 8);
+        // shaft bore, with a flat when the shaft has one
+        difference() {
+            zcyl(motor_shaft_d + 2 * press_clr, gear_z0 - 1, gear_top + pinion_hub_h + 1);
+            if (motor_shaft_flat > 0) box([motor_shaft_d / 2 - motor_shaft_flat + press_clr, -5, gear_z0 - 2], [motor_shaft_d, 5, gear_top + pinion_hub_h + 2]);
+        }
+        // set screw
+        translate([0, 0, gear_top + pinion_hub_h / 2]) rotate([0, 90, 0]) cylinder(d = screw_pilot_d, h = pinion_hub_d);
     }
 }
 
-// Idler (gear option): runs on an M5 screw through the drive plate.
-module idler_gear() {
-    z0 = pulley_z0 + flange_h;
-    color(c_drive) difference() {
-        union() {
-            translate([0, 0, z0]) linear_extrude(drive_w) gear2d(gear_module, gear_z_idler);
-            zcyl(10, pulley_z0, z0 + 0.01);
-        }
-        zcyl(5.25, pulley_z0 - 1, z0 + drive_w + 1);
-    }
-}
+// Angles that put the two gears in mesh: a tooth of the pinion in a space of the knob gear.
+function mesh_angle() = atan2(motor_y - knob_y, motor_x - knob_x);     // direction knob -> motor
+function knob_gear_turn() = mesh_angle() + 180 / z_knob;
+function pinion_turn() = mesh_angle() + 180;
 
-if (transmission == "gear") knob_gear(); else knob_pulley();
+// The pair of the right side in mesh (for a look at the teeth).
+translate([knob_x, knob_y]) rotate(knob_gear_turn()) knob_gear();
+translate([motor_x, motor_y]) rotate(pinion_turn()) motor_pinion();

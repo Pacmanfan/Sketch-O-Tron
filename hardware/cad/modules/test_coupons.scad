@@ -2,60 +2,53 @@
 // large part is printed. Each one takes minutes.
 include <../config.scad>
 use <../lib/util.scad>
-use <retention_system.scad>
 use <motor_couplers.scad>
+use <motor_mount.scad>
+use <cyd_enclosure.scad>
+use <power_input.scad>
+use <power_switch.scad>
 
-// Three knob rings with the bore of the knob cup at -0.15 / 0 / +0.15 mm,
-// marked with 1, 2, 3 notches. Try them on the real knob.
-module coupon_knob_rings() {
-    for (i = [0 : 2]) translate([i * (cup_od + 6), 0, 0]) difference() {
-        zcyl(cup_od, 0, 6);
-        zcyl(knob_d + 2 * cup_clr + (i - 1) * 0.15, -1, 7);
-        for (k = [0 : i]) rotate(k * 20) translate([cup_od / 2, 0, 3]) cube([1.6, 1.2, 8], center = true);
+// The knob socket alone on a small disc: try it on the real knob (press on, turn, pull off).
+module coupon_knob_fit() {
+    translate([0, 0, z_knob_top + 3]) rotate([180, 0, 0]) {
+        knob_socket(z_knob_top + 1.01);
+        difference() { zcyl(collet_od + 8, z_knob_top + 1, z_knob_top + 3); zcyl(6, z_knob_top, z_knob_top + 4); }
     }
 }
 
-// The lower part of the real knob cup (ribs or knurl included), 7 mm tall.
-module coupon_knob_grip() {
-    translate([0, 0, -z_cup_bottom]) intersection() { knob_cup(); zcyl(cup_od + 2, z_cup_bottom, z_cup_bottom + 7); }
+// A thin pair of the two gears on a plate with pins at the computed centre distance:
+// check the mesh and the backlash of this printer before printing the real gears.
+module coupon_gear_mesh() {
+    w = 3;
+    box([-pitch_r(z_pinion) - 6, -8, 0], [drive_centre + 8, 8, 1.6]);
+    zcyl(4.8, 0, 1.6 + w + 1);
+    zcyl(4.8, 0, 1.6 + w + 1, [drive_centre, 0]);
+    translate([0, tip_r(z_knob) + 14, 0]) linear_extrude(w) difference() { gear2d(gear_module, z_pinion, gear_pressure, gear_backlash); circle(d = 5.2); }
+    translate([drive_centre + tip_r(z_knob) + 16, 0, 0]) linear_extrude(w) difference() { gear2d(gear_module, z_knob, gear_pressure, gear_backlash); circle(d = 5.2); }
 }
 
-// One clip in a piece of the bottom-edge wall: check stiffness, nose height and the snap on the toy.
-module coupon_clip() {
-    translate([0, -y_wall_back, -z_desk]) {
-        difference() {
-            union() {
-                box([-clip_len / 2 - 8, y_wall_back, z_desk], [clip_len / 2 + 8, y_wall_face, z_desk + clip_h + 8]);
-                box([-clip_len / 2 - 8, y_wall_back - clip_relief - 6, z_desk], [clip_len / 2 + 8, y_wall_back, floor_top]);
-            }
-            edge_clip_cut(0);
-        }
-        edge_clip_nose(0);
-    }
-}
-
-// Holes and fits: M3 pilot and clearance, bearing seat, journal, motor shaft bore, drive hex.
+// Holes and fits: M3 pilot and clearance, motor shaft bore, knob-gear journal, motor boss and hole pattern with its counterbored slots.
 module coupon_fits() {
     difference() {
-        box([0, 0, 0], [92, 40, 6]);
-        zcyl(screw_pilot_d, -1, 7, [6, 8]);  zcyl(screw_pilot_d + 0.2, -1, 7, [6, 20]);  zcyl(screw_clear_d, -1, 7, [6, 32]);
-        zcyl(motor_shaft_d + 2 * press_clr, -1, 7, [16, 8]);  zcyl(motor_shaft_d + 2 * press_clr + 0.15, -1, 7, [16, 20]);
-        hexprism(hex_af + 2 * fit_clr, -1, 7, [16, 32]);
-        zcyl(bearing[1] + 2 * press_clr, 6 - bearing[2], 7, [42, 20]);  zcyl(bearing[1] - 3, -1, 7, [42, 20]);
-        zcyl(motor_boss_d + 0.8, -1, 7, [76, 20]);
-        for (x = [-1, 1], y = [-1, 1]) zcyl(screw_clear_d, -1, 7, [76 + x * motor_hole_pitch / 2, 20 + y * motor_hole_pitch / 2]);
+        union() {
+            box([0, 0, 0], [58, 44, deck_t]);
+            translate([-motor_x + 80, -motor_y + 22, -deck_z]) intersection() {
+                box([motor_x - 26, motor_y - 22, deck_z], [motor_x + 26, motor_y + 22, deck_top]);
+                difference() { box([motor_x - 26, motor_y - 22, deck_z], [motor_x + 26, motor_y + 22, deck_top]); motor_deck_cuts(); }
+            }
+        }
+        zcyl(screw_pilot_d, -1, 7, [6, 8]);  zcyl(screw_pilot_d + 0.2, -1, 7, [6, 22]);  zcyl(screw_clear_d, -1, 7, [6, 36]);
+        zcyl(motor_shaft_d + 2 * press_clr, -1, 7, [16, 8]);  zcyl(motor_shaft_d + 2 * press_clr + 0.15, -1, 7, [16, 22]);
+        zcyl(journal_d + 2 * fit_clr, -1, 7, [38, 22]);
     }
-    // journal and hex to try in the bearing and in the hole above
-    translate([100, 12, 0]) zcyl(bearing[0] - 2 * press_clr, 0, 8);
-    translate([100, 32, 0]) hexprism(hex_af - 2 * fit_clr, 0, 8);
+    // a ring with the journal diameter, to try in the bore
+    translate([38, 70, 0]) difference() { zcyl(journal_d, 0, 6); zcyl(journal_d - 2 * journal_wall, -1, 7); }
 }
 
-// A short piece of the knob pulley's tooth profile: check that the belt seats.
-module coupon_pulley() {
-    difference() {
-        linear_extrude(belt_w + 1.5) gt2_pulley2d(z_knob, belt_pitch);
-        zcyl(bearing[0], -1, belt_w + 3);
-    }
-}
+// The bezel area of the deck: check the board's hole pattern, the LCD pocket and the opening.
+module coupon_bezel() { translate([0, -cyd_y, deck_top]) rotate([180, 0, 0]) cyd_mount_sample(); }
 
-coupon_fits();
+module coupon_jack() { translate([-jack_x, -y_front, 0]) jack_coupon(); }
+module coupon_switch() { translate([-switch_x, -y_front, 0]) switch_coupon(); }
+
+coupon_gear_mesh();

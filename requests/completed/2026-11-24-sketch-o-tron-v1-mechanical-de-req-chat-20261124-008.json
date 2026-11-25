@@ -1,0 +1,417 @@
+{
+  "request_id": "REQ-CHAT-20261124-008",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-24T23:00:24-05:00",
+  "created_utc": "2026-11-25T04:00:24+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "# SKETCH-O-TRON V1 \u2014 MECHANICAL DESIGN REVISION 2\n# LOW-PROFILE, ALL-GEAR DRIVE, FLAT CYD CONFIGURATION\n\n## YOUR TASK\n\nRevise the existing Sketch-O-Tron OpenSCAD design based on the feedback below.\n\nThe previous generated model is a useful first attempt, but its mechanical architecture and overall proportions are not what we want.\n\nDo not simply modify the appearance of the existing design. Reconsider the mechanical layout and rebuild the assembly around the requirements in this prompt.\n\nThe new design must be significantly shorter, simpler, and more integrated.\n\nThe priorities are:\n\n1. Eliminate all belts and pulleys.\n2. Use only 3D-printed gears and mechanical components for the drive system.\n3. Use gears that slip-fit or press-fit over the original Etch A Sketch knobs.\n4. Make the entire assembly as low-profile as reasonably possible.\n5. Lay the CYD flat rather than mounting it at a steep angle.\n6. Keep the two motors low, with their bottom mounting faces coplanar with the table surface when the Etch A Sketch is lying flat.\n7. Center the CYD between the two motors.\n8. Make the CYD approximately flush with the surrounding Etch A Sketch assembly height.\n9. Put both the power switch and DC barrel jack on the front, facing the user.\n\nThe goal is a compact, integrated robotic attachment\u2014not a tall control console sitting on top of the toy.\n\n---\n\n# 1. OVERALL PHYSICAL ORIENTATION\n\nEstablish a clear coordinate system before modifying the model.\n\nThe Etch A Sketch will be positioned horizontally, lying flat on a table or workbench, with its drawing surface facing upward.\n\nThe front of the device is the edge closest to the user.\n\nThe entire Sketch-O-Tron assembly must be designed around this orientation.\n\nWhen installed:\n\n- The Etch A Sketch lies flat on the table.\n- The bottom mounting faces of both stepper motors also lie flat on the table.\n- Both motors are positioned below their respective original knobs.\n- The motors are positioned to the left and right of the central CYD.\n- The CYD is centered between the motors.\n- The CYD lies flat, with its screen facing upward.\n- The CYD should be approximately flush with the surrounding assembly rather than sitting in a tall raised enclosure.\n- The power switch and barrel jack face the user at the front of the device.\n\n**The bottom surfaces of the motors and the bottom reference plane of the Etch A Sketch must be coplanar.**\n\nDo not elevate the motors on tall platforms or suspend them above the table.\n\nDo not create a tall central tower.\n\nDo not create an angled touchscreen console.\n\nThe assembly should be as low and compact as the actual hardware allows.\n\n---\n\n# 2. ELIMINATE ALL BELTS\n\nThe previous model used belts and pulleys.\n\nThis is explicitly rejected.\n\nThere must be NO:\n\n- Timing belts.\n- Rubber belts.\n- Belt tensioners.\n- Belt pulleys.\n- Belt guards.\n- Belt adjustment mechanisms.\n\nThe complete drive system must use gears.\n\nAll custom mechanical transmission parts should be 3D printable.\n\nUse conventional purchased stepper motors and electronic components as necessary, but all custom transmission components should be printed.\n\n---\n\n# 3. ALL-GEAR DRIVE ARCHITECTURE\n\nThe preferred design is a simple spur-gear transmission.\n\nEach original Etch A Sketch knob receives a custom 3D-printed gear that slips or presses over the knob.\n\nThis gear becomes the driven gear for that axis.\n\nA smaller gear attached to the corresponding stepper motor shaft meshes directly with it.\n\nThe arrangement is:\n\n- Left motor pinion drives the left knob gear.\n- Right motor pinion drives the right knob gear.\n\nThe knob gears should be mounted directly over the original knobs.\n\nThe original knobs must remain completely unmodified.\n\nThe printed gears should be removable and should not require glue, drilling, or permanent modification.\n\n## 3.1 Knob-mounted gears\n\nDesign a dedicated gear for each original knob.\n\nThe gear should:\n\n- Fit over the original knob.\n- Use a slip-fit or press-fit engagement.\n- Transfer torque without slipping.\n- Be removable without damaging the knob.\n- Have adequate engagement depth.\n- Avoid excessive pressure on the original knob.\n- Avoid introducing unnecessary axial or radial loads.\n\nThe internal geometry must be configurable.\n\nDo not invent the knob dimensions.\n\nUse placeholder geometry until the actual knobs have been measured.\n\nProvide adjustable parameters for:\n\n- Knob diameter.\n- Knob profile.\n- Knob height.\n- Engagement depth.\n- Gear outside diameter.\n- Gear thickness.\n- Hub dimensions.\n- Gear tooth count.\n- Tooth module.\n- Pressure angle.\n- Clearance and fit tolerance.\n\nIf a simple cylindrical press-fit is unsuitable for the actual knob profile, evaluate a split hub or compliant printed insert.\n\nThe gear should be replaceable independently of the rest of the machine.\n\n## 3.2 Motor pinions\n\nEach stepper motor should have a small printed pinion mounted on its shaft.\n\nThe pinion meshes directly with the larger gear fitted over the corresponding Etch A Sketch knob.\n\nUse a configurable shaft interface.\n\nDo not assume a particular motor shaft diameter.\n\nThe pinion should be replaceable.\n\nProvide configurable gear parameters and center-distance calculations.\n\n## 3.3 Gear geometry\n\nUse proper involute spur gear geometry.\n\nDo not approximate gears using decorative ridges or simple cylinders.\n\nImplement or reuse a reliable parametric involute gear generator if available in the project environment.\n\nMake the following parameters configurable:\n\n- Module.\n- Pressure angle.\n- Tooth count.\n- Gear thickness.\n- Backlash.\n- Bore diameter.\n- Hub dimensions.\n- Center distance.\n\nEnsure the two gears mesh correctly.\n\nThe center distance must be calculated from the selected gear geometry rather than guessed.\n\nAllow minor positional adjustment of the motor mounting locations to achieve proper mesh.\n\nAvoid unnecessary gear stages.\n\nStart with one pinion and one knob gear per axis.\n\nIf a different gear arrangement is necessary because of actual spatial constraints, explain why before implementing it.\n\n## 3.4 Gear protection\n\nConsider a low-profile protective cover over exposed gear teeth.\n\nThe cover must not add unnecessary height.\n\nIt should be removable for inspection and servicing.\n\nThe cover must not interfere with the knob gears or motor pinions.\n\n---\n\n# 4. LOW-PROFILE MOTOR PLACEMENT\n\nThe two motors should be mounted as low as possible.\n\nTheir mounting faces must be on the same flat reference plane as the bottom of the Etch A Sketch when the complete device is resting on a table.\n\nDo not use elevated motor platforms like those in the previous design.\n\nThe motors should be supported by compact, integrated mounting structures.\n\nThe motor shafts should be oriented to support direct spur-gear engagement with the knob-mounted gears.\n\nThe preferred initial arrangement is parallel motor and knob axes, with the motor pinion meshing with the knob gear.\n\nVerify that this arrangement is physically possible using the actual Etch A Sketch geometry.\n\nDo not assume direct gear engagement is possible without checking the positions and axes.\n\nProvide:\n\n- Motor mounting holes.\n- Shaft clearance.\n- Gear engagement adjustment.\n- Wire exits.\n- Motor replacement access.\n- Structural reinforcement.\n\nUse compact mounting brackets integrated into the main body.\n\nAvoid large raised plates or unnecessary support structures.\n\nThe motors must not rock or shift during operation.\n\n---\n\n# 5. FLAT, CENTERED CYD CONFIGURATION\n\nThe previous CYD enclosure was too steep and too tall.\n\nThat design is rejected.\n\nThe CYD should be mounted horizontally, centered between the two motors.\n\nThe screen should face upward.\n\nThe display should lie approximately in the same general horizontal plane as the surrounding Etch A Sketch assembly.\n\nThe objective is a low-profile touchscreen integrated into the body rather than a raised angled console.\n\n## 5.1 CYD mounting\n\nDesign a shallow recessed mounting pocket for the CYD.\n\nThe enclosure should include:\n\n- A suitable bezel.\n- PCB mounting supports.\n- LCD clearance.\n- Touchscreen clearance.\n- Connector clearance.\n- Access to programming connections.\n\nThe display should be flush with, or slightly recessed below, the surrounding top surface.\n\nDo not apply pressure directly to the LCD panel.\n\nDo not create a tall display housing.\n\nDo not use a steep viewing angle.\n\nA slight protective recess or minimal bezel is acceptable.\n\n## 5.2 microSD access\n\nFor this revision, microSD access is NOT a design requirement.\n\nDo not add a large side opening or elevated access structure solely for the microSD slot.\n\nThe microSD slot may be inaccessible once the CYD is installed.\n\nThe micro-USB programming connector should remain accessible if this can be accomplished without increasing the overall height substantially.\n\n## 5.3 CYD placement\n\nThe CYD must be centered between the two motor assemblies.\n\nMaintain reasonable spacing between the display and motor housings.\n\nDo not let the display overlap the gear assemblies.\n\nDo not position the display above the original drawing area in a way that obstructs visibility or operation.\n\nMake the CYD mounting dimensions configurable until the actual board is measured.\n\n---\n\n# 6. FRONT-FACING POWER SWITCH AND BARREL JACK\n\nBoth external controls must be on the front of the machine, facing the user.\n\nThis is an explicit requirement.\n\n## 6.1 Power switch\n\nInstall the physical on/off switch on the front-facing surface of the main assembly.\n\nIt should be easy to reach while the machine is sitting flat on a table.\n\nDo not put it on the top of a raised console.\n\nDo not place it on the rear.\n\nUse a configurable panel opening.\n\nThe actual switch dimensions will be supplied later.\n\n## 6.2 DC barrel jack\n\nInstall the external DC barrel-jack connector on the front-facing surface, also facing the user.\n\nIt should be accessible without lifting or moving the machine.\n\nProvide adequate clearance behind the connector for its body, mounting nut, and wiring.\n\nThe barrel jack and switch should be arranged neatly and should not interfere with each other.\n\nThe exact barrel-jack size will be determined after the power supply and electronics are selected.\n\n## 6.3 Power architecture\n\nV1 has no battery.\n\nDo not add a battery compartment, battery holder, charging circuit, or battery access panel.\n\nThe device is powered by an external DC supply through the front-facing barrel jack.\n\nReserve internal space for power distribution, regulation, wiring, and motor drivers.\n\nDo not assume that the CYD can supply motor current.\n\n---\n\n# 7. MAIN STRUCTURE AND ENCLOSURE\n\nThe complete design should form a compact integrated structure.\n\nThe left motor assembly, central CYD mounting area, and right motor assembly should be joined by a low-profile structural body.\n\nThe design should avoid the tall stacked arrangement used in the previous model.\n\nKeep the top surfaces as low and continuous as possible.\n\nThe overall assembly should have:\n\n- A flat bottom.\n- Low-profile motor compartments.\n- A shallow central CYD recess.\n- Integrated gear mounting features.\n- Front-facing power controls.\n- Internal electronics space.\n- Accessible service panels.\n\nUse a single integrated main body where practical.\n\nSeparate components are acceptable for:\n\n- Gear covers.\n- Motor pinions.\n- Knob gears.\n- Retention clips.\n- Access panels.\n- Electronics mounting plates.\n\nDo not create unnecessary layers of stacked plates.\n\nAvoid tall support posts and elevated brackets.\n\n---\n\n# 8. TABLE CONTACT AND STABILITY\n\nThe machine must sit securely on a flat table.\n\nThe bottom of the Etch A Sketch and the bottom mounting faces of both motors must share the same reference plane.\n\nDo not allow the motor housings to hang below the intended base plane in a way that causes the toy to rock.\n\nDo not allow the motors to be elevated so that the assembly requires tall supports.\n\nThe finished attachment must not rock, wobble, or tip during touchscreen operation or motor movement.\n\nProvide suitable feet or contact pads only if they do not violate the common-plane requirement.\n\nCheck the complete assembly in side and front orthographic views to verify the bottom-plane alignment.\n\n---\n\n# 9. REMOVABLE MOUNTING TO THE ORIGINAL TOY\n\nThe original Etch A Sketch must remain completely unmodified.\n\nThe attachment must be removable.\n\nUse a compact press-fit, clip, or saddle arrangement.\n\nAvoid tall mounting brackets.\n\nThe retention structure must not interfere with the gear drive.\n\nThe attachment must resist motor torque and touchscreen operating forces without moving.\n\nUse distributed contact surfaces and appropriate compliant pads where necessary.\n\nDo not rely on one small snap tab.\n\nDo not obstruct the drawing screen.\n\nDo not interfere with the original knobs or their rotation.\n\nDo not invent the Etch A Sketch dimensions.\n\nAll mounting geometry must remain parametric until the physical toy is measured.\n\n---\n\n# 10. ELECTRONICS AND INTERNAL SPACE\n\nReserve internal space for:\n\n- CYD controller.\n- Two stepper motor drivers.\n- Power distribution.\n- Voltage regulation.\n- Connectors.\n- Motor wiring.\n- Display wiring.\n\nThe electronics must fit within the low-profile design as far as practical.\n\nDo not allow the electronics compartment to force the display into a tall raised position.\n\nIf internal volume is insufficient, evaluate placing electronics beneath or alongside the central display, or within the available motor housing volume.\n\nDo not invent the dimensions of the motor drivers or regulators.\n\nUse placeholder models until actual components are selected.\n\nProvide removable access panels.\n\nProvide cable channels and strain relief.\n\nKeep motor wiring organized and separated from sensitive signal wiring where practical.\n\n---\n\n# 11. OPENSCAD IMPLEMENTATION\n\nRevise the existing OpenSCAD project rather than creating an unrelated design.\n\nPreserve useful existing code, but remove the belt-driven architecture entirely.\n\nCreate a centralized parameter configuration.\n\nAt minimum, provide parameters for:\n\n### Etch A Sketch\n- Body width.\n- Body depth.\n- Body height.\n- Knob center spacing.\n- Knob position.\n- Knob diameter.\n- Knob profile.\n- Knob height.\n- Lower housing geometry.\n\n### Motors\n- Motor dimensions.\n- Mounting-hole pattern.\n- Shaft diameter.\n- Shaft length.\n- Motor position.\n- Motor orientation.\n- Gear center distance.\n\n### Gears\n- Gear module.\n- Pressure angle.\n- Tooth count.\n- Gear thickness.\n- Backlash.\n- Hub dimensions.\n- Bore dimensions.\n- Engagement depth.\n\n### CYD\n- PCB dimensions.\n- Screen dimensions.\n- Mounting-hole positions.\n- Bezel dimensions.\n- Recess depth.\n- Connector locations.\n\n### Power controls\n- Barrel-jack dimensions.\n- Switch dimensions.\n- Front-panel positions.\n\n### Enclosure\n- Wall thickness.\n- Bottom thickness.\n- Motor compartment dimensions.\n- Electronics compartment dimensions.\n- Cable channels.\n- Retention geometry.\n- Mounting clearances.\n\nEvery placeholder must be clearly identified as provisional.\n\n---\n\n# 12. REQUIRED CAD VIEWS\n\nGenerate the following views for review:\n\n1. Complete assembled perspective view.\n2. Front view facing the user.\n3. Side orthographic view showing the low overall height.\n4. Top view showing the centered CYD and two motors.\n5. Bottom view showing the flat mounting plane.\n6. Exploded assembly view.\n7. Left gear-drive detail.\n8. Right gear-drive detail.\n9. CYD mounting detail.\n10. Front power-switch and barrel-jack detail.\n\nThe side view is particularly important.\n\nIt must clearly demonstrate that:\n\n- The Etch A Sketch lies flat.\n- Both motor mounting faces are on the table plane.\n- The CYD is flat.\n- The central console is not elevated.\n- The overall height has been minimized.\n\nUse the actual Etch A Sketch as a reference body, visually distinct from the printable attachment.\n\nDo not include the reference toy body in printable STL exports.\n\n---\n\n# 13. VALIDATION REQUIREMENTS\n\nBefore declaring the revision complete, verify:\n\n- No belts or pulleys remain in the model.\n- Both axes use printed gears.\n- Each knob has a removable gear interface.\n- Both motors are positioned below their corresponding knobs.\n- Motor mounting faces are coplanar with the table reference plane.\n- The CYD is centered.\n- The CYD lies flat.\n- The CYD is not mounted in a tall angled console.\n- The CYD is approximately flush with the surrounding structure.\n- The barrel jack faces the user.\n- The power switch faces the user.\n- The original Etch A Sketch remains unmodified.\n- The gear meshes are geometrically correct.\n- The gear assemblies have adequate clearance.\n- The structure is stable on a flat surface.\n- The assembly is printable and serviceable.\n\nDo not claim gear mesh or mechanical fit has been validated if only placeholder dimensions are being used.\n\n---\n\n# 14. IMPLEMENTATION APPROACH\n\nWork in stages.\n\n**Stage 1 \u2014 Rework the layout**\n\nRemove the belt system and tall angled display enclosure.\n\nReposition the motors and CYD around the new flat reference plane.\n\nProduce a basic low-profile assembly.\n\n**Stage 2 \u2014 Implement gear transmission**\n\nCreate parametric knob gears and motor pinions.\n\nImplement proper involute spur gears.\n\nVerify the center distances and gear mesh.\n\nUse placeholder knob and motor dimensions until measurements are available.\n\n**Stage 3 \u2014 Rework the main enclosure**\n\nCreate the low-profile integrated body.\n\nMake the CYD mounting area shallow and centered.\n\nAdd the front-facing switch and barrel-jack openings.\n\n**Stage 4 \u2014 Implement retention and service access**\n\nCreate the removable attachment system, gear covers, electronics access, and cable routing.\n\n**Stage 5 \u2014 Validate and export**\n\nGenerate all required CAD views, individual STL files, and a list of outstanding measurements.\n\n---\n\n# 15. FINAL DESIGN INTENT\n\nThe new Sketch-O-Tron should look and function like a compact, low-profile robotic mechanism integrated with an Etch A Sketch.\n\nThink of the design as a flat mechanical assembly with two gear-driven motor modules and a centered touchscreen\u2014not a raised console with motors hanging off the sides.\n\nThe motors should sit low.\n\nThe gears should be simple and direct.\n\nThe CYD should lie flat.\n\nThe controls should face the user.\n\nThe entire assembly should be stable on a table and as short in height as reasonably possible.\n\n**Do not compromise these requirements to preserve the previous design.**\n\nThe previous model is only a starting reference. This revision should represent a meaningful change in mechanical architecture.\n\nPrioritize low height, direct gear engagement, simple 3D-printable mechanisms, and a clean integrated layout.\n\nThe result must be a practical machine that can actually be built, not simply a visually appealing CAD model.\n\n---\n\n# ADDENDUM \u2014 PRESS-DOWN MOUNTING / SIMPLIFIED ATTACHMENT\n\nThis requirement supersedes the previously described clip, saddle, and retention system.\n\n## 1. INSTALLATION METHOD\n\nThe complete Sketch-O-Tron assembly must install by being pressed straight down onto the front face of the Etch A Sketch, directly over the two original knobs.\n\nThe user should be able to:\n\n1. Align the assembly with the two original knobs.\n2. Press the assembly down onto the front of the Etch A Sketch.\n3. Have the two printed knob gears slip-fit or press-fit over the original knobs.\n4. Have the assembly seated and ready for operation.\n\nRemoval should be equally simple: lift the assembly off.\n\n**The two knob engagement points are the primary mounting and locating interfaces.**\n\n## 2. NO ADDITIONAL MOUNTING SYSTEM\n\nDo NOT design:\n\n- Clamping mechanisms around the toy.\n- Clips that wrap around the toy housing.\n- A saddle that hooks over the edges.\n- Rear mounting brackets.\n- Straps.\n- External mounting screws.\n- Complicated retention mechanisms.\n- Any permanent modifications to the original Etch A Sketch.\n\nThe attachment should not need to grip the outer housing or wrap around the toy.\n\nDo not add elaborate mounting features when the press-fit knob engagement is sufficient.\n\n## 3. KNOB ENGAGEMENT AND STABILITY\n\nDesign the two knob-mounted gears to provide accurate alignment and sufficient frictional engagement to hold the assembly in its intended position.\n\nThe two engagement points should prevent unwanted lateral movement and rotation during normal operation.\n\nUse appropriate fit tolerances and, if necessary, compliant features in the printed gear hubs.\n\nDo not make the fit so tight that installation or removal becomes difficult or that the original knobs are damaged.\n\nThe assembly must remain stable while the motors turn the knobs and while the user operates the touchscreen.\n\nIf additional stabilization proves mechanically necessary, propose the smallest possible solution and explain why it is needed before adding it. Do not automatically introduce housing clips or clamps.\n\n## 4. OPENSCAD REQUIREMENTS\n\nModel the complete assembly in its installed position.\n\nProvide an additional installation visualization showing the assembly being lowered vertically onto the two original knobs.\n\nMake the engagement depth, knob spacing, and press-fit tolerances configurable.\n\nThe CAD model must clearly demonstrate that the assembly can be installed and removed without modifying or disassembling the original Etch A Sketch.\n\n**DESIGN INTENT: The Sketch-O-Tron is a removable press-down accessory. Align it over the two knobs, press it into place, and lift it off when finished. Keep the mounting mechanism as simple as possible.**",
+  "file": "requests/inbox/2026-11-24-sketch-o-tron-v1-mechanical-de-req-chat-20261124-008.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "f9cda079660c23580adb0ee9da67f0f02e9609a83133f331b24752d9ee5bbbbc",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no framing in the request statement; body suggests feature: Add, Allow, Create, Design",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "we want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The previous generated model is a useful first attempt, but its mechanical architecture and overall proportions are not what we want."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the entire assembly as low-profile as reasonably possible."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the CYD approximately flush with the surrounding Etch A Sketch assembly height."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not create a tall central tower."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not create an angled touchscreen console."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allows",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The assembly should be as low and compact as the actual hardware allows."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must use",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The complete drive system must use gears."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Design",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Design a dedicated gear for each original knob."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "introducing",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Avoid introducing unnecessary axial or radial loads."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The internal geometry must be configurable."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide adjustable parameters for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Use a configurable shaft interface."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide configurable gear parameters and center-distance calculations."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide configurable gear parameters and center-distance calculations."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement or reuse a reliable parametric involute gear generator if available in the project environment."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "reuse",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement or reuse a reliable parametric involute gear generator if available in the project environment."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make the following parameters configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the following parameters configurable:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Allow minor positional adjustment of the motor mounting locations to achieve proper mesh."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "implementing",
+        "strength": "strong",
+        "note": "",
+        "sentence": "If a different gear arrangement is necessary because of actual spatial constraints, explain why before implementing it."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The cover must not add unnecessary height."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Wire",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wire exits."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "objective",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The objective is a low-profile touchscreen integrated into the body rather than a raised angled console."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Design",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Design a shallow recessed mounting pocket for the CYD."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should include",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The enclosure should include:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not create a tall display housing."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not add a large side opening or elevated access structure solely for the microSD slot."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the CYD mounting dimensions configurable until the actual board is measured."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the CYD mounting dimensions configurable until the actual board is measured."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Use a configurable panel opening."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide adequate clearance behind the connector for its body, mounting nut, and wiring."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide adequate clearance behind the connector for its body, mounting nut, and wiring."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not add a battery compartment, battery holder, charging circuit, or battery access panel."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Reserve internal space for power distribution, regulation, wiring, and motor drivers."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "features",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Integrated gear mounting features."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not create unnecessary layers of stacked plates."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not allow the motor housings to hang below the intended base plane in a way that causes the toy to rock."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not allow the motors to be elevated so that the assembly requires tall supports."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide suitable feet or contact pads only if they do not violate the common-plane requirement."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Motor wiring."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 72
+      },
+      "BUG": {
+        "head": 0,
+        "body": 6
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 5
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 83,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000009"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T04:12:27.634631+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000009",
+        "at": "2026-11-25T04:12:18.459047+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261124T231217-1532431"
+        ]
+      }
+    ]
+  }
+}

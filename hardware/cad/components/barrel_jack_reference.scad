@@ -1,5 +1,5 @@
-// Reference only — a panel-mount DC barrel jack (placeholder dimensions; no
-// jack is selected). NEVER part of a printable export.
+// Reference only — the DC barrel jack: 11 mm mounting hole, 25 mm behind the
+// panel (owner's figures); nut and flange are placeholders. NEVER exported.
 // Origin: on the outer panel surface, axis along +X pointing OUT of the panel.
 include <../config.scad>
 

@@ -1,66 +1,50 @@
-// Sketch-O-Tron CAD — motor mounting: the DRIVE PLATE of one side.
+// Sketch-O-Tron CAD — motor mounting (part of the main body).
 //
-// One flat plate per side carries BOTH ends of the transmission: the motor
-// hangs under it by its face (slotted holes: +/- motor_adjust for belt
-// tension and alignment), and the knob spindle runs in a ball bearing in the
-// part of the plate that reaches over the toy's knob. The belt or gear force
-// is therefore closed inside the plate; the toy's knob only sees torque.
-// Two stop posts under the plate rest on the toy's front face.
+// Each motor stands on the table on its rear face, shaft up, in a pocket of
+// the body that is open at the bottom: motor bottom, toy back and body bottom
+// are one plane. The motor is screwed by its face to the underside of the
+// deck (low-head screws in counterbored slots, so nothing stands proud under
+// the gears). The slots let the motor move +/- mesh_adjust toward the knob to
+// set the gear mesh. To replace a motor: gear cover off, pinion off, four
+// screws, and the motor drops out of the bottom.
 //
-// The motor comes out together with its plate (four screws), so a motor can
-// be replaced without touching the bridge, and a plate for a different motor
-// is a small reprint. The motor's hole pattern is a placeholder until it is
-// measured (config.scad, motor_hole_pitch).
-//
-// Print: upside down (top face on the bed), no supports.
+// The hole pattern is a placeholder until it is measured (motor_hole_pitch).
 include <../config.scad>
 use <../lib/util.scad>
 
-// Motor axis of one side in the right-hand frame (side = +1 right, -1 left).
-function motor_xy(side) = let (o = side > 0 ? motor_offset_r : [-motor_offset_l[0], motor_offset_l[1]]) [knob_x + o[0], motor_y + o[1]];
-// Idler position of the gear option (between pinion and knob gear, in line).
-function idler_xy(side) = let (m = motor_xy(side), d = gear_module * (gear_z_motor + gear_z_idler) / 2, L = norm([knob_x - m[0], knob_y - m[1]]))
-    [m[0] + (knob_x - m[0]) * d / L, m[1] + (knob_y - m[1]) * d / L];
+function motor_xy() = [motor_x, motor_y];
+function mesh_dir() = [knob_x - motor_x, knob_y - motor_y] / drive_centre;   // unit vector motor -> knob
 
-// The plate of the right side in world coordinates; side = -1 builds the left one (a mirror image).
-module drive_plate(side = 1) {
-    m = motor_xy(side);
-    color(c_plate) mirror([side > 0 ? 0 : 1, 0, 0]) difference() {
-        union() {
-            rbox([x_bay_in, y_front, plate_z], [x_out, y_drive_end, plate_top], corner_r);
-            // shroud around the knob drive (three sides, stiffens the overhang)
-            difference() {
-                rbox([x_bay_in, y_wall_face + 1.5, skirt_z], [x_out, y_drive_end, plate_z + 0.01], corner_r);
-                rbox([x_bay_in + skin, y_wall_face - 10, skirt_z - 1], [x_out - skin, y_drive_end - skin, plate_z + 1], corner_r - skin);
-            }
-            // stops on the toy's front face
-            for (p = stop_posts) zcyl(stop_post_d, z_stop, plate_z + 0.01, [knob_x + p[0], knob_y + p[1]]);
-        }
-        // motor: boss and four screws, slotted along Y
-        yslot(motor_boss_d + 0.8, motor_adjust, plate_z - 1, plate_top + 1, m);
-        for (x = [-1, 1], y = [-1, 1])
-            yslot(screw_clear_d, motor_adjust, plate_z - 1, plate_top + 1, [m[0] + x * motor_hole_pitch / 2, m[1] + y * motor_hole_pitch / 2]);
-        // knob spindle bearing: pressed in from above, resting on a lip
-        zcyl(bearing[1] + 2 * press_clr, plate_top - bearing[2], plate_top + 1, [knob_x, knob_y]);
-        translate([knob_x, knob_y, plate_z - 0.01]) cylinder(d1 = bearing[1] - 1, d2 = bearing[1] - 3, h = plate_t - bearing[2] + 0.02);
-        // screws into the bridge
-        for (s = [-1, 1]) {
-            zcyl(screw_clear_d, plate_z - 1, plate_top + 1, [knob_x + s * plate_front[0], plate_front[1]]);
-            zcyl(screw_clear_d, plate_z - 1, plate_top + 1, [knob_x + s * plate_rear[0], plate_rear[1]]);
-        }
-        // pilot holes for the belt cover screws
-        for (p = belt_cover_screws) zcyl(screw_pilot_d, plate_top - plate_t + 0.6, plate_top + 1, [knob_x + p[0], p[1]]);
-        // gear option: hole for the idler's M5 axle
-        if (transmission == "gear") zcyl(5.2, plate_z - 1, plate_top + 1, idler_xy(side));
+// Slot: a vertical hole elongated +/- mesh_adjust along the mesh direction.
+module mesh_slot(d, z0, z1, pos) {
+    u = mesh_dir();
+    hull() for (s = [-1, 1]) zcyl(d, z0, z1, [pos[0] + s * u[0] * mesh_adjust, pos[1] + s * u[1] * mesh_adjust]);
+}
+
+// The pocket of the right-hand motor (cut from the body).
+module motor_pocket() {
+    box([motor_x - bay_half, y_cav_front, -1], [motor_x + bay_half, y_cav_rear, deck_z]);
+}
+
+// Openings in the deck above the right-hand motor.
+module motor_deck_cuts() {
+    m = motor_xy();
+    mesh_slot(motor_boss_d + 0.8, deck_z - 1, deck_top + 1, m);
+    for (h = motor_holes) {
+        mesh_slot(screw_clear_d, deck_z - 1, deck_top + 1, [m[0] + h[0], m[1] + h[1]]);
+        mesh_slot(screw_head_d + 0.4, deck_top - screw_head_h - 0.2, deck_top + 1, [m[0] + h[0], m[1] + h[1]]);
     }
 }
 
-// TPU cap for a stop post (optional; with use_pads = false the posts reach the toy directly).
-module stop_cap() {
-    color(c_pad) difference() {
-        zcyl(stop_post_d + 2.4, 0, pad_t + 4);
-        zcyl(stop_post_d + 0.1, pad_t, pad_t + 5);
-    }
+// Ventilation slots in the outer wall beside the right-hand motor.
+module motor_wall_vents() {
+    for (y = [motor_y - 12 : vent_w + vent_gap : motor_y + 12])
+        hull() for (z = [8, deck_z - 10]) translate([x_out - wall - 1, y, z]) rotate([0, 90, 0]) cylinder(d = vent_w, h = wall + 2);
 }
 
-drive_plate(1);
+// Opening for the motor's leads into the centre section (right side).
+module motor_cable_port() {
+    box([x_c - 0.1, y_cav_front + 1, -1], [x_c + wall + 0.1, y_cav_front + 1 + cable_port[0], cable_port[1]]);
+}
+
+difference() { box([motor_x - 26, motor_y - 26, deck_z], [motor_x + 26, motor_y + 26, deck_top]); motor_deck_cuts(); }

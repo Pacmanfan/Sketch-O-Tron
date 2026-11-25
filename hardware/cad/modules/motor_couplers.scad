@@ -1,56 +1,44 @@
-// Sketch-O-Tron CAD — knob coupler: the KNOB CUP.
+// Sketch-O-Tron CAD — the knob interface: the socket inside each knob gear.
 //
-// A cup that drops over the toy's knob. It is a separate, replaceable part:
-//   * It is driven by the hex on the knob spindle and FLOATS on it: it rests
-//     on the knob under its own weight, so the engagement depth adjusts
-//     itself (float_up / float_down) and no axial force goes into the toy.
-//   * It grips the knob without adhesive. knob_profile selects how:
-//       "ribs"    crush ribs on a round bore (default; works without knowing the knurl)
-//       "round"   plain bore (fit set by cup_clr; add a rubber band or O-ring in the bore)
-//       "knurled" ridges matching the knob's flutes (needs the measured flute count and depth)
-//   * A long M3 screw through the spindle threads into the cup's ceiling and
-//     only keeps the cup from falling off when the attachment is lifted.
-// The knob geometry is a reference value, not a measurement: print the knob
-// ring coupon (test_coupons.scad) on the real knob first.
-//
-// Print: hub down (hex opening on the bed), no supports.
+// The socket is what touches the toy. It slips over the unmodified knob when
+// the attachment is pressed down and comes off when it is lifted; no
+// adhesive, no fastener. knob_fit selects how it grips:
+//   "split"   the socket wall is slit into fingers, each with a short grip
+//             rib (interference knob_grip). The fingers give, so the knob is
+//             not crushed and the fit tolerates print and knob variation. DEFAULT.
+//   "ribs"    a closed bore with crush ribs (stiffer; for a loose knob)
+//   "plain"   a closed bore with knob_clr clearance (alignment only, no grip)
+//   "knurled" ridges that key into the knob's flutes (needs the measured
+//             flute count and depth)
+// The knob dimensions are reference values, not measurements: print the
+// knob-fit coupon on the real knob first.
 include <../config.scad>
 use <../lib/util.scad>
 
-bore_d = knob_d + 2 * cup_clr;
-
-// The cup on the Z axis at its nominal working height (world Z).
-module knob_cup() {
-    color(c_coupler) difference() {
-        union() {
-            zcyl(cup_od, z_cup_bottom, z_hex_floor);
-            // cone up to the hub: at least 45 degrees so it prints hub-down without support
-            hull() {
-                zcyl(cup_od, z_hex_floor - 0.01, z_hex_floor);
-                zcyl(cup_hub_d, z_hex_floor + max((cup_od - cup_hub_d) / 2, 0.1) - 0.01, z_hex_floor + max((cup_od - cup_hub_d) / 2, 0.1));
-            }
-            zcyl(cup_hub_d, z_hex_floor, z_cup_top);
-        }
-        // knob socket with a lead-in
-        zcyl(bore_d, z_cup_bottom - 1, z_cup_ceil);
-        translate([0, 0, z_cup_bottom - 0.01]) cylinder(d1 = bore_d + 2, d2 = bore_d, h = 1);
-        // hex pocket and the pilot for the retaining screw
-        hexprism(hex_af + 2 * fit_clr, z_hex_floor, z_cup_top + 1);
-        zcyl(screw_pilot_d, z_cup_ceil - 1, z_hex_floor + 1);
+// The socket wall on the Z axis at its working height: from z_socket0 up to z_top.
+module knob_socket(z_top) {
+    rib = knob_clr + knob_grip;
+    difference() {
+        zcyl(collet_od, z_socket0, z_top);
+        zcyl(socket_d, z_socket0 - 1, z_top + 1);
+        translate([0, 0, z_socket0 - 0.01]) cylinder(d1 = socket_d + 1.6, d2 = socket_d, h = 0.8);   // lead-in
+        if (knob_fit == "split")
+            for (i = [0 : collet_fingers - 1]) rotate((i + 0.5) * 360 / collet_fingers)
+                translate([socket_d / 2 - 1, -collet_slot / 2, z_socket0 - 1]) cube([collet_wall + 2, collet_slot, z_top - z_socket0 + 0.5]);
     }
-    // grip features in the bore
-    color(c_coupler) intersection() {
-        zcyl(bore_d + 0.2, z_cup_bottom + 1.2, z_cup_ceil + 0.01);
+    // grip features, kept inside the socket
+    intersection() {
+        zcyl(socket_d + 0.2, z_socket0 + 1, z_knob_top);
         union() {
-            if (knob_profile == "ribs")
-                for (i = [0 : cup_rib_n - 1]) rotate(i * 360 / cup_rib_n)
-                    zcyl(1.6, z_cup_bottom + 1.2, z_cup_ceil + 0.01, [bore_d / 2 + 0.8 - cup_rib_h, 0]);
-            if (knob_profile == "knurled")
+            if (knob_fit == "split" || knob_fit == "ribs")
+                for (i = [0 : collet_fingers - 1]) rotate(i * 360 / collet_fingers)
+                    zcyl(2.0, z_socket0 + 1, z_socket0 + (knob_fit == "split" ? 5 : knob_engage), [socket_d / 2 + 1.0 - rib, 0]);
+            if (knob_fit == "knurled")
                 for (i = [0 : knob_flutes - 1]) rotate(i * 360 / knob_flutes)
-                    translate([bore_d / 2 - knob_flute_depth, 0, z_cup_bottom + 1.2]) rotate(45)
-                        cube([PI * knob_d / knob_flutes / 2, PI * knob_d / knob_flutes / 2, z_cup_ceil - z_cup_bottom - 1.19]);
+                    translate([socket_d / 2 - knob_flute_depth - knob_clr, 0, z_socket0 + 1]) rotate(45)
+                        cube([PI * knob_d / knob_flutes / 2, PI * knob_d / knob_flutes / 2, knob_engage - 1]);
         }
     }
 }
 
-knob_cup();
+knob_socket(z_knob_top);

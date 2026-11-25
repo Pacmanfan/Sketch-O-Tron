@@ -1,27 +1,31 @@
-# Sketch-O-Tron V1 — attachment CAD (OpenSCAD)
+# Sketch-O-Tron V1 — attachment CAD (OpenSCAD), revision 2
 
-A parametric model of the removable attachment that turns the two knobs of
-an unmodified Etch A Sketch: two stepper motors below the knobs, the CYD
-touchscreen in a tilted console between them, one bridge that carries
-everything and clips onto the toy's bottom edge.
+A parametric model of a low-profile, press-down attachment that turns the
+two knobs of an unmodified Etch A Sketch lying flat on a table: two stepper
+motors standing on the table in front of the toy, a printed spur-gear pair
+per knob, the CYD touchscreen lying flat between the motors, switch and
+barrel jack in the front wall.
 
 **Status: concept.** The model renders, every printed part exports, and the
-clearance and interference checks pass — against dimensions of which only
-the motors' were measured. The toy and the board come from third-party
-models, and the jack, the switch, the drivers and several details are
-placeholders. **Do not print parts to fit from this yet**; print the test
-coupons and take the measurements in `documentation/dimensions.md` first.
-Nothing has been printed or assembled.
+clearance, gear-mesh and interference checks pass — against dimensions of
+which only the motors, the switch hole and the jack hole come from the
+owner. The toy and the board come from third-party models. **Do not print
+parts to fit from this yet**: print the test coupons and take the
+measurements in `documentation/dimensions.md` first. Nothing has been
+printed or assembled.
 
 ![assembly](exports/previews/assembly.png)
 
+Revision 2 replaces the first concept (belt drive, tilted console, clips;
+commit `3c8ce60`) as required by `docs/PHYSICAL_DESIGN_SPEC_REV2.md`.
+
 | | |
 |---|---|
-| Specification | `docs/PHYSICAL_DESIGN_SPEC.md` |
+| Specification | `docs/PHYSICAL_DESIGN_SPEC.md`, revised by `docs/PHYSICAL_DESIGN_SPEC_REV2.md` |
 | Requirements | `docs/requirements/sketch_o_tron_mechanical.md` (SOT-MECH-001..006) |
-| Design decisions and what was rejected | `documentation/design_notes.md` |
+| Design decisions, validation against the revision's checklist | `documentation/design_notes.md` |
 | Dimensions: verified / reference / placeholder, and what to measure | `documentation/dimensions.md` |
-| Clearance report (generated) | `documentation/clearance_report.md` |
+| Clearance, gear and interference report (generated) | `documentation/clearance_report.md` |
 | Parts to buy, fasteners | `documentation/hardware_requirements.md` |
 | Printing | `documentation/print_guide.md` |
 | Assembly, installation on the toy, wiring routes | `documentation/assembly.md` |
@@ -34,7 +38,7 @@ python3 hardware/cad/build.py check      # parameter tags, clearance report, int
 python3 hardware/cad/build.py parts      # exports/concept-stl/CONCEPT_<part>.stl
 python3 hardware/cad/build.py views      # exports/previews/*.png
 python3 hardware/cad/build.py drawings   # exports/drawings/*.svg, *.png
-python3 hardware/cad/build.py check -D 'transmission="gear"'   # any config value can be overridden
+python3 hardware/cad/build.py check -D z_knob=59 -D z_pinion=29   # any config value can be overridden
 ```
 
 It needs OpenSCAD 2021.01 or newer (developed with the 2025.11 development
@@ -49,19 +53,19 @@ config.scad        every dimension, each tagged [V] verified, [R] reference,
                    [P] placeholder, [D] design choice, [C] computed
 main.scad          entry point: views and every printable part in printing orientation
 build.py           checks, exports, previews, drawings
-lib/               util (helpers, gear and pulley profiles), report (clearance
-                   checks), interference (pair test), drawings (dimensioned sheets)
+lib/               util (helpers, involute gear outline), report (checks),
+                   interference (pair test), drawings (dimensioned sheets)
 modules/           the printed parts
-  main_bridge          the backbone: motor bays, centre section, bottom-edge wall
-  retention_system     clips, cheeks, contact pads
-  motor_mount          drive plate: motor mount and knob spindle bearing
-  transmission         knob pulley / gears, printed motor pulley
-  motor_couplers       knob cup
-  cyd_enclosure        console with bezel and board mounting
-  electronics_compartment  tray and its bosses
-  power_input, power_switch  jack and switch openings
-  cable_management     tie anchors, cable ports
-  access_panels        console rear cover, shoulder covers, belt covers
+  main_bridge          the main body: motor pockets, deck, ears over the knobs
+  motor_mount          motor pockets, slotted motor fixing (part of the body)
+  transmission         knob gear and motor pinion
+  motor_couplers       the knob socket inside the knob gear
+  retention_system     press-down mounting (no retention parts; installation arrows)
+  cyd_enclosure        flat CYD mounting and bezel (part of the body)
+  electronics_compartment  base plate / service panel
+  power_input, power_switch  front-wall openings
+  cable_management     cable routes, tie bars
+  access_panels        gear covers, shaft caps
   test_coupons         small prints that settle a fit
 components/        reference objects (toy, CYD, motor, jack, switch) — never exported
 assemblies/        complete and exploded assembly
@@ -69,12 +73,12 @@ exports/           previews and drawings (committed); concept STLs (generated, n
 documentation/     see the table above
 ```
 
-The suggested structure of the specification was followed with three
-changes: one `motor_mount.scad` serves both sides (the left part is its
-mirror image), the bezel is part of `cyd_enclosure.scad` because it is one
-printed part with the enclosure, and `lib/` and `test_coupons.scad` were added.
+File names are those of the first concept so that the history stays
+readable; `main_bridge.scad` now holds the main body.
 
 ## Coordinates
 
-The toy lies flat, screen up. X to the right, Y from the toy's bottom edge
-toward its top (the user is at -Y), Z up from the toy's back face.
+The toy lies flat, screen up. X to the right, Y away from the user (Y = 0
+is the toy's bottom edge, the attachment's body is at negative Y), Z up
+from the **table**: the toy's back, both motor bottoms and the body's
+bottom are in the plane Z = 0.

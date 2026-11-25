@@ -23,7 +23,7 @@ docs/architecture/              current system explanation
   normative requirement owners and IDs. See `docs/requirements/development_operations.md` for lifecycle rules (REQ-DEVOPS-001..050).
 * `docs/ARCHITECTURE.md` — current architecture and subsystem map of Sketch-O-Tron; `docs/architecture/README.md` indexes the product documents.
 * `docs/requirements/sketch_o_tron.md` — the product requirements (SOT-*), traced to `docs/SOFTWARE_SPEC.md` and to the tests that verify them.
-* `docs/requirements/sketch_o_tron_mechanical.md` — the requirements of the printable attachment (SOT-MECH-*), traced to `docs/PHYSICAL_DESIGN_SPEC.md`; the CAD is in `hardware/cad/` (start with its `README.md`).
+* `docs/requirements/sketch_o_tron_mechanical.md` — the requirements of the printable attachment (SOT-MECH-*), traced to `docs/PHYSICAL_DESIGN_SPEC.md` and its revision `docs/PHYSICAL_DESIGN_SPEC_REV2.md`; the CAD is in `hardware/cad/` (start with its `README.md`).
 * `docs/decisions/README.md` — active ADRs; historical records are under
   `docs/history/decisions/`.
 * `CI_CD.md` — technical map of the development-control system as implemented (components, lifecycle, state, verification).

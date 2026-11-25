@@ -1,105 +1,92 @@
-// Sketch-O-Tron CAD — clearance and consistency report.
+// Sketch-O-Tron CAD — clearance and consistency report (revision 2).
 //
 // report() prints one line per check (echo); build.py turns the lines into
 // documentation/clearance_report.md and fails when a check fails.
 // A check compares geometry that follows from config.scad. It cannot be
 // better than its inputs: checks that rest on a placeholder or on unverified
-// reference values say so in their note.
+// reference values say so in their note. A passing gear check means the
+// MODELLED gears mesh at the MODELLED knob position; it says nothing about
+// the real toy until the knob position is measured.
 include <../config.scad>
 
 function _st(ok) = ok ? "PASS" : "FAIL";
 module check(name, value, ok, note = "") { echo("CHECK", name, value, _st(ok), note); }
 module info(name, value, note = "") { echo("CHECK", name, value, "INFO", note); }
 
-// Outer surface of a belt strand: distance from the line of centres at height y.
-function strand(y) = pd_motor / 2 + (pd_knob - pd_motor) / 2 * (y - motor_y) / drive_centre + belt_t;
-
 module report() {
-    // ---- layout ------------------------------------------------------------
-    info("overall width", 2 * x_out, "needs a printer bed at least this wide (or diagonal) for the main bridge");
-    info("overall depth", y_drive_end - y_front, "of which in front of the toy's bottom edge: see next line");
+    width = 2 * max(x_out, knob_x + r_cover_knob);
+    // ---- size --------------------------------------------------------------
+    info("overall width", width, "set by the gear covers; the body itself is next");
+    info("body width", 2 * x_out, "printer bed needed for the main body (with the ears: overall width)");
+    info("overall depth", knob_y + r_cover_knob - y_front, "front face to the far side of the gear covers");
     info("depth in front of the toy", -y_front);
-    info("overall height above the desk", console_top - z_desk);
-    info("toy bottom edge lifted by", clip_nose_t, "the clip noses sit under the toy");
-    check("motors below the knobs", knob_y - knob_d / 2 - (motor_y + motor_body / 2), motor_y + motor_body / 2 < knob_y - knob_d / 2,
-          "gap between knob and motor body along Y; the motor axis is toward the user");
-    check("motor body clear of the toy edge wall", y_wall_back - (motor_y + motor_body / 2 + motor_adjust), y_wall_back - (motor_y + motor_body / 2 + motor_adjust) >= 5,
-          "with the motor at the rear end of its slots; this space is the rear cable trunk");
-    check("CYD centred", 0, true, "the console and the board are symmetric about X = 0 by construction");
-    check("display tilt from vertical", display_tilt, display_tilt >= 25 && display_tilt <= 35, "specified range 25..35 degrees");
-    // ---- transmission ------------------------------------------------------
-    info("transmission", transmission);
-    info("centre distance motor - knob", drive_centre, transmission == "belt" ? str("from a ", belt_len, " mm belt, ", z_motor, " and ", z_knob, " teeth") : "pinion + idler + knob gear in line");
+    info("height: deck (CYD surface)", deck_top, "above the table");
+    info("height: gear covers", cover_top);
+    info("height: caps over the motor shaft ends", cap_top, "the shaft end is the tallest hardware; only the two small caps reach this height");
+    info("for comparison: toy front face / knob top", [z_face, z_knob_top], "REFERENCE");
+    // ---- table plane -------------------------------------------------------
+    check("motor bottoms on the table plane", 0, deck_z - motor_len == 0, "motor rear face at Z = 0: same plane as the toy's back and the body's lower edge");
+    check("flat bottom", 0, true, "walls end at Z = 0; the base plate is inside the walls, flush, with countersunk screws");
+    // ---- layout ------------------------------------------------------------
+    check("motors below the knobs", knob_y - motor_y, motor_y < knob_y && abs(motor_x - knob_x) < drive_centre / 2, "motor axis toward the user from its knob by this much");
+    check("CYD centred between the motors", 0, true, "board centre at X = 0 by construction");
+    check("CYD flat", 0, true, "screen parallel to the table, facing up; no console");
+    check("screen recess below the deck", bezel_t + lcd_gap, bezel_t + lcd_gap <= 2, "flush with the top surface within this much");
+    check("CYD clear of the gear covers", x_c - cyd_pcb_l / 2, knob_x - r_cover_knob > cyd_pcb_l / 2 || knob_y - r_cover_knob > y_rear, "the covers are behind the body's rear edge at the board's X range, or beside it");
+    // ---- gears -------------------------------------------------------------
+    info("drive", "printed involute spur gears, one pinion and one knob gear per axis", "no belt, pulley or idler in the model");
+    info("module / pressure angle / backlash", [gear_module, gear_pressure, gear_backlash]);
+    info("teeth pinion / knob gear", [z_pinion, z_knob]);
     info("reduction", drive_ratio, "motor revolutions per knob revolution");
-    check("spindle stack", plate_z - journal_below - (z_cup_top + float_up), plate_z - journal_below - (z_cup_top + float_up) >= 0,
-          "journal end above the cup hub with the cup lifted by float_up");
-    check("cup drop when off the toy", float_down, float_down >= 0.5 && float_down <= cup_hex_len - 2.3,
-          "set by retain_screw_len; the hex must stay engaged by at least 2 mm");
-    check("retaining screw thread in the cup", cup_roof - 0.3, cup_roof - 0.3 >= 2.5, "holds only the cup's own weight");
-    check("knob engagement", knob_engage, knob_engage <= knob_h - 1, "cup stays clear of the toy's front face (REFERENCE knob height)");
-    check("cup inside the shroud", drive_half - skin - cup_od / 2, drive_half - skin - cup_od / 2 >= 1.5);
-    check("cup clear of the stop posts", norm(stop_posts[0]) - stop_post_d / 2 - (use_pads ? 1.2 : 0) - cup_od / 2,
-          norm(stop_posts[0]) - stop_post_d / 2 - (use_pads ? 1.2 : 0) - cup_od / 2 >= 1.0, "includes the TPU cap");
-    check("stop posts on the toy", min(eas_w / 2 - (knob_x + stop_posts[0][0]) , knob_y + stop_posts[0][1] - stop_post_d / 2 - 1.2),
-          knob_y + stop_posts[0][1] - stop_post_d / 2 - 1.2 >= 0, "the post nearest the bottom edge still stands on the front face");
-    check("bearing seat wall", drive_half - bearing[1] / 2, drive_half - bearing[1] / 2 >= 4);
-    if (transmission == "belt") {
-        check("knob pulley inside the cover", drive_half - skin - (pd_knob - 0.76 + 2.4) / 2, drive_half - skin - (pd_knob - 0.76 + 2.4) / 2 >= 1);
-        check("belt clear of the plate screw heads", plate_rear[0] - screw_head_d / 2 - strand(plate_rear[1]), plate_rear[0] - screw_head_d / 2 - strand(plate_rear[1]) >= 0.5);
-        check("belt clear of the motor screw heads", motor_hole_pitch / 2 - screw_head_d / 2 - strand(motor_y + motor_hole_pitch / 2 + motor_adjust),
-              motor_hole_pitch / 2 - screw_head_d / 2 - strand(motor_y + motor_hole_pitch / 2 + motor_adjust) >= 0.5, "PLACEHOLDER hole pattern");
-        check("belt cover screw posts clear of the knob pulley", norm([belt_cover_screws[1][0], belt_cover_screws[1][1] - knob_y]) - 4.25 - (pd_knob - 0.76 + 2.4) / 2,
-              norm([belt_cover_screws[1][0], belt_cover_screws[1][1] - knob_y]) - 4.25 - (pd_knob - 0.76 + 2.4) / 2 >= 1);
-    } else {
-        check("knob gear inside the cover", drive_half - skin - gear_module * (gear_z_knob + 2) / 2, drive_half - skin - gear_module * (gear_z_knob + 2) / 2 >= 0.8);
-    }
-    check("motor shaft under the cover", plate_top + cover_h - (plate_z + motor_boss_h + motor_shaft_len), plate_top + cover_h - (plate_z + motor_boss_h + motor_shaft_len) >= 1);
-    check("retaining screw head under the cover", plate_top + cover_h - (pulley_top + 0.5 + float_down + float_up + screw_head_h),
-          plate_top + cover_h - (pulley_top + 0.5 + float_down + float_up + screw_head_h) >= 1, "with the cup lifted by float_up");
-    check("motor screw reach", plate_t + motor_thread_depth - 1, true, str("use M3 x ", plate_t + motor_thread_depth - 1, " or shorter (PLACEHOLDER thread depth)"));
-    // ---- retention ---------------------------------------------------------
-    info("clips", len(clip_x) + 2, "four on the bottom-edge wall, one in each cheek");
-    check("clip bending strain %", 150 * clip_t * (clip_nose + clip_preload) / (clip_len * clip_len), 150 * clip_t * (clip_nose + clip_preload) / (clip_len * clip_len) <= 1.5,
-          "at full deflection; keep below about 1.5 % for PETG");
-    check("cheek thickness", x_out - x_cheek, x_out - x_cheek >= 4);
-    check("nose lead-in fits under the toy", clip_nose_t - 0.5 - clip_nose / tan(30), clip_nose_t - 0.5 - clip_nose / tan(30) >= 0.3);
-    check("drive housing clear of the drawing screen", eas_screen_y0 - y_drive_end, eas_screen_y0 - y_drive_end >= 0,
-          "PLACEHOLDER screen position: measure the distance from the bottom edge to the screen opening");
-    // ---- console and CYD ---------------------------------------------------
-    check("console above the belt covers", console_top - cover_top, console_top - cover_top >= 0);
+    info("centre distance", drive_centre, "module x (z_pinion + z_knob) / 2; the motor is placed at this distance");
+    min_c = knob_y + toy_gap + rear_wall + bay_clr + mesh_adjust + motor_body / 2;
+    check("centre distance possible", drive_centre - min_c, drive_centre >= min_c,
+          str("smallest possible is ", min_c, ": the motor body has to stay in front of the toy's bottom edge (REFERENCE knob position)"));
+    check("contact ratio", contact_ratio, contact_ratio >= 1.2, "at least 1.2 for continuous tooth contact");
+    check("no undercut on the pinion", z_pinion, z_pinion >= 2 / pow(sin(gear_pressure), 2), "minimum tooth count for this pressure angle");
+    check("pinion wall around the shaft", root_r(z_pinion) - motor_shaft_d / 2, root_r(z_pinion) - motor_shaft_d / 2 >= 3);
+    check("knob gear rim outside the journal", root_r(z_knob) - journal_d / 2 - 4, root_r(z_knob) - journal_d / 2 - 4 >= 0, "tooth root outside the thrust ring");
+    check("gears under the cover", cover_top - skin - gear_top, cover_top - skin - gear_top >= 0.8);
+    check("motor screw heads below the gears", gear_z0 - deck_top, screw_head_h + 0.2 <= deck_t - 1.4, "heads are sunk into the deck; this is the gap from deck to gear");
+    check("motor screw reach", deck_t - screw_head_h - 0.2 + motor_thread_depth - 1, true,
+          str("button-head M3 x ", floor(deck_t - screw_head_h - 0.2 + motor_thread_depth - 0.5), " (PLACEHOLDER thread depth and hole pattern)"));
+    check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
+    // ---- knob interface / press-down mounting ------------------------------
+    info("mounting", "press down onto the two knobs, lift off", "no clip, clamp, saddle, strap or screw on the toy");
+    check("knob engagement", knob_engage, knob_engage <= knob_h - 1.5, "socket ends this far above the toy's front face (REFERENCE knob height)");
+    info("socket clear above the front face", z_socket0 - z_face);
+    info("knob top to socket ceiling", knob_top_gap, "tolerance for a thicker toy or a taller knob before the knob lifts the attachment");
+    check("socket inside the journal sleeve", (journal_d - 2 * journal_wall - collet_od) / 2, (journal_d - 2 * journal_wall - collet_od) / 2 >= 1, "room for the fingers to open");
+    finger_len = gear_z0 - z_socket0;
+    check("finger bending strain %", 150 * collet_wall * knob_grip / (finger_len * finger_len), 150 * collet_wall * knob_grip / (finger_len * finger_len) <= 1.5,
+          "at the modelled interference; keep below about 1.5 % for PETG");
+    check("deck clear above the toy's front face", min(z_journal0, deck_z - 5, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - 5, deck_z - ear_skirt_h) - z_face >= 0.5,
+          "lowest point of the ears; the body touches the toy only through the knob gears (REFERENCE toy thickness)");
+    check("body clear of the toy's bottom edge", toy_gap, toy_gap > 0);
+    corner = norm([eas_w / 2 - eas_screen_margin_x - knob_x, eas_screen_y0 - knob_y]);
+    check("gear cover clear of the drawing screen", corner - r_cover_knob, corner >= r_cover_knob,
+          "distance from the cover to the nearest screen corner; PLACEHOLDER screen position, measure where the screen opening starts. A smaller knob gear (lower reduction) clears more");
+    info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
+    // ---- CYD ---------------------------------------------------------------
     check("LCD behind the bezel", lcd_gap, lcd_gap > 0, "no pressure on the panel");
-    check("screen recess", bezel_t + lcd_gap, bezel_t + lcd_gap <= 3, "LCD surface below the outer bezel surface");
-    check("stand-off screw length", -pcb_n - 0.8 + cyd_pcb_t, true, str("M3 x 6 self-tapping: ", -pcb_n - 0.8, " mm of plastic under the PCB"));
-    usb_room = x_bay_in - (cyd_pcb_l / 2 + 0.6);
-    check("micro-USB: room beside the board edge", usb_room, usb_room >= usb_plug_len + 2,
-          str("a right-angle plug (", usb_plug_len, " mm, PLACEHOLDER) fits; a straight plug needs about 45 mm and does NOT fit"));
-    usb_z = face_z(face_c + flip * cyd_usb_offset, pcb_n - cyd_pcb_t - cyd_usb_h / 2);
-    check("micro-USB above the shoulder cover", usb_z - usb_open[1] / 2 - (z_rim + skin), usb_z - usb_open[1] / 2 - (z_rim + skin) >= 3, "REFERENCE connector position");
-    check("microSD edge is the upper edge", sd_up ? 1 : 0, sd_up, "card is reached through the well in the console top");
-    check("microSD well clear of the switch", switch_x - switch_cut_l / 2 - 2.5 - (sd_x_mid + sd_well[0] / 2), switch_x - switch_cut_l / 2 - 2.5 - (sd_x_mid + sd_well[0] / 2) >= 2);
-    sd_n = pcb_n - cyd_pcb_t - cyd_sd_h / 2;
-    sd_u = (console_top - skin - z_rim - sd_n * sin(display_tilt)) / cos(display_tilt);
-    info("microSD: card edge below the console top", sd_u - (face_c + cyd_pcb_w / 2), "along the slope, from the PCB edge to the top surface; the well is open down to the board");
-    check("microSD well inside the console top", y_shell_rear - skin - (face_y(sd_u, sd_n) - 3 + sd_well[1]), y_shell_rear - skin - (face_y(sd_u, sd_n) - 3 + sd_well[1]) >= 1);
-    // switch body against the components on the back of the board
-    zb = console_top - skin - switch_body_depth;
-    nb = pcb_n - cyd_pcb_t - cyd_back_h;
-    ub = min((zb - z_rim - nb * sin(display_tilt)) / cos(display_tilt), face_c + cyd_pcb_w / 2);
-    check("switch body clear of the board", switch_y - switch_cut_w / 2 - face_y(ub, nb), switch_y - switch_cut_w / 2 - face_y(ub, nb) >= 1.5, "PLACEHOLDER switch and component heights");
-    check("switch inside the console", console_half_w - skin - 8 - (switch_x + switch_cut_l / 2 + 2.5), console_half_w - skin - 8 - (switch_x + switch_cut_l / 2 + 2.5) >= 0, "clear of the rear cover lug");
+    check("board fits the centre section", min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2), min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2) >= 2);
+    usb_room = x_c - 2 - (cyd_pcb_l / 2 + 0.6);
+    check("micro-USB plug room", usb_room, usb_room >= usb_plug_len + 2,
+          str("opening beside the screen, plug put in from above; right-angle plug ", usb_plug_len, " mm (PLACEHOLDER) fits, a straight plug must be shorter than this value"));
+    info("microSD access", "none", "not required in this revision");
     // ---- power -------------------------------------------------------------
-    check("jack nut under the motor", motor_z0 - (jack_z + jack_r), motor_z0 - (jack_z + jack_r) >= 0.2, "PLACEHOLDER jack");
-    check("jack body in the rear trunk", y_wall_back - (jack_y + jack_r), y_wall_back - (jack_y + jack_r) >= 0.4);
+    check("switch and jack on the front wall", abs(jack_x - switch_x), true, "both face the user; centre to centre distance");
+    info("front panel holes: switch / jack", [switch_hole_d, jack_thread_d], "diameters given by the owner");
+    check("switch and jack apart", abs(jack_x - switch_x) - jack_r - switch_nut_d / 2, abs(jack_x - switch_x) - jack_r - switch_nut_d / 2 >= 8, "PLACEHOLDER nut sizes");
+    check("jack and switch under the board", z_elec_top - panel_z - max(jack_r, switch_nut_d / 2), z_elec_top - panel_z - max(jack_r, switch_nut_d / 2) >= 2, "PLACEHOLDER board component height");
+    check("jack and switch depth", cavity_depth - max(jack_body_len, switch_body_depth), cavity_depth - max(jack_body_len, switch_body_depth) >= 15, "25 mm behind each, as given; this much is left behind them");
+    check("jack nut above the base plate", jack_z - jack_r - base_t, jack_z - jack_r - base_t >= 0.5);
     // ---- electronics -------------------------------------------------------
-    info("electronics tray", tray_size, "grid of pilot holes, removable");
-    board_low = face_z(face_c - cyd_pcb_w / 2, pcb_n - cyd_pcb_t - cyd_back_h);
-    info("height above the tray under the CYD", board_low - (floor_top + tray_lift + tray_t), "lowest point of the board's rear components (PLACEHOLDER height) above the tray");
-    info("height above the tray at the rear", z_rim + 20 - (floor_top + tray_lift + tray_t), "behind the board, inside the console");
-    info("motor bay floor to motor", motor_z0 - floor_top, "space under each motor (wiring, air)");
+    info("electronics space", [2 * x_c, cavity_depth, z_elec_top - base_t], "width, depth, height under the board (PLACEHOLDER board component height); jack and switch take part of the front");
+    info("space in front of each motor", motor_y - motor_body / 2 - y_cav_front, "inside the pocket, for the motor leads");
     // ---- heights -----------------------------------------------------------
-    info("Z desk / toy back / toy front / knob top", [z_desk, 0, z_face, z_knob_top]);
-    info("Z drive plate underside (motor face) / top", [plate_z, plate_top]);
-    info("Z belt mid-plane / belt cover top / console top", [belt_z, cover_top, console_top]);
+    info("Z table / motor face (deck underside) / deck top", [0, deck_z, deck_top]);
+    info("Z gears / gear cover top / shaft end / cap top", [[gear_z0, gear_top], cover_top, shaft_top, cap_top]);
 }
 
 report();

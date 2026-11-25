@@ -1,39 +1,43 @@
-// Sketch-O-Tron CAD — electronics compartment (the centre section of the
-// bridge, under and behind the console).
+// Sketch-O-Tron CAD — electronics space and its BASE PLATE, revision 2.
 //
-// No driver, regulator or expansion board is selected, so nothing here is
-// shaped for a particular board. The compartment offers a removable TRAY with
-// a grid of self-tapping holes: any board can be screwed or tied to it, the
-// tray can be drilled or reprinted for the final parts, and the power wiring
-// passes underneath it. Motor drivers may equally be tied to the tray's ends
-// next to their motors.
+// The electronics live in the centre section, under the flat CYD: between
+// the base plate and the underside of the board's components (report:
+// "electronics space"). No driver, regulator or expansion board is selected,
+// so nothing is shaped for a particular board: the base plate carries a grid
+// of pilot holes for screws, stand-offs and cable ties.
+//
+// The base plate is the service panel. It sits INSIDE the body's walls, flush
+// with their lower edge, so the bottom of the attachment stays one flat plane
+// (countersunk screws). Lift the attachment off the toy, turn it over, four
+// screws: the electronics come out on the plate.
 include <../config.scad>
 use <../lib/util.scad>
 
-// Free volume above the tray (reported by lib/report.scad).
-function compartment_volume() = [2 * console_half_w, y_wall_back - (y_front + wall), z_rim - (floor_top + tray_lift + tray_t)];
+function electronics_space() = [2 * x_c, cavity_depth, z_elec_top - base_t];
 
-// The tray in its assembled position.
-module electronics_tray() {
-    z0 = floor_top + tray_lift;
-    color(c_tray) difference() {
-        rbox([-tray_size[0] / 2, tray_y_c - tray_size[1] / 2, z0], [tray_size[0] / 2, tray_y_c + tray_size[1] / 2, z0 + tray_t], 3);
-        // fixing holes
-        for (x = [-1, 1], y = [-1, 1]) zcyl(screw_clear_d, z0 - 1, z0 + tray_t + 1, [x * tray_boss[0], tray_y_c + y * tray_boss[1]]);
+module base_plate() {
+    color(c_base) difference() {
+        rbox([-x_c + fit_clr, y_cav_front + fit_clr, 0], [x_c - fit_clr, y_cav_rear - fit_clr, base_t], 1.5);
+        // screws into the body's posts, countersunk from below
+        for (p = base_posts) {
+            zcyl(screw_clear_d, -1, base_t + 1, p);
+            translate([p[0], p[1], -0.01]) cylinder(d1 = screw_head_d + 0.4, d2 = screw_clear_d, h = 1.6);
+        }
         // grid of pilot holes for boards, stand-offs and cable ties
-        nx = floor((tray_size[0] - 24) / tray_pitch / 2);
-        ny = floor((tray_size[1] - 12) / tray_pitch / 2);
-        for (i = [-nx : nx], j = [-ny : ny])
-            if (!(abs(i) == nx && abs(j) == ny)) zcyl(screw_pilot_d, z0 - 1, z0 + tray_t + 1, [i * tray_pitch, tray_y_c + j * tray_pitch]);
+        nx = floor((x_c - 12) / tray_pitch);
+        ny = floor((cavity_depth / 2 - 12) / tray_pitch);
+        for (i = [-nx : nx], j = [-ny : ny]) zcyl(screw_pilot_d, -1, base_t + 1, [i * tray_pitch, cyd_y + j * tray_pitch]);
+        // ventilation along the rear edge
+        vent_slots_y([-x_c + 14, y_cav_rear - 9], [x_c - 14, y_cav_rear - 3.5], -1, base_t + 1, vent_w, vent_gap);
     }
 }
 
-// Bosses for the tray on the bridge floor (added to the bridge).
-module tray_bosses() {
-    for (x = [-1, 1], y = [-1, 1]) zcyl(8, floor_top - 0.01, floor_top + tray_lift, [x * tray_boss[0], tray_y_c + y * tray_boss[1]]);
+// Posts in the body that take the base plate screws (added to the body).
+module base_posts_add() {
+    for (p = base_posts) zcyl(8, base_t, deck_z + 0.01, p);
 }
-module tray_boss_holes() {
-    for (x = [-1, 1], y = [-1, 1]) zcyl(screw_pilot_d, floor_top + 0.8, floor_top + tray_lift + 1, [x * tray_boss[0], tray_y_c + y * tray_boss[1]]);
+module base_posts_cut() {
+    for (p = base_posts) zcyl(screw_pilot_d, base_t - 1, base_t + 10, p);
 }
 
-electronics_tray();
+base_plate();
