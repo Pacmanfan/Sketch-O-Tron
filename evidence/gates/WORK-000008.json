@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000008",
+ "runs": [
+  {
+   "at": "2026-11-25T03:28:39.216250+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000008",
+   "request": "2026-11-24-project-sketch-o-tron-v1-compr-req-chat-20261124-006.md",
+   "request_id": "REQ-CHAT-20261124-006",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261124T222830-1417262"
+   ],
+   "evidence": [
+    "VER-000008"
+   ],
+   "head": "8bc34c37800d7566cbe1b80e4d6961dde217f711",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

@@ -1,0 +1,417 @@
+{
+  "request_id": "REQ-CHAT-20261124-006",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-24T22:06:31-05:00",
+  "created_utc": "2026-11-25T03:06:31+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "# PROJECT: SKETCH-O-TRON V1\n# COMPREHENSIVE PHYSICAL DESIGN AND OPENSCAD IMPLEMENTATION PROMPT\n\n## 1. YOUR ROLE AND OBJECTIVE\n\nYou are the lead mechanical engineer, product designer, and OpenSCAD developer for Sketch-O-Tron V1.\n\nYour task is to design a complete, printable, removable robotic attachment for a conventional Etch A Sketch.\n\nSketch-O-Tron uses two stepper motors to turn the original Etch A Sketch control knobs automatically. It also incorporates a touchscreen, internal electronics mounting, external power input, and physical power switch.\n\nThe immediate objective is to create a complete parametric OpenSCAD model that can be refined as actual hardware dimensions and component drawings become available.\n\nThe final design must be practical to print, assemble, service, and install.\n\n**IMPORTANT: This is an attachment for an existing Etch A Sketch. It is NOT a replacement enclosure for the entire toy.**\n\nThe original Etch A Sketch must remain completely unmodified.\n\nNo drilling, cutting, gluing, permanent fasteners, or other modifications to the original toy are permitted.\n\nThe attachment must be removable without tools.\n\nDo not invent physical measurements for the Etch A Sketch or electronic components. Use configurable placeholders until actual measurements and technical drawings are available.\n\n---\n\n# 2. FUNDAMENTAL DESIGN CONCEPT\n\nThe attachment consists of one integrated structure mounted across the lower front portion of the Etch A Sketch.\n\nThe physical arrangement is a central touchscreen console with a motor assembly on either side.\n\nThe required arrangement is:\n\n- Left stepper motor positioned BELOW the left original Etch A Sketch knob.\n- Right stepper motor positioned BELOW the right original Etch A Sketch knob.\n- CYD touchscreen centered horizontally between the two motors.\n- CYD touchscreen tilted upward toward the user.\n- Motor transmission mechanisms connecting each motor to its respective original knob.\n- One integrated structural bridge joining both motor housings and the central touchscreen enclosure.\n- Removable press-fit mounting system securing the assembly to the Etch A Sketch.\n- External DC barrel-jack power input.\n- Physical on/off switch.\n- Internal electronics and wiring compartment.\n\nThe motors must be below the knobs, toward the front/bottom of the toy. Do not position the motors above or behind the knobs.\n\nThe CYD must be centered between the motors.\n\nThe overall design should be symmetrical and visually balanced.\n\nThe assembly should look like a professionally designed accessory rather than an experimental collection of brackets and electronics boxes.\n\nDo not create an enclosure around the entire Etch A Sketch.\n\n---\n\n# 3. TARGET ELECTRONICS AND COMPONENTS\n\nThe primary display/controller is:\n\n**ESP32-2432S028 CYD**\n- 2.8-inch touchscreen.\n- ESP32-based controller.\n- Micro-USB connector.\n- microSD card slot.\n- Touchscreen interface.\n\nThe exact board dimensions, PCB mounting-hole positions, connector locations, and card-slot orientation must be verified against the actual board or its technical drawing before finalizing the enclosure.\n\nThe display should be mounted in a central recessed bezel.\n\nThe enclosure must provide access to:\n\n- Entire touchscreen.\n- microSD card slot.\n- Micro-USB programming connector.\n- Relevant board connectors.\n- Internal wiring.\n\nThe microSD slot must remain accessible without disassembling the entire machine.\n\nThe micro-USB connector must remain accessible for programming and debugging.\n\nThe micro-USB connector is not the primary power input for the finished machine.\n\nThe motors and motor drivers have not yet been selected.\n\nDo not assume a particular NEMA motor size.\n\nDo not assume a particular driver board.\n\nDo not invent motor dimensions, mounting-hole spacing, shaft dimensions, current requirements, or electrical specifications.\n\nCreate configurable motor mounting modules with placeholder dimensions so actual motors can be incorporated later.\n\nThe design should permit replacement of motors and drivers without requiring a complete redesign.\n\nDo not assume an accelerometer, MCP23017, microSD expansion board, battery, or other optional hardware will be installed.\n\n---\n\n# 4. STEPPER MOTOR PLACEMENT AND MOUNTING\n\nThis is one of the most important aspects of the physical design.\n\nBoth stepper motors must be mounted below the original Etch A Sketch knobs.\n\nThe left motor drives the left knob.\n\nThe right motor drives the right knob.\n\nThe motor assemblies should be housed within the left and right sections of the integrated attachment.\n\n## 4.1 Motor orientation\n\nThe initial design should accommodate motors whose shafts are oriented toward the corresponding knob transmission.\n\nThe motor shafts and knob axes may not be collinear because the motors are positioned below the knobs.\n\nDo not assume direct drive is possible.\n\nEvaluate the physical geometry and provide configurable options for:\n\n1. Direct shaft alignment, if possible.\n2. Printed right-angle gear transmission.\n3. Printed belt-and-pulley transmission.\n4. Compact printed gear reduction.\n\nPrioritize:\n\n- Minimal backlash.\n- Reliable torque transfer.\n- Compact dimensions.\n- Simple assembly.\n- Ease of printing.\n- Replaceable components.\n- Minimal mechanical wear.\n\nSelect the simplest suitable mechanism after the actual motor and knob geometry are known.\n\n## 4.2 Motor mounting brackets\n\nEach motor compartment should provide:\n\n- Parametric motor mounting-hole positions.\n- Adjustable motor mounting dimensions.\n- Shaft clearance.\n- Motor-body clearance.\n- Wire exit opening.\n- Driver wiring clearance.\n- Structural reinforcement.\n- Adequate ventilation.\n- Access for motor replacement.\n\nUse reinforced mounting surfaces.\n\nAvoid thin walls around motor mounting holes.\n\nAllow motor replacement without destroying or reprinting the primary enclosure.\n\n## 4.3 Motor placement adjustment\n\nThe motor mounts should be independently adjustable during initial mechanical development.\n\nWhere practical, provide slotted mounting holes or configurable offsets.\n\nThe final assembly must permit accurate alignment between the motor transmission and original knob.\n\nDo not permanently lock the motor positions until the physical Etch A Sketch and motors have been measured.\n\n---\n\n# 5. ORIGINAL KNOB COUPLING SYSTEM\n\nThe two original Etch A Sketch knobs must remain intact.\n\nThe motor transmission must engage them through removable couplers.\n\nNo modifications to the original knobs are permitted.\n\nThe couplers should be separate replaceable printed parts.\n\nRequirements:\n\n- Secure engagement.\n- Minimal backlash.\n- No adhesive.\n- No permanent attachment.\n- No damage to the original knobs.\n- Adjustable engagement depth.\n- Minimal radial loading.\n- Minimal axial loading.\n- Easy installation and removal.\n\nThe coupler design must be parametric.\n\nDo not invent the original knob geometry.\n\nCreate a configurable coupler module with placeholder dimensions and provide clear parameters for:\n\n- Knob diameter.\n- Knob profile.\n- Knob engagement depth.\n- Coupler internal geometry.\n- Coupler external geometry.\n- Shaft connection.\n- Retention method.\n- Transmission ratio.\n\nIf necessary, provide multiple interchangeable coupler concepts.\n\nThe final coupler must be based on actual measurements or a verified model of the original knob.\n\nThe attachment must not transfer excessive mechanical force into the original knob or toy housing.\n\n---\n\n# 6. CENTRAL CYD TOUCHSCREEN ENCLOSURE\n\nThe CYD is the visual focal point of Sketch-O-Tron.\n\nIt must be positioned centrally between the two motor assemblies.\n\nThe display should sit in a raised, angled control console.\n\n## 6.1 Display angle\n\nThe screen must tilt upward toward the user.\n\nUse a provisional inclination of approximately 25\u201335 degrees from vertical as the initial CAD parameter.\n\nThis is an adjustable design assumption, not a fixed final measurement.\n\nMake the display angle configurable in OpenSCAD.\n\nThe display should be comfortable to view and operate while the Etch A Sketch is resting on a desk or workbench.\n\n## 6.2 Display mounting\n\nDesign a recessed bezel and dedicated PCB mounting structure.\n\nRequirements:\n\n- Screen face flush or slightly recessed.\n- Full touchscreen visibility.\n- Adequate bezel clearance.\n- No pressure directly on the LCD panel.\n- No pressure on the touch-sensitive surface.\n- Secure PCB retention.\n- Accessible mounting screws.\n- Appropriate PCB standoffs or edge supports.\n- Internal cable routing.\n- Removable rear access cover.\n\nUse actual PCB mounting holes where available.\n\nDo not place screw pressure directly on the LCD or touchscreen.\n\nThe display should be replaceable without destroying the main enclosure.\n\n## 6.3 microSD access\n\nThe CYD microSD slot must remain accessible after installation.\n\nProvide a dedicated access opening in the enclosure.\n\nPosition the opening based on the actual board orientation.\n\nThe user must be able to insert and remove a card without disassembling the entire attachment.\n\nDo not obstruct the card with a motor housing, support bracket, cable, or retaining feature.\n\n## 6.4 Micro-USB access\n\nProvide a suitable opening for the CYD micro-USB connector.\n\nIt must remain accessible for:\n\n- Programming.\n- Firmware flashing.\n- Debugging.\n- Development.\n\nThe machine's primary external power input is a separate barrel jack.\n\nDo not confuse the two connectors.\n\n---\n\n# 7. INTEGRATED STRUCTURAL BRIDGE\n\nThe left motor housing, central touchscreen enclosure, and right motor housing must be connected through one integrated structural assembly.\n\nThis bridge is the primary mechanical backbone.\n\nIt should:\n\n- Support both motor assemblies.\n- Support the touchscreen console.\n- Maintain motor alignment.\n- Resist twisting.\n- Resist vibration.\n- Distribute attachment forces.\n- Provide internal cable-routing space.\n- Integrate with the Etch A Sketch retention system.\n\nThe design should use smooth transitions between the three functional sections.\n\nAvoid unnecessary bulk.\n\nReinforce areas where the motor mounts connect to the central structure.\n\nUse ribs, gussets, and appropriate wall thicknesses.\n\nThe structure must be stiff enough to prevent motor torque from shifting the motor alignment or loosening the attachment.\n\nThe touchscreen console must not become the sole structural support between the motor assemblies.\n\n---\n\n# 8. REMOVABLE ETCH A SKETCH MOUNTING SYSTEM\n\nThe complete assembly must attach to the lower front area of the original Etch A Sketch.\n\nIt must be removable without tools.\n\nThe original toy must remain unmodified.\n\n## 8.1 Retention concept\n\nUse a combination of:\n\n- Locating surfaces.\n- Compliant clips.\n- Lower retaining lips.\n- Distributed contact points.\n- Anti-rotation geometry.\n- Optional TPU contact pads.\n\nThe attachment should resist:\n\n- Lateral movement.\n- Forward tipping.\n- Accidental removal.\n- Motor torque reaction.\n- Touchscreen operating forces.\n- Repeated installation and removal.\n\nDo not rely on one small snap-fit tab to support the entire assembly.\n\nDistribute retention forces across multiple contact areas.\n\n## 8.2 Contact surfaces\n\nAny surface touching the original Etch A Sketch must avoid scratching, crushing, or damaging its plastic housing.\n\nUse:\n\n- Rounded edges.\n- Smooth contact surfaces.\n- Generous radii.\n- Replaceable compliant pads where appropriate.\n- Clearance for manufacturing tolerances.\n\nDo not assume the Etch A Sketch housing dimensions.\n\nUse configurable parameters for:\n\n- Housing thickness.\n- Housing width.\n- Lower edge geometry.\n- Knob spacing.\n- Knob dimensions.\n- Available mounting depth.\n- Attachment engagement depth.\n\n## 8.3 Installation and removal\n\nThe attachment should be installable and removable without tools.\n\nProvide a logical installation direction.\n\nThe retention system must not interfere with the original knobs.\n\nIt must not cover the original drawing screen.\n\nThe complete attachment should remain stable during motor operation.\n\n---\n\n# 9. EXTERNAL POWER INPUT\n\nV1 has NO internal battery.\n\nDo not design a battery compartment.\n\nDo not include battery holders, battery clips, or battery charging hardware.\n\nThe machine is powered entirely through an external DC power supply.\n\n## 9.1 Barrel jack\n\nProvide a mounting location for a standard DC barrel-jack connector.\n\nThe exact barrel-jack dimensions and electrical specification will be selected after the motor and driver inventory is completed.\n\nMake the connector mounting geometry configurable.\n\nThe enclosure must provide:\n\n- Connector opening.\n- Nut and washer clearance.\n- Rear connector-body clearance.\n- Anti-rotation geometry if appropriate.\n- Wiring clearance.\n- Cable strain relief where practical.\n\nPreferred placement: the rear-facing surface of the central touchscreen console, provided it remains accessible when installed.\n\nAn outer side surface is an acceptable alternative if rear placement creates a mechanical conflict.\n\nDo not finalize the connector cutout until the selected connector is known.\n\n## 9.2 Power distribution space\n\nReserve internal volume for:\n\n- Main incoming DC wiring.\n- Power distribution.\n- Logic voltage regulation.\n- Motor voltage regulation if required.\n- Motor drivers.\n- Wiring connectors.\n- Appropriate cable routing.\n\nDo not assume that the CYD can directly power the stepper motors.\n\nDo not route motor current through the CYD.\n\nThe electrical power architecture will be finalized separately after component selection.\n\n---\n\n# 10. PHYSICAL ON/OFF SWITCH\n\nProvide a dedicated physical on/off switch.\n\nThe switch must be accessible without interfering with:\n\n- The touchscreen.\n- The original Etch A Sketch knobs.\n- Motor operation.\n- Installation or removal.\n\nPreferred placement is on an accessible upper-side or front-side surface of the central enclosure.\n\nIt should be easy to operate but protected against accidental activation.\n\nUse a configurable switch opening.\n\nProvide:\n\n- Switch-body clearance.\n- Mounting or retention geometry.\n- Rear wiring clearance.\n- Appropriate surrounding wall thickness.\n- Finger access.\n\nThe initial CAD model should support a panel-mounted rocker switch or toggle switch.\n\nThe actual switch type and dimensions will be selected later.\n\nThe electrical design must interrupt the incoming DC supply through an appropriately rated switch.\n\nDo not assume the switch rating or wiring arrangement.\n\n---\n\n# 11. INTERNAL ELECTRONICS COMPARTMENT\n\nProvide internal space for the electronics that will eventually operate Sketch-O-Tron.\n\nThe main electronics compartment should preferably be located behind or below the central touchscreen console.\n\nReserve configurable mounting provisions for:\n\n- CYD controller board.\n- Left motor driver.\n- Right motor driver.\n- Power regulation modules.\n- Power distribution.\n- Wiring connectors.\n- Optional future expansion boards.\n\nThe motor drivers may be positioned near their respective motors if that provides better wiring and thermal management.\n\nProvide:\n\n- PCB mounting bosses.\n- Screw holes.\n- Cable channels.\n- Connector clearances.\n- Cable tie points.\n- Wire exit openings.\n- Service access.\n- Ventilation.\n\nUse removable access panels where appropriate.\n\nDo not assume an MCP23017 I/O expander is required.\n\nDo not assume an accelerometer is required.\n\nDo not assume a microSD expansion board is required.\n\nAllow room for optional future components without making them mandatory.\n\n---\n\n# 12. CABLE MANAGEMENT\n\nCable routing must be considered from the beginning.\n\nProvide internal routing channels for:\n\n- Left stepper motor.\n- Right stepper motor.\n- Motor drivers.\n- CYD display and controller.\n- Barrel jack.\n- Power switch.\n- Power regulation.\n\nAvoid cables passing through sharp corners or moving mechanical components.\n\nProvide suitable openings and strain relief.\n\nKeep motor wiring physically separated from sensitive display and touch wiring where practical.\n\nEnsure cables cannot interfere with the original knobs or their coupling mechanisms.\n\nThe design must permit assembly and service without trapping inaccessible wiring.\n\n---\n\n# 13. THERMAL MANAGEMENT AND VENTILATION\n\nThe motors and driver electronics may generate heat.\n\nProvide ventilation openings in the motor compartments and electronics enclosure.\n\nVentilation must not compromise:\n\n- Structural rigidity.\n- Motor mounting strength.\n- Retention clips.\n- Protection of wiring.\n- Enclosure appearance.\n\nAvoid locating heat-generating electronics directly against the touchscreen PCB.\n\nProvide enough internal clearance for the eventual driver modules and regulators.\n\nDo not invent thermal requirements before the electronics are selected.\n\nThe design should allow ventilation geometry to be adjusted.\n\n---\n\n# 14. EXTERIOR DESIGN LANGUAGE\n\nThe finished product should look like a polished, purpose-built consumer accessory.\n\nPreferred appearance:\n\n- Compact industrial design.\n- Clean geometry.\n- Rounded corners.\n- Softened edges.\n- Consistent wall thickness.\n- Integrated motor housings.\n- Central angled touchscreen.\n- Minimal visible fasteners.\n- Hidden wiring.\n- Accessible service features.\n\nThe touchscreen should be the visual focal point.\n\nThe left and right motor compartments should look integrated into the overall body.\n\nAvoid excessive decorative features.\n\nAvoid unnecessarily large enclosures.\n\nDo not surround the entire Etch A Sketch.\n\nDo not obstruct its screen or make its original controls inaccessible.\n\n---\n\n# 15. OPENSCAD ARCHITECTURE\n\nCreate a fully parametric OpenSCAD project.\n\nUse a centralized configuration file for all important dimensions.\n\nOrganize the design into independent modules.\n\nSuggested project structure:\n\n    Sketch-O-Tron-CAD/\n    |\n    +-- README.md\n    +-- main.scad\n    +-- config.scad\n    |\n    +-- modules/\n    |   +-- main_bridge.scad\n    |   +-- left_motor_mount.scad\n    |   +-- right_motor_mount.scad\n    |   +-- motor_couplers.scad\n    |   +-- transmission.scad\n    |   +-- cyd_enclosure.scad\n    |   +-- cyd_bezel.scad\n    |   +-- electronics_compartment.scad\n    |   +-- power_input.scad\n    |   +-- power_switch.scad\n    |   +-- retention_system.scad\n    |   +-- cable_management.scad\n    |   +-- access_panels.scad\n    |\n    +-- components/\n    |   +-- cyd_reference.scad\n    |   +-- motor_reference.scad\n    |   +-- barrel_jack_reference.scad\n    |   +-- switch_reference.scad\n    |\n    +-- assemblies/\n    |   +-- complete_assembly.scad\n    |   +-- exploded_assembly.scad\n    |\n    +-- exports/\n    |\n    +-- documentation/\n        +-- dimensions.md\n        +-- assembly.md\n        +-- print_guide.md\n        +-- hardware_requirements.md\n\nAdjust this structure if necessary, but maintain modularity.\n\n## 15.1 Configuration parameters\n\nCentralize parameters for:\n\n- Etch A Sketch width.\n- Etch A Sketch thickness.\n- Etch A Sketch lower edge geometry.\n- Knob center spacing.\n- Knob center height.\n- Knob diameter.\n- Knob profile.\n- Motor dimensions.\n- Motor mounting pattern.\n- Motor shaft diameter.\n- Motor position offsets.\n- Transmission dimensions.\n- CYD PCB dimensions.\n- CYD mounting-hole positions.\n- CYD screen dimensions.\n- Display tilt angle.\n- Display bezel dimensions.\n- Display clearance.\n- Barrel-jack dimensions.\n- Switch dimensions.\n- Wall thickness.\n- Structural ribs.\n- Clip thickness.\n- Clip engagement.\n- Contact pad dimensions.\n- Cable channels.\n- Fastener dimensions.\n- Electronics compartment dimensions.\n\nClearly distinguish verified dimensions from provisional placeholders.\n\nAdd comments explaining every important parameter.\n\nChanging a component dimension should automatically update related geometry wherever practical.\n\n---\n\n# 16. PRINTABILITY REQUIREMENTS\n\nAll custom structural and mechanical parts should be printable using conventional FDM 3D printing.\n\nAvoid requiring resin printing or specialized manufacturing.\n\nDesign with practical FDM constraints in mind.\n\nRequirements:\n\n- Avoid unnecessary supports.\n- Avoid trapped support material.\n- Avoid extremely thin walls.\n- Avoid fragile snap-fit features.\n- Use appropriate fillets and chamfers.\n- Provide adequate screw-boss material.\n- Avoid excessive bridging.\n- Orient parts for structural strength.\n- Consider layer direction when designing clips and motor mounts.\n\nUse configurable print clearances.\n\nDo not assume that press-fit dimensions will work identically across all printers and materials.\n\nWhere necessary, provide test coupons for:\n\n- Snap-fit retention.\n- Press-fit tolerances.\n- Shaft couplers.\n- Knob engagement.\n- Fastener holes.\n- Motor mounting.\n\nDesign the retention clips with suitable material flexibility.\n\nConsider PETG or another appropriate durable filament for structural components.\n\nConsider TPU for replaceable contact pads.\n\nDo not make the entire assembly dependent on flexible filament.\n\n---\n\n# 17. SERVICEABILITY AND ASSEMBLY\n\nThe machine should be serviceable.\n\nMotors, drivers, display, power connectors, and wiring must be replaceable.\n\nAvoid permanent assembly wherever practical.\n\nUse conventional fasteners for the printed attachment's own components where needed.\n\nThe original Etch A Sketch must never require modification.\n\nThe design should include:\n\n- Accessible motor mounting screws.\n- Accessible electronics mounting screws.\n- Removable rear or bottom service panels.\n- Replaceable knob couplers.\n- Accessible power connector.\n- Accessible on/off switch.\n- Accessible CYD programming connector.\n- Accessible microSD slot.\n\nProvide a logical assembly sequence.\n\nMinimize the number of separate printed pieces without compromising serviceability.\n\nThe main structural attachment should remain a single integrated assembly where practical, with separate replaceable mechanical interfaces and access covers.\n\n---\n\n# 18. OPENSCAD OUTPUTS AND VISUALIZATION\n\nProvide several model configurations.\n\nAt minimum:\n\n1. Complete assembled model.\n2. Exploded assembly.\n3. Front view.\n4. Side view.\n5. Rear view.\n6. Top view.\n7. Motor-only assembly.\n8. Coupler-only assembly.\n9. CYD enclosure.\n10. Retention mechanism.\n11. Electronics compartment.\n\nProvide separate printable STL exports for every required printed part.\n\nAlso provide:\n\n- Source OpenSCAD files.\n- Dimensioned reference drawings.\n- Assembly illustrations.\n- Print orientation recommendations.\n- Hardware inventory.\n- Required fastener list.\n- Component clearance report.\n\nInclude a visualization mode showing the original Etch A Sketch as a transparent or contrasting reference object.\n\nThe reference Etch A Sketch geometry must be separate from the printable attachment.\n\nNever include the original toy reference body in printable STL exports.\n\nInclude exploded-view spacing that makes the assembly easy to understand.\n\nUse clear part names.\n\n---\n\n# 19. MECHANICAL VALIDATION\n\nBefore considering the design complete, verify:\n\n- Motor mounting positions.\n- Motor shaft alignment.\n- Transmission clearance.\n- Coupler engagement.\n- Knob accessibility.\n- Structural bridge rigidity.\n- Retention engagement.\n- Display clearance.\n- microSD accessibility.\n- Micro-USB accessibility.\n- Barrel-jack clearance.\n- Switch clearance.\n- Electronics volume.\n- Cable routing.\n- Assembly access.\n- Printability.\n\nPay particular attention to the relationship between motor position and knob geometry.\n\nThe motors are below the knobs. The transmission must accommodate that offset.\n\nDo not produce an attractive model that cannot physically transmit motion to the original knobs.\n\nDo not finalize mechanical dimensions without verified component measurements.\n\n---\n\n# 20. DEVELOPMENT PHASES\n\nImplement the CAD work in stages.\n\n## PHASE 1 \u2014 Reference geometry\n\nCreate configurable placeholder models for:\n\n- Etch A Sketch body.\n- Original knobs.\n- CYD.\n- Left motor.\n- Right motor.\n- Barrel jack.\n- Power switch.\n- Electronics boards.\n\nMake the placeholders visually distinct from printable components.\n\nCreate a dimension inventory identifying every measurement still required.\n\n## PHASE 2 \u2014 Overall assembly\n\nCreate the integrated attachment architecture.\n\nEstablish:\n\n- Overall proportions.\n- Motor positions below the knobs.\n- Central display position.\n- Display inclination.\n- Structural bridge.\n- Initial attachment geometry.\n\nDo not finalize the couplers.\n\n## PHASE 3 \u2014 Mechanical interfaces\n\nImplement:\n\n- Motor mounting.\n- Transmission concepts.\n- Knob couplers.\n- Retention system.\n- Contact surfaces.\n- Adjustable alignment.\n\nUse interchangeable parametric modules.\n\n## PHASE 4 \u2014 Electronics enclosure\n\nImplement:\n\n- CYD bezel.\n- CYD mounting.\n- microSD access.\n- Micro-USB access.\n- Electronics compartment.\n- Barrel-jack mount.\n- Power-switch mount.\n- Cable routing.\n- Access panels.\n\n## PHASE 5 \u2014 Printability\n\nEvaluate:\n\n- Wall thickness.\n- Structural strength.\n- Clip geometry.\n- Tolerances.\n- Fastener access.\n- Print orientation.\n- Support requirements.\n\nCreate test coupons where useful.\n\n## PHASE 6 \u2014 Final exports\n\nGenerate:\n\n- Complete assembly.\n- Exploded assembly.\n- Individual printable STL files.\n- Dimensioned drawings.\n- Assembly documentation.\n- Bill of materials.\n- Outstanding measurement list.\n\n---\n\n# 21. IMPORTANT DESIGN CONSTRAINTS\n\nThese requirements must not be violated:\n\n1. The original Etch A Sketch must remain unmodified.\n2. The attachment must be removable without tools.\n3. Both motors must be positioned below the original knobs at the front of the device.\n4. The left motor drives the left knob.\n5. The right motor drives the right knob.\n6. The CYD must be centered between the motors.\n7. The CYD must be tilted upward toward the user.\n8. The CYD microSD slot must remain accessible.\n9. The CYD micro-USB connector must remain accessible for programming.\n10. The machine uses an external DC barrel-jack power supply.\n11. A physical on/off switch must be incorporated.\n12. V1 has no battery.\n13. No battery compartment or charging circuit is required.\n14. The assembly must provide internal electronics and wiring space.\n15. The attachment must not obstruct the original drawing screen.\n16. The original knobs must not be permanently modified.\n17. Do not assume motor dimensions.\n18. Do not assume motor driver dimensions.\n19. Do not invent Etch A Sketch measurements.\n20. Do not finalize the mechanical transmission before verifying actual geometry.\n\n---\n\n# 22. REQUIRED FIRST ACTION\n\nBefore producing detailed CAD geometry, inspect the available project environment and establish the CAD implementation plan.\n\nThen:\n\n1. Create the OpenSCAD project structure.\n2. Create the centralized configuration system.\n3. Create reference geometry for the Etch A Sketch.\n4. Create reference geometry for the CYD.\n5. Create placeholder motor models.\n6. Create the initial integrated assembly.\n7. Position the motors below the original knobs.\n8. Position the CYD centrally between the motors.\n9. Tilt the CYD toward the user.\n10. Incorporate provisional barrel-jack and power-switch locations.\n11. Add the removable attachment concept.\n12. Produce rendered assembly and exploded-view previews.\n13. Identify every measurement needed to finalize the model.\n\nDo not pretend placeholder dimensions are verified.\n\nDo not generate final production STLs from speculative dimensions.\n\nCreate a clear distinction between conceptual geometry, verified component geometry, and production-ready geometry.\n\n---\n\n# 23. FINAL DELIVERABLES\n\nThe completed CAD project must include:\n\n- Complete parametric OpenSCAD source.\n- Centralized configuration file.\n- Modular component files.\n- Complete assembly model.\n- Exploded assembly model.\n- Individual printable STL files.\n- Dimensioned drawings.\n- Front, rear, side, and top views.\n- CYD mounting details.\n- Motor mounting details.\n- Coupler design.\n- Retention mechanism.\n- Barrel-jack mounting.\n- Power-switch mounting.\n- Internal electronics layout.\n- Cable routing.\n- Print orientation recommendations.\n- Assembly instructions.\n- Hardware inventory.\n- Measurement checklist.\n- Known limitations.\n- Remaining design decisions.\n\nThe model must render successfully in OpenSCAD.\n\nAll printable parts must be exported individually with appropriate names.\n\nProvide preview images so the design can be reviewed before printing.\n\n---\n\n# 24. FINAL DESIGN OBJECTIVE\n\nThe finished Sketch-O-Tron V1 should be a compact, integrated, removable robotic attachment that transforms a conventional Etch A Sketch into an automated drawing machine.\n\nIt should have:\n\n- Two stepper motors below the original knobs.\n- A central angled CYD touchscreen.\n- Removable knob couplers.\n- A rigid integrated structural bridge.\n- A secure, tool-free attachment to the original toy.\n- An accessible microSD slot.\n- An accessible micro-USB programming connector.\n- An external DC barrel-jack power input.\n- A physical on/off switch.\n- Internal electronics mounting.\n- Clean cable routing.\n- A professional, printable enclosure.\n\n**Prioritize mechanical correctness, serviceability, printability, and accurate component alignment over decorative appearance.**\n\nThe first deliverable should be a complete parametric conceptual assembly that we can inspect and refine before committing to hardware dimensions or printing.\n\nThe ultimate goal is to build a real, functional machine\u2014not merely an attractive CAD rendering.",
+  "file": "requests/inbox/2026-11-24-project-sketch-o-tron-v1-compr-req-chat-20261124-006.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "c3a33a4a1cdf7a1e4205ccd72f276fad1dbdba161938d74b5e3186e6d13b3ee1",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no framing in the request statement; body suggests feature: Add, Allow, Create, Design",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "objective",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The immediate objective is to create a complete parametric OpenSCAD model that can be refined as actual hardware dimensions and component drawings become available."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The immediate objective is to create a complete parametric OpenSCAD model that can be refined as actual hardware dimensions and component drawings become available."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Use configurable placeholders until actual measurements and technical drawings are available."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Internal electronics and wiring compartment."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not create an enclosure around the entire Etch A Sketch."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The enclosure must provide access to:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Internal wiring."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create configurable motor mounting modules with placeholder dimensions so actual motors can be incorporated later."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create configurable motor mounting modules with placeholder dimensions so actual motors can be incorporated later."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Evaluate the physical geometry and provide configurable options for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Evaluate the physical geometry and provide configurable options for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Each motor compartment should provide:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Wire",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wire exit opening."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Driver wiring clearance."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Allow motor replacement without destroying or reprinting the primary enclosure."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Where practical, provide slotted mounting holes or configurable offsets."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Where practical, provide slotted mounting holes or configurable offsets."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create a configurable coupler module with placeholder dimensions and provide clear parameters for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create a configurable coupler module with placeholder dimensions and provide clear parameters for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create a configurable coupler module with placeholder dimensions and provide clear parameters for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "If necessary, provide multiple interchangeable coupler concepts."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make the display angle configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the display angle configurable in OpenSCAD."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Design",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Design a recessed bezel and dedicated PCB mounting structure."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a dedicated access opening in the enclosure."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must be able",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The user must be able to insert and remove a card without disassembling the entire attachment."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "feature",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not obstruct the card with a motor housing, support bracket, cable, or retaining feature."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a suitable opening for the CYD micro-USB connector."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Support both",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Support both motor assemblies."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Support",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Support the touchscreen console."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide internal cable-routing space."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Integrate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Integrate with the Etch A Sketch retention system."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "should use",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The design should use smooth transitions between the three functional sections."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Use configurable parameters for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a logical installation direction."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a mounting location for a standard DC barrel-jack connector."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the connector mounting geometry configurable."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the connector mounting geometry configurable."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The enclosure must provide:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wiring clearance."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "creates",
+        "strength": "strong",
+        "note": "",
+        "sentence": "An outer side surface is an acceptable alternative if rear placement creates a mechanical conflict."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 109
+      },
+      "BUG": {
+        "head": 0,
+        "body": 5
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 3
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 8
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 125,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000008"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T03:28:48.574670+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000008",
+        "at": "2026-11-25T03:28:39.216250+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261124T222830-1417262"
+        ]
+      }
+    ]
+  }
+}

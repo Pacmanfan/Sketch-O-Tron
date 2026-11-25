@@ -19,5 +19,7 @@ __pycache__/
 # where each came from) and the backup of the board's original firmware.
 /hardware/reference/*/*/
 /hardware/backup/
+# Concept STL exports of the attachment CAD (regenerate: python3 hardware/cad/build.py parts)
+/hardware/cad/exports/concept-stl/
 # Editor / tool state
 compile_commands.json
