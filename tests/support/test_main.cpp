@@ -5,7 +5,63 @@
 #include <string>
 #include <vector>
 
+#include <atomic>
+#include <new>
+
+#include "alloc_track.h"
 #include "test.h"
+
+// ---- heap accounting (alloc_track.h) ------------------------------------------
+namespace {
+std::atomic<size_t> g_live{0}, g_peak{0}, g_cap{0}, g_refused{0};
+const size_t kHeader = 16;   // keeps max_align_t alignment; holds the charged size
+inline size_t charged(size_t n) { return ((n + 7) & ~static_cast<size_t>(7)) + 8; }
+
+void* trackedAlloc(size_t n, bool nothrow) {
+    const size_t c = charged(n);
+    const size_t cap = g_cap.load(std::memory_order_relaxed);
+    if (cap && g_live.load(std::memory_order_relaxed) + c > cap) {
+        g_refused.fetch_add(1, std::memory_order_relaxed);
+        if (nothrow) return nullptr;
+        throw std::bad_alloc();
+    }
+    void* raw = std::malloc(n + kHeader);
+    if (!raw) {
+        if (nothrow) return nullptr;
+        throw std::bad_alloc();
+    }
+    *static_cast<size_t*>(raw) = c;
+    const size_t live = g_live.fetch_add(c, std::memory_order_relaxed) + c;
+    size_t peak = g_peak.load(std::memory_order_relaxed);
+    while (live > peak && !g_peak.compare_exchange_weak(peak, live, std::memory_order_relaxed)) {}
+    return static_cast<char*>(raw) + kHeader;
+}
+void trackedFree(void* p) noexcept {
+    if (!p) return;
+    void* raw = static_cast<char*>(p) - kHeader;
+    g_live.fetch_sub(*static_cast<size_t*>(raw), std::memory_order_relaxed);
+    std::free(raw);
+}
+}  // namespace
+
+void* operator new(size_t n) { return trackedAlloc(n, false); }
+void* operator new[](size_t n) { return trackedAlloc(n, false); }
+void* operator new(size_t n, const std::nothrow_t&) noexcept { return trackedAlloc(n, true); }
+void* operator new[](size_t n, const std::nothrow_t&) noexcept { return trackedAlloc(n, true); }
+void operator delete(void* p) noexcept { trackedFree(p); }
+void operator delete[](void* p) noexcept { trackedFree(p); }
+void operator delete(void* p, size_t) noexcept { trackedFree(p); }
+void operator delete[](void* p, size_t) noexcept { trackedFree(p); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { trackedFree(p); }
+void operator delete[](void* p, const std::nothrow_t&) noexcept { trackedFree(p); }
+
+namespace sot_test {
+size_t heapLive() { return g_live.load(); }
+size_t heapPeak() { return g_peak.load(); }
+void heapResetPeak() { g_peak.store(g_live.load()); }
+void heapSetCap(size_t bytes) { g_cap.store(bytes); g_refused.store(0); }
+size_t heapFailures() { return g_refused.load(); }
+}  // namespace sot_test
 
 namespace sot_test {
 

@@ -210,6 +210,9 @@ public:
     using Fn = void (*)(void* ctx);
     virtual bool run(Fn fn, void* ctx) = 0;   // false: could not start
     virtual bool busy() const = 0;
+    // Called often from inside a running job: the place to yield to other
+    // tasks now and then. Nothing to do where the job has a thread of its own.
+    virtual void breathe() {}
 };
 
 class InlineTaskRunner : public ITaskRunner {

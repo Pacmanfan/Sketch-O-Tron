@@ -577,7 +577,7 @@ started with `--embedded-limits`.
 | Stored image long side | `max_normalized_dim` | 320 px | 160 px |
 | Working image width | `max_working_width` | 280 px | 160 px |
 | Path points | `max_path_points` | 400000 | 4000000 (the job format's bound; in practice free storage, see below) |
-| Marks ordered in memory (stipple dots, connected-path points) | `max_mark_points` | 400000 | 8000 |
+| Upper bound of stipple points (on the device the free memory is reached first; a reduction is reported in the workspace `note`) | `max_mark_points` | 400000 | 20000 |
 | Job import body | `max_job_bytes` | 2 MiB (2097152) | 48 KiB (49152) |
 | Artworks | `max_artworks` | 64 | 64 |
 | Jobs | `max_jobs` | 64 | 64 |

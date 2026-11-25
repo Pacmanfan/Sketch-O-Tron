@@ -1,5 +1,8 @@
 #include "application/pipeline.h"
 
+#include <algorithm>
+
+#include "drawing/stroke_store.h"
 #include "drawing/styles.h"
 
 namespace sot {
@@ -27,7 +30,10 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     if (in.progress) in.progress->set(0);
     std::vector<StrokeSet> sets;
     trace("strokes");
-    st = generateStrokes(out.converted, in.settings, in.limits, sets, in.progress);
+    StrokeScratch scratch;
+    scratch.fs = in.scratchFs;
+    scratch.prefix = in.scratchPrefix;
+    st = generateStrokes(out.converted, in.settings, in.limits, sets, in.progress, in.scratchFs ? &scratch : nullptr);
     if (!st.ok()) return st;
     PlanOptions opt;
     opt.drawWidth = in.drawWidth;
@@ -36,6 +42,10 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     opt.quality = in.settings.quality();
     opt.simplifyTenths = in.settings.get(Param::Simplify);
     opt.maxPoints = in.limits.maxPathPoints;
+    {   // the index of an unordered set may take half the working memory
+        const size_t work = in.limits.workBudget();
+        if (work != static_cast<size_t>(-1)) opt.orderBatch = std::max<size_t>(work / 2 / sizeof(StrokeInfo), 32);
+    }
     opt.seed = static_cast<uint32_t>(in.settings.get(Param::Seed));
     trace("plan");
     if (in.pathSink) {

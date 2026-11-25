@@ -183,6 +183,16 @@ void FreeRtosTaskRunner::entry(void* arg) {
     vTaskDelete(nullptr);
 }
 
+// The idle task of this core must run at least every 5 s (task watchdog),
+// and a dense conversion computes for longer than that: the job gives up one
+// tick a few times a second.
+void FreeRtosTaskRunner::breathe() {
+    const uint32_t now = millis();
+    if (now - lastBreath_ < 250) return;
+    lastBreath_ = now;
+    vTaskDelay(1);
+}
+
 bool FreeRtosTaskRunner::run(Fn fn, void* ctx) {
     if (busy_) return false;
     fn_ = fn;

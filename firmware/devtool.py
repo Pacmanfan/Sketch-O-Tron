@@ -6,6 +6,11 @@
     python3 firmware/devtool.py api GET /status      call the device API over serial
     python3 firmware/devtool.py bench                run every built-in profile on the
                                                      device and report time and heap
+    python3 firmware/devtool.py dense [wifi|nowifi] [artwork]
+                                                     every algorithm and style at its
+                                                     densest settings (the worst case for
+                                                     memory); switches the access point as
+                                                     asked and leaves it that way
 
 Needs pyserial (it ships with PlatformIO: ~/.platformio/penv/bin/python).
 """
@@ -124,6 +129,78 @@ def bench(dev):
         print("TROUBLE:", ln[:200])
 
 
+# Every setting at the value that produces the most marks and strokes.
+DENSE = {"detail": 10, "simplify": 0, "quality": 0, "raster_spacing": 1, "raster_amplitude": 100, "hatch_layers": 4,
+         "hatch_spacing": 2, "hatch_adaptive": 0, "sketch_passes": 4, "sketch_irregularity": 100, "outline_density": 100,
+         "shading_density": 100, "contour_simplify": 0, "contour_min_length": 2, "edge_threshold": 5, "edge_blur": 0,
+         "halftone_spacing": 3, "halftone_dot": 150, "stipple_density": 100, "stipple_spacing": 1, "bayer_size": 0}
+ALGORITHMS = ["threshold", "floyd", "bayer", "halftone", "stipple", "contour", "grayscale"]
+STYLES = ["raster", "connected", "outline", "crosshatch", "sketch", "outline_shade"]
+# The combinations the interfaces offer (isCompatible() in core/image/settings.cpp).
+COMPATIBLE = {("threshold", "raster"), ("threshold", "connected"), ("threshold", "outline"), ("floyd", "raster"),
+              ("floyd", "connected"), ("bayer", "raster"), ("bayer", "connected"), ("halftone", "raster"),
+              ("halftone", "connected"), ("stipple", "connected"), ("contour", "outline"), ("contour", "sketch"),
+              ("contour", "outline_shade"), ("grayscale", "raster"), ("grayscale", "crosshatch"),
+              ("grayscale", "sketch"), ("grayscale", "outline_shade")}
+
+
+def dense(want_wifi=True, pick=""):
+    """Converts every artwork with every algorithm and style at the densest settings."""
+    d = Device(reset=True)
+    d.read_for(14, until=b"ready:")
+    time.sleep(1.5)
+    if bool(d.api("GET", "/status")[1].get("network", {}).get("active")) != want_wifi:
+        d.api("PUT", "/settings", {"network": {"ap_enabled": want_wifi}}, timeout=20)
+        time.sleep(4)
+        d.s.close()
+        d = Device(reset=True)          # from a fresh start, so the minimum heap is this run's own
+        d.read_for(14, until=b"ready:")
+        time.sleep(6)
+    print("access point:", d.api("GET", "/status")[1].get("network", {}).get("active"), "heap:", d.heap())
+    fails = restarts = 0
+    for art in [a for a in d.api("GET", "/artworks")[1]["artworks"] if pick.lower() in a["name"].lower()]:
+        d.api("POST", "/workspace/select", {"artwork_id": art["id"]})
+        for a, alg in enumerate(ALGORITHMS):
+            for s, sty in enumerate(STYLES):
+                if (alg, sty) not in COMPATIBLE:
+                    continue
+                d.api("PUT", "/workspace/settings", dict(DENSE, algorithm=a, style=s))
+                d.api("POST", "/workspace/convert", {"path": True})
+                t0, ws = time.time(), None
+                while time.time() - t0 < 900:
+                    code, reply = d.api("GET", "/workspace", timeout=20)
+                    if not isinstance(reply, dict):          # a log line ran into the reply: ask again
+                        if len(d.trouble()) > restarts:      # the device restarted
+                            restarts = len(d.trouble())
+                            print("   RESTARTED:", d.trouble()[-2:])
+                            d.read_for(14, until=b"ready:")
+                            time.sleep(5)
+                            d.api("POST", "/workspace/select", {"artwork_id": art["id"]})
+                            break
+                        time.sleep(0.5)
+                        continue
+                    if code == 200 and not reply.get("processing"):
+                        ws = reply
+                        break
+                    time.sleep(0.2)
+                wall, heap = time.time() - t0, d.heap()
+                if ws is None:
+                    result = "TIMEOUT or RESTART"
+                elif ws.get("error"):
+                    result = "ERROR %s: %s" % (ws["error"].get("code", ""), ws["error"].get("message", ""))
+                elif "path" not in ws:
+                    result = "NO RESULT"
+                else:
+                    result = "ok %d mov" % ws["path"]["movements"]
+                fails += not result.startswith("ok")
+                print("%-14s %-9s %-13s %-40s %5.1fs min %6s free %6s note=%s" % (
+                    art["name"][:14], alg, sty, result[:40], wall, heap.get("min"), heap.get("free"), (ws or {}).get("note", "")), flush=True)
+    print("FAILS:", fails)
+    for ln in d.trouble():
+        print("TROUBLE:", ln[:200])
+    return fails
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -139,6 +216,8 @@ def main():
         print(code, json.dumps(reply, indent=1) if isinstance(reply, (dict, list)) else reply)
     elif what == "bench":
         bench(Device())
+    elif what == "dense":
+        return 1 if dense((sys.argv[2] if len(sys.argv) > 2 else "wifi") == "wifi", sys.argv[3] if len(sys.argv) > 3 else "") else 0
     else:
         print(__doc__)
         return 2

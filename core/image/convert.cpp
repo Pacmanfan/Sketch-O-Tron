@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 #include "common/util.h"
 
@@ -238,6 +239,7 @@ Status halftone(const GrayImage& tone, int spacing, int dotPercent, int pattern,
         mask = std::move(m);
         return Status::Ok();
     }
+    dots.reserve(static_cast<size_t>(h / s + 1) * static_cast<size_t>(w / s + 2));   // one block, no growth by doubling
     int row = 0;
     for (int cy = s / 2; cy < h; cy += s, row++) {
         int off = (pattern == 1 && (row & 1)) ? s / 2 : 0;
@@ -259,7 +261,7 @@ Status halftone(const GrayImage& tone, int spacing, int dotPercent, int pattern,
 }
 
 Status stipple(const GrayImage& tone, int densityPercent, int minSpacing, int distribution, int threshold,
-               uint32_t seed, size_t maxPoints, GrayImage& mask, std::vector<Dot>& dots, Progress* progress) {
+               uint32_t seed, size_t maxPoints, GrayImage& mask, std::vector<Dot>& dots, Progress* progress, bool compact, size_t* wanted) {
     const int w = tone.width(), h = tone.height();
     GrayImage m;
     if (!m.create(w, h)) return oom();
@@ -271,14 +273,50 @@ Status stipple(const GrayImage& tone, int densityPercent, int minSpacing, int di
     // Target count: the density is the share of the "ink area" that gets a point.
     size_t target = static_cast<size_t>(densityPercent / 100.0 * static_cast<double>(tone.size()) * meanDark * 0.5);
     if (distribution == 1) target = static_cast<size_t>(static_cast<double>(tone.size()) / (spacing * spacing));
+    if (wanted) *wanted = target;
     if (target > maxPoints) target = maxPoints;
+    dots.reserve(target);   // one block of the final size instead of repeated growth
     if (target == 0) {
         mask = std::move(m);
         return Status::Ok();
     }
     // Occupancy grid (cell = spacing): index+1 of the dot in a cell, 0 = free.
+    // Dense (one entry per cell) where memory is plentiful; with a working
+    // memory limit a small hash table keyed by the cell takes its place. Both
+    // answer the same question, so the result does not depend on the choice.
     const int gw = static_cast<int>(w / spacing) + 1, gh = static_cast<int>(h / spacing) + 1;
-    std::vector<uint32_t> grid(static_cast<size_t>(gw) * static_cast<size_t>(gh), 0);
+    struct Occupancy {
+        std::vector<uint32_t> dense;
+        std::vector<uint16_t> key, value;   // cell and dot index + 1 (0 = free slot), open addressing
+        uint32_t get(size_t cell) const {
+            if (!dense.empty()) return dense[cell];
+            const size_t mask = key.size() - 1;
+            for (size_t i = (cell * 2654435761u) & mask;; i = (i + 1) & mask) {
+                if (!value[i]) return 0;
+                if (key[i] == cell) return value[i];
+            }
+        }
+        void set(size_t cell, uint32_t v) {
+            if (!dense.empty()) {
+                dense[cell] = v;
+                return;
+            }
+            const size_t mask = key.size() - 1;
+            size_t i = (cell * 2654435761u) & mask;
+            while (value[i]) i = (i + 1) & mask;
+            key[i] = static_cast<uint16_t>(cell);
+            value[i] = static_cast<uint16_t>(v);
+        }
+    } grid;
+    const size_t cells = static_cast<size_t>(gw) * static_cast<size_t>(gh);
+    if (compact && target < 65000 && cells <= 65535) {
+        size_t cap = 64;
+        while (cap < target * 2 + 2) cap <<= 1;
+        grid.key.assign(cap, 0);
+        grid.value.assign(cap, 0);
+    } else {
+        grid.dense.assign(cells, 0);
+    }
     Rng rng(seed);
     const size_t attempts = target * 40;
     for (size_t a = 0; a < attempts && dots.size() < target; a++) {
@@ -304,7 +342,7 @@ Status stipple(const GrayImage& tone, int densityPercent, int minSpacing, int di
             if (yy < 0 || yy >= gh) continue;
             for (int xx = gx - reach; xx <= gx + reach; xx++) {
                 if (xx < 0 || xx >= gw) continue;
-                uint32_t idx = grid[static_cast<size_t>(yy) * static_cast<size_t>(gw) + static_cast<size_t>(xx)];
+                uint32_t idx = grid.get(static_cast<size_t>(yy) * static_cast<size_t>(gw) + static_cast<size_t>(xx));
                 if (!idx) continue;
                 const Dot& o = dots[idx - 1];
                 double dx = o.x - x, dy = o.y - y;
@@ -313,13 +351,13 @@ Status stipple(const GrayImage& tone, int densityPercent, int minSpacing, int di
         }
         if (clash) continue;
         size_t cell = static_cast<size_t>(gy) * static_cast<size_t>(gw) + static_cast<size_t>(gx);
-        if (grid[cell]) continue;   // one dot per cell keeps the grid exact
+        if (grid.get(cell)) continue;   // one dot per cell keeps the grid exact
         Dot d;
         d.x = static_cast<float>(x);
         d.y = static_cast<float>(y);
         d.r = 0.5f;
         dots.push_back(d);
-        grid[cell] = static_cast<uint32_t>(dots.size());
+        grid.set(cell, static_cast<uint32_t>(dots.size()));
         m.at(static_cast<int>(x), static_cast<int>(y)) = 0;
     }
     mask = std::move(m);
@@ -426,9 +464,22 @@ Status convertImage(GrayImage&& owned, const ConversionSettings& s, const Resour
             st = halftone(working, s.get(Param::HalftoneSpacing), s.get(Param::HalftoneDot), s.get(Param::HalftonePattern), c.mask, c.dots);
             break;
         case Algorithm::Stipple:
+        {
+            // Stipple points stay in memory (a later point is tested against
+            // its neighbours): with a working memory limit their number
+            // follows it — about 20 bytes a point with the compact grid —
+            // and a reduction is reported.
+            size_t cap = limits.maxMarkPoints, wanted = 0;
+            const size_t work = limits.workBudget();
+            const bool compact = work != static_cast<size_t>(-1);
+            if (compact) cap = std::min(cap, std::max<size_t>(work * 3 / 4 / 20, 200));
             st = stipple(working, s.get(Param::StippleDensity), s.get(Param::StippleSpacing), s.get(Param::StippleDistribution),
-                         s.get(Param::Threshold), static_cast<uint32_t>(s.get(Param::Seed)), limits.maxMarkPoints, c.mask, c.dots, progress);
+                         s.get(Param::Threshold), static_cast<uint32_t>(s.get(Param::Seed)), cap, c.mask, c.dots, progress, compact, &wanted);
+            if (st.ok() && wanted > cap)
+                c.note = "Stippling was limited to " + std::to_string(cap) + " of " + std::to_string(wanted) + " points by the free memory" +
+                         (compact ? "." : " limit.");
             break;
+        }
         case Algorithm::Contour:
             st = detectEdges(working, s.get(Param::EdgeThreshold), s.get(Param::EdgeBlur), c.mask, progress);
             break;

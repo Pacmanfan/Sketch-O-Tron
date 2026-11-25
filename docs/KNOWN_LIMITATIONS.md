@@ -31,12 +31,31 @@ Measured figures are in `docs/PERFORMANCE.md`.
   format itself allows 4,000,000 points. The microSD slot is not used: with
   the 160-pixel working image the largest drawing measured on the board was
   23,639 movements (a 48 KB job), far below what the internal flash holds.
-* What still depends on memory: stippling and the connected-path style keep
-  their marks in memory while ordering them and thin them to 8,000 (4,000
-  with little free heap) without a message; the outline, sketch and
-  crosshatch styles keep their strokes in memory until they are joined. If
-  that memory runs out the conversion ends with "Not enough memory for this
-  conversion", it does not reset the device.
+* A conversion no longer depends on the strokes or the tour fitting in
+  memory. Strokes are kept in scratch files (`/tmp/strokes-<n>.scratch`,
+  145 KB for the densest built-in case) and ordered in batches; a connected
+  path is ordered in bands of rows; both are sized from the memory that is
+  free when they are needed (free heap minus a 20 KB reserve). Every
+  algorithm and style at its densest settings converts on the board with
+  the access point running (68 of 68, `docs/PERFORMANCE.md`). What memory
+  still decides:
+  * With Wi-Fi on the working image is 112 instead of 160 pixels wide (the
+    images themselves must fit). The note on the conversion says so.
+  * Stipple points stay in memory, about 20 bytes each: with little memory
+    fewer points are placed than the density asks for, and the note says
+    how many of how many (1,535 with Wi-Fi on in the measurement).
+  * Batches and bands cost some extra travel between the pieces compared
+    with the same conversion on a desktop.
+  "Not enough memory for this conversion" remains as the answer to an
+  allocation that fails all the same; it does not reset the device.
+* The microSD slot is still not used, on purpose. Scratch files need far
+  less than the internal flash has free, a mounted card costs heap that is
+  scarce with Wi-Fi on, and on the resistive board the card would need the
+  SPI bus the touch controller uses (both ESP32 general-purpose SPI buses
+  are taken by display and touch), so touch would have to be rewritten as
+  bit-banged SPI first.
+* The densest conversions take up to about 13 s on the device (a sketch at
+  every setting's maximum, Wi-Fi off); strokes go through flash.
 * A job file imported through the browser is limited to 48 KB, because an
   upload arrives in memory. Jobs made on the device can be larger and can be
   exported whole; such an export cannot be imported into a device again.

@@ -19,7 +19,7 @@ selected, and **the firmware assigns no GPIO to any of them**.
 | `ISensor` | optional sensors (accelerometer, limit switches) | none | none |
 | `ISystem` | free memory, hardware profile text, restart | `EspSystem` | `DesktopSystem` |
 | `INetworkLink` | start/stop the open access point, status | `WifiApLink` | `LoopbackNetworkLink` |
-| `ITaskRunner` | run one background job | `FreeRtosTaskRunner` | `ThreadTaskRunner`, `InlineTaskRunner` |
+| `ITaskRunner` | run one background job; `breathe()` is called often from inside the job so the platform can yield (the ESP32 gives up one tick every 250 ms: the idle task must run for the 5 s task watchdog) | `FreeRtosTaskRunner` | `ThreadTaskRunner`, `InlineTaskRunner` |
 
 "Not present" is a first-class answer: `NullStepperDriver` returns
 `Unsupported` from `initialize()`, `NullPowerMonitor::read()` returns

@@ -3,12 +3,14 @@
 // The device, the simulator, the command-line tools and the regression
 // suite all call this same function, so they cannot drift apart.
 #pragma once
+#include <string>
 #include <vector>
 
 #include "common/status.h"
 #include "drawing/planner.h"
 #include "hal/hal.h"
 #include "image/convert.h"
+#include "storage/filesystem.h"
 
 namespace sot {
 
@@ -27,6 +29,10 @@ struct PipelineInput {
     // there point by point and PipelineOutput::path stays empty (the device);
     // without one it is returned in memory (tools, tests).
     IPathSink* pathSink = nullptr;
+    // Optional: where strokes that outgrow limits.strokeMemoryBytes continue
+    // (files named <scratchPrefix><n>.scratch, removed when planning is done).
+    IFileSystem* scratchFs = nullptr;
+    std::string scratchPrefix;
     // Optional: called at the start of each stage (memory diagnostics).
     void (*trace)(const char* stage, void* ctx) = nullptr;
     void* traceCtx = nullptr;

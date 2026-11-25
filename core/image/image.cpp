@@ -22,7 +22,8 @@ ResourceLimits ResourceLimits::desktop() {
     l.compactPreviews = false;
     l.lowMemoryThreshold = 0;
     l.lowMemoryWorkingWidth = 0;
-    l.lowMemoryMarkPoints = 0;
+    l.workMemoryBytes = static_cast<size_t>(-1);
+    l.strokeMemoryBytes = static_cast<size_t>(-1);
     return l;
 }
 
@@ -36,7 +37,11 @@ ResourceLimits ResourceLimits::embedded() {
     // The path itself goes to a scratch file, so its length is bounded by
     // free storage; this is only the bound of the job format.
     l.maxPathPoints = 4000000;
-    l.maxMarkPoints = 8000;
+    l.maxMarkPoints = 20000;
+    // Without a platform figure (tests): what is free at the strokes stage
+    // with the access point running. The device supplies the live value.
+    l.workMemoryBytes = 24u * 1024u;
+    l.strokeMemoryBytes = 2048;
     // A short path (up to about 3,500 movements) stays in memory, which is
     // less than the vector it used to be; a longer one continues in the
     // scratch file. Measured: docs/PERFORMANCE.md.
@@ -46,7 +51,6 @@ ResourceLimits ResourceLimits::embedded() {
     // With the Wi-Fi access point running about 70 KB less heap is free.
     l.lowMemoryThreshold = 110u * 1024u;
     l.lowMemoryWorkingWidth = 112;
-    l.lowMemoryMarkPoints = 4000;
     return l;
 }
 

@@ -1,0 +1,295 @@
+Dense-settings sweep on the development board (ESP32-2432S028R, resistive), firmware built from the working tree of REQ-CHAT-20261124-009.
+Tool: firmware/devtool.py dense (run as tmp/stress_mem.py, the same procedure). No microSD card was used: the firmware does not access the slot.
+
+=== BEFORE (firmware of commit 8d7dd94), Wi-Fi on, artwork Mountains, includes combinations the interfaces do not offer ===
+wifi: True heap: {'free': 106224, 'largest': 94196, 'min': 93380}
+Mountains      threshold raster        ok 6704 mov                                                              1.8s min  32488 free  83704 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      threshold connected     ok 1543 mov                                                              2.7s min   7568 free  79964 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      threshold outline       ok 68 mov                                                                0.6s min   7568 free  82852 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      threshold crosshatch    ok 68 mov                                                                0.8s min   7568 free  82444 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      threshold sketch        ok 68 mov                                                                0.8s min   7568 free  82016 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      threshold outline_shade ok 68 mov                                                                0.8s min   7568 free  81588 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      floyd     raster        ok 10729 mov                                                             2.6s min   7568 free  81340 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      floyd     connected     ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.1s min   7568 free  99176 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      floyd     outline       ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7552 free  98976 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      floyd     crosshatch    ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7552 free  98776 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      floyd     sketch        ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7536 free  98724 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      floyd     outline_shade ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7536 free  98576 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      bayer     raster        ok 10856 mov                                                             2.9s min   7536 free  79996 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      bayer     connected     ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.1s min   7536 free  98248 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      bayer     outline       ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7536 free  98328 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      bayer     crosshatch    ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7520 free  97404 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      bayer     sketch        ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7520 free  97888 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      bayer     outline_shade ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7520 free  97960 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      halftone  raster        ok 13196 mov                                                             3.1s min   7520 free  66612 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      halftone  connected     ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.5s min   7520 free  97800 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      halftone  outline       ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.6s min   7520 free  97756 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      halftone  crosshatch    ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.8s min   7520 free  97664 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      halftone  sketch        ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.6s min   7520 free  97576 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      halftone  outline_shade ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.8s min   7520 free  97492 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      stipple   raster        ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.8s min   7284 free  97420 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      stipple   connected     ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   1.1s min   7284 free  97348 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      stipple   outline       ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7284 free  97256 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      stipple   crosshatch    ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7284 free  97208 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      stipple   sketch        ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7284 free  97216 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      stipple   outline_shade ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7284 free  97112 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      contour   raster        ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7284 free  97128 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      contour   connected     ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density   0.9s min   7284 free  97024 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      contour   outline       ok 407 mov                                                               1.1s min   7284 free  77644 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      contour   crosshatch    ok 407 mov                                                               0.9s min   7284 free  77636 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      contour   sketch        ok 2799 mov                                                              1.1s min   7284 free  72848 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      contour   outline_shade ok 774 mov                                                               1.1s min   7284 free  76552 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      grayscale raster        ok 13272 mov                                                             3.1s min   7284 free  87704 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      grayscale connected     ok 13272 mov                                                             3.1s min   7284 free  87696 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      grayscale outline       ok 13272 mov                                                             3.1s min   7284 free  87704 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      grayscale crosshatch    ok 367 mov                                                               1.1s min   7284 free  86668 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      grayscale sketch        ok 2799 mov                                                              1.1s min   7284 free  82068 note=Memory is low while Wi-Fi is on: converted at reduced size (
+Mountains      grayscale outline_shade ok 774 mov                                                               1.0s min   7284 free  85772 note=Memory is low while Wi-Fi is on: converted at reduced size (
+FAILS: 23
+
+=== AFTER, final firmware, Wi-Fi on, 2026-11-24 ===
+wifi: True heap: {'free': 106224, 'largest': 94196, 'min': 93380}
+Sketch-O-Tron  threshold raster        ok 6549 mov                                2.0s min  37680 free  83704 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  threshold connected     ok 2089 mov                                3.9s min  37624 free  78920 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  threshold outline       ok 106 mov                                 1.2s min  37624 free  82136 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  floyd     raster        ok 8091 mov                                2.0s min  35120 free  81968 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  floyd     connected     ok 2606 mov                                4.6s min  35120 free  76172 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  bayer     raster        ok 9196 mov                                2.2s min  35120 free  81136 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  bayer     connected     ok 3003 mov                                4.7s min  35084 free  74556 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  halftone  raster        ok 12443 mov                               2.9s min  23176 free  67272 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  halftone  connected     ok 4693 mov                                1.8s min  20296 free  67592 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  stipple   connected     ok 1518 mov                                2.9s min  20208 free  58724 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide). Stippling was limited to 1535 of 168
+Sketch-O-Tron  contour   outline       ok 185 mov                                 1.3s min  20208 free  79968 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  contour   sketch        ok 3756 mov                                3.4s min  17676 free  72556 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  contour   outline_shade ok 746 mov                                 2.0s min  17648 free  78464 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  grayscale raster        ok 7483 mov                                1.9s min  17648 free  89464 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  grayscale crosshatch    ok 561 mov                                 1.5s min  17648 free  88068 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  grayscale sketch        ok 3756 mov                                3.1s min  17648 free  81780 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sketch-O-Tron  grayscale outline_shade ok 746 mov                                 2.0s min  17648 free  87672 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          threshold raster        ok 9727 mov                                2.7s min  17648 free  80164 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          threshold connected     ok 3602 mov                                5.5s min  17648 free  72644 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          threshold outline       ok 962 mov                                 1.6s min  17648 free  78140 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          floyd     raster        ok 11619 mov                               2.8s min  17648 free  79984 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          floyd     connected     ok 3630 mov                                5.7s min  17648 free  72548 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          bayer     raster        ok 11757 mov                               3.0s min  17648 free  79896 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          bayer     connected     ok 3531 mov                                6.2s min  17648 free  72716 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          halftone  raster        ok 16307 mov                               3.7s min  17648 free  67008 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          halftone  connected     ok 5720 mov                                1.9s min  17648 free  67000 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          stipple   connected     ok 1529 mov                                2.9s min  17648 free  58172 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide). Stippling was limited to 1535 of 221
+Rings          contour   outline       ok 1435 mov                                2.0s min  17648 free  76864 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          contour   sketch        ok 9385 mov                                9.1s min  14196 free  79824 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          contour   outline_shade ok 2240 mov                                3.9s min  14196 free  74696 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          grayscale raster        ok 15514 mov                               3.6s min  14196 free  89044 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          grayscale crosshatch    ok 805 mov                                 2.5s min  14196 free  87116 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          grayscale sketch        ok 9385 mov                                9.1s min  14172 free  89044 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Rings          grayscale outline_shade ok 2240 mov                                3.7s min  14172 free  83916 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      threshold raster        ok 6704 mov                                1.8s min  14172 free  79824 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      threshold connected     ok 2474 mov                                3.9s min  14172 free  74696 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      threshold outline       ok 68 mov                                  0.5s min  14172 free  79660 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      floyd     raster        ok 10729 mov                               2.8s min  14172 free  79736 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      floyd     connected     ok 3342 mov                                5.4s min  14172 free  72816 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      bayer     raster        ok 10856 mov                               2.5s min  14172 free  79736 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      bayer     connected     ok 3047 mov                                5.2s min  14172 free  73584 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      halftone  raster        ok 13196 mov                               3.3s min  14172 free  66932 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      halftone  connected     ok 5084 mov                                1.8s min  14172 free  66932 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      stipple   connected     ok 1523 mov                                2.9s min  14172 free  58364 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide). Stippling was limited to 1535 of 207
+Mountains      contour   outline       ok 407 mov                                 1.3s min  14172 free  78968 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      contour   sketch        ok 2799 mov                                2.7s min  14172 free  74108 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      contour   outline_shade ok 774 mov                                 1.8s min  14172 free  77884 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      grayscale raster        ok 13272 mov                               3.3s min  14172 free  88968 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      grayscale crosshatch    ok 367 mov                                 1.3s min  14172 free  88040 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      grayscale sketch        ok 2799 mov                                2.7s min  14172 free  83320 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Mountains      grayscale outline_shade ok 774 mov                                 1.8s min  14172 free  87080 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         threshold raster        ok 3824 mov                                1.3s min  14172 free  71796 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         threshold connected     ok 1218 mov                                2.5s min  14172 free  77284 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         threshold outline       ok 97 mov                                  0.5s min  14172 free  79624 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         floyd     raster        ok 6488 mov                                1.6s min  14172 free  79720 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         floyd     connected     ok 1935 mov                                3.5s min  14168 free  75764 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         bayer     raster        ok 6613 mov                                2.0s min  14168 free  79720 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         bayer     connected     ok 1736 mov                                3.4s min  14168 free  76148 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         halftone  raster        ok 8429 mov                                2.2s min  14168 free  66916 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         halftone  connected     ok 3145 mov                                1.5s min  14168 free  60528 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         stipple   connected     ok 1224 mov                                2.6s min  14168 free  62432 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         contour   outline       ok 314 mov                                 1.2s min  14168 free  79156 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         contour   sketch        ok 2730 mov                                2.9s min  14168 free  74084 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         contour   outline_shade ok 565 mov                                 1.7s min  14168 free  78452 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         grayscale raster        ok 5760 mov                                1.5s min  14168 free  88940 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         grayscale crosshatch    ok 251 mov                                 1.2s min  14168 free  87404 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         grayscale sketch        ok 2730 mov                                3.1s min  14168 free  83304 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+Sphere         grayscale outline_shade ok 565 mov                                 1.5s min  14168 free  87608 note=Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+FAILS: 0
+
+=== AFTER, build before the open-file correction, Wi-Fi off ===
+wifi: False heap: {'free': 176876, 'largest': 110580, 'min': 165392}
+Sketch-O-Tron  threshold raster        ok 13363 mov                               3.2s min  77720 free 136064 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  threshold connected     ok 4409 mov                                7.5s min  65040 free 135640 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  threshold outline       ok 178 mov                                 1.2s min  64312 free 134248 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  floyd     raster        ok 16365 mov                               3.9s min  64312 free 132060 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  floyd     connected     ok 5504 mov                                9.0s min  64056 free 133816 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  bayer     raster        ok 18541 mov                               4.3s min  63908 free 133392 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  bayer     connected     ok 6012 mov                                9.4s min  60708 free 132968 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  halftone  raster        ok 24528 mov                               5.6s min  52612 free 106060 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  halftone  connected     ok 9422 mov                                2.6s min  44672 free 106052 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 724 'units, est. 8m 14s (convert 795 ms, path 4693 ms)'
+Sketch-O-Tron  stipple   connected     ok 3359 mov                                6.1s min  17280 free  82504 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  contour   outline       ok 265 mov                                 1.3s min  17280 free 132100 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0004","settings":{"name":"Custom","builtin":false,"algorithm":5,"style":4,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Sketch-O-Tron  contour   sketch        ok 5597 mov                                4.7s min  17236 free 132688 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  contour   outline_shade ok 1115 mov                                2.9s min  17236 free 129768 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  grayscale raster        ok 22152 mov                               5.6s min  17236 free 151032 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  grayscale crosshatch    ok 850 mov                                 2.2s min  17236 free 148716 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0004","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":4,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Sketch-O-Tron  grayscale sketch        ok 5597 mov                                4.8s min  17236 free 150988 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sketch-O-Tron  grayscale outline_shade ok 1115 mov                                3.2s min  17236 free 148160 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          threshold raster        ok 19427 mov                               4.6s min  17236 free 132468 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          threshold connected     ok 7354 mov                               11.0s min  17236 free 132372 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          threshold outline       ok 1546 mov                                2.2s min  17236 free 129172 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          floyd     raster        ok 23638 mov                               5.7s min  17236 free 132372 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          floyd     connected     ok 7498 mov                               11.9s min  17236 free 132376 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          bayer     raster        ok 23876 mov                               5.5s min  17236 free 132280 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          bayer     connected     ok 7626 mov                               12.2s min  17236 free 132284 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          halftone  raster        ok 32373 mov                               7.8s min  17236 free 105652 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          halftone  connected     ok 11330 mov                               4.8s min  17236 free 105656 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          stipple   connected     ok 3480 mov                                6.0s min  17236 free  81828 note=This device converts at most 160 px wide; detail level 10 was limited to that. Stippling was limited to 3532 o
+   odd reply: 200 '{"artwork_id":"art-0003","settings":{"name":"Custom","builtin":false,"algorithm":5,"style":2,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Rings          contour   outline       ok 2118 mov                                3.3s min  17236 free 127792 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0003","settings":{"name":"Custom","builtin":false,"algorithm":5,"style":4,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Rings          contour   sketch        ok 13780 mov                              13.4s min  17236 free 132140 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          contour   outline_shade ok 3356 mov                                6.0s min  17236 free 124720 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          grayscale raster        ok 32666 mov                               7.5s min  17236 free 150576 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0003","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":3,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Rings          grayscale crosshatch    ok 1238 mov                                3.8s min  17236 free 147508 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Rings          grayscale sketch        ok 13780 mov                              13.3s min  17236 free 150488 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0003","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":5,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Rings          grayscale outline_shade ok 3356 mov                                5.7s min  17236 free 143056 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      threshold raster        ok 13526 mov                               3.6s min  17236 free 132052 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      threshold connected     ok 4860 mov                                7.5s min  17236 free 132048 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      threshold outline       ok 95 mov                                  1.0s min  17236 free 131832 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      floyd     raster        ok 21834 mov                               5.4s min  17236 free 132048 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      floyd     connected     ok 7151 mov                               11.1s min  17236 free 132052 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      bayer     raster        ok 22220 mov                               5.2s min  17236 free 132048 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      bayer     connected     ok 6443 mov                                9.5s min  17236 free 132052 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      halftone  raster        ok 26724 mov                               6.3s min  17236 free 105420 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      halftone  connected     ok 9878 mov                                4.2s min  17236 free 105424 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      stipple   connected     ok 3476 mov                                6.1s min  17236 free  81736 note=This device converts at most 160 px wide; detail level 10 was limited to that. Stippling was limited to 3532 o
+Mountains      contour   outline       ok 591 mov                                 1.3s min  17236 free 130832 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      contour   sketch        ok 4117 mov                                3.8s min  17236 free 132060 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0002","settings":{"name":"Custom","builtin":false,"algorithm":5,"style":5,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Mountains      contour   outline_shade ok 1120 mov                                2.5s min  17236 free 129248 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      grayscale raster        ok 30530 mov                               7.1s min  17236 free 150384 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0002","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":3,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Mountains      grayscale crosshatch    ok 529 mov                                 1.9s min  17236 free 148912 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Mountains      grayscale sketch        ok 4117 mov                                3.5s min  17236 free 150388 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0002","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":5,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Mountains      grayscale outline_shade ok 1120 mov                                2.3s min  17236 free 147692 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         threshold raster        ok 7703 mov                                2.2s min  17236 free 131952 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         threshold connected     ok 2481 mov                                5.1s min  17236 free 126824 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         threshold outline       ok 176 mov                                 1.1s min  17236 free 131564 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         floyd     raster        ok 13195 mov                               3.3s min  17236 free 131948 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         floyd     connected     ok 4170 mov                                7.0s min  17236 free 131952 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         bayer     raster        ok 13392 mov                               3.4s min  17236 free 131948 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         bayer     connected     ok 3669 mov                                6.5s min  17236 free 124524 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         halftone  raster        ok 17392 mov                               4.3s min  17236 free 105320 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         halftone  connected     ok 6434 mov                                3.7s min  17236 free 105324 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         stipple   connected     ok 2488 mov                                4.4s min  17236 free  96100 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0001","settings":{"name":"Custom","builtin":false,"algorithm":5,"style":2,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Sphere         contour   outline       ok 555 mov                                 1.9s min  17236 free 130796 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         contour   sketch        ok 4247 mov                                4.6s min  17236 free 131948 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0001","settings":{"name":"Custom","builtin":false,"algorithm":5,"style":5,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Sphere         contour   outline_shade ok 944 mov                                 2.4s min  17236 free 129772 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         grayscale raster        ok 19853 mov                               5.0s min  17236 free 150384 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+Sphere         grayscale crosshatch    ok 389 mov                                 1.3s min  17236 free 149360 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0001","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":4,"connect":0,"quality":0,"brightness":0,"contrast":0,"gamma":100,"t
+Sphere         grayscale sketch        ok 4247 mov                                4.4s min  17236 free 150384 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+   odd reply: 200 '{"artwork_id":"art-0001","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":5,"connect":0,"quality":0,"brightE (405048) esp_littlefs: Failed to 
+Sphere         grayscale outline_shade ok 944 mov                                 2.3s min  17236 free 148208 note=This device converts at most 160 px wide; detail level 10 was limited to that.
+FAILS: 0
+
+=== Benchmark of the built-in profiles, final firmware (tmp/bench_both.py) ===
+
+=== access point ON ===
+device: ESP32-2432S028R (ILI9341), 4 MB flash 1.0.0 limits: {'max_upload_bytes': 196608, 'max_source_dim': 640, 'max_source_pixels': 76800, 'max_working_width': 160, 'max_normalized_dim': 160, 'max_path_points': 4000000, 'max_mark_points': 20000, 'max_job_bytes': 49152, 'max_artworks': 64, 'max_jobs': 64}
+heap at start: {'free': 106224, 'largest': 94196, 'min': 101532}
+| Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Sketch-O-Tron | Photograph | ok | 3453 | 763s | 271 | 708 | 1.2 | 39744 |
+| Sketch-O-Tron | Portrait | ok | 458 | 734s | 270 | 846 | 1.4 | 39744 |
+| Sketch-O-Tron | Landscape | ok | 416 | 190s | 317 | 452 | 1.1 | 36284 |
+| Sketch-O-Tron | High Contrast | ok | 3569 | 894s | 265 | 810 | 1.3 | 36284 |
+| Sketch-O-Tron | Fine Detail | ok | 5400 | 951s | 271 | 1301 | 1.9 | 30008 |
+| Sketch-O-Tron | Line Art | ok | 79 | 72s | 318 | 51 | 1.0 | 30008 |
+| Sketch-O-Tron | Logo | ok | 78 | 70s | 268 | 37 | 1.0 | 30008 |
+| Sketch-O-Tron | Halftone Portrait | ok | 1150 | 390s | 270 | 286 | 1.0 | 30008 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1101 | 482s | 268 | 701 | 1.2 | 30008 |
+| Rings | Photograph | ok | 4849 | 961s | 270 | 979 | 1.6 | 30008 |
+| Rings | Portrait | ok | 661 | 762s | 271 | 1302 | 2.0 | 30008 |
+| Rings | Landscape | ok | 1153 | 407s | 355 | 1379 | 2.2 | 28744 |
+| Rings | High Contrast | ok | 5288 | 1123s | 264 | 1269 | 1.8 | 28744 |
+| Rings | Fine Detail | ok | 7436 | 1102s | 272 | 1673 | 2.3 | 28744 |
+| Rings | Line Art | ok | 427 | 175s | 359 | 534 | 1.2 | 28744 |
+| Rings | Logo | ok | 540 | 175s | 264 | 531 | 1.2 | 28744 |
+| Rings | Halftone Portrait | ok | 2106 | 616s | 271 | 417 | 1.0 | 28744 |
+| Rings | Crosshatched Sketch | ok | 1505 | 573s | 263 | 1313 | 1.8 | 28744 |
+| Mountains | Photograph | ok | 4392 | 905s | 269 | 1032 | 1.7 | 28744 |
+| Mountains | Portrait | ok | 310 | 393s | 269 | 525 | 1.2 | 28744 |
+| Mountains | Landscape | ok | 324 | 133s | 318 | 444 | 1.1 | 28744 |
+| Mountains | High Contrast | ok | 3388 | 927s | 264 | 902 | 1.6 | 28744 |
+| Mountains | Fine Detail | ok | 7034 | 1059s | 269 | 1689 | 2.3 | 28496 |
+| Mountains | Line Art | ok | 106 | 50s | 316 | 74 | 0.9 | 28496 |
+| Mountains | Logo | ok | 31 | 25s | 270 | 22 | 0.5 | 28496 |
+| Mountains | Halftone Portrait | ok | 1629 | 505s | 268 | 351 | 1.0 | 28496 |
+| Mountains | Crosshatched Sketch | ok | 424 | 304s | 262 | 441 | 1.1 | 28496 |
+| Sphere | Photograph | ok | 2399 | 554s | 271 | 452 | 1.0 | 28496 |
+| Sphere | Portrait | ok | 159 | 221s | 272 | 367 | 1.2 | 28496 |
+| Sphere | Landscape | ok | 227 | 92s | 339 | 224 | 1.0 | 28496 |
+| Sphere | High Contrast | ok | 1977 | 655s | 264 | 419 | 1.0 | 28496 |
+| Sphere | Fine Detail | ok | 4736 | 778s | 271 | 946 | 1.5 | 28496 |
+| Sphere | Line Art | ok | 37 | 24s | 341 | 35 | 1.0 | 28496 |
+| Sphere | Logo | ok | 55 | 20s | 264 | 22 | 0.5 | 28496 |
+| Sphere | Halftone Portrait | ok | 741 | 249s | 268 | 200 | 1.0 | 28496 |
+| Sphere | Crosshatched Sketch | ok | 252 | 158s | 263 | 177 | 1.0 | 28496 |
+heap at end: {'free': 86700, 'largest': 51188, 'min': 28496}
+
+=== access point OFF ===
+device: ESP32-2432S028R (ILI9341), 4 MB flash 1.0.0 limits: {'max_upload_bytes': 196608, 'max_source_dim': 640, 'max_source_pixels': 76800, 'max_working_width': 160, 'max_normalized_dim': 160, 'max_path_points': 4000000, 'max_mark_points': 20000, 'max_job_bytes': 49152, 'max_artworks': 64, 'max_jobs': 64}
+heap at start: {'free': 177024, 'largest': 110580, 'min': 167036}
+| Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Sketch-O-Tron | Photograph | ok | 6902 | 1306s | 465 | 1823 | 2.6 | 80064 |
+| Sketch-O-Tron | Portrait | ok | 723 | 1074s | 458 | 1182 | 1.9 | 80064 |
+| Sketch-O-Tron | Landscape | ok | 665 | 226s | 546 | 534 | 1.5 | 59068 |
+| Sketch-O-Tron | High Contrast | ok | 7164 | 1474s | 452 | 2147 | 3.2 | 59068 |
+| Sketch-O-Tron | Fine Detail | ok | 10827 | 1600s | 465 | 2793 | 3.6 | 59068 |
+| Sketch-O-Tron | Line Art | ok | 90 | 72s | 547 | 34 | 1.0 | 59068 |
+| Sketch-O-Tron | Logo | ok | 114 | 73s | 452 | 119 | 1.0 | 59068 |
+| Sketch-O-Tron | Halftone Portrait | ok | 2190 | 597s | 461 | 437 | 1.1 | 59068 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1874 | 662s | 449 | 895 | 1.6 | 59068 |
+| Rings | Photograph | ok | 9601 | 1626s | 467 | 2307 | 3.1 | 59068 |
+| Rings | Portrait | ok | 1047 | 1147s | 460 | 1883 | 2.6 | 59068 |
+| Rings | Landscape | ok | 1631 | 441s | 607 | 1789 | 2.6 | 53176 |
+| Rings | High Contrast | ok | 10338 | 1870s | 454 | 2993 | 3.7 | 53176 |
+| Rings | Fine Detail | ok | 15088 | 1888s | 467 | 3769 | 4.6 | 53176 |
+| Rings | Line Art | ok | 524 | 172s | 609 | 501 | 1.5 | 53176 |
+| Rings | Logo | ok | 694 | 184s | 454 | 533 | 1.2 | 53176 |
+| Rings | Halftone Portrait | ok | 4016 | 956s | 464 | 750 | 1.6 | 53176 |
+| Rings | Crosshatched Sketch | ok | 2779 | 807s | 451 | 1769 | 2.6 | 53176 |
+| Mountains | Photograph | ok | 8839 | 1542s | 466 | 2336 | 3.1 | 53176 |
+| Mountains | Portrait | ok | 442 | 556s | 461 | 526 | 1.2 | 53176 |
+| Mountains | Landscape | ok | 438 | 142s | 552 | 479 | 1.5 | 53176 |
+| Mountains | High Contrast | ok | 6840 | 1515s | 454 | 2356 | 3.1 | 53176 |
+| Mountains | Fine Detail | ok | 14284 | 1853s | 467 | 3991 | 5.0 | 53176 |
+| Mountains | Line Art | ok | 118 | 50s | 552 | 36 | 1.0 | 53176 |
+| Mountains | Logo | ok | 38 | 25s | 454 | 105 | 1.0 | 53176 |
+| Mountains | Halftone Portrait | ok | 3319 | 801s | 463 | 613 | 1.3 | 53176 |
+| Mountains | Crosshatched Sketch | ok | 683 | 410s | 451 | 536 | 1.5 | 53176 |
+| Sphere | Photograph | ok | 4852 | 916s | 465 | 1015 | 1.8 | 53176 |
+| Sphere | Portrait | ok | 244 | 313s | 461 | 402 | 1.2 | 53176 |
+| Sphere | Landscape | ok | 290 | 94s | 570 | 426 | 1.4 | 53176 |
+| Sphere | High Contrast | ok | 3951 | 1040s | 455 | 818 | 1.5 | 53176 |
+| Sphere | Fine Detail | ok | 9697 | 1294s | 467 | 2353 | 3.1 | 53176 |
+| Sphere | Line Art | ok | 55 | 27s | 570 | 22 | 1.0 | 53176 |
+| Sphere | Logo | ok | 72 | 20s | 453 | 111 | 1.0 | 53176 |
+| Sphere | Halftone Portrait | ok | 1456 | 390s | 461 | 290 | 1.0 | 53176 |
+| Sphere | Crosshatched Sketch | ok | 447 | 217s | 451 | 403 | 1.1 | 53176 |
+heap at end: {'free': 147916, 'largest': 94196, 'min': 53176}
+restored AP: True

@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261124-009",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-24T23:00:50-05:00",
+  "created_utc": "2026-11-25T04:00:50+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I'm also getting a message about 'processing failed - not enough memory'. Resolve this issue. Make optimizations. Use the SDCard as a cache - do what you need to do to remove any and all limitations to this issues.",
+  "file": "requests/inbox/2026-11-24-i-m-also-getting-a-message-abo-req-chat-20261124-009.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "b1f5a6c0e255e4ea7135da1e2598d04039b41c80405c55570ea0005467052393",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "FEATURE",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests FEATURE: request statement is framed as feature: Make , need to)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I'm also getting a message about 'processing failed - not enough memory'."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make optimizations."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Use the SDCard as a cache - do what you need to do to remove any and all limitations to this issues."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000010"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T05:04:06.684729+00:00",
+    "by": "agent-dev-20261124230050-b4814f",
+    "gates": [
+      {
+        "work": "WORK-000010",
+        "at": "2026-11-25T05:03:54.027368+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "10d50b67ee61b0f5ad1527a0818483a65430432c0eb9687b7564af5fe0f2ff4b",
+        "test_runs": [
+          "20261125T000254-1814335"
+        ]
+      }
+    ]
+  }
+}

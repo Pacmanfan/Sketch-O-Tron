@@ -19,6 +19,12 @@ const char* kSeededFlag = "/cfg/seeded";
 // A long planned path continues here; /tmp is emptied at every start.
 const char* kPathScratch = "/tmp/path.scratch";
 const uint64_t kStorageReserve = 32 * 1024;   // storage left alone by the path scratch file
+// Strokes that do not fit in memory continue in /tmp/strokes-<n>.scratch.
+const char* kStrokeScratchPrefix = "/tmp/strokes-";
+// Heap a conversion leaves alone (network stack, UI, the tasks' own needs),
+// and the least it works with however little is free.
+const size_t kHeapReserve = 20 * 1024;
+const size_t kMinWorkMemory = 6 * 1024;
 
 uint64_t logTime(void* ctx) { return static_cast<IClock*>(ctx)->nowMs(); }
 }  // namespace
@@ -38,6 +44,7 @@ struct Application::ProcessResult {
     // out
     Status status;
     Converted converted;
+    std::string note;
     PathStore path;
     PathStats stats;
     double estimatedSeconds = 0;
@@ -271,7 +278,6 @@ Status Application::startProcessing(bool withPath) {
     MemoryInfo mem = p_.system->memory();
     if (p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
         job->limits.maxWorkingWidth = std::min(job->limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
-        job->limits.maxMarkPoints = std::min(job->limits.maxMarkPoints, p_.limits.lowMemoryMarkPoints);
         ws_.note = "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
                    std::to_string(std::min(wantedWidth, job->limits.maxWorkingWidth)) + " px wide).";
     } else if (wantedWidth > p_.limits.maxWorkingWidth) {
@@ -286,9 +292,23 @@ Status Application::startProcessing(bool withPath) {
         const uint64_t freeBytes = total > used ? total - used : 0;
         job->path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, freeBytes > kStorageReserve ? (freeBytes - kStorageReserve) / 2 : 0);
     }
+    // The stages size their working structures from the memory that is free
+    // when they need it (minus a reserve for everything else that runs),
+    // and work in pieces within it.
+    if (mem.available) {
+        job->limits.workMemory = [](void* ctx) -> size_t {
+            Application* self = static_cast<Application*>(ctx);
+            const MemoryInfo m = self->p_.system->memory();
+            const size_t spare = m.freeHeap > kHeapReserve ? m.freeHeap - kHeapReserve : 0;
+            return std::max<size_t>(std::min<size_t>(spare, m.largestBlock), kMinWorkMemory);
+        };
+        job->limits.workMemoryCtx = this;
+    }
     job->kinematics = settings_.get().motion.kinematics(qualitySpeedFactor(ws_.settings.quality()));
     job->clock = p_.clock;
     job->progress = &progress_;
+    progress_.pause = [](void* ctx) { static_cast<ITaskRunner*>(ctx)->breathe(); };
+    progress_.pauseCtx = p_.tasks;
 
     stateBeforeProcessing_ = job_.state();
     if (job_.state() != JobState::Processing) {
@@ -330,6 +350,8 @@ void Application::runProcessing() {
     in.clock = r.clock;
     in.progress = r.progress;
     in.pathSink = &r.path;
+    in.scratchFs = p_.fs;
+    in.scratchPrefix = kStrokeScratchPrefix;
     in.trace = [](const char* stage, void* ctx) {
         Application* self = static_cast<Application*>(ctx);
         MemoryInfo m = self->p_.system->memory();
@@ -344,6 +366,7 @@ void Application::runProcessing() {
     if (r.status.ok() && r.withPath) r.status = r.path.finish();
     if (!r.status.ok()) r.path.clear();
     if (r.status.ok()) {
+        r.note = out.converted.note;
         r.converted = std::move(out.converted);
         r.stats = out.stats;
         r.estimatedSeconds = out.estimatedSeconds;
@@ -370,6 +393,7 @@ void Application::finishProcessing() {
         return;
     }
     ws_.converted = std::move(r->converted);
+    if (!r->note.empty()) ws_.note += (ws_.note.empty() ? "" : " ") + r->note;
     ws_.hasConversion = true;
     ws_.convertMs = r->convertMs;
     ws_.drawWidth = r->drawWidth;

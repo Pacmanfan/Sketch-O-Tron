@@ -59,9 +59,11 @@ class FreeRtosTaskRunner : public ITaskRunner {
 public:
     bool run(Fn fn, void* ctx) override;
     bool busy() const override { return busy_; }
+    void breathe() override;
 
 private:
     static void entry(void* arg);
+    uint32_t lastBreath_ = 0;
     Fn fn_ = nullptr;
     void* ctx_ = nullptr;
     volatile bool busy_ = false;

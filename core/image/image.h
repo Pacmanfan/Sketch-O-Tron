@@ -19,9 +19,22 @@ struct ResourceLimits {
     int maxNormalizedDim;      // stored artwork is reduced to this long side
     int maxWorkingWidth;       // widest working image (detail level cap)
     size_t maxPathPoints;      // largest drawing path (points)
-    // Marks a style holds in memory while it orders them (stipple dots, the
-    // points of a connected path). More are thinned out, not refused.
+    // Upper bound of the stipple points of one conversion. On a small device
+    // the working memory below is what really limits them.
     size_t maxMarkPoints;
+    // Memory a stage may use for its working structures (stipple points, the
+    // tour of a connected path, the index of strokes being ordered). Within
+    // it the stages work in pieces — bands of marks, batches of strokes —
+    // instead of failing, so a conversion does not depend on the size of the
+    // heap. Unlimited on a desktop. When `workMemory` is set it is asked for
+    // the current figure (free heap minus a reserve) each time.
+    size_t workMemoryBytes;
+    size_t (*workMemory)(void* ctx) = nullptr;
+    void* workMemoryCtx = nullptr;
+    size_t workBudget() const { return workMemory ? workMemory(workMemoryCtx) : workMemoryBytes; }
+    // Stroke bytes a style keeps in memory before they continue in a scratch
+    // file on storage (drawing/stroke_store.h).
+    size_t strokeMemoryBytes;
     // Encoded path bytes kept in memory before the path continues in a
     // scratch file on storage (jobs/path_store.h).
     size_t pathMemoryBytes;
@@ -31,7 +44,6 @@ struct ResourceLimits {
     // (0 = never). The reduction is reported to the user.
     size_t lowMemoryThreshold;
     int lowMemoryWorkingWidth;
-    size_t lowMemoryMarkPoints;
 
     static ResourceLimits desktop();
     // Provisional values for the ESP32-2432S028 (no PSRAM); see
@@ -43,8 +55,19 @@ struct ResourceLimits {
 struct Progress {
     std::atomic<int> percent{0};
     std::atomic<bool> cancel{false};
-    void set(int p) { percent.store(p < 0 ? 0 : (p > 100 ? 100 : p)); }
-    bool cancelled() const { return cancel.load(); }
+    // Optional: called from the worker whenever it reports or checks for
+    // cancellation, so a platform can let other tasks run during a long
+    // computation (ITaskRunner::breathe). Must be cheap.
+    void (*pause)(void* ctx) = nullptr;
+    void* pauseCtx = nullptr;
+    void set(int p) {
+        percent.store(p < 0 ? 0 : (p > 100 ? 100 : p));
+        if (pause) pause(pauseCtx);
+    }
+    bool cancelled() const {
+        if (pause) pause(pauseCtx);
+        return cancel.load();
+    }
 };
 
 class GrayImage {

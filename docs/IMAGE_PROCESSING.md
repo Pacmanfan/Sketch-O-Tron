@@ -181,8 +181,11 @@ plain threshold. Memory is two rows of error.
   distance of `spacing`.
 - At most one point per `spacing`-sized grid cell; at most `40 * target` attempts. Each point is a dot of radius 0.5
   and one mask pixel.
-- The target count is capped at `maxMarkPoints`. This cap is not reported: the result simply has fewer points than
-  the density asks for.
+- Stipple points stay in memory, because a new point is tested against its neighbours. The target count is capped
+  at `maxMarkPoints` and, on a platform with a working-memory limit, at what that memory holds: about 20 bytes a
+  point (the point plus a hash table keyed by grid cell that replaces the dense occupancy grid there; both give the
+  same points). When the cap takes effect the workspace note says "Stippling was limited to N of M points by the
+  free memory".
 
 **Contour (edge detection).** `edge_blur` passes of a 3x3 box blur, a Sobel gradient
 (`magnitude = sqrt(gx^2 + gy^2) / 4`, clamped to 255), a threshold (`magnitude >= edge_threshold`) and non-maximum
@@ -221,10 +224,13 @@ Adjoining teeth share a point. Each scan line is one stroke; the join to the nex
 edge. The exact upper bound of the point count is known before any stroke is generated and is given to the planner.
 
 **Connected path.** One tour through all marks. The points are the dots when the algorithm produced dots, otherwise
-the centres of all mask pixels. When a mask has more marks than `max(16, maxMarkPoints / 2)`, a seeded random subset
-of about that size is kept (silently). More points than `maxMarkPoints` is `TooLarge`. The tour is a greedy
+the centres of all mask pixels; every mark is visited, none is dropped. The tour is a greedy
 nearest-neighbour tour that starts from the point nearest to `(0,0)`, improved by 2-opt restricted to a sliding
-window: window 80 and up to 4 passes at Maximum quality, window 40 and up to 2 passes at Balanced, none at Fastest. A
+window: window 80 and up to 4 passes at Maximum quality, window 40 and up to 2 passes at Balanced, none at Fastest.
+The tour is a list of mark numbers (the index of a dot, or a pixel number), not a copy of the points. With a
+working-memory limit it is built in bands: consecutive rows holding at most `workBudget / 16` marks (at least 256)
+are ordered at a time, each band starting where the previous one ended, so the tour needs about 6 bytes per mark of
+one band however many marks the image has. Without a limit there is one band, the plain tour. A
 dot with a radius of at least 1 pixel (halftone) is drawn as a small diamond with half-diagonal `0.8 * r` around its
 centre. The tour is handed to the planner in pieces of 48 points; there are no separate joins, the tour itself is the
 line.
@@ -392,13 +398,14 @@ ESP32-2432S028 (no PSRAM); `docs/PERFORMANCE.md` has the measurements behind the
 | `maxNormalizedDim` (stored long side) | 320 px | 160 px |
 | `maxWorkingWidth` | 280 px | 160 px |
 | `maxPathPoints` | 400,000 | 4,000,000 (the bound of the job format; free storage is reached first) |
-| `maxMarkPoints` (marks a style orders in memory) | 400,000 | 8,000 |
+| `maxMarkPoints` (upper bound of stipple points) | 400,000 | 20,000 (the working memory is reached first) |
+| `workMemoryBytes` (memory a stage may use for its working structures) | unlimited | free heap minus 20 KiB, asked each time it is needed, at least 6 KiB (24 KiB where the platform reports no figure) |
+| `strokeMemoryBytes` (stroke data kept in memory before it continues in a scratch file) | unlimited | 2,048 |
 | `pathMemoryBytes` (encoded path kept in memory before it continues in a scratch file) | 64 MiB | 8,192 |
 | `maxJobBytes` (imported job files) | 2 MiB | 48 KiB |
 | `compactPreviews` (reduced bit depth for previews) | off | on |
 | `lowMemoryThreshold` (free heap below which a conversion is reduced) | never | 110 KiB |
 | `lowMemoryWorkingWidth` | - | 112 px |
-| `lowMemoryMarkPoints` | - | 4,000 |
 
 On the ESP32 the stored artwork is never larger than the widest working image.
 
@@ -412,6 +419,20 @@ other half is for saving the path as a job). Preview, job saving and the browser
 stream. The in-memory variant `planPath` (tools, tests) uses the same code with a vector as the sink, and the results
 are identical point for point.
 
+**Where the strokes go.** A style does not build `std::vector`s of strokes either. Every stroke set of a conversion
+is a `StrokeStore` (`core/drawing/stroke_store.h`): records of point count, first point, last point and the points,
+in one buffer up to `strokeMemoryBytes` and beyond that in a scratch file `/tmp/strokes-<n>.scratch` (removed when
+the set has been planned, when the conversion is replaced, and at start-up). Points are stored exactly, so a result
+does not depend on whether the store spilled. Outline chains are filtered, simplified and stored one at a time; a
+chain longer than `workBudget / 96` points (64..4096) is stored in pieces that share their end points, so no single
+stroke outgrows the working memory. The planner reads an ordered set in sequence. For a set it may reorder (outline,
+the roughened edges of a sketch) it reads only the record heads into an index and applies the greedy nearest-end
+order to at most `workBudget / 48` strokes at a time (`PlanOptions::orderBatch`, at least 32), batch after batch in
+the order the style produced them; the points of one stroke are fetched when it is drawn. Without a working-memory
+limit there is one batch, the plain greedy order, and the path is identical point for point to planning from
+vectors. The densest conversion of the built-in artwork needs 145 KB of scratch storage for strokes and path
+together (test `memory_scratch_storage_of_the_densest_conversions_fits_the_internal_flash`).
+
 A result that would exceed a limit is refused with an explanatory message. A path is never cut short to make it fit:
 
 - Image file or dimensions too large: `TooLarge` at import, before decoding.
@@ -422,24 +443,31 @@ A result that would exceed a limit is refused with an explanatory message. A pat
   checked against `maxPathPoints`.
 - A path that does not fit in the storage available to the scratch file: `StorageFull`, with the available size in
   the message; the scratch file is removed.
-- A connected path with more points than `maxMarkPoints`: `TooLarge`.
-- Any failed allocation: `OutOfMemory`.
+- Strokes that do not fit in the free storage: `StorageFull` ("Storage is full: this drawing needs more working
+  space than is free").
+- Any failed allocation: `OutOfMemory`. With the working structures sized from the free memory this is the last
+  resort, not an expected outcome: every algorithm and style at its densest settings converts on the device with the
+  access point running (`docs/PERFORMANCE.md`, test
+  `memory_every_style_at_its_densest_converts_within_the_device_heap`).
 - A conversion with fewer than two path points: `InvalidArgument` ("The conversion produced nothing to draw").
 
 Reductions that are applied and reported. `Application::startProcessing` sets a note on the workspace
 (`Workspace.note`), which the API returns as `note` with the workspace state:
 
 - **Low memory.** When the platform reports free heap below `lowMemoryThreshold`, the conversion runs with
-  `maxWorkingWidth` lowered to `lowMemoryWorkingWidth` and `maxMarkPoints` lowered to `lowMemoryMarkPoints`, instead
-  of failing. The note names the width used and says when Wi-Fi is on. The length of the path is not reduced.
+  `maxWorkingWidth` lowered to `lowMemoryWorkingWidth`, instead of failing. The note names the width used and says
+  when Wi-Fi is on. The length of the path is not reduced.
+- **Stipple points.** When the working memory holds fewer stipple points than the density asks for, the note says
+  how many of how many were placed.
 - **Detail cap.** When the detail level asks for a wider working image than `maxWorkingWidth` (on the ESP32, detail
   levels 6..10 all give 160 pixels), the note says the detail level was limited.
 
 The note exists only in the application. Code that calls `runConversionPipeline()` directly (command-line tool,
 regression suite) gets the capped width without a message.
 
-Two reductions are still applied without any report: the stipple target count is capped at `maxMarkPoints`, and a
-mask drawn as a connected path is thinned to about `maxMarkPoints / 2` marks.
+No reduction is applied without a report. What the working memory changes without a note is only how the work is
+divided (bands of a connected path, batches of strokes, outline chains in pieces): the same marks and lines are
+drawn, with somewhat longer joins between the pieces.
 
 Measurements of this build on one ESP32-2432S028R board (full tables in `docs/PERFORMANCE.md`):
 

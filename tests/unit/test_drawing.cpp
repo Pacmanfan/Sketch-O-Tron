@@ -185,7 +185,6 @@ TEST(drawing_connected_path_visits_every_dot_once) {
     }
     auto len = [](const Stroke& s) { float l = 0; for (size_t i = 1; i < s.size(); i++) l += dist(s[i - 1], s[i]); return l; };
     CHECK(len(im) <= len(g) + 1e-3f);
-    CHECK_CODE(connectedPath(c, 1, 1, 10, greedy), ErrorCode::TooLarge);
 }
 
 TEST(drawing_crosshatch_layers_follow_tone) {

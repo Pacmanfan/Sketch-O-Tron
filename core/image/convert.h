@@ -6,6 +6,7 @@
 // adjusted tone image. Turning marks into stylus movement is the job of the
 // drawing-style engine (core/drawing), never of these functions.
 #pragma once
+#include <string>
 #include <vector>
 
 #include "common/status.h"
@@ -25,6 +26,7 @@ struct Converted {
     GrayImage tone;          // adjusted grayscale working image (always present)
     GrayImage mask;          // 0 = mark, 255 = empty; empty image when the algorithm has none
     std::vector<Dot> dots;   // stipple points / halftone dots
+    std::string note;        // a reduction the user should know about ("" = none)
     bool hasMask() const { return !mask.empty(); }
     // What the user sees as "converted image": the mask, else the tone.
     const GrayImage& preview() const { return mask.empty() ? tone : mask; }
@@ -52,7 +54,8 @@ Status bayerDither(const GrayImage& tone, int threshold, int sizeIndex, int spre
 Status halftone(const GrayImage& tone, int spacing, int dotPercent, int pattern, GrayImage& mask, std::vector<Dot>& dots);
 // distribution: 0 tonal (denser and tighter in dark areas), 1 even (uniform spacing below the threshold).
 Status stipple(const GrayImage& tone, int densityPercent, int minSpacing, int distribution, int threshold,
-               uint32_t seed, size_t maxPoints, GrayImage& mask, std::vector<Dot>& dots, Progress* progress = nullptr);
+               uint32_t seed, size_t maxPoints, GrayImage& mask, std::vector<Dot>& dots, Progress* progress = nullptr,
+               bool compact = false, size_t* wanted = nullptr);
 // Blur (noise reduction passes), Sobel gradient, threshold, thinning.
 Status detectEdges(const GrayImage& tone, int threshold, int blurPasses, GrayImage& mask, Progress* progress = nullptr);
 

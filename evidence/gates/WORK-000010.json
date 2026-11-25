@@ -1,0 +1,57 @@
+{
+ "work": "WORK-000010",
+ "runs": [
+  {
+   "at": "2026-11-25T05:03:54.027368+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000010",
+   "request": "2026-11-24-i-m-also-getting-a-message-abo-req-chat-20261124-009.md",
+   "request_id": "REQ-CHAT-20261124-009",
+   "request_fingerprint": "10d50b67ee61b0f5ad1527a0818483a65430432c0eb9687b7564af5fe0f2ff4b",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/application/pipeline.cpp",
+    "core/application/pipeline.h",
+    "core/drawing/geometry.h",
+    "core/drawing/planner.cpp",
+    "core/drawing/planner.h",
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "core/drawing/styles.cpp",
+    "core/drawing/styles.h",
+    "core/hal/hal.h",
+    "core/image/convert.cpp",
+    "core/image/convert.h",
+    "core/image/image.cpp",
+    "core/image/image.h",
+    "core/network/api.cpp",
+    "firmware/devtool.py",
+    "firmware/include/board.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/support/alloc_track.h",
+    "tests/support/test_main.cpp",
+    "tests/unit/test_drawing.cpp",
+    "tests/unit/test_memory.cpp"
+   ],
+   "test_runs": [
+    "20261125T000254-1814335"
+   ],
+   "evidence": [
+    "VER-000013"
+   ],
+   "head": "74a49a9f7f9da3a4a2ca611aec0a1949d965f4c7",
+   "agent_id": "agent-dev-20261124230050-b4814f",
+   "fails": [],
+   "warns": [
+    "1 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

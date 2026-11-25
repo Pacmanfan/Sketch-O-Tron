@@ -24,6 +24,11 @@ struct PlanOptions {
     Quality quality = Quality::Balanced;
     int simplifyTenths = 5;       // tolerance in 0.1 working pixels (before the quality factor)
     size_t maxPoints = 400000;
+    // Strokes of an unordered set ordered at one time. A larger set is
+    // ordered batch after batch (in the order the style produced it, which
+    // keeps a batch local), so the index of stroke ends held in memory is
+    // bounded. Unlimited by default: one batch, the plain greedy order.
+    size_t orderBatch = static_cast<size_t>(-1);
     uint32_t seed = 1;
 };
 

@@ -676,3 +676,63 @@ TEST(app_scratch_path_of_an_interrupted_session_is_removed_at_startup) {
     AppRig r(storage);
     CHECK(!storage->exists("/tmp/path.scratch"));
 }
+
+// With the access point running the device has about 50 KB to work with. The
+// styles that used to hold every stroke in memory now keep them in scratch
+// files, order them in batches and remove the files afterwards.
+TEST(app_dense_styles_convert_with_little_memory_and_leave_no_scratch_files) {
+    struct TightSystem : ISystem {
+        uint32_t freeHeap = 60000;
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = freeHeap;
+            m.minFreeHeap = freeHeap;
+            m.largestBlock = freeHeap / 2;
+            return m;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    MemFileSystem fs(1500 * 1024);
+    DesktopClock clock(true);
+    TightSystem system;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    REQUIRE_OK(app.selectArtwork(app.library().artworks()[1].id));
+    struct Case { Algorithm a; Style s; };
+    const Case cases[] = {{Algorithm::Contour, Style::Sketch}, {Algorithm::Grayscale, Style::OutlineShade}, {Algorithm::Grayscale, Style::Crosshatch},
+                          {Algorithm::Threshold, Style::Outline}, {Algorithm::FloydSteinberg, Style::Connected}, {Algorithm::Stipple, Style::Connected}};
+    for (const Case& c : cases) {
+        ConversionSettings s;
+        s.set(Param::Algorithm, static_cast<int>(c.a));
+        s.set(Param::Style, static_cast<int>(c.s));
+        s.set(Param::Detail, 10);
+        s.set(Param::Simplify, 0);
+        s.set(Param::HatchLayers, 4);
+        s.set(Param::HatchSpacing, 2);
+        s.set(Param::SketchPasses, 4);
+        s.set(Param::OutlineDensity, 100);
+        s.set(Param::ShadingDensity, 100);
+        s.set(Param::ContourSimplify, 0);
+        s.set(Param::ContourMinLength, 2);
+        s.set(Param::EdgeThreshold, 5);
+        s.set(Param::StippleDensity, 100);
+        s.set(Param::StippleSpacing, 1);
+        REQUIRE_OK(app.setWorkingSettings(s));
+        REQUIRE_OK(app.startProcessing(true));
+        REQUIRE_OK(app.processingStatus());
+        CHECK(app.workspace().hasPath);
+        CHECK(app.workspace().stats.movements > 10);
+        CHECK(app.workspace().note.find("reduced size") != std::string::npos);   // 112 px: reported, as before
+        if (c.a == Algorithm::Stipple) CHECK(app.workspace().note.find("Stippling was limited to") != std::string::npos);
+        std::vector<FileInfo> files;
+        REQUIRE_OK(fs.list("/tmp", files));
+        for (const auto& f : files) CHECK(f.name.find("strokes-") == std::string::npos);
+    }
+}

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <vector>
 
 #include "common/status.h"
@@ -30,8 +31,13 @@ typedef std::vector<Pt> Stroke;
 // them out one at a time in drawing order (generator returns false when
 // done). The planner consumes each stroke before asking for the next, so a
 // long raster drawing never exists in memory as a whole.
+class StrokeStore;
 struct StrokeSet {
     std::vector<Stroke> strokes;
+    // Optional: the strokes are kept here instead of in `strokes` — in one
+    // buffer or in a scratch file (drawing/stroke_store.h). The styles of a
+    // conversion always use a store; `strokes` serves small hand-made sets.
+    std::shared_ptr<StrokeStore> store;
     bool ordered = false;
     std::function<bool(Stroke&)> generator;   // optional; implies ordered
     size_t estimatedPoints = 0;               // optional hint for reserving the path

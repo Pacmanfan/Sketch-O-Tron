@@ -37,18 +37,24 @@ Heap figures are for memory that `malloc`/`new` can actually use
 | After start-up, Wi-Fi off, main screen | 178 KB | 110 KB |
 | After start-up, access point on | 108 KB | 94 KB |
 | While drawing (simulated motors), Wi-Fi off | 146 KB | 94 KB |
-| Lowest during the conversion benchmark, Wi-Fi off | 25.4 KB | — |
-| Lowest during the conversion benchmark, Wi-Fi on | 8.7 KB | — |
+| Lowest during the conversion benchmark, Wi-Fi off | 53.2 KB | — |
+| Lowest during the conversion benchmark, Wi-Fi on | 28.5 KB | — |
+| Lowest during the dense sweep (below), Wi-Fi off | 17.2 KB | — |
+| Lowest during the dense sweep (below), Wi-Fi on | 14.2 KB | — |
 | After a large conversion with Wi-Fi on (results held for preview) | 64 KB | 30 KB |
 
-The low point of both benchmarks is the Rings / Landscape conversion (an
-outline drawing of 1,153 to 1,631 movements, whose strokes are held in
-memory while they are ordered), not a long path. With Wi-Fi on the minimum
-varied between runs of the benchmark on 2026-11-24 (3.9 KB to 10.7 KB over
-five runs of intermediate builds, 8.7 KB in the final one); on 2026-11-23,
-with an earlier firmware, one run gave 14.8 KB. Which change since then
-lowered it was not investigated. A conversion that finds no memory ends
-with "Not enough memory for this conversion"; none did.
+Until 2026-11-24 the benchmark's low points were 25.4 KB and 8.7 KB (3.9 KB
+in one run), and denser settings than the built-in profiles ended with
+"Not enough memory for this conversion": the outline, sketch and crosshatch
+styles held every stroke as a vector of its own, and the connected path and
+the stippling held their points several times over. A sweep of the densest
+settings then failed in 23 of 42 runs on one artwork with Wi-Fi on, with
+the free heap down to 1 KB. Since then strokes are kept in scratch files,
+a connected path is ordered in bands, stroke ends are ordered in batches,
+and each stage sizes its working structures from the heap that is free at
+that moment minus a 20 KB reserve (`docs/IMAGE_PROCESSING.md`). The low
+point of the dense sweep is the stippling, which keeps its points in
+memory by design.
 
 The access point costs about 70 KB. LVGL has its own 28 KB pool; its peak
 use over every screen, a dialog and the on-screen keyboard was 14.8 KB.
@@ -61,7 +67,8 @@ These numbers are the reason for the device limits
 | Upload size / source image | 192 KB, at most 320 × 240 pixels (640 per side) | same |
 | Stored artwork | 160 pixels on the long side | same |
 | Working image width | 160 pixels | 112 pixels |
-| Marks ordered in memory (stipple dots, connected-path points) | 8,000 | 4,000 |
+| Stipple points (kept in memory, about 20 bytes each) | what the free heap holds: drawings of 2,500 to 3,500 movements measured | 1,535 points measured |
+| Strokes and connected-path marks | no limit: scratch files, batches and bands | same |
 | Movements per drawing | no fixed limit: bounded by free storage (below) | same |
 | Imported job file | 48 KB | same |
 
@@ -96,42 +103,42 @@ Started with the access point disabled (free heap 177 KB).
 
 | Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| Sketch-O-Tron | Photograph | ok | 6902 | 1306s | 492 | 1807 | 2.7 | 73888 |
-| Sketch-O-Tron | Portrait | ok | 723 | 1074s | 486 | 224 | 1.1 | 73216 |
-| Sketch-O-Tron | Landscape | ok | 665 | 226s | 574 | 272 | 1.1 | 60160 |
-| Sketch-O-Tron | High Contrast | ok | 7164 | 1474s | 479 | 2217 | 3.0 | 60160 |
-| Sketch-O-Tron | Fine Detail | ok | 10827 | 1600s | 491 | 2894 | 4.0 | 58556 |
-| Sketch-O-Tron | Line Art | ok | 90 | 72s | 575 | 85 | 1.1 | 58556 |
-| Sketch-O-Tron | Logo | ok | 114 | 73s | 479 | 43 | 1.1 | 58556 |
-| Sketch-O-Tron | Halftone Portrait | ok | 2190 | 597s | 489 | 459 | 1.4 | 50200 |
-| Sketch-O-Tron | Crosshatched Sketch | ok | 1874 | 662s | 476 | 473 | 1.2 | 50200 |
-| Rings | Photograph | ok | 9601 | 1626s | 493 | 2401 | 3.3 | 50200 |
-| Rings | Portrait | ok | 1047 | 1147s | 488 | 259 | 1.1 | 50200 |
-| Rings | Landscape | ok | 1631 | 441s | 632 | 530 | 1.4 | 25476 |
-| Rings | High Contrast | ok | 10338 | 1870s | 481 | 3018 | 3.8 | 25476 |
-| Rings | Fine Detail | ok | 15088 | 1888s | 494 | 3864 | 5.0 | 25476 |
-| Rings | Line Art | ok | 524 | 172s | 634 | 151 | 1.1 | 25440 |
-| Rings | Logo | ok | 694 | 184s | 481 | 234 | 1.1 | 25440 |
-| Rings | Halftone Portrait | ok | 4016 | 956s | 492 | 685 | 1.4 | 25440 |
-| Rings | Crosshatched Sketch | ok | 2779 | 807s | 479 | 619 | 1.4 | 25440 |
-| Mountains | Photograph | ok | 8839 | 1542s | 493 | 2393 | 3.2 | 25440 |
-| Mountains | Portrait | ok | 442 | 556s | 487 | 187 | 1.1 | 25440 |
-| Mountains | Landscape | ok | 438 | 142s | 577 | 238 | 1.1 | 25440 |
-| Mountains | High Contrast | ok | 6840 | 1515s | 481 | 2352 | 3.2 | 25440 |
-| Mountains | Fine Detail | ok | 14284 | 1853s | 494 | 4069 | 5.2 | 25440 |
-| Mountains | Line Art | ok | 118 | 50s | 578 | 83 | 1.1 | 25440 |
-| Mountains | Logo | ok | 38 | 25s | 481 | 24 | 1.1 | 25440 |
-| Mountains | Halftone Portrait | ok | 3319 | 801s | 490 | 620 | 1.4 | 25408 |
-| Mountains | Crosshatched Sketch | ok | 683 | 410s | 478 | 244 | 1.1 | 25408 |
-| Sphere | Photograph | ok | 4852 | 916s | 492 | 950 | 1.8 | 25408 |
-| Sphere | Portrait | ok | 244 | 313s | 487 | 169 | 1.1 | 25408 |
-| Sphere | Landscape | ok | 290 | 94s | 595 | 209 | 1.1 | 25408 |
-| Sphere | High Contrast | ok | 3951 | 1040s | 481 | 790 | 1.5 | 25408 |
-| Sphere | Fine Detail | ok | 9697 | 1294s | 492 | 2263 | 3.2 | 25408 |
-| Sphere | Line Art | ok | 55 | 27s | 596 | 49 | 1.1 | 25408 |
-| Sphere | Logo | ok | 72 | 20s | 481 | 26 | 1.1 | 25408 |
-| Sphere | Halftone Portrait | ok | 1456 | 390s | 489 | 329 | 1.1 | 25408 |
-| Sphere | Crosshatched Sketch | ok | 447 | 217s | 479 | 223 | 1.1 | 25408 |
+| Sketch-O-Tron | Photograph | ok | 6902 | 1306s | 465 | 1823 | 2.6 | 80064 |
+| Sketch-O-Tron | Portrait | ok | 723 | 1074s | 458 | 1182 | 1.9 | 80064 |
+| Sketch-O-Tron | Landscape | ok | 665 | 226s | 546 | 534 | 1.5 | 59068 |
+| Sketch-O-Tron | High Contrast | ok | 7164 | 1474s | 452 | 2147 | 3.2 | 59068 |
+| Sketch-O-Tron | Fine Detail | ok | 10827 | 1600s | 465 | 2793 | 3.6 | 59068 |
+| Sketch-O-Tron | Line Art | ok | 90 | 72s | 547 | 34 | 1.0 | 59068 |
+| Sketch-O-Tron | Logo | ok | 114 | 73s | 452 | 119 | 1.0 | 59068 |
+| Sketch-O-Tron | Halftone Portrait | ok | 2190 | 597s | 461 | 437 | 1.1 | 59068 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1874 | 662s | 449 | 895 | 1.6 | 59068 |
+| Rings | Photograph | ok | 9601 | 1626s | 467 | 2307 | 3.1 | 59068 |
+| Rings | Portrait | ok | 1047 | 1147s | 460 | 1883 | 2.6 | 59068 |
+| Rings | Landscape | ok | 1631 | 441s | 607 | 1789 | 2.6 | 53176 |
+| Rings | High Contrast | ok | 10338 | 1870s | 454 | 2993 | 3.7 | 53176 |
+| Rings | Fine Detail | ok | 15088 | 1888s | 467 | 3769 | 4.6 | 53176 |
+| Rings | Line Art | ok | 524 | 172s | 609 | 501 | 1.5 | 53176 |
+| Rings | Logo | ok | 694 | 184s | 454 | 533 | 1.2 | 53176 |
+| Rings | Halftone Portrait | ok | 4016 | 956s | 464 | 750 | 1.6 | 53176 |
+| Rings | Crosshatched Sketch | ok | 2779 | 807s | 451 | 1769 | 2.6 | 53176 |
+| Mountains | Photograph | ok | 8839 | 1542s | 466 | 2336 | 3.1 | 53176 |
+| Mountains | Portrait | ok | 442 | 556s | 461 | 526 | 1.2 | 53176 |
+| Mountains | Landscape | ok | 438 | 142s | 552 | 479 | 1.5 | 53176 |
+| Mountains | High Contrast | ok | 6840 | 1515s | 454 | 2356 | 3.1 | 53176 |
+| Mountains | Fine Detail | ok | 14284 | 1853s | 467 | 3991 | 5.0 | 53176 |
+| Mountains | Line Art | ok | 118 | 50s | 552 | 36 | 1.0 | 53176 |
+| Mountains | Logo | ok | 38 | 25s | 454 | 105 | 1.0 | 53176 |
+| Mountains | Halftone Portrait | ok | 3319 | 801s | 463 | 613 | 1.3 | 53176 |
+| Mountains | Crosshatched Sketch | ok | 683 | 410s | 451 | 536 | 1.5 | 53176 |
+| Sphere | Photograph | ok | 4852 | 916s | 465 | 1015 | 1.8 | 53176 |
+| Sphere | Portrait | ok | 244 | 313s | 461 | 402 | 1.2 | 53176 |
+| Sphere | Landscape | ok | 290 | 94s | 570 | 426 | 1.4 | 53176 |
+| Sphere | High Contrast | ok | 3951 | 1040s | 455 | 818 | 1.5 | 53176 |
+| Sphere | Fine Detail | ok | 9697 | 1294s | 467 | 2353 | 3.1 | 53176 |
+| Sphere | Line Art | ok | 55 | 27s | 570 | 22 | 1.0 | 53176 |
+| Sphere | Logo | ok | 72 | 20s | 453 | 111 | 1.0 | 53176 |
+| Sphere | Halftone Portrait | ok | 1456 | 390s | 461 | 290 | 1.0 | 53176 |
+| Sphere | Crosshatched Sketch | ok | 447 | 217s | 451 | 403 | 1.1 | 53176 |
 
 The seven raster conversions that used to be refused as too large (more
 than 8,000 movements) now succeed; the largest has 15,088 movements. Minimum free heap is the lowest value since start-up, so
@@ -143,42 +150,86 @@ Conversions run at 112 pixels wide (free heap at the start 106 KB).
 
 | Artwork | Profile | Result | Movements | Est. time | Convert (ms) | Path (ms) | Wall (s) | Min free heap |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| Sketch-O-Tron | Photograph | ok | 3453 | 763s | 272 | 739 | 1.3 | 41424 |
-| Sketch-O-Tron | Portrait | ok | 458 | 734s | 271 | 211 | 1.1 | 40968 |
-| Sketch-O-Tron | Landscape | ok | 416 | 190s | 315 | 230 | 1.1 | 37900 |
-| Sketch-O-Tron | High Contrast | ok | 3569 | 894s | 265 | 843 | 1.4 | 35072 |
-| Sketch-O-Tron | Fine Detail | ok | 5400 | 951s | 271 | 1402 | 2.0 | 29800 |
-| Sketch-O-Tron | Line Art | ok | 79 | 72s | 319 | 42 | 1.1 | 29800 |
-| Sketch-O-Tron | Logo | ok | 78 | 70s | 271 | 41 | 0.6 | 29800 |
-| Sketch-O-Tron | Halftone Portrait | ok | 1150 | 390s | 270 | 363 | 1.1 | 29504 |
-| Sketch-O-Tron | Crosshatched Sketch | ok | 1101 | 482s | 264 | 368 | 1.1 | 29504 |
-| Rings | Photograph | ok | 4849 | 961s | 269 | 1034 | 1.7 | 29504 |
-| Rings | Portrait | ok | 661 | 762s | 271 | 260 | 1.1 | 29504 |
-| Rings | Landscape | ok | 1153 | 407s | 346 | 469 | 1.1 | 8728 |
-| Rings | High Contrast | ok | 5288 | 1123s | 264 | 1388 | 2.0 | 8728 |
-| Rings | Fine Detail | ok | 7436 | 1102s | 271 | 1772 | 2.4 | 8728 |
-| Rings | Line Art | ok | 427 | 175s | 343 | 292 | 1.1 | 8728 |
-| Rings | Logo | ok | 540 | 175s | 265 | 230 | 1.1 | 8700 |
-| Rings | Halftone Portrait | ok | 2106 | 616s | 271 | 461 | 1.1 | 8700 |
-| Rings | Crosshatched Sketch | ok | 1505 | 573s | 264 | 568 | 1.1 | 8700 |
-| Mountains | Photograph | ok | 4392 | 905s | 271 | 1122 | 1.8 | 8700 |
-| Mountains | Portrait | ok | 310 | 393s | 268 | 112 | 1.1 | 8700 |
-| Mountains | Landscape | ok | 324 | 133s | 317 | 213 | 1.1 | 8700 |
-| Mountains | High Contrast | ok | 3388 | 927s | 266 | 927 | 1.8 | 8700 |
-| Mountains | Fine Detail | ok | 7034 | 1059s | 270 | 1741 | 2.4 | 8700 |
-| Mountains | Line Art | ok | 106 | 50s | 318 | 38 | 1.1 | 8700 |
-| Mountains | Logo | ok | 31 | 25s | 265 | 20 | 0.6 | 8700 |
-| Mountains | Halftone Portrait | ok | 1629 | 505s | 270 | 390 | 1.1 | 8700 |
-| Mountains | Crosshatched Sketch | ok | 424 | 304s | 261 | 236 | 1.1 | 8700 |
-| Sphere | Photograph | ok | 2399 | 554s | 271 | 481 | 1.1 | 8700 |
-| Sphere | Portrait | ok | 159 | 221s | 271 | 59 | 1.1 | 8700 |
-| Sphere | Landscape | ok | 227 | 92s | 327 | 200 | 1.1 | 8700 |
-| Sphere | High Contrast | ok | 1977 | 655s | 265 | 446 | 1.1 | 8700 |
-| Sphere | Fine Detail | ok | 4736 | 778s | 271 | 1009 | 1.6 | 8700 |
-| Sphere | Line Art | ok | 37 | 24s | 327 | 27 | 1.1 | 8700 |
-| Sphere | Logo | ok | 55 | 20s | 265 | 21 | 0.6 | 8700 |
-| Sphere | Halftone Portrait | ok | 741 | 249s | 269 | 233 | 1.1 | 8700 |
-| Sphere | Crosshatched Sketch | ok | 252 | 158s | 267 | 164 | 1.1 | 8700 |
+| Sketch-O-Tron | Photograph | ok | 3453 | 763s | 271 | 708 | 1.2 | 39744 |
+| Sketch-O-Tron | Portrait | ok | 458 | 734s | 270 | 846 | 1.4 | 39744 |
+| Sketch-O-Tron | Landscape | ok | 416 | 190s | 317 | 452 | 1.1 | 36284 |
+| Sketch-O-Tron | High Contrast | ok | 3569 | 894s | 265 | 810 | 1.3 | 36284 |
+| Sketch-O-Tron | Fine Detail | ok | 5400 | 951s | 271 | 1301 | 1.9 | 30008 |
+| Sketch-O-Tron | Line Art | ok | 79 | 72s | 318 | 51 | 1.0 | 30008 |
+| Sketch-O-Tron | Logo | ok | 78 | 70s | 268 | 37 | 1.0 | 30008 |
+| Sketch-O-Tron | Halftone Portrait | ok | 1150 | 390s | 270 | 286 | 1.0 | 30008 |
+| Sketch-O-Tron | Crosshatched Sketch | ok | 1101 | 482s | 268 | 701 | 1.2 | 30008 |
+| Rings | Photograph | ok | 4849 | 961s | 270 | 979 | 1.6 | 30008 |
+| Rings | Portrait | ok | 661 | 762s | 271 | 1302 | 2.0 | 30008 |
+| Rings | Landscape | ok | 1153 | 407s | 355 | 1379 | 2.2 | 28744 |
+| Rings | High Contrast | ok | 5288 | 1123s | 264 | 1269 | 1.8 | 28744 |
+| Rings | Fine Detail | ok | 7436 | 1102s | 272 | 1673 | 2.3 | 28744 |
+| Rings | Line Art | ok | 427 | 175s | 359 | 534 | 1.2 | 28744 |
+| Rings | Logo | ok | 540 | 175s | 264 | 531 | 1.2 | 28744 |
+| Rings | Halftone Portrait | ok | 2106 | 616s | 271 | 417 | 1.0 | 28744 |
+| Rings | Crosshatched Sketch | ok | 1505 | 573s | 263 | 1313 | 1.8 | 28744 |
+| Mountains | Photograph | ok | 4392 | 905s | 269 | 1032 | 1.7 | 28744 |
+| Mountains | Portrait | ok | 310 | 393s | 269 | 525 | 1.2 | 28744 |
+| Mountains | Landscape | ok | 324 | 133s | 318 | 444 | 1.1 | 28744 |
+| Mountains | High Contrast | ok | 3388 | 927s | 264 | 902 | 1.6 | 28744 |
+| Mountains | Fine Detail | ok | 7034 | 1059s | 269 | 1689 | 2.3 | 28496 |
+| Mountains | Line Art | ok | 106 | 50s | 316 | 74 | 0.9 | 28496 |
+| Mountains | Logo | ok | 31 | 25s | 270 | 22 | 0.5 | 28496 |
+| Mountains | Halftone Portrait | ok | 1629 | 505s | 268 | 351 | 1.0 | 28496 |
+| Mountains | Crosshatched Sketch | ok | 424 | 304s | 262 | 441 | 1.1 | 28496 |
+| Sphere | Photograph | ok | 2399 | 554s | 271 | 452 | 1.0 | 28496 |
+| Sphere | Portrait | ok | 159 | 221s | 272 | 367 | 1.2 | 28496 |
+| Sphere | Landscape | ok | 227 | 92s | 339 | 224 | 1.0 | 28496 |
+| Sphere | High Contrast | ok | 1977 | 655s | 264 | 419 | 1.0 | 28496 |
+| Sphere | Fine Detail | ok | 4736 | 778s | 271 | 946 | 1.5 | 28496 |
+| Sphere | Line Art | ok | 37 | 24s | 341 | 35 | 1.0 | 28496 |
+| Sphere | Logo | ok | 55 | 20s | 264 | 22 | 0.5 | 28496 |
+| Sphere | Halftone Portrait | ok | 741 | 249s | 268 | 200 | 1.0 | 28496 |
+| Sphere | Crosshatched Sketch | ok | 252 | 158s | 263 | 177 | 1.0 | 28496 |
+
+## Densest settings on the device
+
+`firmware/devtool.py dense wifi` and `dense nowifi` (2026-11-24/25): every
+algorithm with every style it can be drawn in (17 combinations), every
+setting at the value that produces the most marks and strokes (detail 10,
+simplification 0, maximum quality, spacing 1 to 3, four hatch layers, four
+sketch passes, stipple density 100 %), on each of the four samples: 68
+conversions per Wi-Fi state, each from the same start of the device. All 68
+succeed in both states, without a restart. Movements are the range over
+the four samples; the time is the longest of the four, measured from the
+host.
+
+| Algorithm | Style | Wi-Fi on: movements | longest (s) | Wi-Fi off: movements | longest (s) |
+|---|---|---:|---:|---:|---:|
+| threshold | raster | 3824–9727 | 2.7 | 7703–19427 | 4.6 |
+| threshold | connected | 1218–3602 | 5.5 | 2481–7354 | 11.0 |
+| threshold | outline | 68–962 | 1.6 | 95–1546 | 2.2 |
+| floyd | raster | 6488–11619 | 2.8 | 13195–23638 | 5.7 |
+| floyd | connected | 1935–3630 | 5.7 | 4170–7498 | 11.9 |
+| bayer | raster | 6613–11757 | 3.0 | 13392–23876 | 5.5 |
+| bayer | connected | 1736–3531 | 6.2 | 3669–7626 | 12.2 |
+| halftone | raster | 8429–16307 | 3.7 | 17392–32373 | 7.8 |
+| halftone | connected | 3145–5720 | 1.9 | 6434–11330 | 4.8 |
+| stipple | connected | 1224–1529 | 2.9 | 2488–3480 | 6.1 |
+| contour | outline | 185–1435 | 2.0 | 265–2118 | 3.3 |
+| contour | sketch | 2730–9385 | 9.1 | 4117–13780 | 13.4 |
+| contour | outline_shade | 565–2240 | 3.9 | 944–3356 | 6.0 |
+| grayscale | raster | 5760–15514 | 3.6 | 19853–32666 | 7.5 |
+| grayscale | crosshatch | 251–805 | 2.5 | 389–1238 | 3.8 |
+| grayscale | sketch | 2730–9385 | 9.1 | 4117–13780 | 13.3 |
+| grayscale | outline_shade | 565–2240 | 3.7 | 944–3356 | 5.7 |
+
+Lowest free heap of the whole sweep: 14.2 KB with Wi-Fi on, 17.2 KB with
+Wi-Fi off (both during the stippling). With Wi-Fi on the stippling placed
+1,535 points and the note on the conversion said so; with Wi-Fi off the
+stippled drawings had 2,488 to 3,480 movements. The Wi-Fi-on column is from the final firmware. The
+Wi-Fi-off column is from the build before the last correction (a scratch
+file was removed while still open, which left the file behind until the
+next conversion; results are not affected); one sample was repeated with
+Wi-Fi on through `devtool.py dense` afterwards. An earlier build that
+computed a connected path through integer divisions ran long enough to
+trip the 5 s task watchdog and restarted the device; the tour no longer
+divides, and the conversion task now yields a tick every 250 ms.
 
 ## Long drawings on the device
 

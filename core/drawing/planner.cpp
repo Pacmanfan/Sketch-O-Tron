@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "common/util.h"
+#include "drawing/stroke_store.h"
 #include "drawing/styles.h"
 
 namespace sot {
@@ -252,6 +253,57 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                 if (progress && progress->cancelled()) return kCancelled;
             }
             set.generator = nullptr;
+            continue;
+        }
+        if (set.store) {
+          {   // the readers are closed before the store (and its scratch file) is released below
+            StrokeStore::Reader reader;
+            Status so = set.store->open(reader);
+            if (!so.ok()) return so;
+            Stroke raw;
+            if (set.ordered) {
+                while (reader.next(raw)) {
+                    if (!addStroke(raw)) return writer.status();
+                    if (progress && progress->cancelled()) return kCancelled;
+                }
+            } else {
+                // Greedy order over an index of stroke ends, one batch at a
+                // time; the points of a stroke are fetched when it is drawn.
+                StrokeStore::Reader loader;
+                so = set.store->open(loader);
+                if (!so.ok()) return so;
+                const size_t batchSize = std::max<size_t>(opt.orderBatch, 16);
+                std::vector<StrokeInfo> batch;
+                Pt c = cursor;   // the ordering follows the strokes as stored, before simplification
+                bool more = true;
+                while (more) {
+                    batch.clear();
+                    StrokeInfo info;
+                    while (batch.size() < batchSize && (more = reader.nextInfo(info))) batch.push_back(info);
+                    for (size_t done = 0; done < batch.size(); done++) {
+                        float best = 1e30f;
+                        size_t bi = 0;
+                        bool rev = false;
+                        for (size_t i = 0; i < batch.size(); i++) {
+                            if (batch[i].count == 0) continue;   // used
+                            float d0 = dist(c, batch[i].first), d1 = dist(c, batch[i].last);
+                            if (d0 < best) { best = d0; bi = i; rev = false; }
+                            if (d1 < best) { best = d1; bi = i; rev = true; }
+                        }
+                        if (best > 1e29f) break;
+                        if (!loader.load(batch[bi], raw)) break;
+                        batch[bi].count = 0;
+                        if (rev) std::reverse(raw.begin(), raw.end());
+                        c = raw.back();
+                        if (!addStroke(raw)) return writer.status();
+                        if (progress && progress->cancelled()) return kCancelled;
+                    }
+                }
+                if (loader.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
+            }
+            if (reader.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
+          }
+            set.store.reset();
             continue;
         }
         if (!set.ordered) {
