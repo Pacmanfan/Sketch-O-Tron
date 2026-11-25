@@ -44,8 +44,9 @@ and flat, heights); side, front and bottom previews.
 Each axis is driven by one printed involute spur pinion on the motor shaft
 and one printed gear that fits over the toy's knob. There are no belts,
 pulleys or tensioners. The centre distance follows from the gear geometry
-and is fixed by the body, which locates each motor without screws (boss in a
-deck bore, body in a ribbed pocket, retained by its pinion); the knob gear's tooth forces
+and is fixed by the body, which centres each motor by its boss in a deck bore
+and holds it with screws through the deck into the motor's face
+(REQ-CHAT-20261125-006; flush heads, clear of the gears); the knob gear's tooth forces
 are carried by the body and not by the knob, and module, pressure angle,
 tooth counts, face width, backlash, bore and hub are parameters. The pinion
 is keyed to a flat on the motor shaft and clamped by a screw in a threaded
@@ -53,7 +54,7 @@ insert in its hub. Gears are
 replaceable and protected by low covers that snap into the body.
 
 *Verification:* clearance report (centre distance and its minimum, contact
-ratio, undercut, clearances, motor location, snap strain); interference test of the gear pair in two
+ratio, undercut, clearances, motor location and screws, snap strain); interference test of the gear pair in two
 rotation phases; gear detail previews.
 
 ## SOT-MECH-004 — Electronics, power and access

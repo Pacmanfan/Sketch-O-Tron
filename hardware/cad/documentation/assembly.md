@@ -16,16 +16,17 @@ Work with the body upside down for steps 1 to 4.
    top and the photoresistor under its light hole.
 2. **Switch and jack.** Fit both in the front wall; wire them.
 3. **Motors.** Push each motor into its pocket until its face is against
-   the deck and its boss is in the deck bore, cable toward the front. No
-   screws. Lead the cable through the port in the pocket wall into the centre
+   the deck and its boss is in the deck bore, cable toward the front. Turn
+   the body over and fix each motor with four countersunk M3 x 6 screws
+   through the deck (heads flush; do this before the pinions go on, they
+   cover the screws). Lead the cable through the port in the pocket wall into the centre
    section.
 4. **Electronics.** Mount drivers and regulator on the base plate, connect,
    close the base plate with four countersunk screws.
-5. Turn the body over, holding the motors in. **Knob gears:** drop each into
+5. Turn the body over. **Knob gears:** drop each into
    its bore in the deck. **Pinions:** (inserts already pressed into the hubs) push
    onto the shafts with the insert over the ground flat, level with the knob
-   gears and just clear of the deck, and tighten the clamping screws: from
-   now on the pinions keep the motors from falling out.
+   gears and just clear of the deck, and tighten the clamping screws.
 6. **Gear covers:** press each on until its three tongues snap under the
    deck, then press the shaft caps in.
 
@@ -55,6 +56,6 @@ Removal: lift it straight up.
 |---|---|
 | Gears | gear cover (pull it off) |
 | Knob gear | gear cover, then lift it out |
-| Motor | gear cover, loosen the clamping screw, pull the pinion; the motor drops out underneath |
+| Motor | gear cover, loosen the clamping screw, pull the pinion, four motor screws; the motor drops out underneath |
 | microSD card | nothing: the opening in the front wall |
 | Electronics, switch, jack, CYD, micro-USB | lift the attachment off, turn it over, base plate (4 screws) |

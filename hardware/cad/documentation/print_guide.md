@@ -10,7 +10,7 @@ the parts were designed for, not test results.
 | `coupon_knob_fit` | the socket on the real knob: press on, turn, pull off |
 | `coupon_gear_mesh` | a thin pair of both gears on pins at the computed centre distance: mesh and backlash of this printer |
 | `coupon_fits` | M3 holes, pinion bore, journal bore and ring, motor boss bore |
-| `coupon_motor_pocket` | the motor pocket with its crush ribs and the boss bore: push a motor in; it must go in by hand and not rock |
+| `coupon_motor_pocket` | the motor pocket with its crush ribs, the boss bore and the four screw holes: push a motor in; it must go in by hand and not rock, and the four screws must start in the motor's threads |
 | `coupon_snap` | one cover snap and its slot: press in, pull out, repeat |
 | `coupon_bezel` | the board in the deck: hole pattern, LCD opening, whether the screen is flush, and whether the light hole is over the photoresistor |
 | `coupon_jack`, `coupon_switch` | the two front-wall holes |

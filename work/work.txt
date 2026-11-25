@@ -20,3 +20,4 @@ WORK-000015 | completed | microSD card as the store for artwork, jobs and scratc
 WORK-000016 | completed | Attachment CAD: CYD board seated into the front wall to shorten the reach to the SD card | completed/WORK-000016-attachment-cad-cyd-board-seated-into-the.md | SOT-MECH-004 | VER-000016
 WORK-000017 | completed | Attachment CAD: SD card finger recess above the card as well as below | completed/WORK-000017-attachment-cad-sd-card-finger-recess-abo.md | SOT-MECH-004 | VER-000017
 WORK-000018 | completed | Remove the superseded sketch-o-tron-mechanical manifest line | completed/WORK-000018-remove-the-superseded-sketch-o-tron-mech.md | SOT-MECH-005 | VER-000019
+WORK-000019 | completed | Motor mounting screw holes in the deck | completed/WORK-000019-motor-mounting-screw-holes-in-the-deck.md | SOT-MECH-003 | VER-000020

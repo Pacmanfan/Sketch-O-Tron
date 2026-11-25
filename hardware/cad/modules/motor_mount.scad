@@ -1,4 +1,4 @@
-// Sketch-O-Tron CAD — motor mounting (part of the main body). No screws.
+// Sketch-O-Tron CAD — motor mounting (part of the main body).
 //
 // Each motor stands on the table on its rear face, shaft up, in a pocket of
 // the body that is open at the bottom: motor bottom, toy back and body bottom
@@ -6,16 +6,17 @@
 //   * CENTRING: the motor's round boss sits in a close bore of the deck. The
 //     boss is concentric with the shaft, so this fixes the gear centre
 //     distance.
-//   * TURNING: the square body sits in a square pocket; crush ribs on the
-//     pocket walls take up the clearance so the motor cannot rock.
-//   * FALLING OUT: the pinion is larger than the deck bore and is fixed on
-//     the shaft above the deck, so the motor hangs from its own pinion when
-//     the attachment is lifted. On the table the motor stands on the table
-//     and the pinion clears the deck by gear_lift.
-// To replace a motor: gear cover off, loosen the pinion's clamping screw, pull the
-// pinion, and the motor drops out underneath.
-// There is no mesh adjustment any more: the centre distance is the printed
-// one. Tune gear_backlash with the gear-mesh coupon instead.
+//   * FIXING: four countersunk M3 screws through the deck into the motor's
+//     face (REQ-CHAT-20261125-006). The heads are flush with the deck top,
+//     because the pinion's teeth pass over the holes. The holes are plain
+//     clearance holes: the boss, not the screws, sets the position.
+//   * The square pocket with its crush ribs stays: it holds the motor while
+//     the screws are put in and takes part of the reaction torque.
+// The hole pattern is a PLACEHOLDER until it is measured (motor_hole_pitch).
+// To replace a motor: gear cover off, pinion off (it covers the screws),
+// four screws, and the motor drops out underneath.
+// There is no mesh adjustment: the centre distance is the printed one. Tune
+// gear_backlash with the gear-mesh coupon instead.
 include <../config.scad>
 use <../lib/util.scad>
 
@@ -41,9 +42,15 @@ module motor_pocket_ribs() {
     }
 }
 
-// Bore in the deck for the motor's boss and shaft.
+// Openings in the deck above the right-hand motor: the bore for its boss and
+// shaft, and four countersunk clearance holes for its mounting screws.
 module motor_deck_cuts() {
-    zcyl(motor_boss_d + 2 * boss_clr, deck_z - 1, deck_top + 1, motor_xy());
+    m = motor_xy();
+    zcyl(motor_boss_d + 2 * boss_clr, deck_z - 1, deck_top + 1, m);
+    for (h = motor_holes) {
+        zcyl(screw_clear_d, deck_z - 1, deck_top + 1, [m[0] + h[0], m[1] + h[1]]);
+        translate([m[0] + h[0], m[1] + h[1], deck_top - motor_csk_h]) cylinder(d1 = screw_clear_d, d2 = screw_head_d + 0.4, h = motor_csk_h + 0.01);
+    }
 }
 
 // Ventilation slots in the outer wall beside the right-hand motor.

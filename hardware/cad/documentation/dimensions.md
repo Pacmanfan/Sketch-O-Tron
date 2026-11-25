@@ -58,6 +58,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 **Motors**
 
 - [ ] the boss diameter exactly (it is given as "about 22"; the deck bore centres the motor on it) and the body's corner chamfers
+- [ ] `motor_hole_pitch`, `motor_screw_d`, `motor_thread_depth` — mounting holes in the motor face: spacing of the square (model: 31), thread (model: M3) and usable depth (model: 4). The deck's screw holes are placed from these
 - [ ] `motor_shaft_flat`, `shaft_flat_len` — the flat as ground: depth (model: 0.5) and length from the shaft end (model: 12)
 - [ ] Where the cable leaves the motor and how long it is
 - [ ] Label text / model, step angle, rated current (for the driver choice)

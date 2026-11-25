@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261125-006",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-25T10:28:24-05:00",
+  "created_utc": "2026-11-25T15:28:24+00:00",
+  "id_date": "2026-11-25",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Add back in the screw holes to mount the motors.",
+  "file": "requests/inbox/2026-11-25-add-back-in-the-screw-holes-to-req-chat-20261125-006.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "7eab2d5efdb95e6e879e08897327e448c70f1dda9a0a1c26919f3b971960080c",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Add",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add back in the screw holes to mount the motors."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000019"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T15:30:19.115518+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000019",
+        "at": "2026-11-25T15:30:18.958523+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261125T103005-3229311"
+        ]
+      }
+    ]
+  }
+}

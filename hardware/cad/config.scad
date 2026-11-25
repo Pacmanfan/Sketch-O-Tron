@@ -74,7 +74,7 @@ motor_shaft_d    = 5.0;     // [V] shaft diameter
 motor_shaft_len  = 20.0;    // [V] shaft length above the boss
 motor_shaft_flat = 0.5;     // [D] depth of the flat the owner will grind on each shaft (shaft measures 4.5 mm across the flat); the pinion bore is keyed to it
 shaft_flat_len   = 12.0;    // [D] length of the flat, measured down from the end of the shaft
-motor_hole_pitch = 31.0;    // [P] mounting-hole square (assumed NEMA 17 value; not measured; NOT USED by the design: the motors are held without screws)
+motor_hole_pitch = 31.0;    // [P] mounting-hole square (assumed NEMA 17 value; not measured): the deck has four screw holes on this square
 motor_screw_d    = 3.0;     // [P] mounting thread (assumed M3; not measured)
 motor_thread_depth = 4.0;   // [P] usable thread depth in the motor face (unknown)
 motor_angle      = 0;       // [D] motor position around its knob: 0 = straight toward the user; positive swings it outward (keeps the gear centre distance)
@@ -100,6 +100,7 @@ press_clr        = 0.10;    // [D] clearance for press fits (per side); tune wit
 screw_clear_d    = 3.4;     // [D] M3 clearance hole
 screw_pilot_d    = 2.7;     // [D] M3 self-tapping pilot hole in printed plastic (use 4.0 for heat-set inserts)
 screw_head_d     = 6.0;     // [D] M3 head clearance diameter
+motor_csk_h      = 1.6;     // [D] depth of the countersinks for the motor screws in the deck (countersunk M3: heads flush, the gears pass over them)
 corner_r         = 5.0;     // [D] outer corner radius of the body
 toy_gap          = 1.0;     // [D] gap between the body and the toy's bottom edge (the body does not grip the toy)
 
@@ -228,6 +229,8 @@ jack_z      = panel_z;                                  // [C] jack axis
 switch_z    = panel_z;                                  // [C] switch axis
 
 // Fastener positions shared between parts
+motor_holes = [for (x = [-1, 1], y = [-1, 1]) [x * motor_hole_pitch / 2, y * motor_hole_pitch / 2]];   // [C] motor screws, [dx, dy] from the motor axis
+motor_screw_len = floor(deck_t + motor_thread_depth - 0.5);   // [C] countersunk motor screw, overall length (PLACEHOLDER thread depth)
 lug_r       = 10.0;                                     // [D] radius of the cover's front lobe (carries the third snap)
 lug_c       = [motor_x, y_cav_front + lug_r + 2.6];     // [C] its centre
 // Gear cover snaps (right side): [centre x, centre y, wall radius, angle, barb direction: -1 toward the centre, +1 away]

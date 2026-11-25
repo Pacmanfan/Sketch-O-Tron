@@ -16,7 +16,8 @@ ones.
 | 90 mm overall height | deck 40.75, gear covers 51.35, two shaft caps 62.75 |
 
 Later changes on request: the gear covers **snap** into the deck, the motors
-are held **without screws**, and the opening beside the screen is gone (no
+were first held without screws and are now **screwed to the deck** again
+(four countersunk screws each), and the opening beside the screen is gone (no
 outside access to micro-USB or microSD).
 
 ## The stack of heights, and what sets each
@@ -65,8 +66,8 @@ nothing in the design can lower them. Everything else is at 51.35 or below.
   corner by 0.3 mm and the others cover it. Once the real screen position
   and the knob torque are measured, pick the largest gear that stays clear.
   39 and 49 share no factor, so wear spreads evenly.
-* **No mesh adjustment:** the motors are no longer screwed in slots, so
-  the centre distance is the printed one. Set the play with `gear_backlash`
+* **No mesh adjustment:** the motor screw holes are round, not slots, and
+  the boss bore centres the motor, so the centre distance is the printed one. Set the play with `gear_backlash`
   after printing the gear-mesh coupon.
 * **Where the forces go:** the knob gear has a sleeve under its teeth that
   runs in a bore of the deck. The tooth force goes into the body there. The
@@ -88,9 +89,16 @@ shaft.** Only the hub part of the bore is keyed, so the flat does not have
 to reach down to the motor. The bore through the teeth is round. If you
 grind a different depth, set `motor_shaft_flat` to match.
 
-## Motors without screws
+## Motor mounting
 
-Each motor is held by three things, none of them a fastener:
+Each motor is screwed to the underside of the deck by its face
+(REQ-CHAT-20261125-006): four countersunk M3 x 6 screws from the deck top.
+The heads are flush, because the pinion teeth pass over the holes; 1.4 mm of
+deck is left under each head. **The hole pattern (31 x 31 mm square, M3) and
+the thread depth (4 mm) are assumed values, not measured**: check them on
+the motor before printing the body. The holes are plain clearance holes, so
+the screws do not set the position. Around the screws the earlier screwless
+location stays:
 
 * its round **boss** sits in a close bore of the deck (0.15 mm radial
   clearance). The boss is concentric with the shaft, so this sets the gear
@@ -98,16 +106,13 @@ Each motor is held by three things, none of them a fastener:
 * its square **body** sits in a square pocket with crush ribs (0.1 mm
   interference) on three sides and two stops in front, so it cannot turn or
   rock;
-* its own **pinion** is larger than the deck bore and fixed on the shaft, so
-  the motor hangs from the pinion when the attachment is lifted. On the table
-  the motor stands on the table and the pinion clears the deck by 0.6 mm.
+* the **pinion** clears the deck by 0.6 mm and has to come off before the
+  motor screws can be reached.
 
-What this gives up: the mesh adjustment, and a clamped motor face. The motor
-reaction torque goes through the ribs; if the ribs wear or the printed pocket
-is loose, the motor body can turn slightly at each reversal, which shows as
-backlash. The motor-pocket coupon is there to get this fit right first. The
-pinion's clamping screw is now also what keeps the motor in: it is still one
-small screw per motor, on the pinion, not on the body.
+The screws clamp the motor face to the deck, so the reaction torque no longer
+depends on the ribs alone. The ribs can be loosened (`bay_rib`, `bay_clr`) if
+the motor-pocket coupon shows the motor is hard to push in; the screws hold
+it either way. There is still no mesh adjustment.
 
 ## Snap-fit gear covers
 
@@ -215,7 +220,7 @@ battery space.
 | Toy unmodified | met | nothing is fastened to it |
 | Gear meshes geometrically correct | met **for the model** | computed centre distance, contact ratio, interference test; not for the real toy |
 | Adequate gear clearance | met | 1 mm to the cover, 0.6 mm above the deck |
-| Gear covers snap fit, motors without screws, no opening beside the screen | met **in the model** | snap strain and slot checks, interference test; the fits themselves need the coupons |
+| Gear covers snap fit, motors screwed to the deck (assumed hole pattern), no opening beside the screen | met **in the model** | snap strain and slot checks, interference test; the fits themselves need the coupons |
 | Stable on a flat surface | by design, **not tested** | flat bottom, motors on the table |
 | Printable and serviceable | by design, **not tested** | print orientations without support; covers, base plate |
 

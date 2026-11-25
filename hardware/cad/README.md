@@ -57,7 +57,7 @@ lib/               util (helpers, involute gear outline), report (checks),
                    interference (pair test), drawings (dimensioned sheets)
 modules/           the printed parts
   main_bridge          the main body: motor pockets, deck, ears over the knobs
-  motor_mount          motor pockets: boss bore and crush ribs, no screws (part of the body)
+  motor_mount          motor pockets: boss bore, crush ribs, four screw holes (part of the body)
   transmission         knob gear and motor pinion
   motor_couplers       the knob socket inside the knob gear
   retention_system     press-down mounting (no retention parts; installation arrows)
