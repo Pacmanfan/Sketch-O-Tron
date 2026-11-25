@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261124-010",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-24T23:41:31-05:00",
+  "created_utc": "2026-11-25T04:41:31+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Modify the design so the covers to the gears and motors are a snap fit into the base. I don't know why there is a small rectangular hole next to the screen, but I'm pretty sure we don't need it. Remove it.  We don't need access to SDcard or USB. See if you can modify the design so that the motors do not need to be secured with screws either.",
+  "file": "requests/inbox/2026-11-24-modify-the-design-so-the-cover-req-chat-20261124-010.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "6d842a9832f5e9c9810eb9dbff87e1689560f737569f32527e457eac3bfb9d65",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: need to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "See if you can modify the design so that the motors do not need to be secured with screws either."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000011"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T04:45:16.727589+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000011",
+        "at": "2026-11-25T04:45:06.966386+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261124T234506-1765130"
+        ]
+      }
+    ]
+  }
+}

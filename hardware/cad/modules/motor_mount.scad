@@ -1,39 +1,49 @@
-// Sketch-O-Tron CAD — motor mounting (part of the main body).
+// Sketch-O-Tron CAD — motor mounting (part of the main body). No screws.
 //
 // Each motor stands on the table on its rear face, shaft up, in a pocket of
 // the body that is open at the bottom: motor bottom, toy back and body bottom
-// are one plane. The motor is screwed by its face to the underside of the
-// deck (low-head screws in counterbored slots, so nothing stands proud under
-// the gears). The slots let the motor move +/- mesh_adjust toward the knob to
-// set the gear mesh. To replace a motor: gear cover off, pinion off, four
-// screws, and the motor drops out of the bottom.
-//
-// The hole pattern is a placeholder until it is measured (motor_hole_pitch).
+// are one plane.
+//   * CENTRING: the motor's round boss sits in a close bore of the deck. The
+//     boss is concentric with the shaft, so this fixes the gear centre
+//     distance.
+//   * TURNING: the square body sits in a square pocket; crush ribs on the
+//     pocket walls take up the clearance so the motor cannot rock.
+//   * FALLING OUT: the pinion is larger than the deck bore and is fixed on
+//     the shaft above the deck, so the motor hangs from its own pinion when
+//     the attachment is lifted. On the table the motor stands on the table
+//     and the pinion clears the deck by gear_lift.
+// To replace a motor: gear cover off, loosen the pinion's set screw, pull the
+// pinion, and the motor drops out underneath.
+// There is no mesh adjustment any more: the centre distance is the printed
+// one. Tune gear_backlash with the gear-mesh coupon instead.
 include <../config.scad>
 use <../lib/util.scad>
 
 function motor_xy() = [motor_x, motor_y];
-function mesh_dir() = [knob_x - motor_x, knob_y - motor_y] / drive_centre;   // unit vector motor -> knob
-
-// Slot: a vertical hole elongated +/- mesh_adjust along the mesh direction.
-module mesh_slot(d, z0, z1, pos) {
-    u = mesh_dir();
-    hull() for (s = [-1, 1]) zcyl(d, z0, z1, [pos[0] + s * u[0] * mesh_adjust, pos[1] + s * u[1] * mesh_adjust]);
-}
 
 // The pocket of the right-hand motor (cut from the body).
 module motor_pocket() {
     box([motor_x - bay_half, y_cav_front, -1], [motor_x + bay_half, y_cav_rear, deck_z]);
 }
 
-// Openings in the deck above the right-hand motor.
-module motor_deck_cuts() {
-    m = motor_xy();
-    mesh_slot(motor_boss_d + 0.8, deck_z - 1, deck_top + 1, m);
-    for (h = motor_holes) {
-        mesh_slot(screw_clear_d, deck_z - 1, deck_top + 1, [m[0] + h[0], m[1] + h[1]]);
-        mesh_slot(screw_head_d + 0.4, deck_top - screw_head_h - 0.2, deck_top + 1, [m[0] + h[0], m[1] + h[1]]);
+// Crush ribs on the pocket walls and a rib wall in front of the motor (added to the body).
+module motor_pocket_ribs() {
+    r = 0.8;
+    off = bay_half + r - bay_clr - bay_rib;      // rib centre from the motor axis
+    for (s = [-1, 1], d = [-12, 12]) {
+        zcyl(2 * r, 6, deck_z + 0.01, [motor_x + s * off, motor_y + d]);     // side walls
+        hull() for (e = [0, 2]) zcyl(2 * r, 6, deck_z + 0.01, [motor_x + d, motor_y + off + e]);   // behind the motor, joined to the rear wall
     }
+    // the pocket is longer than the motor (lead space in front): two posts stop the motor's front face
+    for (d = [-12, 12]) hull() {
+        zcyl(2 * r, 6, deck_z + 0.01, [motor_x + d, motor_y - off]);
+        zcyl(2 * r, 6, deck_z + 0.01, [motor_x + d, motor_y - off - 3]);
+    }
+}
+
+// Bore in the deck for the motor's boss and shaft.
+module motor_deck_cuts() {
+    zcyl(motor_boss_d + 2 * boss_clr, deck_z - 1, deck_top + 1, motor_xy());
 }
 
 // Ventilation slots in the outer wall beside the right-hand motor.

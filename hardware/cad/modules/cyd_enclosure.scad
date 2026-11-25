@@ -7,11 +7,9 @@
 //     below the top surface and nothing presses on the panel.
 //   * The board is screwed from below, by its four PCB holes (manufacturer
 //     drawing), to bosses under the deck.
-//   * micro-USB: the connector is on a short edge and points sideways at a
-//     motor. An opening in the deck beside the screen lets a plug be put in
-//     from above; it adds no height. A right-angle plug fits; a straight one
-//     needs a short body (report: "micro-USB plug room").
-//   * microSD: no access (not required in this revision).
+//   * micro-USB and microSD: no access from outside (not required). The deck
+//     is closed around the screen. For programming in place the base plate
+//     comes off and a plug is attached from underneath.
 // Everything hangs from the deck, so it prints without support with the
 // body upside down.
 include <../config.scad>
@@ -35,8 +33,6 @@ module cyd_mount_cut() {
     box([-cyd_lcd_l / 2 - 0.5, cyd_y - cyd_lcd_w / 2 - 0.5, deck_z - 0.1], [cyd_lcd_l / 2 + 0.5, cyd_y + cyd_lcd_w / 2 + 0.5, deck_top - bezel_t]);
     // screw pilots (stop short of the top surface)
     for (x = [-1, 1], y = [-1, 1]) zcyl(screw_pilot_d, z_pcb - 1, deck_top - 0.8, [x * cyd_hole_dx / 2, cyd_y + y * cyd_hole_dy / 2]);
-    // micro-USB plug opening beside the screen
-    box([usb_side * (cyd_pcb_l / 2 - 1.5), usb_y - usb_open_w / 2, deck_z - 1], [usb_side * (x_c - 2), usb_y + usb_open_w / 2, deck_top + 1]);
 }
 
 // Stand-alone sample of the mounting area (also the coupon for the bezel fit).

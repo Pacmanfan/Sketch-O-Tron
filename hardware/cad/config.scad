@@ -60,7 +60,7 @@ cyd_sd_x0        = -2.6;    // [R] microSD socket, start along the long side (st
 cyd_sd_x1        = 12.4;    // [R] microSD socket, end along the long side (stand-in model)
 cyd_sd_side      = -1;      // [R] microSD socket is on the -short-side long edge of the board as modelled
 cyd_sd_h         = 1.8;     // [R] microSD socket height below the PCB (stand-in model)
-cyd_flip         = false;   // [D] true: board rotated 180 deg in its plane (moves the USB opening to the other side); the firmware's screen rotation must match
+cyd_flip         = false;   // [D] true: board rotated 180 deg in its plane; the firmware's screen rotation must match
 
 /* [Stepper motors — measured by the owner 2026-11-24, hardware/models/stepper-motor] */
 motor_body       = 41.75;   // [V] body, square cross-section
@@ -70,7 +70,7 @@ motor_boss_h     = 2.0;     // [V] boss height
 motor_shaft_d    = 5.0;     // [V] shaft diameter
 motor_shaft_len  = 20.0;    // [V] shaft length above the boss
 motor_shaft_flat = 0.0;     // [P] depth of a flat on the shaft (0 = round; not known)
-motor_hole_pitch = 31.0;    // [P] mounting-hole square (assumed NEMA 17 value; not measured)
+motor_hole_pitch = 31.0;    // [P] mounting-hole square (assumed NEMA 17 value; not measured; NOT USED by the design: the motors are held without screws)
 motor_screw_d    = 3.0;     // [P] mounting thread (assumed M3; not measured)
 motor_thread_depth = 4.0;   // [P] usable thread depth in the motor face (unknown)
 motor_angle      = 0;       // [D] motor position around its knob: 0 = straight toward the user; positive swings it outward (keeps the gear centre distance)
@@ -96,7 +96,6 @@ press_clr        = 0.10;    // [D] clearance for press fits (per side); tune wit
 screw_clear_d    = 3.4;     // [D] M3 clearance hole
 screw_pilot_d    = 2.7;     // [D] M3 self-tapping pilot hole in printed plastic (use 4.0 for heat-set inserts)
 screw_head_d     = 6.0;     // [D] M3 head clearance diameter
-screw_head_h     = 2.0;     // [D] head height of the low (button) head screws that hold the motors
 corner_r         = 5.0;     // [D] outer corner radius of the body
 toy_gap          = 1.0;     // [D] gap between the body and the toy's bottom edge (the body does not grip the toy)
 
@@ -109,7 +108,6 @@ z_knob           = 49;      // [D] teeth of the knob gear (ratio z_knob / z_pini
 gear_w           = 7.0;     // [D] face width
 gear_lift        = 0.6;     // [D] gap between the deck and the underside of the gears
 gear_clear       = 1.0;     // [D] gap between gear tips and the gear cover
-mesh_adjust      = 0.8;     // [D] +/- travel of the motor in its slots, toward and away from the knob
 pinion_hub_d     = 14.0;    // [D] pinion hub diameter (above the teeth, takes the set screw)
 pinion_hub_h     = 7.0;     // [D] pinion hub height
 
@@ -127,9 +125,16 @@ journal_wall     = 1.8;     // [D] sleeve wall
 journal_len      = 7.5;     // [D] length of the journal (deck plus collar)
 
 /* [Body] */
-deck_t           = 4.0;     // [D] top deck thickness (the motors hang from it by their faces)
+deck_t           = 3.0;     // [D] top deck thickness
 cavity_depth     = 56.0;    // [D] inside depth (Y) of the body
-bay_clr          = 0.5;     // [D] clearance around the motor body in its pocket
+bay_clr          = 0.3;     // [D] clearance around the motor body in its pocket (taken up by the crush ribs)
+bay_rib          = 0.1;     // [D] interference of the pocket's crush ribs on the motor body
+boss_clr         = 0.15;    // [D] radial clearance of the deck bore on the motor's boss (the boss centres the motor)
+snap_w           = 8.0;     // [D] width of a gear cover snap tongue
+snap_t           = 1.4;     // [D] thickness of a snap tongue (the cover wall is thinned to this at the tongues)
+snap_barb        = 0.6;     // [D] how far a snap barb hooks under the deck
+snap_slit        = 1.0;     // [D] slit in the cover wall on each side of a tongue
+snap_reach       = 2.6;     // [D] length of a tongue below the deck
 ear_skirt_h      = 4.0;     // [D] stiffening rim under the part of the deck that reaches over the toy
 vent_w           = 3.0;     // [D] ventilation slot width
 vent_gap         = 4.0;     // [D] material between ventilation slots
@@ -139,8 +144,6 @@ cable_port       = [10, 12];// [D] cable openings between motor pockets and cent
 bezel_t          = 1.2;     // [D] bezel thickness over the edge of the screen; the screen is recessed by this plus lcd_gap
 lcd_gap          = 0.3;     // [D] air gap between LCD surface and bezel (no pressure on the panel)
 view_margin      = 1.0;     // [D] bezel opening larger than the active area by this much per side
-usb_open_w       = 14.0;    // [P] width of the opening for the micro-USB plug (plug overmould; not measured)
-usb_plug_len     = 22.0;    // [P] length of a right-angle micro-USB plug body from the board edge
 
 /* [Electronics] */
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
@@ -209,8 +212,11 @@ jack_z      = panel_z;                                  // [C] jack axis
 switch_z    = panel_z;                                  // [C] switch axis
 
 // Fastener positions shared between parts
-motor_holes = [for (x = [-1, 1], y = [-1, 1]) [x * motor_hole_pitch / 2, y * motor_hole_pitch / 2]];   // [C]
-cover_screws = [[0, y_cav_front + 4.5 - knob_y], [-(r_cover_knob + 1.5) * cos(50), (r_cover_knob + 1.5) * sin(50)], [(r_cover_knob + 1.5) * cos(50), (r_cover_knob + 1.5) * sin(50)]];   // [C] gear cover screws, [dx, dy] from the knob axis
+lug_r       = 10.0;                                     // [D] radius of the cover's front lobe (carries the third snap)
+lug_c       = [motor_x, y_cav_front + lug_r + 2.6];     // [C] its centre
+// Gear cover snaps (right side): [centre x, centre y, wall radius, angle, barb direction: -1 toward the centre, +1 away]
+cover_snaps = [[knob_x, knob_y, r_cover_knob, 40, -1], [knob_x, knob_y, r_cover_knob, 140, -1], [lug_c[0], lug_c[1], lug_r, -90, 1]];   // [C]
+snap_len    = cover_top - skin - 1.5 - (deck_z - 0.15); // [C] free length of a snap tongue (slit up to near the cover roof)
 base_posts  = [[-(x_c - 16), y_cav_front + 4], [x_c - 16, y_cav_front + 4], [-(x_c - 4), y_cav_rear - 4], [x_c - 4, y_cav_rear - 4]];   // [C] base plate screws
 
 // Colours of the previews

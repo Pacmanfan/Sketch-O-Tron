@@ -4,6 +4,7 @@ include <../config.scad>
 use <../lib/util.scad>
 use <motor_couplers.scad>
 use <motor_mount.scad>
+use <access_panels.scad>
 use <cyd_enclosure.scad>
 use <power_input.scad>
 use <power_switch.scad>
@@ -27,22 +28,54 @@ module coupon_gear_mesh() {
     translate([drive_centre + tip_r(z_knob) + 16, 0, 0]) linear_extrude(w) difference() { gear2d(gear_module, z_knob, gear_pressure, gear_backlash); circle(d = 5.2); }
 }
 
-// Holes and fits: M3 pilot and clearance, motor shaft bore, knob-gear journal, motor boss and hole pattern with its counterbored slots.
+// Holes and fits: M3 pilot and clearance, pinion bore, knob-gear journal bore and ring, motor boss bore.
 module coupon_fits() {
     difference() {
-        union() {
-            box([0, 0, 0], [58, 44, deck_t]);
-            translate([-motor_x + 80, -motor_y + 22, -deck_z]) intersection() {
-                box([motor_x - 26, motor_y - 22, deck_z], [motor_x + 26, motor_y + 22, deck_top]);
-                difference() { box([motor_x - 26, motor_y - 22, deck_z], [motor_x + 26, motor_y + 22, deck_top]); motor_deck_cuts(); }
-            }
-        }
+        box([0, 0, 0], [86, 44, deck_t]);
         zcyl(screw_pilot_d, -1, 7, [6, 8]);  zcyl(screw_pilot_d + 0.2, -1, 7, [6, 22]);  zcyl(screw_clear_d, -1, 7, [6, 36]);
         zcyl(motor_shaft_d + 2 * press_clr, -1, 7, [16, 8]);  zcyl(motor_shaft_d + 2 * press_clr + 0.15, -1, 7, [16, 22]);
-        zcyl(journal_d + 2 * fit_clr, -1, 7, [38, 22]);
+        zcyl(journal_d + 2 * fit_clr, -1, 7, [40, 22]);
+        zcyl(motor_boss_d + 2 * boss_clr, -1, 7, [73, 22]);
     }
     // a ring with the journal diameter, to try in the bore
-    translate([38, 70, 0]) difference() { zcyl(journal_d, 0, 6); zcyl(journal_d - 2 * journal_wall, -1, 7); }
+    translate([40, 70, 0]) difference() { zcyl(journal_d, 0, 6); zcyl(journal_d - 2 * journal_wall, -1, 7); }
+}
+
+// A corner of the motor pocket with its crush ribs and the deck bore: push a motor in.
+module coupon_motor_pocket() {
+    translate([-motor_x, -motor_y, deck_top]) rotate([180, 0, 0]) intersection() {
+        box([motor_x - bay_half - wall, motor_y - bay_half - 5, deck_z - 12], [motor_x + bay_half + wall, motor_y + bay_half + rear_wall, deck_top]);
+        difference() {
+            union() {
+                difference() {
+                    box([motor_x - bay_half - wall, motor_y - bay_half - 5, deck_z - 12], [motor_x + bay_half + wall, motor_y + bay_half + rear_wall, deck_top]);
+                    box([motor_x - bay_half, motor_y - bay_half - 6, -1], [motor_x + bay_half, motor_y + bay_half, deck_z]);
+                }
+                motor_pocket_ribs();
+            }
+            motor_deck_cuts();
+        }
+    }
+}
+
+// One snap of the gear cover with its slot: a strip of deck and a strip of cover wall.
+module coupon_snap() {
+    s = cover_snaps[0];
+    a = s[3];
+    // deck strip with the slot, printed deck top down
+    translate([0, 0, deck_top]) rotate([180, 0, 0]) translate([-s[0], -s[1], 0]) intersection() {
+        translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 5, a, 22, s[2], deck_z, deck_top);
+        difference() { translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 5, a, 22, s[2], deck_z, deck_top); snap_slot(s); }
+    }
+    // cover strip with the tongue, printed roof down, beside it
+    translate([45, 0, cover_top]) rotate([180, 0, 0]) translate([-s[0], -s[1], 0]) difference() {
+        union() {
+            translate([s[0], s[1], 0]) ring_sector(s[2] - skin, s[2], a, 22, s[2], deck_top, cover_top);
+            translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2], a, 22, s[2], cover_top - skin, cover_top);
+            snap_tongue(s);
+        }
+        snap_slits(s);
+    }
 }
 
 // The bezel area of the deck: check the board's hole pattern, the LCD pocket and the opening.

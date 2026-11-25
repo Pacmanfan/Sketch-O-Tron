@@ -4,9 +4,9 @@
 //
 // A low box that stands on the table in front of the toy's bottom edge, with
 // one continuous top DECK. The deck
-//   * carries both motors by their faces (they stand on the table in pockets
+//   * locates both motors by their bosses (they stand on the table in pockets
 //     that are open underneath: motor bottoms, toy back and body bottom are
-//     one plane),
+//     one plane; no motor screws),
 //   * is the bezel of the flat CYD in the middle,
 //   * reaches back over the toy's two knobs ("ears"), where it holds the knob
 //     gears in journal bores. The ears stay above the toy's front face; the
@@ -28,7 +28,7 @@ use <power_switch.scad>
 // Plan outline of the box part of the body.
 module body_footprint() { rrect([-x_out, y_front], [x_out, y_rear], corner_r); }
 // Plan outline of the deck: the box plus the two ears.
-module deck_outline() { body_footprint(); both_sides() cover_outline(); }
+module deck_outline() { body_footprint(); both_sides() cover_seat_outline(); }
 
 module body_solid() {
     // walls
@@ -42,13 +42,12 @@ module body_solid() {
     both_sides() {
         // stiffening rim under each ear (over the toy, clear of its front face)
         translate([0, 0, deck_z - ear_skirt_h]) linear_extrude(ear_skirt_h + 0.01) intersection() {
-            difference() { cover_outline(); offset(delta = -skin) cover_outline(); }
+            difference() { cover_seat_outline(); offset(delta = -skin) cover_seat_outline(); }
             translate([0, y_rear]) square([2 * x_out + 100, 200]);
         }
         // journal collar for the knob gear
         zcyl(journal_d + 2 * fit_clr + 6, z_journal0, deck_z + 0.01, [knob_x, knob_y]);
-        // bosses for the gear cover screws
-        for (p = cover_screws) zcyl(7.5, deck_z - 5, deck_z + 0.01, [knob_x + p[0], knob_y + p[1]]);
+        motor_pocket_ribs();
         motor_tie_bar();
     }
     cyd_mount_add();
@@ -61,7 +60,7 @@ module body_cuts() {
         motor_wall_vents();
         motor_cable_port();
         zcyl(journal_d + 2 * fit_clr, z_journal0 - 1, deck_top + 1, [knob_x, knob_y]);
-        for (p = cover_screws) zcyl(screw_pilot_d, deck_z - 4.2, deck_top + 1, [knob_x + p[0], knob_y + p[1]]);
+        for (s = cover_snaps) snap_slot(s);
     }
     cyd_mount_cut();
     base_posts_cut();

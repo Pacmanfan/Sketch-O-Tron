@@ -39,7 +39,7 @@ module report() {
     info("teeth pinion / knob gear", [z_pinion, z_knob]);
     info("reduction", drive_ratio, "motor revolutions per knob revolution");
     info("centre distance", drive_centre, "module x (z_pinion + z_knob) / 2; the motor is placed at this distance");
-    min_c = knob_y + toy_gap + rear_wall + bay_clr + mesh_adjust + motor_body / 2;
+    min_c = knob_y + toy_gap + rear_wall + bay_clr + motor_body / 2;
     check("centre distance possible", drive_centre - min_c, drive_centre >= min_c,
           str("smallest possible is ", min_c, ": the motor body has to stay in front of the toy's bottom edge (REFERENCE knob position)"));
     check("contact ratio", contact_ratio, contact_ratio >= 1.2, "at least 1.2 for continuous tooth contact");
@@ -47,9 +47,14 @@ module report() {
     check("pinion wall around the shaft", root_r(z_pinion) - motor_shaft_d / 2, root_r(z_pinion) - motor_shaft_d / 2 >= 3);
     check("knob gear rim outside the journal", root_r(z_knob) - journal_d / 2 - 4, root_r(z_knob) - journal_d / 2 - 4 >= 0, "tooth root outside the thrust ring");
     check("gears under the cover", cover_top - skin - gear_top, cover_top - skin - gear_top >= 0.8);
-    check("motor screw heads below the gears", gear_z0 - deck_top, screw_head_h + 0.2 <= deck_t - 1.4, "heads are sunk into the deck; this is the gap from deck to gear");
-    check("motor screw reach", deck_t - screw_head_h - 0.2 + motor_thread_depth - 1, true,
-          str("button-head M3 x ", floor(deck_t - screw_head_h - 0.2 + motor_thread_depth - 0.5), " (PLACEHOLDER thread depth and hole pattern)"));
+    info("motor fixing", "no screws", "boss in a close deck bore (centring), crush ribs in the square pocket (turning), pinion larger than the bore (cannot drop out)");
+    check("motor boss reaches into the deck bore", min(motor_boss_h, deck_t), motor_boss_h >= 1.5, "length of the centring fit");
+    check("pinion larger than the deck bore", tip_r(z_pinion) - motor_boss_d / 2 - boss_clr, root_r(z_pinion) > motor_boss_d / 2 + boss_clr + 1, "the motor hangs from its pinion when the attachment is lifted");
+    check("pinion clear of the deck when the motor stands on the table", gear_lift, gear_lift >= 0.4);
+    info("gear covers", "snap fit, three tongues each", "no screws; press on, pull off");
+    check("snap tongue bending strain %", 150 * snap_t * snap_barb / (snap_len * snap_len), 150 * snap_t * snap_barb / (snap_len * snap_len) <= 1.5, "at full deflection; keep below about 1.5 % for PETG");
+    check("front snap slot inside the deck", lug_c[1] - lug_r - snap_barb - 0.3 - y_cav_front, lug_c[1] - lug_r - snap_barb - 0.3 - y_cav_front >= 1, "material between the slot and the front wall");
+    check("front snap clear of the motor", motor_y - motor_body / 2 - (lug_c[1] - lug_r + skin + snap_barb), motor_y - motor_body / 2 - (lug_c[1] - lug_r + skin + snap_barb) >= 1, "with the tongue pushed in during fitting");
     check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
     // ---- knob interface / press-down mounting ------------------------------
     info("mounting", "press down onto the two knobs, lift off", "no clip, clamp, saddle, strap or screw on the toy");
@@ -60,7 +65,7 @@ module report() {
     finger_len = gear_z0 - z_socket0;
     check("finger bending strain %", 150 * collet_wall * knob_grip / (finger_len * finger_len), 150 * collet_wall * knob_grip / (finger_len * finger_len) <= 1.5,
           "at the modelled interference; keep below about 1.5 % for PETG");
-    check("deck clear above the toy's front face", min(z_journal0, deck_z - 5, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - 5, deck_z - ear_skirt_h) - z_face >= 0.5,
+    check("deck clear above the toy's front face", min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face >= 0.5,
           "lowest point of the ears; the body touches the toy only through the knob gears (REFERENCE toy thickness)");
     check("body clear of the toy's bottom edge", toy_gap, toy_gap > 0);
     corner = norm([eas_w / 2 - eas_screen_margin_x - knob_x, eas_screen_y0 - knob_y]);
@@ -70,9 +75,7 @@ module report() {
     // ---- CYD ---------------------------------------------------------------
     check("LCD behind the bezel", lcd_gap, lcd_gap > 0, "no pressure on the panel");
     check("board fits the centre section", min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2), min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2) >= 2);
-    usb_room = x_c - 2 - (cyd_pcb_l / 2 + 0.6);
-    check("micro-USB plug room", usb_room, usb_room >= usb_plug_len + 2,
-          str("opening beside the screen, plug put in from above; right-angle plug ", usb_plug_len, " mm (PLACEHOLDER) fits, a straight plug must be shorter than this value"));
+    info("micro-USB access", "none from outside", "not required; for programming in place take the base plate off");
     info("microSD access", "none", "not required in this revision");
     // ---- power -------------------------------------------------------------
     check("switch and jack on the front wall", abs(jack_x - switch_x), true, "both face the user; centre to centre distance");

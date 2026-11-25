@@ -32,7 +32,7 @@ PARTS = [
     ("pinion_cap", 2, "PETG"),
 ]
 GEAR_PARTS = []
-COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_bezel", "coupon_jack", "coupon_switch"]
+COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_motor_pocket", "coupon_snap", "coupon_bezel", "coupon_jack", "coupon_switch"]
 
 # name -> (part/view, camera "tx,ty,tz,rx,ry,rz,dist", orthographic?, fit the whole model?)
 VIEWS = {
@@ -52,7 +52,7 @@ VIEWS = {
 
 # Pairs of solids that must not collide, and pairs that touch on purpose.
 CLEAR = [
-    ("body", "toy"), ("body", "motor"), ("body", "motor_near"), ("body", "motor_far"), ("body", "base"), ("body", "cyd"),
+    ("body", "toy"), ("body", "base"), ("body", "cyd"),
     ("body", "knob_gear"), ("body", "pinion"), ("body", "gear_cover"), ("body", "jack"), ("body", "switch"),
     ("knob_gear", "pinion"), ("knob_gear_turned", "pinion_turned"),
     ("knob_gear", "gear_cover"), ("knob_gear", "motor"), ("pinion", "gear_cover"), ("pinion", "pinion_cap"), ("pinion", "motor"),
@@ -61,6 +61,7 @@ CLEAR = [
     ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
 ]
 TOUCH = [
+    ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
     ("knob_gear", "toy", "grip ribs of the socket on the knob (knob_grip)"),
 ]
 

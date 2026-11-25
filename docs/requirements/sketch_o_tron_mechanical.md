@@ -43,28 +43,28 @@ and flat, heights); side, front and bottom previews.
 
 Each axis is driven by one printed involute spur pinion on the motor shaft
 and one printed gear that fits over the toy's knob. There are no belts,
-pulleys or tensioners. The centre distance follows from the gear geometry,
-the motor position is adjustable for the mesh, the knob gear's tooth forces
+pulleys or tensioners. The centre distance follows from the gear geometry
+and is fixed by the body, which locates each motor without screws (boss in a
+deck bore, body in a ribbed pocket, retained by its pinion); the knob gear's tooth forces
 are carried by the body and not by the knob, and module, pressure angle,
 tooth counts, face width, backlash, bore and hub are parameters. Gears are
-replaceable and protected by removable low covers.
+replaceable and protected by low covers that snap into the body.
 
 *Verification:* clearance report (centre distance and its minimum, contact
-ratio, undercut, clearances); interference test of the gear pair in two
+ratio, undercut, clearances, motor location, snap strain); interference test of the gear pair in two
 rotation phases; gear detail previews.
 
 ## SOT-MECH-004 — Electronics, power and access
 
 The power switch and the DC barrel jack are in the front face, toward the
-user. The CYD is mounted without pressure on the LCD or touch surface, and
-its micro-USB connector stays reachable without adding height. Access to the
-microSD slot is not required. Internal space, mounting provisions, cable
+user. The CYD is mounted without pressure on the LCD or touch surface.
+Outside access to its micro-USB connector and microSD slot is not required
+(REQ-CHAT-20261124-010); the deck is closed around the screen. Internal space, mounting provisions, cable
 routes and a removable service panel are provided for drivers, regulation
 and wiring; there is no battery compartment; no driver or regulator model is
 assumed.
 
-*Verification:* clearance report (front-panel parts, micro-USB room,
-electronics space); front-panel and CYD detail previews.
+*Verification:* clearance report (front-panel parts, electronics space); front-panel and CYD detail previews.
 
 ## SOT-MECH-005 — No invented measurements
 

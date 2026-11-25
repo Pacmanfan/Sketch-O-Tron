@@ -57,7 +57,7 @@ lib/               util (helpers, involute gear outline), report (checks),
                    interference (pair test), drawings (dimensioned sheets)
 modules/           the printed parts
   main_bridge          the main body: motor pockets, deck, ears over the knobs
-  motor_mount          motor pockets, slotted motor fixing (part of the body)
+  motor_mount          motor pockets: boss bore and crush ribs, no screws (part of the body)
   transmission         knob gear and motor pinion
   motor_couplers       the knob socket inside the knob gear
   retention_system     press-down mounting (no retention parts; installation arrows)
@@ -65,7 +65,7 @@ modules/           the printed parts
   electronics_compartment  base plate / service panel
   power_input, power_switch  front-wall openings
   cable_management     cable routes, tie bars
-  access_panels        gear covers, shaft caps
+  access_panels        snap-fit gear covers, shaft caps
   test_coupons         small prints that settle a fit
 components/        reference objects (toy, CYD, motor, jack, switch) — never exported
 assemblies/        complete and exploded assembly

@@ -13,7 +13,11 @@ ones.
 | tilted console, 90 mm high | **CYD flat in the deck**, 41.75 mm above the table |
 | six clips, cheeks, pads on the toy's housing | **press down onto the two knobs**, nothing else touches the toy |
 | jack on the side, switch on the console | **both in the front wall** |
-| 90 mm overall height | deck 41.75, gear covers 52.35, two shaft caps 62.75 |
+| 90 mm overall height | deck 40.75, gear covers 51.35, two shaft caps 62.75 |
+
+Later changes on request: the gear covers **snap** into the deck, the motors
+are held **without screws**, and the opening beside the screen is gone (no
+outside access to micro-USB or microSD).
 
 ## The stack of heights, and what sets each
 
@@ -23,9 +27,9 @@ Everything stands on the table (Z = 0).
 |---|---|---|
 | motor bottom, toy back, body bottom | 0 | requirement: one plane |
 | motor mounting face = deck underside | 37.75 | motor length (measured) |
-| deck top = screen bezel | 41.75 | 4 mm deck: the motors hang from it, the screw heads are sunk in it |
-| gears | 42.35 – 49.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
-| gear cover top | 52.35 | 1 mm air, 2 mm roof |
+| deck top = screen bezel | 40.75 | 3 mm deck |
+| gears | 41.35 – 48.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
+| gear cover top | 51.35 | 1 mm air, 2 mm roof |
 | motor shaft end | 59.75 | shaft length (measured: 20 mm above the boss) |
 | shaft cap top | 62.75 | 1 mm air, 2 mm roof |
 
@@ -33,7 +37,7 @@ For comparison the toy's front face is at 31.9 and its knob tops at 42.8
 (reference values). **The two shaft caps are the highest points and they
 are there only because the motor shafts are 20 mm long**; the gears need
 about 10 mm of it. Short of shortening the shafts, which is not proposed,
-nothing in the design can lower them. Everything else is at 52.35 or below.
+nothing in the design can lower them. Everything else is at 51.35 or below.
 
 ## Gear drive
 
@@ -44,9 +48,8 @@ nothing in the design can lower them. Everything else is at 52.35 or below.
   / 2 = 44.0 mm, and the motor is placed at that distance from the knob.
 * **Why not smaller:** the motor body (41.75 mm) has to stay in front of
   the toy's bottom edge, and the knob is 18.56 mm behind that edge. With the
-  1 mm gap to the toy, a 2 mm wall and the adjustment travel the smallest
-  possible distance is 43.7 mm. The tooth sum must therefore be at least 88
-  at module 1.
+  1 mm gap to the toy and a 2 mm wall the smallest possible distance is
+  42.7 mm; 44.0 is used (tooth sum 88 at module 1).
 * **39 : 49 teeth (1.26 : 1)** is the default. The tooth sum is fixed by
   the centre distance, so the choice is only how to split it. A larger
   reduction means a larger gear over the knob, and the knob sits in the
@@ -62,8 +65,9 @@ nothing in the design can lower them. Everything else is at 52.35 or below.
   corner by 0.3 mm and the others cover it. Once the real screen position
   and the knob torque are measured, pick the largest gear that stays clear.
   39 and 49 share no factor, so wear spreads evenly.
-* **Mesh adjustment:** the motor's four screws and its boss sit in slots,
-  +/- 0.8 mm toward the knob.
+* **No mesh adjustment:** the motors are no longer screwed in slots, so
+  the centre distance is the printed one. Set the play with `gear_backlash`
+  after printing the gear-mesh coupon.
 * **Where the forces go:** the knob gear has a sleeve under its teeth that
   runs in a bore of the deck. The tooth force goes into the body there. The
   socket that grips the knob is a separate ring inside the sleeve, so the
@@ -74,13 +78,45 @@ nothing in the design can lower them. Everything else is at 52.35 or below.
   It does not check the real knob position, the printed tooth quality or
   the torque. The gear-mesh coupon is for the printer.
 
+## Motors without screws
+
+Each motor is held by three things, none of them a fastener:
+
+* its round **boss** sits in a close bore of the deck (0.15 mm radial
+  clearance). The boss is concentric with the shaft, so this sets the gear
+  centre distance;
+* its square **body** sits in a square pocket with crush ribs (0.1 mm
+  interference) on three sides and two stops in front, so it cannot turn or
+  rock;
+* its own **pinion** is larger than the deck bore and fixed on the shaft, so
+  the motor hangs from the pinion when the attachment is lifted. On the table
+  the motor stands on the table and the pinion clears the deck by 0.6 mm.
+
+What this gives up: the mesh adjustment, and a clamped motor face. The motor
+reaction torque goes through the ribs; if the ribs wear or the printed pocket
+is loose, the motor body can turn slightly at each reversal, which shows as
+backlash. The motor-pocket coupon is there to get this fit right first. The
+pinion's set screw is now also what keeps the motor in: it is still one small
+screw per motor, on the pinion, not on the body.
+
+## Snap-fit gear covers
+
+Each cover has three tongues that pass through slots in the deck and hook
+under it: two over the toy on the far side of the knob gear, one in front of
+the pinion. A tongue is a piece of the cover wall freed by two slits up to
+the roof and thinned to 1.4 mm, about 10 mm long, with a 0.6 mm hook
+(bending strain about 1.2 %). The hook faces are sloped, so the cover is
+pressed on and pulled off by hand. The shaft caps press into the covers as
+before. The base plate and the board keep their screws: they were not part
+of the request and are opened rarely.
+
 ## Press-down mounting
 
 The knob gears are captive in the body (between the deck and a boss inside
 each gear cover), so lowering the body puts both sockets over the knobs and
 lifting it pulls them off. The two knobs fix the attachment in X, Y and
 rotation; the table carries it. The body keeps 1 mm from the toy's bottom
-edge and the deck stays 0.85 mm or more above the toy's front face: nothing
+edge and the deck stays 1.35 mm or more above the toy's front face: nothing
 else touches the toy.
 
 * **Socket:** eight fingers with a short grip rib each (0.15 mm
@@ -105,12 +141,11 @@ module under it, four bosses for the board's screws. The screen is 1.5 mm
 below the deck top. The board is screwed in from underneath before the base
 plate goes on.
 
-* **micro-USB** points sideways at a motor, as in the first concept. An
-  opening in the deck beside the screen lets a plug be put in from above
-  without adding height; 25.8 mm is free between the board edge and the
-  motor pocket wall, enough for a right-angle plug or a short straight one.
-  `cyd_flip` moves the opening to the other side of the screen.
-* **microSD:** no access, as specified.
+* **micro-USB and microSD:** no access from outside, as requested; the deck
+  is closed around the screen. To program the board in place, take the base
+  plate off (four screws) and attach a plug from underneath; about 26 mm is
+  free between the board edge and the motor pocket wall, enough for a
+  right-angle plug.
 
 ## Front panel
 
@@ -140,6 +175,7 @@ battery space.
 | Toy unmodified | met | nothing is fastened to it |
 | Gear meshes geometrically correct | met **for the model** | computed centre distance, contact ratio, interference test; not for the real toy |
 | Adequate gear clearance | met | 1 mm to the cover, 0.6 mm above the deck |
+| Gear covers snap fit, motors without screws, no opening beside the screen | met **in the model** | snap strain and slot checks, interference test; the fits themselves need the coupons |
 | Stable on a flat surface | by design, **not tested** | flat bottom, motors on the table |
 | Printable and serviceable | by design, **not tested** | print orientations without support; covers, base plate |
 
@@ -147,9 +183,9 @@ battery space.
 
 1. Gear split (reduction against cover size) after the screen position and
    knob torque are known.
-2. Pinion fixing: a set screw on a round shaft is the weak point; if the
-   shafts have a flat, set `motor_shaft_flat`.
+2. Pinion fixing: a set screw on a round shaft is the weak point, and it now
+   also keeps the motor in; if the shafts have a flat, set `motor_shaft_flat`.
 3. Whether the two shaft caps at 62.75 mm are acceptable.
-4. micro-USB: opening as modelled, or a panel extension to the front wall.
+4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
 6. Bed size: the main body is 247 mm wide with its ears.

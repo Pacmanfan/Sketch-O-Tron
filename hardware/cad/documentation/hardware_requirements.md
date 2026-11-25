@@ -8,7 +8,7 @@
 | `base_plate` | 1 | PETG | service panel, electronics carrier |
 | `knob_gear` | 2 | PETG | 49 teeth, with the knob socket |
 | `motor_pinion` | 2 | PETG | 39 teeth |
-| `gear_cover` | 2 | PETG | same part both sides |
+| `gear_cover` | 2 | PETG | same part both sides; snaps into the deck |
 | `pinion_cap` | 2 | PETG | pressed into the gear cover |
 
 There are no belts, pulleys, bearings or other purchased transmission parts.
@@ -22,7 +22,7 @@ There are no belts, pulleys, bearings or other purchased transmission parts.
 | Push-on/push-off switch, 12.5 mm hole | 1 | chosen by the owner |
 | DC barrel jack, 11 mm hole | 1 | chosen by the owner |
 | Stepper drivers, regulation, DC supply, wiring | — | not selected |
-| micro-USB cable with a right-angle or short plug | 1 | for programming in place |
+| micro-USB cable with a right-angle plug | 1 | only for programming in place, with the base plate off |
 
 ## Fasteners
 
@@ -31,10 +31,13 @@ All M3. The printed holes are pilots for self-tapping screws
 
 | Use | Qty | Screw |
 |---|---|---|
-| Motors to the deck | 8 | button head, M3 x 5 (placeholder: thread and depth not measured) |
-| Gear covers | 6 | M3 x 8 |
 | Base plate | 4 | countersunk, M3 x 10 |
 | CYD board to the deck bosses | 4 | M3 x 5 |
+
+The motors and the gear covers need no screws.
+
+| Use | Qty | Screw |
+|---|---|---|
 | Pinion set screws | 2 | M3 x 6 |
 
 Boards on the base plate: screws, stand-offs or cable ties as the selected

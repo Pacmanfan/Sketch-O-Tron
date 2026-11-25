@@ -9,7 +9,8 @@
 // PRINTABLE PARTS (in their printing orientation; reference objects never included)
 //   main_body, base_plate, knob_gear, motor_pinion, gear_cover, pinion_cap
 // TEST COUPONS
-//   coupon_knob_fit, coupon_gear_mesh, coupon_fits, coupon_bezel, coupon_jack, coupon_switch
+//   coupon_knob_fit, coupon_gear_mesh, coupon_fits, coupon_motor_pocket, coupon_snap,
+//   coupon_bezel, coupon_jack, coupon_switch
 include <config.scad>
 use <lib/util.scad>
 use <lib/report.scad>
@@ -41,6 +42,8 @@ else if (part == "pinion_cap") flipped(cap_top) pinion_cap();
 else if (part == "coupon_knob_fit") coupon_knob_fit();
 else if (part == "coupon_gear_mesh") coupon_gear_mesh();
 else if (part == "coupon_fits") coupon_fits();
+else if (part == "coupon_motor_pocket") coupon_motor_pocket();
+else if (part == "coupon_snap") coupon_snap();
 else if (part == "coupon_bezel") coupon_bezel();
 else if (part == "coupon_jack") coupon_jack();
 else if (part == "coupon_switch") coupon_switch();

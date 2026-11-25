@@ -53,7 +53,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 
 **Motors**
 
-- [ ] `motor_hole_pitch`, `motor_screw_d`, `motor_thread_depth` — hole square, thread, usable depth
+- [ ] the boss diameter exactly (it is given as "about 22"; the deck bore centres the motor on it) and the body's corner chamfers
 - [ ] `motor_shaft_flat` — is there a flat on the shaft, and how deep
 - [ ] Where the cable leaves the motor and how long it is
 - [ ] Label text / model, step angle, rated current (for the driver choice)
@@ -66,4 +66,3 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 **Not selected yet**
 
 - [ ] Driver boards, regulator: sizes and hole patterns
-- [ ] micro-USB cable: `usb_open_w`, `usb_plug_len`

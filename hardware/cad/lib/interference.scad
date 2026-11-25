@@ -28,8 +28,6 @@ module solid(n) {
     else if (n == "pinion_cap") translate([motor_x, motor_y]) pinion_cap();
     else if (n == "toy") etch_reference(1);
     else if (n == "motor") translate([motor_x, motor_y, deck_z]) motor_reference();
-    else if (n == "motor_near") translate([motor_x + u[0] * mesh_adjust, motor_y + u[1] * mesh_adjust, deck_z]) motor_reference();
-    else if (n == "motor_far") translate([motor_x - u[0] * mesh_adjust, motor_y - u[1] * mesh_adjust, deck_z]) motor_reference();
     else if (n == "cyd") translate([0, cyd_y, z_pcb]) rotate(cyd_flip ? 180 : 0) cyd_reference();
     else if (n == "switch") translate([switch_x, y_front, switch_z]) rotate([90, 0, 0]) switch_reference();
     else if (n == "jack") translate([jack_x, y_front, jack_z]) rotate(-90) barrel_jack_reference(wall);

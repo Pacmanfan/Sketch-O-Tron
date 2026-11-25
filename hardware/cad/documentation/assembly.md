@@ -13,16 +13,18 @@ Work with the body upside down for steps 1 to 4.
 1. **CYD.** Lay the board, screen down, on its four bosses under the deck;
    four screws. They clamp the PCB only; the screen does not touch the bezel.
 2. **Switch and jack.** Fit both in the front wall; wire them.
-3. **Motors.** Put each motor into its pocket, shaft through the deck, cable
-   toward the front. Start its four screws from the deck side, loose. Lead
-   the cable through the port in the pocket wall into the centre section.
+3. **Motors.** Push each motor into its pocket until its face is against
+   the deck and its boss is in the deck bore, cable toward the front. No
+   screws. Lead the cable through the port in the pocket wall into the centre
+   section.
 4. **Electronics.** Mount drivers and regulator on the base plate, connect,
    close the base plate with four countersunk screws.
-5. Turn the body over. **Knob gears:** drop each into its bore in the deck.
-   **Pinions:** push onto the shafts, level with the knob gears.
-6. **Mesh.** Slide each motor toward its knob gear until the teeth mesh with
-   a little play, tighten the motor screws, tighten the pinion set screw.
-7. **Gear covers** (three screws each), then press the shaft caps in.
+5. Turn the body over, holding the motors in. **Knob gears:** drop each into
+   its bore in the deck. **Pinions:** push onto the shafts, level with the
+   knob gears and just clear of the deck, and tighten the set screws: from
+   now on the pinions keep the motors from falling out.
+6. **Gear covers:** press each on until its three tongues snap under the
+   deck, then press the shaft caps in.
 
 ## Wiring routes
 
@@ -48,8 +50,7 @@ Removal: lift it straight up.
 
 | To reach | Remove |
 |---|---|
-| Gears, motor screws, mesh adjustment | gear cover (3 screws) |
+| Gears | gear cover (pull it off) |
 | Knob gear | gear cover, then lift it out |
-| Motor | gear cover, pinion, four screws; the motor drops out underneath |
-| micro-USB | nothing: the opening beside the screen |
-| Electronics, switch, jack, CYD | lift the attachment off, turn it over, base plate (4 screws) |
+| Motor | gear cover, loosen the set screw, pull the pinion; the motor drops out underneath |
+| Electronics, switch, jack, CYD, micro-USB | lift the attachment off, turn it over, base plate (4 screws) |

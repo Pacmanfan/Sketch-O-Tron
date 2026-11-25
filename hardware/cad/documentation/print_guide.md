@@ -9,7 +9,9 @@ the parts were designed for, not test results.
 |---|---|
 | `coupon_knob_fit` | the socket on the real knob: press on, turn, pull off |
 | `coupon_gear_mesh` | a thin pair of both gears on pins at the computed centre distance: mesh and backlash of this printer |
-| `coupon_fits` | M3 holes, shaft bore, journal bore and ring, motor boss and slotted hole pattern |
+| `coupon_fits` | M3 holes, pinion bore, journal bore and ring, motor boss bore |
+| `coupon_motor_pocket` | the motor pocket with its crush ribs and the boss bore: push a motor in; it must go in by hand and not rock |
+| `coupon_snap` | one cover snap and its slot: press in, pull out, repeat |
 | `coupon_bezel` | the board's hole pattern, LCD pocket and screen opening |
 | `coupon_jack`, `coupon_switch` | the two front-wall holes |
 
@@ -19,7 +21,7 @@ PETG for everything (the socket fingers need its toughness). 0.2 mm layers
 or finer for the gears, 3 to 4 perimeters, 25 to 40 % infill. For the gears:
 0.4 mm nozzle or smaller, slow outer perimeters, seam on a tooth root if the
 slicer allows. `gear_backlash`, `press_clr`, `fit_clr` and `knob_grip` are
-the fit parameters; a fit does not transfer between printers.
+the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor pockets and covers; a fit does not transfer between printers.
 
 ## Orientation
 
@@ -31,11 +33,12 @@ the fit parameters; a fit does not transfer between printers.
 | `base_plate` | flat | none | countersinks on the bed side |
 | `knob_gear` | tooth face (upside down) | none | sleeve and socket fingers rise from the gear; the socket ceiling is inside the gear |
 | `motor_pinion` | teeth | none | hub on top |
-| `gear_cover` | roof (upside down) | none | |
+| `gear_cover` | roof (upside down) | none | the three snap tongues rise with the wall; their hooks are 0.6 mm overhangs |
 | `pinion_cap` | roof (upside down) | none | |
 
 ## Checks after printing
 
 * The knob gear turns freely in the deck bore and its fingers move.
+* A motor pushes into its pocket by hand and does not rock; a cover snaps on and pulls off by hand.
 * The two gears turn freely at the modelled centre distance (coupon first).
 * The body stands flat on the table with both motors fitted: no rocking.
