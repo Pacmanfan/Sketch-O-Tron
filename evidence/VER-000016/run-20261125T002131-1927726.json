@@ -1,0 +1,212 @@
+{
+ "run_id": "20261125T002131-1927726",
+ "runner_version": 2,
+ "started_at": "2026-11-25T05:21:31.888609+00:00",
+ "wall_seconds": 0.2,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.md",
+ "changed": [
+  "hardware/cad/README.md",
+  "hardware/cad/assemblies/complete_assembly.scad",
+  "hardware/cad/assemblies/exploded_assembly.scad",
+  "hardware/cad/build.py",
+  "hardware/cad/components/barrel_jack_reference.scad",
+  "hardware/cad/components/cyd_reference.scad",
+  "hardware/cad/components/etch_reference.scad",
+  "hardware/cad/components/motor_reference.scad",
+  "hardware/cad/components/switch_reference.scad",
+  "hardware/cad/config.scad",
+  "hardware/cad/documentation/assembly.md",
+  "hardware/cad/documentation/clearance_report.md",
+  "hardware/cad/documentation/design_notes.md",
+  "hardware/cad/documentation/dimensions.md",
+  "hardware/cad/documentation/hardware_requirements.md",
+  "hardware/cad/documentation/print_guide.md",
+  "hardware/cad/exports/README.md",
+  "hardware/cad/exports/drawings/drawing_front.png",
+  "hardware/cad/exports/drawings/drawing_front.svg",
+  "hardware/cad/exports/drawings/drawing_side.png",
+  "hardware/cad/exports/drawings/drawing_side.svg",
+  "hardware/cad/exports/drawings/drawing_top.png",
+  "hardware/cad/exports/drawings/drawing_top.svg",
+  "hardware/cad/exports/previews/assembly.png",
+  "hardware/cad/exports/previews/assembly_open.png",
+  "hardware/cad/exports/previews/detail_cyd.png",
+  "hardware/cad/exports/previews/detail_gear_left.png",
+  "hardware/cad/exports/previews/detail_gear_right.png",
+  "hardware/cad/exports/previews/detail_power.png",
+  "hardware/cad/exports/previews/exploded.png",
+  "hardware/cad/exports/previews/install.png",
+  "hardware/cad/exports/previews/view_bottom.png",
+  "hardware/cad/exports/previews/view_front.png",
+  "hardware/cad/exports/previews/view_side.png",
+  "hardware/cad/exports/previews/view_top.png",
+  "hardware/cad/lib/drawings.scad",
+  "hardware/cad/lib/interference.scad",
+  "hardware/cad/lib/report.scad",
+  "hardware/cad/lib/util.scad",
+  "hardware/cad/main.scad",
+  "hardware/cad/modules/access_panels.scad",
+  "hardware/cad/modules/cable_management.scad",
+  "hardware/cad/modules/cyd_enclosure.scad",
+  "hardware/cad/modules/electronics_compartment.scad",
+  "hardware/cad/modules/main_bridge.scad",
+  "hardware/cad/modules/motor_couplers.scad",
+  "hardware/cad/modules/motor_mount.scad",
+  "hardware/cad/modules/power_input.scad",
+  "hardware/cad/modules/power_switch.scad",
+  "hardware/cad/modules/retention_system.scad",
+  "hardware/cad/modules/test_coupons.scad",
+  "hardware/cad/modules/transmission.scad",
+  "requests/inbox/2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.json",
+  "requests/inbox/2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.md",
+  "requests/processing/2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.json",
+  "requests/processing/2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.md",
+  "work/active/WORK-000016-attachment-cad-cyd-board-seated-into-the.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "751b40fe9912c54e26399a423ddf75b04e89ab8c",
+ "describe": "751b40f",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 36,
+  "diff_sha256": "a54b9bff31f1e95c58a6181087d3ae1793aeae921d30e6642624a7f9ddb6396b",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1163585000904277,
+   "wall": 0.1163585000904277,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21496316092088819,
+   "wall": 0.21496316092088819,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11507094092667103,
+   "wall": 0.11507094092667103,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16538254008628428,
+   "wall": 0.16538254008628428,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/31-1927726/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.21,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/31-1927726/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/31-1927726/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/31-1927726/002/output.log",
+   "cases": []
+  }
+ ]
+}

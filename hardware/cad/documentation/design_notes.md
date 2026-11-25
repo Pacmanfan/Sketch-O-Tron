@@ -171,13 +171,18 @@ screws; the board is screwed in from underneath before the base plate goes on.
   turned in the case; the *picture* is turned 180 degrees in the firmware
   instead (`SOT_DISPLAY_ROTATION = 270`), so that it is upright for the user
   in this orientation.
-* **microSD:** the board sits against the front wall and an opening in the
-  wall (20 x 6 mm, flared outward) is in line with the card slot. The slot's
-  edge and its position along it are from the reference model and the
-  manufacturer's board image, which agree; how far a card sticks out is not
-  known: the slot's edge is 3 mm behind the outer face of the wall, so a card
-  that does not protrude at least that far has to be pushed and pulled with
-  a fingernail or tweezers.
+* **microSD:** the board's front edge sits in a 1.2 mm groove in the inside
+  of the front wall, so the card slot's edge is 1.5 mm behind the outer face
+  (it was 3.0). An opening in the wall (20 x 6 mm, flared outward) is in
+  line with the slot, and a rounded finger recess (about 16 mm across,
+  1.7 mm deep) is let into the outside of the wall just below it: it breaks
+  through at the card, where the wall is thin, and is a dish underneath, so a
+  fingertip can get under the end of the card. The space above the card is
+  taken by the board and the screen, so the card can only be gripped from
+  below and by its end. How far an inserted card sticks out of this socket
+  is still not known. Consequences: the front wall is 1.2 mm thick over the
+  board's width at the board's height, the strip of deck in front of the
+  screen is 1.2 mm wide, and the board goes in tilted, front edge first.
 * **micro-USB:** no access from outside. To program the board in place, take
   the base plate off (four screws) and attach a plug from underneath.
 

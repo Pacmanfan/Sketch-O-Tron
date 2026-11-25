@@ -10,8 +10,9 @@ Illustrations in `../exports/previews/`: `exploded.png`, `assembly_open.png`,
 
 Work with the body upside down for steps 1 to 4.
 
-1. **CYD.** Lay the board, screen down, into the deck opening and onto its
-   four bosses; four short screws. The screen ends up level with the deck
+1. **CYD.** Put the board in tilted, card-slot edge first into the groove
+   in the front wall, then lower it into the deck opening and onto its four
+   bosses; four short screws. The screen ends up level with the deck
    top and the photoresistor under its light hole.
 2. **Switch and jack.** Fit both in the front wall; wire them.
 3. **Motors.** Push each motor into its pocket until its face is against

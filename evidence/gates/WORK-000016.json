@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000016",
+ "runs": [
+  {
+   "at": "2026-11-25T05:21:32.548578+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000016",
+   "request": "2026-11-25-ensure-that-the-cyd-board-is-s-req-chat-20261125-004.md",
+   "request_id": "REQ-CHAT-20261125-004",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261125T002131-1927726"
+   ],
+   "evidence": [
+    "VER-000016"
+   ],
+   "head": "751b40fe9912c54e26399a423ddf75b04e89ab8c",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [
+    "1 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

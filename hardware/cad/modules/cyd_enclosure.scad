@@ -14,8 +14,10 @@
 //     the deck. A pocket under the deck clears it and a light hole above it
 //     goes through to the top. Its position is taken from the manufacturer's
 //     board image and must be checked on the board (cyd_ldr).
-//   * microSD: the card edge of the board faces the user and the board sits
-//     against the front wall; an opening in the wall is in line with the slot.
+//   * microSD: the card edge of the board faces the user. That edge sits in
+//     a groove in the inside of the front wall, so the slot is as close to
+//     the outside as the wall allows; an opening in the wall is in line with
+//     it. The board goes in tilted, front edge first.
 //   * micro-USB: no access from outside (not required).
 // Everything hangs from the deck, so it prints without support with the
 // body upside down.
@@ -35,9 +37,16 @@ module cyd_mount_cut() {
     // photoresistor: pocket under the deck and light hole to the top
     zcyl(ldr_pocket_d, z_pcb - 1, min(z_pcb + cyd_ldr_h + 0.5, deck_top - 0.8), ldr_xy);
     zcyl(ldr_hole_d, z_pcb, deck_top + 1, ldr_xy);
+    // groove in the inside of the front wall for the board's front edge (and the parts on it)
+    box([-cyd_pcb_l / 2 - 0.5, y_cav_front - front_seat, z_pcb - cyd_pcb_t - cyd_sd_h - 2.5], [cyd_pcb_l / 2 + 0.5, y_cav_front + 0.1, deck_z + 0.01]);
+    // microSD: a rounded finger recess in the outside of the front wall, centred just below the card
+    if (sd_front) intersection() {
+        translate([sd_x, y_front - sd_scoop[0] + sd_scoop[1], sd_z - 2]) sphere(r = sd_scoop[0], $fa = 3);
+        box([sd_x - 30, y_front - 1, 0.8], [sd_x + 30, y_front + wall, deck_z - 0.6]);
+    }
     // microSD: opening in the front wall, when the card edge of the board faces the user
     if (sd_front) hull() {
-        box([sd_x - sd_open[0] / 2, y_front + 1, sd_z - sd_open[1] / 2], [sd_x + sd_open[0] / 2, y_cav_front + cyd_front_gap + 0.1, min(sd_z + sd_open[1] / 2, deck_z - 0.6)]);
+        box([sd_x - sd_open[0] / 2, y_front + 0.6, sd_z - sd_open[1] / 2], [sd_x + sd_open[0] / 2, y_board_front + 0.1, min(sd_z + sd_open[1] / 2, deck_z - 0.6)]);
         box([sd_x - sd_open[0] / 2 - 1.5, y_front - 0.1, sd_z - sd_open[1] / 2 - 1.5], [sd_x + sd_open[0] / 2 + 1.5, y_front, min(sd_z + sd_open[1] / 2, deck_z - 0.6)]);
     }
 }

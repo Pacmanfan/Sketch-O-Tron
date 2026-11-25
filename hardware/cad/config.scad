@@ -151,8 +151,10 @@ screen_recess    = 0.0;     // [D] screen surface below the deck top: 0 = flush 
 lcd_side_clr     = 0.3;     // [D] gap around the LCD module in the deck opening
 ldr_hole_d       = 3.0;     // [D] light hole above the photoresistor
 ldr_pocket_d     = 6.0;     // [D] pocket under the deck around the photoresistor
-cyd_front_gap    = 0.6;     // [D] gap between the board's front edge and the inside of the front wall (the card slot is at that edge)
+front_seat       = 1.2;     // [D] depth of the groove in the inside of the front wall that the board's front edge sits in (brings the card slot close to the outside)
+cyd_front_gap    = 0.3;     // [D] gap between the board's front edge and the bottom of that groove
 sd_open          = [20, 6]; // [D] opening in the front wall for the microSD card [width, height]
+sd_scoop         = [20, 1.7]; // [D] rounded finger recess around the card opening: [sphere radius, depth into the wall]
 
 /* [Electronics] */
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
@@ -207,7 +209,8 @@ z_socket1   = z_knob_top + knob_top_gap;                // [C] socket ceiling
 z_journal0  = deck_top - journal_len;                   // [C] lower end of the journal collar under the deck
 
 // CYD
-cyd_y       = y_cav_front + cyd_front_gap + cyd_pcb_w / 2;   // [C] board centre: the board sits against the front wall
+y_board_front = y_cav_front - front_seat + cyd_front_gap;   // [C] front edge of the board (the card slot is here)
+cyd_y       = y_board_front + cyd_pcb_w / 2;            // [C] board centre: the board is seated into the front wall
 z_pcb       = deck_top - screen_recess - cyd_lcd_h;     // [C] front (upper) face of the PCB
 flip        = cyd_flip ? -1 : 1;                        // [C]
 ldr_xy      = [flip * cyd_ldr[0], cyd_y + flip * cyd_ldr[1]];   // [C] photoresistor in the assembly

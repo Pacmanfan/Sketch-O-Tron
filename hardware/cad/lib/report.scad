@@ -87,7 +87,13 @@ module report() {
     info("micro-USB access", "none from outside", "not required; for programming in place take the base plate off");
     check("microSD slot faces the user", sd_front ? 1 : 0, sd_front, "REFERENCE: which long edge carries the slot is taken from the owner's statement, not from a measurement");
     info("microSD opening in the front wall", [sd_x, sd_z, sd_open[0], sd_open[1]], "X, Z above the table, width, height (REFERENCE slot position along the edge)");
-    info("microSD: card slot edge behind the outer wall face", wall + cyd_front_gap, "how far a card must stick out of the board to reach the surface; not known for this socket");
+    info("microSD: card slot edge behind the outer wall face", y_board_front - y_front, "how far a card must stick out of the board to reach the surface; not known for this socket");
+    check("front wall left in front of the board", wall - front_seat, wall - front_seat >= 1.0, "skin of the front wall at the board's edge");
+    info("microSD finger recess", [2 * sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]), sd_scoop[1]], "diameter on the wall and depth; it breaks through where the wall is thin at the card, and is a dish below it");
+    check("finger recess leaves wall below the card", wall - sd_scoop[1], wall - sd_scoop[1] >= 0.6);
+    check("finger recess clear of switch and jack", min(abs(switch_x - sd_x) - switch_nut_d / 2, abs(jack_x - sd_x) - jack_r) - sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]),
+          min(abs(switch_x - sd_x) - switch_nut_d / 2, abs(jack_x - sd_x) - jack_r) - sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]) >= 2);
+    info("deck strip in front of the screen", cyd_y - cyd_lcd_w / 2 - lcd_side_clr - y_front, "narrow: the screen now reaches almost to the front edge");
     check("microSD opening under the deck", deck_z - 0.6 - sd_z, deck_z - 0.6 - sd_z >= 1.5, "room above the card inside the opening");
     // ---- power -------------------------------------------------------------
     check("switch and jack on the front wall", abs(jack_x - switch_x), true, "both face the user; centre to centre distance");
