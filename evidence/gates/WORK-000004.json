@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000004",
+ "runs": [
+  {
+   "at": "2026-11-25T00:30:56.549060+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000004",
+   "request": "2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.md",
+   "request_id": "REQ-CHAT-20261124-003",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261124T193052-1017397"
+   ],
+   "evidence": [
+    "VER-000003"
+   ],
+   "head": "86321f172a2d767079dbb358b36b4d1f9e4fd942",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

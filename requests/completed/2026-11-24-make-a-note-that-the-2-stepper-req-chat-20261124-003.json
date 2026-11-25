@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261124-003",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-24T19:22:33-05:00",
+  "created_utc": "2026-11-25T00:22:33+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "make a note that the 2 stepper motors I have are 41.75x41.75x37.75. there is a cylinder in the center top that is approx 22mm diameter and is 2mm high. The shaft extends 20mm above the top of the cylinder. Make a note of that, find a drawing or make one.",
+  "file": "requests/inbox/2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "23089074925624516d8cf82b76454d0543876cd531e8a97035405b3cf5f6ad6d",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Make , extends, make ",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "make a note that the 2 stepper motors I have are 41.75x41.75x37.75. there is a cylinder in the center top that is approx 22mm diameter and is 2mm high."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "extends",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The shaft extends 20mm above the top of the cylinder."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make a note of that, find a drawing or make one."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 3,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000004"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T00:31:01.615860+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000004",
+        "at": "2026-11-25T00:30:56.549060+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261124T193052-1017397"
+        ]
+      }
+    ]
+  }
+}

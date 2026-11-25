@@ -1,0 +1,166 @@
+{
+ "run_id": "20261124T193052-1017397",
+ "runner_version": 2,
+ "started_at": "2026-11-25T00:30:53.066068+00:00",
+ "wall_seconds": 0.1,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.md",
+ "changed": [
+  "hardware/models/stepper-motor/README.md",
+  "hardware/models/stepper-motor/make_drawing.py",
+  "hardware/models/stepper-motor/stepper_motor.pdf",
+  "hardware/models/stepper-motor/stepper_motor.png",
+  "hardware/models/stepper-motor/stepper_motor.stl",
+  "hardware/models/stepper-motor/stepper_motor.svg",
+  "requests/inbox/2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.json",
+  "requests/inbox/2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.md",
+  "requests/processing/2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.json",
+  "requests/processing/2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.md",
+  "work/active/WORK-000004-record-the-stepper-motor-dimensions-and.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "86321f172a2d767079dbb358b36b4d1f9e4fd942",
+ "describe": "86321f1",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 11,
+  "diff_sha256": "4c3cd1ae39e02edadcc59cc08d30f1dd3b1981e094b8c7cef30c305ba1f8007a",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-24-make-a-note-that-the-2-stepper-req-chat-20261124-003.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06392361200414598,
+   "wall": 0.06392361200414598,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11450856493320316,
+   "wall": 0.11450856493320316,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06557758199051023,
+   "wall": 0.06557758199051023,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1153498999774456,
+   "wall": 0.1153498999774456,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/52-1017397/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/52-1017397/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/52-1017397/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/52-1017397/002/output.log",
+   "cases": []
+  }
+ ]
+}
