@@ -412,3 +412,47 @@ TEST(config_factory_reset_restores_defaults) {
     CHECK_EQ(again.get().display.brightness, Settings().display.brightness);
     CHECK(again.userProfiles().empty());
 }
+
+TEST(storage_unavailable_store_fails_every_operation_cleanly) {
+    // A memory card that has been pulled out: nothing is found, every
+    // operation reports an I/O error, and the content is there again when
+    // the card is back.
+    MemFileSystem fs;
+    REQUIRE_OK(fs.makeDir("/art"));
+    REQUIRE_OK(fs.writeFile("/art/a", "hello", 5));
+    fs.setAvailable(false);
+    std::string out;
+    std::vector<FileInfo> files;
+    CHECK(!fs.exists("/art/a"));
+    CHECK_EQ(fs.fileSize("/art/a"), static_cast<int64_t>(-1));
+    CHECK_CODE(fs.readFile("/art/a", out, 100), ErrorCode::IoError);
+    CHECK_CODE(fs.writeFile("/art/b", "x", 1), ErrorCode::IoError);
+    CHECK_CODE(fs.appendFile("/art/a", "x", 1), ErrorCode::IoError);
+    CHECK_CODE(fs.remove("/art/a"), ErrorCode::IoError);
+    CHECK_CODE(fs.rename("/art/a", "/art/c"), ErrorCode::IoError);
+    CHECK_CODE(fs.makeDir("/jobs"), ErrorCode::IoError);
+    CHECK_CODE(fs.list("/art", files), ErrorCode::IoError);
+    CHECK(fs.openRead("/art/a") == nullptr);
+    CHECK_CODE(atomicWrite(fs, "/art/a", "new", 3), ErrorCode::IoError);
+    fs.setAvailable(true);
+    REQUIRE_OK(fs.readFile("/art/a", out, 100));
+    CHECK_EQ(out, std::string("hello"));
+}
+
+TEST(storage_last_thumbnail_is_served_without_asking_the_store) {
+    // The touchscreen shows the selected artwork's thumbnail repeatedly; a
+    // memory card that has been released for a conversion must not be woken
+    // up for it.
+    LibRig r;
+    std::string a = r.add("One"), b = r.add("Two");
+    GrayImage first, again, other;
+    REQUIRE_OK(r.lib.loadThumb(a, first));
+    r.fs.setAvailable(false);                         // the store is not reachable now
+    REQUIRE_OK(r.lib.loadThumb(a, again));            // same artwork: from memory
+    CHECK_EQ(again.width(), first.width());
+    CHECK(!r.lib.loadThumb(b, other).ok());           // another one needs the store
+    r.fs.setAvailable(true);
+    REQUIRE_OK(r.lib.loadThumb(b, other));
+    REQUIRE_OK(r.lib.remove(b));
+    CHECK(!r.lib.loadThumb(b, other).ok());           // a deleted artwork is not served from the cache
+}

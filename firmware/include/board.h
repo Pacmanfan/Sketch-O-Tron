@@ -94,6 +94,25 @@
 #define SOT_TOUCH_MISO 39
 #define SOT_TOUCH_CS 33
 #define SOT_TOUCH_IRQ 36
+
+// --- microSD card slot ----------------------------------------------------------
+// The card has the second hardware SPI bus (VSPI) to itself. The display uses
+// HSPI, and the XPT2046 touch controller is therefore read by software SPI on
+// its own pins above (a few readings per poll at about 250 kHz are plenty).
+#define SOT_SD_CS 5
+#define SOT_SD_SCK 18
+#define SOT_SD_MISO 19
+#define SOT_SD_MOSI 23
+// Files that can be open on the card at once. Each costs about 4 KB of heap
+// for good (the FAT driver reserves them when the card is mounted): a running
+// drawing, a conversion reading its scratch file, a write and a browser
+// download can coincide.
+#ifndef SOT_SD_MAX_FILES
+#define SOT_SD_MAX_FILES 4
+#endif
+#ifndef SOT_SD_SPI_HZ
+#define SOT_SD_SPI_HZ 20000000
+#endif
 // Raw ADC range and axis mapping for the landscape orientation above,
 // measured on the development board by pressing the four corners
 // (docs/CYD_CONFIGURATION.md). X uses the 0x90 channel, Y the 0xD0 channel.

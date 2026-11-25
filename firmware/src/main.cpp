@@ -21,6 +21,7 @@ using namespace sot;
 
 namespace {
 LittleFsFileSystem fileSystem;
+SdCardFileSystem sdCard;       // optional: found at start-up
 EspClock espClock;
 EspSystem espSystem;
 WifiApLink wifiLink;
@@ -121,6 +122,22 @@ void serialConsole() {
         } else if (cmd.compare(0, 3, "bl ") == 0) {
             panel.setBacklight(atoi(cmd.c_str() + 3));
             Serial.printf("backlight %d\n", atoi(cmd.c_str() + 3));
+        } else if (cmd.rfind("sd ls", 0) == 0) {
+            // Lists a directory of the store that holds artwork and jobs (bring-up: shows where files land).
+            std::string dir = cmd.size() > 6 ? cmd.substr(6) : "/";
+            std::vector<FileInfo> files;
+            IFileSystem* store = app->platform().contentFs();
+            Status st = store->list(dir, files);
+            Serial.printf("%s %s: %s, %u entr%s\n", store->kind(), dir.c_str(), st.ok() ? "ok" : st.message.c_str(), static_cast<unsigned>(files.size()), files.size() == 1 ? "y" : "ies");
+            for (const auto& f : files) Serial.printf("  %s%s %llu\n", f.name.c_str(), f.isDir ? "/" : "", static_cast<unsigned long long>(f.size));
+        } else if (cmd == "sd") {
+            // Which store holds artwork and jobs (decided at start-up) and its size.
+            if (sdCard.present())
+                Serial.printf("sd: %s card, total %llu bytes, used %llu bytes; artwork and jobs are on the card; mounted now: %d, mounts since start: %u (last for: %s)\n",
+                              sdCard.cardType(), sdCard.totalBytes(), sdCard.usedBytes(), sdCard.mounted() ? 1 : 0, sdCard.mountCount(), sdCard.lastMountFor().c_str());
+            else
+                Serial.printf("sd: no card was found at start-up; internal storage in use (%u of %u bytes used)\n",
+                              static_cast<unsigned>(fileSystem.usedBytes()), static_cast<unsigned>(fileSystem.totalBytes()));
         } else if (cmd == "heap") {
             Serial.printf("heap free %u largest %u min %u\n", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)));
         } else if (cmd == "status") {
@@ -189,8 +206,20 @@ void setup() {
         return;
     }
 
+    // Memory card: when one is in the slot and can be mounted, the artwork
+    // library and the jobs live on it; otherwise everything stays on the
+    // internal store. Nothing is moved between the two. Settings and scratch
+    // files are always internal.
+    const bool cardOk = sdCard.begin();
+    if (cardOk)
+        Serial.printf("card: %s found, %llu MB, %llu MB used -> artwork and jobs on the card\n", sdCard.cardType(),
+                      sdCard.totalBytes() >> 20, sdCard.usedBytes() >> 20);
+    else
+        Serial.println("card: none found -> everything on the internal storage");
+
     Platform p;
     p.fs = &fileSystem;
+    p.content = cardOk ? &sdCard : nullptr;
     p.clock = &espClock;
     p.system = &espSystem;
     p.network = &wifiLink;
@@ -230,6 +259,7 @@ void loop() {
             serialConsole();
         }
     }
+    sdCard.poll();   // gives the card's buffers back after a few idle seconds
     if (espSystem.restartAtMs && millis() > espSystem.restartAtMs) ESP.restart();
 if (touchLog) {
         static uint32_t lastTouch = 0;

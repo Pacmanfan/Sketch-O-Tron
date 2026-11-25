@@ -1,6 +1,6 @@
 // Sketch-O-Tron firmware — LVGL display and touch drivers for the CYD.
 // Display: ILI9341 or ST7789 on HSPI through LVGL's generic MIPI driver.
-// Touch: XPT2046 resistive controller on its own SPI pins, or a GT911
+// Touch: XPT2046 resistive controller on its own pins (software SPI), or a GT911
 // capacitive controller on I2C; the variant is detected at start-up.
 #include <Arduino.h>
 #include <SPI.h>
@@ -17,7 +17,6 @@ namespace sot {
 
 namespace {
 SPIClass tftSpi(HSPI);
-SPIClass touchSpi(VSPI);
 const SPISettings kTftSettings(SOT_TFT_SPI_HZ, MSBFIRST, SPI_MODE0);
 const SPISettings kTouchSettings(2000000, MSBFIRST, SPI_MODE0);
 // Partial rendering: 1/16 of the screen per buffer keeps RAM use at 9.6 KB.
@@ -71,17 +70,55 @@ void sendColor(lv_display_t* disp, const uint8_t* cmd, size_t cmdSize, uint8_t* 
     lv_display_flush_ready(disp);
 }
 
+// Software SPI to the XPT2046 (mode 0, most significant bit first). The
+// controller's pins are not on a hardware bus any more: the second hardware
+// bus belongs to the memory card. The half period of 2 us keeps the clock
+// well inside the controller's limit (2 MHz) whatever the CPU is doing.
+inline void touchClockPulse() {
+    digitalWrite(SOT_TOUCH_SCK, HIGH);
+    delayMicroseconds(2);
+    digitalWrite(SOT_TOUCH_SCK, LOW);
+    delayMicroseconds(2);
+}
+void touchWrite8(uint8_t v) {
+    for (int i = 7; i >= 0; i--) {
+        digitalWrite(SOT_TOUCH_MOSI, (v >> i) & 1);
+        touchClockPulse();           // the controller samples on the rising edge
+    }
+    digitalWrite(SOT_TOUCH_MOSI, LOW);
+}
+uint16_t touchRead16() {
+    uint16_t v = 0;
+    for (int i = 0; i < 16; i++) {
+        digitalWrite(SOT_TOUCH_SCK, HIGH);
+        delayMicroseconds(2);
+        v = static_cast<uint16_t>((v << 1) | (digitalRead(SOT_TOUCH_MISO) ? 1 : 0));   // data is valid while the clock is high
+        digitalWrite(SOT_TOUCH_SCK, LOW);
+        delayMicroseconds(2);
+    }
+    return v;
+}
+void touchPinsBegin() {
+    pinMode(SOT_TOUCH_CS, OUTPUT);
+    digitalWrite(SOT_TOUCH_CS, HIGH);
+    pinMode(SOT_TOUCH_SCK, OUTPUT);
+    digitalWrite(SOT_TOUCH_SCK, LOW);
+    pinMode(SOT_TOUCH_MOSI, OUTPUT);
+    digitalWrite(SOT_TOUCH_MOSI, LOW);
+    pinMode(SOT_TOUCH_MISO, INPUT);
+    pinMode(SOT_TOUCH_IRQ, INPUT);
+}
+
 // One 12-bit conversion of the XPT2046 (differential mode, power-down between conversions).
 uint16_t touchRead(uint8_t command) {
-    touchSpi.transfer(command);
-    uint16_t v = touchSpi.transfer16(0);
+    touchWrite8(command);
+    uint16_t v = touchRead16();
     return static_cast<uint16_t>(v >> 3) & 0x0FFF;
 }
 
 bool readTouchRaw(uint16_t& rx, uint16_t& ry) {
     // Pressure decides whether the panel is touched. The pen-interrupt line
     // is not used: it is not reliable on every board of this family.
-    touchSpi.beginTransaction(kTouchSettings);
     digitalWrite(SOT_TOUCH_CS, LOW);
     uint16_t z1 = touchRead(0xB0), z2 = touchRead(0xC0);
     int pressure = static_cast<int>(z1) + 4095 - static_cast<int>(z2);
@@ -92,7 +129,6 @@ bool readTouchRaw(uint16_t& rx, uint16_t& ry) {
         sy += touchRead(0x90);
     }
     digitalWrite(SOT_TOUCH_CS, HIGH);
-    touchSpi.endTransaction();
     if (z1 > 0 || z2 < 4095) touchResponding = true;
     if (pressure < 400) return false;
     rx = static_cast<uint16_t>(sx / 4);
@@ -239,10 +275,7 @@ lv_display_t* cydDisplayBegin() {
     digitalWrite(SOT_TFT_CS, HIGH);
     tftSpi.begin(SOT_TFT_SCK, SOT_TFT_MISO, SOT_TFT_MOSI, -1);
     if (!board.capacitive) {
-        pinMode(SOT_TOUCH_CS, OUTPUT);
-        digitalWrite(SOT_TOUCH_CS, HIGH);
-        pinMode(SOT_TOUCH_IRQ, INPUT);
-        touchSpi.begin(SOT_TOUCH_SCK, SOT_TOUCH_MISO, SOT_TOUCH_MOSI, -1);
+        touchPinsBegin();
     }
 
     lv_init();
@@ -312,22 +345,27 @@ void cydTouchBusScan(Print& out) {
 }
 
 void cydTouchSpiProbe(Print& out) {
-    // Bring-up: ask an XPT2046 for pressure and temperature on both possible
-    // buses. A fitted controller returns non-zero values; no controller reads 0.
-    pinMode(SOT_TOUCH_CS, OUTPUT);
-    digitalWrite(SOT_TOUCH_CS, HIGH);
-    SPIClass* buses[2] = {&touchSpi, &tftSpi};
-    const char* names[2] = {"own pins 25/32/39", "display bus 14/13/12"};
-    for (int i = 0; i < 2; i++) {
-        SPIClass& spi = *buses[i];
-        spi.beginTransaction(kTouchSettings);
+    // Bring-up: ask an XPT2046 for pressure and temperature on its own pins
+    // (software SPI) and on the display bus. A fitted controller returns
+    // non-zero values; no controller reads 0.
+    touchPinsBegin();
+    {
         digitalWrite(SOT_TOUCH_CS, LOW);
-        auto rd = [&](uint8_t c) { spi.transfer(c); return static_cast<unsigned>((spi.transfer16(0) >> 3) & 0x0FFF); };
+        auto rd = [&](uint8_t c) { return static_cast<unsigned>(touchRead(c)); };
         unsigned z1 = rd(0xB1), z2 = rd(0xC1), t = rd(0x87), x = rd(0xD1), y = rd(0x91);
         rd(0x90);   // power down, PENIRQ enabled again
         digitalWrite(SOT_TOUCH_CS, HIGH);
-        spi.endTransaction();
-        out.printf("xpt2046 on %s: z1 %u z2 %u temp %u x %u y %u\n", names[i], z1, z2, t, x, y);
+        out.printf("xpt2046 on own pins 25/32/39 (software SPI): z1 %u z2 %u temp %u x %u y %u\n", z1, z2, t, x, y);
+    }
+    {
+        tftSpi.beginTransaction(kTouchSettings);
+        digitalWrite(SOT_TOUCH_CS, LOW);
+        auto rd = [&](uint8_t c) { tftSpi.transfer(c); return static_cast<unsigned>((tftSpi.transfer16(0) >> 3) & 0x0FFF); };
+        unsigned z1 = rd(0xB1), z2 = rd(0xC1), t = rd(0x87), x = rd(0xD1), y = rd(0x91);
+        rd(0x90);
+        digitalWrite(SOT_TOUCH_CS, HIGH);
+        tftSpi.endTransaction();
+        out.printf("xpt2046 on display bus 14/13/12: z1 %u z2 %u temp %u x %u y %u\n", z1, z2, t, x, y);
     }
     out.printf("penirq (IO%d) %d\n", SOT_TOUCH_IRQ, digitalRead(SOT_TOUCH_IRQ));
 }

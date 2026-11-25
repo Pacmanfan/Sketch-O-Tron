@@ -15,6 +15,8 @@ static void usage() {
         "Sketch-O-Tron simulator\n\n"
         "  sketch-o-tron-sim [options]                    run the simulator (touchscreen + virtual Etch A Sketch)\n"
         "      --data DIR          storage directory (default: sim-data)\n"
+        "      --card DIR          directory used as a memory card: artwork, jobs and\n"
+        "                          scratch files are stored there (default: no card)\n"
         "      --port N            serve the browser interface on http://127.0.0.1:N (default 8080, 0 = off)\n"
         "      --speed X           simulation speed factor (0.25 .. 64)\n"
         "      --wifi              start with the access point (browser interface) enabled\n"
@@ -73,6 +75,7 @@ int main(int argc, char** argv) {
 
     SimOptions opt;
     opt.dataDir = value("--data", "sim-data");
+    opt.cardDir = value("--card", "");
     opt.headless = flag("--headless");
     int port = atoi(value("--port", "8080").c_str());
     opt.httpPort = port > 0 ? port : -1;

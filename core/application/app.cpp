@@ -54,7 +54,7 @@ struct Application::ProcessResult {
 Application::Application(const Platform& platform)
     : p_(platform),
       log_(platform.limits.compactPreviews ? 48 : 256),
-      library_(*platform.fs, log_, platform.limits),
+      library_(*platform.contentFs(), log_, platform.limits),
       settings_(*platform.fs, platform.defaults),
       motion_(position_, log_),
       sim_(platform.simHistory) {
@@ -115,6 +115,16 @@ Status Application::start() {
         return st;
     }
     for (const auto& problem : library_.problems()) notify(LogLevel::Warn, problem);
+    if (p_.contentOnCard()) {
+        // The library has cleaned its own store; the scratch files are on the
+        // internal store whichever store holds the library.
+        p_.fs->makeDir("/tmp");
+        std::vector<FileInfo> leftovers;
+        if (p_.fs->list("/tmp", leftovers).ok())
+            for (const auto& f : leftovers)
+                if (!f.isDir) p_.fs->remove("/tmp/" + f.name);
+        log_.logf(LogLevel::Info, "app", "Artwork and jobs are on the memory card (%s)", p_.contentFs()->kind());
+    }
 
     st = settings_.load();
     if (!st.ok()) notify(LogLevel::Error, settings_.loadProblem());
@@ -123,7 +133,7 @@ Status Application::start() {
 
     // Bundled sample artwork, once per (factory-reset) store.
     // An interrupted first start continues where it stopped.
-    if (!p_.fs->exists(kSeededFlag)) {
+    if (!p_.contentFs()->exists(kSeededFlag)) {
         for (const auto& sample : sampleArtworks()) {
             bool present = false;
             for (const auto& a : library_.artworks()) present = present || a.name == sample.name;
@@ -138,7 +148,7 @@ Status Application::start() {
                 break;
             }
         }
-        p_.fs->writeFile(kSeededFlag, "1", 1);
+        p_.contentFs()->writeFile(kSeededFlag, "1", 1);
     }
 
     // A run marker left behind means the previous drawing was cut short.
@@ -266,6 +276,10 @@ Status Application::startProcessing(bool withPath) {
     std::unique_ptr<ProcessResult> job(new ProcessResult());
     st = library_.loadImage(ws_.artworkId, job->source);
     if (!st.ok()) return st;
+    // Nothing more is read from the artwork store until the result is saved:
+    // a memory card can give its buffers back to the conversion. Scratch
+    // files are always on the internal store for the same reason.
+    p_.contentFs()->relax();
     job->settings = ws_.settings;
     job->withPath = withPath;
     job->drawWidth = m.drawWidth;
@@ -866,7 +880,7 @@ Status Application::factoryReset() {
     if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
     if (p_.network) p_.network->stop();
     library_.eraseAll();
-    if (p_.fs->exists(kSeededFlag)) p_.fs->remove(kSeededFlag);
+    if (p_.contentFs()->exists(kSeededFlag)) p_.contentFs()->remove(kSeededFlag);
     Status st = settings_.factoryReset();
     ws_ = Workspace();
     jobHeader_ = JobHeader();

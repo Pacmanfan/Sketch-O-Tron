@@ -36,6 +36,7 @@ int MemFileSystem::find(const std::string& path) const {
 }
 
 bool MemFileSystem::exists(const std::string& path) {
+    if (!available_) return false;
     if (find(path) >= 0) return true;
     for (const auto& d : dirs_)
         if (d == path) return true;
@@ -43,11 +44,13 @@ bool MemFileSystem::exists(const std::string& path) {
 }
 
 int64_t MemFileSystem::fileSize(const std::string& path) {
+    if (!available_) return -1;
     int i = find(path);
     return i < 0 ? -1 : static_cast<int64_t>(files_[static_cast<size_t>(i)].second.size());
 }
 
 Status MemFileSystem::readFile(const std::string& path, std::string& out, size_t maxBytes) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     int i = find(path);
     if (i < 0) return makeError(ErrorCode::NotFound, "File not found: " + path);
     const std::string& d = files_[static_cast<size_t>(i)].second;
@@ -63,6 +66,7 @@ uint64_t MemFileSystem::usedBytes() {
 }
 
 Status MemFileSystem::writeFile(const std::string& path, const void* data, size_t len) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     int i = find(path);
     uint64_t existing = i >= 0 ? files_[static_cast<size_t>(i)].second.size() + 64 : 0;
     if (failAfter_ > 0 && --failAfter_ == 0) {
@@ -80,6 +84,7 @@ Status MemFileSystem::writeFile(const std::string& path, const void* data, size_
 }
 
 Status MemFileSystem::appendFile(const std::string& path, const void* data, size_t len) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     int i = find(path);
     if (i < 0) return makeError(ErrorCode::NotFound, "File not found: " + path);
     if (failAfter_ > 0 && --failAfter_ == 0) return makeError(ErrorCode::IoError, "Write interrupted: " + path);
@@ -89,6 +94,7 @@ Status MemFileSystem::appendFile(const std::string& path, const void* data, size
 }
 
 Status MemFileSystem::remove(const std::string& path) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     int i = find(path);
     if (i < 0) return makeError(ErrorCode::NotFound, "File not found: " + path);
     files_.erase(files_.begin() + i);
@@ -96,6 +102,7 @@ Status MemFileSystem::remove(const std::string& path) {
 }
 
 Status MemFileSystem::rename(const std::string& from, const std::string& to) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     int i = find(from);
     if (i < 0) return makeError(ErrorCode::NotFound, "File not found: " + from);
     int j = find(to);
@@ -109,6 +116,7 @@ Status MemFileSystem::rename(const std::string& from, const std::string& to) {
 }
 
 Status MemFileSystem::makeDir(const std::string& path) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     for (const auto& d : dirs_)
         if (d == path) return Status::Ok();
     dirs_.push_back(path);
@@ -116,6 +124,7 @@ Status MemFileSystem::makeDir(const std::string& path) {
 }
 
 Status MemFileSystem::list(const std::string& dir, std::vector<FileInfo>& out) {
+    if (!available_) return makeError(ErrorCode::IoError, "The storage is not available (memory card removed?)");
     out.clear();
     for (const auto& f : files_) {
         if (parentOf(f.first) == dir) {
@@ -129,6 +138,7 @@ Status MemFileSystem::list(const std::string& dir, std::vector<FileInfo>& out) {
 }
 
 std::unique_ptr<IReadStream> MemFileSystem::openRead(const std::string& path) {
+    if (!available_) return nullptr;
     int i = find(path);
     if (i < 0) return nullptr;
     return std::unique_ptr<IReadStream>(new StringReadStream(files_[static_cast<size_t>(i)].second));

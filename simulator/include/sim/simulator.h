@@ -20,6 +20,8 @@ namespace sot {
 
 struct SimOptions {
     std::string dataDir = "sim-data";          // host directory used as the device's storage
+    std::string cardDir;                       // host directory used as a memory card; empty: no card
+    uint64_t cardBytes = 1024ull * 1024 * 1024; // size of the simulated card
     bool headless = false;                     // no windows: render into memory
     bool manualClock = false;                  // time advances only through step() (tests)
     int httpPort = -1;                         // -1: no server, 0: any free port
@@ -115,6 +117,7 @@ private:
     DesktopSystem system_;
     ThreadTaskRunner threads_;
     std::unique_ptr<PosixFileSystem> fs_;
+    std::unique_ptr<PosixFileSystem> card_;   // optional memory card (SimOptions::cardDir)
     std::unique_ptr<LoopbackNetworkLink> link_;
     std::unique_ptr<Application> app_;
     std::unique_ptr<Api> api_;

@@ -43,6 +43,37 @@ Heap figures are for memory that `malloc`/`new` can actually use
 | Lowest during the dense sweep (below), Wi-Fi on | 14.2 KB | — |
 | After a large conversion with Wi-Fi on (results held for preview) | 64 KB | 30 KB |
 
+### With a memory card (2026-11-25)
+
+Measured on the development board with a 32 GB SDHC card (FAT) in the slot,
+through the serial console (`tmp/sd_exercise.py`, `firmware/devtool.py dense
+wifi|nowifi`, `firmware/devtool.py bench`; log:
+`evidence/device/memory-card-2026-11-25.txt`). The figures above are without
+a card.
+
+| Situation | Free heap | Largest block |
+|---|---:|---:|
+| After start-up, access point on, card unmounted (idle) | 105 KB | 78 KB |
+| The same with the card mounted (within 3 s of using it) | 81 KB | 78 KB |
+| After start-up, Wi-Fi off, card unmounted | 176 KB | 111 KB |
+| Lowest during the dense sweep, Wi-Fi on | 8.7 KB | — |
+| Lowest during the dense sweep, Wi-Fi off | 16.8 KB | — |
+| Lowest during the profile benchmark, access point off | 40.1 KB | — |
+
+* A mounted card costs about 24–26 KB of heap. With the card mounted all
+  the time and Wi-Fi on, 15 of the first 51 conversions of the dense sweep
+  ended with "not enough memory" (an earlier build of this change). With the
+  card mounted on demand and released before a conversion: **68 of 68 with
+  Wi-Fi on (longest 9.0 s) and 68 of 68 with Wi-Fi off (longest 12.8 s)**,
+  and 36 of 36 in the profile benchmark. The lowest free heap with Wi-Fi on
+  is 8.7 KB against 14.2 KB without a card: the margin is smaller.
+* Start-up: about 13 s the first time a 32 GB card is used (free-space count
+  of the FAT and writing the four samples), about 1.1 s afterwards.
+* On the card after the exercise: `/art` with the four samples (12 files),
+  `/jobs/job-0001.sotj` (11,941 bytes, 5,400 movements) and `job-0002.sotj`
+  (22,800 bytes, 10,827 movements); both were listed and validated after a
+  reset, then deleted. The scratch file of a conversion was not on the card.
+
 Until 2026-11-24 the benchmark's low points were 25.4 KB and 8.7 KB (3.9 KB
 in one run), and denser settings than the built-in profiles ended with
 "Not enough memory for this conversion": the outline, sketch and crosshatch

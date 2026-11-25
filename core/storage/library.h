@@ -153,6 +153,11 @@ private:
     Status saveHistory();
 
     IFileSystem& fs_;
+    // The thumbnail read last (3 KB). The touchscreen shows the selected
+    // artwork again and again; the store (a memory card that is released
+    // during a conversion) is not asked each time.
+    std::string thumbId_;
+    GrayImage thumb_;
     Logger& log_;
     ResourceLimits limits_;
     std::vector<ArtworkMeta> artworks_;

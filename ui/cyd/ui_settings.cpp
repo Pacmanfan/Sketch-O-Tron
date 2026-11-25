@@ -194,7 +194,8 @@ void Ui::buildSettingsPage() {
             }, 0);
             actionRow("Delete artwork", "In the artwork library", "Open", [this] { go(Screen::Browser); }, 0);
             infoRow(list, "Import / export", "Through the browser interface (Wi-Fi)");
-            infoRow(list, "Storage medium", std::string("Internal (") + app_.platform().fs->kind() + "); microSD not used");
+            infoRow(list, "Storage medium", app_.platform().contentOnCard() ? std::string("Memory card (") + app_.platform().contentFs()->kind() + ")"
+                                                                             : std::string("Internal (") + app_.platform().fs->kind() + "); no memory card found");
             break;
         }
         case 6: {   // Power
@@ -349,7 +350,7 @@ void Ui::buildWizard() {
         case 4: {
             StorageUsage u = app_.library().usage();
             const bool ok = u.total > 0 && u.free > 64 * 1024 && app_.library().problems().empty();
-            setText("Internal storage: " + formatBytes(u.total) + " total, " + formatBytes(u.free) + " free.\nArtwork: " + std::to_string(u.artworkCount) + ", jobs: " +
+            setText(std::string(app_.platform().contentOnCard() ? "Memory card: " : "Internal storage: ") + formatBytes(u.total) + " total, " + formatBytes(u.free) + " free.\nArtwork: " + std::to_string(u.artworkCount) + ", jobs: " +
                     std::to_string(u.jobCount) + ".\n" + (app_.library().problems().empty() ? "No damaged files were found." : std::to_string(app_.library().problems().size()) + " damaged file(s) were skipped; see Diagnostics."));
             label(c, ok ? LV_SYMBOL_OK " Storage is working" : LV_SYMBOL_WARNING " Storage needs attention", 10, 110, 300, &lv_font_montserrat_16, ok ? kOk : kWarn);
             break;

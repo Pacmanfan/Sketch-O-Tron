@@ -113,6 +113,7 @@ Status Library::init() {
     artworks_.clear();
     jobs_.clear();
     history_.clear();
+    thumbId_.clear();
     for (const char* d : {"/art", "/jobs", "/cfg", "/tmp"}) {
         Status st = fs_.makeDir(d);
         if (!st.ok()) return st;
@@ -310,12 +311,20 @@ Status Library::loadImage(const std::string& id, GrayImage& out) {
 
 Status Library::loadThumb(const std::string& id, GrayImage& out) {
     if (!find(id)) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (id == thumbId_ && !thumb_.empty()) {
+        out = thumb_;
+        if (!out.empty()) return Status::Ok();
+    }
     Status st = readGrayFile(fs_, artPath(id, ".thumb"), out);
     if (!st.ok()) {   // a missing/damaged thumbnail is rebuilt from the image
         GrayImage img;
         st = loadImage(id, img);
         if (!st.ok()) return st;
         st = makeThumbnail(img, out);
+    }
+    if (st.ok()) {
+        thumb_ = out;
+        thumbId_ = thumb_.empty() ? std::string() : id;
     }
     return st;
 }
@@ -370,6 +379,7 @@ Status Library::remove(const std::string& id) {
     // Metadata first: without it the artwork no longer exists, whatever happens next.
     Status st = fs_.remove(artPath(id, ".meta"));
     if (!st.ok()) return st;
+    if (id == thumbId_) thumbId_.clear();
     for (const char* ext : {".gray", ".thumb", ".orig"})
         if (fs_.exists(artPath(id, ext))) fs_.remove(artPath(id, ext));
     artworks_.erase(std::remove_if(artworks_.begin(), artworks_.end(), [&](const ArtworkMeta& a) { return a.id == id; }), artworks_.end());
@@ -613,6 +623,7 @@ Status Library::eraseAll() {
     }
     for (const char* f : {"/cfg/history", "/cfg/ids", "/cfg/running"})
         if (fs_.exists(f)) fs_.remove(f);
+    thumbId_.clear();
     artworks_.clear();
     jobs_.clear();
     history_.clear();

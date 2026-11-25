@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261125-003",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-25T00:18:20-05:00",
+  "created_utc": "2026-11-25T05:18:20+00:00",
+  "id_date": "2026-11-25",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "are images downloaded over wifi saved to the sd card? I was under the understanding we were using the sdcard?",
+  "file": "requests/inbox/2026-11-25-are-images-downloaded-over-wif-req-chat-20261125-003.md",
+  "attachments": [],
+  "context": "Decision told to the user: add the microSD card as the store for uploaded images, jobs and scratch files, with internal flash as the fallback when no card is inserted.",
+  "text_sha256": "3b8dd11e70cb20deb8976c7e5009445b6956de881b95b6d5ebbf65e84272c545",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: request statement is framed as investigation: understanding)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "understanding",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I was under the understanding we were using the sdcard?"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000015"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T05:51:34.003908+00:00",
+    "by": "agent-dev-20261125001820-4a1a48",
+    "gates": [
+      {
+        "work": "WORK-000015",
+        "at": "2026-11-25T05:51:23.553919+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "3ad4ea417f4fcf4023572aad9e8a9d3b2dbbfc70a4082e78df35b83e305fc124",
+        "test_runs": [
+          "20261125T005025-2017275"
+        ]
+      }
+    ]
+  }
+}

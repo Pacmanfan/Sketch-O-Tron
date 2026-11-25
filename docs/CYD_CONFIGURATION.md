@@ -33,7 +33,8 @@ Two boards have been used (REQ-CHAT-20261124-002):
 | Firmware runs | boots, mounts LittleFS (2,031,616 bytes), serves the API on the serial console, runs conversions and a complete simulated-motor drawing | serial log and `firmware/devtool.py` (see `docs/PERFORMANCE.md`) |
 | Touchscreen UI runs | every screen builds and renders into the display driver; taps injected over the console navigate it | console `screen`, `tap`, `where`, `lvmem` |
 | Panel controller (development board) | answers: power mode 0x9C (awake, display on), pixel format 0x05 (16 bit) | console `panel` |
-| Touch controller (development board) | XPT2046 on its own pins (pressure and temperature channels answer); nothing on the display bus, no I2C touch chip | console `touchspi`, `touchscan` |
+| Touch controller (development board) | XPT2046 on its own pins, read by software SPI since the card took the hardware bus (pressure and temperature channels answer: z2 4089, temperature 819); nothing on the display bus, no I2C touch chip. Touching the panel with a finger after that change has not been tried by a person | console `touchspi`, `touchscan` |
+| Memory card (development board) | a 32 GB SDHC card (FAT) mounts at 20 MHz; the four samples were written to it on the first start, two saved jobs landed on it (`/jobs/job-0001.sotj`, `job-0002.sotj`), and they were still there and valid after a reset; the card's other content (a folder of the owner's) was left alone | console `sd`, `sd ls <dir>`, `tmp/sd_exercise.py` |
 | Touch calibration (development board) | corners pressed by the owner: 0x90 channel 3600 (left) … 200 (right), 0xD0 channel 3700 (top) … 280 (bottom) — both axes reversed | console `touchlog 1` |
 | Picture (development board) | visible with IO27 high | owner looking at the board |
 | Capacitive board: touch controller | GT911 at I2C address 0x5D, id "911", configured for 240 × 320 | console probe (reset IO25 released, I2C on IO33/IO32) |
@@ -62,9 +63,9 @@ by the board; they are in `firmware/include/board.h`.
 |---|---|
 | Display SPI (HSPI): SCK / MOSI / MISO / CS / DC | 14 / 13 / 12 / 15 / 2 |
 | Display backlight (PWM) | 21 and 27 (resistive: both driven, `SOT_TFT_BACKLIGHT2`) · 27 (capacitive) |
-| Touch XPT2046 (resistive): CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
+| Touch XPT2046 (resistive, software SPI): CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
 | Touch GT911 (capacitive): SDA / SCL / RST / INT | 33 / 32 / 25 / 21 |
-| microSD (unused in V1): CS / SCK / MISO / MOSI | 5 / 18 / 19 / 23 |
+| microSD card (hardware SPI bus VSPI): CS / SCK / MISO / MOSI | 5 / 18 / 19 / 23 |
 | RGB LED (unused, active low): R / G / B | 4 / 16 / 17 |
 | Light sensor (unused) | 34 |
 | Speaker amplifier (unused) | 26 |
@@ -72,7 +73,7 @@ by the board; they are in `firmware/include/board.h`.
 
 **Free for external hardware (resistive ESP32-2432S028R with the backlight on IO21):** IO22 and IO27 (connector CN1, also 3.3 V and
 GND), IO35 (connector P3, input only, no pull-up). Everything else must be
-taken from the SD slot, the LED or the serial port. This is the main
+taken from the LED or the serial port (the SD slot is in use). This is the main
 constraint for the motor hardware decision
 (`docs/HARDWARE_ABSTRACTION.md`). The firmware defines no motor pin.
 
@@ -107,8 +108,52 @@ Serial console helpers for bring-up: `panel` (register read-back, detected
 variant, backlight pin and duty), `invert 0|1` (colour inversion until the
 next restart), `bl <percent>` (backlight), `touchlog 0|1` (print raw touch
 readings while pressed), `touchraw` (one reading), `touchspi` (does an
-XPT2046 answer, and on which bus), `touchscan` (I2C touch chips; on a
+XPT2046 answer, and on which pins), `sd` (was a memory card found at
+start-up, its size, whether it is mounted right now), `sd ls <dir>` (lists a directory of the store that holds
+artwork and jobs), `touchscan` (I2C touch chips; on a
 resistive board touch then needs a restart).
+
+## Memory card
+
+The firmware looks for a microSD card once, at start-up (boot line `card:`).
+
+| At start-up | Artwork, jobs, job history | Settings, conversion profiles, scratch files of a conversion |
+|---|---|---|
+| A card that mounts (FAT) | on the card (`/art`, `/jobs`, `/cfg`) | internal flash |
+| No card, or a card that cannot be mounted | internal flash, as before | internal flash |
+
+* Nothing is copied, moved or deleted between the two stores. What was on
+  the internal flash stays there and is used again when the device starts
+  without a card; a card that is used for the first time gets the four
+  sample pictures. A card is never formatted by the device, and other files
+  on it are left alone.
+* The card is only looked for at start-up: insert or remove it with the
+  device switched off. If it is pulled out while the device runs, every
+  operation on artwork and jobs fails with a message that names the memory
+  card, the device keeps running (its settings are internal), and a drawing
+  that was running ends as interrupted; it is never resumed. This behaviour
+  is tested on the desktop; pulling the card out of the real board has not
+  been tried.
+* **Mounted on demand.** A mounted card costs about 26 KB of heap (the FAT
+  driver reserves 4 KB for each of the four files that may be open at once),
+  and with the card always mounted and Wi-Fi on, 15 of the first 51 dense
+  conversions failed for lack of memory. The card is therefore mounted by the
+  first operation that needs it and unmounted again before a conversion
+  starts and after 3 idle seconds, unless a file on it is still being read (a
+  running drawing). Sizes shown in the status are cached, so asking for the
+  status does not mount it. That is also why the scratch files of a
+  conversion stay on the internal flash: a conversion then runs with the
+  card unmounted and all of the heap. `docs/PERFORMANCE.md` has the
+  measurements.
+* The very first start with a 32 GB card took about 13 s (the free-space
+  count of a large FAT); later starts take about 1 s.
+* Writes are "write a temporary file, then rename". On the card (FAT) the
+  rename is not atomic: a power cut in the wrong millisecond can lose the
+  file that was being replaced. Leftover temporary files are removed at
+  start-up, as on the internal flash.
+* The touch controller of the resistive board is read by software SPI
+  because the card has the second hardware SPI bus. Build flags:
+  `SOT_SD_SPI_HZ` (default 20 MHz), `SOT_SD_MAX_FILES` (default 4).
 
 ## Touch calibration
 

@@ -789,7 +789,7 @@ Json Api::statusJson() {
     StorageUsage u = app_.library().usage();
     j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
                          .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
-                         .set("jobs", static_cast<unsigned long long>(u.jobCount)));
+                         .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("medium", app_.platform().contentOnCard() ? "card" : "internal"));
     const std::string& owner = app_.controlOwner();
     j.set("control", Json::object().set("owner", owner.empty() ? "none" : (owner == kTouchController ? "touch" : "browser")));
     PowerStatus pw = app_.powerStatus();
@@ -817,7 +817,8 @@ Json Api::diagnosticsJson() {
     StorageUsage u = app_.library().usage();
     j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
                          .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
-                         .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("kind", app_.platform().fs->kind()));
+                         .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("kind", app_.platform().contentFs()->kind()).set("medium", app_.platform().contentOnCard() ? "card" : "internal")
+                         .set("internal_kind", app_.platform().fs->kind()));
     NetworkLinkStatus n = app_.networkStatus();
     j.set("wifi", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients));
     j.set("active_job", app_.currentJob().id).set("job_state", jobStateName(app_.jobState()));

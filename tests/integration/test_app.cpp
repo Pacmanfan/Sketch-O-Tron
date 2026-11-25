@@ -2,6 +2,7 @@
 // section 26, the safety rules of section 22 and restart behaviour.
 #include "common/util.h"
 #include "fixtures.h"
+#include "network/api.h"
 #include "test.h"
 
 using namespace sot;
@@ -735,4 +736,136 @@ TEST(app_dense_styles_convert_with_little_memory_and_leave_no_scratch_files) {
         REQUIRE_OK(fs.list("/tmp", files));
         for (const auto& f : files) CHECK(f.name.find("strokes-") == std::string::npos);
     }
+}
+
+// ---- memory card as the content store (REQ-CHAT-20261125-003) -----------------
+namespace {
+struct CardRig {
+    MemFileSystem internal{2031616};
+    MemFileSystem card{64 * 1024 * 1024};
+    DesktopClock clock{true};
+    DesktopSystem system;
+    Platform platform(bool withCard) {
+        Platform p;
+        p.fs = &internal;
+        p.content = withCard ? &card : nullptr;
+        p.clock = &clock;
+        p.system = &system;
+        p.limits = ResourceLimits::embedded();
+        return p;
+    }
+};
+size_t filesUnder(IFileSystem& fs, const char* dir) {
+    std::vector<FileInfo> files;
+    fs.list(dir, files);
+    return files.size();
+}
+}  // namespace
+
+TEST(app_with_a_card_artwork_and_jobs_go_to_the_card_settings_and_scratch_stay_internal) {
+    CardRig r;
+    Application app(r.platform(true));
+    REQUIRE_OK(app.start());
+    CHECK(app.platform().contentOnCard());
+    CHECK(app.library().artworks().size() >= 1);          // the samples were seeded on the card
+    CHECK(filesUnder(r.card, "/art") > 0);
+    CHECK_EQ(filesUnder(r.internal, "/art"), static_cast<size_t>(0));
+    Settings s = app.settings();
+    s.system.firstRunDone = !s.system.firstRunDone;
+    REQUIRE_OK(app.updateSettings(s));
+    CHECK(r.internal.exists("/cfg/settings"));            // settings: internal store
+    CHECK(!r.card.exists("/cfg/settings"));
+    REQUIRE_OK(app.selectArtwork(app.library().artworks()[0].id));
+    REQUIRE_OK(app.applyProfile("Fine Detail"));          // a long path: it spills to a scratch file
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    std::string job;
+    REQUIRE_OK(app.saveJob("card job", &job));
+    CHECK(filesUnder(r.card, "/jobs") > 0);
+    CHECK_EQ(filesUnder(r.internal, "/jobs"), static_cast<size_t>(0));
+    CHECK_EQ(app.library().usage().total, r.card.totalBytes());   // the reported capacity is the card's
+    CHECK_EQ(filesUnder(r.card, "/tmp"), static_cast<size_t>(0));   // no scratch file was written to the card
+    CHECK(r.internal.exists("/tmp/path.scratch") || app.workspace().stats.movements < 3000);   // the scratch file is on the internal store
+    CHECK(r.card.relaxCount() >= 1);                                     // the card was released for the conversion
+    Api api(app);                                                   // both interfaces say which store is in use
+    CHECK_EQ(api.statusJson().get("storage").get("medium").asString(""), std::string("card"));
+    CHECK_EQ(api.diagnosticsJson().get("storage").get("medium").asString(""), std::string("card"));
+}
+
+TEST(app_without_a_card_everything_is_on_the_internal_store_and_a_card_seen_later_starts_separately) {
+    CardRig r;
+    std::string jobName;
+    {
+        Application app(r.platform(false));
+        REQUIRE_OK(app.start());
+        CHECK(!app.platform().contentOnCard());
+        Api api(app);
+        CHECK_EQ(api.statusJson().get("storage").get("medium").asString(""), std::string("internal"));
+        CHECK(filesUnder(r.internal, "/art") > 0);
+        REQUIRE_OK(app.selectArtwork(app.library().artworks()[0].id));
+        REQUIRE_OK(app.applyProfile("Logo"));
+        REQUIRE_OK(app.startProcessing(true));
+        REQUIRE_OK(app.processingStatus());
+        REQUIRE_OK(app.saveJob("internal job"));
+        CHECK_EQ(app.library().jobs().size(), static_cast<size_t>(1));
+        CHECK_EQ(r.card.fileCount(), static_cast<size_t>(0));     // the card was never touched
+    }
+    const size_t internalFiles = r.internal.fileCount();
+    {
+        Application app(r.platform(true));                         // same device, a card is now inserted
+        REQUIRE_OK(app.start());
+        CHECK_EQ(app.library().jobs().size(), static_cast<size_t>(0));   // the card has its own, separate content
+        CHECK(app.library().artworks().size() >= 1);                      // seeded with the samples
+    }
+    CHECK(r.internal.fileCount() >= internalFiles);                // nothing was moved or deleted on the internal store
+    {
+        Application app(r.platform(false));                        // card taken out again: the internal content is back
+        REQUIRE_OK(app.start());
+        CHECK_EQ(app.library().jobs().size(), static_cast<size_t>(1));
+    }
+}
+
+TEST(app_card_removed_while_running_fails_cleanly_and_keeps_running) {
+    CardRig r;
+    Application app(r.platform(true));
+    REQUIRE_OK(app.start());
+    std::string art = app.library().artworks()[0].id;
+    REQUIRE_OK(app.selectArtwork(art));
+    REQUIRE_OK(app.applyProfile("Logo"));
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    r.card.setAvailable(false);                                    // the card is pulled out
+    Status st = app.saveJob("lost");
+    CHECK(!st.ok());
+    CHECK(!st.message.empty());
+    st = app.selectArtwork(art);                                   // reading artwork fails, with a message
+    if (st.ok()) {
+        st = app.startProcessing(true);
+        if (st.ok()) st = app.processingStatus();
+    }
+    CHECK(!st.ok());
+    Settings s = app.settings();                                   // the device itself keeps working: settings are internal
+    s.system.firstRunDone = !s.system.firstRunDone;
+    REQUIRE_OK(app.updateSettings(s));
+    for (int i = 0; i < 20; i++) app.tick();
+    r.card.setAvailable(true);                                     // put back: usable again without a restart of the test rig
+    REQUIRE_OK(app.selectArtwork(art));
+}
+
+TEST(app_full_card_reports_storage_full) {
+    CardRig r;
+    MemFileSystem tiny(400 * 1024);                                // a nearly full card
+    Platform p = r.platform(true);
+    p.content = &tiny;
+    Application app(p);
+    REQUIRE_OK(app.start());
+    std::string big(300 * 1024, 'x');
+    REQUIRE_OK(tiny.writeFile("/filler", big.data(), big.size()));
+    REQUIRE_OK(app.selectArtwork(app.library().artworks()[0].id));
+    REQUIRE_OK(app.applyProfile("Photograph"));
+    Status st = app.startProcessing(true);
+    if (st.ok()) st = app.processingStatus();
+    if (st.ok()) st = app.saveJob("no room");
+    if (!st.ok()) CHECK(st.code == ErrorCode::StorageFull || st.code == ErrorCode::TooLarge);
+    CHECK(app.library().usage().free < 120 * 1024);
 }

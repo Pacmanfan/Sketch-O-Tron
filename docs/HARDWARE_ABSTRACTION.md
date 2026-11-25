@@ -15,7 +15,7 @@ selected, and **the firmware assigns no GPIO to any of them**.
 | `ITouchCalibrator` | raw readings of a resistive panel and applying a calibration | `CydTouchCalibrator` (resistive boards only) | none (not needed); a simulated panel in the tests |
 | `IStepperDriver` | two-axis stepper: initialize, enable, disable, set direction, step, stop, state | `SimStepperDriver` (demonstration profile) or `NullStepperDriver` | `SimStepperDriver` |
 | `IPowerMonitor` | battery, charging, external power, sleep, shutdown | `NullPowerMonitor` (reports "not available") | same |
-| `IFileSystem` | files, directories, capacity (`core/storage/filesystem.h`) | `LittleFsFileSystem` | `PosixFileSystem` (host directory with a capacity), `MemFileSystem` (tests, fault injection) |
+| `IFileSystem` | files, directories, capacity (`core/storage/filesystem.h`). `Platform::fs` is the internal store (settings); `Platform::content`, when set, is a removable store for artwork and jobs; `relax()` tells a store that nothing will be asked of it for a while (the card driver then gives its buffers back) | `LittleFsFileSystem` (internal flash) and, when a card is found at start-up, `SdCardFileSystem` (microSD, FAT) | `PosixFileSystem` (host directory with a capacity), `MemFileSystem` (tests, fault injection) |
 | `ISensor` | optional sensors (accelerometer, limit switches) | none | none |
 | `ISystem` | free memory, hardware profile text, restart | `EspSystem` | `DesktopSystem` |
 | `INetworkLink` | start/stop the open access point, status | `WifiApLink` | `LoopbackNetworkLink` |
@@ -80,7 +80,7 @@ What has to be decided and measured before code is written:
    its connectors offer must be read from the board itself. On a resistive
    ESP32-2432S028R with the backlight on IO21 only IO22 and IO27 are freely
    usable outputs (IO35 is input-only); more pins exist only by giving up
-   the microSD slot (IO5, IO18, IO19, IO23), the RGB LED (IO4, IO16, IO17)
+   the RGB LED (IO4, IO16, IO17)
    or the serial port. Two step/direction drivers need at least four
    outputs, plus enable.
 3. **Step timing.** A step/direction driver needs pulses with stable timing

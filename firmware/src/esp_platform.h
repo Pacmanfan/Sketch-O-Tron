@@ -1,17 +1,16 @@
 // Sketch-O-Tron firmware — ESP32 implementations of the platform interfaces.
 #pragma once
 #include <Arduino.h>
+#include <FS.h>
 
 #include "hal/hal.h"
 #include "storage/filesystem.h"
 
 namespace sot {
 
-// IFileSystem over the internal LittleFS partition.
-class LittleFsFileSystem : public IFileSystem {
+// IFileSystem over an Arduino file system object (LittleFS, SD).
+class ArduinoFileSystem : public IFileSystem {
 public:
-    // Mounts the partition (formatting it on first use). False: no usable storage.
-    bool begin();
     bool exists(const std::string& path) override;
     int64_t fileSize(const std::string& path) override;
     Status readFile(const std::string& path, std::string& out, size_t maxBytes) override;
@@ -22,9 +21,88 @@ public:
     Status makeDir(const std::string& path) override;
     Status list(const std::string& dir, std::vector<FileInfo>& out) override;
     std::unique_ptr<IReadStream> openRead(const std::string& path) override;
+
+protected:
+    explicit ArduinoFileSystem(fs::FS& fs) : fs_(fs) {}
+    // Text put in front of an I/O error (names the medium: a card can be pulled out).
+    virtual const char* ioPrefix() const { return ""; }
+    // True when rename() replaces an existing destination itself.
+    virtual bool renameReplaces() const { return true; }
+    fs::FS& fs_;
+
+private:
+    Status ioError(const std::string& what) const;
+};
+
+// The internal LittleFS partition.
+class LittleFsFileSystem : public ArduinoFileSystem {
+public:
+    LittleFsFileSystem();
+    // Mounts the partition (formatting it on first use). False: no usable storage.
+    bool begin();
     uint64_t totalBytes() override;
     uint64_t usedBytes() override;
     const char* kind() const override { return "LittleFS"; }
+};
+
+// A microSD card (FAT) on the board's card slot, on its own hardware SPI bus.
+// Optional: begin() returns false when no card answers, and the device then
+// keeps everything on the internal store.
+//
+// The card is mounted ON DEMAND. A mounted card costs about 26 KB of heap
+// (the FAT driver reserves a 4 KB buffer per file that may be open), which a
+// conversion with Wi-Fi on cannot spare. So the card is mounted by the first
+// operation that needs it and unmounted again by relax() (the application
+// calls it before a conversion) or after a few idle seconds (poll()), unless
+// a file is still being read. Capacity figures are cached so that status
+// queries do not mount it.
+class SdCardFileSystem : public ArduinoFileSystem {
+public:
+    SdCardFileSystem();
+    // Looks for a card and mounts it once; false: no usable card.
+    bool begin();
+    bool present() const { return present_; }       // a card was found at start-up
+    bool mounted() const { return mounted_; }       // right now
+    unsigned mountCount() const { return mounts_; }
+    const std::string& lastMountFor() const { return lastMountFor_; }   // the operation that last had to mount the card (bring-up)
+    // "SDHC", "SDSC", "MMC" or "none" (as found by begin()).
+    const char* cardType() const { return cardType_; }
+    // Unmounts after `idleMs` without an operation (call from the main loop).
+    void poll(uint32_t idleMs = 3000);
+
+    bool exists(const std::string& path) override;
+    int64_t fileSize(const std::string& path) override;
+    Status readFile(const std::string& path, std::string& out, size_t maxBytes) override;
+    Status writeFile(const std::string& path, const void* data, size_t len) override;
+    Status appendFile(const std::string& path, const void* data, size_t len) override;
+    Status remove(const std::string& path) override;
+    Status rename(const std::string& from, const std::string& to) override;
+    Status makeDir(const std::string& path) override;
+    Status list(const std::string& dir, std::vector<FileInfo>& out) override;
+    std::unique_ptr<IReadStream> openRead(const std::string& path) override;
+    uint64_t totalBytes() override { return total_; }
+    uint64_t usedBytes() override { return used_; }
+    const char* kind() const override { return "microSD (FAT)"; }
+    void relax() override;
+    void streamClosed();    // internal: a read stream of this card was closed
+
+protected:
+    const char* ioPrefix() const override { return "Memory card (removed?): "; }
+    bool renameReplaces() const override { return false; }   // FAT: the destination must not exist
+
+private:
+    bool mount();           // with the lock held
+    void unmount();
+    void refreshUsage();
+    Status gone() const;
+    SemaphoreHandle_t lock_ = nullptr;
+    bool present_ = false, mounted_ = false;
+    int openStreams_ = 0;
+    unsigned mounts_ = 0;
+    uint32_t lastUseMs_ = 0;
+    uint64_t total_ = 0, used_ = 0;
+    const char* cardType_ = "none";
+    std::string lastMountFor_;
 };
 
 class EspClock : public IClock {

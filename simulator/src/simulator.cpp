@@ -93,6 +93,10 @@ Status Simulator::start() {
     link_.reset(new LoopbackNetworkLink(0));
     Platform p;
     p.fs = fs_.get();
+    if (!opt_.cardDir.empty()) {   // a memory card: artwork, jobs and scratch files go there, as on the device
+        card_.reset(new PosixFileSystem(opt_.cardDir, opt_.cardBytes));
+        p.content = card_.get();
+    }
     p.clock = &clock_;
     p.system = &system_;
     p.network = opt_.httpPort >= 0 ? link_.get() : nullptr;

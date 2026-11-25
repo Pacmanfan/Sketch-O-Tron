@@ -28,9 +28,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
   file may use half of the free space (the saved job needs the other half),
   about 900 KB or 400,000 movements on an empty store. When storage is what
   runs out, the conversion is refused with a message that says so. The job
-  format itself allows 4,000,000 points. The microSD slot is not used: with
-  the 160-pixel working image the largest drawing measured on the board was
-  23,639 movements (a 48 KB job), far below what the internal flash holds.
+  format itself allows 4,000,000 points. With the 160-pixel working image the largest
+  drawing measured on the board was 23,639 movements (a 48 KB job), far
+  below what the internal flash holds.
 * A conversion no longer depends on the strokes or the tour fitting in
   memory. Strokes are kept in scratch files (`/tmp/strokes-<n>.scratch`,
   145 KB for the densest built-in case) and ordered in batches; a connected
@@ -48,12 +48,20 @@ Measured figures are in `docs/PERFORMANCE.md`.
     with the same conversion on a desktop.
   "Not enough memory for this conversion" remains as the answer to an
   allocation that fails all the same; it does not reset the device.
-* The microSD slot is still not used, on purpose. Scratch files need far
-  less than the internal flash has free, a mounted card costs heap that is
-  scarce with Wi-Fi on, and on the resistive board the card would need the
-  SPI bus the touch controller uses (both ESP32 general-purpose SPI buses
-  are taken by display and touch), so touch would have to be rewritten as
-  bit-banged SPI first.
+* A microSD card, when one is in the slot at start-up, holds the artwork
+  and the jobs (`docs/CYD_CONFIGURATION.md`, "Memory card"). Limits of that:
+  the card is only detected at start-up; content is not moved between card
+  and internal flash; the scratch files of a conversion stay on the internal
+  flash, so the length of a drawing is still bounded by the free internal
+  flash (about 900 KB), not by the card; the card is mounted only while it is
+  needed because a mounted card costs about 26 KB of heap; replacing a file
+  on the card is not power-fail safe the way it is on the internal flash;
+  image upload (192 KB) and job import (48 KB) limits are unchanged because
+  uploads still arrive in memory. Not tried on the board: uploading through
+  the browser with a card fitted, removing the card while running, a drawing
+  run from a job on the card to its end. Tried: storing the samples,
+  converting, saving jobs to the card, finding and validating them after a
+  reset.
 * The densest conversions take up to about 13 s on the device (a sketch at
   every setting's maximum, Wi-Fi off); strokes go through flash.
 * A job file imported through the browser is limited to 48 KB, because an
@@ -101,7 +109,7 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 Physical motor GPIO and drivers; mechanical calibration and backlash
 compensation; battery and charging hardware; accelerometer and shake
-detection; homing and limit switches; microSD; OTA updates; cloud services;
+detection; homing and limit switches; OTA updates; cloud services;
 a mobile app; automatic recovery of an interrupted drawing.
 
 ## Information needed next (hardware)

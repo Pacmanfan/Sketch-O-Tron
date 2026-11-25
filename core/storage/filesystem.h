@@ -57,6 +57,10 @@ public:
     virtual uint64_t totalBytes() = 0;
     virtual uint64_t usedBytes() = 0;
     virtual const char* kind() const = 0;
+    // A hint that no operation will follow for a while: a store that holds
+    // resources only while it is in use (a memory card driver and its
+    // buffers) may give them back. The next operation takes them again.
+    virtual void relax() {}
 };
 
 // In-memory filesystem with a capacity limit and fault injection. Used by
@@ -82,6 +86,12 @@ public:
     // Fault injection: the Nth following writeFile() stores only half of the
     // data and reports an I/O error (a power cut mid-write); 0 disables.
     void failWriteAfter(int writes) { failAfter_ = writes; }
+    // Fault injection: a removed card. While unavailable every operation
+    // fails with an I/O error and nothing is found.
+    void setAvailable(bool on) { available_ = on; }
+    // How often relax() was called (tests of the memory-card policy).
+    void relax() override { relaxed_++; }
+    int relaxCount() const { return relaxed_; }
     // Direct access for corruption tests.
     std::string* raw(const std::string& path);
     size_t fileCount() const { return files_.size(); }
@@ -91,6 +101,8 @@ private:
     std::vector<std::string> dirs_;
     uint64_t capacity_;
     int failAfter_ = 0;
+    bool available_ = true;
+    int relaxed_ = 0;
     int find(const std::string& path) const;
 };
 

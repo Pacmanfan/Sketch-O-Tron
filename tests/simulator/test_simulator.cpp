@@ -613,3 +613,30 @@ TEST(sim_touch_calibration_is_tried_out_before_it_is_stored) {
     sim.step(21000);
     CHECK_EQ(ui.calibrationStep(), -1);
 }
+
+TEST(sim_memory_card_option_puts_artwork_and_jobs_on_the_card) {
+    // The simulator's --card option: the same policy as on the device.
+    SimOptions o = headless("card");
+    o.cardDir = o.dataDir + "-card";
+    {
+        Simulator sim(o);
+        REQUIRE_OK(sim.start());
+        sim.step(200);
+        CHECK(sim.app().platform().contentOnCard());
+        CHECK(sim.app().library().artworks().size() >= 1);
+        std::string meta;
+        CHECK(readHostFile(o.cardDir + "/art/" + sim.app().library().artworks()[0].id + ".meta", meta));   // the samples are on the card
+        CHECK(!readHostFile(o.dataDir + "/art/" + sim.app().library().artworks()[0].id + ".meta", meta));  // and not on the internal store
+        CHECK_EQ(sim.app().library().usage().total, o.cardBytes);
+    }
+    {
+        SimOptions without = o;                                   // the card is taken out: an empty internal library with its own samples
+        without.cardDir.clear();
+        Simulator sim(without);
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        CHECK(!sim.app().platform().contentOnCard());
+    }
+    removeHostTree(o.dataDir);
+    removeHostTree(o.cardDir);
+}

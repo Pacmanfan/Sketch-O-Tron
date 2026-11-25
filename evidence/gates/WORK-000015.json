@@ -1,0 +1,49 @@
+{
+ "work": "WORK-000015",
+ "runs": [
+  {
+   "at": "2026-11-25T05:51:23.553919+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000015",
+   "request": "2026-11-25-are-images-downloaded-over-wif-req-chat-20261125-003.md",
+   "request_id": "REQ-CHAT-20261125-003",
+   "request_fingerprint": "3ad4ea417f4fcf4023572aad9e8a9d3b2dbbfc70a4082e78df35b83e305fc124",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/network/api.cpp",
+    "core/storage/filesystem.cpp",
+    "core/storage/filesystem.h",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "firmware/include/board.h",
+    "firmware/src/cyd_display.cpp",
+    "firmware/src/cyd_display.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "simulator/include/sim/simulator.h",
+    "simulator/src/main.cpp",
+    "simulator/src/simulator.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/unit/test_storage.cpp",
+    "ui/cyd/ui_settings.cpp"
+   ],
+   "test_runs": [
+    "20261125T005025-2017275"
+   ],
+   "evidence": [
+    "VER-000018"
+   ],
+   "head": "f3014b71fe0de30011ec252f142a5c0abf0d87e8",
+   "agent_id": "agent-dev-20261125001820-4a1a48",
+   "fails": [],
+   "warns": [
+    "1 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

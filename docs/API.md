@@ -542,7 +542,7 @@ Returned by `GET /status` and pushed over `/ws`.
 | `machine` | `name`, `draw_width`, `draw_height` |
 | `workspace` | `artwork_id`, `has_conversion`, `has_path`, `revision`, `processing`, `percent` |
 | `network` | `supported`, `active`, `ssid`, `address`, `clients`, `secured` (always `false`) |
-| `storage` | `total`, `used`, `free` (bytes), `artworks`, `jobs` (counts) |
+| `storage` | `total`, `used`, `free` (bytes), `artworks`, `jobs` (counts), `medium`: `"card"` when artwork and jobs are on a memory card found at start-up, else `"internal"`. The sizes are those of that store |
 | `control` | `owner` (`none`, `touch`, `browser`); `yours` (bool) in `GET /status` only |
 | `power` | `available` (bool). Only when `available` is true: `battery_present`, `charging`, `external_power`, `low_battery`, and `battery_percent` when it is known. Without power-monitoring hardware the object is just `{"available": false}` |
 | `notice` | `seq` (changes with every new notice), `level` (`debug`, `info`, `warn`, `error`), `text` |
@@ -554,7 +554,7 @@ Returned by `GET /status` and pushed over `/ws`.
 | `firmware_version`, `hardware_profile` | strings |
 | `uptime_ms` | int |
 | `memory` | `available` (bool); only when true: `free_heap`, `min_free_heap`, `largest_block` (bytes) |
-| `storage` | `total`, `used`, `free`, `artworks`, `jobs`, `kind` (e.g. `LittleFS`) |
+| `storage` | `total`, `used`, `free`, `artworks`, `jobs`, `medium` (`card` / `internal`), `kind` of the store in use (e.g. `LittleFS`, `microSD (FAT)`), `internal_kind` (the internal store, which always holds the settings) |
 | `wifi` | `supported`, `active`, `ssid`, `address`, `clients` |
 | `active_job`, `job_state` | Current job id (`""` if none) and state |
 | `position_valid`, `position_reason` | bool, string |

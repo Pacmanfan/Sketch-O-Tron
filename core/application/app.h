@@ -30,7 +30,15 @@
 namespace sot {
 
 struct Platform {
-    IFileSystem* fs = nullptr;         // required
+    IFileSystem* fs = nullptr;         // required: the internal store (settings always live here)
+    // Optional removable store (a memory card found at start-up). When set,
+    // the artwork library, the jobs and the job history live on it instead
+    // of the internal store; nothing is moved or deleted on either store.
+    // Settings and the scratch files of a conversion are always on `fs`.
+    // None: everything is on `fs`.
+    IFileSystem* content = nullptr;
+    IFileSystem* contentFs() const { return content ? content : fs; }
+    bool contentOnCard() const { return content && content != fs; }
     IClock* clock = nullptr;           // required
     ISystem* system = nullptr;         // required
     IPowerMonitor* power = nullptr;    // optional (none: power status unavailable)
