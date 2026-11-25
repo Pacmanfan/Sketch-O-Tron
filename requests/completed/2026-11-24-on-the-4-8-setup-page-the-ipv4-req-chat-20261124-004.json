@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261124-004",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-24T19:50:02-05:00",
+  "created_utc": "2026-11-25T00:50:02+00:00",
+  "id_date": "2026-11-24",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "on the 4/8 setup page. the ipv4 address is cut off to the right",
+  "file": "requests/inbox/2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "6adef5e1fd30082c660fcd4f861e2a96fea567f2eb523c8e21467deecaa1780e",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000005"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-25T00:53:24.214978+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000005",
+        "at": "2026-11-25T00:53:24.063066+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "a6e455e1b622eaca14d93e4535831d4e86c79004e0c3e8547c351231fd7f5b99",
+        "test_runs": [
+          "20261124T195236-1068044"
+        ]
+      }
+    ]
+  }
+}

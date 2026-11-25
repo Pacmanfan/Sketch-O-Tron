@@ -338,7 +338,10 @@ void Ui::buildWizard() {
                     report(app_.setNetworkEnabled(!on));
                     rebuild();
                 }, on ? 0 : 1);
-                if (n.active) label(c, "Network '" + n.ssid + "', address http://" + n.address, 10, 142, 300, &lv_font_montserrat_12, kAccent);
+                if (n.active) {   // two lines: one line does not fit the 320 px screen
+                    label(c, "Network '" + n.ssid + "'", 10, 139, 300, &lv_font_montserrat_12, kAccent);
+                    label(c, "Address http://" + n.address, 10, 154, 300, &lv_font_montserrat_12, kAccent);
+                }
             }
             break;
         }

@@ -1,0 +1,276 @@
+{
+ "run_id": "20261124T195236-1068044",
+ "runner_version": 2,
+ "started_at": "2026-11-25T00:53:14.384438+00:00",
+ "wall_seconds": 37.6,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.md",
+ "changed": [
+  "requests/inbox/2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.json",
+  "requests/inbox/2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.md",
+  "requests/processing/2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.json",
+  "requests/processing/2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.md",
+  "simulator/src/tools.cpp",
+  "tests/web/e2e.mjs",
+  "ui/cyd/ui_settings.cpp",
+  "work/active/WORK-000005-setup-wizard-wi-fi-page-address-cut-off.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "83ee2dae09b745e728318f60d9ab387c9f2fec64",
+ "describe": "83ee2da",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 4,
+  "diff_sha256": "8044ba5910b8c7eedf1244f9de029889a4cb7ba7ab7437b2852e6cc9adac0400",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-24-on-the-4-8-setup-page-the-ipv4-req-chat-20261124-004.md",
+ "request_fingerprint": "a6e455e1b622eaca14d93e4535831d4e86c79004e0c3e8547c351231fd7f5b99",
+ "request_code_paths": [
+  "simulator/src/tools.cpp",
+  "tests/web/e2e.mjs",
+  "ui/cyd/ui_settings.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06458706001285464,
+   "wall": 0.06458706001285464,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11440408497583121,
+   "wall": 0.11440408497583121,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.0649963750038296,
+   "wall": 0.0649963750038296,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1152156979078427,
+   "wall": 0.1152156979078427,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T195117-1064029 (2026-11-25T00:51:30)"
+   ],
+   "reasons": [
+    "source simulator/src/tools.cpp (+1)"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 28.052852990920655,
+   "wall": 28.052852990920655,
+   "cases": 17,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source simulator/src/tools.cpp (+2)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 9.442757700919174,
+   "wall": 9.442757700919174,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source ui/cyd/ui_settings.cpp"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/36-1068044/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/36-1068044/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/36-1068044/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/36-1068044/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T195117-1064029 (2026-11-25T00:51:30)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 28.05,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/36-1068044/005/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 9.44,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/36-1068044/006/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

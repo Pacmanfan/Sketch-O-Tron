@@ -44,7 +44,8 @@ async function main() {
     return r.result.result.value;
   };
   const until = async (expr, what, ms = 15000) => {
-    for (let t = 0; t < ms; t += 100) { if (await js(expr)) return true; await sleep(100); }
+    // A page that is still loading has no elements yet: an exception means "not yet".
+    for (let t = 0; t < ms; t += 100) { try { if (await js(expr)) return true; } catch (e) { /* retry */ } await sleep(100); }
     check(false, what + ' (timed out)');
     return false;
   };

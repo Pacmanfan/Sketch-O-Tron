@@ -161,6 +161,13 @@ int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::
         snprintf(name, sizeof(name), "wizard-%d", s + 1);
         shot(name);
     }
+    // The Wi-Fi step again with the access point on: it then shows the network and address.
+    if (app.setNetworkEnabled(true).ok()) {
+        ui.setWizardStep(3);
+        ui.goNow(Screen::Wizard);
+        shot("wizard-4-wifi-on");
+        app.setNetworkEnabled(false);
+    }
     Settings st = app.settings();
     st.system.firstRunDone = true;
     app.updateSettings(st);
