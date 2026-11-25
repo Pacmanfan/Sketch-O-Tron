@@ -88,7 +88,10 @@ Json Settings::toJson() const {
     mo.set("smoothing", motion.smoothing).set("hold_motors_when_idle", motion.holdMotorsWhenIdle);
     j.set("motion", mo);
     j.set("drawing", Json::object().set("profile", drawing.profile).set("quality", drawing.quality));
-    j.set("display", Json::object().set("brightness", display.brightness).set("timeout_seconds", display.timeoutSeconds).set("theme", display.theme));
+    j.set("display", Json::object().set("brightness", display.brightness).set("timeout_seconds", display.timeoutSeconds).set("theme", display.theme)
+                           .set("touch_calibrated", display.touch.valid).set("touch_x_min", display.touch.xMin).set("touch_x_max", display.touch.xMax)
+                           .set("touch_y_min", display.touch.yMin).set("touch_y_max", display.touch.yMax).set("touch_swap_xy", display.touch.swapXY)
+                           .set("touch_invert_x", display.touch.invertX).set("touch_invert_y", display.touch.invertY));
     j.set("network", Json::object().set("ap_enabled", network.apEnabled).set("ssid", network.ssid));
     return j;
 }
@@ -123,6 +126,10 @@ Status Settings::fromJson(const Json& j, Settings& out) {
               readStr(dr, "profile", s.drawing.profile, st) && readInt(dr, "quality", s.drawing.quality, st) &&
               readInt(di, "brightness", s.display.brightness, st) && readInt(di, "timeout_seconds", s.display.timeoutSeconds, st) &&
               readInt(di, "theme", s.display.theme, st) &&
+              readBool(di, "touch_calibrated", s.display.touch.valid, st) && readInt(di, "touch_x_min", s.display.touch.xMin, st) &&
+              readInt(di, "touch_x_max", s.display.touch.xMax, st) && readInt(di, "touch_y_min", s.display.touch.yMin, st) &&
+              readInt(di, "touch_y_max", s.display.touch.yMax, st) && readBool(di, "touch_swap_xy", s.display.touch.swapXY, st) &&
+              readBool(di, "touch_invert_x", s.display.touch.invertX, st) && readBool(di, "touch_invert_y", s.display.touch.invertY, st) &&
               readBool(ne, "ap_enabled", s.network.apEnabled, st) && readStr(ne, "ssid", s.network.ssid, st);
     if (!ok) return st;
     st = s.validate();
@@ -141,6 +148,7 @@ Status Settings::validate() const {
     if (display.brightness < 5 || display.brightness > 100) return bad("Brightness must be 5..100");
     if (display.timeoutSeconds != 0 && (display.timeoutSeconds < 15 || display.timeoutSeconds > 3600)) return bad("Screen timeout must be 0 or 15..3600 seconds");
     if (display.theme != 0) return bad("Unknown theme");
+    if (!display.touch.validate().ok()) return bad("Touch calibration range is not plausible");
     if (!isValidSsid(network.ssid)) return bad("Access point name must be 1..32 printable ASCII characters");
     return Status::Ok();
 }

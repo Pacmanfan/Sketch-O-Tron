@@ -45,6 +45,39 @@ public:
     virtual bool supportsCalibration() const = 0;
 };
 
+// How the two raw channels (u, v) of a resistive touch controller map to the
+// screen: channel -> axis, raw value at the screen edges, direction.
+// Arithmetic in core/configuration/touch_calibration.h.
+struct TouchCalibration {
+    bool valid = false;      // false: the platform's built-in values are used
+    int xMin = 0, xMax = 4095;
+    int yMin = 0, yMax = 4095;
+    bool swapXY = false;     // true: v is the horizontal channel
+    bool invertX = false;
+    bool invertY = false;
+    Status validate() const;
+    bool operator==(const TouchCalibration& o) const {
+        return valid == o.valid && xMin == o.xMin && xMax == o.xMax && yMin == o.yMin && yMax == o.yMax && swapXY == o.swapXY &&
+               invertX == o.invertX && invertY == o.invertY;
+    }
+};
+
+struct RawTouch {
+    int u = 0;
+    int v = 0;
+};
+
+// A touch panel that needs calibration (resistive). Platforms whose pointer
+// is exact (capacitive panel, desktop mouse) do not provide one.
+class ITouchCalibrator {
+public:
+    virtual ~ITouchCalibrator() = default;
+    // Raw reading while the panel is pressed; false when it is not.
+    virtual bool readRaw(RawTouch& raw) = 0;
+    // Uses this calibration from now on; an invalid one restores the built-in values.
+    virtual void applyCalibration(const TouchCalibration& cal) = 0;
+};
+
 // ---- Stepper motors -----------------------------------------------------------
 enum class Axis : uint8_t { X = 0, Y = 1 };
 

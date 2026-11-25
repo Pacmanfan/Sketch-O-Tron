@@ -158,7 +158,8 @@ void Ui::buildSettingsPage() {
                        edit([stepTimeout](Settings& s) { stepTimeout(s, -1); }), edit([stepTimeout](Settings& s) { stepTimeout(s, 1); }));
             infoRow(list, "Theme", "Graphite and amber");
             infoRow(list, "While dimmed", "Drawing continues; touch to wake");
-            settingRow(list, "Touch calibration", "Not supported in V1 (fixed calibration)", nullptr, nullptr, false);
+            if (calibrator_) actionRow("Touch calibration", cur.display.touch.valid ? "Calibrated on this device" : "Built-in values", "Calibrate", [this] { startTouchCalibration(); }, 0);
+            else settingRow(list, "Touch calibration", "Not needed on this display", nullptr, nullptr, false);
             break;
         }
         case 4: {   // Wi-Fi and network

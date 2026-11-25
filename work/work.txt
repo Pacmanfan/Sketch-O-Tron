@@ -7,3 +7,4 @@ WORK-000002 | needs-review | Configure the development-control system for Sketch
 WORK-000003 | completed | Blank screen: detect the capacitive CYD variant (GT911 touch, backlight on IO27) | completed/WORK-000003-blank-screen-detect-the-capacitive-cyd-v.md | SOT-HAL-001 | VER-000004
 WORK-000004 | completed | Record the stepper motor dimensions and add a drawing and model | completed/WORK-000004-record-the-stepper-motor-dimensions-and.md | SOT-HAL-001 | VER-000003
 WORK-000005 | completed | Setup wizard Wi-Fi page: address cut off | completed/WORK-000005-setup-wizard-wi-fi-page-address-cut-off.md | SOT-UI-007 | VER-000005
+WORK-000006 | active | On-device touch calibration in Settings, Display | active/WORK-000006-on-device-touch-calibration-in-settings.md | SOT-UI-007 | VER-000006, VER-000007

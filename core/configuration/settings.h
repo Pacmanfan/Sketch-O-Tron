@@ -11,6 +11,7 @@
 
 #include "common/json.h"
 #include "common/status.h"
+#include "hal/hal.h"
 #include "image/settings.h"
 #include "motion/profile.h"
 #include "storage/filesystem.h"
@@ -62,6 +63,7 @@ struct DisplaySettings {
     int brightness = 80;            // percent
     int timeoutSeconds = 120;       // 0 = never dim
     int theme = 0;                  // 0 = graphite/amber (only theme in V1)
+    TouchCalibration touch;         // made on the device (Settings, Display); invalid = built-in values
 };
 
 struct NetworkSettings {

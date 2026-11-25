@@ -112,6 +112,10 @@ async function main() {
 
   // Remote control needs a control session; without it motion is refused.
   await js("document.querySelector('[data-view=manual]').click()");
+  // The device's own notice about the saved job may still be on its way to the
+  // page; it would replace the refusal message. Wait until the page has it.
+  const seqNow = (await api('GET', '/status')).notice.seq;
+  await until('state.noticeSeq === ' + seqNow, 'page is up to date');
   await js("document.getElementById('setOrigin').click()");
   check(await until("/does not have control/.test(document.getElementById('notice').textContent)", 'refusal is shown'), 'motion without control is refused with an explanation');
   check((await api('GET', '/position')).origin_set === false, 'the refused command changed nothing');

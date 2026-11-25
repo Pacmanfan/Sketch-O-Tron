@@ -58,6 +58,11 @@ public:
     int listPageCount() const { return listPages(current_ == Screen::Diagnostics ? 1 : 0); }
     void setWizardStep(int s) { wizardStep_ = s; }
     bool modalOpen() const { return modal_ != nullptr; }
+    // Touch calibration (ui_touchcal.cpp). Without a calibrator the panel
+    // needs none and the setting is shown as not needed.
+    void setTouchCalibrator(ITouchCalibrator* calibrator);
+    void startTouchCalibration();
+    int calibrationStep() const { return calStep_; }   // -1 idle, 0..3 targets, 4 confirm
 
 private:
     typedef std::function<void()> Fn;
@@ -105,6 +110,9 @@ private:
     void listPager(lv_obj_t* parent, int x, int extraPages = 0);
     int listPages(int extraPages = 0) const;
     void applySettings(const Settings& s);
+    void calibrationShow();
+    void calibrationTick();
+    void calibrationEnd(const std::string& message, uint32_t color);
     std::string statusLine() const;
 
     Application& app_;
@@ -151,6 +159,17 @@ private:
     lv_image_dsc_t previewDsc_;
     lv_obj_t* previewImg_ = nullptr;
     uint32_t previewRevision_ = 0xFFFFFFFFu;
+    // touch calibration
+    ITouchCalibrator* calibrator_ = nullptr;
+    TouchCalibration appliedCal_;       // what the calibrator currently uses (stored value)
+    TouchCalibration calNew_;
+    RawTouch calRaw_[4];
+    int calStep_ = -1;
+    int calSamples_ = 0;
+    long calSumU_ = 0, calSumV_ = 0;
+    bool calReleased_ = false;
+    bool calKeep_ = false;
+    uint64_t calDeadline_ = 0;
     // live widgets (valid for the current screen only)
     lv_obj_t* live_[12] = {nullptr};
 };

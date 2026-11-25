@@ -53,7 +53,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
   control until another one takes it.
 * **No real-time clock**: on the device "date added" is unknown and artwork
   is ordered by its identifier.
-* **Touch calibration** is fixed at build time. **Themes**: one.
+* **Touch calibration** exists for resistive panels only (Settings, Display);
+  it has been tested in the simulator with a simulated panel, not yet by a
+  person on the board. **Themes**: one.
 * **Importing a job** with the identifier of a stored job replaces it
   (refused only while a drawing runs).
 * Settings changed on the touchscreen use fixed step sizes; exact values can

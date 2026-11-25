@@ -1,0 +1,402 @@
+{
+ "run_id": "20261124T200346-1097616",
+ "runner_version": 2,
+ "started_at": "2026-11-25T01:04:25.376444+00:00",
+ "wall_seconds": 38.5,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+ "changed": [
+  "core/configuration/settings.cpp",
+  "core/configuration/settings.h",
+  "core/configuration/touch_calibration.cpp",
+  "core/configuration/touch_calibration.h",
+  "core/hal/hal.h",
+  "docs/API.md",
+  "docs/CYD_CONFIGURATION.md",
+  "docs/HARDWARE_ABSTRACTION.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/include/board.h",
+  "firmware/src/cyd_display.cpp",
+  "firmware/src/cyd_display.h",
+  "firmware/src/main.cpp",
+  "requests/inbox/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.json",
+  "requests/inbox/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+  "requests/processing/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.json",
+  "requests/processing/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+  "simulator/src/tools.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/unit/test_common.cpp",
+  "tests/web/e2e.mjs",
+  "ui/cyd/ui.cpp",
+  "ui/cyd/ui.h",
+  "ui/cyd/ui_settings.cpp",
+  "ui/cyd/ui_touchcal.cpp",
+  "work/active/WORK-000006-on-device-touch-calibration-in-settings.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "eaadc6b6f822e6365d15cd410c9ff768ba946c1f",
+ "describe": "eaadc6b",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 20,
+  "diff_sha256": "00db57cd46067642f44cdbda3f2f5f51af4b320a81bf782608b26aee2d8d3531",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+ "request_fingerprint": "23ebe1875043ccddb1afbc555649d642fd2935cee840cf5792c06bb122f8d5a1",
+ "request_code_paths": [
+  "core/configuration/settings.cpp",
+  "core/configuration/settings.h",
+  "core/configuration/touch_calibration.cpp",
+  "core/configuration/touch_calibration.h",
+  "core/hal/hal.h",
+  "firmware/include/board.h",
+  "firmware/src/cyd_display.cpp",
+  "firmware/src/cyd_display.h",
+  "firmware/src/main.cpp",
+  "simulator/src/tools.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/unit/test_common.cpp",
+  "tests/web/e2e.mjs",
+  "ui/cyd/ui.cpp",
+  "ui/cyd/ui.h",
+  "ui/cyd/ui_settings.cpp",
+  "ui/cyd/ui_touchcal.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11500986700411886,
+   "wall": 0.11500986700411886,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11407930799759924,
+   "wall": 0.11407930799759924,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06392839003819972,
+   "wall": 0.06392839003819972,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11457965604495257,
+   "wall": 0.11457965604495257,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_unit",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)"
+   ],
+   "reasons": [
+    "source core/configuration/settings.cpp (+5)"
+   ],
+   "command": "sot_unit_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_integration",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)"
+   ],
+   "reasons": [
+    "source core/configuration/settings.cpp (+4)"
+   ],
+   "command": "sot_integration_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)"
+   ],
+   "reasons": [
+    "source core/configuration/settings.cpp (+10)"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_image_regression",
+   "group": "regression",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)"
+   ],
+   "reasons": [
+    "source core/configuration/settings.cpp (+4)"
+   ],
+   "command": "sot_image_regression",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 28.05255833803676,
+   "wall": 28.05255833803676,
+   "cases": 17,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+10)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 10.349722166080028,
+   "wall": 10.349722166080028,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+12)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/46-1097616/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/46-1097616/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/46-1097616/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/46-1097616/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_unit/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_integration/integration",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_image_regression/regression",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T195826-1082045 (2026-11-25T00:59:28)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 28.05,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/46-1097616/005/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 10.35,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/46-1097616/006/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

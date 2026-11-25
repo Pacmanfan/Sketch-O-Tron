@@ -7,6 +7,7 @@
 #include <Wire.h>
 
 #include "board.h"
+#include "configuration/touch_calibration.h"
 #include "cyd_display.h"
 #include "lvgl.h"
 #include "src/drivers/display/ili9341/lv_ili9341.h"
@@ -23,6 +24,21 @@ const SPISettings kTouchSettings(2000000, MSBFIRST, SPI_MODE0);
 const size_t kDrawBufPixels = SOT_SCREEN_WIDTH * (SOT_SCREEN_HEIGHT / 16);
 uint8_t* drawBuf = nullptr;
 bool touchResponding = false;
+// Built-in calibration of the resistive panel (board.h); replaced at run time
+// by the one made on the device (Settings, Display).
+const TouchCalibration kBuiltinCal = [] {
+    TouchCalibration c;
+    c.valid = true;
+    c.xMin = SOT_TOUCH_X_MIN;
+    c.xMax = SOT_TOUCH_X_MAX;
+    c.yMin = SOT_TOUCH_Y_MIN;
+    c.yMax = SOT_TOUCH_Y_MAX;
+    c.swapXY = SOT_TOUCH_SWAP_XY;
+    c.invertX = SOT_TOUCH_INVERT_X;
+    c.invertY = SOT_TOUCH_INVERT_Y;
+    return c;
+}();
+TouchCalibration touchCal = kBuiltinCal;
 CydBoard board = {};
 bool boardKnown = false;
 lv_display_t* lvDisplay = nullptr;
@@ -150,14 +166,8 @@ void touchReadCb(lv_indev_t*, lv_indev_data_t* data) {
         lastY = injectY;
         data->state = LV_INDEV_STATE_PRESSED;
     } else if (readTouchRaw(rx, ry)) {
-        // The 0x90 channel runs along the long (320 px) side in landscape.
-        long a = SOT_TOUCH_SWAP_XY ? rx : ry, b = SOT_TOUCH_SWAP_XY ? ry : rx;
-        long x = map(a, SOT_TOUCH_X_MIN, SOT_TOUCH_X_MAX, 0, SOT_SCREEN_WIDTH - 1);
-        long y = map(b, SOT_TOUCH_Y_MIN, SOT_TOUCH_Y_MAX, 0, SOT_SCREEN_HEIGHT - 1);
-        if (SOT_TOUCH_INVERT_X) x = SOT_SCREEN_WIDTH - 1 - x;
-        if (SOT_TOUCH_INVERT_Y) y = SOT_SCREEN_HEIGHT - 1 - y;
-        lastX = constrain(x, 0, SOT_SCREEN_WIDTH - 1);
-        lastY = constrain(y, 0, SOT_SCREEN_HEIGHT - 1);
+        // u = the 0x90 channel, v = the 0xD0 channel (see CydTouchCalibrator).
+        mapTouch(touchCal, ry, rx, SOT_SCREEN_WIDTH, SOT_SCREEN_HEIGHT, lastX, lastY);
         data->state = LV_INDEV_STATE_PRESSED;
     } else {
         data->state = LV_INDEV_STATE_RELEASED;
@@ -331,6 +341,16 @@ bool cydTouchRaw(uint16_t& x, uint16_t& y) {
     y = static_cast<uint16_t>(ny);
     return true;
 }
+
+bool CydTouchCalibrator::readRaw(RawTouch& raw) {
+    uint16_t rx, ry;
+    if (board.capacitive || !readTouchRaw(rx, ry)) return false;
+    raw.u = ry;
+    raw.v = rx;
+    return true;
+}
+
+void CydTouchCalibrator::applyCalibration(const TouchCalibration& cal) { touchCal = cal.valid ? cal : kBuiltinCal; }
 
 void cydPanelSetInvert(bool on) {
     if (!lvDisplay) return;

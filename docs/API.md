@@ -453,6 +453,9 @@ invalid nothing changes.
 | `display` | `brightness` | int | 5..100 |
 | | `timeout_seconds` | int | 0 (never) or 15..3600 |
 | | `theme` | int | 0 |
+| | `touch_calibrated` | bool | `false`: the board's built-in touch calibration is used |
+| | `touch_x_min`, `touch_x_max`, `touch_y_min`, `touch_y_max` | int | Raw controller values at the screen edges; with `touch_calibrated`, each range must span at least 500 |
+| | `touch_swap_xy`, `touch_invert_x`, `touch_invert_y` | bool | Written by the calibration on the touchscreen (Settings, Display) |
 | `network` | `ap_enabled` | bool | |
 | | `ssid` | string | 1..32 printable ASCII characters |
 

@@ -26,6 +26,7 @@ EspSystem espSystem;
 WifiApLink wifiLink;
 FreeRtosTaskRunner taskRunner;
 CydPanel panel;
+CydTouchCalibrator touchCalibrator;
 std::mutex appLock;
 Application* app = nullptr;
 Api* api = nullptr;
@@ -96,6 +97,16 @@ void serialConsole() {
         } else if (cmd.compare(0, 7, "invert ") == 0) {
             cydPanelSetInvert(atoi(cmd.c_str() + 7) != 0);
             Serial.printf("invert %d (until restart)\n", atoi(cmd.c_str() + 7) != 0);
+        } else if (cmd == "touchcal" || cmd == "touchcal reset") {
+            // Recovery: back to the built-in calibration without using the screen.
+            Settings st = app->settings();
+            if (cmd != "touchcal") {
+                st.display.touch = TouchCalibration();
+                app->updateSettings(st);
+            }
+            const TouchCalibration& c = st.display.touch;
+            if (c.valid) Serial.printf("touchcal stored: x %d..%d y %d..%d swap %d invert %d %d\n", c.xMin, c.xMax, c.yMin, c.yMax, c.swapXY, c.invertX, c.invertY);
+            else Serial.println("touchcal: built-in values");
         } else if (cmd.compare(0, 9, "touchlog ") == 0) {
             touchLog = atoi(cmd.c_str() + 9) != 0;
             Serial.printf("touchlog %d\n", touchLog ? 1 : 0);
@@ -131,7 +142,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | api <METHOD> <path> [json]");
         }
     }
 }
@@ -200,6 +211,7 @@ void setup() {
     api = new Api(*app);
     webServerBegin(*api, appLock);
     ui = new Ui(*app, &panel);
+    if (!cydBoard().capacitive) ui->setTouchCalibrator(&touchCalibrator);   // a capacitive panel needs none
     ui->begin(display);
     xTaskCreatePinnedToCore(motionTask, "sot-motion", 4096, nullptr, 3, nullptr, 1);
     Serial.printf("ready: free heap %u, largest block %u, min free %u\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap(), ESP.getMinFreeHeap());

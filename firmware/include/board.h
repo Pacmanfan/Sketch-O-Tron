@@ -94,7 +94,8 @@
 // Raw ADC range and axis mapping for the landscape orientation above,
 // measured on the development board by pressing the four corners
 // (docs/CYD_CONFIGURATION.md). X uses the 0x90 channel, Y the 0xD0 channel.
-// Fixed in V1 (no on-device calibration).
+// These are the built-in values; a calibration made on the device
+// (Settings, Display) replaces them at run time.
 #ifndef SOT_TOUCH_X_MIN
 #define SOT_TOUCH_X_MIN 150
 #define SOT_TOUCH_X_MAX 3680

@@ -12,6 +12,7 @@ selected, and **the firmware assigns no GPIO to any of them**.
 | `IClock` | monotonic milliseconds, wall time (0 = unknown) | `EspClock` (no RTC: wall time is unknown) | `DesktopClock` (real or manually advanced) |
 | `IDisplay` | panel size, backlight | `CydPanel` (PWM backlight) | `HeadlessDisplay`; X11 windows have no backlight |
 | `ITouchInput` | pointer reading | folded into the LVGL input device in `firmware/src/cyd_display.cpp` | LVGL X11 mouse, or injected touches |
+| `ITouchCalibrator` | raw readings of a resistive panel and applying a calibration | `CydTouchCalibrator` (resistive boards only) | none (not needed); a simulated panel in the tests |
 | `IStepperDriver` | two-axis stepper: initialize, enable, disable, set direction, step, stop, state | `SimStepperDriver` (demonstration profile) or `NullStepperDriver` | `SimStepperDriver` |
 | `IPowerMonitor` | battery, charging, external power, sleep, shutdown | `NullPowerMonitor` (reports "not available") | same |
 | `IFileSystem` | files, directories, capacity (`core/storage/filesystem.h`) | `LittleFsFileSystem` | `PosixFileSystem` (host directory with a capacity), `MemFileSystem` (tests, fault injection) |

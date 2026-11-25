@@ -240,6 +240,35 @@ int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::
             shot(std::string("settings-") + cats[c] + "-" + std::to_string(page + 1));
         }
     }
+    {
+        // Touch calibration as a resistive panel shows it: the setting, a target, the confirmation.
+        struct DemoPanel : ITouchCalibrator {
+            bool pressed = false;
+            RawTouch at;
+            bool readRaw(RawTouch& raw) override { raw = at; return pressed; }
+            void applyCalibration(const TouchCalibration&) override {}
+        } demo;
+        ui.setTouchCalibrator(&demo);
+        ui.setSettingsCategory(3);
+        ui.setListPage(1);
+        ui.goNow(Screen::SettingsPage);
+        shot("settings-display-2-resistive");
+        ui.startTouchCalibration();
+        shot("touch-calibration-target");
+        static const int u[4] = {3500, 400, 400, 3500}, v[4] = {3500, 3500, 400, 400};
+        for (int i = 0; i < 4; i++) {
+            demo.pressed = false;
+            sim.step(100);
+            demo.at.u = u[i];
+            demo.at.v = v[i];
+            demo.pressed = true;
+            sim.step(400);
+        }
+        demo.pressed = false;
+        shot("touch-calibration-confirm");
+        sim.step(11000);   // not confirmed: nothing is stored
+        ui.setTouchCalibrator(nullptr);
+    }
     ui.setListPage(0);
     ui.goNow(Screen::Diagnostics);
     shot("diagnostics");

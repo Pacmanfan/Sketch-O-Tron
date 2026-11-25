@@ -1,0 +1,542 @@
+{
+ "run_id": "20261124T195826-1082045",
+ "runner_version": 2,
+ "started_at": "2026-11-25T00:59:28.987821+00:00",
+ "wall_seconds": 62.5,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+ "changed": [
+  "core/configuration/settings.cpp",
+  "core/configuration/settings.h",
+  "core/configuration/touch_calibration.cpp",
+  "core/configuration/touch_calibration.h",
+  "core/hal/hal.h",
+  "docs/API.md",
+  "docs/CYD_CONFIGURATION.md",
+  "docs/HARDWARE_ABSTRACTION.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/include/board.h",
+  "firmware/src/cyd_display.cpp",
+  "firmware/src/cyd_display.h",
+  "firmware/src/main.cpp",
+  "requests/inbox/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.json",
+  "requests/inbox/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+  "requests/processing/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.json",
+  "requests/processing/2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+  "simulator/src/tools.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/unit/test_common.cpp",
+  "ui/cyd/ui.cpp",
+  "ui/cyd/ui.h",
+  "ui/cyd/ui_settings.cpp",
+  "ui/cyd/ui_touchcal.cpp",
+  "work/active/WORK-000006-on-device-touch-calibration-in-settings.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "eaadc6b6f822e6365d15cd410c9ff768ba946c1f",
+ "describe": "eaadc6b",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 19,
+  "diff_sha256": "62551ecf606080dbf3582eeedc2c85f641d897d7fde49989e0a840828b2ce20b",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-24-add-the-touch-calibration-to-t-req-chat-20261124-005.md",
+ "request_fingerprint": "696955ff787aa2fb588e6a111262421ddba04e28997b6a21ad73e529352101f6",
+ "request_code_paths": [
+  "core/configuration/settings.cpp",
+  "core/configuration/settings.h",
+  "core/configuration/touch_calibration.cpp",
+  "core/configuration/touch_calibration.h",
+  "core/hal/hal.h",
+  "firmware/include/board.h",
+  "firmware/src/cyd_display.cpp",
+  "firmware/src/cyd_display.h",
+  "firmware/src/main.cpp",
+  "simulator/src/tools.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/unit/test_common.cpp",
+  "ui/cyd/ui.cpp",
+  "ui/cyd/ui.h",
+  "ui/cyd/ui_settings.cpp",
+  "ui/cyd/ui_touchcal.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "FAIL",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11621376092080027,
+   "wall": 0.11621376092080027,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11518271907698363,
+   "wall": 0.11518271907698363,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11671496392227709,
+   "wall": 0.11671496392227709,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.17068409197963774,
+   "wall": 0.17068409197963774,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_unit",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.46637999499216676,
+   "wall": 0.46637999499216676,
+   "cases": 90,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+5)"
+   ],
+   "command": "sot_unit_tests",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_integration",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 1.4726239930605516,
+   "wall": 1.4726239930605516,
+   "cases": 31,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+4)"
+   ],
+   "command": "sot_integration_tests",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 3.1295763450907543,
+   "wall": 3.1295763450907543,
+   "cases": 15,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+10)"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_image_regression",
+   "group": "regression",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 5.990253112977371,
+   "wall": 5.990253112977371,
+   "cases": 4,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+4)"
+   ],
+   "command": "sot_image_regression",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "FAIL"
+   ],
+   "seconds": 43.56413711095229,
+   "wall": 43.56413711095229,
+   "cases": 18,
+   "failed": [
+    "refusal",
+    "motion"
+   ],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "refusal, motion"
+   ],
+   "reasons": [
+    "source core/configuration/settings.cpp (+9)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "FAIL"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 12.961249455926009,
+   "wall": 12.961249455926009,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/configuration/settings.cpp (+12)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/007/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/008/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_unit/unit",
+   "status": "PASS",
+   "seconds": 0.47,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/006/output.log",
+   "cases": [
+    "PASS 0.000 json_roundtrip_preserves_values_and_order",
+    "PASS 0.000 json_rejects_malformed_documents",
+    "PASS 0.000 crc32_matches_reference_vector",
+    "PASS 0.000 rng_is_deterministic_per_seed",
+    "PASS 0.000 identifiers_and_names_are_validated",
+    "PASS 0.000 logger_ring_keeps_newest_and_counts_errors",
+    "PASS 0.000 touchcal_recovers_range_direction_and_axis_assignment",
+    "PASS 0.000 touchcal_refuses_readings_that_are_not_a_rectangle",
+    "PASS 0.000 touchcal_is_stored_in_settings_and_old_settings_still_load",
+    "PASS 0.197 drawing_every_builtin_profile_produces_one_connected_path",
+    "PASS 0.054 drawing_path_generation_is_reproducible",
+    "PASS 0.000 drawing_segment_merging_keeps_the_drawn_line",
+    "PASS 0.000 drawing_simplification_respects_tolerance",
+    "PASS 0.000 drawing_raster_is_serpentine_and_continuous",
+    "PASS 0.000 drawing_movement_ordering_minimizes_travel",
+    "PASS 0.000 drawing_connected_path_visits_every_dot_once",
+    "PASS 0.001 drawing_crosshatch_layers_follow_tone",
+    "PASS 0.000 drawing_outline_traces_shape_boundary",
+    "PASS 0.000 drawing_coordinate_quantization_and_boundary_check",
+    "PASS 0.000 drawing_diagonal_movement_is_one_segment",
+    "PASS 0.000 drawing_artistic_connections_add_curved_joins",
+    "PASS 0.000 drawing_movement_estimation_scales_with_length_and_speed",
+    "PASS 0.000 drawing_style_algorithm_compatibility_is_enforced",
+    "PASS 0.000 drawing_render_path_draws_connecting_lines",
+    "PASS 0.000 image_grayscale_conversion_uses_luma_and_white_background",
+    "PASS 0.002 image_decodes_png_jpeg_and_bmp",
+    "PASS 0.034 image_rejects_malformed_unsupported_and_oversized_files",
+    "PASS 0.000 image_brightness_contrast_gamma_invert",
+    "PASS 0.000 image_threshold",
+    "PASS 0.000 image_floyd_steinberg_preserves_average_tone",
+    "PASS 0.000 image_bayer_dithering_matrix_sizes",
+    "PASS 0.001 image_halftone_dot_size_follows_darkness",
+    "PASS 0.030 image_stippling_is_reproducible_and_respects_spacing",
+    "PASS 0.006 image_contour_tracing_finds_the_disc_edge",
+    "PASS 0.006 image_framing_crop_rotate_scale_detail",
+    "PASS 0.033 image_conversion_is_reproducible_for_every_algorithm",
+    "PASS 0.000 image_resize_and_stored_format",
+    "PASS 0.001 image_profiles_builtin_presets_are_valid_and_compatible",
+    "PASS 0.001 image_preview_bmp_uses_the_smallest_adequate_depth",
+    "PASS 0.000 job_creation_and_serialization_roundtrip",
+    "PASS 0.001 job_storage_is_compact",
+    "PASS 0.000 job_streaming_reader_matches_in_memory_path",
+    "PASS 0.001 job_validation_rejects_corrupted_data",
+    "PASS 0.000 job_version_compatibility_unknown_version_is_unsupported",
+    "PASS 0.001 job_validation_rejects_invalid_coordinates_and_sequences",
+    "PASS 0.001 job_validation_checks_travel_limits_of_the_machine",
+    "PASS 0.000 job_state_machine_valid_transitions",
+    "PASS 0.000 job_state_machine_refuses_invalid_transitions",
+    "PASS 0.000 job_render_stream_draws_the_path",
+    "PASS 0.000 job_validation_rejects_foreign_files_and_trailing_path_data",
+    "PASS 0.000 motion_no_movement_before_initialization",
+    "PASS 0.000 motion_initialization_leaves_outputs_disabled",
+    "PASS 0.001 motion_coordinated_diagonal_reaches_target_exactly",
+    "PASS 0.001 motion_follows_a_multi_segment_path_in_order",
+    "PASS 0.006 motion_timing_is_deterministic_and_respects_speed_and_acceleration",
+    "PASS 0.002 motion_slows_down_for_corners_but_not_for_straight_joins",
+    "PASS 0.001 motion_pause_holds_position_and_resume_finishes",
+    "PASS 0.001 motion_stop_prevents_further_motion",
+    "PASS 0.001 motion_no_movement_outside_travel_limits",
+    "PASS 0.000 motion_no_job_motion_with_invalid_position",
+    "PASS 0.000 motion_emergency_stop_at_speed_invalidates_position",
+    "PASS 0.000 motion_driver_fault_stops_everything_until_cleared",
+    "PASS 0.002 motion_queue_is_bounded",
+    "PASS 0.000 motion_null_driver_reports_no_hardware",
+    "PASS 0.000 motion_profile_kinematics",
+    "PASS 0.000 position_physical_counters_follow_steps",
+    "PASS 0.000 position_is_invalid_until_an_origin_is_set",
+    "PASS 0.000 position_origin_change_never_resets_physical_counters",
+    "PASS 0.000 position_coordinate_conversion_and_axis_direction",
+    "PASS 0.000 position_travel_limits_are_enforced",
+    "PASS 0.000 position_unreferenced_moves_need_explicit_permission",
+    "PASS 0.000 position_invalidation_drops_origin_and_keeps_reason",
+    "PASS 0.000 position_changing_the_scale_invalidates_the_origin",
+    "PASS 0.000 storage_atomic_write_survives_an_interrupted_write",
+    "PASS 0.000 storage_sealed_files_detect_corruption_and_truncation",
+    "PASS 0.004 storage_save_load_delete_artwork",
+    "PASS 0.005 storage_library_persists_across_restart",
+    "PASS 0.000 storage_recovers_from_incomplete_writes_at_startup",
+    "PASS 0.009 storage_skips_and_reports_corrupted_files",
+    "PASS 0.007 storage_exhaustion_is_reported_and_leaves_nothing_behind",
+    "PASS 0.011 storage_filters_duplicate_and_drawn_tracking",
+    "PASS 0.005 storage_jobs_save_list_delete_and_reject_invalid",
+    "PASS 0.000 storage_run_marker_reports_an_interrupted_run_once",
+    "PASS 0.000 storage_posix_filesystem_roundtrip_and_path_safety",
+    "PASS 0.000 config_defaults_are_valid_and_roundtrip",
+    "PASS 0.000 config_persists_and_survives_restart",
+    "PASS 0.000 config_invalid_values_are_rejected_not_applied",
+    "PASS 0.000 config_corrupt_file_falls_back_to_defaults_and_reports",
+    "PASS 0.000 config_user_profiles_never_overwrite_builtin_presets",
+    "PASS 0.000 config_factory_reset_restores_defaults"
+   ]
+  },
+  {
+   "label": "sot_integration/integration",
+   "status": "PASS",
+   "seconds": 1.47,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/003/output.log",
+   "cases": [
+    "PASS 0.013 api_device_and_status_documents",
+    "PASS 0.012 api_rejects_malformed_requests",
+    "PASS 0.012 api_path_traversal_is_impossible",
+    "PASS 0.052 api_upload_validation",
+    "PASS 0.026 api_artwork_management",
+    "PASS 0.037 api_conversion_preview_and_job_creation",
+    "PASS 0.018 api_motion_requires_a_control_session",
+    "PASS 0.050 api_browser_workflow_then_device_draws_alone",
+    "PASS 0.019 api_settings_are_validated_and_protected",
+    "PASS 0.017 api_diagnostics_are_retrievable",
+    "PASS 0.042 api_works_identically_with_the_network_disabled",
+    "PASS 0.000 api_url_decoding",
+    "PASS 0.018 app_starts_safely_with_samples_and_invalid_position",
+    "PASS 0.158 app_standalone_workflow_end_to_end",
+    "PASS 0.038 app_drawn_path_matches_the_job_path",
+    "PASS 0.052 app_stop_ends_the_job_and_it_cannot_continue",
+    "PASS 0.031 app_no_drawing_with_invalid_position_or_unvalidated_job",
+    "PASS 0.031 app_job_larger_than_travel_limits_is_refused",
+    "PASS 0.018 app_jog_respects_travel_limits_once_an_origin_exists",
+    "PASS 0.054 app_interrupted_drawing_is_never_resumed_after_restart",
+    "PASS 0.034 app_clean_restart_keeps_artwork_settings_and_jobs",
+    "PASS 0.051 app_emergency_position_loss_stops_the_drawing",
+    "PASS 0.032 app_motion_fault_must_be_cleared_before_motion",
+    "PASS 0.031 app_machine_without_motors_never_pretends_to_move",
+    "PASS 0.051 app_settings_cannot_change_under_a_running_drawing",
+    "PASS 0.052 app_control_authority_one_controller_at_a_time",
+    "PASS 0.086 app_network_is_optional_and_independent_of_drawing",
+    "PASS 0.022 app_import_validates_and_processing_can_be_cancelled",
+    "PASS 0.049 app_factory_reset_clears_user_data",
+    "PASS 0.289 app_embedded_limits_reject_oversized_work_with_clear_messages",
+    "PASS 0.028 app_low_memory_reduces_the_conversion_and_says_so"
+   ]
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "PASS",
+   "seconds": 3.13,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/002/output.log",
+   "cases": [
+    "PASS 0.028 sim_touchscreen_shows_main_screen_without_wifi",
+    "PASS 0.018 sim_first_run_shows_the_setup_wizard_and_finishes_without_wifi",
+    "PASS 0.182 sim_standalone_workflow_by_touch_only",
+    "PASS 0.067 sim_restart_keeps_data_and_invalidates_position",
+    "PASS 0.137 sim_virtual_surface_shows_connecting_lines_and_can_be_erased",
+    "PASS 1.841 sim_every_screen_renders",
+    "PASS 0.194 sim_screens_are_not_blank",
+    "PASS 0.282 sim_display_dims_after_timeout_while_drawing_continues",
+    "PASS 0.025 net_server_serves_api_and_refuses_when_wifi_is_off",
+    "PASS 0.031 net_upload_over_http_and_oversized_body_is_refused_early",
+    "PASS 0.024 net_static_files_cannot_escape_the_web_root",
+    "PASS 0.119 net_websocket_status_disconnect_and_reconnect_while_drawing",
+    "PASS 0.034 net_conflicting_browser_commands_over_http",
+    "PASS 0.051 tool_pipeline_and_batch_conversion",
+    "PASS 0.078 sim_touch_calibration_is_tried_out_before_it_is_stored"
+   ]
+  },
+  {
+   "label": "sot_image_regression/regression",
+   "status": "PASS",
+   "seconds": 5.99,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/001/output.log",
+   "cases": [
+    "PASS 0.046 regression_all_test_images_are_present_and_decode",
+    "PASS 3.470 regression_identical_settings_give_identical_results",
+    "PASS 1.809 regression_results_match_the_stored_references",
+    "PASS 0.632 regression_embedded_limits_never_exceed_the_device_budget"
+   ]
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "FAIL",
+   "seconds": 43.56,
+   "rc": 1,
+   "detail": "refusal, motion",
+   "log": "/home/dev/Sketch-O-Tron/build/debug/test-results/runs/20261124T195826-1082045/009-sot_web_browser.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "FAIL 0.000 refusal",
+    "FAIL 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 12.96,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/26-1082045/010/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

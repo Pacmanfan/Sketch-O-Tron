@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <cstdint>
 
+#include "hal/hal.h"
 #include "lvgl.h"
 
 namespace sot {
@@ -38,6 +39,14 @@ void cydInjectTouch(int x, int y, uint32_t durationMs);
 // Reads `count` raw bytes of a panel register (bring-up diagnostics: which
 // controller is fitted and whether it accepted the initialization).
 void cydPanelReadRaw(uint8_t command, uint8_t* out, size_t count);
+
+// Calibration access to the resistive panel for the touchscreen interface.
+// Raw readings: u = the controller's 0x90 channel, v = its 0xD0 channel.
+class CydTouchCalibrator : public ITouchCalibrator {
+public:
+    bool readRaw(RawTouch& raw) override;
+    void applyCalibration(const TouchCalibration& cal) override;
+};
 
 // Scans the capacitive-touch I2C pins and prints what answers (bring-up).
 void cydTouchBusScan(Print& out);

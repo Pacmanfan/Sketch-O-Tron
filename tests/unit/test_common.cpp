@@ -83,3 +83,82 @@ TEST(logger_ring_keeps_newest_and_counts_errors) {
     CHECK_EQ(log.recent(2).size(), static_cast<size_t>(2));
     CHECK_EQ(e.back().seq, 6u);
 }
+
+// ---- touch calibration ---------------------------------------------------------
+#include "configuration/settings.h"
+#include "configuration/touch_calibration.h"
+
+namespace {
+// Raw reading a panel with the given true calibration returns at a pixel.
+RawTouch rawAt(const TouchCalibration& t, int x, int y) {
+    auto raw = [](int p, int lo, int hi, int size, bool inv) { return inv ? hi - (hi - lo) * p / (size - 1) : lo + (hi - lo) * p / (size - 1); };
+    const int a = raw(x, t.xMin, t.xMax, 320, t.invertX), b = raw(y, t.yMin, t.yMax, 240, t.invertY);
+    RawTouch r;
+    r.u = t.swapXY ? b : a;
+    r.v = t.swapXY ? a : b;
+    return r;
+}
+}  // namespace
+
+TEST(touchcal_recovers_range_direction_and_axis_assignment) {
+    // Every combination of swapped and reversed axes, with the ranges measured on the development board.
+    for (int variant = 0; variant < 8; variant++) {
+        TouchCalibration truth;
+        truth.valid = true;
+        truth.xMin = 150; truth.xMax = 3680; truth.yMin = 220; truth.yMax = 3800;
+        truth.swapXY = variant & 1; truth.invertX = variant & 2; truth.invertY = variant & 4;
+        RawTouch corners[4];
+        for (int i = 0; i < 4; i++) {
+            int x, y;
+            touchCalTarget(i, 320, 240, x, y);
+            corners[i] = rawAt(truth, x, y);
+        }
+        TouchCalibration cal;
+        REQUIRE_OK(computeTouchCalibration(corners, 320, 240, cal));
+        CHECK(cal.valid);
+        CHECK_EQ(cal.swapXY, truth.swapXY);
+        CHECK_EQ(cal.invertX, truth.invertX);
+        CHECK_EQ(cal.invertY, truth.invertY);
+        for (int px : {0, 37, 160, 319})
+            for (int py : {0, 99, 239}) {
+                RawTouch r = rawAt(truth, px, py);
+                int x, y;
+                mapTouch(cal, r.u, r.v, 320, 240, x, y);
+                CHECK_NEAR(x, px, 2);
+                CHECK_NEAR(y, py, 2);
+            }
+    }
+}
+
+TEST(touchcal_refuses_readings_that_are_not_a_rectangle) {
+    TouchCalibration before;
+    before.xMin = 11;
+    TouchCalibration cal = before;
+    RawTouch same[4] = {{2000, 2000}, {2010, 2005}, {1990, 2003}, {2001, 1998}};       // one spot pressed four times
+    CHECK_CODE(computeTouchCalibration(same, 320, 240, cal), ErrorCode::InvalidArgument);
+    RawTouch missed[4] = {{3600, 3700}, {250, 3700}, {250, 300}, {2000, 300}};          // fourth target missed
+    CHECK_CODE(computeTouchCalibration(missed, 320, 240, cal), ErrorCode::InvalidArgument);
+    CHECK(cal == before);                                                               // a failure changes nothing
+}
+
+TEST(touchcal_is_stored_in_settings_and_old_settings_still_load) {
+    Settings s;
+    s.display.touch.valid = true;
+    s.display.touch.xMin = 150; s.display.touch.xMax = 3680; s.display.touch.yMin = 220; s.display.touch.yMax = 3800;
+    s.display.touch.invertX = true;
+    Settings back;
+    REQUIRE_OK(Settings::fromJson(s.toJson(), back));
+    CHECK(back.display.touch == s.display.touch);
+    // Settings written before the calibration existed have no touch keys: built-in values.
+    Json old = Settings().toJson();
+    Json display = Json::object();
+    display.set("brightness", 60);
+    old.set("display", display);
+    Settings loaded;
+    REQUIRE_OK(Settings::fromJson(old, loaded));
+    CHECK(!loaded.display.touch.valid);
+    CHECK_EQ(loaded.display.brightness, 60);
+    // An implausible stored range is rejected.
+    s.display.touch.xMax = s.display.touch.xMin + 10;
+    CHECK(!s.validate().ok());
+}

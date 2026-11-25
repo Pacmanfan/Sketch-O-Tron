@@ -300,6 +300,10 @@ void Ui::goNow(Screen s) {
 }
 
 void Ui::build() {
+    if (calStep_ >= 0) {   // the calibration overlay stays; rebuild when it ends
+        pendingRebuild_ = false;
+        return;
+    }
     if (modal_) {
         lv_obj_delete(modal_);
         modal_ = nullptr;
@@ -365,6 +369,8 @@ void Ui::tick() {
     } else if (pendingRebuild_) {
         build();
     }
+
+    calibrationTick();
 
     const Notice& n = app_.notice();
     if (n.seq != seenNotice_) {

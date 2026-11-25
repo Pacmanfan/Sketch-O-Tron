@@ -518,3 +518,98 @@ TEST(tool_pipeline_and_batch_conversion) {
     CHECK_EQ(toolConvert(dir + "/missing.png", "Logo", {}, dir + "/out3", false), 2);
     removeHostTree(dir);
 }
+
+// ---- touch calibration procedure ------------------------------------------------
+namespace {
+// A resistive panel whose true mapping has both axes reversed. While
+// `pressed`, it returns the raw reading of screen position (x, y).
+struct FakePanel : ITouchCalibrator {
+    bool pressed = false;
+    int x = 0, y = 0;
+    TouchCalibration applied;
+    int applyCount = 0;
+    bool readRaw(RawTouch& raw) override {
+        if (!pressed) return false;
+        raw.u = 3680 - (3680 - 150) * x / 319;
+        raw.v = 3800 - (3800 - 220) * y / 239;
+        return true;
+    }
+    void applyCalibration(const TouchCalibration& cal) override {
+        applied = cal;
+        applyCount++;
+    }
+};
+
+// Presses the four targets one after the other.
+void pressTargets(Simulator& sim, FakePanel& panel, bool missLast = false) {
+    static const int tx[4] = {20, 299, 299, 20}, ty[4] = {20, 20, 219, 219};
+    for (int i = 0; i < 4; i++) {
+        panel.pressed = false;
+        sim.step(150);
+        panel.x = (missLast && i == 3) ? 160 : tx[i];
+        panel.y = ty[i];
+        panel.pressed = true;
+        sim.step(400);
+    }
+    panel.pressed = false;
+    sim.step(100);
+}
+}  // namespace
+
+TEST(sim_touch_calibration_is_tried_out_before_it_is_stored) {
+    Simulator sim(headless("touchcal"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+
+    // Without a calibrator (this display needs none) nothing starts.
+    ui.startTouchCalibration();
+    CHECK_EQ(ui.calibrationStep(), -1);
+
+    FakePanel panel;
+    ui.setTouchCalibrator(&panel);
+    CHECK(!panel.applied.valid);                                  // built-in values until calibrated
+
+    // 1. Not confirmed: the previous calibration comes back and nothing is stored.
+    ui.startTouchCalibration();
+    CHECK_EQ(ui.calibrationStep(), 0);
+    pressTargets(sim, panel);
+    CHECK_EQ(ui.calibrationStep(), 4);
+    CHECK(panel.applied.valid);                                   // the new one is being tried out
+    CHECK(panel.applied.invertX && panel.applied.invertY && !panel.applied.swapXY);
+    CHECK_NEAR(panel.applied.xMin, 150, 30);
+    CHECK_NEAR(panel.applied.xMax, 3680, 30);
+    CHECK(!app.settings().display.touch.valid);
+    sim.step(11000);
+    CHECK_EQ(ui.calibrationStep(), -1);
+    CHECK(!panel.applied.valid);
+    CHECK(!app.settings().display.touch.valid);
+
+    // 2. A missed target is refused and changes nothing.
+    ui.startTouchCalibration();
+    pressTargets(sim, panel, true);
+    CHECK_EQ(ui.calibrationStep(), -1);
+    CHECK(!panel.applied.valid);
+
+    // 3. Confirmed with the button: stored, and it survives a settings round trip.
+    ui.startTouchCalibration();
+    pressTargets(sim, panel);
+    CHECK_EQ(ui.calibrationStep(), 4);
+    sim.click(160, 138);                                          // "Keep calibration"
+    sim.step(100);
+    CHECK_EQ(ui.calibrationStep(), -1);
+    CHECK(app.settings().display.touch.valid);
+    CHECK(app.settings().display.touch == panel.applied);
+
+    // 4. Removing the stored calibration (factory reset, console) restores the built-in values.
+    Settings s = app.settings();
+    s.display.touch = TouchCalibration();
+    REQUIRE_OK(app.updateSettings(s));
+    sim.step(50);
+    CHECK(!panel.applied.valid);
+
+    // 5. No touch at all: the procedure gives up by itself.
+    ui.startTouchCalibration();
+    sim.step(21000);
+    CHECK_EQ(ui.calibrationStep(), -1);
+}

@@ -110,8 +110,21 @@ readings while pressed), `touchraw` (one reading), `touchspi` (does an
 XPT2046 answer, and on which bus), `touchscan` (I2C touch chips; on a
 resistive board touch then needs a restart).
 
-Touch calibration is fixed at build time in V1; there is no on-device
-calibration screen (shown as "not supported" in Settings → Display).
+## Touch calibration
+
+The build flags above are the built-in calibration. On a resistive board it
+can be replaced on the device: **Settings → Display → page 2 → Touch
+calibration → Calibrate**. Four crosses near the corners are pressed and
+held in turn; the new calibration is then tried out and stored only when
+"Keep calibration" is pressed with it within 10 seconds — otherwise the
+previous calibration returns, so a bad calibration cannot lock the screen.
+Readings that do not form a rectangle are refused; without any touch the
+procedure ends after 20 seconds. It is not offered while a drawing runs.
+
+The result is stored in the settings (`display.touch_*`, `docs/API.md`). A
+factory reset, or `touchcal reset` on the serial console, returns to the
+built-in values; `touchcal` prints what is stored. A capacitive board shows
+"Not needed on this display".
 
 ## Checking a board
 
