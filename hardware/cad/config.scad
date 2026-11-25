@@ -51,6 +51,8 @@ cyd_lcd_h        = 3.5;     // [R] top of the LCD/touch stack above the PCB (sta
 cyd_active_l     = 57.6;    // [R] active area, long side (datasheet)
 cyd_active_w     = 43.2;    // [R] active area, short side (datasheet)
 cyd_active_dx    = 0.0;     // [P] offset of the active area from the PCB centre, long side (unknown)
+cyd_ldr          = [-38.8, -14.1]; // [R] photoresistor on the FRONT of the board, [long side, short side] from the board centre: measured on the manufacturer's board image (Dimensions.png), assuming the two-pad footprint beside the corner hole is the photoresistor; not checked on the board
+cyd_ldr_h        = 2.0;     // [P] height of the photoresistor above the PCB (unknown)
 cyd_back_h       = 7.0;     // [P] tallest component on the back of the PCB (unknown)
 cyd_usb_edge     = 1;       // [R] micro-USB is on the +long-side short edge of the board as modelled (+1) or the other (-1)
 cyd_usb_offset   = -9.3;    // [R] USB centre from the board centre along the short side (stand-in model)
@@ -141,9 +143,10 @@ vent_gap         = 4.0;     // [D] material between ventilation slots
 cable_port       = [10, 12];// [D] cable openings between motor pockets and centre [Y, Z]
 
 /* [CYD mounting] */
-bezel_t          = 1.2;     // [D] bezel thickness over the edge of the screen; the screen is recessed by this plus lcd_gap
-lcd_gap          = 0.3;     // [D] air gap between LCD surface and bezel (no pressure on the panel)
-view_margin      = 1.0;     // [D] bezel opening larger than the active area by this much per side
+screen_recess    = 0.0;     // [D] screen surface below the deck top: 0 = flush (depends on cyd_lcd_h, which is not measured yet)
+lcd_side_clr     = 0.3;     // [D] gap around the LCD module in the deck opening
+ldr_hole_d       = 3.0;     // [D] light hole above the photoresistor
+ldr_pocket_d     = 6.0;     // [D] pocket under the deck around the photoresistor
 
 /* [Electronics] */
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
@@ -199,8 +202,9 @@ z_journal0  = deck_top - journal_len;                   // [C] lower end of the 
 
 // CYD
 cyd_y       = (y_cav_front + y_cav_rear) / 2;           // [C] board centre
-z_pcb       = deck_top - bezel_t - lcd_gap - cyd_lcd_h; // [C] front (upper) face of the PCB
+z_pcb       = deck_top - screen_recess - cyd_lcd_h;     // [C] front (upper) face of the PCB
 flip        = cyd_flip ? -1 : 1;                        // [C]
+ldr_xy      = [flip * cyd_ldr[0], cyd_y + flip * cyd_ldr[1]];   // [C] photoresistor in the assembly
 usb_side    = cyd_usb_edge * flip;                      // [C] +1: USB opening right of the screen, -1: left
 usb_y       = cyd_y + flip * cyd_usb_offset;            // [C]
 z_elec_top  = z_pcb - cyd_pcb_t - cyd_back_h;           // [C] underside of the board's components: top of the electronics space

@@ -32,7 +32,7 @@ All M3. The printed holes are pilots for self-tapping screws
 | Use | Qty | Screw |
 |---|---|---|
 | Base plate | 4 | countersunk, M3 x 10 |
-| CYD board to the deck bosses | 4 | M3 x 5 |
+| CYD board to the deck bosses | 4 | M3 x 4 |
 
 The motors and the gear covers need no screws.
 

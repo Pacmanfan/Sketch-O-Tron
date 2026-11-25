@@ -31,7 +31,7 @@ module report() {
     check("motors below the knobs", knob_y - motor_y, motor_y < knob_y && abs(motor_x - knob_x) < drive_centre / 2, "motor axis toward the user from its knob by this much");
     check("CYD centred between the motors", 0, true, "board centre at X = 0 by construction");
     check("CYD flat", 0, true, "screen parallel to the table, facing up; no console");
-    check("screen recess below the deck", bezel_t + lcd_gap, bezel_t + lcd_gap <= 2, "flush with the top surface within this much");
+    check("screen flush with the deck", screen_recess, screen_recess >= 0 && screen_recess <= 0.5, "screen surface below the deck top; 0 = flush. REFERENCE LCD height: check with the bezel coupon");
     check("CYD clear of the gear covers", x_c - cyd_pcb_l / 2, knob_x - r_cover_knob > cyd_pcb_l / 2 || knob_y - r_cover_knob > y_rear, "the covers are behind the body's rear edge at the board's X range, or beside it");
     // ---- gears -------------------------------------------------------------
     info("drive", "printed involute spur gears, one pinion and one knob gear per axis", "no belt, pulley or idler in the model");
@@ -73,7 +73,12 @@ module report() {
           "distance from the cover to the nearest screen corner; PLACEHOLDER screen position, measure where the screen opening starts. A smaller knob gear (lower reduction) clears more");
     info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
     // ---- CYD ---------------------------------------------------------------
-    check("LCD behind the bezel", lcd_gap, lcd_gap > 0, "no pressure on the panel");
+    check("nothing over the screen", lcd_side_clr, lcd_side_clr > 0, "the LCD module sits in an opening of its own size; this is the gap around it");
+    check("board screw thread in the deck", deck_top - 0.8 - z_pcb, deck_top - 0.8 - z_pcb >= 2.5, "self-tapping M3 x 4: short, it only holds the board up");
+    info("photoresistor light hole", [ldr_xy[0], ldr_xy[1], ldr_hole_d], "X, Y, diameter. REFERENCE position from the manufacturer's board image: check it on the board");
+    check("photoresistor hole clear of the screen opening", abs(ldr_xy[0]) - ldr_pocket_d / 2 - (cyd_lcd_l / 2 + lcd_side_clr), abs(ldr_xy[0]) - ldr_pocket_d / 2 - (cyd_lcd_l / 2 + lcd_side_clr) >= 0.5);
+    check("photoresistor pocket clear of the board screws", min(norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] + cyd_hole_dy / 2]), norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] - cyd_hole_dy / 2])) - 3.5 - ldr_pocket_d / 2,
+          min(norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] + cyd_hole_dy / 2]), norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] - cyd_hole_dy / 2])) - 3.5 - ldr_pocket_d / 2 >= 0.3, "for a photoresistor at the end of the board away from the USB connector");
     check("board fits the centre section", min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2), min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2) >= 2);
     info("micro-USB access", "none from outside", "not required; for programming in place take the base plate off");
     info("microSD access", "none", "not required in this revision");

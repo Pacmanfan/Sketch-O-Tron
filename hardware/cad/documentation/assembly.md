@@ -10,8 +10,9 @@ Illustrations in `../exports/previews/`: `exploded.png`, `assembly_open.png`,
 
 Work with the body upside down for steps 1 to 4.
 
-1. **CYD.** Lay the board, screen down, on its four bosses under the deck;
-   four screws. They clamp the PCB only; the screen does not touch the bezel.
+1. **CYD.** Lay the board, screen down, into the deck opening and onto its
+   four bosses; four short screws. The screen ends up level with the deck
+   top and the photoresistor under its light hole.
 2. **Switch and jack.** Fit both in the front wall; wire them.
 3. **Motors.** Push each motor into its pocket until its face is against
    the deck and its boss is in the deck bore, cable toward the front. No

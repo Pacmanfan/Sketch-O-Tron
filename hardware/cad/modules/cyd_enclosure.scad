@@ -1,15 +1,20 @@
-// Sketch-O-Tron CAD — CYD mounting (part of the main body, revision 2).
+// Sketch-O-Tron CAD — CYD mounting (part of the main body).
 //
 // The board lies FLAT, screen up, centred between the motors, in the top
 // deck of the body: no console, no tilt.
-//   * The deck is the bezel: an opening for the active area, and under it a
-//     pocket for the LCD module, so that the screen is bezel_t + lcd_gap
-//     below the top surface and nothing presses on the panel.
+//   * FLUSH SCREEN: the deck has an opening the size of the whole LCD module
+//     and the module sits in it, its surface level with the deck top
+//     (screen_recess = 0). Nothing overlaps the screen, so nothing presses on
+//     the panel or the touch surface. How flush it really is depends on the
+//     height of the LCD above the PCB (cyd_lcd_h), which is a reference
+//     value: measure it, or adjust screen_recess after the bezel coupon.
 //   * The board is screwed from below, by its four PCB holes (manufacturer
-//     drawing), to bosses under the deck.
-//   * micro-USB and microSD: no access from outside (not required). The deck
-//     is closed around the screen. For programming in place the base plate
-//     comes off and a plug is attached from underneath.
+//     drawing), to low bosses under the deck.
+//   * PHOTORESISTOR: it is on the front of the board beside the screen, under
+//     the deck. A pocket under the deck clears it and a light hole above it
+//     goes through to the top. Its position is taken from the manufacturer's
+//     board image and must be checked on the board (cyd_ldr).
+//   * micro-USB and microSD: no access from outside (not required).
 // Everything hangs from the deck, so it prints without support with the
 // body upside down.
 include <../config.scad>
@@ -21,21 +26,16 @@ module cyd_mount_add() {
 }
 
 module cyd_mount_cut() {
-    ax = flip * cyd_active_dx;
-    // opening for the active area, widening upward
-    hull() {
-        box([ax - cyd_active_l / 2 - view_margin, cyd_y - cyd_active_w / 2 - view_margin, deck_top - bezel_t - 0.1],
-            [ax + cyd_active_l / 2 + view_margin, cyd_y + cyd_active_w / 2 + view_margin, deck_top - bezel_t]);
-        box([ax - cyd_active_l / 2 - view_margin - 1, cyd_y - cyd_active_w / 2 - view_margin - 1, deck_top],
-            [ax + cyd_active_l / 2 + view_margin + 1, cyd_y + cyd_active_w / 2 + view_margin + 1, deck_top + 0.1]);
-    }
-    // pocket for the LCD module under the bezel
-    box([-cyd_lcd_l / 2 - 0.5, cyd_y - cyd_lcd_w / 2 - 0.5, deck_z - 0.1], [cyd_lcd_l / 2 + 0.5, cyd_y + cyd_lcd_w / 2 + 0.5, deck_top - bezel_t]);
+    // opening for the LCD module, through the deck
+    box([-cyd_lcd_l / 2 - lcd_side_clr, cyd_y - cyd_lcd_w / 2 - lcd_side_clr, deck_z - 1], [cyd_lcd_l / 2 + lcd_side_clr, cyd_y + cyd_lcd_w / 2 + lcd_side_clr, deck_top + 1]);
     // screw pilots (stop short of the top surface)
     for (x = [-1, 1], y = [-1, 1]) zcyl(screw_pilot_d, z_pcb - 1, deck_top - 0.8, [x * cyd_hole_dx / 2, cyd_y + y * cyd_hole_dy / 2]);
+    // photoresistor: pocket under the deck and light hole to the top
+    zcyl(ldr_pocket_d, z_pcb - 1, min(z_pcb + cyd_ldr_h + 0.5, deck_top - 0.8), ldr_xy);
+    zcyl(ldr_hole_d, z_pcb, deck_top + 1, ldr_xy);
 }
 
-// Stand-alone sample of the mounting area (also the coupon for the bezel fit).
+// Stand-alone sample of the mounting area (also the coupon for the screen fit).
 module cyd_mount_sample() {
     difference() {
         union() {

@@ -14,6 +14,8 @@ module cyd_reference() {
     color("#20242a") box([-cyd_lcd_l / 2, -cyd_lcd_w / 2, 0], [cyd_lcd_l / 2, cyd_lcd_w / 2, cyd_lcd_h]);
     color("#5fa8ff") box([cyd_active_dx - cyd_active_l / 2, -cyd_active_w / 2, cyd_lcd_h],
                          [cyd_active_dx + cyd_active_l / 2, cyd_active_w / 2, cyd_lcd_h + 0.05]);
+    // photoresistor on the front, beside the screen (reference position, placeholder height)
+    color("#d04a2a") translate([cyd_ldr[0], cyd_ldr[1], 0]) cylinder(d = 3.5, h = cyd_ldr_h);
     // micro-USB receptacle (back side, short edge)
     color("#c0c0c0") box([cyd_usb_edge * (cyd_pcb_l / 2 - 5), cyd_usb_offset - cyd_usb_w / 2, -cyd_pcb_t - cyd_usb_h],
                          [cyd_usb_edge * (cyd_pcb_l / 2 + 0.6), cyd_usb_offset + cyd_usb_w / 2, -cyd_pcb_t]);

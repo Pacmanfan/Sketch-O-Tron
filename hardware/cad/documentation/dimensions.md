@@ -45,7 +45,10 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 
 **CYD board**
 
-- [ ] `cyd_pcb_t`, `cyd_lcd_h` — PCB thickness; top of the touch panel above the PCB
+- [ ] `cyd_lcd_h` — top of the touch panel above the PCB: **this decides whether the screen is flush**
+- [ ] `cyd_ldr`, `cyd_ldr_h` — where the photoresistor is on the front of the board (from the two nearest board edges) and how tall it is
+- [ ] `cyd_lcd_l`, `cyd_lcd_w` — outline of the LCD module (the deck opening is cut to it), and whether it is centred on the PCB
+- [ ] `cyd_pcb_t` — PCB thickness
 - [ ] `cyd_active_dx` and the active area's position on the board
 - [ ] `cyd_back_h` — tallest part on the back (sets the electronics height)
 - [ ] `cyd_usb_edge`, `cyd_usb_offset` — which short edge, position along it

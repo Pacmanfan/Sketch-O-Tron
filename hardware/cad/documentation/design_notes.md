@@ -10,7 +10,7 @@ ones.
 |---|---|
 | GT2 belts and pulleys, bearing, floating cup | **two printed spur gears per axis**, nothing else |
 | motors hung from raised plates, 20 mm above the floor | **motors stand on the table**, in pockets open underneath |
-| tilted console, 90 mm high | **CYD flat in the deck**, 41.75 mm above the table |
+| tilted console, 90 mm high | **CYD flat in the deck, screen flush**, 40.75 mm above the table |
 | six clips, cheeks, pads on the toy's housing | **press down onto the two knobs**, nothing else touches the toy |
 | jack on the side, switch on the console | **both in the front wall** |
 | 90 mm overall height | deck 40.75, gear covers 51.35, two shaft caps 62.75 |
@@ -134,13 +134,28 @@ else touches the toy.
 * **Limit worth knowing:** nothing holds the attachment down except its
   weight and the socket friction, by design.
 
-## Flat CYD
+## Flat CYD, flush screen
 
-The deck is the bezel: an opening for the active area, a pocket for the LCD
-module under it, four bosses for the board's screws. The screen is 1.5 mm
-below the deck top. The board is screwed in from underneath before the base
-plate goes on.
+The deck has an opening the size of the whole LCD module (0.3 mm gap around
+it) and the module sits in it with its surface level with the deck top:
+nothing overlaps the screen. Four low bosses under the deck take the board's
+screws; the board is screwed in from underneath before the base plate goes on.
 
+* **How flush it really is** depends on the height of the LCD and touch
+  panel above the PCB. The model uses 3.5 mm from a community model, not a
+  measurement. If the real stack is taller the screen stands proud, if it is
+  lower it sits in a recess: measure it, or print the bezel coupon and set
+  `screen_recess`.
+* **The board's screws are short** (M3 x 4, 2.7 mm of thread in the deck),
+  because with a flush screen the PCB is only 0.5 mm under the deck. They
+  only hold the board up; touch pressure goes into the bosses.
+* **Photoresistor:** a 3 mm light hole through the deck above it, with a
+  6 mm pocket underneath that clears the part. Its position (38.8 mm from the
+  board centre toward the end away from the USB connector, 14.1 mm off the
+  centre line) was measured on the manufacturer's image of the bare board,
+  assuming the two-pad footprint beside the corner hole is the
+  photoresistor. **Check it on your board** before printing the body; the
+  bezel coupon includes the hole.
 * **micro-USB and microSD:** no access from outside, as requested; the deck
   is closed around the screen. To program the board in place, take the base
   plate off (four screws) and attach a plug from underneath; about 26 mm is
@@ -170,7 +185,7 @@ battery space.
 | Removable gear interface on each knob | met | socket in the knob gear, press on / lift off |
 | Motors below their knobs | met | motor axis 44 mm toward the user from the knob |
 | Motor bottoms on the table plane | met | `deck_z = motor_len`, pockets open underneath; `view_side`, `view_bottom` |
-| CYD centred, flat, not in a console, about flush | met | board centre X = 0, screen 1.5 mm below the deck |
+| CYD centred, flat, not in a console, flush | met **in the model** | board centre X = 0, screen surface at the deck top (depends on the unmeasured LCD height) |
 | Barrel jack and switch face the user | met | front wall; `detail_power` |
 | Toy unmodified | met | nothing is fastened to it |
 | Gear meshes geometrically correct | met **for the model** | computed centre distance, contact ratio, interference test; not for the real toy |

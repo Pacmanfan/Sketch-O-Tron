@@ -32,7 +32,7 @@ The toy lies flat. The bottoms of both motors, the back of the toy and the
 bottom of the attachment are in one plane. Both motors stand below their
 knobs (toward the user), the left motor drives the left knob and the right
 motor the right knob, and the CYD lies flat, screen up, centred between the
-motors and about flush with the top surface. There is no raised or tilted
+motors, with its screen surface flush with the top surface of the case. There is no raised or tilted
 console. The overall height is as low as the hardware allows, and the
 documentation states what sets each height.
 
@@ -57,7 +57,8 @@ rotation phases; gear detail previews.
 ## SOT-MECH-004 — Electronics, power and access
 
 The power switch and the DC barrel jack are in the front face, toward the
-user. The CYD is mounted without pressure on the LCD or touch surface.
+user. The CYD is mounted without pressure on the LCD or touch surface, and a
+light hole in the case sits over its photoresistor.
 Outside access to its micro-USB connector and microSD slot is not required
 (REQ-CHAT-20261124-010); the deck is closed around the screen. Internal space, mounting provisions, cable
 routes and a removable service panel are provided for drivers, regulation
