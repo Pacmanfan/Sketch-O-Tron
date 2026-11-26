@@ -79,7 +79,7 @@ module clamp_body_add() {
     box([x_guide - 0.25, guide_lip[1] + 1.2, z_face], [x_guide + 1, guide_lip[2] - 1.2, deck_z + 0.01]);
     // side rail from the ear back to the clamp: side guide, and what the frame's shoulder holds down
     difference() {
-        rbox([x_guide, guide_lip[2] - 6, z_face - rail_drop], [x_guide + rail_t, clamp_y + frame_w / 2, deck_top], 1.2);
+        rbox([x_guide, guide_lip[2] - 6, z_face - rail_drop], [x_guide + rail_t, rail_end, deck_top], 1.2);
         // notch for the foot: a released clamp is drawn off sideways with its foot just above the toy's face
         box([x_guide - 1, clamp_y - rail_notch / 2, z_face + rail_notch_z], [x_guide + rail_t + 1, clamp_y + rail_notch / 2, deck_top + 1]);
         // room for the gear cover's snap tongue under the deck

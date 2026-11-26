@@ -53,18 +53,21 @@ of the foot's socket.
 
 | Part | On the bed | Why this way | Notes |
 |---|---|---|---|
-| `clamp_frame` | one of its two flat faces (lying down), 48 x 72 mm | the layers follow the C: jaw, spine and top beam are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more. The window is a vertical shaft; the screw hole is a horizontal 15 mm round hole and prints without support |
+| `clamp_frame` | one of its two flat faces (lying down), 48 x 70 mm | the layers follow the C: jaw, spine and top beam are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more. The window is a vertical shaft; the screw hole is a horizontal 15 mm round hole and prints without support |
 | `clamp_screw` | the top of the knob (thread pointing up) | the thread is round and true; both flanks and the head's shoulder are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling, for the neck and head at the top |
-| `nut_block` | either 26 x 26 face (thread upright) | the thread is round and true | 4 perimeters or more around the bore, 40 % infill or more |
+| `nut_block` | either large face (thread upright) | the thread is round and true | 4 perimeters or more around the bore, 40 % infill or more |
 | `pressure_foot` | its contact face | the contact face comes off the bed smooth; the ledges of the socket are 45 degree overhangs, no bridges | 100 % infill. Remove any elephant's foot from the rim |
 
 The main body is printed deck down as before. Its new side rails have two
-short bridges each: 19.5 mm over the notch for the foot and about 9 mm over
+short bridges each: 18.8 mm over the notch for the foot and about 9 mm over
 the relief for the gear cover's snap tongue.
 
 Check after printing: the screw turns through the nut by hand over its whole
 length; the nut slides into the window; the foot slides onto the head when
 held half a millimetre up, drops and stays on when let go, and turns freely.
+
+The frame is sized for PLA: it keeps a factor of 2 at a hard twist of the
+knob in PLA and about 1.4 in ABS (`clamp_system.md`).
 
 PLA is stiffer and holds a thread better but creeps under a constant load;
 ABS is tougher and creeps less, shrinks more and bonds less well between

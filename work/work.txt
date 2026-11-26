@@ -27,3 +27,4 @@ WORK-000022 | completed | Update the mechanical line of the requirements manifes
 WORK-000023 | completed | Attachment CAD: printed screw clamps replace the swing-arm and lever locks | completed/WORK-000023-attachment-cad-printed-screw-clamps-repl.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-007 | VER-000024
 WORK-000024 | completed | Requirements manifest: mechanical line updated for the screw clamps | completed/WORK-000024-requirements-manifest-mechanical-line-up.md | SOT-MECH-007 | VER-000025
 WORK-000025 | completed | Attachment CAD: compact screw clamp with clip-on pressure foot | completed/WORK-000025-attachment-cad-compact-screw-clamp-with.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-007 | VER-000026
+WORK-000026 | completed | Attachment CAD: thinner and lower screw clamp | completed/WORK-000026-attachment-cad-thinner-and-lower-screw-c.md | SOT-MECH-007 | VER-000027

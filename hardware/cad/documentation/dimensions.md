@@ -57,7 +57,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 
 **For the clamps**
 
-- [ ] `eas_w` — the toy's width where the clamps sit (63 mm behind its bottom edge), to 0.2 mm. The side guides have 0.75 mm clearance each
+- [ ] `eas_w` — the toy's width where the clamps sit (61 mm behind its bottom edge), to 0.2 mm. The side guides have 0.75 mm clearance each
 - [ ] `eas_t` — the toy's thickness at its side edge there (model: 31.9)
 - [ ] Is the toy's side straight and vertical there, or rounded / tapered? Is the back flat for 20 mm in from the side edge (ribs, feet, a label, a rim)?
 - [ ] Is the front frame flat for 19 mm in from the side edge (the pressure foot stands there, directly on the case) and around the knob? Does the knob have a raised base?

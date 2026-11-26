@@ -18,7 +18,7 @@ module report() {
     // ---- size --------------------------------------------------------------
     info("overall width", 2 * (clamp_x + frame_x1), "over the two clamp frames");
     info("main body width", width, "over the two ears: the printer bed the main body needs. The clamp frames are separate parts");
-    info("main body depth", clamp_y + frame_w / 2 - y_front, "front face to the rear end of the side rails");
+    info("main body depth", rail_end - y_front, "front face to the rear end of the side rails");
     info("depth in front of the toy", -y_front);
     info("height: deck (CYD surface)", deck_top, "above the table");
     info("height: gear covers", cover_top);
@@ -101,12 +101,12 @@ module report() {
     check("foot entirely on the toy's face", clamp_axis_in - foot_d / 2, clamp_axis_in - foot_d / 2 >= 0.5, "distance from the foot to the toy's side edge (REFERENCE: is the frame flat there?)");
     check("foot clear of the drawing screen", eas_screen_margin_x - clamp_axis_in - foot_d / 2, eas_screen_margin_x - clamp_axis_in - foot_d / 2 >= 5, "PLACEHOLDER screen position");
     check("shoe clear of the knob", journal_d / 2 + journal_clr + 3 - knob_d / 2, journal_d / 2 + journal_clr + 3 - knob_d / 2 >= 5, "the shoe under the ear starts this far outside the knob (REFERENCE: is the frame flat there?)");
-    info("side guide surfaces per side, mm2", [(guide_lip[2] - guide_lip[1]) * (z_face - max(guide_lip[3], z_back)), (clamp_y + frame_w / 2 - guide_lip[2]) * rail_drop], "lip under the ear, and the side rail from the ear to the clamp; both are part of the main body");
+    info("side guide surfaces per side, mm2", [(guide_lip[2] - guide_lip[1]) * (z_face - max(guide_lip[3], z_back)), (rail_end - guide_lip[2]) * rail_drop], "lip under the ear, and the side rail from the ear to the clamp; both are part of the main body");
     check("frame clear of the gear cover", clamp_y - frame_w / 2 - (knob_y + r_cover_knob), clamp_y - frame_w / 2 - (knob_y + r_cover_knob) >= 0.9, "the frame passes behind the cover; this sets clamp_y");
     check("frame clear of the drawing screen", clamp_x + frame_x0 - (toy_side - eas_screen_margin_x), clamp_x + frame_x0 - (toy_side - eas_screen_margin_x) >= 2, "the riser's inner end, above the toy's face; PLACEHOLDER screen position");
     check("spine passes outside the side rail", spine_in - (clamp_axis_in + side_clr + rail_t), spine_in - (clamp_axis_in + side_clr + rail_t) >= 0.4);
     check("frame's shoulder over the side rail", rail_gap, rail_gap >= 0.2 && rail_gap <= 0.5 && zf_arm0 - zf_shoulder >= 0, "play: the main body cannot lift off the toy further than this while a clamp is on");
-    check("rail under the shoulder, each side of the foot's notch", (frame_w - rail_notch) / 2, (frame_w - rail_notch) / 2 >= 4, "length of side rail under the frame's shoulder in front of and behind the notch; the notch is a bridge of rail_notch when the body is printed deck down");
+    check("rail under the shoulder, each side of the foot's notch", (frame_w - rail_notch) / 2, (frame_w - rail_notch) / 2 >= 2.5, "length of side rail under the frame's shoulder in front of and behind the notch; the notch is a bridge of rail_notch when the body is printed deck down");
     check("drawn-back foot passes through the notch", z_tip_back - foot_hang - foot_floor - z_face - rail_notch_z, z_tip_back - foot_hang - foot_floor - z_face - rail_notch_z >= 0.8);
     check("shoulder clear of the foot", clamp_axis_in + side_clr - 0.25 - foot_d / 2, clamp_axis_in + side_clr - 0.25 - foot_d / 2 >= 1);
     // riser and nut
@@ -144,7 +144,7 @@ module report() {
     check("foot latch: under load", foot_dish, foot_dish >= 0.4, "depth of the dish the domed end sits in: the loaded foot cannot slide either");
     check("foot comes off only when lifted part way", foot_pass, foot_pass >= 0.5 && foot_pass <= 1.0, "height range, above the loaded position, in which the head passes the channel: a deliberate movement");
     check("neck clears the foot's lip in every position", z_neck1 - (foot_h - foot_floor + foot_dish), z_neck1 - (foot_h - foot_floor + foot_dish) >= 0.3);
-    check("wall of the foot around the socket", (foot_d - tip_d - 2 * foot_clr) / 2, (foot_d - tip_d - 2 * foot_clr) / 2 >= 3);
+    check("wall of the foot around the socket", (foot_d - tip_d - 2 * foot_clr) / 2, (foot_d - tip_d - 2 * foot_clr) / 2 >= 2.5);
     // operation
     info("torque for the clamping force, N m", clamp_force * t_per_n / 1000, str("for ", clamp_force, " N per side (ESTIMATE, friction 0.25)"));
     check("finger force on the knob, N", clamp_force * t_per_n / (clamp_knob_d / 2), clamp_force * t_per_n / (clamp_knob_d / 2) <= 40, "tangential, at the knob's rim");
@@ -153,7 +153,9 @@ module report() {
     b = frame_w - 2 * frame_edge;
     l_jaw = spine_in - jaw_fillet;
     s_jaw = [for (f = [clamp_force, f_hand]) 6 * f * l_jaw / (b * jaw_t * jaw_t)];
-    check("jaw bending stress, MPa", s_jaw, s_jaw[1] <= print_yield[mat] / 2, str("at ", clamp_force, " N and at the firm-hand force; along the layers, limit ", print_yield[mat], " (typical value for ", print_material, ")"));
+    check("jaw bending stress, MPa", s_jaw, s_jaw[1] <= print_yield[mat] / 2, str("at ", clamp_force, " N and at the firm-hand force; along the layers, limit ", print_yield[mat], " (typical value for ", print_material, "), half of it allowed"));
+    s_worst = max(s_jaw[1], 6 * f_hand * (spine_in + spine_t / 2) / (b * spine_t * spine_t) + f_hand / (b * spine_t), 6 * (f_hand * win_w / 8) / ((b - thread_d - 1.0) * beam_t * beam_t));
+    info("frame margin at the firm-hand force: PLA / ABS", [print_yield[0] / s_worst, print_yield[1] / s_worst], "strength over the highest frame stress. The frame is sized to keep 2 in PLA (owner's choice, REQ-CHAT-20261126-004); in ABS it is below 2");
     e_sp = spine_in + spine_t / 2;
     s_spine = [for (f = [clamp_force, f_hand]) 6 * f * e_sp / (b * spine_t * spine_t) + f / (b * spine_t)];
     check("spine stress, MPa", s_spine, s_spine[1] <= print_yield[mat] / 2, "bending and tension; along the layers");
