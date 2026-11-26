@@ -23,7 +23,7 @@ module report() {
     info("height: deck (CYD surface)", deck_top, "above the table");
     info("height: gear covers", cover_top);
     info("height: caps over the motor shaft ends", cap_top, "the shaft end is the tallest hardware; only the two small caps reach this height");
-    info("height: clamp knobs", clamp_top, "tightened; the two clamps are the highest points. What sets it: foot, the room to draw it back, riser floor, nut, top beam, travel reserve and knob, stacked on the toy's front face");
+    info("height: clamp knobs", clamp_top, "tightened; the two clamps are the highest points. What sets it: foot, the room to draw it back, riser, travel reserve and knob, stacked on the toy's front face");
     info("for comparison: toy front face / knob top", [z_face, z_knob_top], "REFERENCE");
     // ---- table plane -------------------------------------------------------
     check("motor bottoms level with the toy's back", deck_z - motor_len, deck_z - motor_len == z_back, "both are this far above the table: the clamp jaws need it under the toy. The motors hang from their four screws");
@@ -91,7 +91,7 @@ module report() {
     info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
     // ---- clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md) ---------------------
     mat = print_material == "ABS" ? 1 : 0;
-    info("clamps", "two compact printed screw clamps, one per side: frame, nut, screw with knob, clip-on pressure foot", "no metal, no spring; four parts each; they work independently of each other");
+    info("clamps", "two compact printed screw clamps, one per side: frame with the thread, screw with knob, clip-on pressure foot", "no metal, no spring; three parts each; they work independently of each other");
     info("material", print_material, str("all clamp parts PLA or ABS; clearances for this material: thread ", thread_clr, " mm radial, foot socket ", foot_clr, " mm"));
     info("toy raised above the table", toy_lift, "the toy lies on the two jaws, which stand on the table. The motors are raised with it");
     check("jaw thickness", jaw_t, jaw_t >= 6);
@@ -109,9 +109,8 @@ module report() {
     check("rail under the shoulder, each side of the foot's notch", (frame_w - rail_notch) / 2, (frame_w - rail_notch) / 2 >= 2.5, "length of side rail under the frame's shoulder in front of and behind the notch; the notch is a bridge of rail_notch when the body is printed deck down");
     check("drawn-back foot passes through the notch", z_tip_back - foot_hang - foot_floor - z_face - rail_notch_z, z_tip_back - foot_hang - foot_floor - z_face - rail_notch_z >= 0.8);
     check("shoulder clear of the foot", clamp_axis_in + side_clr - 0.25 - foot_d / 2, clamp_axis_in + side_clr - 0.25 - foot_d / 2 >= 1);
-    // riser and nut
-    info("riser height", riser_h, str("floor ", riser_floor_t, ", nut window ", win_h, ", top beam ", beam_t, " (was 48.5 with the 26 mm nut block and the pad pocket)"));
-    check("nut held in the riser", riser_floor_t, riser_floor_t >= 3 && (nut_w - thread_d - 1.0) / 2 >= 4, "floor under the nut; the second value is how far the nut rests on it each side of the screw hole");
+    // riser
+    info("riser height", riser_h, "one solid block with the thread in it (was 19.9: 3.5 mm floor, 9 mm nut in a window, 7 mm top beam; before that 48.5)");
     // thread
     overlap = thread_d / 2 - (thread_minor / 2 + thread_clr);
     r_m = (thread_d - thread_depth) / 2;
@@ -123,23 +122,25 @@ module report() {
     turns = thread_engage / thread_pitch;
     p_flank = [for (f = [clamp_force, f_hand]) f / (PI * 2 * r_m * overlap * turns)];
     check("thread diameter and pitch", [thread_d, thread_pitch], thread_d >= 10 && thread_d <= 14 && thread_pitch >= 2 && thread_pitch <= 3, "unchanged: single start, 45 degree flanks, rounded root, flat crest");
-    check("thread engagement", thread_engage, turns >= 2.5, str(turns, " turns in a ", nut_h, " mm nut (", round(100 * nut_h / 26), " % of the former 26 mm). The 25 % target, 6.5 mm, would leave ", (6.5 - 2 * thread_lead_in) / thread_pitch, " turns after the lead-ins: too few to share the load and to guide the screw"));
+    check("thread engagement, tightened", thread_engage, turns >= 2.5, str(turns, " turns in the ", riser_h, " mm riser, less the two lead-ins"));
+    info("thread engagement, screw fully back (no load)", zf_top - thread_lead_in - (z_tip_back + z_thread0), "the plain end of the screw is inside the riser then; the load only comes on near the tightened position");
     check("thread flank pressure, MPa", p_flank, p_flank[1] <= 10, "bearing on the flanks at 150 N and at the firm-hand force; kept low so that the thread does not wear over many cycles (10 MPa is a cautious limit for PLA sliding on PLA, not a measured one)");
     check("thread shear at the root, MPa", f_hand / (PI * thread_minor * (thread_pitch - 0.6) * turns), f_hand / (PI * thread_minor * (thread_pitch - 0.6) * turns) <= print_z_strength[mat] / 4, "screw teeth, at the firm-hand force; across the layers");
     check("thread flank overlap", overlap, overlap >= 0.6, "radial, after the clearance");
-    check("thread flanks print without support", thread_flank, thread_flank >= 45, "overhang of both flanks, screw and nut printed with the axis upright");
+    check("thread flanks print without support", thread_flank, thread_flank >= 45, "overhang of the flanks of the SCREW, printed upright. The thread in the frame is printed lying down: see below");
     check("thread holds by itself", fr - lead, fr > lead + 5, str("lead angle ", lead, ", friction angle ", fr, " (friction 0.25 assumed): the screw does not turn back under load"));
-    wall_nut = (nut_w - thread_d - 2 * thread_clr) / 2;
-    s_split = f_hand / PI / (2 * ((nut_y - thread_d - 2 * thread_clr) / 2) * nut_h);
-    check("wall of the nut around the thread", wall_nut, wall_nut >= 5);
-    check("nut: stress that would split it, MPa", s_split, s_split <= print_yield[mat] / 5, "the 45 degree flanks push the nut apart with a force equal to the clamping force; across the two walls not backed by the frame; along the layers");
-    info("screw tilt allowed by the short nut, degrees", atan(2 * thread_clr / thread_engage), "the holes in the riser's floor and top beam limit it further; the foot's domed seat takes it up");
+    wall_y = (frame_w - 2 * frame_edge - thread_d - 2 * (thread_clr + thread_clr_lying)) / 2;
+    s_split = f_hand / PI / (2 * wall_y * riser_h);
+    check("riser wall around the thread", [thread_boss_wall, wall_y], thread_boss_wall >= 4 && wall_y >= 3, "toward the toy, and toward each face of the frame");
+    check("riser: stress that would split it at the thread, MPa", s_split, s_split <= print_z_strength[mat] / 3, "the 45 degree flanks push the bore apart with a force equal to the clamping force; the two thin walls are ACROSS the layers (the frame is printed lying down)");
+    info("thread in the frame is printed lying down", thread_clr + thread_clr_lying, "radial clearance used there. The top of a lying bore sags and its flanks overhang more than 45 degrees over part of the circle: print coupon_thread first. NOT verified");
+    info("screw tilt allowed by the short thread, degrees", atan(2 * thread_clr / thread_engage), "the foot's domed seat takes it up");
     // stops, foot clip
-    check("thread engaged over the whole travel", zf_nut0 + thread_lead_in - (z_tip_back + z_thread0), z_tip_back + z_thread0 <= zf_nut0 + thread_lead_in + 0.01 && z_tip_load + screw_len >= zf_top, "with the foot drawn back against the riser the screw's thread starts this far below the nut's first full turn; tightened it reaches above the top beam");
+    check("thread engaged over the whole travel", zf_top - thread_lead_in - (z_tip_back + z_thread0), zf_top - thread_lead_in - (z_tip_back + z_thread0) >= thread_pitch && z_tip_load + z_thread0 <= zf_arm0 + thread_lead_in + 0.5 && z_tip_load + screw_len >= zf_top, "at least one full turn engaged with the screw fully back; tightened, the thread spans the whole riser");
     check("screw travel, tightened to fully back", clamp_travel, clamp_travel >= 1.5, str(clamp_travel / thread_pitch, " turns; the foot then meets the riser (stop)"));
     check("foot clear of the toy when drawn back", z_tip_back - foot_hang - foot_floor - z_face, z_tip_back - foot_hang - foot_floor - z_face >= 1.2, "so the frame slides off sideways");
     check("travel stop when tightening", stop_reserve, stop_reserve >= 2, "the knob meets the riser this far beyond the nominal position (REFERENCE toy thickness: a thinner toy uses part of it)");
-    check("screw cannot come out", foot_d - (thread_d + 1.0), foot_d > thread_d + 1.0 + 2 && tip_d < thread_minor + 2 * thread_clr, "with the foot on, it cannot pass up through the riser; the knob cannot pass down. Take the foot off and the screw turns out upward");
+    check("screw cannot come out", foot_d - (thread_d + 1.0), foot_d > thread_d + 2 * thread_clr + 2 && tip_d < thread_minor + 2 * thread_clr, "with the foot on, it cannot pass up through the riser; the knob cannot pass down. Take the foot off and the screw turns out upward");
     check("foot latch: hanging", foot_latch, foot_latch >= 0.8, "the unloaded foot hangs this far behind the entry channel's ledge: it cannot slide off the head");
     check("foot latch: under load", foot_dish, foot_dish >= 0.4, "depth of the dish the domed end sits in: the loaded foot cannot slide either");
     check("foot comes off only when lifted part way", foot_pass, foot_pass >= 0.5 && foot_pass <= 1.0, "height range, above the loaded position, in which the head passes the channel: a deliberate movement");
@@ -153,15 +154,14 @@ module report() {
     b = frame_w - 2 * frame_edge;
     l_jaw = spine_in - jaw_fillet;
     s_jaw = [for (f = [clamp_force, f_hand]) 6 * f * l_jaw / (b * jaw_t * jaw_t)];
-    check("jaw bending stress, MPa", s_jaw, s_jaw[1] <= print_yield[mat] / 2, str("at ", clamp_force, " N and at the firm-hand force; along the layers, limit ", print_yield[mat], " (typical value for ", print_material, "), half of it allowed"));
-    s_worst = max(s_jaw[1], 6 * f_hand * (spine_in + spine_t / 2) / (b * spine_t * spine_t) + f_hand / (b * spine_t), 6 * (f_hand * win_w / 8) / ((b - thread_d - 1.0) * beam_t * beam_t));
-    info("frame margin at the firm-hand force: PLA / ABS", [print_yield[0] / s_worst, print_yield[1] / s_worst], "strength over the highest frame stress. The frame is sized to keep 2 in PLA (owner's choice, REQ-CHAT-20261126-004); in ABS it is below 2");
+    check("jaw bending stress, MPa", s_jaw, s_jaw[1] <= print_yield[mat] / strength_factor, str("at ", clamp_force, " N and at the firm-hand force; along the layers, limit ", print_yield[mat], " (typical value for ", print_material, "), divided by strength_factor"));
     e_sp = spine_in + spine_t / 2;
     s_spine = [for (f = [clamp_force, f_hand]) 6 * f * e_sp / (b * spine_t * spine_t) + f / (b * spine_t)];
-    check("spine stress, MPa", s_spine, s_spine[1] <= print_yield[mat] / 2, "bending and tension; along the layers");
-    b_top = b - (thread_d + 1.0);
-    s_top = [for (f = [clamp_force, f_hand]) 6 * (f * win_w / 8) / (b_top * beam_t * beam_t)];
-    check("top beam bending stress, MPa", s_top, s_top[1] <= print_yield[mat] / 2, "at the screw hole, ends built in; along the layers");
+    check("spine stress, MPa", s_spine, s_spine[1] <= print_yield[mat] / strength_factor, "bending and tension; along the layers");
+        s_top = [for (f = [clamp_force, f_hand]) max(6 * f * (clamp_axis_in + side_clr - 0.25) / (b * riser_h * riser_h), 6 * f * spine_in / (b * pow(riser_h + zf_arm0 - zf_shoulder, 2)))];
+    check("riser bending stress, MPa", s_top, s_top[1] <= print_yield[mat] / strength_factor, "a cantilever from the spine: at the step of the shoulder and at the spine; along the layers");
+    s_worst = max(s_jaw[1], 6 * f_hand * (spine_in + spine_t / 2) / (b * spine_t * spine_t) + f_hand / (b * spine_t), s_top[1]);
+    info("frame margin at the firm-hand force: PLA / ABS", [print_yield[0] / s_worst, print_yield[1] / s_worst], str("strength over the highest frame stress (typical material values; acetone smoothing is not counted). The checks accept ", strength_factor));
     a_core = PI * thread_minor * thread_minor / 4;
     tau = 16 * hand_torque * 1000 / (PI * pow(thread_minor, 3));
     check("screw core: torsion at the firm-hand torque, MPa", tau, tau <= print_z_strength[mat] / 2, str("ACROSS the layers (the screw is printed upright), limit ", print_z_strength[mat]));

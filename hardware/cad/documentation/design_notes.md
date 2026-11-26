@@ -40,8 +40,10 @@ The nut is 9 mm instead of 26, the riser 21 mm instead of 48, and the strip
 of the main body under the screw is gone: a clip-on pressure foot stands
 directly on the toy's case. The clamp frame now holds the attachment through
 a side rail of the main body. The clamp was then made thinner and lower once more
-(REQ-CHAT-20261126-004: 24 mm thick, margin kept for PLA only). The clamp
-knobs are 80 mm above the table (were 118) and are still the highest points.
+(REQ-CHAT-20261126-004: 24 mm thick, margin kept for PLA only). Then the
+separate nut and its window were replaced by a solid 10 mm riser with the
+thread in it (REQ-CHAT-20261126-005). The clamp knobs are 69.8 mm above the
+table (were 118), 1 mm below the shaft caps.
 
 ## The stack of heights, and what sets each
 
@@ -57,8 +59,8 @@ The body's walls stand on the table (Z = 0).
 | gear cover top | 59.35 | 1 mm air, 2 mm roof |
 | motor shaft end | 67.75 | shaft length (measured: 20 mm above the boss) |
 | shaft cap top | 70.75 | 1 mm air, 2 mm roof |
-| top of the clamp frames | 69.8 | on the toy's front face: 8 mm foot, 2 mm to draw it back, 3.5 mm floor, 9 mm nut, 7 mm top beam |
-| clamp knobs | 79.8 | 2 mm travel reserve and the 8 mm knob |
+| top of the clamp frames | 59.8 | on the toy's front face: 8 mm foot, 2 mm to draw it back, 10 mm solid riser |
+| clamp knobs | 69.8 | 2 mm travel reserve and the 8 mm knob |
 
 For comparison the toy's front face is at 36.9 and its knob tops at 47.8
 (reference values). **The two shaft caps are the highest points and they
@@ -278,7 +280,7 @@ battery space.
    knob torque are known.
 2. The threaded insert for the pinion hub (hole 4.0 mm, 5 mm long are
    typical values, not a selected part).
-3. Whether the two shaft caps at 70.75 mm and the two clamp knobs at 80 mm are acceptable.
+3. Whether the two shaft caps at 70.75 mm are acceptable (the clamp knobs are now 1 mm lower than them).
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
 6. Bed size: the main body is 252 mm wide with its ears (earlier notes said 246 or 247: wrong, they left out the rim of the ears).

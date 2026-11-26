@@ -6,11 +6,8 @@
 //   CLAMP FRAME    a C around the toy's side edge. The JAW is under the toy's
 //                  back; the frame stands on the table and the toy lies on the
 //                  jaw. The SPINE stands beside the toy. The RISER at the top
-//                  is only as high as the nut needs: a thin floor, the window
-//                  for the nut, and the top beam.
-//   NUT            a low square block with the thread, pushed into the window
-//                  from the side. It cannot turn; the screw keeps it in.
-//                  Tightening presses it UP against the top beam.
+//                  is one solid block, riser_h high, with the thread cut
+//                  straight into it: there is no separate nut.
 //   CLAMP SCREW    thread and hand knob in one piece. Its lower end is a head
 //                  with a 45 degree shoulder on a neck, and a domed end face.
 //   PRESSURE FOOT  one printed disc that clips onto the screw's head and
@@ -31,7 +28,7 @@
 // The side rail is also the side guide at the clamp.
 //
 // Clamping force loop: screw -> foot -> toy (front face to back) -> jaw ->
-// spine -> top beam -> nut -> thread -> screw. The screw is in compression.
+// spine -> riser -> thread -> screw. The screw is in compression.
 //
 // All parts here are drawn in the clamp's own frame: origin on the screw axis
 // at the table, +X away from the toy, Y along the toy's side.
@@ -93,14 +90,11 @@ module clamp_body_add() {
 // ---- clamp frame -------------------------------------------------------------
 // Outline in the plane of the C: 2D x = away from the toy, 2D y = up.
 module frame2d() {
-    r = frame_fillet;  w = win_w / 2;
+    r = frame_fillet;
     offset(r = r) offset(r = -2 * r) offset(r = r) {           // fillets in the inner corners, then rounded outer corners
         translate([spine_in, 0]) square([spine_t, zf_top]);                            // spine
         translate([-jaw_in, 0]) square([jaw_in + spine_in + 1, jaw_t]);                // jaw
-        difference() {                                                                  // riser: floor, post, top beam
-            translate([frame_x0, zf_arm0]) square([-frame_x0 + spine_in + 1, zf_top - zf_arm0]);
-            translate([-w, zf_nut0]) square([win_w, win_h]);
-        }
+        translate([frame_x0, zf_arm0]) square([-frame_x0 + spine_in + 1, riser_h]);    // riser: one solid block
         translate([clamp_axis_in + side_clr - 0.25, zf_shoulder]) square([spine_in + 1 - (clamp_axis_in + side_clr - 0.25), zf_arm0 - zf_shoulder + 1]);   // shoulder over the side rail
         difference() {                                                                  // large fillet at the root of the jaw
             translate([spine_in - jaw_fillet, jaw_t - 0.01]) square([jaw_fillet + 1, jaw_fillet]);
@@ -108,25 +102,20 @@ module frame2d() {
         }
     }
 }
+// The thread in the riser, with its lead-ins (also used by the thread coupon). z0, z1: the two faces.
+module riser_thread(z0, z1) {
+    g = thread_clr + thread_clr_lying;  li = thread_lead_in;  d = thread_d + 2 * g + 0.6;
+    clamp_thread(z0 - 1, z1 + 1, g);
+    translate([0, 0, z0 - 0.01]) cylinder(d1 = d, d2 = d - 2 * li, h = li + 0.01);
+    translate([0, 0, z1 - li]) cylinder(d1 = d - 2 * li, d2 = d, h = li + 0.01);
+}
 module clamp_frame() {
     color(c_frame) difference() {
         rotate([90, 0, 0]) {
             chamfer_slab(-frame_w / 2, 0.01, frame_edge, true) frame2d();
             chamfer_slab(0, frame_w / 2, frame_edge, false) frame2d();
         }
-        zcyl(thread_d + 1.0, zf_arm0 - 1, zf_top + 1);          // the screw passes through the riser's floor and top beam
-    }
-}
-
-// ---- nut: origin on the axis, at its underside ---------------------------------
-module nut_block() {
-    c = frame_fillet + 0.5;  w = nut_w / 2;  li = thread_lead_in;
-    color(c_nut) difference() {
-        rotate([90, 0, 0]) translate([0, 0, -nut_y / 2]) linear_extrude(nut_y)
-            polygon([[-w + c, 0], [w - c, 0], [w, c], [w, nut_h - c], [w - c, nut_h], [-w + c, nut_h], [-w, nut_h - c], [-w, c]]);
-        clamp_thread(-1, nut_h + 1, thread_clr);
-        translate([0, 0, -0.01]) cylinder(d1 = thread_d + 2 * thread_clr + 0.6, d2 = thread_d + 2 * thread_clr + 0.6 - 2 * li - 0.02, h = li + 0.01);   // lead-in at both ends
-        translate([0, 0, nut_h - li]) cylinder(d1 = thread_d + 2 * thread_clr + 0.6 - 2 * li - 0.02, d2 = thread_d + 2 * thread_clr + 0.6, h = li + 0.01);
+        riser_thread(zf_arm0, zf_top);
     }
 }
 
@@ -186,13 +175,11 @@ module pressure_foot() {
 // "clamped"; "released" = screw fully back; "mid" = released and drawn half way
 // out; "off" = drawn clear of the toy. The frame stands on the table in all of them.
 function frame_out(state) = state == "off" ? clamp_slide : state == "mid" ? jaw_reach / 2 : 0;
-function nut_z(state) = zf_nut0 + (state == "clamped" ? 0.35 : 0);                              // pressed up against the top beam when tight
 function screw_z(state) = state == "clamped" ? z_tip_load : z_tip_back;                          // the end of the screw
-function screw_turn(state) = 360 * (screw_z(state) - nut_z(state)) / thread_pitch;                // keeps the two threads in mesh
+function screw_turn(state) = 360 * screw_z(state) / thread_pitch;                // keeps the two threads in mesh
 function foot_z(state) = state == "clamped" ? z_face : screw_z(state) - foot_hang - foot_floor;  // contact face of the foot
 
 module frame_at(state) { translate([frame_out(state), 0, 0]) clamp_frame(); }
-module nut_at(state) { translate([frame_out(state), 0, nut_z(state)]) nut_block(); }
 module screw_at(state) { translate([frame_out(state), 0, screw_z(state)]) rotate(screw_turn(state)) clamp_screw(); }
 module foot_at(state) { translate([frame_out(state), 0, foot_z(state)]) pressure_foot(); }
 
@@ -200,4 +187,4 @@ module foot_at(state) { translate([frame_out(state), 0, foot_z(state)]) pressure
 // The left clamp is the same parts turned half a turn, not mirrored: the thread stays right-handed.
 module at_clamp(s = 1) { translate([s * clamp_x, clamp_y, 0]) rotate(s > 0 ? 0 : 180) children(); }
 
-frame_at("released"); nut_at("released"); screw_at("released"); foot_at("released");
+frame_at("released"); screw_at("released"); foot_at("released");

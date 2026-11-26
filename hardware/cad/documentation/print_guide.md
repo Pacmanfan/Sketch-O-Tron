@@ -14,7 +14,7 @@ the parts were designed for, not test results.
 | `coupon_snap` | one cover snap and its slot: press in, pull out, repeat |
 | `coupon_bezel` | the board in the deck: hole pattern, LCD opening, whether the screen is flush, and whether the light hole is over the photoresistor |
 | `coupon_jack`, `coupon_switch` | the two front-wall holes |
-| `coupon_thread` | the clamp thread: a short nut and screw. Settles `thread_clr_pla` / `thread_clr_abs` before the clamps are printed |
+| `coupon_thread` | the clamp thread: a block with the frame's thread, lying as in the frame, and a short screw. Settles `thread_clr_pla` / `thread_clr_abs` / `thread_clr_lying` before the clamps are printed |
 
 ## Material and settings
 
@@ -46,29 +46,29 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 
 ## Clamp parts
 
-Four parts per clamp, two clamps, the same parts on both sides (nothing is
-mirrored). None needs support. Set `print_material` in `config.scad` to
-"PLA" or "ABS" before exporting: it selects the clearance of the thread and
-of the foot's socket.
+Three parts per clamp, two clamps, the same parts on both sides (nothing is
+mirrored). None needs support. `print_material` in `config.scad` is set to
+"ABS": it selects the clearance of the thread and of the foot's socket. Set
+it to "PLA" and export again for PLA.
 
 | Part | On the bed | Why this way | Notes |
 |---|---|---|---|
-| `clamp_frame` | one of its two flat faces (lying down), 48 x 70 mm | the layers follow the C: jaw, spine and top beam are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more. The window is a vertical shaft; the screw hole is a horizontal 15 mm round hole and prints without support |
+| `clamp_frame` | one of its two flat faces (lying down), 43 x 60 mm | the layers follow the C: jaw, spine and riser are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more, and solid around the threaded bore. **The thread lies on its side**: no support in it; expect the roof of the bore to sag a little and run the screw through to clear it |
 | `clamp_screw` | the top of the knob (thread pointing up) | the thread is round and true; both flanks and the head's shoulder are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling, for the neck and head at the top |
-| `nut_block` | either large face (thread upright) | the thread is round and true | 4 perimeters or more around the bore, 40 % infill or more |
 | `pressure_foot` | its contact face | the contact face comes off the bed smooth; the ledges of the socket are 45 degree overhangs, no bridges | 100 % infill. Remove any elephant's foot from the rim |
 
-The main body is printed deck down as before. Its new side rails have two
-short bridges each: 18.8 mm over the notch for the foot and about 9 mm over
-the relief for the gear cover's snap tongue.
+Print `coupon_thread` before the frames: a small block with the frame's
+thread, lying the same way, and a short screw.
 
-Check after printing: the screw turns through the nut by hand over its whole
-length; the nut slides into the window; the foot slides onto the head when
-held half a millimetre up, drops and stays on when let go, and turns freely.
+The main body is printed deck down as before. Its side rails have two short
+bridges each: 18.8 mm over the notch for the foot and about 9 mm over the
+relief for the gear cover's snap tongue.
 
-The frame is sized for PLA: it keeps a factor of 2 at a hard twist of the
-knob in PLA and about 1.4 in ABS (`clamp_system.md`).
+Check after printing: the screw turns through the frame by hand over its
+whole length; the foot slides onto the head when held half a millimetre up,
+drops and stays on when let go, and turns freely.
 
-PLA is stiffer and holds a thread better but creeps under a constant load;
-ABS is tougher and creeps less, shrinks more and bonds less well between
-layers. Neither is tested here.
+Acetone smoothing (ABS): keep the solvent off both threads, the screw's head
+and neck and the inside of the foot, and let the parts air for a few days
+before tightening hard. The strength figures in `clamp_system.md` do not
+count on smoothing.

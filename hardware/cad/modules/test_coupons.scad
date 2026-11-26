@@ -88,17 +88,16 @@ module coupon_switch() { translate([-switch_x, -y_front, 0]) switch_coupon(); }
 
 coupon_gear_mesh();
 
-// The clamp thread: a short nut and a short screw, printed the way the real ones
-// are (the nut upright, the screw standing on its head). The screw must turn in
-// by hand over its whole length without binding and without rattling; if not,
-// change thread_clr_pla / thread_clr_abs and print it again.
+// The clamp thread: a block with the frame's thread and a short screw, printed
+// the way the real ones are (the block with its bore lying, like the frame; the
+// screw standing on its head). The screw must turn in by hand over its whole
+// length without binding and without rattling; if not, change thread_clr_pla /
+// thread_clr_abs (or thread_clr_lying) and print it again.
 module coupon_thread() {
-    h = 12;
-    difference() {
-        cylinder(d = thread_d + 14, h = h, $fn = 6);
-        clamp_thread(-1, h + 1, thread_clr);
-        for (z = [-0.01, h - 1.5 + 0.01]) translate([0, 0, z])
-            cylinder(d1 = z < 1 ? thread_d + 2 * thread_clr + 1 : thread_minor, d2 = z < 1 ? thread_minor : thread_d + 2 * thread_clr + 1, h = 1.5);
+    w = thread_d + 12;
+    translate([0, 0, w / 2]) rotate([90, 0, 0]) difference() {
+        translate([-w / 2, -w / 2, 0]) cube([w, w, riser_h]);
+        riser_thread(0, riser_h);
     }
     translate([thread_d + 22, 0, 0]) {
         cylinder(d = 24, h = 5, $fn = 8);

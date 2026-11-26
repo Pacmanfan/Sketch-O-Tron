@@ -47,12 +47,12 @@ CYD signals --> down at the rear of the centre section --> drivers
 
 ![clamp exploded](../exports/previews/clamp_exploded.png)
 
-Per clamp (both sides use the same four parts; no tools, no hardware):
+Per clamp (both sides use the same three parts; no tools, no hardware):
 
-1. Slide the nut into the window of the clamp frame from the side.
-2. Put the screw down through the hole in the top of the frame and turn it
-   clockwise through the nut until its head shows below the riser.
-3. Clip the pressure foot on: hold it flat face down beside the screw's
+1. Turn the screw clockwise down through the thread in the top of the clamp
+   frame until its head shows below the riser. The first time, run it right
+   through and back once or twice.
+2. Clip the pressure foot on: hold it flat face down beside the screw's
    head, the open channel toward the head, and push it sideways onto the
    head. Let go: it drops about a millimetre and is caught.
 

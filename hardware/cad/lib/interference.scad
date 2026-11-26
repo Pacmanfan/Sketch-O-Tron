@@ -31,8 +31,6 @@ module solid(n) {
     else if (n == "frame_clamped") at_clamp() frame_at("clamped");
     else if (n == "frame_released") at_clamp() frame_at("released");
     else if (n == "frame_mid") at_clamp() frame_at("mid");
-    else if (n == "nut_clamped") at_clamp() nut_at("clamped");
-    else if (n == "nut_released") at_clamp() nut_at("released");
     else if (n == "screw_clamped") at_clamp() screw_at("clamped");
     else if (n == "screw_released") at_clamp() screw_at("released");
     else if (n == "foot_clamped") at_clamp() foot_at("clamped");

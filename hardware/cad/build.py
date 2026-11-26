@@ -32,7 +32,6 @@ PARTS = [
     ("pinion_cap", 2, "PLA or ABS"),
     ("clamp_frame", 2, "PLA or ABS; lying on one face"),
     ("clamp_screw", 2, "PLA or ABS; standing on the knob"),
-    ("nut_block", 2, "PLA or ABS; thread upright"),
     ("pressure_foot", 2, "PLA or ABS; contact face down"),
 ]
 GEAR_PARTS = []
@@ -80,8 +79,6 @@ CLEAR = [
     ("frame_clamped", "toy"), ("frame_clamped", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
     ("frame_mid", "toy"), ("frame_mid", "body"), ("frame_off", "body"), ("frame_off", "toy"),
     ("foot_mid", "body"), ("foot_mid", "toy"),
-    ("nut_clamped", "frame_clamped"), ("nut_released", "frame_clamped"),
-    ("screw_clamped", "nut_clamped"), ("screw_released", "nut_released"),
     ("screw_clamped", "frame_clamped"), ("screw_released", "frame_clamped"),
     ("screw_clamped", "foot_clamped"), ("screw_released", "foot_released"),
     ("screw_clamped", "body"), ("screw_clamped", "gear_cover"), ("screw_clamped", "toy"),
@@ -212,7 +209,7 @@ def cmd_check():
             print("FAIL", name, value, note)
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
-              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy, nut under the top beam) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw, nut and foot tightened and released, with the threads in mesh. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
+              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw and foot tightened and released, with the screw's thread in mesh with the frame's. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
               "", "| A | B | Result | Note |", "|---|---|---|---|"]
     for a, b, res, note in inter:
         lines.append(f"| {a} | {b} | {res} | {note} |")

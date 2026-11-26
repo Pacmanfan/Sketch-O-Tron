@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000027",
+ "runs": [
+  {
+   "at": "2026-11-26T19:37:27.300954+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000027",
+   "request": "2026-11-26-slim-the-screw-clamp-further-f-req-chat-20261126-005.md",
+   "request_id": "REQ-CHAT-20261126-005",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261126T143726-2926469"
+   ],
+   "evidence": [
+    "VER-000028"
+   ],
+   "head": "ca6563c66bcd48156929953bf7e725c2f1761a5f",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

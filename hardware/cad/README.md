@@ -63,7 +63,7 @@ modules/           the printed parts
   motor_couplers       the knob socket inside the knob gear
   retention_system     installation arrows
   clamp_system         the two compact screw clamps: shoes, side guides and side rails in the
-                       body; clamp frame, nut, clamp screw, clip-on pressure foot
+                       body; clamp frame with the thread, clamp screw, clip-on pressure foot
                        (documentation/clamp_system.md)
   cyd_enclosure        flat CYD mounting and bezel (part of the body)
   electronics_compartment  base plate / service panel

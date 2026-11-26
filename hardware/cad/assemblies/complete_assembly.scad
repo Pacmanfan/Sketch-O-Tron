@@ -41,12 +41,10 @@ module sect(on) {
 
 // One clamp, at the right-hand (s = 1) or left-hand (s = -1) side.
 // state: "clamped", "released" (screw back) or "off" (drawn clear of the toy).
-// e > 0 pulls the parts apart the way they are assembled: nut out of the window's side,
-// screw upward, foot downward and to its entry side; out moves the whole clamp away from the toy.
+// e > 0 pulls the parts apart the way they are assembled: screw upward, foot downward and to its entry side; out moves the whole clamp away from the toy.
 // cut: show it cut through the screw axis.
 module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
     color(c_frame) sect(cut) at_clamp(s) translate([out, 0, 0]) frame_at(state);
-    color(c_nut) sect(cut) at_clamp(s) translate([out, -e * 40, 0]) nut_at(state);
     color(c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 34]) screw_at(state);
     color(c_foot) sect(cut) at_clamp(s) translate([out, -e * 26, -e * 8]) foot_at(state);
 }
@@ -75,7 +73,7 @@ module assembly(e = 0, ref = true, what = "all", lift = 0, covers = true, clamps
 }
 
 // Section through the right-hand clamp at the screw axis, seen from the user's side
-// (X to the right, Z up): knob, screw, the nut in the riser's window, the foot clipped
+// (X to the right, Z up): knob, screw, the thread in the riser, the foot clipped
 // on the screw's head and standing on the toy, the jaw under the toy, and the body's
 // side rail under the frame's shoulder. The red arrows are the two clamping forces.
 module clamp_section(state = "clamped") {

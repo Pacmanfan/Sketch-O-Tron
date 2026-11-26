@@ -10,7 +10,7 @@
 //   clamp_section_released, clamp_only, clamp_print, body_underside
 // PRINTABLE PARTS (in their printing orientation; reference objects never included)
 //   main_body, base_plate, knob_gear, motor_pinion, gear_cover, pinion_cap,
-//   clamp_frame, clamp_screw, nut_block, pressure_foot (two of each; both sides use the same parts)
+//   clamp_frame, clamp_screw, pressure_foot (two of each; both sides use the same parts)
 // TEST COUPONS
 //   coupon_knob_fit, coupon_gear_mesh, coupon_fits, coupon_motor_pocket, coupon_snap,
 //   coupon_bezel, coupon_jack, coupon_switch, coupon_thread
@@ -36,7 +36,6 @@ module print_clamp_screw() { flipped(screw_len + clamp_knob_h) clamp_screw(); } 
 module clamp_print_layout() {
     print_clamp_frame();
     translate([70, 50, 0]) print_clamp_screw();
-    translate([70, 5, 0]) nut_block();
     translate([110, 30, 0]) pressure_foot();
 }
 
@@ -64,7 +63,6 @@ else if (part == "gear_cover") flipped(cover_top) gear_cover();
 else if (part == "pinion_cap") flipped(cap_top) pinion_cap();
 else if (part == "clamp_frame") print_clamp_frame();
 else if (part == "clamp_screw") print_clamp_screw();
-else if (part == "nut_block") nut_block();
 else if (part == "pressure_foot") pressure_foot();
 // --- test coupons ----------------------------------------------------------
 else if (part == "coupon_knob_fit") coupon_knob_fit();

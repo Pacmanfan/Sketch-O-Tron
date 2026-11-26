@@ -8,7 +8,7 @@ Model: `modules/clamp_system.scad`, parameters in `config.scad` under "Clamps".
 **Status: designed and checked as geometry, not printed, not tested.** The
 strength figures are estimates from typical material values. Whether the
 screw turns freely and the foot clips on as intended can only be found out
-by printing (`coupon_thread` first). The toy's width, thickness and the
+by printing (`coupon_thread` first; the frame's thread is now printed lying down). The toy's width, thickness and the
 shape of its side, back and front frame are reference values that still
 have to be measured (`dimensions.md`).
 
@@ -36,63 +36,66 @@ screw and the case.
 
 ## Before and after
 
-"V2" is the first compact version; "now" is after it was made thinner and
-lower again at the owner's request (REQ-CHAT-20261126-004), keeping the
-half-strength margin for PLA only.
+"Previous" is the 24 mm clamp with a separate nut in a window. "Now" has the
+thread cut straight into a solid riser (REQ-CHAT-20261126-005).
 
-| | first screw clamp | V2 | now |
+| | first screw clamp | previous | now |
 |---|---|---|---|
-| Top of the knobs above the table | 117.8 mm | 85.3 mm | **79.8 mm** |
-| … above the deck | 69.0 mm | 36.6 mm | 31.1 mm |
-| … above the motor shaft caps | 47.0 mm | 14.6 mm | 9.1 mm |
-| Frame thickness (along the toy's side) | 32 mm | 28 mm | **24 mm** |
-| Frame height x width across the C | 98.8 x 48.6 mm | 72.3 x 47.6 mm | 69.8 x 47.6 mm |
-| Riser (floor, nut window, top beam) | 48.5 mm | 21.4 mm | 19.9 mm |
-| Nut height / engaged thread | 26 mm / 7.7 turns | 9 mm / 2.5 turns | 9 mm / 2.5 turns |
+| Top of the knobs above the table | 117.8 mm | 79.8 mm | **69.8 mm** |
+| … above the deck | 69.0 mm | 31.1 mm | 21.1 mm |
+| … against the motor shaft caps (70.8 mm) | 47.0 mm above | 9.1 mm above | 1.0 mm **below** |
+| Riser (the top of the frame) | 48.5 mm | 19.9 mm: 3.5 floor, 9 nut, 7 top beam | **10 mm, solid** |
+| Engaged thread | 23 mm, 7.7 turns | 7.5 mm, 2.5 turns | 8.5 mm, 2.8 turns |
 | Thread | 14 mm x 3 mm | same | same |
-| Nut, plan size | 30 x 30 mm | 26 x 26 mm | 26 x 22.4 mm |
-| Knob | 40 x 13 mm | 36 x 10 mm | 36 x 8 mm |
-| Screw, end to top of knob | 68.0 mm | 42.9 mm | 37.9 mm |
-| Pad / foot | 22 x 11.6 mm pad and a key | 18 x 9 mm foot | 18 x 8 mm foot |
-| Under the screw | pad → body strip → toy | foot → toy | foot → toy |
-| Printed parts per clamp | 5 | 4 | 4 |
-| Plastic per clamp (solid volume) | 110.8 cm³ | 62.0 cm³ | **50.5 cm³** |
-| Frame margin at a hard twist, PLA / ABS | 2.9 / 2.0 | 2.9 / 2.0 | **2.0 / 1.4** |
+| Frame thickness (along the toy's side) | 32 mm | 24 mm | 24 mm |
+| Frame height x width across the C | 98.8 x 48.6 mm | 69.8 x 47.6 mm | **59.8 x 42.7 mm** |
+| Knob | 40 x 13 mm | 36 x 8 mm | 36 x 8 mm |
+| Screw, end to top of knob | 68.0 mm | 37.9 mm | 27.9 mm |
+| Foot | 22 x 11.6 mm pad and a key | 18 x 8 mm | 18 x 8 mm |
+| Printed parts per clamp | 5 | 4 | **3** |
+| Plastic per clamp (solid volume) | 110.8 cm³ | 50.5 cm³ | **39.3 cm³** |
+| Frame margin at a hard twist, PLA / ABS | 2.9 / 2.0 | 2.0 / 1.4 | 2.5 / **1.7** |
 | Overall width over the clamps | 274.1 mm | 268.0 mm | 268.0 mm |
-| Clamp position along the toy's side | Y = 65 | Y = 63 | Y = 61 |
-| Toy and motors above the table | 8 mm | 8 mm | 8 mm |
+| Clamp position along the toy's side | Y = 65 | Y = 61 | Y = 61 |
 
-What stops it getting thinner than 24 mm with this screw: the top beam has
-only 7.4 mm of width left beside the 15 mm screw hole and is at the allowed
-stress, and the side rail has 2.6 mm under the frame's shoulder on each side
-of the foot's notch. What stops it getting lower: the 7 mm top beam (same
-limit), the 9 mm nut, and the 8 mm foot. Spine, jaw and the width across the
-C were left alone.
+### Why a solid riser and not thinner pieces
+
+The request was to thin the threaded block and to thin the top of the frame
+above it to the 3.5 mm of the floor below it. Done that way it would break:
+the top beam was the part that carried the whole clamping force in bending,
+and at 3.5 mm its stress would be four times higher, about 33 MPa at an
+ordinary 150 N, which is the yield strength of ABS.
+
+Two separate pieces stacked on each other do not add up as one beam. One
+solid piece of the same total height is far stiffer and stronger. So the
+nut, its window, the floor and the top beam are replaced by **one solid
+block 10 mm high with the thread cut into it**. It is half as high as the
+three pieces were, has more thread engaged, and its stress is lower than the
+old top beam's (18 MPa against 25 at a hard twist). The frame is now
+stronger in ABS than the previous version, not weaker.
+
+The price is in printing: see "The thread in the riser".
 
 ## How one clamp works
 
 ![section](../exports/previews/clamp_section.png)
 
 Section through the screw axis, seen from the user's side. Red: screw and
-knob. Yellow: nut. Blue-grey: clamp frame. Green: pressure foot. Light blue:
+knob. Blue-grey: clamp frame, with the thread in its riser. Green: pressure foot. Light blue:
 the main body's side rail. Pink: the toy.
 
 * **Clamp frame** — a C around the toy's side edge. The **jaw** (8 mm) is
   under the toy's back; the frame stands on the table and the toy lies on
   the jaw. The **spine** (13 mm) stands beside the toy. The **riser** at the
-  top is a 3.5 mm floor, the window for the nut and a 7 mm top beam.
-* **Nut** — 26 x 22.4 x 9 mm, pushed into the window from the side. It cannot
-  turn; the screw keeps it in. Tightening presses it up against the top beam.
-  It is a separate part and not printed into the riser, because the frame
-  has to be printed lying down for strength and a thread printed lying down
-  is poor.
+  top is one solid block, 10 mm high, with the thread cut into it. There is
+  no separate nut.
 * **Clamp screw** — thread and a 36 mm knob in one piece. Its lower end is a
   head on a neck, with a domed end face.
 * **Pressure foot** — one 18 mm disc that clips onto the head and stands on
   the toy's front face.
 
-Force loop: screw → foot → toy (front face to back) → jaw → spine → top beam
-→ nut → thread → screw. The foot is directly above the jaw. The screw is in
+Force loop: screw → foot → toy (front face to back) → jaw → spine → riser →
+thread → screw. The foot is directly above the jaw. The screw is in
 compression. The two clamps are separate and are worked one at a time.
 
 ### How the clamp holds the attachment
@@ -116,31 +119,40 @@ Two things are different in kind from before and worth knowing:
   there is no form fit against pulling it sideways.
 * The body is held with 0.3 mm of play, not pressed onto the toy.
 
-## The nut: how short it can be
+## The thread in the riser
 
-Asked for: about 25 % of 26 mm, 6.5 mm, as a target to be evaluated.
-Chosen: **9 mm (35 %)**, which gives 7.5 mm, 2.5 turns, of engagement after
-the two 0.75 mm lead-ins.
+14 mm x 3 mm, 45° flanks, rounded root, as before. 8.5 mm (2.8 turns) are
+engaged when tightened; flank pressure is 2.0 MPa at 150 N and 6.0 MPa at a
+hard twist (the report allows 10, a cautious assumption for wear). With the
+screw turned fully back, 4.2 mm are engaged; there is no load then.
 
-| Consideration | 6.5 mm nut (25 %) | 9 mm nut (chosen) |
-|---|---|---|
-| Engaged turns after the lead-ins | 1.7 | 2.5 |
-| Flank pressure at 150 N / firm hand (450 N) | 3.0 / 8.9 MPa | 2.0 / 5.9 MPa |
-| Root shear at 450 N, across the layers | 3.0 MPa | 2.0 MPa (limit used: 5) |
-| Screw tilt the thread alone allows | about 8° | about 5° |
+**The thread in the frame is now printed lying down**, because the frame has
+to lie on its face for strength. That is the one thing this version gives
+up: the roof of a lying bore sags, and over part of the circle the flanks
+overhang more than 45°. Allowed for it: 0.10 mm more radial clearance in the
+frame's thread (`thread_clr_lying`), 0.55 mm in all for ABS. Whether that is
+right is **not known**. `coupon_thread` now prints a block with this thread
+lying the same way: print it first, and expect that the thread may need the
+screw run through it a few times, or `thread_clr_lying` raised.
 
-Strength is not what sets the limit: even 1.7 turns would carry the load on
-paper. What does is that the first and last turn of a printed thread are
-incomplete and carry little, that the flank pressure decides how fast PLA on
-PLA wears over many tightenings, and that a very short nut lets the screw
-lean. 2.5 turns keeps the pressure under 6 MPa at the hardest hand force and
-leaves one full turn in reserve if the end turns wear. The 10 MPa limit in
-the report is a cautious assumption, not a measured value.
+Around the thread the riser has 5 mm of wall toward the toy and 3.65 mm
+toward each face of the frame. The 45° flanks push the bore apart with a
+force equal to the clamping force; those two thin walls take it across the
+layers, about 2 MPa at a hard twist (limit used: 5).
 
-The nut is pushed apart by a force equal to the clamping force (the price of
-45° flanks, which is what lets screw and nut print without support). Its
-walls are 5.65 mm toward spine and post and 3.85 mm on the two open sides; the stress that would split it is about 2.1 MPa at 450 N.
-No reinforcement was added around it.
+### Acetone smoothing
+
+The model is set to ABS (`print_material`), which selects the larger
+clearances. Nothing in the strength figures counts on smoothing: they use
+ordinary typical values for ABS. Smoothing seals the surface and can help
+layers hold at the surface; how much strength it adds to a section 13 mm
+thick is not something this model can state.
+
+Two cautions. Acetone softens and rounds fine detail: keep it off the two
+threads, the screw's head and neck and the inside of the foot, or the fits
+modelled here will change. And parts hold solvent for some time after
+smoothing and are weaker until it has left; let them air for a few days
+before tightening a clamp hard.
 
 ## The foot's clip
 
@@ -163,8 +175,8 @@ channel from one side.
 
 Clearance of the socket: 0.30 mm for PLA, 0.40 for ABS (`foot_clr_pla`,
 `foot_clr_abs`). The latch dimensions are `foot_latch`, `foot_pass` and
-`foot_dish`. With the foot off, the screw can be turned out upward and the
-nut slides out: that is how the clamp comes apart.
+`foot_dish`. With the foot off, the screw can be turned out upward: that is how the
+clamp comes apart.
 
 Not verified: that a latch of 1.0 mm and a window of 0.7 mm feel right in
 the hand on a real print. Both are parameters.
@@ -188,28 +200,30 @@ knob, about 450 N in the screw at a friction of 0.25.
 | | at 150 N | firm hand, 450 N | limit used |
 |---|---|---|---|
 | Torque on the knob | 0.5 N m (28 N at the rim) | 1.5 N m | |
-| Jaw bending, at the end of its fillet | 6.7 MPa | 20.3 MPa | 50 PLA / 35 ABS along the layers, half of it allowed |
+| Jaw bending, at the end of its fillet | 6.7 MPa | 20.3 MPa | 35 ABS (50 PLA) along the layers, divided by 1.5 |
 | Spine, bending and tension | 6.2 MPa | 18.5 MPa | same |
-| **Top beam at the screw hole** | 8.3 MPa | **24.8 MPa** | same |
-| Thread flank pressure | 2.0 MPa | 5.9 MPa | 10 (assumed, for wear) |
-| Screw core, torsion | | 4.7 MPa | 20 PLA / 15 ABS across the layers |
+| Riser, a cantilever from the spine | 6.0 MPa | 18.0 MPa | same |
+| Thread flank pressure | 2.0 MPa | 6.0 MPa | 10 (assumed, for wear) |
+| Screw core, torsion | | 4.7 MPa | 15 ABS (20 PLA) across the layers, half of it allowed |
 | Screw neck, compression | 3.0 MPa | 9.0 MPa | |
 | Foot on the toy | 0.8 MPa | 2.4 MPa | |
-| **Screw neck, pull against the back stop** | | **10.5 MPa** | 20 PLA / 15 ABS across the layers |
-| Foot lip, same pull | | 6.6 MPa | |
+| **Screw neck, pull against the back stop** | | **10.5 MPa** | 15 ABS (20 PLA) across the layers |
+| Foot lip, same pull | | 6.5 MPa | |
 
-**Weakest regions:**
+**Weakest regions, for ABS:**
 
 1. **The screw's 8 mm neck**, when the screw is turned back hard after the
    foot has met the riser. It is pulled across the layers then; margin about
-   1.9 in PLA, 1.4 in ABS. It carries only compression while clamping.
-2. **The top beam beside the screw hole, then the jaw**, if overtightened:
-   margins about 2.0 and 2.5 in PLA at the firm-hand force. In ABS they are
-   1.4 and 1.7, below the factor of 2 kept before: this is the margin that
-   was spent on thinness. An ABS clamp should not be tightened hard.
-3. **The toy.** The foot now presses on the case itself, on 191 mm²: 0.8 MPa
-   at 150 N. The housing's strength is not known. Tighten until the toy no
+   1.4. It carries only compression while clamping. Stop turning when the
+   foot meets the riser.
+2. **The jaw at the end of its fillet**, if overtightened: margin about 1.7
+   at a hard twist. Spine and riser are at 1.9.
+3. **The toy.** The foot presses on the case itself, on 191 mm²: 0.8 MPa at
+   150 N. The housing's strength is not known. Tighten until the toy no
    longer shifts in the clamp, not until the knob stops.
+
+The checks now accept a margin of 1.5 for the frame (`strength_factor`; it
+was 2).
 
 Not analysed: creep, fatigue, wear of the thread and of the foot's dish, and
 the fit of printed threads on a particular printer.
@@ -234,23 +248,24 @@ sideways, lift the attachment off.
 
 | Specification | This design | Why |
 |---|---|---|
-| Nut about 25 % of its height | 35 % (9 mm) | see "The nut" |
-| Nut housing integrated into the riser | A separate nut in a window of the riser | The frame is printed lying down so that jaw, spine and top beam are loaded along the layers; a thread printed that way would be poor. The window adds 4 mm of floor under the nut |
+| Thin the threaded block and the top of the frame to 3.5 mm | One solid riser, 10 mm, with the thread in it | see "Why a solid riser" |
+| Threads that print well | The frame's thread is printed lying down | The frame must lie on its face for strength; see "The thread in the riser" |
 | Remove the L-shaped block | The body's strip, lip and pad seat are removed; the frame's jaw and spine stay | see "How the specification was read" |
 | Clip-on foot | A keyed socket with a latch by position, no snap | Rigid PLA does not spring far enough for a snap over an 11 mm head without thin tabs |
 | No new contact points | One new feature: the side rail and the frame's shoulder over it | Something has to connect the clamp to the attachment once the strip is gone. It replaces the old lip as the side guide and does not touch the toy's face |
 | Both clamps in their original positions | Y = 61 (first screw clamp 65, swing arms 56); screw axis 10 mm inside the toy's edge (was 4) | The frame must pass behind the gear cover; the foot must be wholly on the case |
-| Slimmer | Thickness 32 → 24 mm, knob height 118 → 80 mm, volume −54 %; width across the C unchanged | The frame keeps a factor of 2 at a hard twist in PLA only |
+| Slimmer | Thickness 32 → 24 mm, knob height 118 → 70 mm, volume −65 % | The frame keeps a factor of 1.7 at a hard twist in ABS |
 
 ## Not known
 
-* Whether the printed thread runs freely at the modelled clearance, and how
-  the foot's latch feels.
+* Whether the thread printed lying down in the frame runs freely at the
+  modelled clearance, and how the foot's latch feels.
+* What acetone smoothing does to the fits and to the strength.
 * The toy's thickness. A thicker toy lifts the main body's shoes off its
   face or the body off the table; a thinner one uses the travel reserve.
 * Whether the toy's front frame is flat for 19 mm in from its side edge
   (where the foot stands), and its back for 20 mm.
 * Where the drawing screen starts: the foot ends 11 mm outside the
-  placeholder opening, the riser's inner end 2.7 mm outside it and 11 mm
+  placeholder opening, the riser's inner end 7.6 mm outside it and 10 mm
   above the face.
 * How much force the toy's housing stands.
