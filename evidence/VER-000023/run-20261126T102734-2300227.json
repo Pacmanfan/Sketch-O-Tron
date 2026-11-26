@@ -1,0 +1,161 @@
+{
+ "run_id": "20261126T102734-2300227",
+ "runner_version": 2,
+ "started_at": "2026-11-26T15:27:34.392720+00:00",
+ "wall_seconds": 0.2,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.md",
+ "changed": [
+  "docs/requirements/requirements.txt",
+  "requests/inbox/2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.json",
+  "requests/inbox/2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.md",
+  "requests/processing/2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.json",
+  "requests/processing/2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.md",
+  "work/active/WORK-000022-update-the-mechanical-line-of-the-requir.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "8cca877672f92db96653d43af92d29721e16c801",
+ "describe": "8cca877",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 2,
+  "diff_sha256": "806a5811fc15f69ac60a349e86cc9d690c7bdf7cda7d644c20646940049aaf37",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11418409808538854,
+   "wall": 0.11418409808538854,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16502651991322637,
+   "wall": 0.16502651991322637,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.0648889890871942,
+   "wall": 0.0648889890871942,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11450916691683233,
+   "wall": 0.11450916691683233,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/34-2300227/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/34-2300227/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/34-2300227/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/34-2300227/002/output.log",
+   "cases": []
+  }
+ ]
+}

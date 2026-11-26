@@ -23,3 +23,4 @@ WORK-000018 | completed | Remove the superseded sketch-o-tron-mechanical manifes
 WORK-000019 | completed | Motor mounting screw holes in the deck | completed/WORK-000019-motor-mounting-screw-holes-in-the-deck.md | SOT-MECH-003 | VER-000020
 WORK-000020 | completed | Herringbone gears, knob spacing from test print, sturdier knob grip, CYD inserts | completed/WORK-000020-herringbone-gears-knob-spacing-from-test.md | SOT-MECH-003, SOT-MECH-004 | VER-000021
 WORK-000021 | completed | Swing-arm clamps with rear cam locks | completed/WORK-000021-swing-arm-clamps-with-rear-cam-locks.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-007 | VER-000022
+WORK-000022 | completed | Update the mechanical line of the requirements manifest | completed/WORK-000022-update-the-mechanical-line-of-the-requir.md | SOT-MECH-007 | VER-000023

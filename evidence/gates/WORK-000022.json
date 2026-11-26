@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000022",
+ "runs": [
+  {
+   "at": "2026-11-26T15:27:40.459614+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000022",
+   "request": "2026-11-26-the-requirements-manifest-docs-req-auto-20261126-001.md",
+   "request_id": "REQ-AUTO-20261126-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261126T102734-2300227"
+   ],
+   "evidence": [
+    "VER-000023"
+   ],
+   "head": "8cca877672f92db96653d43af92d29721e16c801",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}
