@@ -20,25 +20,34 @@ were first held without screws and are now **screwed to the deck** again
 (four countersunk screws each), and the opening beside the screen is gone (no
 outside access to micro-USB or microSD).
 
+**Clamp addendum (REQ-CHAT-20261126-001):** the attachment is now fastened
+to the toy's housing by two swing-arm clamps with cam locks
+(`clamp_system.md`). This reverses two rows of the table above: the toy and
+the motors are 5 mm above the table, because the hooks go under the toy's
+back, and something other than the knob gears does touch the toy: the front
+shoes, the side guides and the hooks. All heights below are 5 mm more than
+before the addendum. Every printed part is meant for PLA or ABS.
+
 ## The stack of heights, and what sets each
 
-Everything stands on the table (Z = 0).
+The body's walls stand on the table (Z = 0).
 
 | Level | Z | Set by |
 |---|---|---|
-| motor bottom, toy back, body bottom | 0 | requirement: one plane |
-| motor mounting face = deck underside | 37.75 | motor length (measured) |
-| deck top = screen bezel | 40.75 | 3 mm deck |
-| gears | 41.35 – 48.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
-| gear cover top | 51.35 | 1 mm air, 2 mm roof |
-| motor shaft end | 59.75 | shaft length (measured: 20 mm above the boss) |
-| shaft cap top | 62.75 | 1 mm air, 2 mm roof |
+| body bottom, underside of the clamp arms (0.5) | 0 | the table |
+| motor bottom, toy back | 5 | room for the clamp hooks under the toy (`toy_lift`) |
+| motor mounting face = deck underside | 42.75 | motor length (measured) |
+| deck top = screen bezel | 45.75 | 3 mm deck |
+| gears | 46.35 – 53.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
+| gear cover top | 56.35 | 1 mm air, 2 mm roof |
+| motor shaft end | 64.75 | shaft length (measured: 20 mm above the boss) |
+| shaft cap top | 67.75 | 1 mm air, 2 mm roof |
 
-For comparison the toy's front face is at 31.9 and its knob tops at 42.8
+For comparison the toy's front face is at 36.9 and its knob tops at 47.8
 (reference values). **The two shaft caps are the highest points and they
 are there only because the motor shafts are 20 mm long**; the gears need
 about 10 mm of it. Short of shortening the shafts, which is not proposed,
-nothing in the design can lower them. Everything else is at 51.35 or below.
+nothing in the design can lower them. Everything else is at 56.35 or below.
 
 ## Gear drive
 
@@ -133,14 +142,16 @@ pressed on and pulled off by hand. The shaft caps press into the covers as
 before. The base plate and the board keep their screws: they were not part
 of the request and are opened rarely.
 
-## Press-down mounting
+## The knob interface
 
 The knob gears are captive in the body (between the deck and a boss inside
 each gear cover), so lowering the body puts both sockets over the knobs and
-lifting it pulls them off. The two knobs fix the attachment in X, Y and
-rotation; the table carries it. The body keeps 1 mm from the toy's bottom
-edge and the deck stays 1.35 mm or more above the toy's front face: nothing
-else touches the toy.
+lifting it pulls them off. The two knobs locate the attachment in X, Y and
+rotation. Since the clamp addendum they are no longer what holds it: the
+clamps do (`clamp_system.md`), and the shoes under the ears rest on the
+toy's front frame. The body keeps 1 mm from the toy's bottom edge; the
+collars, rims and snap tongues under the ears stay 1.35 mm above the toy's
+front face.
 
 * **Socket:** eight fingers with a grip rib each (0.10 mm interference), so
   the grip gives instead of crushing the knob. On the owner's first print
@@ -159,11 +170,9 @@ else touches the toy.
   toy that is more than 2 mm thicker than the model (or a taller knob)
   would lift the attachment off the table; a thinner toy only reduces the
   engagement.
-* **Stability** is by weight (the two motors stand directly on the table;
-  their weight has not been measured) and the two sockets. No additional stabiliser was added. If testing
-  shows the rear of the deck lifting when a knob is driven hard, the smallest
-  addition would be two felt dots under the ears, resting on the toy's front
-  face; they are not in the model.
+* **Stability:** the body stands on the table on its walls and is clamped to
+  the toy; the shoes under the ears keep the deck from lifting when a knob is
+  driven. Not tested.
 * **Limit worth knowing:** nothing holds the attachment down except its
   weight and the socket friction, by design.
 
@@ -236,14 +245,14 @@ battery space.
 | Both axes use printed gears | met | `knob_gear`, `motor_pinion`, two of each |
 | Removable gear interface on each knob | met | socket in the knob gear, press on / lift off |
 | Motors below their knobs | met | motor axis 44 mm toward the user from the knob |
-| Motor bottoms on the table plane | met | `deck_z = motor_len`, pockets open underneath; `view_side`, `view_bottom` |
+| Motor bottoms on the table plane | **no longer met**, by the clamp addendum | motor bottoms and toy back are level, 5 mm above the table; the body's walls stand on the table |
 | CYD centred, flat, not in a console, flush | met **in the model** | board centre X = 0, screen surface at the deck top (depends on the unmeasured LCD height) |
 | Barrel jack and switch face the user | met | front wall; `detail_power` |
-| Toy unmodified | met | nothing is fastened to it |
+| Toy unmodified | met | the clamps grip the housing; nothing is glued, screwed or cut |
 | Gear meshes geometrically correct | met **for the model** | computed centre distance, contact ratio, interference test; not for the real toy |
 | Adequate gear clearance | met | 1 mm to the cover, 0.6 mm above the deck |
 | Gear covers snap fit, motors screwed to the deck (assumed hole pattern), no opening beside the screen | met **in the model** | snap strain and slot checks, interference test; the fits themselves need the coupons |
-| Stable on a flat surface | by design, **not tested** | flat bottom, motors on the table |
+| Stable on a flat surface | by design, **not tested** | flat bottom |
 | Printable and serviceable | by design, **not tested** | print orientations without support; covers, base plate |
 
 ## Remaining decisions
@@ -252,7 +261,8 @@ battery space.
    knob torque are known.
 2. The threaded insert for the pinion hub (hole 4.0 mm, 5 mm long are
    typical values, not a selected part).
-3. Whether the two shaft caps at 62.75 mm are acceptable.
+3. Whether the two shaft caps at 67.75 mm are acceptable.
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
-6. Bed size: the main body is 246 mm wide with its ears.
+6. Bed size: the main body is 252 mm wide with its ears (earlier notes said 246 or 247: wrong, they left out the rim of the ears).
+7. The clamps: see "Not known" and the departures listed in `clamp_system.md`.

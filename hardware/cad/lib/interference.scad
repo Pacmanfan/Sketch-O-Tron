@@ -7,6 +7,7 @@ use <../modules/main_bridge.scad>
 use <../modules/transmission.scad>
 use <../modules/electronics_compartment.scad>
 use <../modules/access_panels.scad>
+use <../modules/clamp_system.scad>
 use <../components/etch_reference.scad>
 use <../components/cyd_reference.scad>
 use <../components/motor_reference.scad>
@@ -27,6 +28,14 @@ module solid(n) {
     else if (n == "gear_cover") gear_cover();
     else if (n == "pinion_cap") translate([motor_x, motor_y]) pinion_cap();
     else if (n == "toy") etch_reference(1);
+    else if (n == "tower") clamp_tower();
+    else if (n == "cam_plate") cam_placed();
+    else if (n == "arm_locked") arm_placed("locked");
+    else if (n == "arm_closed") arm_placed("closed");
+    else if (n == "arm_mid") arm_placed("mid");
+    else if (n == "arm_open") arm_placed("open");
+    else if (n == "lever_locked") lever_placed("locked");
+    else if (n == "lever_released") lever_placed("closed");
     else if (n == "motor") translate([motor_x, motor_y, deck_z]) motor_reference(pinion_turn());
     else if (n == "cyd") translate([0, cyd_y, z_pcb]) rotate(cyd_flip ? 180 : 0) cyd_reference();
     else if (n == "switch") translate([switch_x, y_front, switch_z]) rotate([90, 0, 0]) switch_reference();

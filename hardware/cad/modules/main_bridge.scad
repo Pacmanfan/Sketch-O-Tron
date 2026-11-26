@@ -4,13 +4,14 @@
 //
 // A low box that stands on the table in front of the toy's bottom edge, with
 // one continuous top DECK. The deck
-//   * locates both motors by their bosses (they stand on the table in pockets
-//     that are open underneath: motor bottoms, toy back and body bottom are
-//     one plane; no motor screws),
+//   * carries both motors: bosses in close bores, four screws each. The
+//     pockets are open underneath; the motors hang toy_lift above the table,
+//     level with the toy's back, which the clamp hooks hold at that height,
 //   * is the bezel of the flat CYD in the middle,
 //   * reaches back over the toy's two knobs ("ears"), where it holds the knob
-//     gears in journal bores. The ears stay above the toy's front face; the
-//     body does not touch the toy anywhere except through the knob gears.
+//     gears in journal bores. Under each ear and behind it is a FRONT SHOE
+//     that rests on the toy's front frame, and beside it a SIDE GUIDE; the
+//     clamp towers are screwed on behind the ears (clamp_system.scad).
 // Switch and barrel jack are in the front wall. The bottom is closed by the
 // base plate in the centre section (electronics_compartment.scad).
 //
@@ -24,6 +25,7 @@ use <cable_management.scad>
 use <access_panels.scad>
 use <power_input.scad>
 use <power_switch.scad>
+use <clamp_system.scad>
 
 // Plan outline of the box part of the body.
 module body_footprint() { rrect([-x_out, y_front], [x_out, y_rear], corner_r); }
@@ -49,6 +51,7 @@ module body_solid() {
         zcyl(journal_d + 2 * journal_clr + 6, z_journal0, deck_z + 0.01, [knob_x, knob_y]);
         motor_pocket_ribs();
         motor_tie_bar();
+        clamp_body_add();
     }
     cyd_mount_add();
     base_posts_add();
@@ -61,6 +64,7 @@ module body_cuts() {
         motor_cable_port();
         zcyl(journal_d + 2 * journal_clr, z_journal0 - 1, deck_top + 1, [knob_x, knob_y]);
         for (s = cover_snaps) snap_slot(s);
+        clamp_body_cut();
     }
     cyd_mount_cut();
     base_posts_cut();

@@ -14,19 +14,19 @@ module check(name, value, ok, note = "") { echo("CHECK", name, value, _st(ok), n
 module info(name, value, note = "") { echo("CHECK", name, value, "INFO", note); }
 
 module report() {
-    width = 2 * max(x_out, knob_x + r_cover_knob);
+    width = 2 * max(x_out, knob_x + r_cover_knob + 3);
     // ---- size --------------------------------------------------------------
-    info("overall width", width, "set by the gear covers; the body itself is next");
-    info("body width", 2 * x_out, "printer bed needed for the main body (with the ears: overall width)");
-    info("overall depth", knob_y + r_cover_knob - y_front, "front face to the far side of the gear covers");
+    info("overall width", 2 * tower_x1, "over the two clamp towers (lock levers released: more)");
+    info("main body width", width, "over the two ears: the printer bed the main body needs. The clamp towers are separate parts so that this does not grow");
+    info("main body depth", clamp_y + tower_half + 1.5 - y_front, "front face to the rear end of the shoe strips");
     info("depth in front of the toy", -y_front);
     info("height: deck (CYD surface)", deck_top, "above the table");
     info("height: gear covers", cover_top);
     info("height: caps over the motor shaft ends", cap_top, "the shaft end is the tallest hardware; only the two small caps reach this height");
     info("for comparison: toy front face / knob top", [z_face, z_knob_top], "REFERENCE");
     // ---- table plane -------------------------------------------------------
-    check("motor bottoms on the table plane", 0, deck_z - motor_len == 0, "motor rear face at Z = 0: same plane as the toy's back and the body's lower edge");
-    check("flat bottom", 0, true, "walls end at Z = 0; the base plate is inside the walls, flush, with countersunk screws");
+    check("motor bottoms level with the toy's back", deck_z - motor_len, deck_z - motor_len == z_back, "both are this far above the table: the clamp hooks need it under the toy. The motors hang from their four screws");
+    check("flat bottom", 0, true, "the walls end at Z = 0 and stand on the table; the base plate is inside the walls, flush, with countersunk screws");
     // ---- layout ------------------------------------------------------------
     check("motors below the knobs", knob_y - motor_y, motor_y < knob_y && abs(motor_x - knob_x) < drive_centre / 2, "motor axis toward the user from its knob by this much");
     check("CYD centred between the motors", 0, true, "board centre at X = 0 by construction");
@@ -66,28 +66,73 @@ module report() {
     info("motor screws under the pinion", hole_r - tip_r(z_pinion), "hole centre beyond the pinion tip by this much (negative: under the teeth); fit the screws before the pinion");
     check("motor boss reaches into the deck bore", min(motor_boss_h, deck_t), motor_boss_h >= 1.5, "length of the centring fit");
     check("pinion larger than the deck bore", tip_r(z_pinion) - motor_boss_d / 2 - boss_clr, root_r(z_pinion) > motor_boss_d / 2 + boss_clr + 1, "the pinion cannot pass down through the bore");
-    check("pinion clear of the deck when the motor stands on the table", gear_lift, gear_lift >= 0.4);
+    check("pinion clear of the deck", gear_lift, gear_lift >= 0.4);
     info("gear covers", "snap fit, three tongues each", "no screws; press on, pull off");
-    check("snap tongue bending strain %", 150 * snap_t * snap_barb / (snap_len * snap_len), 150 * snap_t * snap_barb / (snap_len * snap_len) <= 1.5, "at full deflection; keep below about 1.5 % for PETG");
+    check("snap tongue bending strain %", 150 * snap_t * snap_barb / (snap_len * snap_len), 150 * snap_t * snap_barb / (snap_len * snap_len) <= 1.5, "at full deflection; keep below about 1.5 % (PLA and ABS)");
     check("front snap slot inside the deck", lug_c[1] - lug_r - snap_barb - 0.3 - y_cav_front, lug_c[1] - lug_r - snap_barb - 0.3 - y_cav_front >= 1, "material between the slot and the front wall");
     check("front snap clear of the motor", motor_y - motor_body / 2 - (lug_c[1] - lug_r + skin + snap_barb), motor_y - motor_body / 2 - (lug_c[1] - lug_r + skin + snap_barb) >= 1, "with the tongue pushed in during fitting");
     check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
-    // ---- knob interface / press-down mounting ------------------------------
-    info("mounting", "press down onto the two knobs, lift off", "no clip, clamp, saddle, strap or screw on the toy");
+    // ---- knob interface ---------------------------------------------------------
+    info("mounting", "lowered onto the two knobs, then clamped", "the knob gears locate and transmit rotation; the two clamps hold the attachment on the toy");
     check("knob engagement", knob_engage, knob_engage <= knob_h - 1.5, "socket ends this far above the toy's front face (REFERENCE knob height)");
     info("socket clear above the front face", z_socket0 - z_face);
     info("knob top to socket ceiling", knob_top_gap, "tolerance for a thicker toy or a taller knob before the knob lifts the attachment");
     check("socket inside the journal sleeve", (journal_d - 2 * journal_wall - collet_od) / 2, (journal_d - 2 * journal_wall - collet_od) / 2 >= 1, "room for the fingers to open");
     finger_len = gear_z0 - z_socket0;
     check("finger bending strain %", 150 * collet_wall * knob_grip / (finger_len * finger_len), 150 * collet_wall * knob_grip / (finger_len * finger_len) <= 1.5,
-          "at the modelled interference; keep below about 1.5 % for PETG");
-    check("deck clear above the toy's front face", min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face >= 0.5,
-          "lowest point of the ears; the body touches the toy only through the knob gears (REFERENCE toy thickness)");
+          "at the modelled interference; keep below about 1.5 % (PLA and ABS)");
+    check("ears clear above the toy's front face", min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face >= 0.5,
+          "collar, snap tongues and rims; only the front shoes touch the toy's face (REFERENCE toy thickness)");
     check("body clear of the toy's bottom edge", toy_gap, toy_gap > 0);
     corner = norm([eas_w / 2 - eas_screen_margin_x - knob_x, eas_screen_y0 - knob_y]);
     check("gear cover clear of the drawing screen", corner - r_cover_knob, corner >= r_cover_knob,
           "distance from the cover to the nearest screen corner; PLACEHOLDER screen position, measure where the screen opening starts. A smaller knob gear (lower reduction) clears more");
     info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
+    // ---- clamps (docs/PHYSICAL_DESIGN_SPEC_CLAMP.md) ------------------------------
+    info("clamps", "two, one per side: fixed shoe above, side guide, swinging hook below", "locks: printed cam and lever on a steel M4 axle, behind the gear covers");
+    info("materials", "PLA or ABS for every printed part", "no TPU, rubber or other soft material anywhere");
+    info("toy raised above the table", toy_lift, "the hooks reach under the toy's back: the toy cannot lie on the table. The motors are raised with it");
+    check("hook thickness", hook_t, hook_t >= 2.5, "toy_lift less the arm's ground clearance and the cam lift");
+    check("arm clear of the table", clamp_ground, clamp_ground >= 0.3, "the arm hangs on its bolt and swings without rubbing");
+    check("hook free under the toy when released", cam_lift, cam_lift >= 1.0, "gap between hook and the toy's back with the lever released");
+    check("hook reach under the toy", hook_reach, hook_reach >= 8 && hook_reach < eas_screen_margin_x, "rear contact surface");
+    info("rear contact area per side, mm2", hook_reach * hook_w, "flat, edges chamfered");
+    info("front shoe above the hook, mm2", (shoe_w - hook_edge) * (2 * tower_half + 3), "plus the ring under the ear; flat, edges chamfered");
+    check("shoe clear of the drawing screen", eas_screen_margin_x - shoe_w, eas_screen_margin_x - shoe_w >= 5, "PLACEHOLDER screen position");
+    check("shoe clear of the knob", journal_d / 2 + journal_clr + 3 - knob_d / 2, journal_d / 2 + journal_clr + 3 - knob_d / 2 >= 5, "the shoe starts this far outside the knob (REFERENCE: is the frame flat there?)");
+    check("side guide clearance", side_clr, side_clr >= 0.3 && side_clr <= 1.5, "per side; REFERENCE toy width");
+    info("side guide surfaces per side, mm2", [(guide_lip[2] - guide_lip[1]) * (z_face - max(guide_lip[3], z_back)), (2 * tower_half - 3) * (z_face - z_tower0)], "lip under the ear, inner face of the tower");
+    lever_arm = pivot_offset - 1.2 + hook_reach / 2;                       // load centre of the hook from the hook's root
+    root = pivot_offset - 1.2 - hub_r + hook_reach / 2;
+    sigma = 6 * clamp_force * (hook_reach / 2 + pivot_offset - hub_r) / (hook_w * hook_t * hook_t);
+    check("hook bending stress, MPa", sigma, sigma <= 20, str("at ", clamp_force, " N per side; PLA yields near 50, ABS near 35 (typical values, not measured for this print)"));
+    L = hook_reach / 2 + pivot_offset - hub_r;
+    k_pla = 3 * 3000 * (hook_w * pow(hook_t, 3) / 12) / pow(L, 3);
+    info("hook stiffness alone, N/mm (PLA / ABS)", [k_pla, k_pla * 2 / 3], "moduli 3000 / 2000 MPa assumed");
+    l_f = 7 + side_clr;  heel = pivot_offset - side_clr;                         // tower flange: its screws and the axle, from the edge it rocks on
+    k_flange = 3 * 3000 * (2 * tower_half * pow(tower_cap_t, 3) / 12) / (1.5 * heel * heel * l_f);
+    l_b = z_tower0 - z_bolt0;  arm = pivot_offset + hook_reach / 2;
+    k_bolt = 200000 * (PI * pow(pivot_d * 0.8, 4) / 64) / (arm * arm * l_b);
+    k_all = 1 / (1 / k_pla + 1 / k_flange + 1 / k_bolt);
+    info("clamp stiffness, N/mm (PLA, estimate)", k_all, "hook, tower flange and axle bending in series; the toy's housing and the axle's play make it softer still. NOT measured");
+    info("force change per 1/12 turn of the nut, N (estimate)", k_all * pivot_pitch / 12, "half a flat of the nut. A rigid clamp is sensitive: adjust in small steps and judge by the lever, which must close with a light push");
+    m_bolt = clamp_force * (pivot_offset + hook_reach / 2);
+    s_bolt = m_bolt / (PI * pow(pivot_d * 0.8, 3) / 32);
+    check("axle bending stress, MPa", s_bolt, s_bolt <= 400, "steel bolt, core diameter 0.8 d; class 8.8 yields at 640");
+    slope = atan((cam_lift + cam_over) / (cam_ramp * PI / 180 * (cam_r[0] + cam_r[1]) / 2));
+    info("cam ramp angle, degrees", slope, "at the middle of the track");
+    hand = clamp_force * tan(slope + 17) * ((cam_r[0] + cam_r[1]) / 2) / (lever_len - 7);
+    check("force on the lever to lock, N", hand, hand <= 10, str("at ", clamp_force, " N clamping force, friction 0.3 assumed: a light push"));
+    info("lever travel, degrees", lever_turn, "released: pointing outward; locked: pointing to the rear, along the toy's side");
+    check("over-centre crest", cam_over, cam_over >= 0.1 && cam_over <= 0.3, "the cam rises this far above its seat first; the lever has to be pushed back over it to release");
+    check("locked arm held by its key", cam_lift + key_h - key_groove - (cam_lift + 0.5), key_h - key_groove - 0.5 >= 0.8, "depth of the key in the pocket under the tower when lifted: form fit against swinging");
+    check("released arm swings under the tower", z_tower0 + key_groove - (z_hub1 + key_h), z_tower0 + key_groove - (z_hub1 + key_h) >= 0.2 && key_h - (z_tower0 - z_hub1) >= 0.6, "the key runs in the groove; its ends are the open and closed stops");
+    check("axle guided in the tower", tower_block_h + cam_base_t, tower_block_h + cam_base_t >= 3 * pivot_d, "length of the hole around the bolt");
+    check("nut on the bolt", z_bolt1 - z_nut1, z_bolt1 - z_nut1 >= 0.5 && z_bolt1 - z_nut1 <= 4, "thread above the nut = how far the hook can be let down; tightening is not limited");
+    check("bolt end under the tower roof", z_slot1 - (z_bolt1 + cam_lift), z_slot1 - (z_bolt1 + cam_lift) >= 0.5 && deck_top - z_slot1 >= 2);
+    check("tower screws clear of the gear cover", norm([tower_screws[0][0] - knob_x, tower_screws[0][1] - knob_y]) - r_cover_knob - screw_head_d / 2, norm([tower_screws[0][0] - knob_x, tower_screws[0][1] - knob_y]) - r_cover_knob - screw_head_d / 2 >= 1);
+    check("deck thick enough for the tower's inserts", deck_top - z_face - clamp_insert_len - 0.6, deck_top - z_face - clamp_insert_len - 0.6 >= 1.5, "material under the insert holes in the shoe strip (PLACEHOLDER insert size)");
+    info("locks", "behind the gear covers, at the sides, below the deck top", "nothing of the clamps is on the deck in front of the gear covers, on the front wall or near the CYD, switch or jack");
     // ---- CYD ---------------------------------------------------------------
     check("nothing over the screen", lcd_side_clr, lcd_side_clr > 0, "the LCD module sits in an opening of its own size; this is the gap around it");
     info("board mounts", [cyd_insert_d, cyd_insert_len], "hole diameter and length of the M3 threaded inserts (PLACEHOLDER insert size); screw M3 x 4");

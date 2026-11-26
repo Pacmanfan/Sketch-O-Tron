@@ -1,8 +1,8 @@
 # Sketch-O-Tron V1 — attachment CAD (OpenSCAD), revision 2
 
-A parametric model of a low-profile, press-down attachment that turns the
+A parametric model of a low-profile attachment, lowered onto the knobs and clamped to the toy, that turns the
 two knobs of an unmodified Etch A Sketch lying flat on a table: two stepper
-motors standing on the table in front of the toy, a printed herringbone-gear pair
+motors in front of the toy, a printed herringbone-gear pair
 per knob, the CYD touchscreen lying flat between the motors, switch and
 barrel jack in the front wall.
 
@@ -29,6 +29,7 @@ commit `3c8ce60`) as required by `docs/PHYSICAL_DESIGN_SPEC_REV2.md`.
 | Parts to buy, fasteners | `documentation/hardware_requirements.md` |
 | Printing | `documentation/print_guide.md` |
 | Assembly, installation on the toy, wiring routes | `documentation/assembly.md` |
+| The clamps: how they work, adjustment, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
 
 ## Build
 
@@ -60,7 +61,9 @@ modules/           the printed parts
   motor_mount          motor pockets: boss bore, crush ribs, four screw holes (part of the body)
   transmission         knob gear and motor pinion
   motor_couplers       the knob socket inside the knob gear
-  retention_system     press-down mounting (no retention parts; installation arrows)
+  retention_system     installation arrows
+  clamp_system         the two clamps: shoes and side guides in the body, clamp tower,
+                       swing arm, cam plate, lock lever (documentation/clamp_system.md)
   cyd_enclosure        flat CYD mounting and bezel (part of the body)
   electronics_compartment  base plate / service panel
   power_input, power_switch  front-wall openings

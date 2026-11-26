@@ -55,6 +55,14 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 - [ ] `cyd_usb_edge`, `cyd_usb_offset` — which short edge, position along it
 - [ ] Which way up the firmware draws relative to the USB connector (for `cyd_flip`)
 
+**For the clamps**
+
+- [ ] `eas_w` — the toy's width where the clamps sit (56 mm behind its bottom edge), to 0.2 mm. The side guides have 0.75 mm clearance each
+- [ ] `eas_t` — the toy's thickness at its side edge there (model: 31.9)
+- [ ] Is the toy's side straight and vertical there, or rounded / tapered? Is the back flat for 12 mm in from the side edge (ribs, feet, a label, a rim)?
+- [ ] Is the front frame flat for 15 mm in from the side edge and around the knob? Does the knob have a raised base?
+- [ ] The insert, bolt, nut and washer actually used (`pivot_*`, `clamp_insert_*`)
+
 **Motors**
 
 - [ ] the boss diameter exactly (it is given as "about 22"; the deck bore centres the motor on it) and the body's corner chamfers

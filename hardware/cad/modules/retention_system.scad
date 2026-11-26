@@ -1,18 +1,12 @@
-// Sketch-O-Tron CAD — mounting on the toy (revision 2: press-down).
+// Sketch-O-Tron CAD — putting the attachment on the toy.
 //
-// There is NO retention mechanism. The attachment is lowered straight down:
-// the two knob gears, which are captive in the body, slip over the toy's two
-// knobs and are the only locating interface (X, Y and rotation). Vertically
-// the body simply stands on the table, in the same plane as the toy's back
-// and the motors' bottoms. Nothing grips, wraps or hooks the toy's housing;
-// the body keeps toy_gap away from the toy's bottom edge and the deck stays
-// above its front face. Lifting the attachment pulls the gears off the knobs.
+// The attachment is lowered straight down with both clamp arms open: the two
+// knob gears, captive in the body, slip over the toy's knobs and locate it;
+// the side guides pass down the toy's sides and the front shoes come to rest
+// on the toy's front frame. The two clamps then fasten it to the housing
+// (clamp_system.scad). The knob gears only locate and turn the knobs.
 //
-// What holds it in place in use: its weight (two motors) on the table and the
-// friction of the knob sockets (transmission.scad, knob_fit). Gear forces are
-// taken by the body's journals, not by the knobs.
-//
-// This file only provides the installation visualisation.
+// This file only provides the arrows of the installation view.
 include <../config.scad>
 use <../lib/util.scad>
 

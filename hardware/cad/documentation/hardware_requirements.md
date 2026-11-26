@@ -4,12 +4,16 @@
 
 | Part | Qty | Material | Notes |
 |---|---|---|---|
-| `main_body` | 1 | PETG | 246 x 108 mm with its ears |
-| `base_plate` | 1 | PETG | service panel, electronics carrier |
-| `knob_gear` | 2 | PETG | 49 teeth, with the knob socket |
-| `motor_pinion` | 2 | PETG | 39 teeth |
-| `gear_cover` | 2 | PETG | same part both sides; snaps into the deck |
-| `pinion_cap` | 2 | PETG | pressed into the gear cover |
+| `main_body` | 1 | PLA or ABS | 252 x 130 mm with its ears and shoe strips |
+| `base_plate` | 1 | PLA or ABS | service panel, electronics carrier |
+| `knob_gear` | 2 | PLA or ABS | 49 teeth, with the knob socket |
+| `motor_pinion` | 2 | PLA or ABS | 39 teeth |
+| `gear_cover` | 2 | PLA or ABS | same part both sides; snaps into the deck |
+| `pinion_cap` | 2 | PLA or ABS | pressed into the gear cover |
+| `clamp_tower` | 2 | PLA or ABS | one as exported, one mirrored in the slicer |
+| `swing_arm` | 2 | PLA or ABS | one as exported, one mirrored |
+| `cam_plate` | 2 | PLA or ABS | one as exported, one mirrored |
+| `lock_lever` | 2 | PLA or ABS | one as exported, one mirrored |
 
 There are no belts, pulleys, bearings or other purchased transmission parts.
 
@@ -45,3 +49,17 @@ The gear covers need no screws.
 
 Boards on the base plate: screws, stand-offs or cable ties as the selected
 boards require.
+
+## Clamp hardware
+
+Sizes are assumed standard values (`config.scad`, `pivot_*`, `clamp_insert_*`).
+
+| Use | Qty | Part |
+|---|---|---|
+| Pivot axles | 2 | M4 x 35 hex head bolt, steel (class 8.8 or stainless) |
+| Adjusting nuts | 2 | M4 self-locking (nyloc) nut |
+| Washers under the nuts | 2 | M4 washer, 9 mm outer diameter |
+| Clamp towers to the deck | 4 | countersunk M3 x 8 |
+| M3 threaded inserts for those screws | 4 | hole 4.0 mm, up to 5 mm long, pressed into the deck from above |
+
+No TPU, rubber or other soft part is used anywhere.

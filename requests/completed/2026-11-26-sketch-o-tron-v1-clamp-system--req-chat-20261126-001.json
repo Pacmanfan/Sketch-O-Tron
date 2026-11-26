@@ -1,0 +1,209 @@
+{
+  "request_id": "REQ-CHAT-20261126-001",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-26T10:11:27-05:00",
+  "created_utc": "2026-11-26T15:11:27+00:00",
+  "id_date": "2026-11-26",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "# SKETCH-O-TRON V1 \u2014 CLAMP SYSTEM DESIGN ADDENDUM\n## REAR-MOUNTED LOCKING MECHANISMS / ALL-RIGID 3D-PRINTED CONSTRUCTION\n\nRevise the Sketch-O-Tron mechanical design to incorporate the following finalized clamp requirements.\n\n### 1. REAR-LOCATED LOCKING MECHANISMS\n\nBoth clamp locking mechanisms must be located at the rear of the Sketch-O-Tron assembly.\n\nThere will be two independent swinging clamp arms:\n\n- Left rear swing arm.\n- Right rear swing arm.\n\nEach arm must pivot around the corresponding side of the Etch A Sketch and engage its rear housing surface.\n\nEach arm must have its own positive locking mechanism, positioned toward the rear of the assembly.\n\nThe locking mechanisms must not be positioned on the front-facing surface or interfere with the CYD touchscreen, power switch, barrel jack, motor gears, or normal operation.\n\n### 2. THREE-DIRECTIONAL CONTACT\n\nThe clamp must provide opposing front and rear forces, with additional side stabilization.\n\nEach side of the attachment should incorporate:\n\n**Front contact:**\n- Fixed contact shoe integrated into the main Sketch-O-Tron chassis.\n- Broad contact area against the structural front frame of the Etch A Sketch.\n- Must not contact the drawing screen or load the original knobs.\n\n**Side contact:**\n- Integrated side guide surface.\n- Prevents lateral movement and twisting.\n- Uses broad, smooth contact geometry.\n\n**Rear contact:**\n- Swinging hook arm.\n- Captures the rear surface of the Etch A Sketch housing.\n- Pulls the rear surface toward the fixed front contact shoe when locked.\n\nThe resulting arrangement should securely capture the Etch A Sketch housing between the front shoes and rear hooks.\n\n### 3. SWINGING ARM CONSTRUCTION\n\nBoth swinging arms should be 3D printed.\n\nEach arm must include:\n- Reinforced pivot area.\n- Appropriate structural thickness.\n- Rounded hook geometry.\n- Rear locking interface.\n- Broad rear contact surface.\n- Adjustable engagement geometry.\n\nThe arms must swing freely between their open and closed positions.\n\nThey must not interfere with the knob gears or other moving components.\n\n### 4. METAL PIVOT HARDWARE\n\nThe assembly should be almost entirely 3D printed.\n\nThe permitted metal hardware is primarily for pivot durability and mechanical fastening.\n\nUse a steel bolt, shoulder bolt, or smooth steel rod as the pivot axle for each swinging arm.\n\nAn M4 pivot is a reasonable initial design assumption, but make the dimensions configurable.\n\nUse appropriate washers and retainers to prevent excessive friction and wear.\n\nDo not rely on printed plastic pins as the primary load-bearing pivot axles.\n\nMetal adjustment screws or fasteners may be used where mechanically justified.\n\nDo not introduce unnecessary metal brackets or structural hardware.\n\n### 5. REAR LOCKING MECHANISM\n\nEach swinging arm must have a positive locking mechanism located at the rear.\n\nPreferred design: a 3D-printed over-center cam or toggle linkage.\n\nThe locking action should:\n\n1. Allow the arm to swing into its closed position.\n2. Engage the rear hook with the Etch A Sketch housing.\n3. Pull the rear hook toward the fixed front contact shoe.\n4. Pass slightly over center.\n5. Remain mechanically locked until deliberately released.\n\nThe mechanism must not depend solely on friction at the pivot.\n\nProvide a deliberate release action.\n\nMake the locking geometry adjustable so that clamping pressure can be tuned after testing.\n\nAvoid excessive clamping force.\n\n### 6. ALL-RIGID 3D-PRINTED CONSTRUCTION\n\nTPU and flexible filament are explicitly prohibited.\n\nDo not use TPU pads, flexible inserts, rubber pads, or other soft materials.\n\nAll custom mechanical components must be printable using either PLA or ABS.\n\nThis includes:\n- Main chassis.\n- Front contact shoes.\n- Side guide surfaces.\n- Swinging arms.\n- Rear hooks.\n- Locking levers.\n- Toggle linkages.\n- Cam mechanisms.\n- Gear components.\n- Contact surfaces.\n\nDesign the contact surfaces with generous width, smooth finishes, rounded edges, and radiused transitions.\n\nAvoid sharp edges and small concentrated contact points that could damage the original Etch A Sketch housing.\n\nAccount for the different stiffness and wear characteristics of PLA and ABS.\n\nMake the design printable in either material where practical.\n\n### 7. ADJUSTMENT AND TOLERANCE\n\nBecause the contact surfaces are rigid, clamping pressure must be carefully controlled.\n\nProvide one or more of the following:\n- Adjustable rear hook engagement.\n- Captive adjustment screw.\n- Interchangeable rigid hook inserts.\n- Configurable over-center linkage geometry.\n\nDo not require the user to force the locking levers closed.\n\nThe clamps must secure the assembly firmly enough to allow the complete Etch A Sketch and Sketch-O-Tron to be picked up and handled together.\n\nThey must not crush, distort, scratch, or permanently damage the original toy.\n\n### 8. STRUCTURAL INDEPENDENCE\n\nThe clamp system must carry the attachment retention loads independently.\n\nThe original knob gears must only transmit rotational motion.\n\nDo not use the gears or knobs as structural clamps or primary attachment points.\n\nDo not use the CYD enclosure as a load-bearing part of the clamp mechanism.\n\nTransmit clamping forces through reinforced sections of the main Sketch-O-Tron chassis.\n\n### 9. REQUIRED CAD PRESENTATION\n\nGenerate dedicated views showing:\n\n- Both rear locking mechanisms.\n- Both arms in the open position.\n- Both arms in the closed and locked position.\n- Pivot hardware and assembly.\n- Front contact shoes.\n- Side guide surfaces.\n- Rear hook engagement.\n- A side cross-section showing the front-to-rear clamping force.\n- An exploded view of one complete clamp assembly.\n\nClearly demonstrate how the user installs the Sketch-O-Tron, swings both arms into position, locks them, and releases them.\n\n### FINAL DESIGN INTENT\n\nThe Sketch-O-Tron must have two rear-mounted, independently locking swing-arm clamps.\n\nThe clamps capture the Etch A Sketch through opposing front and rear contact, with side contact providing additional stability.\n\nThe complete custom mechanical system must be designed for rigid 3D printing in PLA or ABS.\n\nMetal is permitted for pivot axles, bolts, washers, and mechanically justified fasteners.\n\nNo TPU, rubber, or flexible contact materials are permitted.\n\nshow the rendering after done",
+  "file": "requests/inbox/2026-11-26-sketch-o-tron-v1-clamp-system--req-chat-20261126-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "cd090099ba0b2d839229c386c5f25c154354895e0c642203d518d593b1a6791d",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no framing in the request statement; body suggests feature: Allow, Configurable, Design, Generate",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The clamp must provide opposing front and rear forces, with additional side stabilization."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must include",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Each arm must include:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "make the dimensions configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "An M4 pivot is a reasonable initial design assumption, but make the dimensions configurable."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "introduce",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not introduce unnecessary metal brackets or structural hardware."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Allow the arm to swing into its closed position."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a deliberate release action."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the locking geometry adjustable so that clamping pressure can be tuned after testing."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Design",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Design the contact surfaces with generous width, smooth finishes, rounded edges, and radiused transitions."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the design printable in either material where practical."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide one or more of the following:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Configurable",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Configurable over-center linkage geometry."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The clamps must secure the assembly firmly enough to allow the complete Etch A Sketch and Sketch-O-Tron to be picked up and handled together."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Generate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Generate dedicated views showing:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "providing",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The clamps capture the Etch A Sketch through opposing front and rear contact, with side contact providing additional stability."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 14
+      },
+      "BUG": {
+        "head": 0,
+        "body": 3
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 3
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 20,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000021"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-26T15:27:17.889523+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000021",
+        "at": "2026-11-26T15:27:17.736143+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261126T102700-2297361"
+        ]
+      }
+    ]
+  }
+}

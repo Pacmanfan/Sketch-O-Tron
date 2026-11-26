@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000021",
+ "runs": [
+  {
+   "at": "2026-11-26T15:27:17.736143+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000021",
+   "request": "2026-11-26-sketch-o-tron-v1-clamp-system--req-chat-20261126-001.md",
+   "request_id": "REQ-CHAT-20261126-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261126T102700-2297361"
+   ],
+   "evidence": [
+    "VER-000022"
+   ],
+   "head": "04ffd5c55ea93f12f3dbd6ac1d291a8847e4bd74",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

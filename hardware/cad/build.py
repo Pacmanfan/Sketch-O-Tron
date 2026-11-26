@@ -24,12 +24,16 @@ EXPORTS = HERE / "exports"
 
 # (part name in main.scad, quantity, material/notes)
 PARTS = [
-    ("main_body", 1, "PETG"),
-    ("base_plate", 1, "PETG"),
-    ("knob_gear", 2, "PETG"),
-    ("motor_pinion", 2, "PETG"),
-    ("gear_cover", 2, "PETG"),
-    ("pinion_cap", 2, "PETG"),
+    ("main_body", 1, "PLA or ABS"),
+    ("base_plate", 1, "PLA or ABS"),
+    ("knob_gear", 2, "PLA or ABS"),
+    ("motor_pinion", 2, "PLA or ABS"),
+    ("gear_cover", 2, "PLA or ABS; mirror one"),
+    ("pinion_cap", 2, "PLA or ABS"),
+    ("clamp_tower", 2, "PLA or ABS; mirror one"),
+    ("swing_arm", 2, "PLA or ABS; mirror one"),
+    ("cam_plate", 2, "PLA or ABS; mirror one"),
+    ("lock_lever", 2, "PLA or ABS; mirror one"),
 ]
 GEAR_PARTS = []
 COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_motor_pocket", "coupon_snap", "coupon_bezel", "coupon_jack", "coupon_switch"]
@@ -48,6 +52,18 @@ VIEWS = {
     "detail_gear_right": ("open", "95,-2,45,50,0,-20,230", False, False),
     "detail_cyd": ("assembly", "0,-32,42,35,0,0,260", False, False),
     "detail_power": ("assembly", "0,-62,14,82,0,0,260", False, False),
+    # clamps (docs/PHYSICAL_DESIGN_SPEC_CLAMP.md, section 9)
+    "clamp_locked": ("clamp_locked", "0,0,20,62,0,205,700", False, True),
+    "clamp_open": ("clamp_open", "0,0,20,62,0,205,700", False, True),
+    "clamp_lock_right": ("clamp_locked", "122,58,24,68,0,125,200", False, False),
+    "clamp_lock_left": ("clamp_locked", "-122,58,24,68,0,235,200", False, False),
+    "clamp_open_right": ("clamp_open", "124,62,20,62,0,125,230", False, False),
+    "clamp_underside": ("clamp_locked", "0,0,0,128,0,200,700", False, True),
+    "clamp_hook_right": ("clamp_locked", "114,56,8,112,0,150,190", False, False),
+    "clamp_shoes": ("body_underside", "104,36,36,140,0,215,200", False, False),
+    "clamp_section": ("clamp_section", "112,56,26,90,0,0,190", True, False),
+    "clamp_section_released": ("clamp_section_released", "112,56,26,90,0,0,190", True, False),
+    "clamp_exploded": ("clamp_exploded", "0,0,0,68,0,215,300", False, True),
 }
 
 # Pairs of solids that must not collide, and pairs that touch on purpose.
@@ -59,6 +75,14 @@ CLEAR = [
     ("gear_cover", "toy"), ("gear_cover", "motor"), ("gear_cover", "pinion_cap"), ("pinion_cap", "motor"),
     ("base", "cyd"), ("base", "motor"), ("base", "jack"), ("base", "switch"), ("base", "toy"),
     ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
+    # clamps: tower, cam plate, arm in four poses, lever in two
+    ("tower", "toy"), ("tower", "body"), ("tower", "gear_cover"), ("tower", "knob_gear"), ("tower", "cam_plate"),
+    ("arm_locked", "toy"), ("arm_closed", "toy"), ("arm_mid", "toy"), ("arm_open", "toy"),
+    ("arm_locked", "tower"), ("arm_closed", "tower"), ("arm_mid", "tower"), ("arm_open", "tower"),
+    ("arm_locked", "body"), ("arm_open", "body"), ("arm_mid", "body"),
+    ("lever_locked", "tower"), ("lever_released", "tower"), ("lever_locked", "cam_plate"), ("lever_released", "cam_plate"),
+    ("lever_locked", "toy"), ("lever_released", "toy"), ("lever_locked", "body"), ("lever_released", "body"),
+    ("lever_locked", "gear_cover"), ("lever_locked", "arm_locked"), ("lever_released", "arm_open"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
@@ -184,7 +208,7 @@ def cmd_check():
             print("FAIL", name, value, note)
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
-              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
+              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, hook under the toy, follower on the cam) have no common volume and count as clear. The clamp arm is tested locked, closed, in mid swing and open; the lock lever locked and released. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
               "", "| A | B | Result | Note |", "|---|---|---|---|"]
     for a, b, res, note in inter:
         lines.append(f"| {a} | {b} | {res} | {note} |")
