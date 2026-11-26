@@ -2,7 +2,7 @@
 //
 // Each motor sits shaft up in a pocket of the body that is open at the bottom.
 // It hangs from the deck by its screws, toy_lift above the table: motor
-// bottom and toy back are one plane (the clamp hooks need that height under
+// bottom and toy back are one plane (the clamp jaws need that height under
 // the toy).
 //   * CENTRING: the motor's round boss sits in a close bore of the deck. The
 //     boss is concentric with the shaft, so this fixes the gear centre

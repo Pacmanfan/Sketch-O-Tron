@@ -6,12 +6,12 @@
 // one continuous top DECK. The deck
 //   * carries both motors: bosses in close bores, four screws each. The
 //     pockets are open underneath; the motors hang toy_lift above the table,
-//     level with the toy's back, which the clamp hooks hold at that height,
+//     level with the toy's back, which the clamp jaws hold at that height,
 //   * is the bezel of the flat CYD in the middle,
 //   * reaches back over the toy's two knobs ("ears"), where it holds the knob
 //     gears in journal bores. Under each ear and behind it is a FRONT SHOE
 //     that rests on the toy's front frame, and beside it a SIDE GUIDE; the
-//     clamp towers are screwed on behind the ears (clamp_system.scad).
+//     clamp frames are separate parts pushed on from the sides (clamp_system.scad).
 // Switch and barrel jack are in the front wall. The bottom is closed by the
 // base plate in the centre section (electronics_compartment.scad).
 //

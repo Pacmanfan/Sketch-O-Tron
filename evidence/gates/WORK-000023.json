@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000023",
+ "runs": [
+  {
+   "at": "2026-11-26T18:22:00.266689+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000023",
+   "request": "2026-11-26-sketch-o-tron-mechanical-redes-req-chat-20261126-002.md",
+   "request_id": "REQ-CHAT-20261126-002",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261126T132155-2691701"
+   ],
+   "evidence": [
+    "VER-000024"
+   ],
+   "head": "d93d70019507512cec851bb3f33a9dec667b4960",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

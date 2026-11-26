@@ -28,20 +28,30 @@ back, and something other than the knob gears does touch the toy: the front
 shoes, the side guides and the hooks. All heights below are 5 mm more than
 before the addendum. Every printed part is meant for PLA or ABS.
 
+**Screw clamps (REQ-CHAT-20261126-002):** the swing arms, cam plates, lock
+levers and clamp towers proved too fragile and are gone, with their bolts,
+nuts and inserts. Each side now has a printed C-clamp with a 14 mm printed
+screw (`clamp_system.md`). The toy and the motors are 8 mm above the table
+(the jaw under the toy is 7 mm thick), so all heights below are 3 mm more
+than with the swing arms, and the two clamp knobs, 118 mm above the table,
+are now the highest points.
+
 ## The stack of heights, and what sets each
 
 The body's walls stand on the table (Z = 0).
 
 | Level | Z | Set by |
 |---|---|---|
-| body bottom, underside of the clamp arms (0.5) | 0 | the table |
-| motor bottom, toy back | 5 | room for the clamp hooks under the toy (`toy_lift`) |
-| motor mounting face = deck underside | 42.75 | motor length (measured) |
-| deck top = screen bezel | 45.75 | 3 mm deck |
-| gears | 46.35 – 53.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
-| gear cover top | 56.35 | 1 mm air, 2 mm roof |
-| motor shaft end | 64.75 | shaft length (measured: 20 mm above the boss) |
-| shaft cap top | 67.75 | 1 mm air, 2 mm roof |
+| body bottom, underside of a released clamp frame | 0 | the table |
+| motor bottom, toy back | 8 | room for the clamp jaws under the toy (`toy_lift`) |
+| motor mounting face = deck underside | 45.75 | motor length (measured) |
+| deck top = screen bezel | 48.75 | 3 mm deck |
+| gears | 49.35 – 56.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
+| gear cover top | 59.35 | 1 mm air, 2 mm roof |
+| motor shaft end | 67.75 | shaft length (measured: 20 mm above the boss) |
+| shaft cap top | 70.75 | 1 mm air, 2 mm roof |
+| top of the clamp frames | 98.75 | pad, 26 mm nut block and top beam above the shoe strip |
+| clamp knobs | 117.75 | 6 mm travel reserve and the 13 mm knob |
 
 For comparison the toy's front face is at 36.9 and its knob tops at 47.8
 (reference values). **The two shaft caps are the highest points and they
@@ -245,7 +255,7 @@ battery space.
 | Both axes use printed gears | met | `knob_gear`, `motor_pinion`, two of each |
 | Removable gear interface on each knob | met | socket in the knob gear, press on / lift off |
 | Motors below their knobs | met | motor axis 44 mm toward the user from the knob |
-| Motor bottoms on the table plane | **no longer met**, by the clamp addendum | motor bottoms and toy back are level, 5 mm above the table; the body's walls stand on the table |
+| Motor bottoms on the table plane | **no longer met**, by the clamp addendum | motor bottoms and toy back are level, 8 mm above the table; the body's walls stand on the table |
 | CYD centred, flat, not in a console, flush | met **in the model** | board centre X = 0, screen surface at the deck top (depends on the unmeasured LCD height) |
 | Barrel jack and switch face the user | met | front wall; `detail_power` |
 | Toy unmodified | met | the clamps grip the housing; nothing is glued, screwed or cut |
@@ -261,8 +271,8 @@ battery space.
    knob torque are known.
 2. The threaded insert for the pinion hub (hole 4.0 mm, 5 mm long are
    typical values, not a selected part).
-3. Whether the two shaft caps at 67.75 mm are acceptable.
+3. Whether the two shaft caps at 70.75 mm and the two clamp knobs at 118 mm are acceptable.
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
 6. Bed size: the main body is 252 mm wide with its ears (earlier notes said 246 or 247: wrong, they left out the rim of the ears).
-7. The clamps: see "Not known" and the departures listed in `clamp_system.md`.
+7. The clamps: see "Not known", the weakest regions and the departures listed in `clamp_system.md`.

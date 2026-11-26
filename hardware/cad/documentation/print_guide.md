@@ -14,6 +14,7 @@ the parts were designed for, not test results.
 | `coupon_snap` | one cover snap and its slot: press in, pull out, repeat |
 | `coupon_bezel` | the board in the deck: hole pattern, LCD opening, whether the screen is flush, and whether the light hole is over the photoresistor |
 | `coupon_jack`, `coupon_switch` | the two front-wall holes |
+| `coupon_thread` | the clamp thread: a short nut and screw. Settles `thread_clr_pla` / `thread_clr_abs` before the clamps are printed |
 
 ## Material and settings
 
@@ -41,20 +42,26 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 * The knob gear turns freely in the deck bore and its fingers move.
 * A motor pushes into its pocket by hand and does not rock; a cover snaps on and pulls off by hand.
 * The two gears turn freely at the modelled centre distance (coupon first).
-* The body stands flat on the table with both motors fitted: no rocking. The motors hang 5 mm above the table.
+* The body stands flat on the table with both motors fitted: no rocking. The motors hang 8 mm above the table.
 
 ## Clamp parts
 
-All four print without support. Print one of each as exported and one
-mirrored (mirror in the slicer).
+Five parts per clamp, two clamps, the same parts on both sides (nothing is
+mirrored). None needs support. Set `print_material` in `config.scad` to
+"PLA" or "ABS" before exporting: it selects the thread clearance.
 
-| Part | On the bed | Notes |
-|---|---|---|
-| `clamp_tower` | its front wall | the lock slot then opens sideways and upward; the axle hole lies flat: run a 4.4 mm drill through it if the bolt binds. Layers run parallel to the clamping load |
-| `swing_arm` | underside of the hook | the hex recess for the bolt head is a 7 mm bridge. The top of the hook is the contact surface: use a fine top layer, no ironing marks across it |
-| `cam_plate` | flat side | ramps up. Print slowly: the ramps and the seat are the working surfaces |
-| `lock_lever` | top face | followers up |
+| Part | On the bed | Why this way | Notes |
+|---|---|---|---|
+| `clamp_frame` | one of its two flat faces (lying down), 49 x 99 mm | the layers follow the C: jaw, spine and top beam are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more. The window is a vertical shaft; the screw hole and the pad pocket are horizontal round holes (15.5 and 23 mm) and print without support |
+| `clamp_screw` | the top of the knob (thread pointing up) | the thread is round and true; both flanks are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling: it is a slender tower near the top. The core is loaded in compression; torsion crosses the layers |
+| `nut_block` | either 30 x 30 face (thread upright) | the thread is round and true | 4 perimeters or more around the bore, 40 % infill or more |
+| `pressure_pad` | its top (contact face up) | one 14 mm bridge over the key slot | the contact face is then the top layer: no ironing needed, but no blobs |
+| `pad_key` | flat | | 100 % infill |
 
-PLA is stiffer and wears better on the cam but creeps under a constant
-load; ABS is tougher and creeps less but is harder to print flat. Both are
-untested here. After fitting, grease the cam lightly (plastic-safe grease).
+Check after printing: the screw turns through the nut block by hand over its
+whole length; the nut block slides into the window; the pad turns freely on
+the end of the screw with the key in.
+
+PLA is stiffer and holds a thread better but creeps under a constant load;
+ABS is tougher and creeps less, shrinks more and bonds less well between
+layers. Neither is tested here.

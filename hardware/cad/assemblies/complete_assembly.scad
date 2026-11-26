@@ -15,7 +15,6 @@ use <../modules/electronics_compartment.scad>
 use <../modules/access_panels.scad>
 use <../modules/retention_system.scad>
 use <../modules/clamp_system.scad>
-use <../components/clamp_hardware_reference.scad>
 use <../components/etch_reference.scad>
 use <../components/cyd_reference.scad>
 use <../components/motor_reference.scad>
@@ -34,36 +33,31 @@ module drive_side(s, e, ref, covers) {
     }
 }
 
-// Cuts its children at the plane of the right-hand pivot axle (section views).
+// Cuts its children at the plane of the right-hand screw axis (section views).
 module sect(on) {
-    if (on) intersection() { children(); box([toy_side - 45, clamp_y, -5], [tower_x1 + 52, clamp_y + 200, 80]); }
+    if (on) intersection() { children(); box([toy_side - 60, clamp_y, -5], [clamp_x + frame_x1 + 60, clamp_y + 200, 160]); }
     else children();
 }
 
-// One clamp (right side, in place). state: "locked", "closed" (arm in, lever released) or "open".
-// e > 0 pulls the parts apart: arm and bolt downward, the lock parts out of the tower's side.
-// cut: show it cut through the pivot axle.
-module clamp_unit(state = "locked", e = 0, ref = true, cut = false) {
-    lift = clamp_lift(state);
-    o = [pivot_x, clamp_y, 0];
-    color(c_tower) sect(cut) translate([0, 0, e * 14]) clamp_tower();
-    color(c_arm) sect(cut) translate(o + [0, 0, lift - e * 22]) rotate(clamp_swing(state)) swing_arm();
-    color(c_cam) sect(cut) translate(o + [e * 26, 0, 0]) cam_plate();
-    color(c_lever) sect(cut) translate(o + [e * 44, 0, lift + e * 10]) rotate(clamp_lever(state)) lock_lever();
-    if (ref) {
-        color("#9aa3ad") sect(cut) translate(o + [0, 0, lift - e * 44]) rotate(clamp_swing(state)) pivot_bolt_reference();
-        color("#c8ced6") sect(cut) translate(o + [e * 44, 0, lift + e * 20]) pivot_washer_reference();
-        color("#7d8791") sect(cut) translate(o + [e * 44, 0, lift + e * 28]) pivot_nut_reference();
-        color("#9aa3ad") for (p = tower_screws) sect(cut) translate([p[0], p[1], e * 32]) tower_screw_reference();
-    }
+// One clamp, at the right-hand (s = 1) or left-hand (s = -1) side.
+// state: "clamped", "released" (screw back, frame on the table) or "off" (drawn clear of the toy).
+// e > 0 pulls the parts apart the way they are assembled: nut block out of the window's side,
+// screw upward, pad and key downward; out moves the whole clamp away from the toy.
+// cut: show it cut through the screw axis.
+module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
+    color(c_frame) sect(cut) at_clamp(s) translate([out, 0, 0]) frame_at(state);
+    color(c_nut) sect(cut) at_clamp(s) translate([out, -e * 48, 0]) nut_at(state);
+    color(c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 50]) screw_at(state);
+    color(c_pad) sect(cut) at_clamp(s) translate([out, 0, -e * 26]) pad_at(state);
+    color(c_key) sect(cut) at_clamp(s) translate([out, e * 34, -e * 26]) key_at(state);
 }
 
 // The attachment alone (everything that is lifted on and off the toy).
-module attachment(e = 0, ref = true, covers = true, sides = [-1, 1], clamps = "locked") {
+module attachment(e = 0, ref = true, covers = true, sides = [-1, 1], clamps = "clamped") {
     main_body();
     translate([0, 0, -e * 30]) base_plate();
     for (s = sides) drive_side(s, e, ref, covers);
-    for (s = sides) mirror([s > 0 ? 0 : 1, 0, 0]) clamp_unit(clamps, e, ref);
+    for (s = sides) clamp_unit(clamps, e, false, s, e * 70);
     if (ref) {
         translate([0, cyd_y, z_pcb - e * 18]) rotate(cyd_flip ? 180 : 0) cyd_reference();
         translate([jack_x, y_front - e * 25, jack_z]) rotate(-90) barrel_jack_reference(wall);
@@ -77,19 +71,20 @@ module assembly(e = 0, ref = true, what = "all", lift = 0, covers = true, clamps
     translate([0, 0, lift]) {
         if (what == "gear_left") attachment(e, ref, false, [-1, 1], clamps);
         else if (what == "gear_right") attachment(e, ref, false, [-1, 1], clamps);
-        else attachment(e, ref, covers, [-1, 1], lift > 0 ? "open" : clamps);
+        else attachment(e, ref, covers, [-1, 1], lift > 0 ? "off" : clamps);
     }
 }
 
-// Section through the right-hand clamp at the pivot axle, seen from the user's side
-// (X to the right, Z up): shoe above, hook below, the toy between them. The red
-// arrows are the two clamping forces.
-module clamp_section(state = "locked") {
+// Section through the right-hand clamp at the screw axis, seen from the user's side
+// (X to the right, Z up): knob, screw, nut block in the frame's window, pad in its
+// seat in the shoe strip, the toy, and the jaw under it. The red arrows are the two
+// clamping forces on the toy.
+module clamp_section(state = "clamped") {
     color(c_body) sect(true) main_body();
-    clamp_unit(state, 0, true, true);
+    clamp_unit(state, 0, true);
     color("#e8a39c") sect(true) etch_reference(1);
-    color("#e03131") translate([toy_side - hook_reach / 2 - 1, clamp_y - 0.5, 0]) {
-        translate([0, 0, z_back + 1.5]) rotate([90, 0, 0]) linear_extrude(1) force_arrow2d();                     // hook pulls up
+    color("#e03131") translate([clamp_x, clamp_y - 0.5, 0]) {
+        translate([0, 0, z_back + 1.5]) rotate([90, 0, 0]) linear_extrude(1) force_arrow2d();                     // jaw pushes up
         translate([0, 0, z_face - 1.5]) rotate([90, 0, 0]) linear_extrude(1) rotate(180) force_arrow2d();         // shoe presses down
     }
 }

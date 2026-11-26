@@ -10,10 +10,11 @@
 | `motor_pinion` | 2 | PLA or ABS | 39 teeth |
 | `gear_cover` | 2 | PLA or ABS | same part both sides; snaps into the deck |
 | `pinion_cap` | 2 | PLA or ABS | pressed into the gear cover |
-| `clamp_tower` | 2 | PLA or ABS | one as exported, one mirrored in the slicer |
-| `swing_arm` | 2 | PLA or ABS | one as exported, one mirrored |
-| `cam_plate` | 2 | PLA or ABS | one as exported, one mirrored |
-| `lock_lever` | 2 | PLA or ABS | one as exported, one mirrored |
+| `clamp_frame` | 2 | PLA or ABS | the C of a clamp; same part both sides |
+| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the hand knob |
+| `nut_block` | 2 | PLA or ABS | threaded block in the frame's window |
+| `pressure_pad` | 2 | PLA or ABS | on the end of the screw |
+| `pad_key` | 2 | PLA or ABS | holds the pad on the screw |
 
 There are no belts, pulleys, bearings or other purchased transmission parts.
 
@@ -52,14 +53,8 @@ boards require.
 
 ## Clamp hardware
 
-Sizes are assumed standard values (`config.scad`, `pivot_*`, `clamp_insert_*`).
-
-| Use | Qty | Part |
-|---|---|---|
-| Pivot axles | 2 | M4 x 35 hex head bolt, steel (class 8.8 or stainless) |
-| Adjusting nuts | 2 | M4 self-locking (nyloc) nut |
-| Washers under the nuts | 2 | M4 washer, 9 mm outer diameter |
-| Clamp towers to the deck | 4 | countersunk M3 x 8 |
-| M3 threaded inserts for those screws | 4 | hole 4.0 mm, up to 5 mm long, pressed into the deck from above |
+None. The clamps are printed entirely (REQ-CHAT-20261126-002): no bolts,
+nuts, washers, inserts or springs. A little plastic-safe grease on the
+thread is optional.
 
 No TPU, rubber or other soft part is used anywhere.

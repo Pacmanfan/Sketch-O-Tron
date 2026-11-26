@@ -23,7 +23,7 @@ module dim_v(y0, y1, x, x_from, label = undef) {
 module outline(w = 0.35) { difference() { offset(delta = w / 2) children(); offset(delta = -w / 2) children(); } }
 module title(s, p) { translate(p) text(s, size = 4); }
 function r1(v) = round(10 * v) / 10;
-x_max = tower_x1;
+x_max = clamp_x + frame_x1;
 
 if (sheet == "top") {
     color("#c9d6e3") projection() attachment(0, false);

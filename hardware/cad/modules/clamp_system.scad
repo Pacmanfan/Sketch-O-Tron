@@ -1,46 +1,41 @@
-// Sketch-O-Tron CAD — the clamps (docs/PHYSICAL_DESIGN_SPEC_CLAMP.md, SOT-MECH-007).
+// Sketch-O-Tron CAD — the clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md, SOT-MECH-007).
 //
-// One clamp at each side of the toy, behind the gear covers. Each is a small
-// C-clamp around the toy's side:
+// One screw clamp at each side of the toy, behind the gear covers. Each is a
+// C-clamp around the toy's side edge; every part is printed (PLA or ABS), there
+// is no metal and no spring in it.
 //
-//      shoe (fixed, part of the main body)      presses DOWN on the front frame
-//      side guide (body lip and tower face)     bears on the toy's side
-//      hook (on the swing arm)                  pulls UP on the toy's back
+//      shoe strip (fixed, part of the main body)   lies on the toy's front frame
+//      side guide (fixed, under the strip)         bears on the toy's side
+//      jaw (the lower end of the clamp frame)      reaches under the toy's back
 //
-//   SWING ARM    hub + hook + thumb tab, one printed part. It hangs on a
-//                vertical M4 hex bolt whose head is sunk into the hub from
-//                below, so bolt and arm turn and rise together. Released,
-//                the hook is cam_lift below the toy's back and the arm swings
-//                freely, clamp_ground above the table.
-//   CLAMP TOWER  printed part, screwed onto the deck beside the toy. It guides
-//                the bolt in a long hole (the bolt is the steel pivot axle),
-//                carries the cam, and its inner face is a side guide surface.
-//   CAM PLATE    printed, lies in a pocket of the tower and cannot turn. Two
-//                ramps: low level, rise, a small crest, the seat, a stop.
-//   LOCK LEVER   printed ring with two followers and a handle, under a washer
-//                and a self-locking nut on the bolt. Turning it (lever_turn
-//                degrees, from pointing outward to pointing to the rear) runs
-//                the followers up the ramps: the nut, the bolt, the arm and
-//                the hook rise by cam_lift. The followers pass the crest
-//                (cam_over) and drop into the seat: over-centre, so it stays
-//                locked until the lever is pushed back over the crest.
-//   KEY          a key on the hub runs in a groove under the tower: its ends
-//                are the swing stops. At the closed end the groove has a
-//                deeper pocket of the key's own width; the lifted (locked)
-//                arm sits in it and cannot swing: a form fit, not friction.
-//                An arm that is not fully closed cannot be lifted at all.
-//   ADJUSTMENT   the nut. Turning it moves the hook relative to the shoe:
-//                pivot_pitch per turn. A 7 mm open spanner reaches it from
-//                the side of the tower; the bolt cannot turn with it (hex
-//                head in the hub, arm against its stop).
+//   CLAMP FRAME   one thick printed C: jaw, spine, and at the top a closed
+//                 window that holds the nut block. It is not fastened to the
+//                 body: it is pushed on from the side, the jaw under the toy
+//                 and the upper part over the shoe strip.
+//   NUT BLOCK     a square printed block with the thread. It is pushed into
+//                 the window from the side and cannot turn; the screw through
+//                 it keeps it in. Tightening presses it UP against the top beam.
+//   CLAMP SCREW   thread and hand knob in one piece. It goes down through the
+//                 top beam and the nut block.
+//   PRESSURE PAD  a round pad on the screw's end. The screw's end is slightly
+//                 domed and presses on the floor of the pad's socket, so the pad
+//                 does not turn with the screw and can tilt a little. It
+//                 presses DOWN into a round seat in the shoe strip.
+//   RETAINING KEY a printed fork pushed through the pad into a groove of the
+//                 screw: it only hangs the pad on the screw.
 //
-// Clamping force loop: hook -> hub -> bolt head -> bolt -> nut -> washer ->
-// lever -> cam plate -> tower -> its flange on the deck -> shoe -> toy. It
-// stays inside the tower and the thick strip of deck under its flange; it
-// does not pass through the knob gears, the knobs or the CYD mounting.
+// Clamping force loop: screw -> pad -> shoe strip -> toy (front frame to back)
+// -> jaw -> spine -> top beam -> nut block -> thread -> screw. The screw is in
+// compression; the pad sits directly above the jaw, so nothing is bent except
+// the frame, and nothing of the loop passes through the knob gears, the knobs
+// or the CYD mounting.
 //
-// Everything printed here is rigid (PLA or ABS). The hook is the spring of
-// the clamp: a flat cantilever whose stiffness the report states.
+// Stops: turning the screw back, the pad comes up against the nut block (the
+// thread is still fully engaged: the screw cannot come out). Turning it in,
+// the knob meets the top of the frame.
+//
+// All parts here are drawn in the clamp's own frame: origin on the screw axis
+// at the table, +X away from the toy, Y along the toy's side.
 include <../config.scad>
 use <../lib/util.scad>
 use <access_panels.scad>
@@ -60,20 +55,20 @@ module sector2d(r0, r1, a0, a1) {
         polygon(concat([[0, 0]], [for (t = [a0 : (a1 - a0) / 12 : a1 + 0.001]) 2 * r1 * [cos(t), sin(t)]]));
     }
 }
-module sector(r0, r1, a0, a1, z0, z1) { translate([0, 0, z0]) linear_extrude(z1 - z0) sector2d(r0, r1, a0, a1); }
-// A thin radial plate at angle t: the cam surfaces are hulls of two of these.
-module rslice(t, r0, r1, z0, z1) { rotate(t) translate([r0, -0.01, z0]) cube([r1 - r0, 0.02, z1 - z0]); }
+module clamp_thread(z0, z1, grow = 0) { thread(thread_d, thread_pitch, thread_depth, thread_flank, thread_root_r, z0, z1, grow); }
 
-// ---- in the main body: front shoes, side guides, tower seats ----------------
-// Plan outline of the right-hand shoe: the underside of the ear around the knob
-// gear's collar, and the strip behind it along the toy's side, above the hook.
+// ---- in the main body (right side, body coordinates) -------------------------
+// The strip of deck that carries the pad seat, and its neck back to the ear.
+module shoe_strip2d() {
+    rrect([toy_side - shoe_w, clamp_y - strip_half], [strip_out, clamp_y + strip_half], 1.5);
+    translate([toy_side - shoe_w, knob_y + r_cover_knob - 6]) square([shoe_w + side_clr - 0.2, clamp_y - knob_y - r_cover_knob + 6]);
+}
+// Plan outline of the right-hand shoe (the surface that lies on the toy's front
+// frame): the underside of the ear around the knob gear's collar and of the strip.
 module shoe2d() {
     difference() {
         intersection() {
-            union() {
-                cover_seat_outline();
-                translate([toy_side - shoe_w, clamp_y - tower_half - 1.5]) square([shoe_w + side_clr - 0.2, 2 * tower_half + 3]);
-            }
+            union() { cover_seat_outline(); shoe_strip2d(); }
             translate([0, 1]) square([x_guide - 0.2, 300]);              // only over the toy
         }
         translate([knob_x, knob_y]) circle(r = journal_d / 2 + journal_clr + 3 - 0.01);   // not on or near the knob
@@ -81,127 +76,138 @@ module shoe2d() {
             sector2d(s[2] - skin - snap_barb - 1.2, s[2] + snap_barb + 1.2, s[3] - (snap_w / 2 + 2.5) / s[2] * 180 / PI, s[3] + (snap_w / 2 + 2.5) / s[2] * 180 / PI);
     }
 }
-module shoe_strip2d() { translate([toy_side - shoe_w, clamp_y - tower_half - 1.5]) square([shoe_w + side_clr - 0.2, 2 * tower_half + 3]); }
-
 // Added to the main body (right side).
 module clamp_body_add() {
+    y0 = clamp_y - strip_half;  y1 = clamp_y + strip_half;
     // front shoe: flat, broad, chamfered edge; its lower face is the toy's front face
-    chamfer_slab(z_face, deck_z + 0.01, hook_edge) shoe2d();
+    chamfer_slab(z_face, deck_z + 0.01, contact_edge) shoe2d();
     // the deck continues over the strip
     translate([0, 0, deck_z]) linear_extrude(deck_t) shoe_strip2d();
     // side guide under the ear
     rbox([x_guide, guide_lip[1], guide_lip[3]], [x_guide + guide_lip[0], guide_lip[2], deck_z + 0.01], 1.2);
     box([x_guide - 0.25, guide_lip[1] + 1.2, z_face], [x_guide + 1, guide_lip[2] - 1.2, deck_z + 0.01]);
+    // side guide at the clamp: the solid part of the strip beside the toy, under the outer half of the pad
+    rbox([x_guide, y0, z_face - strip_lip_drop], [strip_out, y1, deck_z + 0.01], 1.5);
+    box([x_guide - 0.25, y0 + 1.5, z_face], [x_guide + 1, y1 - 1.5, deck_z + 0.01]);
 }
-// Cut from the main body (right side): the threaded inserts for the tower's screws.
+// Cut from the main body (right side): the seat of the pressure pad.
 module clamp_body_cut() {
-    for (p = tower_screws) zcyl(clamp_insert_d, deck_top - clamp_insert_len - 0.6, deck_top + 1, p);
+    zcyl(seat_d, z_seat, deck_top + 1, [clamp_x, clamp_y]);
+    translate([clamp_x, clamp_y, deck_top - 0.6]) cylinder(d1 = seat_d, d2 = seat_d + 1.4, h = 0.7);
 }
 
-// ---- clamp tower (right side, in place) --------------------------------------
-module clamp_tower() {
-    y0 = clamp_y - tower_half;  y1 = clamp_y + tower_half;
-    color(c_tower) difference() {
-        union() {
-            rbox([x_guide, y0, z_tower0], [tower_x1, y1, z_slot0 + 1.5], 1.5);                    // block: axle guide, cam pocket
-            box([x_guide, y0 + 1.5, z_tower0], [pivot_x - slot_half, y1 - 1.5, deck_top]);        // inner wall: side guide surface
-            rbox([x_guide, y0, z_tower0], [tower_x1, clamp_y - slot_half, deck_top], 1.5);        // front wall: the web of the C
-            rbox([x_guide, clamp_y + slot_half, z_tower0], [pivot_x - 5.2, y1, deck_top], 1.5);   // rear return
-            rbox([x_guide, y0, z_slot1], [tower_x1, y1, deck_top], 1.5);                          // roof
-            // flange on the deck, clear of the gear cover
-            translate([0, 0, deck_top]) linear_extrude(tower_cap_t) difference() {
-                rrect([toy_side - 14, y0], [tower_x1, y1], 1.5);
-                offset(delta = 0.6) cover_outline();
-            }
+// ---- clamp frame -------------------------------------------------------------
+// Outline in the plane of the C: 2D x = away from the toy, 2D y = up.
+module frame2d() {
+    r = frame_fillet;  w = win_w / 2;
+    offset(r = r) offset(r = -2 * r) offset(r = r) {           // fillets in the inner corners, then rounded outer corners
+        translate([w, 0]) square([spine_t, zf_top]);                                   // spine
+        translate([-jaw_in, 0]) square([jaw_in + w + 1, jaw_t]);                       // jaw
+        difference() {                                                                  // lower beam, post, top beam
+            translate([frame_x0, zf_arm0]) square([-frame_x0 + w + 1, zf_top - zf_arm0]);
+            translate([-w, zf_nut0]) square([win_w, win_h]);
         }
-        translate([pivot_x, clamp_y, 0]) {
-            box([-slot_half, -slot_half, z_slot0], [slot_half, slot_half, z_slot0 + 1.6]);          // pocket for the cam plate
-            zcyl(pivot_hole, z_tower0 - 1, z_slot0 + 2);                                           // the axle's guide
-            sector(hub_r - 4.0, hub_r - 0.1, -arm_open - 20, 20, z_tower0 - 0.01, z_tower0 + key_groove);   // groove: swing stops
-            sector(hub_r - 4.0, hub_r - 0.1, -19, 19, z_tower0 - 0.01, z_tower0 + key_h + 0.4);           // pocket: holds the lifted arm
-        }
-        for (p = tower_screws) {
-            zcyl(screw_clear_d, deck_top - 1, deck_top + tower_cap_t + 1, p);
-            translate([p[0], p[1], deck_top + tower_cap_t - 1.6]) cylinder(d1 = screw_clear_d, d2 = screw_head_d + 0.4, h = 1.61);
+        difference() {                                                                  // large fillet at the root of the jaw
+            translate([w - jaw_fillet, jaw_t - 0.01]) square([jaw_fillet + 1, jaw_fillet]);
+            translate([w - jaw_fillet, jaw_t + jaw_fillet]) circle(r = jaw_fillet);
         }
     }
 }
-
-// ---- parts on the axle: local frame, origin on the axle at the table, arm closed
-// and released. +X points away from the toy, +Y to the rear.
-module swing_arm() {
-    g = clamp_ground;
-    color(c_arm) difference() {
-        union() {
-            zcyl(2 * hub_r, g, z_hub1);                                                    // hub
-            // hook: flat, rounded tip, chamfered contact edges
-            chamfer_slab(g, g + hook_t, hook_edge, false) hull() {
-                circle(r = hub_r);
-                rrect([-(pivot_offset + hook_reach), -hook_w / 2], [-(pivot_offset - 1.2), hook_w / 2], 4);
-            }
-            // thumb tab, to the rear when the arm is closed
-            translate([0, 0, g]) linear_extrude(hub_h) hull() { circle(r = 4); translate([0, arm_tail]) circle(r = 4); }
-            // key
-            sector(hub_r - 3.6, hub_r - 0.5, -18, 18, z_hub1 - 0.01, z_hub1 + key_h);
+module clamp_frame() {
+    color(c_frame) difference() {
+        rotate([90, 0, 0]) {
+            chamfer_slab(-frame_w / 2, 0.01, frame_edge, true) frame2d();
+            chamfer_slab(0, frame_w / 2, frame_edge, false) frame2d();
         }
-        zcyl(pivot_d + 0.3, g - 1, z_hub1 + key_h + 1);
-        hexprism(pivot_head_af + 0.3, g - 1, z_bolt0);                                    // the bolt head, sunk in from below
+        zcyl(thread_d + 1.5, zf_beam0 - 1, zf_top + 1);          // the screw passes through the top beam
+        zcyl(pad_d + 1.0, zf_arm0 - 1, zf_nut0 + 1);             // the pad draws back into the lower beam
     }
 }
 
-function cam_h(t) = let (r1 = 38 + cam_ramp)
-    t < 38 ? 0 :
-    t < r1 ? (cam_lift + cam_over) * (t - 38) / cam_ramp :
-    t < r1 + 3 ? cam_lift + cam_over :
-    t < r1 + 7 ? cam_lift + cam_over - cam_over * (t - r1 - 3) / 4 :
-    t < r1 + 39.5 ? cam_lift :
-    t < 179 ? cam_lift + 1.3 : 0;
-
-module cam_plate() {
-    step = 2;
-    color(c_cam) difference() {
-        union() {
-            rbox([-slot_half + 0.2, -slot_half + 0.2, z_slot0], [slot_half - 0.2, slot_half - 0.2, z_cam0], 1);
-            for (seg = [0, 180], i = [0 : step : 180 - step]) {
-                h0 = cam_h(i);  h1 = cam_h(i + step);
-                if (max(h0, h1) > 0) hull() {
-                    rslice(seg + i, cam_r[0], cam_r[1], z_cam0 - 0.01, z_cam0 + max(h0, 0.001));
-                    rslice(seg + i + step, cam_r[0], cam_r[1], z_cam0 - 0.01, z_cam0 + max(h1, 0.001));
-                }
-            }
-        }
-        zcyl(pivot_hole + 0.2, z_slot0 - 1, z_cam0 + 5);
+// ---- nut block: origin on the axis, at its underside --------------------------
+module nut_block() {
+    c = frame_fillet + 0.5;  w = nut_w / 2;
+    color(c_nut) difference() {
+        rotate([90, 0, 0]) translate([0, 0, -nut_y / 2]) linear_extrude(nut_y)
+            polygon([[-w + c, 0], [w - c, 0], [w, c], [w, nut_h - c], [w - c, nut_h], [-w + c, nut_h], [-w, nut_h - c], [-w, c]]);
+        clamp_thread(-1, nut_h + 1, thread_clr);
+        for (z = [-0.01, nut_h - 1.5 + 0.01]) translate([0, 0, z])           // lead-in at both ends
+            cylinder(d1 = z < 1 ? thread_d + 2 * thread_clr + 1 : thread_minor, d2 = z < 1 ? thread_minor : thread_d + 2 * thread_clr + 1, h = 1.5);
     }
 }
 
-// Lock lever: handle along +X = released.
-module lock_lever() {
-    r0 = cam_r[0] + 0.2;  r1 = cam_r[1] - 0.2;  slope = (cam_lift + cam_over) / cam_ramp;
-    color(c_lever) difference() {
-        union() {
-            translate([0, 0, z_lever0]) linear_extrude(lever_ring_t) {
-                circle(r = slot_half - 0.4);                                                     // ring under the washer
-                hull() { circle(r = 4.5); translate([lever_len - 14, 0]) circle(r = 4.5); }      // neck
-                hull() { translate([lever_len - 14, 0]) circle(r = 4.5); translate([lever_len - 7, 0]) circle(r = 7); }   // paddle
-            }
-            for (a = [14, 194]) {
-                hull() { rslice(a - 10, r0, r1, z_cam0, z_lever0 + 0.01); rslice(a + 10, r0, r1, z_cam0, z_lever0 + 0.01); }
-                hull() { rslice(a + 10, r0, r1, z_cam0, z_lever0 + 0.01); rslice(a + 18, r0, r1, z_cam0 + 8 * slope, z_lever0 + 0.01); }   // lead-in for the ramp
+// ---- clamp screw: origin at the end of the screw, knob upward -----------------
+module clamp_knob() {
+    chamfer_slab(0, clamp_knob_h / 2 + 0.01, 1.2, true) knob2d();
+    chamfer_slab(clamp_knob_h / 2, clamp_knob_h, 1.2, false) knob2d();
+}
+module knob2d() {
+    offset(r = 2) offset(r = -2) difference() {
+        circle(d = clamp_knob_d);
+        for (i = [0 : clamp_knob_grooves - 1]) rotate(i * 360 / clamp_knob_grooves)
+            translate([clamp_knob_d / 2 + 0.4 * clamp_knob_groove_r, 0]) circle(r = clamp_knob_groove_r);
+    }
+}
+module clamp_screw() {
+    f = 0.4;    // fillet of the key groove
+    color(c_screw) union() {
+        intersection() { zcyl(tip_d, 0, tip_flange_t); translate([0, 0, 30]) sphere(r = 30, $fa = 2); }   // end flange, slightly domed end
+        zcyl(tip_neck_d, tip_flange_t - 0.01, z_groove1 + 0.01);                                         // key groove
+        translate([0, 0, tip_flange_t - 0.01]) cylinder(d1 = tip_neck_d + 2 * f, d2 = tip_neck_d, h = f);
+        translate([0, 0, z_groove1 - f]) cylinder(d1 = tip_neck_d, d2 = tip_neck_d + 2 * f, h = f + 0.01);
+        zcyl(tip_d, z_groove1, z_thread0 + 0.01);                                                         // plain shank
+        intersection() {
+            clamp_thread(z_thread0, screw_len + 0.5);
+            union() {
+                translate([0, 0, z_thread0]) cylinder(d1 = thread_minor - 0.2, d2 = thread_d + 0.2, h = thread_depth + 0.2);
+                zcyl(thread_d + 1, z_thread0 + thread_depth + 0.19, screw_len + 1);
             }
         }
-        zcyl(pivot_hole + 0.2, z_cam0 - 1, z_lever0 + lever_ring_t + 1);
+        translate([0, 0, screw_len - 2]) cylinder(d1 = thread_minor, d2 = thread_d + 1.2, h = 2.01);   // blend into the knob
+        translate([0, 0, screw_len]) clamp_knob();
     }
 }
 
-// ---- poses ---------------------------------------------------------------
-function clamp_lift(state) = state == "locked" ? cam_lift : 0;
-function clamp_swing(state) = state == "open" ? -arm_open : state == "mid" ? -arm_open / 2 : 0;
-function clamp_lever(state) = state == "locked" ? lever_turn : 0;
+// ---- pressure pad and its retaining key: origin on the axis, at the pad's contact face
+module pressure_pad() {
+    z_slot = pad_floor + pad_socket_h;
+    color(c_pad) difference() {
+        union() {
+            cylinder(d1 = pad_d - 2.4, d2 = pad_d, h = 1.2);                       // rounded-off contact edge
+            zcyl(pad_d, 1.19, pad_h - 0.8);
+            translate([0, 0, pad_h - 0.81]) cylinder(d1 = pad_d, d2 = pad_d - 1.6, h = 0.81);
+        }
+        zcyl(tip_d + 0.8, pad_floor, pad_h + 1);                                   // socket for the screw's end
+        box([-(key_w / 2 + 0.15), -(tip_d / 2 + 0.6), z_slot], [key_w / 2 + 0.15, pad_d, z_slot + key_slot_h]);   // slot for the key, open to +Y
+    }
+}
+module pad_key() {
+    color(c_key) translate([0, 0, pad_floor + pad_socket_h + 0.1]) linear_extrude(key_t) difference() {
+        intersection() {
+            translate([-key_w / 2, -(tip_d / 2 + 0.4)]) square([key_w, pad_d]);
+            circle(d = pad_d - 0.6);
+        }
+        hull() { circle(d = tip_neck_d + 1.0); translate([0, -pad_d]) circle(d = tip_neck_d + 1.0); }
+    }
+}
 
-module arm_placed(state) { translate([pivot_x, clamp_y, clamp_lift(state)]) rotate(clamp_swing(state)) swing_arm(); }
-module lever_placed(state) { translate([pivot_x, clamp_y, clamp_lift(state)]) rotate(clamp_lever(state)) lock_lever(); }
-module cam_placed() { translate([pivot_x, clamp_y, 0]) cam_plate(); }
+// ---- poses (heights above the table; the axis is at clamp_x, clamp_y) ----------
+// "clamped"; "released" = screw fully back, frame standing on the table;
+// "mid" = released and drawn half way out; "off" = drawn clear of the toy.
+function frame_lift(state) = state == "clamped" ? clamp_free : 0;
+function frame_out(state) = state == "off" ? clamp_slide : state == "mid" ? jaw_reach / 2 : 0;
+function nut_z(state) = frame_lift(state) + zf_nut0 + (state == "clamped" ? 0.35 : 0);          // pressed up against the top beam when tight
+function screw_z(state) = state == "clamped" ? z_seat + pad_floor : zf_nut0 - (pad_h - pad_floor) - 0.3;   // the end of the screw
+function screw_turn(state) = 360 * (screw_z(state) - nut_z(state)) / thread_pitch;                // keeps the two threads in mesh
 
-swing_arm();
-cam_plate();
-lock_lever();
+module frame_at(state) { translate([frame_out(state), 0, frame_lift(state)]) clamp_frame(); }
+module nut_at(state) { translate([frame_out(state), 0, nut_z(state)]) nut_block(); }
+module screw_at(state) { translate([frame_out(state), 0, screw_z(state)]) rotate(screw_turn(state)) clamp_screw(); }
+module pad_at(state) { translate([frame_out(state), 0, screw_z(state) - pad_floor]) pressure_pad(); }
+module key_at(state) { translate([frame_out(state), 0, screw_z(state) - pad_floor]) pad_key(); }
+
+// Puts clamp-frame geometry at the right-hand (s = 1) or left-hand (s = -1) clamp.
+// The left clamp is the same parts turned half a turn, not mirrored: the thread stays right-handed.
+module at_clamp(s = 1) { translate([s * clamp_x, clamp_y, 0]) rotate(s > 0 ? 0 : 180) children(); }
+
+frame_at("released"); nut_at("released"); screw_at("released"); pad_at("released"); key_at("released");

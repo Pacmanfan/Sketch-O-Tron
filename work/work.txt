@@ -24,3 +24,4 @@ WORK-000019 | completed | Motor mounting screw holes in the deck | completed/WOR
 WORK-000020 | completed | Herringbone gears, knob spacing from test print, sturdier knob grip, CYD inserts | completed/WORK-000020-herringbone-gears-knob-spacing-from-test.md | SOT-MECH-003, SOT-MECH-004 | VER-000021
 WORK-000021 | completed | Swing-arm clamps with rear cam locks | completed/WORK-000021-swing-arm-clamps-with-rear-cam-locks.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-007 | VER-000022
 WORK-000022 | completed | Update the mechanical line of the requirements manifest | completed/WORK-000022-update-the-mechanical-line-of-the-requir.md | SOT-MECH-007 | VER-000023
+WORK-000023 | completed | Attachment CAD: printed screw clamps replace the swing-arm and lever locks | completed/WORK-000023-attachment-cad-printed-screw-clamps-repl.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-007 | VER-000024

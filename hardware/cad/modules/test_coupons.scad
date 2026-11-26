@@ -8,6 +8,7 @@ use <access_panels.scad>
 use <cyd_enclosure.scad>
 use <power_input.scad>
 use <power_switch.scad>
+use <clamp_system.scad>
 
 // The knob socket alone on a small disc: try it on the real knob (press on, turn, pull off).
 module coupon_knob_fit() {
@@ -86,3 +87,24 @@ module coupon_jack() { translate([-jack_x, -y_front, 0]) jack_coupon(); }
 module coupon_switch() { translate([-switch_x, -y_front, 0]) switch_coupon(); }
 
 coupon_gear_mesh();
+
+// The clamp thread: a short nut and a short screw, printed the way the real ones
+// are (the nut upright, the screw standing on its head). The screw must turn in
+// by hand over its whole length without binding and without rattling; if not,
+// change thread_clr_pla / thread_clr_abs and print it again.
+module coupon_thread() {
+    h = 12;
+    difference() {
+        cylinder(d = thread_d + 14, h = h, $fn = 6);
+        clamp_thread(-1, h + 1, thread_clr);
+        for (z = [-0.01, h - 1.5 + 0.01]) translate([0, 0, z])
+            cylinder(d1 = z < 1 ? thread_d + 2 * thread_clr + 1 : thread_minor, d2 = z < 1 ? thread_minor : thread_d + 2 * thread_clr + 1, h = 1.5);
+    }
+    translate([thread_d + 22, 0, 0]) {
+        cylinder(d = 24, h = 5, $fn = 8);
+        intersection() {
+            clamp_thread(4.9, 5 + 20);
+            union() { zcyl(thread_d + 1, 0, 5 + 20 - thread_depth); translate([0, 0, 5 + 20 - thread_depth - 0.01]) cylinder(d1 = thread_d + 0.2, d2 = thread_minor - 0.2, h = thread_depth + 0.01); }
+        }
+    }
+}

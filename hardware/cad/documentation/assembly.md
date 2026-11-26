@@ -3,7 +3,7 @@
 Illustrations in `../exports/previews/`: `exploded.png`, `assembly_open.png`,
 `detail_gear_left.png`, `detail_gear_right.png`, `detail_cyd.png`,
 `detail_power.png`, `install.png`; for the clamps `clamp_exploded.png`,
-`clamp_open.png`, `clamp_locked.png`, `clamp_section.png`.
+`clamp_released.png`, `clamp_installed.png`, `clamp_section.png`.
 
 ![exploded](../exports/previews/exploded.png)
 
@@ -47,22 +47,17 @@ CYD signals --> down at the rear of the centre section --> drivers
 
 ![clamp exploded](../exports/previews/clamp_exploded.png)
 
-Per side (one side uses the mirrored prints):
+Per clamp (both sides use the same five parts; no tools, no hardware):
 
-1. Press two M3 inserts into the two holes in the deck behind the ear, from
-   above.
-2. Push the M4 x 35 bolt up through the swing arm from below until its hex
-   head sits in the hub's recess.
-3. Lay the cam plate in the pocket of the tower, ramps up.
-4. Hold the lock lever in the tower's slot, followers down, handle pointing
-   outward. Push the bolt with the arm up through the tower, the cam plate
-   and the lever. The arm's key goes into the groove under the tower with the
-   hook pointing toward the toy.
-5. Washer, then the self-locking nut, through the open side of the slot.
-   Tighten until the arm has no up-and-down play but still swings freely.
-6. Screw the tower onto the deck with two countersunk M3 x 8.
-
-Setting the clamping pressure: `clamp_system.md`, "Adjustment".
+1. Slide the nut block into the window of the clamp frame from the side.
+2. Put the screw down through the hole in the top of the frame and turn it
+   clockwise through the nut block until its end shows below the frame.
+   Keep turning until the knob stops on the frame.
+3. Push the pressure pad onto the end of the screw, flat face down, and
+   slide the retaining key into the pad's slot until it is flush. The fork
+   of the key goes into the groove of the screw.
+4. Turn the screw back until the pad stops under the nut block. The key is
+   now inside the frame and cannot come out.
 
 ## Installing on the toy (no tools)
 
@@ -71,11 +66,11 @@ Setting the clamping pressure: `clamp_system.md`, "Adjustment".
 1. Lay the toy flat, screen up, bottom edge toward you.
 2. Hold the attachment above the toy's bottom edge, the two knob gears over
    the two knobs.
-3. Lower it straight down, both clamp arms open. If a socket does not start,
+3. Lower it straight down, both clamps taken off. If a socket does not start,
    turn that knob a little. It is down when the shoes under the ears rest on
-   the toy; the body's lower edge is then 5 mm below the toy's back.
+   the toy; the body's lower edge is then 8 mm below the toy's back.
 
-Then clamp it: see `clamp_system.md`. Removal: release both levers, swing both arms open, lift it straight up.
+Then clamp it: see `clamp_system.md`. Removal: turn both clamp knobs back to their stop, pull both clamps off sideways, lift it straight up.
 
 ## Service
 

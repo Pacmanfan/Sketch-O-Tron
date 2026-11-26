@@ -29,7 +29,7 @@ commit `3c8ce60`) as required by `docs/PHYSICAL_DESIGN_SPEC_REV2.md`.
 | Parts to buy, fasteners | `documentation/hardware_requirements.md` |
 | Printing | `documentation/print_guide.md` |
 | Assembly, installation on the toy, wiring routes | `documentation/assembly.md` |
-| The clamps: how they work, adjustment, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
+| The clamps: how they work, the thread, estimated loads and weakest regions, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
 
 ## Build
 
@@ -62,8 +62,9 @@ modules/           the printed parts
   transmission         knob gear and motor pinion
   motor_couplers       the knob socket inside the knob gear
   retention_system     installation arrows
-  clamp_system         the two clamps: shoes and side guides in the body, clamp tower,
-                       swing arm, cam plate, lock lever (documentation/clamp_system.md)
+  clamp_system         the two screw clamps: shoes, side guides and pad seats in the body;
+                       clamp frame, nut block, clamp screw, pressure pad, retaining key
+                       (documentation/clamp_system.md)
   cyd_enclosure        flat CYD mounting and bezel (part of the body)
   electronics_compartment  base plate / service panel
   power_input, power_switch  front-wall openings

@@ -96,3 +96,27 @@ module gt2_pulley2d(z, pitch = 2) {
         for (i = [0 : z - 1]) rotate(i * 360 / z) translate([od / 2 - 0.15, 0]) circle(r = 0.62, $fn = 16);
     }
 }
+
+// ---- printed screw thread --------------------------------------------------
+// A single-start trapezoidal thread made for FDM printing: both flanks stand
+// at `flank` degrees to the plane across the axis (45 = prints upright without
+// support, whichever way up), the root is one full arc of radius root_r, the
+// crest is flat. thread_r() is the radius at the axial distance u (0 .. pitch/2)
+// from the middle of a root.
+function thread_r(u, d, pitch, depth, flank, root_r) =
+    let (rmin = d / 2 - depth, phi = 90 - flank, ut = root_r * sin(phi), rv = rmin - root_r * (1 / cos(phi) - 1))
+    u <= ut ? rmin + root_r - sqrt(root_r * root_r - u * u) : min(d / 2, rv + tan(phi) * u);
+// Cross-section of the thread at Z = 0. grow enlarges it radially: the nut is
+// cut with the screw's own shape grown by the thread clearance.
+module thread2d(d, pitch, depth, flank, root_r, grow = 0, n = 120) {
+    polygon([for (i = [0 : n - 1]) let (s = pitch * i / n, u = min(s, pitch - s))
+        (thread_r(u, d, pitch, depth, flank, root_r) + grow) * [cos(360 * i / n), sin(360 * i / n)]]);
+}
+// The threaded rod between z0 and z1, right-handed. The phase is absolute (the
+// middle of the root is at angle 360 * z / pitch), so a screw and a nut made
+// with the same values mesh when the screw is turned by 360 * (its offset) / pitch.
+module thread(d, pitch, depth, flank, root_r, z0, z1, grow = 0) {
+    translate([0, 0, z0]) rotate(360 * z0 / pitch)
+        linear_extrude(z1 - z0, twist = -360 * (z1 - z0) / pitch, slices = ceil((z1 - z0) / pitch * 48), convexity = 10)
+            thread2d(d, pitch, depth, flank, root_r, grow);
+}

@@ -1,6 +1,6 @@
 // Sketch-O-Tron CAD — putting the attachment on the toy.
 //
-// The attachment is lowered straight down with both clamp arms open: the two
+// The attachment is lowered straight down with both clamps taken off: the two
 // knob gears, captive in the body, slip over the toy's knobs and locate it;
 // the side guides pass down the toy's sides and the front shoes come to rest
 // on the toy's front frame. The two clamps then fasten it to the housing
