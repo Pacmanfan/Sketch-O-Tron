@@ -41,8 +41,9 @@ and flat, heights); side, front and bottom previews.
 
 ## SOT-MECH-003 — All-gear drive
 
-Each axis is driven by one printed involute spur pinion on the motor shaft
-and one printed gear that fits over the toy's knob. There are no belts,
+Each axis is driven by one printed pinion on the motor shaft and one printed
+gear that fits over the toy's knob; the teeth are involute, herringbone
+(REQ-CHAT-20261125-007), with the helix angle a parameter. There are no belts,
 pulleys or tensioners. The centre distance follows from the gear geometry
 and is fixed by the body, which centres each motor by its boss in a deck bore
 and holds it with screws through the deck into the motor's face
@@ -60,7 +61,8 @@ rotation phases; gear detail previews.
 ## SOT-MECH-004 — Electronics, power and access
 
 The power switch and the DC barrel jack are in the front face, toward the
-user. The CYD is mounted without pressure on the LCD or touch surface, and a
+user. The CYD is mounted without pressure on the LCD or touch surface, by screws
+into threaded inserts (REQ-CHAT-20261125-007), and a
 light hole in the case sits over its photoresistor.
 The microSD slot faces the user and is reachable through an opening in the
 front face (REQ-CHAT-20261125-001). Outside access to the micro-USB

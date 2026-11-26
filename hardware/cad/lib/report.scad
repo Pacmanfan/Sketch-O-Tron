@@ -34,7 +34,10 @@ module report() {
     check("screen flush with the deck", screen_recess, screen_recess >= 0 && screen_recess <= 0.5, "screen surface below the deck top; 0 = flush. REFERENCE LCD height: check with the bezel coupon");
     check("CYD clear of the gear covers", x_c - cyd_pcb_l / 2, knob_x - r_cover_knob > cyd_pcb_l / 2 || knob_y - r_cover_knob > y_rear, "the covers are behind the body's rear edge at the board's X range, or beside it");
     // ---- gears -------------------------------------------------------------
-    info("drive", "printed involute spur gears, one pinion and one knob gear per axis", "no belt, pulley or idler in the model");
+    info("drive", "printed herringbone gears (involute), one pinion and one knob gear per axis", "no belt, pulley or idler in the model; pinion and knob gear are fitted together, meshed");
+    info("helix angle", gear_helix, "each gear is two mirrored halves; the pair takes opposite hands");
+    check("herringbone overlap ratio per half", gear_overlap, gear_helix == 0 || gear_overlap >= 0.3, "share of a tooth pitch that the helix advances over half the face width");
+    check("helix prints without support", 90 - gear_helix, gear_helix <= 40, "overhang of the tooth flanks from the bed");
     info("module / pressure angle / backlash", [gear_module, gear_pressure, gear_backlash]);
     info("teeth pinion / knob gear", [z_pinion, z_knob]);
     info("reduction", drive_ratio, "motor revolutions per knob revolution");
@@ -49,6 +52,7 @@ module report() {
     check("flat covers the pinion hub", shaft_top - shaft_flat_len - gear_top, shaft_top - shaft_flat_len <= gear_top, "the keyed part of the bore starts at the top of the teeth");
     check("hub wall takes the threaded insert", (pinion_hub_d - motor_shaft_d) / 2 - insert_len, (pinion_hub_d - motor_shaft_d) / 2 - insert_len >= 1, "PLACEHOLDER insert size");
     check("insert hole inside the hub height", (pinion_hub_h - insert_hole_d) / 2, (pinion_hub_h - insert_hole_d) / 2 >= 1.6, "material above and below the hole");
+    check("knob gear sleeve free in the deck bore", journal_clr, journal_clr >= 0.3 && journal_clr <= 0.6, "radial clearance; more lets the gear wander off its centre distance");
     check("knob gear rim outside the journal", root_r(z_knob) - journal_d / 2 - 4, root_r(z_knob) - journal_d / 2 - 4 >= 0, "tooth root outside the thrust ring");
     check("gears under the cover", cover_top - skin - gear_top, cover_top - skin - gear_top >= 0.8);
     info("motor fixing", str("4 x countersunk M3 x ", motor_screw_len, " per motor"), "through the deck into the motor face; boss in a close deck bore (centring); PLACEHOLDER hole pattern and thread depth");
@@ -86,10 +90,13 @@ module report() {
     info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
     // ---- CYD ---------------------------------------------------------------
     check("nothing over the screen", lcd_side_clr, lcd_side_clr > 0, "the LCD module sits in an opening of its own size; this is the gap around it");
-    check("board screw thread in the deck", deck_top - 0.8 - z_pcb, deck_top - 0.8 - z_pcb >= 2.5, "self-tapping M3 x 4: short, it only holds the board up");
+    info("board mounts", [cyd_insert_d, cyd_insert_len], "hole diameter and length of the M3 threaded inserts (PLACEHOLDER insert size); screw M3 x 4");
+    check("insert fits the board mount", cyd_insert_depth - cyd_insert_len, cyd_insert_depth >= cyd_insert_len, str("hole depth ", cyd_insert_depth, "; the mount is only as deep as the LCD stack (REFERENCE cyd_lcd_h)"));
+    check("skin over the insert holes", deck_top - z_pcb - cyd_insert_depth, deck_top - z_pcb - cyd_insert_depth >= 0.39, "closed deck top above each insert");
+    check("wall between insert hole and screen opening", cyd_hole_dx / 2 - cyd_insert_d / 2 - (cyd_lcd_l / 2 + lcd_side_clr), cyd_hole_dx / 2 - cyd_insert_d / 2 - (cyd_lcd_l / 2 + lcd_side_clr) >= 1.5);
     info("photoresistor light hole", [ldr_xy[0], ldr_xy[1], ldr_hole_d], "X, Y, diameter. REFERENCE position from the manufacturer's board image: check it on the board");
     check("photoresistor hole clear of the screen opening", abs(ldr_xy[0]) - ldr_pocket_d / 2 - (cyd_lcd_l / 2 + lcd_side_clr), abs(ldr_xy[0]) - ldr_pocket_d / 2 - (cyd_lcd_l / 2 + lcd_side_clr) >= 0.5);
-    check("photoresistor pocket clear of the board screws", min(norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] + cyd_hole_dy / 2]), norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] - cyd_hole_dy / 2])) - 3.5 - ldr_pocket_d / 2,
+    check("photoresistor pocket clear of the board screws", min(norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] + cyd_hole_dy / 2]), norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] - cyd_hole_dy / 2])) - cyd_insert_d / 2 - ldr_pocket_d / 2,
           min(norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] + cyd_hole_dy / 2]), norm([cyd_ldr[0] + cyd_hole_dx / 2, cyd_ldr[1] - cyd_hole_dy / 2])) - 3.5 - ldr_pocket_d / 2 >= 0.3, "for a photoresistor at the end of the board away from the USB connector");
     check("board fits the centre section", min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2), min(x_c - cyd_pcb_l / 2, cavity_depth / 2 - cyd_pcb_w / 2) >= 2);
     info("micro-USB access", "none from outside", "not required; for programming in place take the base plate off");

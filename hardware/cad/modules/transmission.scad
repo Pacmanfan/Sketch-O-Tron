@@ -1,4 +1,9 @@
-// Sketch-O-Tron CAD — the drive: two printed involute spur gears per axis.
+// Sketch-O-Tron CAD — the drive: two printed herringbone gears per axis
+// (involute teeth, REQ-CHAT-20261125-007). The two halves of a herringbone
+// push against each other, so the knob gear is held level and at one height
+// by the pinion, and there is always a tooth in contact (less play at a
+// reversal). The price: a herringbone pair cannot be slid into mesh one gear
+// at a time. Pinion and knob gear go on TOGETHER, meshed, and come off together.
 //
 //   motor pinion (z_pinion teeth, on the motor shaft)  -->  knob gear (z_knob
 //   teeth, over the toy's knob).  No belt, no pulley, no idler.
@@ -31,7 +36,7 @@ module knob_gear() {
     color(c_gear) {
         difference() {
             union() {
-                translate([0, 0, gear_z0]) linear_extrude(gear_w) gear2d(gear_module, z_knob, gear_pressure, gear_backlash);
+                translate([0, 0, gear_z0]) herringbone_gear(gear_module, z_knob, gear_w, gear_helix, 1, gear_pressure, gear_backlash);
                 // thrust ring: the gear rides on the deck on this ring
                 difference() { zcyl(journal_d + 8, deck_top + 0.15, gear_z0 + 0.01); zcyl(journal_d + 3, deck_top, gear_z0 + 1); }
                 // journal sleeve
@@ -51,7 +56,7 @@ module knob_gear_print() { translate([0, 0, gear_z0 + gear_top]) rotate([180, 0,
 module motor_pinion() {
     color(c_pinion) difference() {
         union() {
-            translate([0, 0, gear_z0]) linear_extrude(gear_w) gear2d(gear_module, z_pinion, gear_pressure, gear_backlash);
+            translate([0, 0, gear_z0]) herringbone_gear(gear_module, z_pinion, gear_w, gear_helix, -1, gear_pressure, gear_backlash);
             zcyl(pinion_hub_d, gear_top - 0.01, gear_top + pinion_hub_h);
         }
         // shaft bore, with a flat when the shaft has one

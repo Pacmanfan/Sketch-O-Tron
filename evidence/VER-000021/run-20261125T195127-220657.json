@@ -1,0 +1,196 @@
+{
+ "run_id": "20261125T195127-220657",
+ "runner_version": 2,
+ "started_at": "2026-11-26T00:51:27.484094+00:00",
+ "wall_seconds": 0.2,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.md",
+ "changed": [
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad/README.md",
+  "hardware/cad/build.py",
+  "hardware/cad/config.scad",
+  "hardware/cad/documentation/assembly.md",
+  "hardware/cad/documentation/clearance_report.md",
+  "hardware/cad/documentation/design_notes.md",
+  "hardware/cad/documentation/dimensions.md",
+  "hardware/cad/documentation/hardware_requirements.md",
+  "hardware/cad/documentation/print_guide.md",
+  "hardware/cad/exports/drawings/drawing_front.png",
+  "hardware/cad/exports/drawings/drawing_front.svg",
+  "hardware/cad/exports/drawings/drawing_side.png",
+  "hardware/cad/exports/drawings/drawing_side.svg",
+  "hardware/cad/exports/drawings/drawing_top.png",
+  "hardware/cad/exports/drawings/drawing_top.svg",
+  "hardware/cad/exports/previews/assembly.png",
+  "hardware/cad/exports/previews/assembly_open.png",
+  "hardware/cad/exports/previews/detail_cyd.png",
+  "hardware/cad/exports/previews/detail_gear_left.png",
+  "hardware/cad/exports/previews/detail_gear_right.png",
+  "hardware/cad/exports/previews/detail_power.png",
+  "hardware/cad/exports/previews/exploded.png",
+  "hardware/cad/exports/previews/install.png",
+  "hardware/cad/exports/previews/view_bottom.png",
+  "hardware/cad/exports/previews/view_front.png",
+  "hardware/cad/exports/previews/view_side.png",
+  "hardware/cad/exports/previews/view_top.png",
+  "hardware/cad/lib/interference.scad",
+  "hardware/cad/lib/report.scad",
+  "hardware/cad/lib/util.scad",
+  "hardware/cad/modules/cyd_enclosure.scad",
+  "hardware/cad/modules/main_bridge.scad",
+  "hardware/cad/modules/motor_couplers.scad",
+  "hardware/cad/modules/test_coupons.scad",
+  "hardware/cad/modules/transmission.scad",
+  "requests/inbox/2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.json",
+  "requests/inbox/2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.md",
+  "requests/processing/2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.json",
+  "requests/processing/2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.md",
+  "work/active/WORK-000020-herringbone-gears-knob-spacing-from-test.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "8aa7300cb355b279031eab6a416335f5adda45c5",
+ "describe": "8aa7300",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 35,
+  "diff_sha256": "589f814e63187a758d7de7b2a46ab3db70c4967e66260ae35643645f965f9c02",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06555124302394688,
+   "wall": 0.06555124302394688,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16527223400771618,
+   "wall": 0.16527223400771618,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06459748605266213,
+   "wall": 0.06459748605266213,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1149538098834455,
+   "wall": 0.1149538098834455,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/127-220657/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/127-220657/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/127-220657/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/127-220657/002/output.log",
+   "cases": []
+  }
+ ]
+}

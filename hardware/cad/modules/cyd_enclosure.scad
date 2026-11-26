@@ -9,7 +9,10 @@
 //     height of the LCD above the PCB (cyd_lcd_h), which is a reference
 //     value: measure it, or adjust screen_recess after the bezel coupon.
 //   * The board is screwed from below, by its four PCB holes (manufacturer
-//     drawing), to low bosses under the deck.
+//     drawing), into M3 threaded (heat-set) inserts in four mounts under the
+//     deck. The mounts are only as deep as the LCD stack is high, so the
+//     inserts are short ones (cyd_insert_len); the holes are blind and leave
+//     a closed skin at the deck top. Press the inserts in from below.
 //   * PHOTORESISTOR: it is on the front of the board beside the screen, under
 //     the deck. A pocket under the deck clears it and a light hole above it
 //     goes through to the top. Its position is taken from the manufacturer's
@@ -24,16 +27,16 @@
 include <../config.scad>
 use <../lib/util.scad>
 
-// Bosses under the deck for the board's four screws.
+// Mounts under the deck for the board's four screws.
 module cyd_mount_add() {
-    for (x = [-1, 1], y = [-1, 1]) zcyl(7, z_pcb, deck_z + 0.01, [x * cyd_hole_dx / 2, cyd_y + y * cyd_hole_dy / 2]);
+    for (x = [-1, 1], y = [-1, 1]) zcyl(cyd_boss_d, z_pcb, deck_z + 0.01, [x * cyd_hole_dx / 2, cyd_y + y * cyd_hole_dy / 2]);
 }
 
 module cyd_mount_cut() {
     // opening for the LCD module, through the deck
     box([-cyd_lcd_l / 2 - lcd_side_clr, cyd_y - cyd_lcd_w / 2 - lcd_side_clr, deck_z - 1], [cyd_lcd_l / 2 + lcd_side_clr, cyd_y + cyd_lcd_w / 2 + lcd_side_clr, deck_top + 1]);
-    // screw pilots (stop short of the top surface)
-    for (x = [-1, 1], y = [-1, 1]) zcyl(screw_pilot_d, z_pcb - 1, deck_top - 0.8, [x * cyd_hole_dx / 2, cyd_y + y * cyd_hole_dy / 2]);
+    // holes for the threaded inserts (blind: a skin stays at the top surface)
+    for (x = [-1, 1], y = [-1, 1]) zcyl(cyd_insert_d, z_pcb - 1, z_pcb + cyd_insert_depth, [x * cyd_hole_dx / 2, cyd_y + y * cyd_hole_dy / 2]);
     // photoresistor: pocket under the deck and light hole to the top
     zcyl(ldr_pocket_d, z_pcb - 1, min(z_pcb + cyd_ldr_h + 0.5, deck_top - 0.8), ldr_xy);
     zcyl(ldr_hole_d, z_pcb, deck_top + 1, ldr_xy);

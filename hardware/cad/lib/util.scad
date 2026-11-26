@@ -71,6 +71,21 @@ module gear2d(m, z, pressure = 20, backlash = 0.1) {
     }
 }
 
+// Herringbone (double helical) involute gear, face width w, standing on Z = 0.
+// The module is the transverse one, so the centre distance is that of a spur
+// pair. helix = helix angle at the pitch circle; hand = +1 or -1: the two
+// gears of a pair take opposite hands. The outline at Z = 0 and at Z = w is
+// gear2d() unturned, so the mesh phase is set as for a spur gear.
+module herringbone_gear(m, z, w, helix = 25, hand = 1, pressure = 20, backlash = 0.1) {
+    tw = hand * (w / 2) * tan(helix) / (m * z / 2) * 180 / PI;      // turn of the outline over half the width
+    if (helix == 0) linear_extrude(w) gear2d(m, z, pressure, backlash);
+    else {
+        n = max(4, ceil(w / 2 / 0.4));
+        linear_extrude(w / 2 + 0.001, twist = tw, slices = n, convexity = 6) gear2d(m, z, pressure, backlash);
+        translate([0, 0, w / 2]) rotate(-tw) linear_extrude(w / 2, twist = -tw, slices = n, convexity = 6) gear2d(m, z, pressure, backlash);
+    }
+}
+
 // GT2-style pulley outline (2D): z teeth of 2 mm pitch. The groove is an
 // approximation of the GT2 profile (round groove, 0.75 deep); print the
 // pulley coupon and check it with the belt before relying on it.

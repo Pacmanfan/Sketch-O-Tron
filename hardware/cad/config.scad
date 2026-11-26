@@ -28,7 +28,7 @@ eas_w            = 227.50;  // [R] body width
 eas_h            = 186.00;  // [R] body depth on the table (bottom edge to top edge)
 eas_t            = 31.90;   // [R] body height: table to front face
 eas_corner_r     = 2.0;     // [R] corner radius in plan view
-knob_spacing     = 190.38;  // [R] knob centre to centre (single source)
+knob_spacing     = 188.88;  // [R] knob centre to centre: reference value 190.38 less 1.5, from the owner's test print of the body (one knob sat about 1.5 mm inward of its bore, 2026-11-25); approximate, measure it
 knob_y           = 18.56;   // [R] knob axis behind the bottom edge
 knob_d           = 28.29;   // [R] knob outer diameter (two adapter designs use a 28.3 bore)
 knob_h           = 10.90;   // [R] knob top above the front face (another source says 14 for the knob itself)
@@ -111,6 +111,7 @@ gear_backlash    = 0.15;    // [D] backlash allowance per gear, at the pitch cir
 z_pinion         = 39;      // [D] teeth of the motor pinion
 z_knob           = 49;      // [D] teeth of the knob gear (ratio z_knob / z_pinion); a larger gear covers more of the toy around the knob
 gear_w           = 7.0;     // [D] face width
+gear_helix       = 25;      // [D] helix angle of the herringbone teeth (0 = straight spur teeth)
 gear_lift        = 0.6;     // [D] gap between the deck and the underside of the gears
 gear_clear       = 1.0;     // [D] gap between gear tips and the gear cover
 pinion_hub_d     = 18.0;    // [D] pinion hub diameter (above the teeth)
@@ -122,7 +123,10 @@ insert_len       = 5.0;     // [P] length of the insert
 knob_fit         = "split"; // [D] "split" (compliant fingers with grip ribs, default), "ribs" (crush ribs in a closed bore), "plain" or "knurled"
 knob_engage      = 8.0;     // [D] how far the gear's socket reaches down over the knob
 knob_clr         = 0.25;    // [D] radial clearance of the socket on the knob
-knob_grip        = 0.15;    // [D] radial interference of the grip ribs on the knob
+knob_grip        = 0.10;    // [D] radial interference of the grip ribs on the knob (was 0.15: too tight on the owner's test print)
+grip_rib_r       = 3.0;     // [D] radius of the rounded grip ribs (wide, shallow ribs that are part of the finger wall)
+grip_rib_len     = 6.0;     // [D] length of a grip rib along the knob, including its lead-in
+grip_lead        = 1.5;     // [D] length of the ramp at the entry of each grip rib
 knob_top_gap     = 2.0;     // [D] gap between knob top and socket ceiling (tolerance for the toy's thickness and knob height)
 collet_wall      = 1.6;     // [D] finger wall thickness
 collet_fingers   = 8;       // [D] number of fingers (and grip ribs)
@@ -130,6 +134,7 @@ collet_slot      = 1.2;     // [D] slot between fingers
 journal_d        = 38.0;    // [D] diameter of the sleeve on which the knob gear runs in the deck
 journal_wall     = 1.8;     // [D] sleeve wall
 journal_len      = 7.5;     // [D] length of the journal (deck plus collar)
+journal_clr      = 0.4;     // [D] radial clearance of the deck bore around the knob gear's sleeve (was 0.25: the gear scraped on the owner's test print)
 
 /* [Body] */
 deck_t           = 3.0;     // [D] top deck thickness
@@ -148,6 +153,9 @@ vent_gap         = 4.0;     // [D] material between ventilation slots
 cable_port       = [10, 12];// [D] cable openings between motor pockets and centre [Y, Z]
 
 /* [CYD mounting] */
+cyd_insert_d     = 4.0;     // [P] hole for the M3 threaded (heat-set) inserts of the board mounts (check the insert's data)
+cyd_insert_len   = 3.0;     // [P] length of those inserts: SHORT ones, the deck is only as thick as the LCD stack there
+cyd_boss_d       = 8.0;     // [D] diameter of the board mounts around the inserts
 screen_recess    = 0.0;     // [D] screen surface below the deck top: 0 = flush (depends on cyd_lcd_h, which is not measured yet)
 lcd_side_clr     = 0.3;     // [D] gap around the LCD module in the deck opening
 ldr_hole_d       = 3.0;     // [D] light hole above the photoresistor
@@ -178,6 +186,7 @@ function root_r(z)  = gear_module * (z / 2 - 1.25);     // [C]
 function base_r(z)  = pitch_r(z) * cos(gear_pressure);  // [C]
 drive_centre = pitch_r(z_pinion) + pitch_r(z_knob);     // [C] centre distance, from the gear geometry
 drive_ratio = z_knob / z_pinion;                        // [C]
+gear_overlap = gear_w / 2 * tan(gear_helix) / (PI * gear_module);   // [C] overlap ratio of one half of the herringbone
 contact_ratio = (sqrt(pow(tip_r(z_pinion), 2) - pow(base_r(z_pinion), 2)) + sqrt(pow(tip_r(z_knob), 2) - pow(base_r(z_knob), 2)) - drive_centre * sin(gear_pressure)) / (PI * gear_module * cos(gear_pressure));   // [C]
 motor_x     = knob_x + drive_centre * sin(motor_angle); // [C] motor axis (right side; the left is mirrored)
 motor_y     = knob_y - drive_centre * cos(motor_angle); // [C]
@@ -213,6 +222,7 @@ z_journal0  = deck_top - journal_len;                   // [C] lower end of the 
 y_board_front = y_cav_front - front_seat + cyd_front_gap;   // [C] front edge of the board (the card slot is here)
 cyd_y       = y_board_front + cyd_pcb_w / 2;            // [C] board centre: the board is seated into the front wall
 z_pcb       = deck_top - screen_recess - cyd_lcd_h;     // [C] front (upper) face of the PCB
+cyd_insert_depth = min(cyd_insert_len + 0.1, deck_top - 0.4 - z_pcb);   // [C] depth of the insert holes (a closed skin stays at the deck top)
 flip        = cyd_flip ? -1 : 1;                        // [C]
 ldr_xy      = [flip * cyd_ldr[0], cyd_y + flip * cyd_ldr[1]];   // [C] photoresistor in the assembly
 usb_side    = cyd_usb_edge * flip;                      // [C] +1: USB opening right of the screen, -1: left

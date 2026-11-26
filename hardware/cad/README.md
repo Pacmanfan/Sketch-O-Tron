@@ -2,7 +2,7 @@
 
 A parametric model of a low-profile, press-down attachment that turns the
 two knobs of an unmodified Etch A Sketch lying flat on a table: two stepper
-motors standing on the table in front of the toy, a printed spur-gear pair
+motors standing on the table in front of the toy, a printed herringbone-gear pair
 per knob, the CYD touchscreen lying flat between the motors, switch and
 barrel jack in the front wall.
 

@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000020",
+ "runs": [
+  {
+   "at": "2026-11-26T00:51:38.248024+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000020",
+   "request": "2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.md",
+   "request_id": "REQ-CHAT-20261125-007",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261125T195127-220657"
+   ],
+   "evidence": [
+    "VER-000021"
+   ],
+   "head": "8aa7300cb355b279031eab6a416335f5adda45c5",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

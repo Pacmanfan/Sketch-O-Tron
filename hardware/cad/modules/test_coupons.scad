@@ -19,22 +19,23 @@ module coupon_knob_fit() {
 
 // A thin pair of the two gears on a plate with pins at the computed centre distance:
 // check the mesh and the backlash of this printer before printing the real gears.
+// Herringbone gears: put both on their pins together, meshed.
 module coupon_gear_mesh() {
-    w = 3;
+    w = gear_w;      // full width: the helix has to be the real one
     box([-pitch_r(z_pinion) - 6, -8, 0], [drive_centre + 8, 8, 1.6]);
     zcyl(4.8, 0, 1.6 + w + 1);
     zcyl(4.8, 0, 1.6 + w + 1, [drive_centre, 0]);
-    translate([0, tip_r(z_knob) + 14, 0]) linear_extrude(w) difference() { gear2d(gear_module, z_pinion, gear_pressure, gear_backlash); circle(d = 5.2); }
-    translate([drive_centre + tip_r(z_knob) + 16, 0, 0]) linear_extrude(w) difference() { gear2d(gear_module, z_knob, gear_pressure, gear_backlash); circle(d = 5.2); }
+    translate([0, tip_r(z_knob) + 14, 0]) difference() { herringbone_gear(gear_module, z_pinion, w, gear_helix, -1, gear_pressure, gear_backlash); zcyl(5.2, -1, w + 1); }
+    translate([drive_centre + tip_r(z_knob) + 16, 0, 0]) difference() { herringbone_gear(gear_module, z_knob, w, gear_helix, 1, gear_pressure, gear_backlash); zcyl(5.2, -1, w + 1); }
 }
 
-// Holes and fits: M3 pilot and clearance, pinion bore, knob-gear journal bore and ring, motor boss bore.
+// Holes and fits: M3 pilot, the hole for a board-mount insert and M3 clearance, pinion bore, knob-gear journal bore and ring, motor boss bore.
 module coupon_fits() {
     difference() {
         box([0, 0, 0], [86, 44, deck_t]);
-        zcyl(screw_pilot_d, -1, 7, [6, 8]);  zcyl(screw_pilot_d + 0.2, -1, 7, [6, 22]);  zcyl(screw_clear_d, -1, 7, [6, 36]);
+        zcyl(screw_pilot_d, -1, 7, [6, 8]);  zcyl(cyd_insert_d, -1, 7, [6, 22]);  zcyl(screw_clear_d, -1, 7, [6, 36]);
         zcyl(motor_shaft_d + 2 * press_clr, -1, 7, [16, 8]);  zcyl(motor_shaft_d + 2 * press_clr + 0.15, -1, 7, [16, 22]);
-        zcyl(journal_d + 2 * fit_clr, -1, 7, [40, 22]);
+        zcyl(journal_d + 2 * journal_clr, -1, 7, [40, 22]);
         zcyl(motor_boss_d + 2 * boss_clr, -1, 7, [73, 22]);
     }
     // a ring with the journal diameter, to try in the bore

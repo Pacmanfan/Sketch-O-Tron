@@ -12,7 +12,8 @@ Work with the body upside down for steps 1 to 4.
 
 1. **CYD.** Put the board in tilted, card-slot edge first into the groove
    in the front wall, then lower it into the deck opening and onto its four
-   bosses; four short screws. The screen ends up level with the deck
+   mounts; four M3 x 4 screws into the threaded inserts (press the four short
+   inserts into the mounts from below first, with a soldering iron). The screen ends up level with the deck
    top and the photoresistor under its light hole.
 2. **Switch and jack.** Fit both in the front wall; wire them.
 3. **Motors.** Push each motor into its pocket until its face is against
@@ -23,10 +24,13 @@ Work with the body upside down for steps 1 to 4.
    section.
 4. **Electronics.** Mount drivers and regulator on the base plate, connect,
    close the base plate with four countersunk screws.
-5. Turn the body over. **Knob gears:** drop each into
-   its bore in the deck. **Pinions:** (inserts already pressed into the hubs) push
-   onto the shafts with the insert over the ground flat, level with the knob
-   gears and just clear of the deck, and tighten the clamping screws.
+5. Turn the body over. **Gears:** the herringbone teeth do not slide into
+   mesh one gear at a time. Hold a pinion (insert already pressed into its
+   hub) and its knob gear together, meshed, and lower the pair: the pinion
+   onto the shaft with the insert over the ground flat, the knob gear into
+   its bore in the deck. Set the pinion just clear of the deck, level with
+   the knob gear, and tighten the clamping screw. They come off the same
+   way, together.
 6. **Gear covers:** press each on until its three tongues snap under the
    deck, then press the shaft caps in.
 

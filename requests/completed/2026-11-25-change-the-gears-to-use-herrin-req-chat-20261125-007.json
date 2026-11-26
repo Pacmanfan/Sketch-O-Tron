@@ -1,0 +1,137 @@
+{
+  "request_id": "REQ-CHAT-20261125-007",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-25T19:48:48-05:00",
+  "created_utc": "2026-11-26T00:48:48+00:00",
+  "id_date": "2026-11-25",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Change the gears to use herringbone gears to help reduce backlash and to keep the knob gear level. Also - I printed the main frame body, and placed it over the knobs. I can center 1 knob, but the other knob is not centered. It is approximately 1.5mm closer toward the center than the outside. I would suggest reducing the length of the long axis of the body by approx 1.5 mm. It is every slightly too long - causing one of the knob gears to become tight and scraping the housing. Also - make the center circular hole around the knob gear slightly larger to allow more clearance. The knob gear broke off some of the inner 'nubs' that touch the knob because it was too tight. On the new knob herringbone gear - make these nubs more sturdy. Also - the mount points for the CYD need to allow for a insert for the 3mm screw, There is no allowance for that currently. generate new models and bring up example renderings",
+  "file": "requests/inbox/2026-11-25-change-the-gears-to-use-herrin-req-chat-20261125-007.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "ab4ea65fe446e6b14adaaec2116c5533a4c5e5c0e792e4eb3a663b071c024def",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: allow, need to, new models",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "PERFORMANCE",
+        "where": "head",
+        "phrase": "too long",
+        "strength": "strong",
+        "note": "",
+        "sentence": "It is every slightly too long - causing one of the knob gears to become tight and scraping the housing."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Also - make the center circular hole around the knob gear slightly larger to allow more clearance."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Also - the mount points for the CYD need to allow for a insert for the 3mm screw, There is no allowance for that currently. generate new models and bring up example renderings"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Also - the mount points for the CYD need to allow for a insert for the 3mm screw, There is no allowance for that currently. generate new models and bring up example renderings"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "new models",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Also - the mount points for the CYD need to allow for a insert for the 3mm screw, There is no allowance for that currently. generate new models and bring up example renderings"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 4,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 1,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 6,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000020"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-26T00:51:38.421169+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000020",
+        "at": "2026-11-26T00:51:38.248024+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261125T195127-220657"
+        ]
+      }
+    ]
+  }
+}

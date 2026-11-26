@@ -20,7 +20,7 @@ untagged value and prints the counts.
 | Item | Value | Source |
 |---|---|---|
 | Toy body | 227.5 x 186 x 31.9, corner radius 2 | Printables 153135 (no model number) |
-| Knob spacing, distance behind the bottom edge | 190.38, 18.56 | same (single source) |
+| Knob spacing, distance behind the bottom edge | 188.88, 18.56 | same single source gave 190.38; reduced by 1.5 after the owner's test print of the body (approximate) |
 | Knob diameter, height above the face | 28.29, 10.9 | same; two adapter designs use a 28.3 bore; one of them says the knob is 14 tall |
 | CYD PCB and hole pattern | 86 x 50, holes 78 x 42, dia 3.2 | manufacturer drawing |
 | LCD module, active area | 69.2 x 50, 57.6 x 43.2 | LCD datasheet |
@@ -58,6 +58,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 **Motors**
 
 - [ ] the boss diameter exactly (it is given as "about 22"; the deck bore centres the motor on it) and the body's corner chamfers
+- [ ] `cyd_insert_d`, `cyd_insert_len` — the M3 inserts for the board mounts: hole diameter and length (model: 4.0, 3.0; at most 3.1 fits)
 - [ ] `motor_hole_pitch`, `motor_screw_d`, `motor_thread_depth` — mounting holes in the motor face: spacing of the square (model: 31), thread (model: M3) and usable depth (model: 4). The deck's screw holes are placed from these
 - [ ] `motor_shaft_flat`, `shaft_flat_len` — the flat as ground: depth (model: 0.5) and length from the shaft end (model: 12)
 - [ ] Where the cable leaves the motor and how long it is

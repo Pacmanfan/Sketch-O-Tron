@@ -46,7 +46,7 @@ module body_solid() {
             translate([0, y_rear]) square([2 * x_out + 100, 200]);
         }
         // journal collar for the knob gear
-        zcyl(journal_d + 2 * fit_clr + 6, z_journal0, deck_z + 0.01, [knob_x, knob_y]);
+        zcyl(journal_d + 2 * journal_clr + 6, z_journal0, deck_z + 0.01, [knob_x, knob_y]);
         motor_pocket_ribs();
         motor_tie_bar();
     }
@@ -59,7 +59,7 @@ module body_cuts() {
         motor_deck_cuts();
         motor_wall_vents();
         motor_cable_port();
-        zcyl(journal_d + 2 * fit_clr, z_journal0 - 1, deck_top + 1, [knob_x, knob_y]);
+        zcyl(journal_d + 2 * journal_clr, z_journal0 - 1, deck_top + 1, [knob_x, knob_y]);
         for (s = cover_snaps) snap_slot(s);
     }
     cyd_mount_cut();

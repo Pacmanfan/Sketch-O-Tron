@@ -4,7 +4,7 @@
 
 | Part | Qty | Material | Notes |
 |---|---|---|---|
-| `main_body` | 1 | PETG | 247 x 108 mm with its ears |
+| `main_body` | 1 | PETG | 246 x 108 mm with its ears |
 | `base_plate` | 1 | PETG | service panel, electronics carrier |
 | `knob_gear` | 2 | PETG | 49 teeth, with the knob socket |
 | `motor_pinion` | 2 | PETG | 39 teeth |
@@ -32,7 +32,8 @@ All M3. The printed holes are pilots for self-tapping screws
 | Use | Qty | Screw |
 |---|---|---|
 | Base plate | 4 | countersunk, M3 x 10 |
-| CYD board to the deck bosses | 4 | M3 x 4 |
+| CYD board to its mounts | 4 | M3 x 4, into threaded inserts |
+| M3 threaded (heat-set) inserts for the board mounts | 4 | SHORT: 3 mm long, hole 4.0 mm (placeholder until the insert is chosen: `cyd_insert_d`, `cyd_insert_len`) |
 | Motors to the deck | 8 | countersunk, M3 x 6, into the motor face (assumed thread M3, depth 4 mm: check on the motor) |
 
 The gear covers need no screws.

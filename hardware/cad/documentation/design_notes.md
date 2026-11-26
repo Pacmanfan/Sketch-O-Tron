@@ -8,7 +8,7 @@ ones.
 
 | First concept | Revision 2 |
 |---|---|
-| GT2 belts and pulleys, bearing, floating cup | **two printed spur gears per axis**, nothing else |
+| GT2 belts and pulleys, bearing, floating cup | **two printed gears per axis** (herringbone since REQ-CHAT-20261125-007), nothing else |
 | motors hung from raised plates, 20 mm above the floor | **motors stand on the table**, in pockets open underneath |
 | tilted console, 90 mm high | **CYD flat in the deck, screen flush**, 40.75 mm above the table |
 | six clips, cheeks, pads on the toy's housing | **press down onto the two knobs**, nothing else touches the toy |
@@ -42,9 +42,17 @@ nothing in the design can lower them. Everything else is at 51.35 or below.
 
 ## Gear drive
 
-* **One pinion and one knob gear per axis**, involute spur gears, module 1,
-  20 degree pressure angle (`lib/util.scad`, `gear2d`). Motor and knob axes
-  are parallel.
+* **One pinion and one knob gear per axis**, herringbone gears with involute
+  teeth, module 1 (transverse), 20 degree pressure angle, 25 degree helix
+  (`lib/util.scad`, `herringbone_gear`; `gear_helix` = 0 gives straight
+  teeth again). Motor and knob axes are parallel.
+* **Why herringbone:** the two mirrored halves push against each other, so
+  the knob gear is held level and at one height by the pinion, and a tooth is
+  always in contact. Whether the play at a reversal is really smaller has to
+  be seen on the printed pair; `gear_backlash` is unchanged at 0.15.
+* **What it costs:** a herringbone pair cannot be pushed into mesh one gear
+  at a time. Pinion and knob gear are put on together, meshed, and taken off
+  together.
 * **The centre distance is computed, not chosen**: module x (teeth of both)
   / 2 = 44.0 mm, and the motor is placed at that distance from the knob.
 * **Why not smaller:** the motor body (41.75 mm) has to stay in front of
@@ -134,8 +142,18 @@ rotation; the table carries it. The body keeps 1 mm from the toy's bottom
 edge and the deck stays 1.35 mm or more above the toy's front face: nothing
 else touches the toy.
 
-* **Socket:** eight fingers with a short grip rib each (0.15 mm
-  interference), so the grip gives instead of crushing the knob. A closed
+* **Socket:** eight fingers with a grip rib each (0.10 mm interference), so
+  the grip gives instead of crushing the knob. On the owner's first print
+  the ribs were narrow (1.6 mm), had a square end and 0.15 mm interference,
+  and some sheared off. They are now wide swells of the finger wall (about
+  3 mm wide, 6 mm long) with a 1.5 mm ramp at the entry. The knob diameter
+  is still a reference value: if the socket is tight again, measure the knob.
+* **Bore in the deck:** the knob gear's sleeve has 0.4 mm radial clearance
+  in its bore (was 0.25; the gear scraped on the first print).
+* **Knob spacing:** 188.88 mm, the reference value less 1.5 mm, because on
+  the first print one knob sat about 1.5 mm inward of its bore. This makes
+  the body 1.5 mm shorter. It is an estimate from that print, not a
+  measurement. A closed
   bore with ribs, a plain bore and a knurled bore are parameters (`knob_fit`).
 * **Tolerance for the toy:** 2 mm between knob top and socket ceiling. A
   toy that is more than 2 mm thicker than the model (or a taller knob)
@@ -161,9 +179,13 @@ screws; the board is screwed in from underneath before the base plate goes on.
   measurement. If the real stack is taller the screen stands proud, if it is
   lower it sits in a recess: measure it, or print the bezel coupon and set
   `screen_recess`.
-* **The board's screws are short** (M3 x 4, 2.7 mm of thread in the deck),
-  because with a flush screen the PCB is only 0.5 mm under the deck. They
-  only hold the board up; touch pressure goes into the bosses.
+* **The board is screwed into M3 threaded (heat-set) inserts**
+  (REQ-CHAT-20261125-007). With a flush screen the PCB is only 0.5 mm under
+  the deck, so each mount is 3.5 mm deep in total: the holes are 4.0 mm wide
+  and 3.1 mm deep, for **short inserts, 3 mm long**, and leave a 0.4 mm skin
+  at the deck top. A longer insert does not fit; set `cyd_insert_d` and
+  `cyd_insert_len` to the insert you have. Screws M3 x 4. The insert size is
+  a placeholder.
 * **Photoresistor:** a 3 mm light hole through the deck above it, with a
   6 mm pocket underneath that clears the part. Its position (38.8 mm from the
   board centre toward the end away from the USB connector, 14.1 mm off the
@@ -233,4 +255,4 @@ battery space.
 3. Whether the two shaft caps at 62.75 mm are acceptable.
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
-6. Bed size: the main body is 247 mm wide with its ears.
+6. Bed size: the main body is 246 mm wide with its ears.
