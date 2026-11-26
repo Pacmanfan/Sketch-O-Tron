@@ -35,7 +35,7 @@ Etch A Sketch to erase it, jog to the start, set the origin, draw.
 | `docs/IMAGE_PROCESSING.md`, `docs/DRAWING_JOB_FORMAT.md`, `docs/API.md` | algorithms and styles, job files, browser API |
 | `docs/HARDWARE_ABSTRACTION.md`, `docs/CYD_CONFIGURATION.md` | hardware interfaces, the board, what was verified |
 | `docs/BUILD_AND_TEST.md`, `docs/PERFORMANCE.md` | building, flashing, tests, measurements on the real board |
-| `hardware/cad/README.md`, `docs/PHYSICAL_DESIGN_SPEC.md`, `docs/PHYSICAL_DESIGN_SPEC_REV2.md`, `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` | the printable attachment (OpenSCAD, concept stage) and its specification |
+| `hardware/cad/README.md`, `docs/PHYSICAL_DESIGN_SPEC.md`, `docs/PHYSICAL_DESIGN_SPEC_REV2.md`, `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` | the printable attachment (OpenSCAD, concept stage) and its specification |
 | `docs/KNOWN_LIMITATIONS.md` | limits, unverified items, hardware information needed next |
 
 Status: verified by automated tests and by a recorded run on the real board

@@ -33,8 +33,14 @@ levers and clamp towers proved too fragile and are gone, with their bolts,
 nuts and inserts. Each side now has a printed C-clamp with a 14 mm printed
 screw (`clamp_system.md`). The toy and the motors are 8 mm above the table
 (the jaw under the toy is 7 mm thick), so all heights below are 3 mm more
-than with the swing arms, and the two clamp knobs, 118 mm above the table,
-are now the highest points.
+than with the swing arms.
+
+**Compact screw clamps (REQ-CHAT-20261126-003):** the clamp was slimmed.
+The nut is 9 mm instead of 26, the riser 21 mm instead of 48, and the strip
+of the main body under the screw is gone: a clip-on pressure foot stands
+directly on the toy's case. The clamp frame now holds the attachment through
+a side rail of the main body. The clamp knobs are 85 mm above the table
+(were 118) and are still the highest points.
 
 ## The stack of heights, and what sets each
 
@@ -50,8 +56,8 @@ The body's walls stand on the table (Z = 0).
 | gear cover top | 59.35 | 1 mm air, 2 mm roof |
 | motor shaft end | 67.75 | shaft length (measured: 20 mm above the boss) |
 | shaft cap top | 70.75 | 1 mm air, 2 mm roof |
-| top of the clamp frames | 98.75 | pad, 26 mm nut block and top beam above the shoe strip |
-| clamp knobs | 117.75 | 6 mm travel reserve and the 13 mm knob |
+| top of the clamp frames | 72.3 | on the toy's front face: 9 mm foot, 2 mm to draw it back, 4 mm floor, 9 mm nut, 8 mm top beam |
+| clamp knobs | 85.3 | 3 mm travel reserve and the 10 mm knob |
 
 For comparison the toy's front face is at 36.9 and its knob tops at 47.8
 (reference values). **The two shaft caps are the highest points and they
@@ -271,8 +277,8 @@ battery space.
    knob torque are known.
 2. The threaded insert for the pinion hub (hole 4.0 mm, 5 mm long are
    typical values, not a selected part).
-3. Whether the two shaft caps at 70.75 mm and the two clamp knobs at 118 mm are acceptable.
+3. Whether the two shaft caps at 70.75 mm and the two clamp knobs at 85 mm are acceptable.
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
 6. Bed size: the main body is 252 mm wide with its ears (earlier notes said 246 or 247: wrong, they left out the rim of the ears).
-7. The clamps: see "Not known", the weakest regions and the departures listed in `clamp_system.md`.
+7. The clamps: see "How the specification was read", "Not known", the weakest regions and the departures listed in `clamp_system.md`.

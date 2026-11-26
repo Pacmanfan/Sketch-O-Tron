@@ -166,22 +166,21 @@ cyd_front_gap    = 0.3;     // [D] gap between the board's front edge and the bo
 sd_open          = [20, 6]; // [D] opening in the front wall for the microSD card [width, height]
 sd_scoop         = [20, 1.7]; // [D] rounded finger recess around the card opening: [sphere radius, depth into the wall]
 
-/* [Clamps: printed screw clamps — docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md] */
-print_material   = "PLA";   // [D] "PLA" or "ABS": selects the clearance of the printed thread
-toy_lift         = 8.0;     // [D] the toy's back (and the motors' bottoms) above the table: room for the clamp jaws under the toy (was 5.0 for the 3 mm hooks of the swing arms)
+/* [Clamps: compact printed screw clamps — docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md] */
+print_material   = "PLA";   // [D] "PLA" or "ABS": selects the clearances of the printed thread and of the pressure foot's socket
+toy_lift         = 8.0;     // [D] the toy's back (and the motors' bottoms) above the table: the thickness of the clamp jaws under the toy
 side_clr         = 0.75;    // [D] gap between a side guide surface and the toy's side (the toy's width is a reference value)
-clamp_y          = 65.0;    // [D] position of the clamps along the toy's side (Y of the screw axes): behind the gear covers (was 56.0; the clamp frame has to pass behind the gear cover)
-clamp_axis_in    = 4.0;     // [D] screw axis inside the toy's side edge: the screw presses straight down onto the shoe, above the jaw
-clamp_free       = 1.0;     // [D] play of a released clamp: the frame drops this far and rests on the table, the jaw comes free of the toy's back
-jaw_reach        = 15.0;    // [D] how far a jaw reaches under the toy from its side edge
-frame_w          = 32.0;    // [D] width of the clamp frame along the toy's side (its thickness as printed)
-spine_t          = 12.0;    // [D] thickness of the frame's spine (the back of the C)
-beam_t           = 10.0;    // [D] thickness of the frame's top beam, which the nut block pushes against
-post_t           = 6.0;     // [D] thickness of the post that closes the nut window on the toy's side
-frame_fillet     = 2.0;     // [D] fillet radius of the inner corners of the frame, and rounding of its outer corners
-jaw_fillet       = 6.0;     // [D] fillet radius where the jaw meets the spine (the highest bending stress of the frame)
+clamp_y          = 63.0;    // [D] position of the clamps along the toy's side (Y of the screw axes): behind the gear covers
+clamp_axis_in    = 10.0;    // [D] screw axis inside the toy's side edge: the whole pressure foot is on the toy's front face
+jaw_reach        = 20.0;    // [D] how far a jaw reaches under the toy from its side edge (to under the far edge of the foot)
+frame_w          = 28.0;    // [D] width of the clamp frame along the toy's side (its thickness as printed)
+spine_t          = 13.0;    // [D] thickness of the frame's spine (the back of the C)
+riser_floor_t    = 4.0;     // [D] riser: thickness of the floor under the nut (only keeps the nut in)
+beam_t           = 8.0;     // [D] riser: thickness of the top beam, which the nut pushes against
+post_t           = 4.0;     // [D] riser: thickness of the post that closes the nut window on the toy's side
+frame_fillet     = 1.5;     // [D] fillet radius of the inner corners of the frame, and rounding of its outer corners
+jaw_fillet       = 6.5;     // [D] fillet radius where the jaw meets the spine (the highest bending stress of the frame)
 frame_edge       = 1.0;     // [D] chamfer on the edges of the frame's two faces
-arm_gap          = 1.5;     // [D] gap between the shoe strip and the frame above it, clamp tightened
 thread_d         = 14.0;    // [D] screw thread: major diameter
 thread_pitch     = 3.0;     // [D] screw thread: pitch (single start)
 thread_depth     = 1.1;     // [D] screw thread: depth
@@ -189,32 +188,37 @@ thread_flank     = 45;      // [D] screw thread: angle of both flanks to the pla
 thread_root_r    = 0.5;     // [D] screw thread: radius of the rounded root
 thread_clr_pla   = 0.35;    // [D] radial clearance between screw and nut thread for PLA; tune with coupon_thread
 thread_clr_abs   = 0.45;    // [D] the same for ABS (shrinks more)
-nut_h            = 26.0;    // [D] height of the nut block = thread engagement length
-nut_w            = 30.0;    // [D] width of the nut block across the frame's window
-clamp_knob_d     = 40.0;    // [D] hand knob: diameter
-clamp_knob_h     = 13.0;    // [D] hand knob: height
+thread_lead_in   = 0.75;    // [D] depth of the lead-in chamfer at each end of the nut's thread
+nut_h            = 9.0;     // [D] height of the nut (the threaded housing); was 26.0. Thread engagement = nut_h less the two lead-ins
+nut_w            = 26.0;    // [D] width of the nut across the frame's window
+clamp_knob_d     = 36.0;    // [D] hand knob: diameter
+clamp_knob_h     = 10.0;    // [D] hand knob: height
 clamp_knob_grooves = 8;     // [D] hand knob: number of finger grooves
-clamp_knob_groove_r = 5.0;  // [D] hand knob: radius of a finger groove
-pad_d            = 22.0;    // [D] pressure pad: diameter
-pad_floor        = 3.0;     // [D] pressure pad: thickness under the screw's end
-pad_lip          = 2.5;     // [D] pressure pad: thickness of the rim above the retaining key
-tip_flange_t     = 3.0;     // [D] height of the flange at the screw's end that the key holds
-tip_neck_d       = 8.0;     // [D] diameter of the groove above that flange
-key_t            = 2.6;     // [D] thickness of the retaining key (fork) of the pad
-key_w            = 14.0;    // [D] width of the retaining key
-seat_depth       = 2.0;     // [D] depth of the round seat in the shoe strip that the pad sits in (form fit: the clamp cannot slide off sideways while it is tight)
-seat_rim         = 2.5;     // [D] least wall around that seat
-stop_reserve     = 6.0;     // [D] screw travel beyond the nominal tightened position before the knob meets the frame (travel stop; covers a thinner toy)
-shoe_w           = 20.0;    // [D] width of the front shoe above each jaw, inward from the toy's side (was 15.0; the pad seat needs it)
+clamp_knob_groove_r = 4.5;  // [D] hand knob: radius of a finger groove
+foot_d           = 18.0;    // [D] pressure foot: diameter of the contact face
+foot_floor       = 3.0;     // [D] pressure foot: thickness under the screw's end
+foot_lip         = 1.2;     // [D] pressure foot: thickness of the retaining lip at its inner edge (it thickens outward at 45 degrees)
+foot_dish        = 0.5;     // [D] pressure foot: depth of the dish in its floor that the screw's domed end sits in under load
+foot_pass        = 0.7;     // [D] clip: the screw's head passes the entry channel only while the foot is held within this height above its loaded position
+foot_latch       = 1.0;     // [D] clip: how far the hanging foot drops behind the entry channel's ledge (what keeps it on)
+foot_clr_pla     = 0.30;    // [D] clearance of the foot's socket around the screw's head and neck for PLA
+foot_clr_abs     = 0.40;    // [D] the same for ABS
+foot_back        = 2.0;     // [D] room between the tightened foot and the riser: how far the foot can be drawn back
+head_h           = 1.8;     // [D] height of the cylindrical part of the head at the screw's end
+head_dome_r      = 20.0;    // [D] radius of the domed end of the screw and of the dish in the foot
+tip_neck_d       = 8.0;     // [D] diameter of the neck above the head
+stop_reserve     = 3.0;     // [D] screw travel beyond the nominal tightened position before the knob meets the riser (travel stop; covers a thinner toy)
 contact_edge     = 0.8;     // [D] chamfer on the edges of the shoes
 guide_lip        = [3.5, 4.0, 30.0, 12.0]; // [D] side guide under each ear: [thickness, Y from, Y to, lower end Z]
-strip_lip_drop   = 12.0;    // [D] the side guide at each clamp reaches this far below the toy's front face
+rail_t           = 6.0;     // [D] thickness of the side rail that runs from each ear back to its clamp (side guide; the frame's shoulder sits over it)
+rail_drop        = 12.0;    // [D] the side rail reaches this far below the toy's front face
+rail_gap         = 0.3;     // [D] play between the side rail and the frame's shoulder above it
 clamp_force      = 150;     // [D] clamping force per side used in the strength checks, N (not measured)
 hand_torque      = 1.5;     // [D] torque of a firm hand on the knob used in the strength checks, N m (not measured)
 print_e          = [3000, 2000];  // [R] tensile modulus used in the estimates, MPa: PLA, ABS (typical data-sheet values, not measured on a print)
 print_yield      = [50, 35];      // [R] yield strength along the layers, MPa: PLA, ABS (typical values)
 print_z_strength = [20, 15];      // [R] strength across the layers, MPa: PLA, ABS (conservative typical values; depends strongly on the print)
-clamp_state      = "clamped";// [D] view only: "clamped", "released" (screw backed off, frame on the table) or "off" (frame drawn clear of the toy)
+clamp_state      = "clamped";// [D] view only: "clamped", "released" (screw backed off) or "off" (frame drawn clear of the toy)
 
 /* [Electronics] */
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
@@ -300,47 +304,52 @@ cover_snaps = [[knob_x, knob_y, r_cover_knob, 40, -1], [knob_x, knob_y, r_cover_
 snap_len    = cover_top - skin - 1.5 - (deck_z - 0.15); // [C] free length of a snap tongue (slit up to near the cover roof)
 base_posts  = [[-(x_c - 16), y_cav_front + 4], [x_c - 16, y_cav_front + 4], [-(x_c - 4), y_cav_rear - 4], [x_c - 4, y_cav_rear - 4]];   // [C] base plate screws
 
-// Clamps (right side; the left is mirrored)
+// Clamps (right side; the left is the same parts turned half a turn)
 toy_side    = eas_w / 2;                                // [C] side edge of the toy
 x_guide     = toy_side + side_clr;                      // [C] side guide surfaces
 clamp_x     = toy_side - clamp_axis_in;                 // [C] screw axis
-jaw_t       = toy_lift - clamp_free;                    // [C] thickness of a jaw
+jaw_t       = toy_lift;                                 // [C] thickness of a jaw: the frame stands on the table, the toy lies on the jaw
 jaw_in      = jaw_reach - clamp_axis_in;                // [C] jaw tip, inward from the screw axis
 thread_clr  = print_material == "ABS" ? thread_clr_abs : thread_clr_pla;   // [C] radial clearance of the thread
+foot_clr    = print_material == "ABS" ? foot_clr_abs : foot_clr_pla;       // [C] clearance of the foot's socket
 thread_minor = thread_d - 2 * thread_depth;             // [C] root diameter of the screw
-tip_d       = thread_minor - 0.6;                       // [C] diameter of the screw's end flange and plain shank (passes through the nut)
-pad_socket_h = tip_flange_t + 0.3;                      // [C] depth of the pad's socket for the end flange
-key_slot_h  = key_t + 0.2;                              // [C] height of the key's slot in the pad
-pad_h       = pad_floor + pad_socket_h + key_slot_h + pad_lip;   // [C] height of the pad
-guide_t     = pad_h + 0.5;                              // [C] thickness of the frame's lower beam: the pad draws back into it
-win_w       = nut_w + 2 * 0.3;                          // [C] width of the frame's window for the nut block
+thread_engage = nut_h - 2 * thread_lead_in;             // [C] thread engagement length
+tip_d       = thread_minor - 0.6;                       // [C] diameter of the screw's head (passes through the nut)
+head_cone   = (tip_d - tip_neck_d) / 2;                 // [C] height of the 45 degree shoulder between head and neck
+foot_hw_pass = foot_pass + head_h - foot_clr;           // [C] foot: height of the entry channel's wall, above the floor
+foot_hw     = foot_hw_pass + foot_latch;                // [C] foot: height of the chamber's wall
+foot_h      = foot_floor + foot_hw + head_cone + foot_lip;   // [C] height of the foot
+foot_hang   = foot_pass + foot_latch;                   // [C] the unloaded foot hangs this far below its loaded position on the screw (plus the dish)
+win_w       = nut_w + 2 * 0.3;                          // [C] width of the frame's window for the nut
 win_h       = nut_h + 0.4;                              // [C] its height
-nut_y       = frame_w - 2 * frame_edge;                 // [C] length of the nut block along the toy's side
-// frame heights, frame standing on the table (released); tightened it is clamp_free higher
-zf_arm0     = deck_top + arm_gap - clamp_free;          // [C] underside of the lower beam
-zf_nut0     = zf_arm0 + guide_t;                        // [C] floor of the nut window
+nut_y       = frame_w - 2 * frame_edge;                 // [C] length of the nut along the toy's side
+spine_in    = clamp_axis_in + side_clr + rail_t + 0.5;  // [C] inner face of the spine, from the screw axis: outside the side rail
+// frame heights above the table (the frame stands on the table)
+zf_arm0     = z_face + foot_h + foot_back;              // [C] underside of the riser
+zf_nut0     = zf_arm0 + riser_floor_t;                  // [C] floor of the nut window
 zf_beam0    = zf_nut0 + win_h;                          // [C] underside of the top beam
 zf_top      = zf_beam0 + beam_t;                        // [C] top of the frame
+riser_h     = zf_top - zf_arm0;                         // [C] height of the riser (floor, nut window, top beam)
+zf_shoulder = deck_top + rail_gap;                      // [C] underside of the frame's shoulder over the side rail
+rail_notch  = foot_d + 1.5;                             // [C] length of the notch in the side rail that the foot passes through when a clamp is drawn off
+rail_notch_z = foot_back - 0.3 - 1.0;                   // [C] floor of that notch above the toy's front face: 1 mm under the drawn-back foot
 frame_x0    = -(win_w / 2 + post_t);                    // [C] frame outline from the screw axis: inner end ...
-frame_x1    = win_w / 2 + spine_t;                      // [C] ... and outer face of the spine
-z_seat      = deck_top - seat_depth;                    // [C] floor of the pad seat
-seat_d      = pad_d + 1.5;                              // [C] diameter of the pad seat
-strip_out   = clamp_x + win_w / 2 - 1.0;                // [C] outer edge of the shoe strip (the frame's spine passes outside it)
-strip_half  = seat_d / 2 + seat_rim + 0.5;              // [C] half length of the shoe strip along the toy's side
+frame_x1    = spine_in + spine_t;                       // [C] ... and outer face of the spine
 // screw heights, from the end of the screw upward
-z_groove1   = tip_flange_t + key_t + 0.6;               // [C] upper end of the key groove
-z_thread0   = pad_h - pad_floor + 0.8;                  // [C] start of the thread (the plain shank below it stays in the pad)
-screw_len   = arm_gap + guide_t + win_h + beam_t + stop_reserve + seat_depth - pad_floor;   // [C] end of the screw to the underside of the knob
-clamp_travel = zf_nut0 + clamp_free - (z_seat + pad_h); // [C] screw travel from tightened to fully drawn back (pad against the nut block)
-clamp_top   = clamp_free + zf_top + stop_reserve + clamp_knob_h;   // [C] top of the knobs, tightened: the highest point of the attachment
-clamp_slide = 40.0;                                     // [D] view only: how far a frame is drawn outward in the "off" state
+z_tip_load  = z_face + foot_floor - foot_dish;          // [C] end of the screw above the table, tightened on the reference toy
+z_neck1     = foot_h - foot_floor + foot_dish + 0.4;    // [C] upper end of the neck (above the foot's lip in every position)
+z_thread0   = z_neck1 + head_cone + 0.2;                // [C] start of the thread
+screw_len   = zf_top + stop_reserve - z_tip_load;       // [C] end of the screw to the underside of the knob
+z_tip_back  = zf_arm0 - 0.3 - (foot_h - foot_floor - foot_hang);   // [C] end of the screw with the foot drawn back against the riser
+clamp_travel = z_tip_back - z_tip_load;                 // [C] screw travel from tightened to fully drawn back
+clamp_top   = zf_top + stop_reserve + clamp_knob_h;     // [C] top of the knobs, tightened: the highest point of the attachment
+clamp_slide = 45.0;                                     // [D] view only: how far a frame is drawn outward in the "off" state
 
 // Colours of the previews
 c_frame   = "#5b7fa6";   // [D]
 c_screw   = "#d9534f";   // [D]
 c_nut     = "#e8c15a";   // [D]
-c_pad     = "#3f9d6b";   // [D]
-c_key     = "#8e6fb5";   // [D]
+c_foot    = "#3f9d6b";   // [D]
 c_body    = "#6f8fb3";   // [D]
 c_cover   = "#4f6f94";   // [D]
 c_gear    = "#f2a33a";   // [D]

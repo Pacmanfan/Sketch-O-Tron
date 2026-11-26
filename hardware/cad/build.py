@@ -33,8 +33,7 @@ PARTS = [
     ("clamp_frame", 2, "PLA or ABS; lying on one face"),
     ("clamp_screw", 2, "PLA or ABS; standing on the knob"),
     ("nut_block", 2, "PLA or ABS; thread upright"),
-    ("pressure_pad", 2, "PLA or ABS; contact face up"),
-    ("pad_key", 2, "PLA or ABS; flat"),
+    ("pressure_foot", 2, "PLA or ABS; contact face down"),
 ]
 GEAR_PARTS = []
 COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_motor_pocket", "coupon_snap", "coupon_bezel", "coupon_jack", "coupon_switch", "coupon_thread"]
@@ -53,20 +52,19 @@ VIEWS = {
     "detail_gear_right": ("open", "95,-2,45,50,0,-20,230", False, False),
     "detail_cyd": ("assembly", "0,-32,42,35,0,0,260", False, False),
     "detail_power": ("assembly", "0,-62,14,82,0,0,260", False, False),
-    # clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md, section 7)
+    # clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md, section 9)
     "clamp_installed": ("clamp_clamped", "0,0,30,62,0,205,700", False, True),
     "clamp_installed_front": ("clamp_clamped", "0,0,30,62,0,25,700", False, True),
     "clamp_released": ("clamp_off", "0,0,30,62,0,205,700", False, True),
-    "clamp_right": ("clamp_clamped", "118,62,55,68,0,125,330", False, False),
-    "clamp_left": ("clamp_clamped", "-118,62,55,68,0,235,330", False, False),
+    "clamp_right": ("clamp_clamped", "112,60,45,68,0,125,260", False, False),
+    "clamp_left": ("clamp_clamped", "-112,60,45,68,0,235,260", False, False),
     "clamp_underside": ("clamp_clamped", "0,0,0,128,0,200,700", False, True),
-    "clamp_shoes": ("body_underside", "104,45,40,140,0,215,220", False, False),
-    "clamp_seat": ("body_underside", "108,62,44,50,0,150,170", False, False),
-    "clamp_section": ("clamp_section", "112,65,56,90,0,0,330", True, False),
-    "clamp_section_released": ("clamp_section_released", "112,65,56,90,0,0,330", True, False),
-    "clamp_only": ("clamp_only", "0,0,55,72,0,200,330", False, False),
-    "clamp_exploded": ("clamp_exploded", "0,0,60,72,0,205,500", False, True),
-    "clamp_print": ("clamp_print", "60,30,20,55,0,25,400", False, True),
+    "clamp_rail": ("body_underside", "112,50,40,60,0,140,200", False, False),
+    "clamp_section": ("clamp_section", "108,63,42,90,0,0,250", True, False),
+    "clamp_section_released": ("clamp_section_released", "108,63,42,90,0,0,250", True, False),
+    "clamp_only": ("clamp_only", "3,0,42,72,0,200,260", False, False),
+    "clamp_exploded": ("clamp_exploded", "0,0,45,72,0,205,400", False, True),
+    "clamp_print": ("clamp_print", "50,25,15,55,0,25,330", False, True),
 }
 
 # Pairs of solids that must not collide, and pairs that touch on purpose.
@@ -78,16 +76,17 @@ CLEAR = [
     ("gear_cover", "toy"), ("gear_cover", "motor"), ("gear_cover", "pinion_cap"), ("pinion_cap", "motor"),
     ("base", "cyd"), ("base", "motor"), ("base", "jack"), ("base", "switch"), ("base", "toy"),
     ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
-    # clamps: frame tightened, released and half drawn out; nut block, screw, pad and key tightened and released
+    # clamps: frame in place, half drawn out and off; nut, screw and foot tightened and released
     ("frame_clamped", "toy"), ("frame_clamped", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
-    ("frame_released", "toy"), ("frame_released", "body"), ("frame_released", "gear_cover"),
-    ("frame_mid", "toy"), ("frame_mid", "body"), ("pad_mid", "body"),
-    ("nut_clamped", "frame_clamped"), ("nut_released", "frame_released"),
+    ("frame_mid", "toy"), ("frame_mid", "body"), ("frame_off", "body"), ("frame_off", "toy"),
+    ("foot_mid", "body"), ("foot_mid", "toy"),
+    ("nut_clamped", "frame_clamped"), ("nut_released", "frame_clamped"),
     ("screw_clamped", "nut_clamped"), ("screw_released", "nut_released"),
-    ("screw_clamped", "frame_clamped"), ("screw_released", "frame_released"),
-    ("screw_clamped", "pad_clamped"), ("screw_clamped", "key_clamped"), ("screw_clamped", "body"), ("screw_clamped", "gear_cover"), ("screw_clamped", "toy"),
-    ("pad_clamped", "frame_clamped"), ("pad_released", "frame_released"), ("pad_released", "nut_released"),
-    ("pad_clamped", "body"), ("pad_released", "body"), ("pad_clamped", "key_clamped"), ("key_clamped", "frame_clamped"), ("key_released", "frame_released"),
+    ("screw_clamped", "frame_clamped"), ("screw_released", "frame_clamped"),
+    ("screw_clamped", "foot_clamped"), ("screw_released", "foot_released"),
+    ("screw_clamped", "body"), ("screw_clamped", "gear_cover"), ("screw_clamped", "toy"),
+    ("foot_clamped", "frame_clamped"), ("foot_released", "frame_clamped"), ("foot_released", "toy"),
+    ("foot_clamped", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
@@ -213,7 +212,7 @@ def cmd_check():
             print("FAIL", name, value, note)
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
-              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, pad in its seat, nut block under the top beam) have no common volume and count as clear. The clamp frame is tested tightened, released and half drawn out; screw, nut block, pad and key tightened and released, with the threads in mesh. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
+              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy, nut under the top beam) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw, nut and foot tightened and released, with the threads in mesh. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
               "", "| A | B | Result | Note |", "|---|---|---|---|"]
     for a, b, res, note in inter:
         lines.append(f"| {a} | {b} | {res} | {note} |")

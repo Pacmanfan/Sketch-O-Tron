@@ -35,21 +35,20 @@ module drive_side(s, e, ref, covers) {
 
 // Cuts its children at the plane of the right-hand screw axis (section views).
 module sect(on) {
-    if (on) intersection() { children(); box([toy_side - 60, clamp_y, -5], [clamp_x + frame_x1 + 60, clamp_y + 200, 160]); }
+    if (on) intersection() { children(); box([toy_side - 60, clamp_y, -5], [clamp_x + frame_x1 + 60, clamp_y + 200, 130]); }
     else children();
 }
 
 // One clamp, at the right-hand (s = 1) or left-hand (s = -1) side.
-// state: "clamped", "released" (screw back, frame on the table) or "off" (drawn clear of the toy).
-// e > 0 pulls the parts apart the way they are assembled: nut block out of the window's side,
-// screw upward, pad and key downward; out moves the whole clamp away from the toy.
+// state: "clamped", "released" (screw back) or "off" (drawn clear of the toy).
+// e > 0 pulls the parts apart the way they are assembled: nut out of the window's side,
+// screw upward, foot downward and to its entry side; out moves the whole clamp away from the toy.
 // cut: show it cut through the screw axis.
 module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
     color(c_frame) sect(cut) at_clamp(s) translate([out, 0, 0]) frame_at(state);
-    color(c_nut) sect(cut) at_clamp(s) translate([out, -e * 48, 0]) nut_at(state);
-    color(c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 50]) screw_at(state);
-    color(c_pad) sect(cut) at_clamp(s) translate([out, 0, -e * 26]) pad_at(state);
-    color(c_key) sect(cut) at_clamp(s) translate([out, e * 34, -e * 26]) key_at(state);
+    color(c_nut) sect(cut) at_clamp(s) translate([out, -e * 40, 0]) nut_at(state);
+    color(c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 34]) screw_at(state);
+    color(c_foot) sect(cut) at_clamp(s) translate([out, -e * 26, -e * 8]) foot_at(state);
 }
 
 // The attachment alone (everything that is lifted on and off the toy).
@@ -76,16 +75,16 @@ module assembly(e = 0, ref = true, what = "all", lift = 0, covers = true, clamps
 }
 
 // Section through the right-hand clamp at the screw axis, seen from the user's side
-// (X to the right, Z up): knob, screw, nut block in the frame's window, pad in its
-// seat in the shoe strip, the toy, and the jaw under it. The red arrows are the two
-// clamping forces on the toy.
+// (X to the right, Z up): knob, screw, the nut in the riser's window, the foot clipped
+// on the screw's head and standing on the toy, the jaw under the toy, and the body's
+// side rail under the frame's shoulder. The red arrows are the two clamping forces.
 module clamp_section(state = "clamped") {
     color(c_body) sect(true) main_body();
     clamp_unit(state, 0, true);
     color("#e8a39c") sect(true) etch_reference(1);
     color("#e03131") translate([clamp_x, clamp_y - 0.5, 0]) {
         translate([0, 0, z_back + 1.5]) rotate([90, 0, 0]) linear_extrude(1) force_arrow2d();                     // jaw pushes up
-        translate([0, 0, z_face - 1.5]) rotate([90, 0, 0]) linear_extrude(1) rotate(180) force_arrow2d();         // shoe presses down
+        translate([0, 0, z_face - 1.5]) rotate([90, 0, 0]) linear_extrude(1) rotate(180) force_arrow2d();         // foot presses down
     }
 }
 module force_arrow2d() { polygon([[-1.2, 0], [1.2, 0], [1.2, 6], [3.2, 6], [0, 10.5], [-3.2, 6], [-1.2, 6]]); }

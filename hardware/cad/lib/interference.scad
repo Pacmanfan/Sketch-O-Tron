@@ -35,11 +35,10 @@ module solid(n) {
     else if (n == "nut_released") at_clamp() nut_at("released");
     else if (n == "screw_clamped") at_clamp() screw_at("clamped");
     else if (n == "screw_released") at_clamp() screw_at("released");
-    else if (n == "pad_clamped") at_clamp() pad_at("clamped");
-    else if (n == "pad_released") at_clamp() pad_at("released");
-    else if (n == "pad_mid") at_clamp() pad_at("mid");
-    else if (n == "key_clamped") at_clamp() key_at("clamped");
-    else if (n == "key_released") at_clamp() key_at("released");
+    else if (n == "foot_clamped") at_clamp() foot_at("clamped");
+    else if (n == "foot_released") at_clamp() foot_at("released");
+    else if (n == "foot_mid") at_clamp() foot_at("mid");
+    else if (n == "frame_off") at_clamp() frame_at("off");
     else if (n == "motor") translate([motor_x, motor_y, deck_z]) motor_reference(pinion_turn());
     else if (n == "cyd") translate([0, cyd_y, z_pcb]) rotate(cyd_flip ? 180 : 0) cyd_reference();
     else if (n == "switch") translate([switch_x, y_front, switch_z]) rotate([90, 0, 0]) switch_reference();

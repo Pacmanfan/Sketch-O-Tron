@@ -9,9 +9,10 @@
 //     level with the toy's back, which the clamp jaws hold at that height,
 //   * is the bezel of the flat CYD in the middle,
 //   * reaches back over the toy's two knobs ("ears"), where it holds the knob
-//     gears in journal bores. Under each ear and behind it is a FRONT SHOE
-//     that rests on the toy's front frame, and beside it a SIDE GUIDE; the
-//     clamp frames are separate parts pushed on from the sides (clamp_system.scad).
+//     gears in journal bores. Under each ear is a FRONT SHOE that rests on
+//     the toy's front frame, and beside it a SIDE GUIDE that runs on as a
+//     SIDE RAIL to the clamp; the clamp frames are separate parts pushed on
+//     from the sides, their shoulders over the rails (clamp_system.scad).
 // Switch and barrel jack are in the front wall. The bottom is closed by the
 // base plate in the centre section (electronics_compartment.scad).
 //
@@ -64,7 +65,6 @@ module body_cuts() {
         motor_cable_port();
         zcyl(journal_d + 2 * journal_clr, z_journal0 - 1, deck_top + 1, [knob_x, knob_y]);
         for (s = cover_snaps) snap_slot(s);
-        clamp_body_cut();
     }
     cyd_mount_cut();
     base_posts_cut();

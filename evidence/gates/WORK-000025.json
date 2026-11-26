@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000025",
+ "runs": [
+  {
+   "at": "2026-11-26T19:03:29.513874+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000025",
+   "request": "2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.md",
+   "request_id": "REQ-CHAT-20261126-003",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261126T140315-2814194"
+   ],
+   "evidence": [
+    "VER-000026"
+   ],
+   "head": "c778691431eef3fcabc874ff9c8cd57fd32950db",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

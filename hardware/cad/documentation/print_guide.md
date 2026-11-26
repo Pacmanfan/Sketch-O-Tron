@@ -46,21 +46,25 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 
 ## Clamp parts
 
-Five parts per clamp, two clamps, the same parts on both sides (nothing is
+Four parts per clamp, two clamps, the same parts on both sides (nothing is
 mirrored). None needs support. Set `print_material` in `config.scad` to
-"PLA" or "ABS" before exporting: it selects the thread clearance.
+"PLA" or "ABS" before exporting: it selects the clearance of the thread and
+of the foot's socket.
 
 | Part | On the bed | Why this way | Notes |
 |---|---|---|---|
-| `clamp_frame` | one of its two flat faces (lying down), 49 x 99 mm | the layers follow the C: jaw, spine and top beam are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more. The window is a vertical shaft; the screw hole and the pad pocket are horizontal round holes (15.5 and 23 mm) and print without support |
-| `clamp_screw` | the top of the knob (thread pointing up) | the thread is round and true; both flanks are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling: it is a slender tower near the top. The core is loaded in compression; torsion crosses the layers |
-| `nut_block` | either 30 x 30 face (thread upright) | the thread is round and true | 4 perimeters or more around the bore, 40 % infill or more |
-| `pressure_pad` | its top (contact face up) | one 14 mm bridge over the key slot | the contact face is then the top layer: no ironing needed, but no blobs |
-| `pad_key` | flat | | 100 % infill |
+| `clamp_frame` | one of its two flat faces (lying down), 48 x 72 mm | the layers follow the C: jaw, spine and top beam are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more. The window is a vertical shaft; the screw hole is a horizontal 15 mm round hole and prints without support |
+| `clamp_screw` | the top of the knob (thread pointing up) | the thread is round and true; both flanks and the head's shoulder are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling, for the neck and head at the top |
+| `nut_block` | either 26 x 26 face (thread upright) | the thread is round and true | 4 perimeters or more around the bore, 40 % infill or more |
+| `pressure_foot` | its contact face | the contact face comes off the bed smooth; the ledges of the socket are 45 degree overhangs, no bridges | 100 % infill. Remove any elephant's foot from the rim |
 
-Check after printing: the screw turns through the nut block by hand over its
-whole length; the nut block slides into the window; the pad turns freely on
-the end of the screw with the key in.
+The main body is printed deck down as before. Its new side rails have two
+short bridges each: 19.5 mm over the notch for the foot and about 9 mm over
+the relief for the gear cover's snap tongue.
+
+Check after printing: the screw turns through the nut by hand over its whole
+length; the nut slides into the window; the foot slides onto the head when
+held half a millimetre up, drops and stays on when let go, and turns freely.
 
 PLA is stiffer and holds a thread better but creeps under a constant load;
 ABS is tougher and creeps less, shrinks more and bonds less well between

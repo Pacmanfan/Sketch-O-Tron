@@ -10,7 +10,7 @@
 //   clamp_section_released, clamp_only, clamp_print, body_underside
 // PRINTABLE PARTS (in their printing orientation; reference objects never included)
 //   main_body, base_plate, knob_gear, motor_pinion, gear_cover, pinion_cap,
-//   clamp_frame, clamp_screw, nut_block, pressure_pad, pad_key (two of each; both sides use the same parts)
+//   clamp_frame, clamp_screw, nut_block, pressure_foot (two of each; both sides use the same parts)
 // TEST COUPONS
 //   coupon_knob_fit, coupon_gear_mesh, coupon_fits, coupon_motor_pocket, coupon_snap,
 //   coupon_bezel, coupon_jack, coupon_switch, coupon_thread
@@ -33,14 +33,11 @@ module flipped(z) { translate([0, 0, z]) rotate([180, 0, 0]) children(); }
 // The clamp parts in their printing orientation.
 module print_clamp_frame() { translate([0, 0, frame_w / 2]) rotate([90, 0, 0]) clamp_frame(); }          // lying on one face: the layers follow the C
 module print_clamp_screw() { flipped(screw_len + clamp_knob_h) clamp_screw(); }                            // standing on the knob
-module print_pressure_pad() { flipped(pad_h) pressure_pad(); }                                             // contact face up
-module print_pad_key() { translate([0, 0, -(pad_floor + pad_socket_h + 0.1)]) pad_key(); }                 // flat
 module clamp_print_layout() {
     print_clamp_frame();
-    translate([75, 60, 0]) print_clamp_screw();
-    translate([75, 10, 0]) nut_block();
-    translate([120, 55, 0]) print_pressure_pad();
-    translate([120, 15, 0]) print_pad_key();
+    translate([70, 50, 0]) print_clamp_screw();
+    translate([70, 5, 0]) nut_block();
+    translate([110, 30, 0]) pressure_foot();
 }
 
 if (part == "assembly") assembly(explode, show_reference, "all", install_lift);
@@ -68,8 +65,7 @@ else if (part == "pinion_cap") flipped(cap_top) pinion_cap();
 else if (part == "clamp_frame") print_clamp_frame();
 else if (part == "clamp_screw") print_clamp_screw();
 else if (part == "nut_block") nut_block();
-else if (part == "pressure_pad") print_pressure_pad();
-else if (part == "pad_key") print_pad_key();
+else if (part == "pressure_foot") pressure_foot();
 // --- test coupons ----------------------------------------------------------
 else if (part == "coupon_knob_fit") coupon_knob_fit();
 else if (part == "coupon_gear_mesh") coupon_gear_mesh();

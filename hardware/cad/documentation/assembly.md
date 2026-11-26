@@ -47,17 +47,17 @@ CYD signals --> down at the rear of the centre section --> drivers
 
 ![clamp exploded](../exports/previews/clamp_exploded.png)
 
-Per clamp (both sides use the same five parts; no tools, no hardware):
+Per clamp (both sides use the same four parts; no tools, no hardware):
 
-1. Slide the nut block into the window of the clamp frame from the side.
+1. Slide the nut into the window of the clamp frame from the side.
 2. Put the screw down through the hole in the top of the frame and turn it
-   clockwise through the nut block until its end shows below the frame.
-   Keep turning until the knob stops on the frame.
-3. Push the pressure pad onto the end of the screw, flat face down, and
-   slide the retaining key into the pad's slot until it is flush. The fork
-   of the key goes into the groove of the screw.
-4. Turn the screw back until the pad stops under the nut block. The key is
-   now inside the frame and cannot come out.
+   clockwise through the nut until its head shows below the riser.
+3. Clip the pressure foot on: hold it flat face down beside the screw's
+   head, the open channel toward the head, and push it sideways onto the
+   head. Let go: it drops about a millimetre and is caught.
+
+To take the foot off again, lift it half a millimetre toward the screw and
+push it back out sideways. With the foot off, the screw turns out upward.
 
 ## Installing on the toy (no tools)
 

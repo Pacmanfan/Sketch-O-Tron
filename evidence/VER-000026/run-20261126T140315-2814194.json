@@ -1,0 +1,215 @@
+{
+ "run_id": "20261126T140315-2814194",
+ "runner_version": 2,
+ "started_at": "2026-11-26T19:03:15.262258+00:00",
+ "wall_seconds": 0.2,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.md",
+ "changed": [
+  "README.md",
+  "docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md",
+  "docs/README.md",
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad/README.md",
+  "hardware/cad/assemblies/complete_assembly.scad",
+  "hardware/cad/build.py",
+  "hardware/cad/config.scad",
+  "hardware/cad/documentation/assembly.md",
+  "hardware/cad/documentation/clamp_system.md",
+  "hardware/cad/documentation/clearance_report.md",
+  "hardware/cad/documentation/design_notes.md",
+  "hardware/cad/documentation/dimensions.md",
+  "hardware/cad/documentation/hardware_requirements.md",
+  "hardware/cad/documentation/print_guide.md",
+  "hardware/cad/exports/README.md",
+  "hardware/cad/exports/drawings/drawing_front.png",
+  "hardware/cad/exports/drawings/drawing_front.svg",
+  "hardware/cad/exports/drawings/drawing_side.png",
+  "hardware/cad/exports/drawings/drawing_side.svg",
+  "hardware/cad/exports/drawings/drawing_top.png",
+  "hardware/cad/exports/drawings/drawing_top.svg",
+  "hardware/cad/exports/previews/assembly.png",
+  "hardware/cad/exports/previews/assembly_open.png",
+  "hardware/cad/exports/previews/clamp_exploded.png",
+  "hardware/cad/exports/previews/clamp_installed.png",
+  "hardware/cad/exports/previews/clamp_installed_front.png",
+  "hardware/cad/exports/previews/clamp_left.png",
+  "hardware/cad/exports/previews/clamp_only.png",
+  "hardware/cad/exports/previews/clamp_print.png",
+  "hardware/cad/exports/previews/clamp_rail.png",
+  "hardware/cad/exports/previews/clamp_released.png",
+  "hardware/cad/exports/previews/clamp_right.png",
+  "hardware/cad/exports/previews/clamp_seat.png",
+  "hardware/cad/exports/previews/clamp_section.png",
+  "hardware/cad/exports/previews/clamp_section_released.png",
+  "hardware/cad/exports/previews/clamp_shoes.png",
+  "hardware/cad/exports/previews/clamp_underside.png",
+  "hardware/cad/exports/previews/detail_cyd.png",
+  "hardware/cad/exports/previews/detail_gear_left.png",
+  "hardware/cad/exports/previews/detail_gear_right.png",
+  "hardware/cad/exports/previews/detail_power.png",
+  "hardware/cad/exports/previews/exploded.png",
+  "hardware/cad/exports/previews/install.png",
+  "hardware/cad/exports/previews/view_bottom.png",
+  "hardware/cad/exports/previews/view_front.png",
+  "hardware/cad/exports/previews/view_side.png",
+  "hardware/cad/exports/previews/view_top.png",
+  "hardware/cad/lib/drawings.scad",
+  "hardware/cad/lib/interference.scad",
+  "hardware/cad/lib/report.scad",
+  "hardware/cad/main.scad",
+  "hardware/cad/modules/clamp_system.scad",
+  "hardware/cad/modules/main_bridge.scad",
+  "hardware/cad/modules/test_coupons.scad",
+  "requests/inbox/2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.json",
+  "requests/inbox/2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.md",
+  "requests/processing/2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.json",
+  "requests/processing/2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.md",
+  "work/active/WORK-000025-attachment-cad-compact-screw-clamp-with.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "c778691431eef3fcabc874ff9c8cd57fd32950db",
+ "describe": "c778691",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 51,
+  "diff_sha256": "fac93f7ef22d0e5954b696bf20feadbf0971a1ac59d88014bb36fe6002b0760d",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "507d8b1c8172624f73050d1a9fc25b02c82336b5ac801363cb4504aebc20f33f",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-26-sketch-o-tron-screw-clamp-v2-c-req-chat-20261126-003.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11505737015977502,
+   "wall": 0.11505737015977502,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21477079414762557,
+   "wall": 0.21477079414762557,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06381954392418265,
+   "wall": 0.06381954392418265,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1648884299211204,
+   "wall": 0.1648884299211204,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/15-2814194/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.21,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/15-2814194/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/15-2814194/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.16,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/15-2814194/002/output.log",
+   "cases": []
+  }
+ ]
+}

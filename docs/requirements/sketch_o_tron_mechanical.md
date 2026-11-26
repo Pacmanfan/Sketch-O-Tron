@@ -2,11 +2,12 @@
 
 **Specification:** `docs/PHYSICAL_DESIGN_SPEC.md`, revised by
 `docs/PHYSICAL_DESIGN_SPEC_REV2.md` and, for the clamps,
-`docs/PHYSICAL_DESIGN_SPEC_CLAMP.md` and then
-`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` (all are the user's texts, kept verbatim;
+`docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, then
+`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` and
+`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -112,7 +113,8 @@ view; fails on any OpenSCAD error or warning).
 
 The attachment is fastened to the toy's housing by two independent clamps,
 one at each side of the toy behind the gear covers, as specified in
-`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` (REQ-CHAT-20261126-002; it
+`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` as slimmed by
+`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (REQ-CHAT-20261126-002, -003; it
 replaces the swing arms with cam levers of `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`,
 whose contact arrangement it keeps):
 
@@ -123,20 +125,27 @@ whose contact arrangement it keeps):
   clamp is tightened.
 * **Screw clamp.** Each clamp is tightened by a printed screw with a
   coarse thread (10 to 14 mm diameter, 2 to 3 mm pitch, rounded root,
-  engagement at least 1.5 diameters, a profile that prints without support),
-  an integral hand knob with finger grooves, and a pressure pad broader than
-  the screw. Diameter, pitch, engagement, knob and pad diameter, wall
-  thicknesses and the thread clearance (separately for PLA and ABS) are
-  named parameters. There are no levers, cams, snap fits or hinges in the
+  a profile that prints without support),
+  an integral hand knob with finger grooves, and a pressure foot broader than
+  the screw's end. The foot bears directly on the toy's case, with no part of
+  the attachment between them; it clips onto the end of the screw without
+  springing tabs, cannot come off by itself loaded or unloaded, and is taken
+  off and put on without taking the clamp apart. The clamp is no higher than
+  its function needs; the thread engagement is the least that the
+  documentation can justify for load, wear and guidance. Diameter, pitch,
+  engagement, riser and nut height, knob and foot dimensions, the clip's
+  retention geometry, wall thicknesses and the clearances of thread and
+  foot socket (separately for PLA and ABS) are named parameters. There are no levers, cams, snap fits or hinges in the
   clamp.
 * **Printed only.** Every part of the clamps is printed in PLA or ABS. The
   clamps contain no metal screws, bolts, inserts or springs, and no TPU,
   rubber or other soft material. Contact surfaces are broad and their edges
   are rounded or chamfered.
 * **Stops.** The screw cannot be turned out of its thread in normal use and
-  its travel is limited in both directions by solid stops. The tightened
-  clamp is held on the attachment by a form fit, not by friction alone.
-* **Loads.** The clamping force is carried by the clamp and the shoe; the
+  its travel is limited in both directions by solid stops. The clamp holds
+  the main body by a form fit (the body cannot lift off the toy while a
+  clamp is on).
+* **Loads.** The clamping force is carried by the clamp alone; the
   knob gears, the knobs and the CYD mounting carry none of it. The
   documentation gives an estimate of the loads and names the weakest regions.
 * **Service.** Each clamp comes apart by hand and every part can be replaced
@@ -150,4 +159,5 @@ has and has not been tested.
 *Verification:* `hardware/cad/build.py check` (clamp, thread, stop and
 strength checks; interference test of the frame tightened, released and half
 drawn out, and of screw, nut block, pad and key with the threads in mesh);
-the clamp previews (installed, released, section, exploded, print layout).
+the clamp previews (installed, released, section, exploded, print layout);
+the comparison of sizes before and after in the clamp documentation.

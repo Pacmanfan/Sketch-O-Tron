@@ -10,11 +10,10 @@
 | `motor_pinion` | 2 | PLA or ABS | 39 teeth |
 | `gear_cover` | 2 | PLA or ABS | same part both sides; snaps into the deck |
 | `pinion_cap` | 2 | PLA or ABS | pressed into the gear cover |
-| `clamp_frame` | 2 | PLA or ABS | the C of a clamp; same part both sides |
-| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the hand knob |
-| `nut_block` | 2 | PLA or ABS | threaded block in the frame's window |
-| `pressure_pad` | 2 | PLA or ABS | on the end of the screw |
-| `pad_key` | 2 | PLA or ABS | holds the pad on the screw |
+| `clamp_frame` | 2 | PLA or ABS | the C of a clamp, 72 x 48 x 28 mm; same part both sides |
+| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the 36 mm hand knob |
+| `nut_block` | 2 | PLA or ABS | 26 x 26 x 9 mm nut in the frame's window |
+| `pressure_foot` | 2 | PLA or ABS | 18 mm, clips onto the end of the screw |
 
 There are no belts, pulleys, bearings or other purchased transmission parts.
 
@@ -53,7 +52,7 @@ boards require.
 
 ## Clamp hardware
 
-None. The clamps are printed entirely (REQ-CHAT-20261126-002): no bolts,
+None. The clamps are printed entirely (REQ-CHAT-20261126-002, -003): no bolts,
 nuts, washers, inserts or springs. A little plastic-safe grease on the
 thread is optional.
 

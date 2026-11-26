@@ -1,190 +1,248 @@
-# The clamps: two printed screw clamps
+# The clamps: two compact printed screw clamps (V2)
 
-Specification: `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` (the owner's text,
-verbatim). Requirement: SOT-MECH-007. Model: `modules/clamp_system.scad`,
-parameters in `config.scad` under "Clamps". This replaces the swing arms
-with cam levers of REQ-CHAT-20261126-001, which were too fragile in PLA.
+Specification: `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (the owner's
+text, verbatim), which slims the first screw clamp of
+`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`. Requirement: SOT-MECH-007.
+Model: `modules/clamp_system.scad`, parameters in `config.scad` under "Clamps".
 
 **Status: designed and checked as geometry, not printed, not tested.** The
-strength figures below are estimates from typical material values. The toy's
-width, thickness and the shape of its side, back and front frame are
-reference values that still have to be measured (`dimensions.md`).
+strength figures are estimates from typical material values. Whether the
+screw turns freely and the foot clips on as intended can only be found out
+by printing (`coupon_thread` first). The toy's width, thickness and the
+shape of its side, back and front frame are reference values that still
+have to be measured (`dimensions.md`).
 
 ![both clamps installed](../exports/previews/clamp_installed.png)
 
-## What was there, and what is kept
+## How the specification was read
 
-Inspected in the previous model before anything was changed:
+Two things in the previous design could be "the L-shaped block at the bottom
+of the screw". This design takes it to be **the strip of the main body with
+its side lip that lay between the pressure pad and the toy** (an L in the
+section view): the pad pressed on that strip, not on the case. It is removed
+with its pad seat. The foot now stands directly on the toy's front face.
 
-| Existing feature | Where | Kept? |
-|---|---|---|
-| Front shoe: the underside of each ear and of a strip of deck behind it lies on the toy's front frame (Z = front face) | main body | **kept**; the strip is 5 mm wider (20 mm) and carries the pad seat |
-| Side guide lip under each ear, 0.75 mm from the toy's side, Y 4 to 30 | main body | **kept unchanged** |
-| Second side guide surface: the inner face of the clamp tower | separate tower | the tower is gone; **replaced by a lip under the shoe strip**, part of the main body, same 0.75 mm clearance |
-| Rear contact: a 3 mm hook on a swing arm under the toy's back, 12 x 22 mm | swing arm | **replaced by the jaw** of the clamp frame: 7 mm thick, 15 x 30 mm |
-| Two clamp positions, one per side, behind the gear covers | Y = 56 | **kept, moved 9 mm to the rear** (Y = 65): the frame passes behind the gear cover instead of beside it |
-| Toy and motors 5 mm above the table (room for the hooks) | `toy_lift` | **8 mm**: the jaw is 7 mm thick. Every height grows by 3 mm |
-| Knob gears, covers, motors, CYD, front panel, base plate | | untouched |
-| M4 pivot bolt, nut, washer, two M3 screws and inserts per tower, cam plate, lock lever | | **removed** |
+The other candidate, the jaw and spine of the clamp frame, is **kept**: it
+is what the screw presses against. Without something under the toy's back a
+screw pressing down on the toy would only lift the attachment. If the jaw
+was meant, this design does not do what was asked, and the mechanism needs
+a different reaction point to be named.
 
-The main body changes (strip, seat, lip, 3 mm more height), so it has to be
-printed again.
+Removing the strip took away what held the attachment: the clamp used to
+squeeze strip and toy together. The frame now clamps the toy alone and holds
+the attachment through a **side rail** of the main body under the frame's
+shoulder (below). That rail is new; it is beside the toy, not between the
+screw and the case.
+
+## Before and after
+
+| | first screw clamp | V2 | change |
+|---|---|---|---|
+| Top of the knobs above the table | 117.8 mm | **85.3 mm** | −32.5 mm |
+| … above the deck | 69.0 mm | 36.6 mm | −47 % |
+| … above the motor shaft caps | 47.0 mm | 14.6 mm | |
+| Riser (floor, nut window, top beam) | 48.5 mm | **21.4 mm** | −56 % |
+| Nut (threaded housing) height | 26 mm | **9 mm** | 35 % of before |
+| Thread engagement | 23 mm, 7.7 turns | 7.5 mm, 2.5 turns | |
+| Thread | 14 mm x 3 mm | 14 mm x 3 mm | unchanged |
+| Frame, height x width across the C x thickness | 98.8 x 48.6 x 32 mm | 72.3 x 47.6 x 28 mm | |
+| Nut, plan size | 30 x 30 mm | 26 x 26 mm | |
+| Knob | 40 x 13 mm | 36 x 10 mm | |
+| Screw, end to top of knob | 68.0 mm | 42.9 mm | −37 % |
+| Pad / foot | 22 mm x 11.6 mm pad and a separate key | 18 mm x 9 mm foot, one piece | |
+| Under the screw | pad → body strip (8.9 mm) → toy | **foot → toy** | strip, lip and pad seat removed |
+| Printed parts per clamp | 5 | 4 | |
+| Plastic per clamp (solid volume) | 110.8 cm³ | **62.0 cm³** | −44 % |
+| Main body (solid volume) | 156.4 cm³ | 144.5 cm³ | |
+| Overall width over the clamps | 274.1 mm | 268.0 mm | |
+| Clamp position along the toy's side | Y = 65 | Y = 63 | 2 mm forward: the frame is narrower |
+| Screw axis from the toy's side edge | 4 mm in | 10 mm in | the whole foot is on the case |
+| Toy and motors above the table | 8 mm | 8 mm | unchanged |
+
+The width across the C hardly changes: the spine has to stand outside the
+side rail, and its thickness is what carries the bending.
 
 ## How one clamp works
 
 ![section](../exports/previews/clamp_section.png)
 
 Section through the screw axis, seen from the user's side. Red: screw and
-knob. Yellow: nut block. Blue-grey: clamp frame. Green: pressure pad, with
-the purple retaining key. Light blue: the main body's shoe strip and its
-side guide lip. Pink: the toy.
+knob. Yellow: nut. Blue-grey: clamp frame. Green: pressure foot. Light blue:
+the main body's side rail. Pink: the toy.
 
-It is a C-clamp around the toy's side edge.
+* **Clamp frame** — a C around the toy's side edge. The **jaw** (8 mm) is
+  under the toy's back; the frame stands on the table and the toy lies on
+  the jaw. The **spine** (13 mm) stands beside the toy. The **riser** at the
+  top is a 4 mm floor, the window for the nut and an 8 mm top beam.
+* **Nut** — 26 x 26 x 9 mm, pushed into the window from the side. It cannot
+  turn; the screw keeps it in. Tightening presses it up against the top beam.
+  It is a separate part and not printed into the riser, because the frame
+  has to be printed lying down for strength and a thread printed lying down
+  is poor.
+* **Clamp screw** — thread and a 36 mm knob in one piece. Its lower end is a
+  head on a neck, with a domed end face.
+* **Pressure foot** — one 18 mm disc that clips onto the head and stands on
+  the toy's front face.
 
-* **Clamp frame** — one thick C. Its **jaw** goes under the toy's back, its
-  **spine** stands beside the toy, and its top is a closed **window** that
-  holds the nut block. The frame is not fastened to the attachment; it is
-  pushed on from the side.
-* **Nut block** — a 30 x 30 x 26 mm block with the thread. It is pushed into
-  the window from the side and cannot turn. The screw through it keeps it
-  there. Tightening presses it up against the frame's top beam.
-* **Clamp screw** — thread and a 40 mm hand knob with eight finger grooves,
-  one piece.
-* **Pressure pad** — 22 mm, on the end of the screw. The screw's end is
-  slightly domed and presses on the floor of the pad's socket, so the pad
-  stays still while the screw turns and can tilt a little.
-* **Retaining key** — a printed fork pushed through the pad into a groove of
-  the screw. It only hangs the pad on the screw.
-* **Seat** — a round recess, 2 mm deep, in the top of the shoe strip. The
-  pad sits in it. While the clamp is tight it cannot slide off sideways:
-  that is a form fit, not friction.
+Force loop: screw → foot → toy (front face to back) → jaw → spine → top beam
+→ nut → thread → screw. The foot is directly above the jaw. The screw is in
+compression. The two clamps are separate and are worked one at a time.
 
-Force loop: screw → pad → shoe strip → toy (front frame to back) → jaw →
-spine → top beam → nut block → thread → screw. Pad, shoe, toy and jaw are in
-one line (the screw axis is 4 mm inside the toy's edge), so the toy is
-squeezed, not bent. The screw is in compression. Nothing of the loop passes
-through the knob gears, the knobs or the CYD mounting. The two clamps are
-separate and are worked one at a time.
+### How the clamp holds the attachment
 
-## The thread
+The frame is fastened to the toy by the clamping force. The underside of the
+riser beside the toy, the **shoulder**, lies 0.3 mm above the main body's
+**side rail**. The body therefore cannot lift off the toy, and it cannot
+sink because it stands on the table. Sideways and lengthways the knobs and
+the side guides locate it as before.
 
-| | |
-|---|---|
-| Major diameter, pitch | 14 mm, 3 mm, single start, right-handed |
-| Profile | trapezoidal with both flanks at 45°, root one full arc of 0.5 mm radius, crest flat 0.39 mm |
-| Depth | 1.1 mm |
-| Engagement | 23 mm tightened, at least 21.9 mm with the screw fully back (1.5 x diameter = 21) |
-| Clearance | 0.35 mm radial for PLA, 0.45 for ABS (`print_material`, `thread_clr_pla`, `thread_clr_abs`) |
-| Lead angle / friction angle | 4.2° / 19.5° at an assumed friction of 0.25: it holds by itself |
+The side rail runs along the toy's side from the lip under each ear to the
+clamp, 0.75 mm from the toy. It replaces the lip under the removed strip as
+the second side guide. It has a notch, 19.5 mm long, through which the
+drawn-back foot passes when a clamp is pulled off; the shoulder rests over
+the rail in front of and behind that notch (4.25 mm each).
 
-The 45° flanks are chosen for printing: screw and nut block are both printed
-with the thread upright, and no flank overhangs more than 45°. A buttress
-form with a steep loaded flank would put that flank on the overhanging side
-of an upright screw. The price is a sideways force on the nut block equal to
-the clamping force; the block has 7.6 mm of wall and sits between the spine
-and the post of the window.
+Two things are different in kind from before and worth knowing:
 
-**Print `coupon_thread` first.** It is a short nut and a short screw with
-the same thread. The clearance is a first value and does not transfer
-between printers.
+* The clamp itself now stays on by friction on the toy (foot and jaw), not
+  by a seat in the body. A tightened screw clamp does not walk off, but
+  there is no form fit against pulling it sideways.
+* The body is held with 0.3 mm of play, not pressed onto the toy.
+
+## The nut: how short it can be
+
+Asked for: about 25 % of 26 mm, 6.5 mm, as a target to be evaluated.
+Chosen: **9 mm (35 %)**, which gives 7.5 mm, 2.5 turns, of engagement after
+the two 0.75 mm lead-ins.
+
+| Consideration | 6.5 mm nut (25 %) | 9 mm nut (chosen) |
+|---|---|---|
+| Engaged turns after the lead-ins | 1.7 | 2.5 |
+| Flank pressure at 150 N / firm hand (450 N) | 3.0 / 8.9 MPa | 2.0 / 5.9 MPa |
+| Root shear at 450 N, across the layers | 3.0 MPa | 2.0 MPa (limit used: 5) |
+| Screw tilt the thread alone allows | about 8° | about 5° |
+
+Strength is not what sets the limit: even 1.7 turns would carry the load on
+paper. What does is that the first and last turn of a printed thread are
+incomplete and carry little, that the flank pressure decides how fast PLA on
+PLA wears over many tightenings, and that a very short nut lets the screw
+lean. 2.5 turns keeps the pressure under 6 MPa at the hardest hand force and
+leaves one full turn in reserve if the end turns wear. The 10 MPa limit in
+the report is a cautious assumption, not a measured value.
+
+The nut is pushed apart by a force equal to the clamping force (the price of
+45° flanks, which is what lets screw and nut print without support). Its
+walls are 5.65 mm; the stress that would split it is about 1.4 MPa at 450 N.
+No reinforcement was added around it.
+
+## The foot's clip
+
+![exploded](../exports/previews/clamp_exploded.png)
+
+There are no springing tabs. The screw's head is 11.2 mm on an 8 mm neck,
+with a 45° shoulder. The foot has a round chamber in the middle and an entry
+channel from one side.
+
+* **Unloaded**, the foot hangs on the head's shoulder. The chamber's ledge is
+  1.0 mm higher than the channel's, so the hanging foot sits 1.0 mm behind
+  the channel's ledge and cannot slide off.
+* **Under load**, the domed end of the screw sits in a dish, 0.5 mm deep, in
+  the foot's floor. It cannot slide off then either, and the dome lets the
+  foot lie flat if the screw leans.
+* **To take it off**, lift the foot about half a millimetre toward the screw
+  (anywhere between the loaded position and 0.7 mm above it) and push it
+  sideways. To put it on, do the reverse. This works with the clamp fully
+  assembled, on or off the toy.
+
+Clearance of the socket: 0.30 mm for PLA, 0.40 for ABS (`foot_clr_pla`,
+`foot_clr_abs`). The latch dimensions are `foot_latch`, `foot_pass` and
+`foot_dish`. With the foot off, the screw can be turned out upward and the
+nut slides out: that is how the clamp comes apart.
+
+Not verified: that a latch of 1.0 mm and a window of 0.7 mm feel right in
+the hand on a real print. Both are parameters.
 
 ## Stops
 
-* **Turning back:** after 4 mm (1.3 turns) the pad meets the underside of
-  the nut block. The thread is still fully engaged, so the screw cannot come
-  out. Stop turning there.
-* **Turning in:** 6 mm beyond the nominal tightened position the knob meets
-  the top of the frame. A thinner toy uses part of this.
-* **Captive:** the pad is larger than the thread and cannot pass up through
-  the nut block; the knob cannot pass down. The key is inside the frame's
-  lower beam in every working position and cannot slide out.
+* **Turning back:** after 3.9 mm (1.3 turns) the foot meets the underside of
+  the riser, 1.7 mm above the toy. Stop turning there.
+* **Turning in:** 3 mm beyond the nominal position the knob meets the riser.
+  A thinner toy uses part of this.
+* **Captive:** with the foot on, the screw cannot come out upward, and the
+  knob cannot pass down.
 
-There is no torque limiter. The limit on force is the hand on a 40 mm knob.
+There is no torque limiter. The limit on force is the hand on a 36 mm knob.
 
 ## Estimated loads
 
-From `build.py check` (`clearance_report.md`). Material values are typical
-data-sheet figures, not measured on these prints. "Firm hand" is 1.5 N m on
-the knob, which gives about 450 N in the screw at a friction of 0.25.
+From `build.py check` (`clearance_report.md`). "Firm hand" is 1.5 N m on the
+knob, about 450 N in the screw at a friction of 0.25.
 
 | | at 150 N | firm hand, 450 N | limit used |
 |---|---|---|---|
-| Torque on the knob | 0.5 N m (25 N at the rim) | 1.5 N m | |
-| Jaw bending, at the end of its fillet | 5.7 MPa | 17 MPa | 50 PLA / 35 ABS, along the layers |
-| Spine, bending and tension | 4.9 MPa | 15 MPa | same |
-| Top beam at the screw hole | 2.4 MPa | 7 MPa | same |
-| Screw core, torsion | | 4.7 MPa | 20 PLA / 15 ABS, across the layers |
-| Thread flank pressure | 0.7 MPa | 2 MPa | |
-| Pad on its seat | 0.5 MPa | 1.5 MPa | |
-| **Screw neck, pull against the back stop** | | **10.5 MPa** | 20 PLA / 15 ABS, across the layers |
+| Torque on the knob | 0.5 N m (28 N at the rim) | 1.5 N m | |
+| Jaw bending, at the end of its fillet | 5.8 MPa | 17.4 MPa | 50 PLA / 35 ABS along the layers, half of it allowed |
+| Spine, bending and tension | 5.3 MPa | 15.9 MPa | same |
+| Top beam at the screw hole | 4.3 MPa | 12.8 MPa | same |
+| Thread flank pressure | 2.0 MPa | 5.9 MPa | 10 (assumed, for wear) |
+| Screw core, torsion | | 4.7 MPa | 20 PLA / 15 ABS across the layers |
+| Screw neck, compression | 3.0 MPa | 9.0 MPa | |
+| Foot on the toy | 0.8 MPa | 2.4 MPa | |
+| **Screw neck, pull against the back stop** | | **10.5 MPa** | 20 PLA / 15 ABS across the layers |
+| Foot lip, same pull | | 6.1 MPa | |
 
-**Weakest regions, in this order:**
+**Weakest regions:**
 
-1. **The neck of the screw above its end flange** (8 mm, in the key's
-   groove). It carries nothing while clamping. It is pulled only when the
-   screw is turned back hard against its stop, and then across the layers.
-   Estimated margin about 1.9 in PLA, 1.4 in ABS.
-2. **The jaw at the end of its fillet**, if the clamp is overtightened.
-   Margin about 2.9 in PLA, 2 in ABS at the firm-hand force.
-3. **The toy.** Its housing is thin plastic of unknown strength and is
-   probably weaker than the clamp. 450 N on it is not a target. The
-   attachment needs only enough force not to shift.
+1. **The screw's 8 mm neck**, when the screw is turned back hard after the
+   foot has met the riser. It is pulled across the layers then; margin about
+   1.9 in PLA, 1.4 in ABS. It carries only compression while clamping.
+2. **The jaw at the end of its fillet** if overtightened: margin about 2.9
+   in PLA and 2.0 in ABS at the firm-hand force. In ABS this and the spine
+   are at the allowed limit; the frame was not made thinner than that.
+3. **The toy.** The foot now presses on the case itself, on 191 mm²: 0.8 MPa
+   at 150 N. The housing's strength is not known. Tighten until the toy no
+   longer shifts in the clamp, not until the knob stops.
 
-Frame stiffness is estimated at about 500 N/mm, so an eighth of a turn past
-contact is already near 190 N if the toy did not give. Tighten until the
-attachment no longer moves, not until the knob stops.
-
-Not analysed: creep of PLA under a constant load, fatigue over many cycles,
-wear of the thread, and the fit of printed threads on a particular printer.
+Not analysed: creep, fatigue, wear of the thread and of the foot's dish, and
+the fit of printed threads on a particular printer.
 
 ## Putting the attachment on
 
 ![released](../exports/previews/clamp_released.png)
 
-1. Turn both screws back until the pads are up against the nut blocks.
-2. Lower the attachment onto the two knobs (`assembly.md`). The shoes rest
-   on the toy's front frame. The body stands on the table; the toy has to
-   come up 8 mm to meet the shoes, so lift the toy's rear edge a little or do
-   this with the toy held up.
-3. Push a clamp on from each side: jaw under the toy, upper part over the
-   shoe strip, until the pad is over its seat. The spine then stands 1 mm
-   outside the strip.
-4. Turn each knob clockwise. The pad drops into the seat, the frame rises
-   1 mm and the jaw comes up under the toy. Tighten gently.
+1. Turn both screws back until the feet stop under the risers.
+2. Lower the attachment onto the two knobs (`assembly.md`). The body stands
+   on the table; the toy has to be 8 mm above the table, so lift its side a
+   little for the next step.
+3. Push a clamp on from each side, jaw under the toy, until the spine is
+   0.5 mm from the side rail and the frame's rear face is level with the end
+   of the rail. The toy now lies on the two jaws.
+4. Turn each knob clockwise until the foot holds the toy down on the jaw.
 
 Taking it off: turn both knobs back to the stop, pull the clamps off
 sideways, lift the attachment off.
-
-## Service
-
-Everything comes apart by hand. With the clamp off the toy, turn the screw
-in until the knob stops: the key's slot is then below the frame. Push the
-key out, take the pad off, turn the screw out upward, slide the nut block
-out of the window. Each of the five parts is replaced by printing it again.
-
-![exploded](../exports/previews/clamp_exploded.png)
 
 ## Where this departs from the specification
 
 | Specification | This design | Why |
 |---|---|---|
-| "A substantial fixed clamp body" | The frame is substantial but **not fixed** to the attachment; it is a separate part pushed on from the side | The attachment is lowered onto the knobs from above, so whatever goes under the toy has to move. With no metal, a fixed body with a moving hook needs a printed pivot or a screw in tension, both loaded across the layers. A one-piece C puts the screw in compression and the frame's load along its layers |
-| Keep the swing arm's retention function | Kept: a jaw under the toy's back. The swing motion is gone; the jaw slides in | A C-frame around the toy's edge cannot swing about its own screw |
-| Keep both rear locking positions | Two clamps, one per side, behind the gear covers; **9 mm further to the rear** | The frame is 32 mm wide and has to clear the gear cover |
-| Keep overall dimensions unless necessary | Toy and motors 3 mm higher (8 mm); overall width 274 mm over the clamps; **the knobs are 118 mm above the table**, 47 mm above the shaft caps | The jaw thickness sets the first. The height is the stack of pad, 23 mm of thread engagement, top beam, travel reserve and knob above the shoe strip |
-| No small necks at the pad | The pad hangs on an 8 mm neck of the 14 mm screw | The screw has to pass through the nut block, so its end cannot be wider than the thread's root. The neck is unloaded while clamping (see "Weakest regions") |
-| Pivoting or self-aligning pad | Domed screw end in a flat socket with 0.4 mm play: the pad tilts a degree or two | A deeper joint would need a thinner neck |
-| No metal hardware | None in the clamps. The motor screws, the CYD inserts and the pinion set screws elsewhere in the attachment are unchanged | "Do not modify unrelated components" |
-| Positive stop against over-tightening | A travel stop (the knob on the frame), not a force limit | A printed torque limiter would be the kind of fragile feature the specification rules out |
+| Nut about 25 % of its height | 35 % (9 mm) | see "The nut" |
+| Nut housing integrated into the riser | A separate nut in a window of the riser | The frame is printed lying down so that jaw, spine and top beam are loaded along the layers; a thread printed that way would be poor. The window adds 4 mm of floor under the nut |
+| Remove the L-shaped block | The body's strip, lip and pad seat are removed; the frame's jaw and spine stay | see "How the specification was read" |
+| Clip-on foot | A keyed socket with a latch by position, no snap | Rigid PLA does not spring far enough for a snap over an 11 mm head without thin tabs |
+| No new contact points | One new feature: the side rail and the frame's shoulder over it | Something has to connect the clamp to the attachment once the strip is gone. It replaces the old lip as the side guide and does not touch the toy's face |
+| Both clamps in their original positions | Y = 63 (first screw clamp 65, swing arms 56); screw axis 10 mm inside the toy's edge (was 4) | The frame must pass behind the gear cover; the foot must be wholly on the case |
+| Slimmer | Thickness 32 → 28 mm, height −27 %, volume −44 %; width across the C unchanged | The spine and jaw sections are sized by bending and are at the allowed stress in ABS |
 
 ## Not known
 
-* Whether the printed thread runs freely at the modelled clearance.
-* The toy's thickness: 1 mm more than the reference value and the jaw no
-  longer fits under it with the body on the table; more than 6 mm less and
-  the knob reaches its stop first.
-* Whether the toy's back is flat for 15 mm in from its side edge, and its
-  front frame for 20 mm.
-* Where the drawing screen starts. The frame's inner end is 4.7 mm outside
-  the placeholder screen opening and 12 mm above the toy's face.
+* Whether the printed thread runs freely at the modelled clearance, and how
+  the foot's latch feels.
+* The toy's thickness. A thicker toy lifts the main body's shoes off its
+  face or the body off the table; a thinner one uses the travel reserve.
+* Whether the toy's front frame is flat for 19 mm in from its side edge
+  (where the foot stands), and its back for 20 mm.
+* Where the drawing screen starts: the foot ends 11 mm outside the
+  placeholder opening, the riser's inner end 2.7 mm outside it and 11 mm
+  above the face.
 * How much force the toy's housing stands.
