@@ -1,17 +1,27 @@
 # Sketch-O-Tron
 
-Software for a self-contained machine that draws pictures on an Etch A
-Sketch by turning its two knobs with stepper motors.
+<p align="center"><img src="hardware/cad/exports/previews/assembly.png" width="640" alt="The Sketch-O-Tron attachment on an Etch A Sketch (CAD rendering)"></p>
 
-V1 is the complete software with the motors behind an interface: touchscreen
-interface, image conversion, path planning, drawing jobs, motion control, an
-optional browser interface over the device's own open Wi-Fi, and a desktop
-simulator running the same code. The motor hardware is not selected yet;
-until then the device runs with simulated motors (labelled as such) or with
-motion unavailable. An interrupted drawing is never resumed.
+Sketch-O-Tron turns an ordinary Etch A Sketch into a drawing robot. A
+printed attachment sits over the toy's two knobs; two stepper motors turn
+them through herringbone gears, and a 2.8-inch ESP32 touchscreen board (the
+"CYD", ESP32-2432S028R) converts a picture into a path the stylus can draw,
+shows that path, and drives the motors. Nothing on the toy is modified.
 
-Target: ESP32-2432S028R "CYD" (2.8-inch touchscreen), C++17, PlatformIO,
-Arduino, LVGL 9.2. Desktop: CMake, Linux.
+| Touchscreen | Path preview | Browser | Screw clamp |
+|---|---|---|---|
+| ![main screen](docs/images/cyd/main-ready.png) | ![planned path](docs/images/cyd/convert-path.png) | ![browser](docs/images/web/web-converter-path.png) | ![clamp](hardware/cad/exports/previews/clamp_section.png) |
+
+More screenshots and CAD renderings: `docs/GALLERY.md`.
+
+* **Software (V1, complete):** touchscreen interface, image conversion,
+  path planning, drawing jobs, motion control, an optional browser interface
+  over the device's own open Wi-Fi, and a desktop simulator running the same
+  code. Motors are not selected yet: until then the device runs with
+  simulated motors (labelled as such). An interrupted drawing is never resumed.
+* **Attachment (concept, being test-printed):** parametric OpenSCAD model in
+  `hardware/cad/`: low body, all-gear drive, flush CYD, two printed clamps.
+* **Built with** C++17, PlatformIO, Arduino and LVGL 9.2; CMake on Linux.
 
 ## Quick start
 
@@ -30,20 +40,16 @@ Etch A Sketch to erase it, jog to the start, set the origin, draw.
 
 | Document | Content |
 |---|---|
-| `docs/ARCHITECTURE.md` | structure, subsystems, safety model |
-| `docs/SOFTWARE_SPEC.md`, `docs/requirements/sketch_o_tron.md` | the V1 specification and the requirements with their tests |
+| `docs/ARCHITECTURE.md`, `docs/requirements/sketch_o_tron.md` | structure and safety model; the requirements and their tests |
 | `docs/IMAGE_PROCESSING.md`, `docs/DRAWING_JOB_FORMAT.md`, `docs/API.md` | algorithms and styles, job files, browser API |
-| `docs/HARDWARE_ABSTRACTION.md`, `docs/CYD_CONFIGURATION.md` | hardware interfaces, the board, what was verified |
-| `docs/BUILD_AND_TEST.md`, `docs/PERFORMANCE.md` | building, flashing, tests, measurements on the real board |
-| `hardware/cad/README.md`, `docs/PHYSICAL_DESIGN_SPEC.md`, `docs/PHYSICAL_DESIGN_SPEC_REV2.md`, `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` | the printable attachment (OpenSCAD, concept stage) and its specification |
-| `docs/KNOWN_LIMITATIONS.md` | limits, unverified items, hardware information needed next |
+| `docs/HARDWARE_ABSTRACTION.md`, `docs/BUILD_AND_TEST.md` | hardware interfaces and the board; building, flashing, tests |
+| `hardware/cad/README.md` | the printable attachment and its specifications |
+| `docs/KNOWN_LIMITATIONS.md` | limits, unverified items, hardware still needed |
 
-Status: verified by automated tests and by a recorded run on the real board
-over its serial console. The picture and touch response of the physical
-display still have to be confirmed by a person, and no motors are connected.
-
-Layout: `core/` portable core, `ui/cyd/` touchscreen, `ui/web/` browser,
-`firmware/`, `simulator/`, `tests/`, `examples/`, `hardware/`, `docs/`.
+Status: verified by automated tests and on the real board over its serial
+console; no motors are connected yet. Layout: `core/` portable core,
+`ui/cyd/` touchscreen, `ui/web/` browser, `firmware/`, `simulator/`,
+`tests/`, `hardware/`, `docs/`.
 
 ## Development process
 

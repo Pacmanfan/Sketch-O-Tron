@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000030",
+ "runs": [
+  {
+   "at": "2026-11-27T02:49:48.112060+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000030",
+   "request": "2026-11-26-ensure-all-code-is-checked-in--req-chat-20261126-008.md",
+   "request_id": "REQ-CHAT-20261126-008",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261126T214934-4177485"
+   ],
+   "evidence": [
+    "VER-000031"
+   ],
+   "head": "464bdf8bdb7b2fcf03ee1a48a714e52ecd0a3b2b",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

@@ -24,6 +24,7 @@ docs/architecture/              current system explanation
 * `docs/ARCHITECTURE.md` — current architecture and subsystem map of Sketch-O-Tron; `docs/architecture/README.md` indexes the product documents.
 * `docs/requirements/sketch_o_tron.md` — the product requirements (SOT-*), traced to `docs/SOFTWARE_SPEC.md` and to the tests that verify them.
 * `docs/requirements/sketch_o_tron_mechanical.md` — the requirements of the printable attachment (SOT-MECH-*), traced to `docs/PHYSICAL_DESIGN_SPEC.md` its revision `docs/PHYSICAL_DESIGN_SPEC_REV2.md` and the clamp addendum `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md`; the CAD is in `hardware/cad/` (start with its `README.md`).
+* `docs/GALLERY.md` — the project in pictures: CAD renderings of the attachment, touchscreen and browser screenshots (`docs/images/`).
 * `docs/decisions/README.md` — active ADRs; historical records are under
   `docs/history/decisions/`.
 * `CI_CD.md` — technical map of the development-control system as implemented (components, lifecycle, state, verification).

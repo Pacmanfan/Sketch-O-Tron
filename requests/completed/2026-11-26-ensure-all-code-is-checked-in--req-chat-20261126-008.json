@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261126-008",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-26T21:44:50-05:00",
+  "created_utc": "2026-11-27T02:44:50+00:00",
+  "id_date": "2026-11-26",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "ensure all code is checked in here : https://github.com/Pacmanfan/Sketch-O-Tron.git . add a readme, screenshots. cad renderings, project description, etc...",
+  "file": "requests/inbox/2026-11-26-ensure-all-code-is-checked-in--req-chat-20261126-008.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "b2bf4de38ae3bbc97b39daa52f96941fcc0405ce107bc439b858789f1bc6ebb8",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests DOCUMENTATION: request statement is framed as documentation: readme, screenshots)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "ensure all code is checked in here : https://github.com/Pacmanfan/Sketch-O-Tron.git . add a readme, screenshots. cad renderings, project description, etc..."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "readme",
+        "strength": "strong",
+        "note": "",
+        "sentence": "ensure all code is checked in here : https://github.com/Pacmanfan/Sketch-O-Tron.git . add a readme, screenshots. cad renderings, project description, etc..."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "screenshots",
+        "strength": "strong",
+        "note": "",
+        "sentence": "ensure all code is checked in here : https://github.com/Pacmanfan/Sketch-O-Tron.git . add a readme, screenshots. cad renderings, project description, etc..."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000030"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-27T02:49:48.265310+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000030",
+        "at": "2026-11-27T02:49:48.112060+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261126T214934-4177485"
+        ]
+      }
+    ]
+  }
+}
