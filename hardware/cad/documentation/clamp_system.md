@@ -37,24 +37,26 @@ screw and the case.
 ## Before and after
 
 "Previous" is the 24 mm clamp with a separate nut in a window. "Now" has the
-thread cut straight into a solid riser (REQ-CHAT-20261126-005).
+thread cut straight into a solid riser (REQ-CHAT-20261126-005) and is drawn for
+the toy's measured thickness, 29.0 mm instead of 31.9 (REQ-CHAT-20261126-006;
+see "The toy's thickness").
 
 | | first screw clamp | previous | now |
 |---|---|---|---|
-| Top of the knobs above the table | 117.8 mm | 79.8 mm | **69.8 mm** |
-| … above the deck | 69.0 mm | 31.1 mm | 21.1 mm |
-| … against the motor shaft caps (70.8 mm) | 47.0 mm above | 9.1 mm above | 1.0 mm **below** |
+| Top of the knobs above the table | 117.8 mm | 79.8 mm | **69.05 mm** |
+| … above the deck | 69.0 mm | 31.1 mm | 20.3 mm |
+| … against the motor shaft caps (70.8 mm) | 47.0 mm above | 9.1 mm above | 1.7 mm **below** |
 | Riser (the top of the frame) | 48.5 mm | 19.9 mm: 3.5 floor, 9 nut, 7 top beam | **10 mm, solid** |
 | Engaged thread | 23 mm, 7.7 turns | 7.5 mm, 2.5 turns | 8.5 mm, 2.8 turns |
 | Thread | 14 mm x 3 mm | same | same |
 | Frame thickness (along the toy's side) | 32 mm | 24 mm | 24 mm |
-| Frame height x width across the C | 98.8 x 48.6 mm | 69.8 x 47.6 mm | **59.8 x 42.7 mm** |
+| Frame height x width across the C | 98.8 x 48.6 mm | 69.8 x 47.6 mm | **59.05 x 42.7 mm** |
 | Knob | 40 x 13 mm | 36 x 8 mm | 36 x 8 mm |
-| Screw, end to top of knob | 68.0 mm | 37.9 mm | 27.9 mm |
+| Screw, end to top of knob | 68.0 mm | 37.9 mm | 30.05 mm |
 | Foot | 22 x 11.6 mm pad and a key | 18 x 8 mm | 18 x 8 mm |
 | Printed parts per clamp | 5 | 4 | **3** |
-| Plastic per clamp (solid volume) | 110.8 cm³ | 50.5 cm³ | **39.3 cm³** |
-| Frame margin at a hard twist, PLA / ABS | 2.9 / 2.0 | 2.0 / 1.4 | 2.5 / **1.7** |
+| Plastic per clamp (solid volume) | 110.8 cm³ | 50.5 cm³ | **39.3 cm³** (measured before the thickness change; nearly the same) |
+| Frame margin at a hard twist, PLA / ABS | 2.9 / 2.0 | 2.0 / 1.4 | 2.4 / **1.7** |
 | Overall width over the clamps | 274.1 mm | 268.0 mm | 268.0 mm |
 | Clamp position along the toy's side | Y = 65 | Y = 61 | Y = 61 |
 
@@ -75,6 +77,23 @@ old top beam's (18 MPa against 25 at a hard twist). The frame is now
 stronger in ABS than the previous version, not weaker.
 
 The price is in printing: see "The thread in the riser".
+
+### The toy's thickness
+
+The owner measured the toy at about 29.0 mm, the knobs not counted and the
+ridge under its back included (2026-11-26). The model had 31.9 mm from the
+reference model. With the measured value the toy's front face is 2.9 mm
+lower, and so are the main body's shoes and the knob sockets.
+
+The foot did not reach the real toy's face: the screw could go only 2 mm
+past the face of the 31.9 mm toy. The screw is now 2.15 mm longer and reaches
+the measured face, with the same 2 mm reserve beyond it.
+
+The frame comes down only 0.75 mm, not 2.9. Its riser has to pass over the
+main body's side rail when the frame is drawn off, and that rail's top is set
+by the deck (the motors' length), not by the toy. So the riser stays at the
+rail's height, and the foot gets more room to back off: 3.85 mm instead of
+1.7.
 
 ## How one clamp works
 
@@ -183,10 +202,10 @@ the hand on a real print. Both are parameters.
 
 ## Stops
 
-* **Turning back:** after 3.9 mm (1.3 turns) the foot meets the underside of
-  the riser, 1.7 mm above the toy. Stop turning there.
-* **Turning in:** 2 mm beyond the nominal position the knob meets the riser.
-  A thinner toy uses part of this.
+* **Turning back:** after 6.05 mm (2.0 turns) the foot meets the underside of
+  the riser, 3.85 mm above the toy. Stop turning there.
+* **Turning in:** 2 mm beyond the nominal position the knob meets the riser:
+  room for the tolerance of the measured thickness.
 * **Captive:** with the foot on, the screw cannot come out upward, and the
   knob cannot pass down.
 
@@ -261,8 +280,9 @@ sideways, lift the attachment off.
 * Whether the thread printed lying down in the frame runs freely at the
   modelled clearance, and how the foot's latch feels.
 * What acetone smoothing does to the fits and to the strength.
-* The toy's thickness. A thicker toy lifts the main body's shoes off its
-  face or the body off the table; a thinner one uses the travel reserve.
+* The toy's thickness is now measured (29.0 mm, ridge included), but only
+  roughly. A thicker toy lifts the main body's shoes off its face or the body
+  off the table; a thinner one uses the 2 mm travel reserve.
 * Whether the toy's front frame is flat for 19 mm in from its side edge
   (where the foot stands), and its back for 20 mm.
 * Where the drawing screen starts: the foot ends 11 mm outside the

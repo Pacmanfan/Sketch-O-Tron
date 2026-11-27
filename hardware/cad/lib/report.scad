@@ -83,7 +83,7 @@ module report() {
     check("finger bending strain %", 150 * collet_wall * knob_grip / (finger_len * finger_len), 150 * collet_wall * knob_grip / (finger_len * finger_len) <= 1.5,
           "at the modelled interference; keep below about 1.5 % (PLA and ABS)");
     check("ears clear above the toy's front face", min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face >= 0.5,
-          "collar, snap tongues and rims; only the front shoes touch the toy's face (REFERENCE toy thickness)");
+          "collar, snap tongues and rims; only the front shoes touch the toy's face (toy thickness measured by the owner)");
     check("body clear of the toy's bottom edge", toy_gap, toy_gap > 0);
     corner = norm([eas_w / 2 - eas_screen_margin_x - knob_x, eas_screen_y0 - knob_y]);
     check("gear cover clear of the drawing screen", corner - r_cover_knob, corner >= r_cover_knob,
@@ -139,7 +139,7 @@ module report() {
     check("thread engaged over the whole travel", zf_top - thread_lead_in - (z_tip_back + z_thread0), zf_top - thread_lead_in - (z_tip_back + z_thread0) >= thread_pitch && z_tip_load + z_thread0 <= zf_arm0 + thread_lead_in + 0.5 && z_tip_load + screw_len >= zf_top, "at least one full turn engaged with the screw fully back; tightened, the thread spans the whole riser");
     check("screw travel, tightened to fully back", clamp_travel, clamp_travel >= 1.5, str(clamp_travel / thread_pitch, " turns; the foot then meets the riser (stop)"));
     check("foot clear of the toy when drawn back", z_tip_back - foot_hang - foot_floor - z_face, z_tip_back - foot_hang - foot_floor - z_face >= 1.2, "so the frame slides off sideways");
-    check("travel stop when tightening", stop_reserve, stop_reserve >= 2, "the knob meets the riser this far beyond the nominal position (REFERENCE toy thickness: a thinner toy uses part of it)");
+    check("travel stop when tightening", stop_reserve, stop_reserve >= 2, "the knob meets the riser this far beyond the nominal position: room for the tolerance of the measured toy thickness");
     check("screw cannot come out", foot_d - (thread_d + 1.0), foot_d > thread_d + 2 * thread_clr + 2 && tip_d < thread_minor + 2 * thread_clr, "with the foot on, it cannot pass up through the riser; the knob cannot pass down. Take the foot off and the screw turns out upward");
     check("foot latch: hanging", foot_latch, foot_latch >= 0.8, "the unloaded foot hangs this far behind the entry channel's ledge: it cannot slide off the head");
     check("foot latch: under load", foot_dish, foot_dish >= 0.4, "depth of the dish the domed end sits in: the loaded foot cannot slide either");

@@ -14,12 +14,13 @@ untagged value and prints the counts.
 | Motor shaft | dia 5, 20 above the boss | owner |
 | Switch (push-on/push-off) | 12.5 mm hole, 25 mm behind the panel | owner, 2026-11-24 |
 | Barrel jack | 11 mm hole, 25 mm behind the panel | owner, 2026-11-24 |
+| Toy thickness, knobs not counted, ridge under the back included | about 29.0 (first reading 29.5) | owner, 2026-11-26 |
 
 ## Reference, not verified [R]
 
 | Item | Value | Source |
 |---|---|---|
-| Toy body | 227.5 x 186 x 31.9, corner radius 2 | Printables 153135 (no model number) |
+| Toy body | 227.5 x 186, corner radius 2 (it gave 31.9 for the thickness; measured since) | Printables 153135 (no model number) |
 | Knob spacing, distance behind the bottom edge | 188.88, 18.56 | same single source gave 190.38; reduced by 1.5 after the owner's test print of the body (approximate) |
 | Knob diameter, height above the face | 28.29, 10.9 | same; two adapter designs use a 28.3 bore; one of them says the knob is 14 tall |
 | CYD PCB and hole pattern | 86 x 50, holes 78 x 42, dia 3.2 | manufacturer drawing |
@@ -36,7 +37,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 - [ ] `knob_spacing` — knob centre to centre
 - [ ] `knob_y` — knob centre to the bottom edge (it sets the smallest gear centre distance)
 - [ ] `knob_d`, `knob_h` — knob diameter over the knurl; height of the knob top above the front face
-- [ ] `eas_t` — body thickness, table to front face
+- [x] `eas_t` — body thickness, back to front face: about 29.0, ridge included (owner, 2026-11-26). Measure again to 0.2 mm if the foot runs short
 - [ ] `eas_w` — body width (the body of the attachment is drawn to it; nothing grips it)
 - [ ] `eas_screen_y0`, `eas_screen_margin_x` — where the drawing screen's opening starts, from the bottom edge and from the side edge (decides the largest knob gear)
 - [ ] `knob_flutes`, `knob_flute_depth` — only for the knurled socket
@@ -58,7 +59,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 **For the clamps**
 
 - [ ] `eas_w` — the toy's width where the clamps sit (61 mm behind its bottom edge), to 0.2 mm. The side guides have 0.75 mm clearance each
-- [ ] `eas_t` — the toy's thickness at its side edge there (model: 31.9)
+- [x] `eas_t` — the toy's thickness at its side edge there: about 29.0 (owner)
 - [ ] Is the toy's side straight and vertical there, or rounded / tapered? Is the back flat for 20 mm in from the side edge (ribs, feet, a label, a rim)?
 - [ ] Is the front frame flat for 19 mm in from the side edge (the pressure foot stands there, directly on the case) and around the knob? Does the knob have a raised base?
 - [ ] The thread clearance that runs freely on the printer and material used (`coupon_thread`; `thread_clr_pla`, `thread_clr_abs`, `thread_clr_lying`), and the socket clearance of the foot (`foot_clr_pla`, `foot_clr_abs`)

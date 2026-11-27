@@ -47,7 +47,7 @@ if (sheet == "top") {
     dim_v(0, deck_top, -x_max - 8, -x_out, str("deck ", r1(deck_top)));
     dim_v(0, cover_top, -x_max - 20, -x_max, str("covers ", r1(cover_top)));
     dim_v(0, cap_top, x_max + 8, motor_x, str("shaft caps ", r1(cap_top)));
-    dim_v(toy_lift, z_face, x_max + 20, eas_w / 2, str("toy ", eas_t, " [R]"));
+    dim_v(toy_lift, z_face, x_max + 20, eas_w / 2, str("toy ", eas_t, " [V]"));
     dim_v(0, toy_lift, x_max + 30, eas_w / 2, str(toy_lift));
     title("FRONT VIEW (from the user); the line is the table  -  concept, not for production", [-x_max, -14]);
 } else {
@@ -63,7 +63,7 @@ if (sheet == "top") {
     dim_v(0, cover_top, y_front - 20, y_front, str("covers ", r1(cover_top)));
     dim_v(0, cap_top, y_front - 32, y_front, str("shaft caps ", r1(cap_top)));
     dim_v(toy_lift, deck_z, y_front - 44, motor_y - motor_body / 2, str("motor ", motor_len, " [V]"));
-    dim_v(toy_lift, z_face, 70, 60, str("toy ", eas_t, " [R]"));
+    dim_v(toy_lift, z_face, 70, 60, str("toy ", eas_t, " [V]"));
     dim_v(0, toy_lift, 96, 60, str("lift ", toy_lift));
     dim_v(0, z_knob_top, 84, knob_y + knob_d / 2, str("knob top ", z_knob_top, " [R]"));
     title("SIDE VIEW (from the right); the line is the table; outlines: toy, knob, motor  -  concept, not for production", [y_front - 44, -14]);

@@ -24,10 +24,10 @@
 $fa = 6;     // [D] facet angle
 $fs = 0.5;   // [D] facet size
 
-/* [Etch A Sketch — reference model "uamo", Printables 153135; not a verified 33700] */
+/* [Etch A Sketch — reference model "uamo", Printables 153135; not a verified 33700; values tagged [V] were measured by the owner] */
 eas_w            = 227.50;  // [R] body width
 eas_h            = 186.00;  // [R] body depth on the table (bottom edge to top edge)
-eas_t            = 31.90;   // [R] body height: table to front face
+eas_t            = 29.00;   // [V] body thickness, excluding the knobs, from the lowest point of the back to the front face (the ridge under the back included): measured by the owner, about 29 (2026-11-26; first reading 29.5). The reference model gave 31.90
 eas_corner_r     = 2.0;     // [R] corner radius in plan view
 knob_spacing     = 188.88;  // [R] knob centre to centre: reference value 190.38 less 1.5, from the owner's test print of the body (one knob sat about 1.5 mm inward of its bore, 2026-11-25); approximate, measure it
 knob_y           = 18.56;   // [R] knob axis behind the bottom edge
@@ -321,17 +321,18 @@ foot_h      = foot_floor + foot_hw + head_cone + foot_lip;   // [C] height of th
 foot_hang   = foot_pass + foot_latch;                   // [C] the unloaded foot hangs this far below its loaded position on the screw (plus the dish)
 spine_in    = clamp_axis_in + side_clr + rail_t + 0.5;  // [C] inner face of the spine, from the screw axis: outside the side rail
 // frame heights above the table (the frame stands on the table)
-zf_arm0     = z_face + foot_h + foot_back;              // [C] underside of the riser
-zf_top      = zf_arm0 + riser_h;                        // [C] top of the frame
 zf_shoulder = deck_top + rail_gap;                      // [C] underside of the frame's shoulder over the side rail
+zf_arm0     = max(z_face + foot_h + foot_back, zf_shoulder);   // [C] underside of the riser: room for the foot and for drawing it back, but never lower than the shoulder (the riser passes over the side rail when the frame is drawn off)
+zf_top      = zf_arm0 + riser_h;                        // [C] top of the frame
 rail_notch  = foot_d + 0.8;                             // [C] length of the notch in the side rail that the foot passes through when a clamp is drawn off
-rail_notch_z = foot_back - 0.3 - 1.0;                   // [C] floor of that notch above the toy's front face: 1 mm under the drawn-back foot
+foot_room   = zf_arm0 - z_face - foot_h;                 // [C] room above the tightened foot: how far it can be drawn back (foot_back, or more where the riser is held up by the side rail)
+rail_notch_z = foot_room - 0.3 - 1.0;                   // [C] floor of that notch above the toy's front face: 1 mm under the drawn-back foot
 rail_end    = clamp_y + frame_w / 2 + 4.0;              // [C] rear end of the side rail: 4 mm behind the frame, so that the piece behind the notch is sturdy
 frame_x0    = -(thread_d / 2 + thread_clr + thread_boss_wall);   // [C] frame outline from the screw axis: inner end ...
 //                  // [C] frame outline from the screw axis: inner end ...
 frame_x1    = spine_in + spine_t;                       // [C] ... and outer face of the spine
 // screw heights, from the end of the screw upward
-z_tip_load  = z_face + foot_floor - foot_dish;          // [C] end of the screw above the table, tightened on the reference toy
+z_tip_load  = z_face + foot_floor - foot_dish;          // [C] end of the screw above the table, tightened on the toy
 z_neck1     = foot_h - foot_floor + foot_dish + 0.4;    // [C] upper end of the neck (above the foot's lip in every position)
 z_thread0   = z_neck1 + head_cone + 0.2;                // [C] start of the thread
 screw_len   = zf_top + stop_reserve - z_tip_load;       // [C] end of the screw to the underside of the knob

@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261126-006",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-26T21:00:42-05:00",
+  "created_utc": "2026-11-27T02:00:42+00:00",
+  "id_date": "2026-11-26",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The Etch A Sketch measures about 29.5 mm thick, excluding the knobs (owner's measurement of the original toy, 2026-11-26). The CAD model used 31.9 mm from the reference model, so the clamp is too big and the screw with its pressure foot does not meet the case surface. Set the toy's thickness to the measured 29.5 mm and lower the clamp to match. (Owner's answer to the question where the ~5 mm comes from: it was an estimate; set 29.5.)",
+  "file": "requests/inbox/2026-11-26-the-etch-a-sketch-measures-abo-req-chat-20261126-006.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "6fb25f674dfc7504f8898ba6664045e179bd44f1f6e2477d808a2b539068b2ea",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: does not",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "does not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The CAD model used 31.9 mm from the reference model, so the clamp is too big and the screw with its pressure foot does not meet the case surface."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000028"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-27T02:23:15.505522+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000028",
+        "at": "2026-11-27T02:23:08.120752+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261126T212301-4048239"
+        ]
+      }
+    ]
+  }
+}
