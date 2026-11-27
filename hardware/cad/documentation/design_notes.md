@@ -32,7 +32,7 @@ before the addendum. Every printed part is meant for PLA or ABS.
 levers and clamp towers proved too fragile and are gone, with their bolts,
 nuts and inserts. Each side now has a printed C-clamp with a 14 mm printed
 screw (`clamp_system.md`). The toy and the motors are 8 mm above the table
-(the jaw under the toy is 7 mm thick), so all heights below are 3 mm more
+(the jaw under the toy is 8 mm thick), so all heights below are 3 mm more
 than with the swing arms.
 
 **Compact screw clamps (REQ-CHAT-20261126-003):** the clamp was slimmed.
@@ -42,8 +42,12 @@ directly on the toy's case. The clamp frame now holds the attachment through
 a side rail of the main body. The clamp was then made thinner and lower once more
 (REQ-CHAT-20261126-004: 24 mm thick, margin kept for PLA only). Then the
 separate nut and its window were replaced by a solid 10 mm riser with the
-thread in it (REQ-CHAT-20261126-005). The clamp knobs are 69.8 mm above the
-table (were 118), 1 mm below the shaft caps.
+thread in it (REQ-CHAT-20261126-005). After the owner's first print, the
+model uses the measured toy (29.0 mm, with a 2.5 mm ridge under its back),
+each jaw has a pad inside that ridge so that the frame cannot tilt, and the
+foot is screwed captive onto the screw's head (REQ-CHAT-20261126-006, -007).
+The clamp knobs are 67.1 mm above the table (were 118), 3.7 mm below the
+shaft caps.
 
 ## The stack of heights, and what sets each
 
@@ -52,18 +56,18 @@ The body's walls stand on the table (Z = 0).
 | Level | Z | Set by |
 |---|---|---|
 | body bottom, underside of a released clamp frame | 0 | the table |
-| motor bottom, toy back | 8 | room for the clamp jaws under the toy (`toy_lift`) |
+| motor bottom, jaw top under the toy's ridge | 8 | room for the clamp jaws under the toy (`toy_lift`); the ridge is 0.2 higher, the toy's flat back 2.7 higher on the jaws' pads |
 | motor mounting face = deck underside | 45.75 | motor length (measured) |
 | deck top = screen bezel | 48.75 | 3 mm deck |
 | gears | 49.35 – 56.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
 | gear cover top | 59.35 | 1 mm air, 2 mm roof |
 | motor shaft end | 67.75 | shaft length (measured: 20 mm above the boss) |
 | shaft cap top | 70.75 | 1 mm air, 2 mm roof |
-| top of the clamp frames | 59.8 | on the toy's front face: 8 mm foot, 2 mm to draw it back, 10 mm solid riser |
-| clamp knobs | 69.8 | 2 mm travel reserve and the 8 mm knob |
+| top of the clamp frames | 57.1 | on the toy's front face: 6.9 mm foot, 3 mm to draw it back (the toy rises 2.5 mm over the pads), 10 mm solid riser |
+| clamp knobs | 67.1 | 2 mm travel reserve and the 8 mm knob |
 
-For comparison the toy's front face is at 36.9 and its knob tops at 47.8
-(reference values). **The two shaft caps are the highest points and they
+For comparison the toy's front face is at 37.2 (measured thickness) and its
+knob tops at 48.1 (reference knob height). **The two shaft caps are the highest points and they
 are there only because the motor shafts are 20 mm long**; the gears need
 about 10 mm of it. Short of shortening the shafts, which is not proposed,
 nothing in the design can lower them. Everything else is at 56.35 or below.

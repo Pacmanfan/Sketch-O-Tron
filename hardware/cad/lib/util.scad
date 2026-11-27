@@ -112,11 +112,14 @@ module thread2d(d, pitch, depth, flank, root_r, grow = 0, n = 120) {
     polygon([for (i = [0 : n - 1]) let (s = pitch * i / n, u = min(s, pitch - s))
         (thread_r(u, d, pitch, depth, flank, root_r) + grow) * [cos(360 * i / n), sin(360 * i / n)]]);
 }
-// The threaded rod between z0 and z1, right-handed. The phase is absolute (the
-// middle of the root is at angle 360 * z / pitch), so a screw and a nut made
-// with the same values mesh when the screw is turned by 360 * (its offset) / pitch.
-module thread(d, pitch, depth, flank, root_r, z0, z1, grow = 0) {
-    translate([0, 0, z0]) rotate(360 * z0 / pitch)
-        linear_extrude(z1 - z0, twist = -360 * (z1 - z0) / pitch, slices = ceil((z1 - z0) / pitch * 48), convexity = 10)
+// The threaded rod between z0 and z1, right-handed (left = true: left-handed).
+// The phase is absolute (the middle of the root is at angle 360 * z / pitch,
+// or -360 * z / pitch for a left-hand thread), so a screw and a nut made with
+// the same values mesh when the screw is turned by 360 * (its offset) / pitch.
+// The section is symmetric, so the same section serves both hands.
+module thread(d, pitch, depth, flank, root_r, z0, z1, grow = 0, left = false) {
+    h = left ? -1 : 1;
+    translate([0, 0, z0]) rotate(h * 360 * z0 / pitch)
+        linear_extrude(z1 - z0, twist = -h * 360 * (z1 - z0) / pitch, slices = ceil((z1 - z0) / pitch * 48), convexity = 10)
             thread2d(d, pitch, depth, flank, root_r, grow);
 }

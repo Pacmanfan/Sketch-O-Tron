@@ -77,13 +77,18 @@ CLEAR = [
     ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
     # clamps: frame in place, half drawn out and off; nut, screw and foot tightened and released
     ("frame_clamped", "toy"), ("frame_clamped", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
-    ("frame_mid", "toy"), ("frame_mid", "body"), ("frame_off", "body"), ("frame_off", "toy"),
-    ("foot_mid", "body"), ("foot_mid", "toy"),
+    # half drawn out, the toy (and the body on it) ride eas_ridge_h higher over the jaw's pad
+    ("frame_mid", "toy_lifted"), ("frame_mid", "body_lifted"), ("frame_off", "body"), ("frame_off", "toy"),
+    ("foot_mid", "body_lifted"), ("foot_mid", "toy_lifted"),
     ("screw_clamped", "frame_clamped"), ("screw_released", "frame_clamped"),
     ("screw_clamped", "foot_clamped"), ("screw_released", "foot_released"),
     ("screw_clamped", "body"), ("screw_clamped", "gear_cover"), ("screw_clamped", "toy"),
     ("foot_clamped", "frame_clamped"), ("foot_released", "frame_clamped"), ("foot_released", "toy"),
     ("foot_clamped", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
+]
+# Pairs that MUST intersect: retention that only exists if the solids are in each other's way.
+HIT = [
+    ("screw_pulled", "foot_released", "the foot is captive: the screw pulled 1 mm out of the hanging foot runs into the foot's thread"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
@@ -160,7 +165,7 @@ def stl_volume(path):
 def run_interference():
     results = []
     with tempfile.TemporaryDirectory() as tmp:
-        for a, b, *why in [(a, b) for a, b in CLEAR] + TOUCH:
+        for a, b, *why in [(a, b) for a, b in CLEAR] + TOUCH + [(a, b, "HIT", w) for a, b, w in HIT]:
             out = Path(tmp) / "x.stl"
             if out.exists():
                 out.unlink()
@@ -170,6 +175,9 @@ def run_interference():
                 continue
             vol = 0.0 if ("empty" in text.lower() or not out.exists()) else stl_volume(out)
             empty = vol < 0.5      # mm^3: faces that only touch leave zero-volume slivers
+            if why and why[0] == "HIT":
+                results.append((a, b, f"HIT (required), {vol:.1f} mm^3" if not empty else "NO HIT", why[1]))
+                continue
             if not empty and not why:
                 results.append((a, b, "COLLISION", f"{vol:.1f} mm^3"))
                 continue
@@ -209,17 +217,17 @@ def cmd_check():
             print("FAIL", name, value, note)
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
-              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw and foot tightened and released, with the screw's thread in mesh with the frame's. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on).",
+              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw and foot tightened and released, with the screw's thread in mesh with the frame's. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on). Pairs marked HIT must intersect: they prove a retention (the screw pulled further out of the hanging foot must run into it).",
               "", "| A | B | Result | Note |", "|---|---|---|---|"]
     for a, b, res, note in inter:
         lines.append(f"| {a} | {b} | {res} | {note} |")
-        if res in ("COLLISION", "ERROR"):
+        if res in ("COLLISION", "ERROR", "NO HIT"):
             failed = True
             print("FAIL interference", a, b, res, note)
     n_pass = sum(1 for r in rows if r[2] == "PASS")
     n_clear = sum(1 for r in inter if r[2] == "CLEAR")
     summary = f"{n_pass} checks passed, {sum(1 for r in rows if r[2] == 'FAIL')} failed; {n_clear} pairs clear, " \
-              f"{sum(1 for r in inter if r[2].startswith('TOUCH'))} intended contacts, {sum(1 for r in inter if r[2] in ('COLLISION', 'ERROR'))} collisions"
+              f"{sum(1 for r in inter if r[2].startswith('TOUCH'))} intended contacts, {sum(1 for r in inter if r[2].startswith('HIT'))} of {len(HIT)} required hits, {sum(1 for r in inter if r[2] in ('COLLISION', 'ERROR', 'NO HIT'))} failures"
     lines += ["", f"**Summary:** {summary}.", ""]
     if not EXTRA:
         (HERE / "documentation/clearance_report.md").write_text("\n".join(lines))

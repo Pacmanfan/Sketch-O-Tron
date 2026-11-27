@@ -48,27 +48,29 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 
 Three parts per clamp, two clamps, the same parts on both sides (nothing is
 mirrored). None needs support. `print_material` in `config.scad` is set to
-"ABS": it selects the clearance of the thread and of the foot's socket. Set
+"ABS": it selects the clearance of the thread and of the foot's thread. Set
 it to "PLA" and export again for PLA.
 
 | Part | On the bed | Why this way | Notes |
 |---|---|---|---|
-| `clamp_frame` | one of its two flat faces (lying down), 43 x 60 mm | the layers follow the C: jaw, spine and riser are loaded along the layers, never across them | 4 or more perimeters, 40 % infill or more, and solid around the threaded bore. **The thread lies on its side**: no support in it; expect the roof of the bore to sag a little and run the screw through to clear it |
-| `clamp_screw` | the top of the knob (thread pointing up) | the thread is round and true; both flanks and the head's shoulder are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling, for the neck and head at the top |
-| `pressure_foot` | its contact face | the contact face comes off the bed smooth; the ledges of the socket are 45 degree overhangs, no bridges | 100 % infill. Remove any elephant's foot from the rim |
+| `clamp_frame` | one of its two flat faces (lying down), 43 x 57 mm | the layers follow the C: jaw, spine and riser are loaded along the layers, never across them; the pad on the jaw has 45 degree ramps | 4 or more perimeters, 40 % infill or more, and solid around the threaded bore. **The thread lies on its side**: no support in it; expect the roof of the bore to sag a little and run the screw through to clear it |
+| `clamp_screw` | the top of the knob (thread pointing up) | the threads are round and true; the flanks of both threads and the cone under the head are at 45 degrees | 100 % infill, or 5 perimeters so that the 11.8 mm core is solid. Slow, with cooling, for the neck and the small threaded head at the top |
+| `pressure_foot` | its contact face | the contact face comes off the bed smooth; the thread in its top is upright, its flanks 45 degree overhangs, no bridges | 100 % infill. Remove any elephant's foot from the rim |
 
 Print `coupon_thread` before the frames: a small block with the frame's
 thread, lying the same way, and a short screw.
 
 The main body is printed deck down as before. Its side rails have two short
 bridges each: 18.8 mm over the notch for the foot and about 9 mm over the
-relief for the gear cover's snap tongue.
+relief for the gear cover's snap tongue. Behind the ears the rails are lower
+where the clamp frames cross them.
 
 Check after printing: the screw turns through the frame by hand over its
-whole length; the foot slides onto the head when held half a millimetre up,
-drops and stays on when let go, and turns freely.
+whole length; the foot screws onto the head (left-hand thread: clockwise
+seen from above, about two and a half turns), then turns freely on it and
+cannot be pulled off.
 
-Acetone smoothing (ABS): keep the solvent off both threads, the screw's head
-and neck and the inside of the foot, and let the parts air for a few days
+Acetone smoothing (ABS): keep the solvent off the threads (the frame's, the
+screw's and the small one on its head and in the foot), and let the parts air for a few days
 before tightening hard. The strength figures in `clamp_system.md` do not
 count on smoothing.

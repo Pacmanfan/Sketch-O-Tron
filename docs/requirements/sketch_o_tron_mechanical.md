@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -37,9 +37,11 @@ The toy lies flat. Both motors stand below their knobs (toward the user), the
 left motor drives the left knob and the right motor the right knob, and the
 CYD lies flat, screen up, centred between the motors, with its screen surface
 flush with the top surface of the case. There is no raised or tilted console.
-The back of the toy and the bottoms of both motors are in one plane; that
-plane is above the table by the thickness the clamp jaws need under the
-toy's back, and the lower edge of the attachment stands on the table. The
+The lowest point of the toy's back (the ridge under it) and the bottoms of
+both motors are in one plane, within the small gap by which that ridge
+clears the clamp jaws (REQ-CHAT-20261126-007); that plane is above the table
+by the thickness the clamp jaws need under the toy's back, and the lower
+edge of the attachment stands on the table. The
 overall height of the body is as low as the hardware allows, and the
 documentation states what sets each height; the two clamps may stand higher
 than the body (REQ-CHAT-20261126-002: a robust clamp is preferred to a low
@@ -122,20 +124,23 @@ whose contact arrangement it keeps):
   bears on the front frame of the toy and neither touches the drawing screen
   nor loads the knob; a fixed side guide surface bears on the toy's side; a
   jaw reaches under the toy's back and is drawn toward the shoe when the
-  clamp is tightened.
+  clamp is tightened. The jaw bears on the toy's back inside the ridge under
+  it, directly below the pressure foot, so that the clamping force does not
+  tilt the clamp (REQ-CHAT-20261126-007).
 * **Screw clamp.** Each clamp is tightened by a printed screw with a
   coarse thread (10 to 14 mm diameter, 2 to 3 mm pitch, rounded root,
   a profile that prints without support),
   an integral hand knob with finger grooves, and a pressure foot broader than
   the screw's end. The foot bears directly on the toy's case, with no part of
-  the attachment between them; it clips onto the end of the screw without
-  springing tabs, cannot come off by itself loaded or unloaded, and is taken
-  off and put on without taking the clamp apart. The clamp is no higher than
+  the attachment between them; it is fastened to the end of the screw
+  without springing tabs or glue, cannot come off by itself loaded or
+  unloaded and in any position of the clamp, and is taken off and put on
+  without taking the clamp apart. The clamp is no higher than
   its function needs; the thread engagement is the least that the
   documentation can justify for load, wear and guidance. Diameter, pitch,
-  engagement, riser and nut height, knob and foot dimensions, the clip's
-  retention geometry, wall thicknesses and the clearances of thread and
-  foot socket (separately for PLA and ABS) are named parameters. There are no levers, cams, snap fits or hinges in the
+  engagement, riser and nut height, knob and foot dimensions, the foot's
+  retention geometry, the jaw's pad, wall thicknesses and the clearances of
+  thread and foot fastening (separately for PLA and ABS) are named parameters. There are no levers, cams, snap fits or hinges in the
   clamp.
 * **Printed only.** Every part of the clamps is printed in PLA or ABS. The
   clamps contain no metal screws, bolts, inserts or springs, and no TPU,
@@ -158,6 +163,7 @@ has and has not been tested.
 
 *Verification:* `hardware/cad/build.py check` (clamp, thread, stop and
 strength checks; interference test of the frame tightened, released and half
-drawn out, and of screw, nut block, pad and key with the threads in mesh);
+drawn out with the toy riding over the jaw's pad, and of frame, screw and
+foot with the threads in mesh);
 the clamp previews (installed, released, section, exploded, print layout);
 the comparison of sizes before and after in the clamp documentation.

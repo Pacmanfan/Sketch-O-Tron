@@ -11,8 +11,8 @@
 | `gear_cover` | 2 | PLA or ABS | same part both sides; snaps into the deck |
 | `pinion_cap` | 2 | PLA or ABS | pressed into the gear cover |
 | `clamp_frame` | 2 | PLA or ABS | the C of a clamp with the thread in its riser, 60 x 43 x 24 mm; same part both sides |
-| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the 36 mm hand knob |
-| `pressure_foot` | 2 | PLA or ABS | 18 mm, clips onto the end of the screw |
+| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the 30 mm hand knob, short left-hand thread on its head |
+| `pressure_foot` | 2 | PLA or ABS | 18 mm, screws onto the screw's head and is then captive |
 
 There are no belts, pulleys, bearings or other purchased transmission parts.
 

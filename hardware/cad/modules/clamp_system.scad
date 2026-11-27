@@ -4,23 +4,26 @@
 // Every part is printed (PLA or ABS); there is no metal and no spring in it.
 //
 //   CLAMP FRAME    a C around the toy's side edge. The JAW is under the toy's
-//                  back; the frame stands on the table and the toy lies on the
-//                  jaw. The SPINE stands beside the toy. The RISER at the top
-//                  is one solid block, riser_h high, with the thread cut
+//                  back; the frame stands on the table and the toy lies on a
+//                  PAD on the jaw, inside the ridge that runs round the toy's
+//                  back, directly under the foot (on the ridge alone the frame
+//                  tilted). The SPINE stands beside the toy. The RISER at the
+//                  top is one solid block, riser_h high, with the thread cut
 //                  straight into it: there is no separate nut.
 //   CLAMP SCREW    thread and hand knob in one piece. Its lower end is a head
-//                  with a 45 degree shoulder on a neck, and a domed end face.
-//   PRESSURE FOOT  one printed disc that clips onto the screw's head and
-//                  presses directly on the toy's front face. Nothing of the
-//                  attachment is between the foot and the toy.
+//                  with a short LEFT-hand thread on a neck, and a domed end face.
+//   PRESSURE FOOT  one printed disc, screwed onto the head, that presses
+//                  directly on the toy's front face. Nothing of the attachment
+//                  is between the foot and the toy.
 //
-// The clip of the foot has no springing parts. The head enters a channel from
-// the foot's side and reaches a chamber in the middle. The chamber's ledge is
-// foot_latch higher than the channel's: the unloaded foot hangs on the head and
-// drops behind the channel's ledge, so it cannot slide off. Under load the domed
-// end sits in a dish in the floor, so it cannot slide either. Only while the
-// foot is held part of the way up (0 .. foot_pass above the loaded position)
-// does the head pass the channel: lift the foot a little and push it sideways.
+// The foot is captive on a thread and has no springing parts. It is screwed on
+// past the head's thread (about one turn); the head then spins freely in a
+// chamber below the foot's thread and cannot get back through it without being
+// screwed out again, in whatever position the clamp is held. The thread is
+// left-handed, the clamp screw right-handed: turning the clamp back (the head
+// pulling up against the foot's thread) turns it the way that screws the foot
+// ON. Under load the domed end sits in a dish in the floor. (The side-entry clip
+// this replaces held only while the foot hung down under its own weight.)
 //
 // The frame is fastened to the toy by the clamping force. It holds the
 // attachment because its SHOULDER (the underside of the riser beside the toy)
@@ -77,6 +80,8 @@ module clamp_body_add() {
     // side rail from the ear back to the clamp: side guide, and what the frame's shoulder holds down
     difference() {
         rbox([x_guide, guide_lip[2] - 6, z_face - rail_drop], [x_guide + rail_t, rail_end, deck_top], 1.2);
+        // lower where the frame crosses it: the body rises with the toy while a jaw's pad passes the ridge
+        translate([x_guide - 1, rail_low_y, rail_top_c]) cube([rail_t + 2, rail_end - rail_low_y + 1, deck_top - rail_top_c + 1]);
         // notch for the foot: a released clamp is drawn off sideways with its foot just above the toy's face
         box([x_guide - 1, clamp_y - rail_notch / 2, z_face + rail_notch_z], [x_guide + rail_t + 1, clamp_y + rail_notch / 2, deck_top + 1]);
         // room for the gear cover's snap tongue under the deck
@@ -94,6 +99,7 @@ module frame2d() {
     offset(r = r) offset(r = -2 * r) offset(r = r) {           // fillets in the inner corners, then rounded outer corners
         translate([spine_in, 0]) square([spine_t, zf_top]);                            // spine
         translate([-jaw_in, 0]) square([jaw_in + spine_in + 1, jaw_t]);                // jaw
+        polygon([[clamp_axis_in - pad_x0, jaw_t - 0.01], [clamp_axis_in - pad_x1, jaw_t + jaw_pad_h], [clamp_axis_in - pad_x2, jaw_t + jaw_pad_h], [-jaw_in, jaw_t - 0.01]]);   // pad inside the toy's ridge, ramps on both sides
         translate([frame_x0, zf_arm0]) square([-frame_x0 + spine_in + 1, riser_h]);    // riser: one solid block
         translate([clamp_axis_in + side_clr - 0.25, zf_shoulder]) square([spine_in + 1 - (clamp_axis_in + side_clr - 0.25), zf_arm0 - zf_shoulder + 1]);   // shoulder over the side rail
         difference() {                                                                  // large fillet at the root of the jaw
@@ -133,11 +139,14 @@ module knob2d() {
 }
 module clamp_screw() {
     color(c_screw) union() {
-        intersection() { zcyl(tip_d, 0, head_h + 0.01); translate([0, 0, head_dome_r]) sphere(r = head_dome_r, $fa = 2); }   // head, domed end
-        translate([0, 0, head_h]) cylinder(d1 = tip_d, d2 = tip_neck_d, h = head_cone + 0.01);            // 45 degree shoulder
-        zcyl(tip_neck_d, head_h + head_cone, z_neck1 + 0.01);                                             // neck
-        translate([0, 0, z_neck1]) cylinder(d1 = tip_neck_d, d2 = tip_d, h = head_cone + 0.01);           // back out to the shank
-        zcyl(tip_d, z_neck1 + head_cone, z_thread0 + 0.01);
+        intersection() {                                                                                  // head: left-hand thread, domed end
+            foot_thread(0, head_len);
+            translate([0, 0, head_dome_r]) sphere(r = head_dome_r, $fa = 2);
+        }
+        translate([0, 0, head_len - 0.01]) cylinder(d1 = tip_d - 2 * foot_depth, d2 = tip_neck_d, h = head_cone + 0.01);   // 45 degree cone to the neck
+        zcyl(tip_neck_d, head_len + head_cone - 0.01, z_neck1 + 0.01);                                    // neck
+        translate([0, 0, z_neck1]) cylinder(d1 = tip_neck_d, d2 = tip_d, h = (tip_d - tip_neck_d) / 2 + 0.01);   // back out to the shank
+        zcyl(tip_d, z_neck1 + (tip_d - tip_neck_d) / 2, z_thread0 + 0.01);
         intersection() {
             clamp_thread(z_thread0, screw_len + 0.5);
             union() {
@@ -150,26 +159,26 @@ module clamp_screw() {
     }
 }
 
-// ---- pressure foot: origin on the axis, at its contact face; the entry channel opens to +Y
+// ---- pressure foot: origin on the axis, at its contact face
 module pressure_foot() {
-    w = tip_d / 2 + foot_clr;  s = tip_neck_d / 2 + foot_clr;  f = foot_floor;
+    f = foot_floor;
     color(c_foot) difference() {
         union() {
             cylinder(d1 = foot_d - 2.4, d2 = foot_d, h = 1.2);                     // rounded-off contact edge
             zcyl(foot_d, 1.19, foot_h - 0.6);
             translate([0, 0, foot_h - 0.61]) cylinder(d1 = foot_d, d2 = foot_d - 1.2, h = 0.61);
         }
-        // chamber for the head: wall, 45 degree ledge, neck hole
-        zcyl(2 * w, f, f + foot_hw + 0.01);
-        translate([0, 0, f + foot_hw]) cylinder(r1 = w, r2 = s, h = w - s + 0.01);
-        zcyl(2 * s, f, foot_h + 1);
-        // entry channel: the same section with a lower ledge, out to the rim
-        rotate([90, 0, 0]) translate([0, 0, -foot_d]) linear_extrude(foot_d)
-            polygon([[-w, f], [w, f], [w, f + foot_hw_pass], [s, f + foot_hw_pass + w - s], [s, foot_h + 1], [-s, foot_h + 1], [-s, f + foot_hw_pass + w - s], [-w, f + foot_hw_pass]]);
-        // dish for the domed end
-        translate([0, 0, f - foot_dish + head_dome_r]) sphere(r = head_dome_r, $fa = 2);
+        zcyl(foot_bore, f, z_foot_nut + 0.01);                                        // chamber the head spins in
+        foot_thread(z_foot_nut, foot_h + 1, foot_clr);                                // the foot's thread, left-handed
+        translate([0, 0, foot_h - 0.6]) cylinder(d1 = foot_minor, d2 = foot_bore + 0.4, h = 0.61);   // lead-in at the top
+        intersection() {                                                              // dish for the domed end: in the floor only
+            translate([0, 0, f - foot_dish + head_dome_r]) sphere(r = head_dome_r, $fa = 2);
+            zcyl(foot_bore, f - foot_dish - 0.01, f + 0.01);
+        }
     }
 }
+// The short left-hand thread of the head and of the foot (grow: the foot's clearance).
+module foot_thread(z0, z1, grow = 0) { thread(tip_d, foot_pitch, foot_depth, 45, 0.3, z0, z1, grow, true); }
 
 // ---- poses (heights above the table; the axis is at clamp_x, clamp_y) ----------
 // "clamped"; "released" = screw fully back; "mid" = released and drawn half way
@@ -177,7 +186,7 @@ module pressure_foot() {
 function frame_out(state) = state == "off" ? clamp_slide : state == "mid" ? jaw_reach / 2 : 0;
 function screw_z(state) = state == "clamped" ? z_tip_load : z_tip_back;                          // the end of the screw
 function screw_turn(state) = 360 * screw_z(state) / thread_pitch;                // keeps the two threads in mesh
-function foot_z(state) = state == "clamped" ? z_face : screw_z(state) - foot_hang - foot_floor;  // contact face of the foot
+function foot_z(state) = state == "clamped" ? z_face : screw_z(state) - foot_hang - (foot_floor - foot_dish);  // contact face of the foot (it hangs on the head when not loaded)
 
 module frame_at(state) { translate([frame_out(state), 0, 0]) clamp_frame(); }
 module screw_at(state) { translate([frame_out(state), 0, screw_z(state)]) rotate(screw_turn(state)) clamp_screw(); }

@@ -52,12 +52,15 @@ Per clamp (both sides use the same three parts; no tools, no hardware):
 1. Turn the screw clockwise down through the thread in the top of the clamp
    frame until its head shows below the riser. The first time, run it right
    through and back once or twice.
-2. Clip the pressure foot on: hold it flat face down beside the screw's
-   head, the open channel toward the head, and push it sideways onto the
-   head. Let go: it drops about a millimetre and is caught.
+2. Screw the pressure foot on: hold the knob, hold the foot flat face down
+   under the screw's head and turn the foot clockwise (seen from above)
+   about two and a half turns. The head's short thread is left-handed. When
+   it is through, the foot drops a little and turns freely; it cannot be
+   pulled off.
 
-To take the foot off again, lift it half a millimetre toward the screw and
-push it back out sideways. With the foot off, the screw turns out upward.
+To take the foot off again, hold the knob, pull the foot gently away from
+the screw and turn it counter-clockwise (seen from above) until it comes
+off. With the foot off, the screw turns out upward.
 
 ## Installing on the toy (no tools)
 
@@ -68,7 +71,8 @@ push it back out sideways. With the foot off, the screw turns out upward.
    the two knobs.
 3. Lower it straight down, both clamps taken off. If a socket does not start,
    turn that knob a little. It is down when the shoes under the ears rest on
-   the toy; the body's lower edge is then 8 mm below the toy's back.
+   the toy; the body's lower edge is then 8 mm below the toy's lowest point
+   (the ridge under its back).
 
 Then clamp it: see `clamp_system.md`. Removal: turn both clamp knobs back to their stop, pull both clamps off sideways, lift it straight up.
 

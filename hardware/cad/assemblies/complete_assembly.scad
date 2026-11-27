@@ -41,12 +41,12 @@ module sect(on) {
 
 // One clamp, at the right-hand (s = 1) or left-hand (s = -1) side.
 // state: "clamped", "released" (screw back) or "off" (drawn clear of the toy).
-// e > 0 pulls the parts apart the way they are assembled: screw upward, foot downward and to its entry side; out moves the whole clamp away from the toy.
+// e > 0 pulls the parts apart the way they are assembled: screw upward, foot downward (it is screwed on); out moves the whole clamp away from the toy.
 // cut: show it cut through the screw axis.
 module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
     color(c_frame) sect(cut) at_clamp(s) translate([out, 0, 0]) frame_at(state);
     color(c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 34]) screw_at(state);
-    color(c_foot) sect(cut) at_clamp(s) translate([out, -e * 26, -e * 8]) foot_at(state);
+    color(c_foot) sect(cut) at_clamp(s) translate([out, 0, -e * 16]) foot_at(state);
 }
 
 // The attachment alone (everything that is lifted on and off the toy).
@@ -73,15 +73,15 @@ module assembly(e = 0, ref = true, what = "all", lift = 0, covers = true, clamps
 }
 
 // Section through the right-hand clamp at the screw axis, seen from the user's side
-// (X to the right, Z up): knob, screw, the thread in the riser, the foot clipped
-// on the screw's head and standing on the toy, the jaw under the toy, and the body's
-// side rail under the frame's shoulder. The red arrows are the two clamping forces.
+// (X to the right, Z up): knob, screw, the thread in the riser, the foot screwed
+// onto the screw's head and standing on the toy, the jaw's pad under the toy inside
+// its ridge, and the body's side rail under the frame's shoulder. The red arrows are the two clamping forces.
 module clamp_section(state = "clamped") {
     color(c_body) sect(true) main_body();
     clamp_unit(state, 0, true);
     color("#e8a39c") sect(true) etch_reference(1);
     color("#e03131") translate([clamp_x, clamp_y - 0.5, 0]) {
-        translate([0, 0, z_back + 1.5]) rotate([90, 0, 0]) linear_extrude(1) force_arrow2d();                     // jaw pushes up
+        translate([0, 0, toy_lift + jaw_pad_h + 1.5]) rotate([90, 0, 0]) linear_extrude(1) force_arrow2d();       // the jaw's pad pushes up
         translate([0, 0, z_face - 1.5]) rotate([90, 0, 0]) linear_extrude(1) rotate(180) force_arrow2d();         // foot presses down
     }
 }

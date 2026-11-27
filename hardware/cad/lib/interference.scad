@@ -28,11 +28,14 @@ module solid(n) {
     else if (n == "gear_cover") gear_cover();
     else if (n == "pinion_cap") translate([motor_x, motor_y]) pinion_cap();
     else if (n == "toy") etch_reference(1);
+    else if (n == "toy_lifted") translate([0, 0, eas_ridge_h]) etch_reference(1);     // as it rides over a jaw's pad
+    else if (n == "body_lifted") translate([0, 0, eas_ridge_h]) main_body();          // lifted with it
     else if (n == "frame_clamped") at_clamp() frame_at("clamped");
     else if (n == "frame_released") at_clamp() frame_at("released");
     else if (n == "frame_mid") at_clamp() frame_at("mid");
     else if (n == "screw_clamped") at_clamp() screw_at("clamped");
     else if (n == "screw_released") at_clamp() screw_at("released");
+    else if (n == "screw_pulled") at_clamp() translate([0, 0, 1.0]) screw_at("released");   // pulled 1 mm further out of the hanging foot: must hit it
     else if (n == "foot_clamped") at_clamp() foot_at("clamped");
     else if (n == "foot_released") at_clamp() foot_at("released");
     else if (n == "foot_mid") at_clamp() foot_at("mid");

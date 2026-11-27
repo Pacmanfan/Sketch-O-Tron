@@ -15,6 +15,7 @@ untagged value and prints the counts.
 | Switch (push-on/push-off) | 12.5 mm hole, 25 mm behind the panel | owner, 2026-11-24 |
 | Barrel jack | 11 mm hole, 25 mm behind the panel | owner, 2026-11-24 |
 | Toy thickness, knobs not counted, ridge under the back included | about 29.0 (first reading 29.5) | owner, 2026-11-26 |
+| Ridge under the toy's back | 2.5 high, 1 wide, 3 in from the edge | owner, 2026-11-26 |
 
 ## Reference, not verified [R]
 
@@ -60,9 +61,10 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 
 - [ ] `eas_w` — the toy's width where the clamps sit (61 mm behind its bottom edge), to 0.2 mm. The side guides have 0.75 mm clearance each
 - [x] `eas_t` — the toy's thickness at its side edge there: about 29.0 (owner)
-- [ ] Is the toy's side straight and vertical there, or rounded / tapered? Is the back flat for 20 mm in from the side edge (ribs, feet, a label, a rim)?
+- [ ] Is the toy's side straight and vertical there, or rounded / tapered?
+- [x] Is the back flat for 20 mm in from the side edge? No: a ridge 2.5 high, 1 wide, 3 in from the edge (owner). Still open: does it run all the way round, and is the 3 mm to its outer face or its middle? The jaw's pad leaves 0.6 mm beside it
 - [ ] Is the front frame flat for 19 mm in from the side edge (the pressure foot stands there, directly on the case) and around the knob? Does the knob have a raised base?
-- [ ] The thread clearance that runs freely on the printer and material used (`coupon_thread`; `thread_clr_pla`, `thread_clr_abs`, `thread_clr_lying`), and the socket clearance of the foot (`foot_clr_pla`, `foot_clr_abs`)
+- [ ] The thread clearance that runs freely on the printer and material used (`coupon_thread`; `thread_clr_pla`, `thread_clr_abs`, `thread_clr_lying`), and the clearance of the foot's short thread (`foot_clr_pla`, `foot_clr_abs`): it must start by hand and not pull off
 - [ ] Where the drawing screen starts beside the clamp: the riser's inner end is 22.5 mm in from the toy's side edge, above the face; the foot ends 19 mm in
 
 **Motors**

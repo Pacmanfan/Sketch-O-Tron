@@ -26,7 +26,7 @@ module report() {
     info("height: clamp knobs", clamp_top, "tightened; the two clamps are the highest points. What sets it: foot, the room to draw it back, riser, travel reserve and knob, stacked on the toy's front face");
     info("for comparison: toy front face / knob top", [z_face, z_knob_top], "REFERENCE");
     // ---- table plane -------------------------------------------------------
-    check("motor bottoms level with the toy's back", deck_z - motor_len, deck_z - motor_len == z_back, "both are this far above the table: the clamp jaws need it under the toy. The motors hang from their four screws");
+    check("motor bottoms level with the jaws under the toy's ridge", deck_z - motor_len, deck_z - motor_len == toy_lift && z_back - toy_lift <= 0.3, str("both are this far above the table: the clamp jaws need it under the toy. The toy's ridge is ", jaw_pad_gap, " mm higher, its flat back ", jaw_pad_h, " mm higher, on the jaws' pads. The motors hang from their four screws"));
     check("flat bottom", 0, true, "the walls end at Z = 0 and stand on the table; the base plate is inside the walls, flush, with countersunk screws");
     // ---- layout ------------------------------------------------------------
     check("motors below the knobs", knob_y - motor_y, motor_y < knob_y && abs(motor_x - knob_x) < drive_centre / 2, "motor axis toward the user from its knob by this much");
@@ -91,12 +91,15 @@ module report() {
     info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
     // ---- clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md) ---------------------
     mat = print_material == "ABS" ? 1 : 0;
-    info("clamps", "two compact printed screw clamps, one per side: frame with the thread, screw with knob, clip-on pressure foot", "no metal, no spring; three parts each; they work independently of each other");
-    info("material", print_material, str("all clamp parts PLA or ABS; clearances for this material: thread ", thread_clr, " mm radial, foot socket ", foot_clr, " mm"));
-    info("toy raised above the table", toy_lift, "the toy lies on the two jaws, which stand on the table. The motors are raised with it");
+    info("clamps", "two compact printed screw clamps, one per side: frame with the thread and a pad on its jaw, screw with knob, pressure foot screwed captive onto the screw", "no metal, no spring; three parts each; they work independently of each other");
+    info("material", print_material, str("all clamp parts PLA or ABS; clearances for this material: thread ", thread_clr, " mm radial, foot thread ", foot_clr, " mm"));
+    info("toy raised above the table", z_back, str("the toy lies on the pads of the two jaws, which stand on the table: its flat back on the pads, its ridge (", eas_ridge_h, " mm, owner's measurement) ", jaw_pad_gap, " mm clear of the jaw. The motors are raised with it"));
     check("jaw thickness", jaw_t, jaw_t >= 6);
     check("jaw reach under the toy", jaw_reach, jaw_reach >= clamp_axis_in + foot_d / 2 && jaw_reach < eas_screen_margin_x, "the jaw reaches under the whole foot");
-    info("rear contact area per side, mm2", jaw_reach * (frame_w - 2 * frame_edge), "flat, edges rounded");
+    info("rear contact area per side, mm2", (pad_x2 - pad_x1) * (frame_w - 2 * frame_edge), "the flat top of the jaw's pad, edges rounded");
+    check("jaw pad under the screw axis", min(clamp_axis_in - pad_x1, pad_x2 - clamp_axis_in), clamp_axis_in - pad_x1 >= 2 && pad_x2 - clamp_axis_in >= 2, str("the toy bears on the pad from ", pad_x1, " to ", pad_x2, " mm in from its edge, the screw is at ", clamp_axis_in, ": the clamping force passes straight through and the frame cannot tilt (on the ridge alone, ", eas_ridge_in + eas_ridge_w / 2, " mm in, it did)"));
+    check("jaw pad clear of the toy's ridge", jaw_pad_clr, jaw_pad_clr >= 0.4, "between the ridge's inner face and the foot of the pad's ramp (ridge position measured roughly)");
+    check("toy's ridge clear of the jaw", jaw_pad_gap, jaw_pad_gap >= 0.1 && jaw_pad_gap <= 0.5, "the toy bears on the pad, not on the ridge");
     info("foot contact area on the toy's front face, mm2", PI * pow(foot_d - 2.4, 2) / 4, "flat, edge rounded off; directly on the case, nothing between");
     check("foot entirely on the toy's face", clamp_axis_in - foot_d / 2, clamp_axis_in - foot_d / 2 >= 0.5, "distance from the foot to the toy's side edge (REFERENCE: is the frame flat there?)");
     check("foot clear of the drawing screen", eas_screen_margin_x - clamp_axis_in - foot_d / 2, eas_screen_margin_x - clamp_axis_in - foot_d / 2 >= 5, "PLACEHOLDER screen position");
@@ -105,9 +108,11 @@ module report() {
     check("frame clear of the gear cover", clamp_y - frame_w / 2 - (knob_y + r_cover_knob), clamp_y - frame_w / 2 - (knob_y + r_cover_knob) >= 0.9, "the frame passes behind the cover; this sets clamp_y");
     check("frame clear of the drawing screen", clamp_x + frame_x0 - (toy_side - eas_screen_margin_x), clamp_x + frame_x0 - (toy_side - eas_screen_margin_x) >= 2, "the riser's inner end, above the toy's face; PLACEHOLDER screen position");
     check("spine passes outside the side rail", spine_in - (clamp_axis_in + side_clr + rail_t), spine_in - (clamp_axis_in + side_clr + rail_t) >= 0.4);
-    check("frame's shoulder over the side rail", rail_gap, rail_gap >= 0.2 && rail_gap <= 0.5 && zf_arm0 - zf_shoulder >= 0, "play: the main body cannot lift off the toy further than this while a clamp is on");
+    check("frame's shoulder over the side rail", zf_shoulder - rail_top_c, rail_gap >= 0.2 && zf_shoulder - rail_top_c <= eas_ridge_h + 0.6, str("play: the main body cannot lift off the toy further than this while a clamp is on. It is the ridge's height plus ", rail_gap, ": while a jaw's pad passes under the ridge, the toy and the body on it rise that far. The rail is lowered to ", rail_top_c, " where the frame crosses it"));
     check("rail under the shoulder, each side of the foot's notch", (frame_w - rail_notch) / 2, (frame_w - rail_notch) / 2 >= 2.5, "length of side rail under the frame's shoulder in front of and behind the notch; the notch is a bridge of rail_notch when the body is printed deck down");
-    check("drawn-back foot passes through the notch", z_tip_back - foot_hang - foot_floor - z_face - rail_notch_z, z_tip_back - foot_hang - foot_floor - z_face - rail_notch_z >= 0.8);
+    check("drawn-back foot passes through the notch", z_foot_back - z_face - rail_notch_z - eas_ridge_h, z_foot_back - z_face - rail_notch_z - eas_ridge_h >= 0.8, "with the body risen over a jaw's pad");
+    d_knob = norm([clamp_x - knob_x, clamp_y - knob_y]) - clamp_knob_d / 2 - r_cover_knob;
+    check("clamp knob clear of the gear cover", d_knob, d_knob >= 0.5 || clamp_top - clamp_knob_h - stop_reserve >= cover_top + 0.3, "in plan: the knob comes down below the top of the cover");
     check("shoulder clear of the foot", clamp_axis_in + side_clr - 0.25 - foot_d / 2, clamp_axis_in + side_clr - 0.25 - foot_d / 2 >= 1);
     // riser
     info("riser height", riser_h, "one solid block with the thread in it (was 19.9: 3.5 mm floor, 9 mm nut in a window, 7 mm top beam; before that 48.5)");
@@ -138,14 +143,17 @@ module report() {
     // stops, foot clip
     check("thread engaged over the whole travel", zf_top - thread_lead_in - (z_tip_back + z_thread0), zf_top - thread_lead_in - (z_tip_back + z_thread0) >= thread_pitch && z_tip_load + z_thread0 <= zf_arm0 + thread_lead_in + 0.5 && z_tip_load + screw_len >= zf_top, "at least one full turn engaged with the screw fully back; tightened, the thread spans the whole riser");
     check("screw travel, tightened to fully back", clamp_travel, clamp_travel >= 1.5, str(clamp_travel / thread_pitch, " turns; the foot then meets the riser (stop)"));
-    check("foot clear of the toy when drawn back", z_tip_back - foot_hang - foot_floor - z_face, z_tip_back - foot_hang - foot_floor - z_face >= 1.2, "so the frame slides off sideways");
+    check("foot clear of the toy when drawn back", z_foot_back - z_face, z_foot_back - z_face >= eas_ridge_h + 0.2, str("so the frame slides on and off sideways: while the jaw's pad passes under the ridge the toy rises ", eas_ridge_h, " mm under the foot"));
     check("travel stop when tightening", stop_reserve, stop_reserve >= 2, "the knob meets the riser this far beyond the nominal position: room for the tolerance of the measured toy thickness");
     check("screw cannot come out", foot_d - (thread_d + 1.0), foot_d > thread_d + 2 * thread_clr + 2 && tip_d < thread_minor + 2 * thread_clr, "with the foot on, it cannot pass up through the riser; the knob cannot pass down. Take the foot off and the screw turns out upward");
-    check("foot latch: hanging", foot_latch, foot_latch >= 0.8, "the unloaded foot hangs this far behind the entry channel's ledge: it cannot slide off the head");
-    check("foot latch: under load", foot_dish, foot_dish >= 0.4, "depth of the dish the domed end sits in: the loaded foot cannot slide either");
-    check("foot comes off only when lifted part way", foot_pass, foot_pass >= 0.5 && foot_pass <= 1.0, "height range, above the loaded position, in which the head passes the channel: a deliberate movement");
-    check("neck clears the foot's lip in every position", z_neck1 - (foot_h - foot_floor + foot_dish), z_neck1 - (foot_h - foot_floor + foot_dish) >= 0.3);
-    check("wall of the foot around the socket", (foot_d - tip_d - 2 * foot_clr) / 2, (foot_d - tip_d - 2 * foot_clr) / 2 >= 2.5);
+    f_overlap = foot_depth - foot_clr;
+    check("foot captive on the head: thread overlap", f_overlap, f_overlap >= 0.35, "radial, after the clearance, all the way round: the foot cannot be pulled off, only screwed off");
+    check("foot thread goes once round", [head_len, foot_nut_len], head_len >= foot_pitch + 0.3 && foot_nut_len >= foot_pitch, "head and foot thread are each at least one pitch long, so no straight pull finds a gap");
+    check("foot thread is left-handed", "left / clamp right", true, "turning the clamp back pulls the head against the foot's thread in the direction that screws the foot ON; tightening pushes the head away from it");
+    check("head free in the chamber when loaded", foot_play, foot_play >= 0.4, "gap between the head and the foot's thread with the domed end in the dish: the foot does not turn with the screw");
+    check("neck clear of the foot's thread", (foot_minor - tip_neck_d) / 2, (foot_minor - tip_neck_d) / 2 >= 0.6, "radial: the foot can lean on the dome to lie flat");
+    check("neck clears the foot's top in every position", z_neck1 - (foot_h - foot_floor + foot_dish), z_neck1 - (foot_h - foot_floor + foot_dish) >= 0.3);
+    check("wall of the foot around its chamber", (foot_d - foot_bore) / 2, (foot_d - foot_bore) / 2 >= 2.5);
     // operation
     info("torque for the clamping force, N m", clamp_force * t_per_n / 1000, str("for ", clamp_force, " N per side (ESTIMATE, friction 0.25)"));
     check("finger force on the knob, N", clamp_force * t_per_n / (clamp_knob_d / 2), clamp_force * t_per_n / (clamp_knob_d / 2) <= 40, "tangential, at the knob's rim");
@@ -167,10 +175,13 @@ module report() {
     check("screw core: torsion at the firm-hand torque, MPa", tau, tau <= print_z_strength[mat] / 2, str("ACROSS the layers (the screw is printed upright), limit ", print_z_strength[mat]));
     info("screw neck: compression, MPa", [for (f = [clamp_force, f_hand]) f / (PI * tip_neck_d * tip_neck_d / 4)], "compression closes the layers");
     a_neck = PI * tip_neck_d * tip_neck_d / 4;
-    f_back = hand_torque * 1000 / (r_m * tan(lead + fr));
-    check("screw neck: tension when drawn back hard against the stop, MPa", f_back / a_neck, f_back / a_neck <= print_z_strength[mat] * 0.75, str("ACROSS the layers, limit ", print_z_strength[mat], ". THE WEAKEST REGION: it carries nothing while clamping, only the pull when the screw is turned back hard after the foot has met the riser. Stop turning there"));
-    a_lip = PI * (tip_d + 2 * foot_clr) * (300 / 360) * (foot_lip + head_cone);
-    check("foot lip: shear when drawn back hard, MPa", f_back / a_lip, f_back / a_lip <= print_yield[mat] / 4, "at the root of the lip, along the layers");
+    r_h = (tip_d - foot_depth) / 2;  lead_h = atan(foot_pitch / (2 * PI * r_h));
+    f_back = hand_torque * 1000 / (r_m * tan(lead + fr) + r_h * tan(fr - lead_h));   // the head also turns on the foot's thread, which is held against the riser
+    check("screw neck: tension when drawn back hard against the stop, MPa", f_back / a_neck, f_back / a_neck <= print_z_strength[mat] * 0.75, str("ACROSS the layers, limit ", print_z_strength[mat], ": it carries nothing while clamping, only the pull when the screw is turned back hard after the foot has met the riser. Stop turning there"));
+    a_ft = PI * (tip_d - 2 * foot_depth) * min(head_len - 0.5, foot_nut_len) / 2;
+    check("foot thread: shear when drawn back hard, MPa", f_back / a_ft, f_back / a_ft <= 0.6 * print_yield[mat] / strength_factor, str("the head's teeth at their root, ", min(head_len - 0.5, foot_nut_len), " mm engaged; along the layers (both printed with the axis upright); shear strength taken as 0.6 of ", print_yield[mat], ", divided by strength_factor"));
+    s_hoop = f_back / (2 * PI * (foot_d - foot_bore) / 2 * foot_nut_len);
+    check("foot ring: hoop stress when drawn back hard, MPa", s_hoop, s_hoop <= print_yield[mat] / strength_factor, "the 45 degree flanks push the foot's ring outward with about the pulling force; along the layers");
     info("foot pressure on the toy, MPa", [for (f = [clamp_force, f_hand]) f / (PI * pow(foot_d - 2.4, 2) / 4)]);
     i_jaw = b * pow(jaw_t, 3) / 12;  i_sp = b * pow(spine_t, 3) / 12;
     k_jaw = 3 * print_e[mat] * i_jaw / pow(spine_in, 3);
