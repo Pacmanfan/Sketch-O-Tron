@@ -33,3 +33,4 @@ WORK-000028 | completed | Toy thickness 29.5 mm as measured; clamp lowered to ma
 WORK-000029 | completed | Clamp jaw pad for the toy's ridge; captive threaded pressure foot | completed/WORK-000029-clamp-jaw-pad-for-the-toy-s-ridge-captiv.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-005, SOT-MECH-007 | VER-000030
 WORK-000030 | completed | Project page: README, gallery of screenshots and CAD renderings; publish to GitHub | completed/WORK-000030-project-page-readme-gallery-of-screensho.md | REQ-DEVOPS-011, SOT-MECH-006 | VER-000031
 WORK-000031 | completed | Knob spacing as measured (189.5 mm) | completed/WORK-000031-knob-spacing-as-measured-189-5-mm.md | SOT-MECH-001, SOT-MECH-005 | VER-000032
+WORK-000032 | completed | Clamp test print: good fit | completed/WORK-000032-clamp-test-print-good-fit.md | SOT-MECH-007 | VER-000033

@@ -5,14 +5,14 @@ text, verbatim), which slims the first screw clamp of
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`. Requirement: SOT-MECH-007.
 Model: `modules/clamp_system.scad`, parameters in `config.scad` under "Clamps".
 
-**Status: designed and checked as geometry; this version is not printed or
-tested yet.** The owner printed the previous version (`680a40e`) and found
-three things, all handled here: the foot did not reach the real toy's face
-(the toy is 29.0 mm, not 31.9), the foot fell off the screw, and the frame
-tilted because the toy's back has a ridge. The strength figures are estimates
-from typical material values. Whether the screw turns freely and the foot
-screws on as intended can only be found out by printing (`coupon_thread`
-first; the frame's thread is printed lying down). The toy's width and the
+**Status: printed; the owner reports a good fit on the real toy
+(2026-11-26).** The version printed is `464bdf8` (jaw pad, screw-on foot).
+The owner printed the version before it (`680a40e`) and found three things,
+all handled in this one: the foot did not reach the real toy's face (the toy
+is 29.0 mm, not 31.9), the foot fell off the screw, and the frame tilted
+because the toy's back has a ridge. The fit is the only result reported so
+far: the strength figures are still estimates from typical material values,
+and nothing more about the thread or the foot has been reported. The toy's width and the
 shape of its side and front frame are still reference values
 (`dimensions.md`).
 
@@ -339,9 +339,10 @@ the ramps can be made flatter (they are 45°).
 
 ## Not known
 
-* Whether the thread printed lying down in the frame runs freely at the
-  modelled clearance, and whether the foot's short thread starts easily and
-  holds.
+* The owner reports a good fit for the printed clamp (2026-11-26), but no
+  details yet: whether the frame's thread runs freely at the modelled
+  clearance, whether the foot's short thread starts easily and holds, and
+  whether the clamp still tilts when tight.
 * Whether the ridge runs all the way round, exactly where it is, and how
   easily the toy rides over the pads when a clamp is pushed on.
 * What acetone smoothing does to the fits and to the strength.

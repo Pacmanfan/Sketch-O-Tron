@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261126-010",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-26T23:30:37-05:00",
+  "created_utc": "2026-11-27T04:30:37+00:00",
+  "id_date": "2026-11-26",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Owner's test result, 2026-11-26: the printed screw clamp of the current version (464bdf8, jaw pad and screw-on foot) is a good fit on the real Etch A Sketch. Record this result in the clamp documentation's status, without adding details the owner did not report.",
+  "file": "requests/inbox/2026-11-26-owner-s-test-result-2026-11-26-req-chat-20261126-010.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "f0f5a1f24e3d31ad14c9711bdeb33426505fd41e5277d7a9876b3aae2a03648d",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: adding",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "adding",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Record this result in the clamp documentation's status, without adding details the owner did not report."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000032"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-27T04:31:24.631657+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000032",
+        "at": "2026-11-27T04:31:23.857376+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261126T233110-471788"
+        ]
+      }
+    ]
+  }
+}
