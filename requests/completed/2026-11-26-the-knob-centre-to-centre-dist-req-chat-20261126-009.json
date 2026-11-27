@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261126-009",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-26T23:25:45-05:00",
+  "created_utc": "2026-11-27T04:25:45+00:00",
+  "id_date": "2026-11-26",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The knob centre-to-centre distance in the attachment CAD is wrong. The owner measured it several times on the real Etch A Sketch: about 189.5 mm (2026-11-26). The model uses 188.88 mm, the reference value 190.38 less an estimated 1.5 mm from the first body print, not a measurement. Set knob_spacing to the measured 189.5 [V], regenerate the checks, renderings and drawings, and update the dimension documents.",
+  "file": "requests/inbox/2026-11-26-the-knob-centre-to-centre-dist-req-chat-20261126-009.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "da464f5bbc08d681b03b20d20e1722f25274b8054e09fdb6e21b545a0f6e1674",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: wrong",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "wrong",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The knob centre-to-centre distance in the attachment CAD is wrong."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000031"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-27T04:30:19.642886+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000031",
+        "at": "2026-11-27T04:30:12.413146+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261126T232950-461522"
+        ]
+      }
+    ]
+  }
+}

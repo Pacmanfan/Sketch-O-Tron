@@ -32,7 +32,7 @@ if (sheet == "top") {
     dim_h(-x_max, x_max, y_front - 22, y_front, str("overall ", r1(2 * x_max)));
     dim_h(-x_out, x_out, y_front - 12, y_front, str("body ", r1(2 * x_out)));
     dim_h(-eas_w / 2, eas_w / 2, eas_h + 8, eas_h, str("toy ", eas_w, " [R]"));
-    dim_h(-knob_x, knob_x, eas_h + 18, knob_y, str("knob spacing ", knob_spacing, " [R]"));
+    dim_h(-knob_x, knob_x, eas_h + 18, knob_y, str("knob spacing ", knob_spacing, " [V]"));
     dim_v(y_front, 0, -x_max - 10, -x_out, str(r1(-y_front)));
     dim_v(0, knob_y + r_cover_knob, -x_max - 10, -x_max, str(r1(knob_y + r_cover_knob)));
     dim_v(motor_y, knob_y, x_max + 12, knob_x, str("gear centres ", r1(drive_centre)));

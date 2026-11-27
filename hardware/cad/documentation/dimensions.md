@@ -16,13 +16,14 @@ untagged value and prints the counts.
 | Barrel jack | 11 mm hole, 25 mm behind the panel | owner, 2026-11-24 |
 | Toy thickness, knobs not counted, ridge under the back included | about 29.0 (first reading 29.5) | owner, 2026-11-26 |
 | Ridge under the toy's back | 2.5 high, 1 wide, 3 in from the edge | owner, 2026-11-26 |
+| Knob spacing, centre to centre | about 189.5 (measured several times) | owner, 2026-11-26 |
 
 ## Reference, not verified [R]
 
 | Item | Value | Source |
 |---|---|---|
 | Toy body | 227.5 x 186, corner radius 2 (it gave 31.9 for the thickness; measured since) | Printables 153135 (no model number) |
-| Knob spacing, distance behind the bottom edge | 188.88, 18.56 | same single source gave 190.38; reduced by 1.5 after the owner's test print of the body (approximate) |
+| Knob distance behind the bottom edge | 18.56 | same single source (it gave 190.38 for the knob spacing; measured since) |
 | Knob diameter, height above the face | 28.29, 10.9 | same; two adapter designs use a 28.3 bore; one of them says the knob is 14 tall |
 | CYD PCB and hole pattern | 86 x 50, holes 78 x 42, dia 3.2 | manufacturer drawing |
 | LCD module, active area | 69.2 x 50, 57.6 x 43.2 | LCD datasheet |
@@ -35,7 +36,7 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 
 **Etch A Sketch — these decide whether the gears land on the knobs**
 
-- [ ] `knob_spacing` — knob centre to centre
+- [x] `knob_spacing` — knob centre to centre (189.5, owner, 2026-11-26)
 - [ ] `knob_y` — knob centre to the bottom edge (it sets the smallest gear centre distance)
 - [ ] `knob_d`, `knob_h` — knob diameter over the knurl; height of the knob top above the front face
 - [x] `eas_t` — body thickness, back to front face: about 29.0, ridge included (owner, 2026-11-26). Measure again to 0.2 mm if the foot runs short

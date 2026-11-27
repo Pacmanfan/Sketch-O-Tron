@@ -184,10 +184,11 @@ front face.
   is still a reference value: if the socket is tight again, measure the knob.
 * **Bore in the deck:** the knob gear's sleeve has 0.4 mm radial clearance
   in its bore (was 0.25; the gear scraped on the first print).
-* **Knob spacing:** 188.88 mm, the reference value less 1.5 mm, because on
-  the first print one knob sat about 1.5 mm inward of its bore. This makes
-  the body 1.5 mm shorter. It is an estimate from that print, not a
-  measurement. A closed
+* **Knob spacing:** 189.5 mm, measured by the owner several times
+  (2026-11-26). The reference model gave 190.38 mm. After the first print,
+  where one knob sat about 1.5 mm inward of its bore, the model used an
+  estimate of 188.88 mm; bodies printed from that version have their bores
+  about 0.6 mm too close together. A closed
   bore with ribs, a plain bore and a knurled bore are parameters (`knob_fit`).
 * **Tolerance for the toy:** 2 mm between knob top and socket ceiling. A
   toy that is more than 2 mm thicker than the model (or a taller knob)
