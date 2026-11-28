@@ -52,11 +52,14 @@ Per clamp (both sides use the same three parts; no tools, no hardware):
 1. Turn the screw clockwise down through the thread in the top of the clamp
    frame until its head shows below the riser. The first time, run it right
    through and back once or twice.
-2. Screw the pressure foot on: hold the knob, hold the foot flat face down
-   under the screw's head and turn the foot clockwise (seen from above)
-   about two and a half turns. The head's short thread is left-handed. When
-   it is through, the foot drops a little and turns freely; it cannot be
-   pulled off.
+2. Screw the lock foot on: turn the screw down until its head is well
+   below the riser, hold the knob, hold the foot flat face down under the
+   screw's head and turn the foot clockwise (seen from above) about two and
+   a half turns. The head's short thread is left-handed. The foot's arm
+   just clears the frame's spine as it turns. When it is through, the foot
+   drops a little and turns freely; it cannot be pulled off.
+3. Turn the foot so that its arm points at the spine, and turn the screw
+   back until the foot stops under the riser.
 
 To take the foot off again, hold the knob, pull the foot gently away from
 the screw and turn it counter-clockwise (seen from above) until it comes
@@ -69,10 +72,15 @@ off. With the foot off, the screw turns out upward.
 1. Lay the toy flat, screen up, bottom edge toward you.
 2. Hold the attachment above the toy's bottom edge, the two knob gears over
    the two knobs.
-3. Lower it straight down, both clamps taken off. If a socket does not start,
-   turn that knob a little. It is down when the shoes under the ears rest on
-   the toy; the body's lower edge is then 8 mm below the toy's lowest point
-   (the ridge under its back).
+3. Lower it straight down, both clamps taken off, until its lower edge
+   stands on the table. The toy, lying on the table, is then still about
+   8 mm lower than its working height: the knob gears sit just over the tops
+   of the knobs and do not grip them yet. The clamps lift the toy into
+   place: as each jaw goes under the toy, the knobs rise into the sockets,
+   and the toy's face comes up against the shoes under the ears. If a socket
+   does not start, turn that knob a little. The gear covers and pinions
+   must be fitted first: the knob pushing into its socket pushes the knob
+   gear up, and only the cover's snaps and the pinion's mesh hold it down.
 
 Then clamp it: see `clamp_system.md`. Removal: turn both clamp knobs back to their stop, pull both clamps off sideways, lift it straight up.
 

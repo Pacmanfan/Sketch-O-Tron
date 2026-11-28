@@ -22,21 +22,23 @@ commit `3c8ce60`) as required by `docs/PHYSICAL_DESIGN_SPEC_REV2.md`.
 | | |
 |---|---|
 | Specification | `docs/PHYSICAL_DESIGN_SPEC.md`, revised by `docs/PHYSICAL_DESIGN_SPEC_REV2.md` |
-| Requirements | `docs/requirements/sketch_o_tron_mechanical.md` (SOT-MECH-001..006) |
+| Requirements | `docs/requirements/sketch_o_tron_mechanical.md` (SOT-MECH-001..007) |
 | Design decisions, validation against the revision's checklist | `documentation/design_notes.md` |
 | Dimensions: verified / reference / placeholder, and what to measure | `documentation/dimensions.md` |
 | Clearance, gear and interference report (generated) | `documentation/clearance_report.md` |
 | Parts to buy, fasteners | `documentation/hardware_requirements.md` |
 | Printing | `documentation/print_guide.md` |
 | Assembly, installation on the toy, wiring routes | `documentation/assembly.md` |
-| The clamps: how they work, before/after sizes, the nut and thread, the foot's captive thread, the jaw's pad, estimated loads and weakest regions, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
+| The clamps: how they work, how the lock foot holds the body, before/after sizes, the thread, the foot's captive thread, the jaw's pad, estimated loads and weakest regions, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
+| Audit of every fit and placement (2026-11-27): what is printed, what changed, what is still unverified | `documentation/audit.md` |
+| Which parts to print: every STL with its plastic volume and hash; the printed (frozen) parts | `exports/parts_manifest.md`, `frozen_parts.json` |
 
 ## Build
 
 ```bash
 python3 hardware/cad/build.py all        # check + parts + views + drawings
-python3 hardware/cad/build.py check      # parameter tags, clearance report, interference test
-python3 hardware/cad/build.py parts      # exports/concept-stl/CONCEPT_<part>.stl
+python3 hardware/cad/build.py check      # parameter tags, clearance report, interference test, printed parts unchanged
+python3 hardware/cad/build.py parts      # exports/concept-stl/CONCEPT_<part>.stl and exports/parts_manifest.md
 python3 hardware/cad/build.py views      # exports/previews/*.png
 python3 hardware/cad/build.py drawings   # exports/drawings/*.svg, *.png
 python3 hardware/cad/build.py check -D z_knob=59 -D z_pinion=29   # any config value can be overridden
@@ -63,7 +65,7 @@ modules/           the printed parts
   motor_couplers       the knob socket inside the knob gear
   retention_system     installation arrows
   clamp_system         the two compact screw clamps: shoes, side guides and side rails in the
-                       body; clamp frame with the thread and the jaw's pad, clamp screw, screw-on pressure foot
+                       body; clamp frame with the thread and the jaw's pad, clamp screw, lock foot (holds the body)
                        (documentation/clamp_system.md)
   cyd_enclosure        flat CYD mounting and bezel (part of the body)
   electronics_compartment  base plate / service panel

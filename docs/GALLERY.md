@@ -40,17 +40,18 @@ two printed screw clamps hold it to the toy's back corners.
 ### The screw clamps
 
 Fully printed, no metal hardware: a C-frame with the thread cut into its
-riser, a screw with an integral knob, and a pressure foot screwed captive
-onto the screw. The jaw's pad bears on the toy's back inside the ridge under
-it, directly below the foot (`hardware/cad/documentation/clamp_system.md`).
+riser, a screw with an integral knob, and a foot screwed captive onto the
+screw. The jaw's pad bears on the toy's back inside the ridge under it,
+directly below the foot. The foot's arm lies in the notch of the body's side
+rail and holds the body (`hardware/cad/documentation/clamp_system.md`).
 
 | Section | Parts | Installed |
 |---|---|---|
 | ![clamp section](../hardware/cad/exports/previews/clamp_section.png) | ![clamp exploded](../hardware/cad/exports/previews/clamp_exploded.png) | ![clamp installed](../hardware/cad/exports/previews/clamp_right.png) |
 
-| Print layout | Both clamps, from behind |
-|---|---|
-| ![print layout](../hardware/cad/exports/previews/clamp_print.png) | ![both clamps](../hardware/cad/exports/previews/clamp_installed.png) |
+| Foot's arm in the rail's notch (section along the rail) | Print layout | Both clamps, from behind |
+|---|---|---|
+| ![lock foot](../hardware/cad/exports/previews/clamp_lock.png) | ![print layout](../hardware/cad/exports/previews/clamp_print.png) | ![both clamps](../hardware/cad/exports/previews/clamp_installed.png) |
 
 Dimensioned sheets: `hardware/cad/exports/drawings/` (front, side, top; PNG
 and SVG).

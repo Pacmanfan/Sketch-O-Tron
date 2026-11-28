@@ -4,15 +4,15 @@
 
 | Part | Qty | Material | Notes |
 |---|---|---|---|
-| `main_body` | 1 | PLA or ABS | 252 x 130 mm with its ears and shoe strips |
+| `main_body` | 1 | PLA or ABS | 252.5 x 139.4 mm with its ears and shoe strips; printed (727cdae), frozen |
 | `base_plate` | 1 | PLA or ABS | service panel, electronics carrier |
 | `knob_gear` | 2 | PLA or ABS | 49 teeth, with the knob socket |
 | `motor_pinion` | 2 | PLA or ABS | 39 teeth |
 | `gear_cover` | 2 | PLA or ABS | same part both sides; snaps into the deck |
 | `pinion_cap` | 2 | PLA or ABS | pressed into the gear cover |
-| `clamp_frame` | 2 | PLA or ABS | the C of a clamp with the thread in its riser, 60 x 43 x 24 mm; same part both sides |
-| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the 30 mm hand knob, short left-hand thread on its head |
-| `pressure_foot` | 2 | PLA or ABS | 18 mm, screws onto the screw's head and is then captive |
+| `clamp_frame` | 2 | PLA or ABS | the C of a clamp with the thread in its riser, 57.1 x 42.7 x 24 mm; same part both sides; printed (464bdf8), frozen |
+| `clamp_screw` | 2 | PLA or ABS | 14 mm thread with the 30 mm hand knob, short left-hand thread on its head; printed (464bdf8), frozen |
+| `lock_foot` | 2 | PLA or ABS | 18 mm disc that screws onto the screw's head and is then captive, with an arm into the notch of the body's side rail that holds the body; replaces `pressure_foot` |
 
 There are no belts, pulleys, bearings or other purchased transmission parts.
 

@@ -30,13 +30,20 @@ module solid(n) {
     else if (n == "toy") etch_reference(1);
     else if (n == "toy_lifted") translate([0, 0, eas_ridge_h]) etch_reference(1);     // as it rides over a jaw's pad
     else if (n == "body_lifted") translate([0, 0, eas_ridge_h]) main_body();          // lifted with it
+    // the body pushed a little further than the lock foot allows: each must hit the clamp (REQ-CHAT-20261127-001)
+    else if (n == "body_up") translate([0, 0, lock_gap + 0.2]) main_body();
+    else if (n == "body_fwd") translate([0, -(lock_y_clr + 0.2), 0]) main_body();
+    else if (n == "body_back") translate([0, lock_y_clr + 0.2, 0]) main_body();
+    else if (n == "body_out") translate([spine_in - (clamp_axis_in + side_clr + rail_t) + 0.2, 0, 0]) main_body();
     else if (n == "frame_clamped") at_clamp() frame_at("clamped");
+    else if (n == "frame_at_ear") at_clamp() translate([0, 0.1, 0]) frame_at("clamped");   // where it really stops: against the rear tip of the ear, which reaches 0.06 mm past clamp_y - frame_w / 2
     else if (n == "frame_released") at_clamp() frame_at("released");
     else if (n == "frame_mid") at_clamp() frame_at("mid");
     else if (n == "screw_clamped") at_clamp() screw_at("clamped");
     else if (n == "screw_released") at_clamp() screw_at("released");
     else if (n == "screw_pulled") at_clamp() translate([0, 0, 1.0]) screw_at("released");   // pulled 1 mm further out of the hanging foot: must hit it
     else if (n == "foot_clamped") at_clamp() foot_at("clamped");
+    else if (n == "foot_at_ear") at_clamp() translate([0, 0.1, 0]) foot_at("clamped");    // with the frame stopped against the ear
     else if (n == "foot_released") at_clamp() foot_at("released");
     else if (n == "foot_mid") at_clamp() foot_at("mid");
     else if (n == "frame_off") at_clamp() frame_at("off");

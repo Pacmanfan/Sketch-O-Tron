@@ -19,7 +19,9 @@
 //   sleeve   a ring under the teeth that runs in the deck's journal bore: the
 //            tooth forces go into the body, not into the toy's knob
 //   socket   inside the sleeve, separate from it: slips over the knob
-//            (motor_couplers.scad)
+//            (motor_couplers.scad). It ends knob_floor_gap above the toy's
+//            front face and is open at the top, so its reach does not
+//            depend on the knob's height (a reference value)
 // It is captive between the deck and the gear cover and comes off the knob
 // with the attachment. Print: teeth down, no supports.
 //
@@ -40,10 +42,10 @@ module knob_gear() {
                 // thrust ring: the gear rides on the deck on this ring
                 difference() { zcyl(journal_d + 8, deck_top + 0.15, gear_z0 + 0.01); zcyl(journal_d + 3, deck_top, gear_z0 + 1); }
                 // journal sleeve
-                difference() { zcyl(journal_d, z_journal0 + 0.3, gear_z0 + 0.01); zcyl(journal_d - 2 * journal_wall, z_journal0, gear_z0 - 0.01); }
+                difference() { zcyl(gear_sleeve_d, z_journal0 + 0.3, gear_z0 + 0.01); zcyl(gear_sleeve_d - 2 * journal_wall, z_journal0, gear_z0 - 0.01); }
             }
-            // room for the knob top inside the gear
-            zcyl(socket_d, gear_z0 - 1, z_socket1);
+            // open at the top: the knob's height does not matter (it was a closed ceiling 2 mm above the REFERENCE knob top)
+            zcyl(socket_d, gear_z0 - 1, gear_top + 1);
         }
         knob_socket(gear_z0 + 0.01);
     }

@@ -19,6 +19,13 @@
 //   Z  up; Z = 0 is the TABLE: the lower edge of the body stands on it. The
 //      back of the toy and the bottoms of both motors are toy_lift above it,
 //      because the clamp jaws reach under the toy's back
+//
+// PRINTED PARTS ARE FROZEN (frozen_parts.json)
+//   The owner has printed the main body (727cdae) and the clamp frames and
+//   screws (464bdf8) and will not print them again. build.py check exports
+//   them and fails if any of them differs from what was printed. Most values
+//   below feed the body; a change that is meant for another part must leave
+//   those three parts exactly as they are.
 
 /* [Rendering] */
 $fa = 6;     // [D] facet angle
@@ -125,13 +132,12 @@ insert_len       = 5.0;     // [P] length of the insert
 
 /* [Knob gear: the press-down interface on the toy's knobs] */
 knob_fit         = "split"; // [D] "split" (compliant fingers with grip ribs, default), "ribs" (crush ribs in a closed bore), "plain" or "knurled"
-knob_engage      = 8.0;     // [D] how far the gear's socket reaches down over the knob
+knob_floor_gap   = 2.0;     // [D] the socket ends this far above the toy's front face, whatever the knob's height (was knob_engage = 8 below the REFERENCE knob top: when the toy's thickness was corrected, every gear printed before had its socket 2.7 mm too high); the socket is open at the top, so a taller knob does not lift the attachment
 knob_clr         = 0.25;    // [D] radial clearance of the socket on the knob
 knob_grip        = 0.10;    // [D] radial interference of the grip ribs on the knob (was 0.15: too tight on the owner's test print)
 grip_rib_r       = 3.0;     // [D] radius of the rounded grip ribs (wide, shallow ribs that are part of the finger wall)
 grip_rib_len     = 6.0;     // [D] length of a grip rib along the knob, including its lead-in
 grip_lead        = 1.5;     // [D] length of the ramp at the entry of each grip rib
-knob_top_gap     = 2.0;     // [D] gap between knob top and socket ceiling (tolerance for the toy's thickness and knob height)
 collet_wall      = 1.6;     // [D] finger wall thickness
 collet_fingers   = 8;       // [D] number of fingers (and grip ribs)
 collet_slot      = 1.2;     // [D] slot between fingers
@@ -139,6 +145,7 @@ journal_d        = 38.0;    // [D] diameter of the sleeve on which the knob gear
 journal_wall     = 1.8;     // [D] sleeve wall
 journal_len      = 7.5;     // [D] length of the journal (deck plus collar)
 journal_clr      = 0.4;     // [D] radial clearance of the deck bore around the knob gear's sleeve (was 0.25: the gear scraped on the owner's test print)
+gear_sleeve_d    = 38.0;    // [D] outer diameter of the knob gear's sleeve. The printed body's bore is journal_d + 2 * journal_clr = 38.8 (frozen); if the owner's measurement of that bore differs, set this to the measured bore less 0.8 (0.4 radial)
 
 /* [Body] */
 deck_t           = 3.0;     // [D] top deck thickness
@@ -212,6 +219,15 @@ foot_back        = 3.0;     // [D] room between the tightened foot and the riser
 head_dome_r      = 30.0;    // [D] radius of the domed end of the screw and of the dish in the foot
 tip_neck_d       = 8.0;     // [D] diameter of the neck above the head
 stop_reserve     = 2.0;     // [D] screw travel beyond the nominal tightened position before the knob meets the riser (travel stop; covers a thinner toy)
+// LOCK FOOT (REQ-CHAT-20261127-001): the pressure foot with an arm that lies in the notch of the body's side rail.
+// It replaces the round pressure foot; frame and screw stay as printed. The arm is what holds the body.
+lock_gap         = 0.5;     // [D] lock foot: gap between its pad and the floor of the rail's notch when tightened: how far the main body can lift at the clamp (was 2.8 under the frame's shoulder). Not less: a toy thinner than the model leaves the body standing on the table with its notch floor higher by the difference, and a pad that lands on the floor would press the rail down and tip the body up at the front
+lock_y_clr       = 0.25;    // [D] lock foot: gap at each end of the notch: how far the body can slide along the toy's side at the clamp
+lock_spin_clr    = 0.3;     // [D] lock foot: the arm's far corners turn this far inside the frame's spine, so the foot can be screwed on and off inside the frame
+lock_side_clr    = 1.5;     // [D] lock foot: the pad that reaches down over the notch floor starts this far outside the toy's side edge
+lock_relief      = 0.5;     // [D] lock foot: the arm's underside stands this far above the toy's face where it crosses the toy's edge (only the disc presses on the toy)
+lock_rc          = 1.5;     // [D] lock foot: corner radius at the end of the arm
+lock_taper_x     = 5.0;     // [D] lock foot: the arm reaches its full width this far out from the screw axis (a lead-in from the disc into the notch)
 contact_edge     = 0.8;     // [D] chamfer on the edges of the shoes
 guide_lip        = [3.5, 4.0, 30.0, 12.0]; // [D] side guide under each ear: [thickness, Y from, Y to, lower end Z]
 rail_t           = 6.0;     // [D] thickness of the side rail that runs from each ear back to its clamp (side guide; the frame's shoulder sits over it)
@@ -276,8 +292,7 @@ r_cover_pinion = tip_r(z_pinion) + gear_clear + skin;   // [C] and around the pi
 // Knob gear socket
 socket_d    = knob_d + 2 * knob_clr;                    // [C]
 collet_od   = socket_d + 2 * collet_wall;               // [C]
-z_socket0   = z_knob_top - knob_engage;                 // [C] lower end of the socket
-z_socket1   = z_knob_top + knob_top_gap;                // [C] socket ceiling
+z_socket0   = z_face + knob_floor_gap;                  // [C] lower end of the socket (open at the top)
 z_journal0  = deck_top - journal_len;                   // [C] lower end of the journal collar under the deck
 
 // CYD
@@ -354,6 +369,12 @@ z_tip_back  = z_foot_back + foot_floor - foot_dish + foot_hang;   // [C] end of 
 clamp_travel = z_tip_back - z_tip_load;                 // [C] screw travel from tightened to fully drawn back
 clamp_top   = zf_top + stop_reserve + clamp_knob_h;     // [C] top of the knobs, tightened: the highest point of the attachment
 clamp_slide = 45.0;                                     // [D] view only: how far a frame is drawn outward in the "off" state
+// lock foot
+lock_half_w = rail_notch / 2 - lock_y_clr;              // [C] half the width of the arm (along the toy's side)
+lock_r_max  = spine_in - lock_spin_clr;                 // [C] largest radius of the lock foot about the screw axis
+lock_end    = lock_rc + sqrt(pow(lock_r_max - lock_rc, 2) - pow(lock_half_w - lock_rc, 2));   // [C] end of the arm, from the screw axis
+lock_drop   = -(rail_notch_z + lock_gap);               // [C] the pad's underside below the foot's contact face
+lock_pad_x0 = clamp_axis_in + lock_side_clr;            // [C] inner face of the pad, from the screw axis
 
 // Colours of the previews
 c_frame   = "#5b7fa6";   // [D]

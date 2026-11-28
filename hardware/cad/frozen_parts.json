@@ -1,0 +1,21 @@
+{
+  "_about": "Parts the owner has printed and will not print again. build.py exports each one and compares its STL with the hash recorded here; any difference fails the check, because the printed part would no longer match the model the other parts are designed against. Change an entry only when the owner has decided to print that part again.",
+  "main_body": {
+    "sha256": "58b703cdf68638c18267934bea3ea81ed9c241eb34bb4d0a18ffcb53db77d7ed",
+    "commit": "727cdae",
+    "printed": "2026-11-27",
+    "note": "the owner will not print the body again (REQ-CHAT-20261127-001)"
+  },
+  "clamp_frame": {
+    "sha256": "39d52dad59ef4b6dcdee04ed1b03d291c15e9409a1f98633dcfdcd2bf8014e79",
+    "commit": "464bdf8",
+    "printed": "2026-11-26",
+    "note": "two printed; the owner reports a good fit on the toy"
+  },
+  "clamp_screw": {
+    "sha256": "923ef0abb3723bde10ac33a3489cd01750874515625138b8e539907b22f6db6f",
+    "commit": "464bdf8",
+    "printed": "2026-11-26",
+    "note": "two printed"
+  }
+}

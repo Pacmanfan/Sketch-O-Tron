@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Sketch-O-Tron CAD build: checks, part exports, previews and drawings.
 
-    python3 hardware/cad/build.py check      # parameter tags, clearance report, interference test
-    python3 hardware/cad/build.py parts      # one STL per printed part  -> exports/concept-stl/
+    python3 hardware/cad/build.py check      # parameter tags, clearance report, interference test, printed parts unchanged
+    python3 hardware/cad/build.py parts      # one STL per printed part  -> exports/concept-stl/, exports/parts_manifest.md
     python3 hardware/cad/build.py views      # preview images            -> exports/previews/
     python3 hardware/cad/build.py drawings   # dimensioned sheets        -> exports/drawings/
     python3 hardware/cad/build.py all
@@ -11,6 +11,8 @@ OpenSCAD is taken from $OPENSCAD, the PATH, or an AppImage on the Desktop.
 Extra -D overrides are passed through:  build.py views -D 'transmission="gear"'
 Standard library only. Exit code 1 when anything fails.
 """
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -28,11 +30,11 @@ PARTS = [
     ("base_plate", 1, "PLA or ABS"),
     ("knob_gear", 2, "PLA or ABS"),
     ("motor_pinion", 2, "PLA or ABS"),
-    ("gear_cover", 2, "PLA or ABS; mirror one"),
+    ("gear_cover", 2, "PLA or ABS; the same part on both sides (it is symmetric)"),
     ("pinion_cap", 2, "PLA or ABS"),
     ("clamp_frame", 2, "PLA or ABS; lying on one face"),
     ("clamp_screw", 2, "PLA or ABS; standing on the knob"),
-    ("pressure_foot", 2, "PLA or ABS; contact face down"),
+    ("lock_foot", 2, "PLA or ABS; top face down"),
 ]
 GEAR_PARTS = []
 COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_motor_pocket", "coupon_snap", "coupon_bezel", "coupon_jack", "coupon_switch", "coupon_thread"]
@@ -61,6 +63,8 @@ VIEWS = {
     "clamp_rail": ("body_underside", "112,50,40,60,0,140,200", False, False),
     "clamp_section": ("clamp_section", "108,61,40,90,0,0,240", True, False),
     "clamp_section_released": ("clamp_section_released", "108,61,40,90,0,0,240", True, False),
+    "clamp_lock": ("clamp_lock", "117,62,40,90,0,90,130", True, False),
+    "clamp_lock_released": ("clamp_lock_released", "117,62,40,90,0,90,130", True, False),
     "clamp_only": ("clamp_only", "3,0,42,72,0,200,260", False, False),
     "clamp_exploded": ("clamp_exploded", "0,0,45,72,0,205,400", False, True),
     "clamp_print": ("clamp_print", "50,25,15,55,0,25,330", False, True),
@@ -76,7 +80,7 @@ CLEAR = [
     ("base", "cyd"), ("base", "motor"), ("base", "jack"), ("base", "switch"), ("base", "toy"),
     ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
     # clamps: frame in place, half drawn out and off; nut, screw and foot tightened and released
-    ("frame_clamped", "toy"), ("frame_clamped", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
+    ("frame_clamped", "toy"), ("frame_at_ear", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
     # half drawn out, the toy (and the body on it) ride eas_ridge_h higher over the jaw's pad
     ("frame_mid", "toy_lifted"), ("frame_mid", "body_lifted"), ("frame_off", "body"), ("frame_off", "toy"),
     ("foot_mid", "body_lifted"), ("foot_mid", "toy_lifted"),
@@ -84,15 +88,21 @@ CLEAR = [
     ("screw_clamped", "foot_clamped"), ("screw_released", "foot_released"),
     ("screw_clamped", "body"), ("screw_clamped", "gear_cover"), ("screw_clamped", "toy"),
     ("foot_clamped", "frame_clamped"), ("foot_released", "frame_clamped"), ("foot_released", "toy"),
-    ("foot_clamped", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
+    ("foot_clamped", "body"), ("foot_at_ear", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
 ]
 # Pairs that MUST intersect: retention that only exists if the solids are in each other's way.
 HIT = [
     ("screw_pulled", "foot_released", "the foot is captive: the screw pulled 1 mm out of the hanging foot runs into the foot's thread"),
+    # the clamp holds the printed body (REQ-CHAT-20261127-001): moved 0.2 mm further than the clamp allows, the body must hit it
+    ("body_up", "foot_clamped", "the body lifted 0.2 mm beyond lock_gap meets the lock foot's pad"),
+    ("body_fwd", "foot_clamped", "the body slid 0.2 mm beyond lock_y_clr toward the user meets the lock foot's arm"),
+    ("body_back", "foot_clamped", "the body slid 0.2 mm beyond lock_y_clr away from the user meets the lock foot's arm"),
+    ("body_out", "frame_clamped", "the body moved 0.2 mm beyond the gap outward meets the frame's spine (the other clamp stops it the other way)"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
     ("knob_gear", "toy", "grip ribs of the socket on the knob (knob_grip)"),
+    ("frame_clamped", "body", "the frame's front face meets the rear tip of the ear, 0.06 mm (as printed): the frame stops there, 0.06 mm behind clamp_y; frame_at_ear tests it in that position"),
 ]
 
 
@@ -174,18 +184,48 @@ def run_interference():
                 results.append((a, b, "ERROR", text.strip().splitlines()[-1][:80]))
                 continue
             vol = 0.0 if ("empty" in text.lower() or not out.exists()) else stl_volume(out)
-            empty = vol < 0.5      # mm^3: faces that only touch leave zero-volume slivers
+            empty = vol < 0.05     # mm^3: faces that only touch leave zero-volume slivers (was 0.5, which let a 0.06 mm overlap of frame and ear pass)
             if why and why[0] == "HIT":
                 results.append((a, b, f"HIT (required), {vol:.1f} mm^3" if not empty else "NO HIT", why[1]))
                 continue
             if not empty and not why:
                 results.append((a, b, "COLLISION", f"{vol:.1f} mm^3"))
                 continue
-            if why:
-                results.append((a, b, "TOUCH (intended)" if not empty else "CLEAR", why[0]))
+            if why:   # an intended contact that has gone (a grip that no longer reaches) is a failure, not a pass
+                results.append((a, b, "TOUCH (intended)" if not empty else "NO CONTACT", why[0]))
             else:
                 results.append((a, b, "CLEAR" if empty else "COLLISION", ""))
     return results
+
+FROZEN_FILE = HERE / "frozen_parts.json"
+
+
+def frozen_parts():
+    """Parts the owner has printed and will not print again: {name: {sha256, commit, printed, note}}."""
+    if not FROZEN_FILE.exists():
+        return {}
+    return {k: v for k, v in json.loads(FROZEN_FILE.read_text()).items() if not k.startswith("_")}
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def check_frozen(stl_dir=None):
+    """[(part, ok, text)]: each printed part, exported now, compared with what was printed."""
+    rows = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, rec in frozen_parts().items():
+            out = Path(stl_dir) / f"CONCEPT_{name}.stl" if stl_dir else Path(tmp) / f"{name}.stl"
+            if not stl_dir:
+                ok, text = scad("main.scad", out, {"part": name}, ["--export-format=binstl"])
+                if not ok or not out.exists():
+                    rows.append((name, False, "did not export: " + text.strip().splitlines()[-1][:80]))
+                    continue
+            same = out.exists() and sha256(out) == rec["sha256"]
+            rows.append((name, same, f"as printed ({rec['commit']}, {rec['printed']})" if same else
+                         f"CHANGED: no longer the part printed from {rec['commit']} on {rec['printed']}. Undo the change, or agree with the owner to print it again and update frozen_parts.json"))
+    return rows
 
 
 def cmd_check():
@@ -217,17 +257,27 @@ def cmd_check():
             print("FAIL", name, value, note)
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
-              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw and foot tightened and released, with the screw's thread in mesh with the frame's. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on). Pairs marked HIT must intersect: they prove a retention (the screw pulled further out of the hanging foot must run into it).",
+              "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw and foot tightened and released, with the screw's thread in mesh with the frame's. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on). Pairs marked HIT must intersect: they prove a retention (the screw pulled further out of the hanging foot must run into it; the main body moved 0.2 mm beyond any of the clamp's gaps must run into the lock foot or the frame). An intended contact (TOUCH) that comes out clear fails as NO CONTACT: a grip that no longer reaches is an error, not a clearance.",
               "", "| A | B | Result | Note |", "|---|---|---|---|"]
     for a, b, res, note in inter:
         lines.append(f"| {a} | {b} | {res} | {note} |")
-        if res in ("COLLISION", "ERROR", "NO HIT"):
+        if res in ("COLLISION", "ERROR", "NO HIT", "NO CONTACT"):
             failed = True
             print("FAIL interference", a, b, res, note)
+    frozen = check_frozen()
+    lines += ["", "## Printed parts (frozen)", "",
+              "Parts the owner has printed and will not print again (`frozen_parts.json`). Each is exported now and compared byte for byte with the STL it was printed from; every other part is designed to fit these as they are.",
+              "", "| Part | Result |", "|---|---|"]
+    for name, ok, note in frozen:
+        lines.append(f"| {name} | {'PASS' if ok else 'FAIL'}: {note} |")
+        if not ok:
+            failed = True
+            print("FAIL frozen part", name, note)
     n_pass = sum(1 for r in rows if r[2] == "PASS")
     n_clear = sum(1 for r in inter if r[2] == "CLEAR")
     summary = f"{n_pass} checks passed, {sum(1 for r in rows if r[2] == 'FAIL')} failed; {n_clear} pairs clear, " \
-              f"{sum(1 for r in inter if r[2].startswith('TOUCH'))} intended contacts, {sum(1 for r in inter if r[2].startswith('HIT'))} of {len(HIT)} required hits, {sum(1 for r in inter if r[2] in ('COLLISION', 'ERROR', 'NO HIT'))} failures"
+              f"{sum(1 for r in inter if r[2].startswith('TOUCH'))} intended contacts, {sum(1 for r in inter if r[2].startswith('HIT'))} of {len(HIT)} required hits, {sum(1 for r in inter if r[2] in ('COLLISION', 'ERROR', 'NO HIT', 'NO CONTACT'))} failures; " \
+              f"{sum(1 for r in frozen if r[1])} of {len(frozen)} printed parts unchanged"
     lines += ["", f"**Summary:** {summary}.", ""]
     if not EXTRA:
         (HERE / "documentation/clearance_report.md").write_text("\n".join(lines))
@@ -240,7 +290,16 @@ def cmd_parts():
     out_dir.mkdir(parents=True, exist_ok=True)
     gear = False
     ok_all = True
-    for name, qty, note in PARTS + (GEAR_PARTS if gear else []) + [(c, 1, "test coupon") for c in COUPONS]:
+    todo = PARTS + (GEAR_PARTS if gear else []) + [(c, 1, "test coupon") for c in COUPONS]
+    # a part that is no longer in the list must not stay in the folder to be printed by mistake
+    wanted = {f"CONCEPT_{n}.stl" for n, _, _ in todo}
+    for old in out_dir.glob("CONCEPT_*.stl"):
+        if old.name not in wanted:
+            old.unlink()
+            print(f"removed {old.name}: no longer a part")
+    frozen = frozen_parts()
+    rows = []
+    for name, qty, note in todo:
         out = out_dir / f"CONCEPT_{name}.stl"
         ok, text = scad("main.scad", out, {"part": name}, ["--export-format=binstl"])
         m = re.search(r"Status:\s+(\w+)", text)
@@ -249,6 +308,21 @@ def cmd_parts():
         if not good:
             print(text[-600:])
             ok_all = False
+            continue
+        rows.append((name, qty, note, stl_volume(out) / 1000, sha256(out)))
+    for name, ok, note in check_frozen(out_dir):
+        print(f"{'ok  ' if ok else 'FAIL'} printed part {name}: {note}")
+        ok_all &= ok
+    lines = ["# Printable parts", "",
+             "Written by `python3 hardware/cad/build.py parts`; do not edit. The STL files are in `exports/concept-stl/` "
+             "(not in git). The hash identifies the exact file: when a part's hash changes in this table, a print of the earlier "
+             "file no longer matches the model. Parts marked *printed* are frozen (`frozen_parts.json`).", "",
+             "| Part | Qty | Plastic per part, cm3 | Orientation / material | SHA-256 (first 12) | Status |", "|---|---|---|---|---|---|"]
+    for name, qty, note, vol, h in rows:
+        rec = frozen.get(name)
+        status = f"printed ({rec['commit']}, {rec['printed']}), frozen" if rec else ""
+        lines.append(f"| {name} | {qty} | {vol:.1f} | {note} | `{h[:12]}` | {status} |")
+    (EXPORTS / "parts_manifest.md").write_text("\n".join(lines) + "\n")
     return ok_all
 
 

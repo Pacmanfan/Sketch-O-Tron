@@ -14,6 +14,8 @@
 //   "plain"   a closed bore with knob_clr clearance (alignment only, no grip)
 //   "knurled" ridges that key into the knob's flutes (needs the measured
 //             flute count and depth)
+// The socket ends knob_floor_gap above the toy's face and is open at the top,
+// so how far it reaches down the knob does not depend on the knob's height.
 // The knob dimensions are reference values, not measurements: print the
 // knob-fit coupon on the real knob first.
 include <../config.scad>
@@ -36,11 +38,11 @@ module knob_socket(z_top) {
         union() {
             if (knob_fit == "split" || knob_fit == "ribs")
                 for (i = [0 : collet_fingers - 1]) rotate(i * 360 / collet_fingers)
-                    zcyl(2 * grip_rib_r, z_socket0 + 0.8, z_socket0 + (knob_fit == "split" ? 0.8 + grip_rib_len : knob_engage), [socket_d / 2 + grip_rib_r - rib, 0]);
+                    zcyl(2 * grip_rib_r, z_socket0 + 0.8, z_socket0 + (knob_fit == "split" ? 0.8 + grip_rib_len : z_knob_top - z_socket0), [socket_d / 2 + grip_rib_r - rib, 0]);
             if (knob_fit == "knurled")
                 for (i = [0 : knob_flutes - 1]) rotate(i * 360 / knob_flutes)
                     translate([socket_d / 2 - knob_flute_depth - knob_clr, 0, z_socket0 + 1]) rotate(45)
-                        cube([PI * knob_d / knob_flutes / 2, PI * knob_d / knob_flutes / 2, knob_engage - 1]);
+                        cube([PI * knob_d / knob_flutes / 2, PI * knob_d / knob_flutes / 2, z_knob_top - z_socket0 - 1]);
         }
     }
         // ramp at the entry: the ribs grow from nothing to their full height

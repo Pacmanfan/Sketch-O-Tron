@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (clamps hold the printed body, knob socket depth, printed parts frozen)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -25,11 +25,17 @@ what holds the attachment on the toy. No part of the design requires any
 modification of the toy or its knobs, and no part covers the drawing screen.
 (Revised by the clamp addendum, REQ-CHAT-20261126-001: revision 2 had no
 retention at all; the clip and saddle retention of the first concept stays
-withdrawn.)
+withdrawn.) The knob gear's socket ends a fixed distance above the toy's
+front face and is open at the top, so how far it reaches down the knob does
+not depend on the knob's height, which is not measured
+(REQ-CHAT-20261127-001: placed from the knob top, it moved inside the gear
+when the toy's thickness was corrected, and the gears printed before did not
+reach the knobs).
 
 *Verification:* `hardware/cad/build.py check` (interference test: the body
-touches the toy only at the front shoes, the clamp frames only at the jaws; screen
-keep-out); installation and clamp previews.
+touches the toy only at the front shoes, the clamp frames only at the jaws;
+the socket's grip ribs must touch the knob, and an intended contact that no
+longer touches fails; screen keep-out); installation and clamp previews.
 
 ## SOT-MECH-002 — Low-profile layout
 
@@ -108,8 +114,18 @@ for FDM printing in the orientation given in
 installation, orthographic and detail views and the dimensioned sheets are
 produced by one command.
 
+Parts the owner has printed and will not print again are recorded with a
+hash of the file they were printed from (`hardware/cad/frozen_parts.json`);
+any change to the model that would alter one of them fails the check, and
+the other parts are designed to fit them as printed. Every export lists the
+printable parts with their plastic volume and file hash
+(`hardware/cad/exports/parts_manifest.md`), and files of parts that no
+longer exist are removed, so that a superseded part is not printed by
+mistake (REQ-CHAT-20261127-001).
+
 *Verification:* `python3 hardware/cad/build.py all` (renders every part and
-view; fails on any OpenSCAD error or warning).
+view; fails on any OpenSCAD error or warning; `check` and `parts` compare the
+printed parts with their recorded hashes).
 
 ## SOT-MECH-007 — Printed screw clamps
 
@@ -132,7 +148,8 @@ whose contact arrangement it keeps):
   a profile that prints without support),
   an integral hand knob with finger grooves, and a pressure foot broader than
   the screw's end. The foot bears directly on the toy's case, with no part of
-  the attachment between them; it is fastened to the end of the screw
+  the attachment between them (an arm of the foot that reaches into the main
+  body's side rail to hold the body is allowed, REQ-CHAT-20261127-001); it is fastened to the end of the screw
   without springing tabs or glue, cannot come off by itself loaded or
   unloaded and in any position of the clamp, and is taken off and put on
   without taking the clamp apart. The clamp is no higher than
@@ -148,8 +165,13 @@ whose contact arrangement it keeps):
   are rounded or chamfered.
 * **Stops.** The screw cannot be turned out of its thread in normal use and
   its travel is limited in both directions by solid stops. The clamp holds
-  the main body by a form fit (the body cannot lift off the toy while a
-  clamp is on).
+  the main body by a form fit: with a clamp tightened, the body can lift at
+  that clamp by no more than a few tenths of a millimetre, cannot slide
+  along the toy's side by more than that, and is stopped outward by the
+  frame; the clamp does not press the body down. The clamp is designed to
+  the main body as printed (SOT-MECH-006). (REQ-CHAT-20261127-001: a frame
+  whose shoulder lay 2.8 mm above the body's rail, with nothing locating the
+  body along the side, did not hold the printed body.)
 * **Loads.** The clamping force is carried by the clamp alone; the
   knob gears, the knobs and the CYD mounting carry none of it. The
   documentation gives an estimate of the loads and names the weakest regions.
@@ -164,6 +186,8 @@ has and has not been tested.
 *Verification:* `hardware/cad/build.py check` (clamp, thread, stop and
 strength checks; interference test of the frame tightened, released and half
 drawn out with the toy riding over the jaw's pad, and of frame, screw and
-foot with the threads in mesh);
+foot with the threads in mesh; pairs that must collide: the screw pulled out
+of the hanging foot, and the main body moved 0.2 mm beyond each of the
+clamp's gaps, up, along the toy's side both ways and outward);
 the clamp previews (installed, released, section, exploded, print layout);
 the comparison of sizes before and after in the clamp documentation.

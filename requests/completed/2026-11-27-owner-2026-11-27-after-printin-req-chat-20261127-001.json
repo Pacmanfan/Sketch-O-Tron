@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261127-001",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-27T21:30:25-05:00",
+  "created_utc": "2026-11-28T02:30:25+00:00",
+  "id_date": "2026-11-27",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Owner, 2026-11-27, after printing the new main body (727cdae) and two clamps (464bdf8): the clamps do not attach to the body in any meaningful way. The frame sits loosely in the body's clamp area (the lowered side rail with the notch) and does not stop the body moving. Redesign the CLAMPS ONLY; the main body stays exactly as printed and will not be printed again. The knob gears are too shallow to reach and grip the knobs now that the body is thicker over the knobs: fix the knob gears. Run a full audit of all dimensions and placement of the models. The owner is tired of wasting plastic on mistakes.",
+  "file": "requests/inbox/2026-11-27-owner-2026-11-27-after-printin-req-chat-20261127-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "45640941a7801fe9442b178ca59d794cab8b52e105d1689e02276009d290714f",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: does not, fix",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "does not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The frame sits loosely in the body's clamp area (the lowered side rail with the notch) and does not stop the body moving."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fix",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The knob gears are too shallow to reach and grip the knobs now that the body is thicker over the knobs: fix the knob gears."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 2,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000033"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-28T02:57:27.100377+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000033",
+        "at": "2026-11-28T02:57:16.484094+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261127T215705-460533"
+        ]
+      }
+    ]
+  }
+}

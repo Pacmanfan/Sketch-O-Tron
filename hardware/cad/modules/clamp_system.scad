@@ -12,9 +12,11 @@
 //                  straight into it: there is no separate nut.
 //   CLAMP SCREW    thread and hand knob in one piece. Its lower end is a head
 //                  with a short LEFT-hand thread on a neck, and a domed end face.
-//   PRESSURE FOOT  one printed disc, screwed onto the head, that presses
-//                  directly on the toy's front face. Nothing of the attachment
-//                  is between the foot and the toy.
+//   LOCK FOOT      a printed foot screwed onto the head that presses directly
+//                  on the toy's front face with its 18 mm disc. Its ARM reaches
+//                  out over the toy's edge into the notch of the body's side
+//                  rail: that is what holds the main body (below). Nothing of
+//                  the attachment is between the disc and the toy.
 //
 // The foot is captive on a thread and has no springing parts. It is screwed on
 // past the head's thread (about one turn); the head then spins freely in a
@@ -22,15 +24,26 @@
 // screwed out again, in whatever position the clamp is held. The thread is
 // left-handed, the clamp screw right-handed: turning the clamp back (the head
 // pulling up against the foot's thread) turns it the way that screws the foot
-// ON. Under load the domed end sits in a dish in the floor. (The side-entry clip
-// this replaces held only while the foot hung down under its own weight.)
+// ON. Under load the domed end sits in a dish in the floor. The arm is short
+// enough to turn inside the frame's spine, so the foot is screwed on and off
+// inside the frame, as the round foot was.
 //
-// The frame is fastened to the toy by the clamping force. It holds the
-// attachment because its SHOULDER (the underside of the riser beside the toy)
-// lies over the SIDE RAIL of the main body: the body cannot lift off the toy.
-// The side rail is also the side guide at the clamp.
+// HOLDING THE MAIN BODY (REQ-CHAT-20261127-001). The body is printed and stays
+// as it is. Its side rail has a notch at the clamp (rail_notch long, its floor
+// rail_notch_z below the toy's face), made for the round foot to pass through.
+// Tightening the screw lowers the lock foot's arm into that notch: its pad
+// stops lock_gap above the notch floor and its sides lock_y_clr from the
+// notch's ends. So the body cannot lift at the clamp by more than lock_gap, nor
+// slide along the toy's side by more than lock_y_clr; the frame's spine, beside
+// the rail, keeps it from moving outward. The arm only touches the body when
+// the body is pushed: it does not press it down (pressed down behind the front
+// shoes, the body would tip up at the front). A lift is resisted by the
+// clamping force acting about the disc's inner edge. Backing the screw off
+// lifts the arm out of the way, so the frame still slides on and off sideways
+// with the toy riding over the jaw's pad. (The frame's shoulder over the rail,
+// 2.8 mm above it, was all that held the body before: it did not.)
 //
-// Clamping force loop: screw -> foot -> toy (front face to back) -> jaw ->
+// Clamping force loop: screw -> lock foot's disc -> toy (front face to back) -> jaw ->
 // spine -> riser -> thread -> screw. The screw is in compression.
 //
 // All parts here are drawn in the clamp's own frame: origin on the screw axis
@@ -77,7 +90,7 @@ module clamp_body_add() {
     // side guide under the ear
     rbox([x_guide, guide_lip[1], guide_lip[3]], [x_guide + guide_lip[0], guide_lip[2], deck_z + 0.01], 1.2);
     box([x_guide - 0.25, guide_lip[1] + 1.2, z_face], [x_guide + 1, guide_lip[2] - 1.2, deck_z + 0.01]);
-    // side rail from the ear back to the clamp: side guide, and what the frame's shoulder holds down
+    // side rail from the ear back to the clamp: side guide; its notch takes the lock foot's arm
     difference() {
         rbox([x_guide, guide_lip[2] - 6, z_face - rail_drop], [x_guide + rail_t, rail_end, deck_top], 1.2);
         // lower where the frame crosses it: the body rises with the toy while a jaw's pad passes the ridge
@@ -159,19 +172,38 @@ module clamp_screw() {
     }
 }
 
-// ---- pressure foot: origin on the axis, at its contact face
-module pressure_foot() {
+// ---- lock foot: origin on the axis, at its contact face -----------------------
+// The pressure foot of 464bdf8 (18 mm disc, captive left-hand thread, domed seat)
+// with an ARM toward the spine. Tightened, the disc presses on the toy's face and
+// the arm lies in the notch of the body's side rail: its PAD hangs lock_gap above
+// the notch floor (the body cannot lift more than that) and its sides are
+// lock_y_clr from the notch's ends (the body cannot slide along the toy's side).
+// The arm is short enough to turn inside the frame's spine, so the foot is still
+// screwed on and off inside the frame. Print: top face down (the pad stands
+// lower than the contact face).
+module lock_plan() {
+    hull() {
+        circle(d = foot_d);
+        for (y = [-1, 1]) translate([lock_end - lock_rc, y * (lock_half_w - lock_rc)]) circle(r = lock_rc);
+        translate([lock_taper_x, -lock_half_w]) square([0.01, 2 * lock_half_w]);
+    }
+}
+module lock_foot() {
     f = foot_floor;
     color(c_foot) difference() {
         union() {
-            cylinder(d1 = foot_d - 2.4, d2 = foot_d, h = 1.2);                     // rounded-off contact edge
+            cylinder(d1 = foot_d - 2.4, d2 = foot_d, h = 1.2);                                    // contact disc, edge rounded off
             zcyl(foot_d, 1.19, foot_h - 0.6);
-            translate([0, 0, foot_h - 0.61]) cylinder(d1 = foot_d, d2 = foot_d - 1.2, h = 0.61);
+            chamfer_slab(lock_relief, foot_h, 0.6, false) lock_plan();                              // disc and arm; the arm clears the toy's edge
+            intersection() {                                                                        // pad over the floor of the rail's notch
+                chamfer_slab(-lock_drop, foot_h - 0.59, 0.4, true) lock_plan();
+                translate([lock_pad_x0, -50, -lock_drop - 1]) cube([50, 100, foot_h + lock_drop + 2]);
+            }
         }
-        zcyl(foot_bore, f, z_foot_nut + 0.01);                                        // chamber the head spins in
-        foot_thread(z_foot_nut, foot_h + 1, foot_clr);                                // the foot's thread, left-handed
-        translate([0, 0, foot_h - 0.6]) cylinder(d1 = foot_minor, d2 = foot_bore + 0.4, h = 0.61);   // lead-in at the top
-        intersection() {                                                              // dish for the domed end: in the floor only
+        zcyl(foot_bore, f, z_foot_nut + 0.01);                                                     // chamber the head spins in
+        foot_thread(z_foot_nut, foot_h + 1, foot_clr);                                             // the foot's thread, left-handed
+        translate([0, 0, foot_h - 0.6]) cylinder(d1 = foot_minor, d2 = foot_bore + 0.4, h = 0.61);  // lead-in at the top
+        intersection() {                                                                           // dish for the domed end: in the floor only
             translate([0, 0, f - foot_dish + head_dome_r]) sphere(r = head_dome_r, $fa = 2);
             zcyl(foot_bore, f - foot_dish - 0.01, f + 0.01);
         }
@@ -190,7 +222,7 @@ function foot_z(state) = state == "clamped" ? z_face : screw_z(state) - foot_han
 
 module frame_at(state) { translate([frame_out(state), 0, 0]) clamp_frame(); }
 module screw_at(state) { translate([frame_out(state), 0, screw_z(state)]) rotate(screw_turn(state)) clamp_screw(); }
-module foot_at(state) { translate([frame_out(state), 0, foot_z(state)]) pressure_foot(); }
+module foot_at(state) { translate([frame_out(state), 0, foot_z(state)]) lock_foot(); }
 
 // Puts clamp-frame geometry at the right-hand (s = 1) or left-hand (s = -1) clamp.
 // The left clamp is the same parts turned half a turn, not mirrored: the thread stays right-handed.

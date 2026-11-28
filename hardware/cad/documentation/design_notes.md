@@ -47,7 +47,12 @@ model uses the measured toy (29.0 mm, with a 2.5 mm ridge under its back),
 each jaw has a pad inside that ridge so that the frame cannot tilt, and the
 foot is screwed captive onto the screw's head (REQ-CHAT-20261126-006, -007).
 The clamp knobs are 67.1 mm above the table (were 118), 3.7 mm below the
-shaft caps.
+shaft caps. With the printed body (`727cdae`) the frames turned out not to
+hold it: the frame's shoulder was 2.8 mm above the side rail and nothing
+located the body along the toy's side. The body is not printed again; the
+round foot became the **lock foot**, whose arm lies in the rail's notch and
+stops the body 0.5 mm up and 0.25 mm along the side (REQ-CHAT-20261127-001).
+Frames and screws are kept as printed.
 
 ## The stack of heights, and what sets each
 
@@ -111,8 +116,11 @@ nothing in the design can lower them. Everything else is at 56.35 or below.
   after printing the gear-mesh coupon.
 * **Where the forces go:** the knob gear has a sleeve under its teeth that
   runs in a bore of the deck. The tooth force goes into the body there. The
-  socket that grips the knob is a separate ring inside the sleeve, so the
-  knob sees torque, not the gear's side load.
+  socket that grips the knob is a separate ring inside the sleeve. Both are
+  one part, though, and the sleeve has 0.4 mm of play in its bore: until the
+  sleeve touches the bore, the knob carries the side load too (independent
+  audit, 2026-11-27). The same play lets the centre distance vary by up to
+  0.4 mm, which changes the backlash.
 * **What "validated" means here:** contact ratio 1.73, no undercut, and the
   two modelled gears were intersected in two rotation phases with zero
   overlap. That checks the gear geometry and the modelled centre distance.
@@ -173,7 +181,7 @@ lifting it pulls them off. The two knobs locate the attachment in X, Y and
 rotation. Since the clamp addendum they are no longer what holds it: the
 clamps do (`clamp_system.md`), and the shoes under the ears rest on the
 toy's front frame. The body keeps 1 mm from the toy's bottom edge; the
-collars, rims and snap tongues under the ears stay 1.35 mm above the toy's
+collars, rims and snap tongues under the ears stay 4.05 mm above the toy's
 front face.
 
 * **Socket:** eight fingers with a grip rib each (0.10 mm interference), so
@@ -190,15 +198,25 @@ front face.
   estimate of 188.88 mm; bodies printed from that version have their bores
   about 0.6 mm too close together. A closed
   bore with ribs, a plain bore and a knurled bore are parameters (`knob_fit`).
-* **Tolerance for the toy:** 2 mm between knob top and socket ceiling. A
-  toy that is more than 2 mm thicker than the model (or a taller knob)
-  would lift the attachment off the table; a thinner toy only reduces the
-  engagement.
+* **Socket depth (REQ-CHAT-20261127-001):** the socket ends 2 mm above the
+  toy's front face (`knob_floor_gap`) and is open at the top. It used to be
+  placed 8 mm below the knob top, which came from the reference knob height
+  and the toy's thickness. When the thickness was corrected from 31.9 to
+  29.0 mm the socket moved 2.7 mm down inside the gear, and every gear
+  printed before that reached only about 5 mm down the knob in the new
+  body. Now the reach depends only on the toy's face, and a taller knob
+  cannot lift the attachment (a knob up to 20 mm above the face fits under
+  the gear cover). The grip ribs are wholly on the knob if it stands at
+  least 8.8 mm above the face (reference: 10.9; measure it).
+* **Tolerance for the toy:** a toy thicker than the model lifts the body off
+  the table by the difference (the shoes stand on its face); a thinner one
+  leaves the shoes above it. Neither changes how far the socket reaches.
 * **Stability:** the body stands on the table on its walls and is clamped to
   the toy; the shoes under the ears keep the deck from lifting when a knob is
   driven. Not tested.
-* **Limit worth knowing:** nothing holds the attachment down except its
-  weight and the socket friction, by design.
+* **What holds it down:** the socket friction on the knobs, and at each
+  clamp the lock foot's arm in the rail's notch (0.5 mm of lift at most).
+  Before REQ-CHAT-20261127-001 the clamps allowed 2.8 mm.
 
 ## Flat CYD, flush screen
 
