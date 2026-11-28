@@ -41,7 +41,7 @@ eas_ridge_w      = 1.0;     // [V] width of that ridge (owner)
 eas_ridge_in     = 3.0;     // [V] the ridge is this far in from the toy's edge (owner; taken as the distance to its outer face)
 knob_spacing     = 189.50;  // [V] knob centre to centre: measured by the owner several times, about 189.5 (2026-11-26). The reference model gave 190.38; before the measurement the model used 188.88, an estimate from the first body print
 knob_y           = 18.56;   // [R] knob axis behind the bottom edge
-knob_d           = 28.29;   // [R] knob outer diameter (two adapter designs use a 28.3 bore)
+knob_d           = 28.29;   // [R] knob outer diameter (two adapter designs use a 28.3 bore). Not measured, but the owner reports that the socket's fit on the knob (this diameter, knob_clr, knob_grip, the ribs) is fine on the printed gears (2026-11-28)
 knob_h           = 10.90;   // [R] knob top above the front face (another source says 14 for the knob itself)
 knob_flutes      = 90;      // [R] number of flutes of the knurl (knob_fit "knurled" only)
 knob_flute_depth = 0.35;    // [P] depth of the knurl flutes (unknown)
@@ -141,6 +141,7 @@ grip_lead        = 1.5;     // [D] length of the ramp at the entry of each grip 
 collet_wall      = 1.6;     // [D] finger wall thickness
 collet_fingers   = 8;       // [D] number of fingers (and grip ribs)
 collet_slot      = 1.2;     // [D] slot between fingers
+collet_slot_len  = 6.55;    // [D] length of the slots between the fingers, from the socket's lower end: the same free finger length as on the gears the owner printed (04ffd5c..680a40e), whose grip on the knob is fine (owner, 2026-11-28). Above the slots the socket is a closed ring. (With the socket made deeper the slots had run 10.15 mm: fingers about five times softer, and a far weaker grip)
 journal_d        = 38.0;    // [D] diameter of the sleeve on which the knob gear runs in the deck
 journal_wall     = 1.8;     // [D] sleeve wall
 journal_len      = 7.5;     // [D] length of the journal (deck plus collar)
@@ -158,6 +159,18 @@ snap_t           = 1.4;     // [D] thickness of a snap tongue (the cover wall is
 snap_barb        = 0.6;     // [D] how far a snap barb hooks under the deck
 snap_slit        = 1.0;     // [D] slit in the cover wall on each side of a tongue
 snap_reach       = 2.6;     // [D] length of a tongue below the deck
+// GEAR COVER TONGUES (REQ-CHAT-20261128-001). The printed body's slots are cut from snap_w, snap_barb and skin
+// (frozen): each is 1.5 mm wider than the old tongue on the side away from its barb, all three toward the back,
+// so the cover could slide back about 1 mm, the 0.4 mm barbs came free and the cover lifted off. The new tongues
+// lie against the slot edge their barb hooks under, and the front tongue's barb now faces the other way, so the
+// three tongues hold the cover in every direction and the barbs cannot walk out.
+cover_tongue_w   = 9.0;     // [D] width of a cover tongue (the slot is snap_w + 1.2 = 9.2 long: 0.1 each side)
+cover_tongue_t   = 1.4;     // [D] thickness of a cover tongue
+cover_tongue_clr = 0.05;    // [D] gap between a tongue and the slot edge its barb hooks under
+cover_barb       = 0.85;    // [D] how far a barb reaches under the deck beyond the slot edge (the old barbs reached 0.4)
+cover_barb_face  = 45;      // [D] angle of the barb's holding face to the deck's underside: pulled firmly, the cover comes off; it does not lift by itself
+cover_preload    = 0.0;     // [D] how far the holding face is drawn into the slot's edge (pulls the cover down; raise to 0.1 if a printed cover rattles)
+cover_ring       = [15.5, 18.5]; // [D] radii of the ring inside the cover that keeps the knob gear down (the gear is open at the top: the old 12 mm boss no longer touched it)
 ear_skirt_h      = 4.0;     // [D] stiffening rim under the part of the deck that reaches over the toy
 vent_w           = 3.0;     // [D] ventilation slot width
 vent_gap         = 4.0;     // [D] material between ventilation slots
@@ -180,12 +193,12 @@ sd_scoop         = [20, 1.7]; // [D] rounded finger recess around the card openi
 print_material   = "ABS";   // [D] "PLA" or "ABS": selects the clearances of the printed thread and of the pressure foot's socket
 toy_lift         = 8.0;     // [D] the jaws' upper face under the toy's ridge (and the motors' bottoms) above the table: the thickness of the clamp jaws
 jaw_pad_gap      = 0.2;     // [D] the toy's ridge clears the jaw by this much: the toy bears on the pad, not on the ridge
-jaw_pad_clr      = 0.6;     // [D] gap between the ridge's inner face and the foot of the pad's outer ramp
+jaw_pad_clr      = 2.8;     // [D] gap between the ridge's inner face and the foot of the pad's outer ramp. Was 0.6; now so large that, while the frame slides on, the toy is back down off the pad's ramp 3.0 mm before the frame is home, before the frame's key reaches the side rail (REQ-CHAT-20261128-001)
 side_clr         = 0.75;    // [D] gap between a side guide surface and the toy's side (the toy's width is a reference value)
 clamp_y          = 62.0;    // [D] position of the clamps along the toy's side (Y of the screw axes): behind the gear covers. Was 61: the lower knob has to clear the gear cover
-clamp_axis_in    = 10.0;    // [D] screw axis inside the toy's side edge: the whole pressure foot is on the toy's front face
-jaw_reach        = 20.0;    // [D] how far a jaw reaches under the toy from its side edge (to under the far edge of the foot)
-frame_w          = 24.0;    // [D] width of the clamp frame along the toy's side (its thickness as printed) Was 28.0: thinner at the owner's request, with the PLA margin only
+clamp_axis_in    = 11.5;    // [D] screw axis inside the toy's side edge: the whole pressure foot is on the toy's front face, directly over the jaw's pad (was 10: the pad moved inward, see jaw_pad_clr)
+jaw_reach        = 21.0;    // [D] how far a jaw reaches under the toy from its side edge (to under the far edge of the foot; was 20, the axis moved 1.5 mm inward)
+frame_w          = 24.0;    // [D] FROZEN: the printed body's side rail was cut to this frame width (rail_low_y, rail_end). The clamp frame of REQ-CHAT-20261128-001 has its own extent: frame_y0, frame_y1
 spine_t          = 13.0;    // [D] thickness of the frame's spine (the back of the C)
 riser_h          = 10.0;    // [D] height of the riser: one solid block at the top of the frame with the thread cut into it. Thread engagement = riser_h less the two lead-ins. (Was 19.9: a 9 mm nut in a window between a 3.5 mm floor and a 7 mm top beam)
 thread_boss_wall = 5.0;     // [D] riser: material around the thread on the side toward the toy
@@ -219,15 +232,18 @@ foot_back        = 3.0;     // [D] room between the tightened foot and the riser
 head_dome_r      = 30.0;    // [D] radius of the domed end of the screw and of the dish in the foot
 tip_neck_d       = 8.0;     // [D] diameter of the neck above the head
 stop_reserve     = 2.0;     // [D] screw travel beyond the nominal tightened position before the knob meets the riser (travel stop; covers a thinner toy)
-// LOCK FOOT (REQ-CHAT-20261127-001): the pressure foot with an arm that lies in the notch of the body's side rail.
-// It replaces the round pressure foot; frame and screw stay as printed. The arm is what holds the body.
-lock_gap         = 0.5;     // [D] lock foot: gap between its pad and the floor of the rail's notch when tightened: how far the main body can lift at the clamp (was 2.8 under the frame's shoulder). Not less: a toy thinner than the model leaves the body standing on the table with its notch floor higher by the difference, and a pad that lands on the floor would press the rail down and tip the body up at the front
-lock_y_clr       = 0.25;    // [D] lock foot: gap at each end of the notch: how far the body can slide along the toy's side at the clamp
-lock_spin_clr    = 0.3;     // [D] lock foot: the arm's far corners turn this far inside the frame's spine, so the foot can be screwed on and off inside the frame
-lock_side_clr    = 1.5;     // [D] lock foot: the pad that reaches down over the notch floor starts this far outside the toy's side edge
-lock_relief      = 0.5;     // [D] lock foot: the arm's underside stands this far above the toy's face where it crosses the toy's edge (only the disc presses on the toy)
-lock_rc          = 1.5;     // [D] lock foot: corner radius at the end of the arm
-lock_taper_x     = 5.0;     // [D] lock foot: the arm reaches its full width this far out from the screw axis (a lead-in from the disc into the notch)
+// FRAME KEYED INTO THE RAIL'S U (REQ-CHAT-20261128-001). The body's side rail has a U at each clamp:
+// two posts (top rail_top_c) with the notch between them (rail_notch long, floor rail_notch_z below the toy's face).
+// The frame's KEY fills the U along the toy's side and stands just above its floor; its SHOULDERS stand just above
+// the posts; its SPINE lies against the rail's outer face. All of it covers only the outer key_reach of the rail.
+spine_gap        = 0.2;     // [D] gap between the frame's spine and the outer face of the side rail
+key_reach        = 2.5;     // [D] how far key and shoulders reach in over the rail from its outer face (the toy is down off the pad's ramp before the key gets there)
+key_y_clr        = 0.15;    // [D] gap at each end of the U between the key and a post: how far the body can slide along the toy's side
+key_z_clr        = 0.3;     // [D] gap between the key and the U's floor, and between the shoulders and the posts' tops: how far the body can lift at a clamp. A toy thicker than eas_t closes it by the difference (the body rides higher on its shoes)
+key_lead         = 1.0;     // [D] 45 degree lead-in on the key's inner corners, so it finds the U as the frame slides on
+key_corner_relief = 0.8;    // [D] radius of the relief cut into the frame's corner between shoulder and spine, where the rail's sharp outer top edge sits (a 1.5 mm fillet there collided with it)
+frame_front_clr  = 0.15;    // [D] gap between the frame's front face and the rear tip of the ear (the deck around the gear cover)
+frame_rear       = 13.0;    // [D] the frame's rear face behind the screw axis (its front face is set by the ear)
 contact_edge     = 0.8;     // [D] chamfer on the edges of the shoes
 guide_lip        = [3.5, 4.0, 30.0, 12.0]; // [D] side guide under each ear: [thickness, Y from, Y to, lower end Z]
 rail_t           = 6.0;     // [D] thickness of the side rail that runs from each ear back to its clamp (side guide; the frame's shoulder sits over it)
@@ -323,6 +339,8 @@ lug_c       = [motor_x, y_cav_front + lug_r + 2.6];     // [C] its centre
 // Gear cover snaps (right side): [centre x, centre y, wall radius, angle, barb direction: -1 toward the centre, +1 away]
 cover_snaps = [[knob_x, knob_y, r_cover_knob, 40, -1], [knob_x, knob_y, r_cover_knob, 140, -1], [lug_c[0], lug_c[1], lug_r, -90, 1]];   // [C]
 snap_len    = cover_top - skin - 1.5 - (deck_z - 0.15); // [C] free length of a snap tongue (slit up to near the cover roof)
+cap_hole_d  = pinion_hub_d + 4;                          // [C] opening in the gear cover for the pinion hub and shaft
+function slot_r(s) = s[4] < 0 ? [s[2] - skin - 0.2, s[2] + snap_barb + 0.3] : [s[2] - skin - snap_barb - 0.3, s[2] + 0.2];   // [C] the printed body's slot for a cover snap, radii [inner, outer] (frozen: snap_slot in access_panels.scad cuts it)
 base_posts  = [[-(x_c - 16), y_cav_front + 4], [x_c - 16, y_cav_front + 4], [-(x_c - 4), y_cav_rear - 4], [x_c - 4, y_cav_rear - 4]];   // [C] base plate screws
 
 // Clamps (right side; the left is the same parts turned half a turn)
@@ -345,7 +363,7 @@ foot_hang   = foot_play - 0.05;                         // [C] the unloaded foot
 pad_x0      = eas_ridge_in + eas_ridge_w + jaw_pad_clr; // [C] jaw pad: foot of its outer ramp, in from the toy's side edge
 pad_x1      = pad_x0 + jaw_pad_h;                       // [C] ... start of its flat top (45 degree ramp)
 pad_x2      = jaw_reach - jaw_pad_h;                    // [C] ... end of its flat top (a 45 degree ramp down to the jaw's tip)
-spine_in    = clamp_axis_in + side_clr + rail_t + 0.5;  // [C] inner face of the spine, from the screw axis: outside the side rail
+spine_in    = clamp_axis_in + side_clr + rail_t + spine_gap;   // [C] inner face of the spine, from the screw axis: against the side rail's outer face
 // frame heights above the table (the frame stands on the table)
 zf_arm0     = z_face + foot_h + foot_back;              // [C] underside of the riser: room for the foot and for drawing it back
 zf_shoulder = zf_arm0;                                  // [C] underside of the frame's shoulder over the side rail (the riser's underside)
@@ -369,12 +387,21 @@ z_tip_back  = z_foot_back + foot_floor - foot_dish + foot_hang;   // [C] end of 
 clamp_travel = z_tip_back - z_tip_load;                 // [C] screw travel from tightened to fully drawn back
 clamp_top   = zf_top + stop_reserve + clamp_knob_h;     // [C] top of the knobs, tightened: the highest point of the attachment
 clamp_slide = 45.0;                                     // [D] view only: how far a frame is drawn outward in the "off" state
-// lock foot
-lock_half_w = rail_notch / 2 - lock_y_clr;              // [C] half the width of the arm (along the toy's side)
-lock_r_max  = spine_in - lock_spin_clr;                 // [C] largest radius of the lock foot about the screw axis
-lock_end    = lock_rc + sqrt(pow(lock_r_max - lock_rc, 2) - pow(lock_half_w - lock_rc, 2));   // [C] end of the arm, from the screw axis
-lock_drop   = -(rail_notch_z + lock_gap);               // [C] the pad's underside below the foot's contact face
-lock_pad_x0 = clamp_axis_in + lock_side_clr;            // [C] inner face of the pad, from the screw axis
+// frame keyed into the rail's U
+rail_in_x   = clamp_axis_in + side_clr;                 // [C] inner face of the side rail, from the screw axis
+rail_out_x  = rail_in_x + rail_t;                       // [C] outer face of the side rail
+key_x0      = rail_out_x - key_reach;                   // [C] inner face of the key and the shoulders
+ear_tip_y   = knob_y + r_cover_knob + 3;                // [C] rear tip of the ear (the cover seat is the cover outline offset by 3)
+frame_y0    = ear_tip_y + frame_front_clr - clamp_y;    // [C] front face of the frame, from the screw axis (negative)
+frame_y1    = frame_rear;                               // [C] rear face of the frame, from the screw axis
+frame_wy    = frame_y1 - frame_y0;                      // [C] width of the frame along the toy's side
+u_floor_z   = z_face + rail_notch_z;                    // [C] floor of the rail's U above the table
+key_z0      = u_floor_z + key_z_clr;                    // [C] underside of the key
+shoulder_z0 = rail_top_c + key_z_clr;                   // [C] underside of the shoulders over the posts
+key_y0      = -rail_notch / 2 + key_y_clr;              // [C] front face of the key, from the screw axis
+key_y1      = rail_notch / 2 - key_y_clr;               // [C] rear face of the key
+function ride_lift(s) = max(0, min(jaw_pad_h, s + eas_ridge_in + eas_ridge_w - pad_x0) - jaw_pad_gap);   // [C] how far the toy (and the body on it) stand raised when the frame is s mm short of home
+s_down      = pad_x0 - eas_ridge_in - eas_ridge_w + jaw_pad_gap;   // [C] the toy is down on the jaw for the last s_down of the frame's travel
 
 // Colours of the previews
 c_frame   = "#5b7fa6";   // [D]

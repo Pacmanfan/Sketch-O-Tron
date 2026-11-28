@@ -88,13 +88,13 @@ module clamp_section(state = "clamped") {
 module force_arrow2d() { polygon([[-1.2, 0], [1.2, 0], [1.2, 6], [3.2, 6], [0, 10.5], [-3.2, 6], [-1.2, 6]]); }
 
 // Section along the toy's side through the middle of the body's side rail at the right-hand
-// clamp, seen from outside (REQ-CHAT-20261127-001): the lock foot's arm in the rail's notch,
-// lock_gap above its floor and lock_y_clr from its two ends; the frame's spine is cut away.
+// clamp, seen from outside (REQ-CHAT-20261128-001): the frame's key in the rail's U, key_z_clr above
+// its floor and key_y_clr from its two posts, the shoulders over the posts; the spine is cut away.
 module sect_rail(on) {
-    if (on) intersection() { children(); box([toy_side - 60, clamp_y - 60, -5], [clamp_x + clamp_axis_in + side_clr + rail_t / 2, clamp_y + 60, 130]); }
+    if (on) intersection() { children(); box([toy_side - 60, clamp_y - 60, -5], [clamp_x + key_x0 + key_reach / 2, clamp_y + 60, 130]); }   // through the middle of the key
     else children();
 }
-module clamp_lock_section(state = "clamped") {
+module clamp_key_section(state = "clamped") {
     color(c_body) sect_rail(true) main_body();
     color(c_frame) sect_rail(true) at_clamp() frame_at(state);
     color(c_screw) sect_rail(true) at_clamp() screw_at(state);

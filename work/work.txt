@@ -35,3 +35,4 @@ WORK-000030 | completed | Project page: README, gallery of screenshots and CAD r
 WORK-000031 | completed | Knob spacing as measured (189.5 mm) | completed/WORK-000031-knob-spacing-as-measured-189-5-mm.md | SOT-MECH-001, SOT-MECH-005 | VER-000032
 WORK-000032 | completed | Clamp test print: good fit | completed/WORK-000032-clamp-test-print-good-fit.md | SOT-MECH-007 | VER-000033
 WORK-000033 | completed | Clamps hold the printed body (lock foot); knob gear socket reaches the knob; full CAD audit | completed/WORK-000033-clamps-hold-the-printed-body-lock-foot-k.md | SOT-MECH-001, SOT-MECH-003, SOT-MECH-005, SOT-MECH-006, SOT-MECH-007 | VER-000034
+WORK-000034 | completed | Clamp frame keyed into the rail's U; gear covers that clip; re-audit with clearance and force tables | completed/WORK-000034-clamp-frame-keyed-into-the-rail-s-u-gear.md | SOT-MECH-001, SOT-MECH-003, SOT-MECH-006, SOT-MECH-007 | VER-000035

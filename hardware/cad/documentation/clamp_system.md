@@ -5,19 +5,22 @@ text, verbatim), which slims the first screw clamp of
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`. Requirement: SOT-MECH-007.
 Model: `modules/clamp_system.scad`, parameters in `config.scad` under "Clamps".
 
-**Status (2026-11-27): frames and screws printed and kept; new foot, not
-printed yet.** The owner printed the clamps of `464bdf8` and reported a good
-fit on the toy (2026-11-26). Then the main body of `727cdae` was printed, and
+**Status (2026-11-28): new frame, not printed yet; screws and feet printed
+and kept.** The owner printed the clamps of `464bdf8` and reported a good fit
+on the toy (2026-11-26). Then the main body of `727cdae` was printed, and
 with it the clamps **did not hold the body at all**: the frame sat loosely in
-the lowered part of the body's side rail. That was the design, not the print.
-The frame's shoulder hovered 2.8 mm above the rail, nothing located the body
-along the toy's side, and this document called it "no form fit" instead of
-saying plainly that the body would move. The body will not be printed again.
-So the clamps were redesigned to hold it as it is, and only the **foot**
-changes: the **lock foot** has an arm that lies in the notch of the body's
-side rail (below). The frames and screws stay as printed, and `build.py
-check` now verifies that they and the body still match the printed files
-byte for byte (`frozen_parts.json`).
+the lowered part of the body's side rail. That was the design, not the
+print. The frame's shoulder hovered 2.8 mm above the rail and nothing located
+the body along the toy's side. This document called it "no form fit"
+instead of saying plainly that the body would move.
+
+A "lock foot" with an arm in the rail's notch (REQ-CHAT-20261127-001) was
+rejected by the owner, rightly: the frame itself should hold the body. Now
+the **frame is keyed into the U** of the body's side rail, the notch between
+two posts (REQ-CHAT-20261128-001). The body will not be printed again; the
+new frame fits it as printed. The screws and the round pressure feet of
+`464bdf8` are kept. `build.py check` verifies byte for byte that they and the
+body are still the printed files (`frozen_parts.json`).
 
 The strength figures are estimates from typical material values. The toy's
 width and the shape of its side and front frame are still reference values
@@ -50,9 +53,9 @@ screw and the case.
 "First print" is the version the owner printed first (`680a40e`, drawn for
 a toy of 31.9 mm with a flat back). "Now" is drawn for the measured toy
 (29.0 mm, a ridge under the back) and has a pad on each jaw and a captive
-foot (REQ-CHAT-20261126-006, -007). Its frame and screw are what the owner
-printed on 2026-11-26 (`464bdf8`); its foot is the lock foot
-(REQ-CHAT-20261127-001).
+foot (REQ-CHAT-20261126-006, -007), and its frame is keyed into the body's rail
+(REQ-CHAT-20261128-001). Its screw and foot are what the owner printed on
+2026-11-26 (`464bdf8`).
 
 | | first screw clamp | first print | now |
 |---|---|---|---|
@@ -68,10 +71,10 @@ printed on 2026-11-26 (`464bdf8`); its foot is the lock foot
 | Jaw | flat | flat, 8 mm | 8 mm, with a 2.7 mm pad inside the toy's ridge |
 | Knob | 40 x 13 mm | 36 x 8 mm | 30 x 8 mm |
 | Screw, end to top of knob | 68.0 mm | 27.9 mm | 28.4 mm |
-| Foot | 22 x 11.6 mm pad and a key | 18 x 8 mm side-entry clip as drawn; exported as a 3 mm disc by a bug | 18 x 6.9 mm, screwed on, captive (printed `464bdf8`); now the **lock foot**: the same disc and thread with an arm into the rail's notch |
-| What holds the main body | the strip under the pad | the frame's shoulder 2.8 mm above the side rail: **it did not hold the printed body** (2026-11-27) | the lock foot's arm in the rail's notch: lift 0.5 mm, 0.25 mm along the toy's side |
+| Foot | 22 x 11.6 mm pad and a key | 18 x 8 mm side-entry clip as drawn; exported as a 3 mm disc by a bug | 18 x 6.9 mm, screwed on, captive (printed `464bdf8`, kept) |
+| What holds the main body | the strip under the pad | the frame's shoulder 2.8 mm above the side rail: **it did not hold the printed body** (2026-11-27) | the frame's **key in the rail's U**: lift 0.3 mm (about 0.45 when tightened), 0.15 mm along the toy's side, spine against the rail |
 | Printed parts per clamp | 5 | 3 | 3 |
-| Plastic per clamp (solid volume) | 110.8 cm³ | 39.3 cm³ (foot exported as a disc) | 38.3 cm³ (frame 29.4, screw 6.7, lock foot 2.2) |
+| Plastic per clamp (solid volume) | 110.8 cm³ | 39.3 cm³ (foot exported as a disc) | see `exports/parts_manifest.md` |
 | Frame margin at a hard twist, PLA / ABS | 2.9 / 2.0 | 2.5 / 1.7 | 2.4 / **1.7** |
 | Overall width over the clamps | 274.1 mm | 268.0 mm | 268.0 mm |
 | Clamp position along the toy's side | Y = 65 | Y = 61 | Y = 62 |
@@ -107,10 +110,12 @@ the ridge to run all the way round.
 * **The frame no longer tilts.** On a flat jaw the toy rested on its ridge,
   3.5 mm in from the edge, while the foot presses 10 mm in: the two forces
   made a couple and the frame turned until its jaw tip met the toy's back.
-  Each jaw now has a **pad**, 2.7 mm high, from 7.3 to 17.3 mm in from the
-  toy's edge (flat top), with 45° ramps on both sides. The toy's flat back
-  lies on the pad, directly under the screw; the ridge stands 0.2 mm clear of
-  the jaw and 0.6 mm clear of the pad's ramp.
+  Each jaw now has a **pad**, 2.7 mm high, with 45° ramps on both sides; the
+  toy's flat back lies on it, directly under the screw, and the ridge stands
+  0.2 mm clear of the jaw. (`464bdf8`: flat top from 7.3 to 17.3 mm in from
+  the toy's edge, ridge 0.6 mm from the ramp. REQ-CHAT-20261128-001: flat top
+  from 9.5 to 18.3 mm in, ridge 2.8 mm from the ramp, screw axis 11.5 mm in,
+  so that the toy is down again before the frame's key reaches the rail.)
 * **The price: the pad has to get past the ridge.** The frame still slides
   on and off sideways, and while the pad passes under the ridge the toy has
   to rise 2.5 mm. So the foot backs off 2.7 mm above the face (was 1.7), and
@@ -128,8 +133,7 @@ the ridge to run all the way round.
 ![section](../exports/previews/clamp_section.png)
 
 Section through the screw axis, seen from the user's side. Red: screw and
-knob. Blue-grey: clamp frame, with the thread in its riser. Green: lock foot, its
-arm in the notch of the side rail. Light blue: the main body's side rail.
+knob. Blue-grey: clamp frame, with the thread in its riser. Green: pressure foot. Light blue: the main body's side rail.
 Pink: the toy.
 
 * **Clamp frame** — a C around the toy's side edge. The **jaw** (8 mm) is
@@ -139,63 +143,68 @@ Pink: the toy.
   no separate nut.
 * **Clamp screw** — thread and a 30 mm knob in one piece. Its lower end is a
   head with a short left-hand thread on a neck, with a domed end face.
-* **Lock foot** — the 18 mm disc of the old pressure foot, with the same
-  captive left-hand thread, plus an **arm** that reaches out over the toy's
-  edge into the notch of the body's side rail. Only the disc presses on the
-  toy's front face.
+* **Pressure foot** — one 18 mm disc, screwed past that thread onto the head
+  and then free on it; it stands on the toy's front face.
 
 Force loop: screw → the foot's disc → toy (front face to back) → jaw's pad →
 jaw → spine → riser → thread → screw. The disc is directly above the pad.
 The screw is in compression. The two clamps are separate and are worked one
 at a time.
 
-### How the clamp holds the main body: the lock foot
+### How the clamp holds the main body: the frame's key in the rail's U
 
-![lock foot in the notch](../exports/previews/clamp_lock.png)
+![the key in the rail's U](../exports/previews/clamp_key.png)
 
-The body as printed has, at each clamp, a **side rail** along the toy's
-side, 0.75 mm from it, lowered where the frame crosses it. The rail has a
-**notch** 18.8 mm long whose floor is 0.8 mm below the toy's face. The notch
-was made so the round foot could pass through when a clamp is pulled off.
+Section along the toy's side through the middle of the key, seen from
+outside. The body's side rail (light blue) has a **U** at each clamp: two
+posts, 7.9 mm high, with an 18.8 mm notch between them. The notch is open at
+the top and right through the rail's thickness. The frame (dark blue) sits
+in it:
 
-The lock foot uses that notch. As the screw is tightened, the foot comes
-down onto the toy and its arm drops into the notch:
+* **Key**: a block under the riser, 18.5 mm long, between the posts: 0.15 mm
+  at each post (`key_y_clr`). The body cannot slide along the toy's side
+  further than that. Its ends bear on the posts over 7.6 mm of height.
+* **Above the floor and the posts**: the key stands 0.3 mm above the U's
+  floor, and the riser's underside (the shoulders) 0.3 mm above the posts'
+  tops (`key_z_clr`). The body cannot lift at a clamp further than that.
+  When the screw is tightened the jaw bends a little and the frame rises off
+  the toy, so the gap grows to about 0.45 mm at an ordinary tightening and
+  0.8 mm at a hard twist (estimate).
+* **Spine**: 0.2 mm from the rail's outer face (`spine_gap`); push the frame
+  in until they touch. The other clamp does the same on the other side, so
+  the body is boxed in sideways.
+* **Not pressed down, on purpose.** The rail is behind the front shoes the
+  body rests on. Pressing it down with more than about 19 N per side (38 N
+  for both, estimate) would tip the body up at the front.
 
-* **Lifting:** the arm's pad stops 0.5 mm above the notch floor
-  (`lock_gap`). The body can lift 0.5 mm at the clamp, then it is stopped.
-  Not less, on purpose: if the toy is thinner than the 29.0 mm measured,
-  the body stands on the table and its notch floor is higher by the
-  difference. A pad that landed on it would press the rail down and tip the
-  body up at the front. 0.5 mm covers a toy down to 28.5 mm.
-  Before, the frame's shoulder was 2.8 mm above the rail. The arm resists
-  a lift with the clamping force acting about the disc's inner edge: about
-  56 N per clamp at an ordinary 150 N, more when tightened harder.
-* **Sliding along the toy's side:** the arm is 18.3 mm wide in the 18.8 mm
-  notch: 0.25 mm of play each way. Before, nothing stopped it.
-* **Where the frame stops along the toy:** the rear tip of the ear, beside
-  the riser, reaches 0.06 mm past the frame's front face as printed. Slide
-  the frame forward until it touches the ear: the foot is then 0.06 mm
-  behind the middle of the notch, and the arm still clears its ends by 0.31
-  and 0.19 mm.
-* **Outward:** the frame's spine is 0.5 mm outside the rail. Push the clamp
-  in until the spine meets the rail; the other clamp does the same on the
-  other side.
-* **Not pressed down, on purpose.** The arm touches the body only when the
-  body is pushed. A clamp that pressed the rail down would tip the body up
-  at the front, because the rail is behind the front shoes it rests on.
+**Why the key covers only the outer 2.5 mm of the rail.** The frame still
+slides on sideways, and while the jaw's pad passes under the ridge on the
+toy's back, the toy and the body on it ride up 2.5 mm. A key over the whole
+rail would hit the raised U long before the frame is home. So the pad moved
+inward (its outer ramp now starts 6.8 mm in from the toy's edge, was 4.6).
+The toy is back down for the last 3.0 mm of the frame's travel, and the key
+reaches the rail only in the last 2.5 mm. The screw axis moved inward with
+the pad (11.5 mm in from the toy's edge, was 10), so the clamping force
+still passes through the pad. The foot now stands 2.5 to 20.5 mm in from the
+edge. The jaw reaches 21 mm (was 20).
 
-Turning the screw back lifts the arm 2.7 mm. The frame then slides on and
-off sideways as before, while the toy (and the body on it) rides 2.5 mm up
-over the jaw's pad. The pad then clears the notch floor by 0.7 mm.
+**Other changes to the frame:** the inner corner between the shoulders and
+the spine has a rounded relief (0.8 mm) instead of a fillet, because the
+rail's outer top edge is sharp and sits right in that corner. Its front face is 0.15 mm behind the ear (the
+deck around the gear cover). The frame of `464bdf8` overlapped the ear by
+0.06 mm as drawn. The frame is 24.8 mm wide along the toy's side (11.8 in
+front of the screw axis, 13 behind), so it covers 2.4 mm of the front post
+and 3.6 mm of the rear post.
 
-The checks prove each of these with a pair that must collide. The body
-moved 0.2 mm further than each gap (up, toward the user, away from the user,
-outward) must run into the lock foot or the frame, or `build.py check`
-fails.
+The checks prove each stop with a pair that must collide. The body moved
+0.2 mm further than each gap (up, toward the user, away from the user,
+outward) must run into the frame, or `build.py check` fails. The frame is
+also tested at six points of its travel as it slides on, each with the toy
+and body raised as far as the pad lifts them there.
 
-**Printing:** top face down. The pad stands 0.3 mm lower than the contact
-face, so the contact face cannot go on the bed. The floor of the chamber
-inside is then printed as a bridge, about 12 mm across.
+**Printing:** lying on its front face, as before. The key is narrower than
+the frame, so its front face prints as an overhang about 2.5 × 8 mm, held on
+two sides (riser and spine). No support needed.
 
 ## The thread in the riser
 
@@ -260,14 +269,10 @@ Now the screw's head carries a short **left-hand thread** (11.2 mm, pitch
 2 mm, 2.6 mm long) and the foot has the matching thread in its top (2.4 mm),
 with a plain chamber below it.
 
-* **To put it on**, turn the screw down until its head is well below the
-  riser, hold the knob and turn the foot onto the head, clockwise as seen
-  from above (counter-clockwise looking at the foot from below), about two
-  and a half turns, until it drops free. The head then spins in the chamber.
-  The lock foot's arm turns inside the frame's spine with 0.3 mm to spare,
-  so this works inside the frame as with the round foot; keep the foot below
-  the riser while turning it (the frame's inner corner there is rounded).
-  Finally turn the foot so that its arm points at the spine.
+* **To put it on**, hold the knob and turn the foot onto the head,
+  clockwise as seen from above (counter-clockwise looking at the foot from
+  below), about two and a half turns, until it drops free. The head then
+  spins in the chamber.
 * **It cannot come off by itself**, in any position: the two threads
   overlap by 0.4 mm all the way round (ABS clearance), so only unscrewing
   takes it off. Turning the clamp back pulls the head against the foot's
@@ -348,26 +353,22 @@ the fit of printed threads on a particular printer.
 
 ![released](../exports/previews/clamp_released.png)
 
-1. Screw the lock feet on (above), turn each foot so that its arm points at
-   the spine, and turn both screws back until the feet stop under the
-   risers.
+1. Screw the feet on (above) and turn both screws back until the feet stop
+   under the risers.
 2. Lower the attachment onto the two knobs (`assembly.md`). The body stands
    on the table; the toy has to be about 8 mm above the table, so lift its
    side for the next step.
-3. Push a clamp on from each side, jaw under the toy, the foot in line with
-   the notch in the side rail: hold the frame's front face against the rear
-   edge of the ear (the deck around the gear cover) while you push it in,
-   until the spine touches the rail. The foot's disc and then
-   its arm pass into the notch. On the way the pad's ramp lifts the toy (and
-   the body on it) 2.5 mm over the ridge; at the end the ridge drops in
-   beside the pad and the toy lies on the pads.
+3. Push a clamp on from each side, jaw under the toy, the frame's key in
+   line with the U in the side rail (the key's corners are chamfered to find
+   it), until the spine touches the rail. On the way the pad's ramp lifts
+   the toy (and the body on it) 2.5 mm over the ridge; 3 mm before the end
+   the ridge drops in beside the pad, then the key slides into the U.
 4. Turn each knob clockwise until the foot holds the toy down on the pad.
-   The arm goes down into the notch with it.
 5. Check: lift the body at the clamp and push it along the toy's side. It
    should move no more than a few tenths of a millimetre.
 
-Taking it off: turn both knobs back to the stop (the arm lifts out of the
-way), pull the clamps off sideways (the toy rides up over the pads again),
+Taking it off: turn both knobs back to the stop, pull the clamps off
+sideways (the key leaves the U first, then the toy rides up over the pads),
 lift the attachment off.
 
 Not verified: how easily the toy rides over the pads by hand. If it sticks,
@@ -381,9 +382,9 @@ the ramps can be made flatter (they are 45°).
 | Threads that print well | The frame's thread is printed lying down | The frame must lie on its face for strength; see "The thread in the riser" |
 | Remove the L-shaped block | The body's strip, lip and pad seat are removed; the frame's jaw and spine stay | see "How the specification was read" |
 | Clip-on foot | The foot screws onto the head past a short left-hand thread and is then captive; no snap | The side-entry clip held only by the foot's weight and let it fall off; rigid PLA does not spring far enough for a snap over an 11 mm head without thin tabs |
-| No new contact points | One new feature: the side rail of the body, whose notch takes the lock foot's arm | Something has to connect the clamp to the attachment once the strip is gone. The rail replaces the old lip as the side guide and does not touch the toy's face |
+| No new contact points | One new feature: the side rail of the body, whose U takes the frame's key | Something has to connect the clamp to the attachment once the strip is gone. The rail replaces the old lip as the side guide and does not touch the toy's face |
 | Both clamps in their original positions | Y = 62 (first screw clamp 65, swing arms 56, printed version 61); screw axis 10 mm inside the toy's edge (was 4) | The frame must pass behind the gear cover and the lower knob must clear it; the foot must be wholly on the case |
-| The clamp holds the attachment by a form fit | The lock foot's arm stops the body 0.5 mm up and 0.25 mm along the toy's side; the spine stops it outward. It does not press the body down | The body is printed and cannot change; its notch is the only place a clamp part can reach over it once the toy has dropped onto the pads. Pressing the rail down would tip the body up at the front. (The frame's shoulder alone left 2.8 mm and did not hold the printed body) |
+| The clamp holds the attachment by a form fit | The frame's key fills the rail's U (0.15 mm at each post) and stands 0.3 mm above its floor; the spine lies against the rail. It does not press the body down | Pressing the rail down would tip the body up at the front. The key covers only the outer 2.5 mm of the rail, and the pad and screw axis moved 1.5 to 2.2 mm inward, because the toy rides 2.5 mm up over the pad while the frame slides on |
 | Slimmer | Thickness 32 → 24 mm, knob height 118 → 67 mm | The frame keeps a factor of 1.7 at a hard twist in ABS |
 
 ## Not known
@@ -392,24 +393,21 @@ the ramps can be made flatter (they are 45°).
   (2026-11-26), but no details yet: whether the frame's thread runs freely
   at the modelled clearance, whether the foot's short thread starts easily
   and holds, and whether the clamp still tilts when tight.
-* The lock foot is not printed yet. Its 0.5 mm over the notch floor counts on
-  the printed body having the notch floor 0.8 mm below the toy's face, as
-  modelled; a body that came out taller or shorter there, or a toy thinner
-  than 29.0 mm, shifts that gap by the same amount. If the body's front edge
-  lifts off the table when a clamp is tightened, the pad has landed: stop,
-  and say so. Its pad stays 0.6 mm clear of the toy's side in the worst
-  case only if the toy is as wide as the reference value.
-* Whether the chamber floor of the lock foot, printed as a 12 mm bridge (top
-  face down), comes out flat enough. The screw's domed end bears on it.
+* The new frame is not printed yet. Its fit in the U uses the model's
+  values for the printed body (the owner reports the U printed square, on
+  supports). A toy thicker than 29.3 mm would leave the key no room to slide
+  in over the U's floor.
+* Whether the toy's front frame is flat where the foot now stands, 2.5 to
+  20.5 mm in from its side edge.
 * Whether the ridge runs all the way round, exactly where it is, and how
   easily the toy rides over the pads when a clamp is pushed on.
 * What acetone smoothing does to the fits and to the strength.
 * The toy's thickness is measured (29.0 mm, ridge included), but only
   roughly. A thicker toy lifts the main body's shoes off its face or the body
   off the table; a thinner one uses the 2 mm travel reserve.
-* Whether the toy's front frame is flat for 19 mm in from its side edge
-  (where the foot stands), and its back for 20 mm.
-* Where the drawing screen starts: the foot ends 11 mm outside the
-  placeholder opening, the riser's inner end 7.6 mm outside it and 10 mm
-  above the face.
+* Whether the toy's back is flat for 21 mm in from its side edge (the jaw's
+  pad reaches 18.3 mm in).
+* Where the drawing screen starts: the foot ends 9.5 mm outside the
+  placeholder opening, the riser's inner end 6 mm outside it and 10 mm above
+  the face.
 * How much force the toy's housing stands.

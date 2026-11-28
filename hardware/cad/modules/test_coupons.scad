@@ -69,14 +69,17 @@ module coupon_snap() {
         translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 5, a, 22, s[2], deck_z, deck_top);
         difference() { translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 5, a, 22, s[2], deck_z, deck_top); snap_slot(s); }
     }
-    // cover strip with the tongue, printed roof down, beside it
-    translate([45, 0, cover_top]) rotate([180, 0, 0]) translate([-s[0], -s[1], 0]) difference() {
-        union() {
-            translate([s[0], s[1], 0]) ring_sector(s[2] - skin, s[2], a, 22, s[2], deck_top, cover_top);
-            translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2], a, 22, s[2], cover_top - skin, cover_top);
-            snap_tongue(s);
+    // cover strip with the tongue (REQ-CHAT-20261128-001), printed roof down, beside it. Its tongue fits the slot
+    // in the printed body as well: try it there before printing two covers
+    translate([45, 0, cover_top]) rotate([180, 0, 0]) translate([-s[0], -s[1], 0]) union() {
+        difference() {
+            union() {
+                translate([s[0], s[1], 0]) ring_sector(s[2] - skin, s[2], a, 22, s[2], deck_top, cover_top);
+                translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2], a, 22, s[2], cover_top - skin, cover_top);
+            }
+            cover_tongue_window(s);
         }
-        snap_slits(s);
+        cover_tongue(s);
     }
 }
 

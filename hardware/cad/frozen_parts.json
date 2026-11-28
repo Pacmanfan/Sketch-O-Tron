@@ -6,16 +6,16 @@
     "printed": "2026-11-27",
     "note": "the owner will not print the body again (REQ-CHAT-20261127-001)"
   },
-  "clamp_frame": {
-    "sha256": "39d52dad59ef4b6dcdee04ed1b03d291c15e9409a1f98633dcfdcd2bf8014e79",
-    "commit": "464bdf8",
-    "printed": "2026-11-26",
-    "note": "two printed; the owner reports a good fit on the toy"
-  },
   "clamp_screw": {
     "sha256": "923ef0abb3723bde10ac33a3489cd01750874515625138b8e539907b22f6db6f",
     "commit": "464bdf8",
     "printed": "2026-11-26",
     "note": "two printed"
+  },
+  "pressure_foot": {
+    "sha256": "7ef7e82852fa8ee33391f53e55c3135c0ecbcb8e4486499b8b716b1b4af32b01",
+    "commit": "464bdf8",
+    "printed": "2026-11-26",
+    "note": "two printed; reused with the keyed frame (REQ-CHAT-20261128-001)"
   }
 }

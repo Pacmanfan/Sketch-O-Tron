@@ -7,10 +7,11 @@
 //   assembly, exploded, install (attachment raised above the knobs),
 //   open (gear covers off), report,
 //   clamp_clamped, clamp_released, clamp_off, clamp_exploded, clamp_section,
-//   clamp_section_released, clamp_lock, clamp_lock_released, clamp_only, clamp_print, body_underside
+//   clamp_section_released, clamp_key, clamp_key_released, clamp_only, clamp_print, body_underside,
+//   parts_layout, exploded_front, exploded_back, exploded_left, exploded_right, exploded_top, exploded_below
 // PRINTABLE PARTS (in their printing orientation; reference objects never included)
 //   main_body, base_plate, knob_gear, motor_pinion, gear_cover, pinion_cap,
-//   clamp_frame, clamp_screw, lock_foot (two of each; both sides use the same parts)
+//   clamp_frame, clamp_screw, pressure_foot (two of each; both sides use the same parts)
 // TEST COUPONS
 //   coupon_knob_fit, coupon_gear_mesh, coupon_fits, coupon_motor_pocket, coupon_snap,
 //   coupon_bezel, coupon_jack, coupon_switch, coupon_thread
@@ -31,13 +32,12 @@ show_reference = true;    // views only: show toy, board, motors, jack and switc
 module flipped(z) { translate([0, 0, z]) rotate([180, 0, 0]) children(); }
 
 // The clamp parts in their printing orientation.
-module print_clamp_frame() { translate([0, 0, frame_w / 2]) rotate([90, 0, 0]) clamp_frame(); }          // lying on one face: the layers follow the C
+module print_clamp_frame() { translate([0, 0, -frame_y0]) rotate([90, 0, 0]) clamp_frame(); }          // lying on one face: the layers follow the C
 module print_clamp_screw() { flipped(screw_len + clamp_knob_h) clamp_screw(); }                            // standing on the knob
-module print_lock_foot() { flipped(foot_h) lock_foot(); }                                                  // top face down: the pad stands lower than the contact face
 module clamp_print_layout() {
     print_clamp_frame();
     translate([70, 50, 0]) print_clamp_screw();
-    translate([110, 30, 0]) print_lock_foot();
+    translate([110, 30, 0]) pressure_foot();
 }
 
 if (part == "assembly") assembly(explode, show_reference, "all", install_lift);
@@ -53,8 +53,8 @@ else if (part == "clamp_only") translate([-clamp_x, -clamp_y, 0]) clamp_unit("cl
 else if (part == "clamp_exploded") translate([-clamp_x, -clamp_y, 0]) clamp_unit("released", 1);
 else if (part == "clamp_section") clamp_section("clamped");
 else if (part == "clamp_section_released") clamp_section("released");
-else if (part == "clamp_lock") clamp_lock_section("clamped");
-else if (part == "clamp_lock_released") clamp_lock_section("released");
+else if (part == "clamp_key") clamp_key_section("clamped");
+else if (part == "clamp_key_released") clamp_key_section("released");
 else if (part == "clamp_print") clamp_print_layout();
 else if (part == "body_underside") main_body();
 // --- printable parts, each in its printing orientation --------------------
@@ -66,7 +66,7 @@ else if (part == "gear_cover") flipped(cover_top) gear_cover();
 else if (part == "pinion_cap") flipped(cap_top) pinion_cap();
 else if (part == "clamp_frame") print_clamp_frame();
 else if (part == "clamp_screw") print_clamp_screw();
-else if (part == "lock_foot") print_lock_foot();
+else if (part == "pressure_foot") pressure_foot();
 // --- test coupons ----------------------------------------------------------
 else if (part == "coupon_knob_fit") coupon_knob_fit();
 else if (part == "coupon_gear_mesh") coupon_gear_mesh();

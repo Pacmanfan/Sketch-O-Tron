@@ -29,7 +29,7 @@ commit `3c8ce60`) as required by `docs/PHYSICAL_DESIGN_SPEC_REV2.md`.
 | Parts to buy, fasteners | `documentation/hardware_requirements.md` |
 | Printing | `documentation/print_guide.md` |
 | Assembly, installation on the toy, wiring routes | `documentation/assembly.md` |
-| The clamps: how they work, how the lock foot holds the body, before/after sizes, the thread, the foot's captive thread, the jaw's pad, estimated loads and weakest regions, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
+| The clamps: how they work, how the frame's key in the rail's U holds the body, before/after sizes, the thread, the foot's captive thread, the jaw's pad, estimated loads and weakest regions, putting the attachment on, departures from the specification | `documentation/clamp_system.md` |
 | Audit of every fit and placement (2026-11-27): what is printed, what changed, what is still unverified | `documentation/audit.md` |
 | Which parts to print: every STL with its plastic volume and hash; the printed (frozen) parts | `exports/parts_manifest.md`, `frozen_parts.json` |
 
@@ -65,7 +65,7 @@ modules/           the printed parts
   motor_couplers       the knob socket inside the knob gear
   retention_system     installation arrows
   clamp_system         the two compact screw clamps: shoes, side guides and side rails in the
-                       body; clamp frame with the thread and the jaw's pad, clamp screw, lock foot (holds the body)
+                       body; clamp frame with the thread, the jaw's pad and the key in the body's rail, clamp screw, screw-on pressure foot
                        (documentation/clamp_system.md)
   cyd_enclosure        flat CYD mounting and bezel (part of the body)
   electronics_compartment  base plate / service panel

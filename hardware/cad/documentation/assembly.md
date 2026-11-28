@@ -32,8 +32,12 @@ Work with the body upside down for steps 1 to 4.
    its bore in the deck. Set the pinion just clear of the deck, level with
    the knob gear, and tighten the clamping screw. They come off the same
    way, together.
-6. **Gear covers:** press each on until its three tongues snap under the
-   deck, then press the shaft caps in.
+6. **Gear covers:** set each over its slots and press it straight down
+   until all three tongues click under the deck (about 19 N in all, estimate),
+   then press the shaft caps in. A seated cover does not slide and does not
+   lift by itself; it comes off with a firm straight pull (about 33 N). The
+   covers printed before REQ-CHAT-20261128-001 do not hold: print the new
+   ones.
 
 ## Wiring routes
 
@@ -52,14 +56,12 @@ Per clamp (both sides use the same three parts; no tools, no hardware):
 1. Turn the screw clockwise down through the thread in the top of the clamp
    frame until its head shows below the riser. The first time, run it right
    through and back once or twice.
-2. Screw the lock foot on: turn the screw down until its head is well
-   below the riser, hold the knob, hold the foot flat face down under the
-   screw's head and turn the foot clockwise (seen from above) about two and
-   a half turns. The head's short thread is left-handed. The foot's arm
-   just clears the frame's spine as it turns. When it is through, the foot
-   drops a little and turns freely; it cannot be pulled off.
-3. Turn the foot so that its arm points at the spine, and turn the screw
-   back until the foot stops under the riser.
+2. Screw the pressure foot on: hold the knob, hold the foot flat face down
+   under the screw's head and turn the foot clockwise (seen from above)
+   about two and a half turns. The head's short thread is left-handed. When
+   it is through, the foot drops a little and turns freely; it cannot be
+   pulled off. (The screws and feet printed from `464bdf8` go into the new
+   frames unchanged.)
 
 To take the foot off again, hold the knob, pull the foot gently away from
 the screw and turn it counter-clockwise (seen from above) until it comes

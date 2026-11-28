@@ -12,6 +12,9 @@ include <../config.scad>
 function _st(ok) = ok ? "PASS" : "FAIL";
 module check(name, value, ok, note = "") { echo("CHECK", name, value, _st(ok), note); }
 module info(name, value, note = "") { echo("CHECK", name, value, "INFO", note); }
+// Rows of the fit table and the force table (REQ-CHAT-20261128-001): build.py writes them into clearance_report.md.
+module fit(group, name, value, note = "") { echo("FIT", group, name, value, note); }
+module force(name, value, note = "") { echo("FORCE", name, value, note); }
 
 module report() {
     width = 2 * max(x_out, knob_x + r_cover_knob + 3);
@@ -69,9 +72,12 @@ module report() {
     check("pinion larger than the deck bore", tip_r(z_pinion) - motor_boss_d / 2 - boss_clr, root_r(z_pinion) > motor_boss_d / 2 + boss_clr + 1, "the pinion cannot pass down through the bore");
     check("pinion clear of the deck", gear_lift, gear_lift >= 0.4);
     info("gear covers", "snap fit, three tongues each", "no screws; press on, pull off");
-    check("snap tongue bending strain %", 150 * snap_t * snap_barb / (snap_len * snap_len), 150 * snap_t * snap_barb / (snap_len * snap_len) <= 1.5, "at full deflection; keep below about 1.5 % (PLA and ABS)");
-    check("front snap slot inside the deck", lug_c[1] - lug_r - snap_barb - 0.3 - y_cav_front, lug_c[1] - lug_r - snap_barb - 0.3 - y_cav_front >= 1, "material between the slot and the front wall");
-    check("front snap clear of the motor", motor_y - motor_body / 2 - (lug_c[1] - lug_r + skin + snap_barb), motor_y - motor_body / 2 - (lug_c[1] - lug_r + skin + snap_barb) >= 1, "with the tongue pushed in during fitting");
+    // gear cover tongues (REQ-CHAT-20261128-001)
+    t_len = (cover_top - skin) - (deck_z - 0.5);                       // a tongue hangs from the roof; the barb is about 0.5 below the deck's underside
+    check("cover tongue bending strain %", 150 * cover_tongue_t * cover_barb / (t_len * t_len), 150 * cover_tongue_t * cover_barb / (t_len * t_len) <= 1.5, "at full deflection while the barb passes the slot's edge; keep below about 1.5 % (PLA and ABS)");
+    check("cover tongues hold the cover in every direction", cover_tongue_clr, cover_tongue_clr <= 0.1, "each tongue lies this close to the slot edge its barb hooks under, and the front tongue's barb faces the other way from the two rear ones: before, all three had 1.5 mm of room toward the back and the cover slid off its barbs");
+    check("cover tongue room to flex in the slot", min([for (s = cover_snaps) slot_r(s)[1] - (slot_r(s)[0] + cover_tongue_clr + cover_tongue_t)]), min([for (s = cover_snaps) slot_r(s)[1] - (slot_r(s)[0] + cover_tongue_clr + cover_tongue_t)]) >= cover_barb + 0.3, "outward, behind each tongue, in the printed body's slot");
+    check("front tongue's barb clear of the motor", (motor_y - motor_body / 2) - (lug_c[1] - (slot_r(cover_snaps[2])[0] - cover_barb)), (motor_y - motor_body / 2) - (lug_c[1] - (slot_r(cover_snaps[2])[0] - cover_barb)) >= 1, "under the deck, now that it faces inward");
     check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
     // ---- knob interface ---------------------------------------------------------
     info("mounting", "lowered onto the two knobs, then clamped", "the knob gears locate and transmit rotation; the two clamps hold the attachment on the toy");
@@ -81,7 +87,7 @@ module report() {
     info("tallest knob the gear takes, above the face", cover_top - skin - z_face, "the socket is open at the top: only the gear cover's roof limits it (was 2 mm above the REFERENCE knob top)");
     check("socket inside the journal sleeve", (gear_sleeve_d - 2 * journal_wall - collet_od) / 2, (gear_sleeve_d - 2 * journal_wall - collet_od) / 2 >= 1, "room for the fingers to open");
     check("sleeve in the printed body's bore, radial", (journal_d + 2 * journal_clr - gear_sleeve_d) / 2, (journal_d + 2 * journal_clr - gear_sleeve_d) / 2 >= 0.2 && (journal_d + 2 * journal_clr - gear_sleeve_d) / 2 <= 0.5, "the bore is frozen at journal_d + 2 journal_clr; the gear's sleeve can follow a measured bore (gear_sleeve_d). This clearance also lets the mesh centre distance vary by as much");
-    finger_len = gear_z0 - z_socket0;
+    finger_len = min(collet_slot_len, gear_z0 - z_socket0);   // free length of a finger (the slots stop there)
     check("finger bending strain %", 150 * collet_wall * knob_grip / (finger_len * finger_len), 150 * collet_wall * knob_grip / (finger_len * finger_len) <= 1.5,
           "at the modelled interference; keep below about 1.5 % (PLA and ABS)");
     check("ears clear above the toy's front face", min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face, min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face >= 0.5,
@@ -93,12 +99,12 @@ module report() {
     info("gear cover beyond the toy's side edge", knob_x + r_cover_knob - eas_w / 2, "the knob is close to the side edge (REFERENCE)");
     // ---- clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md) ---------------------
     mat = print_material == "ABS" ? 1 : 0;
-    info("clamps", "two compact printed screw clamps, one per side: frame with the thread and a pad on its jaw, screw with knob, lock foot screwed captive onto the screw", "no metal, no spring; three parts each; they work independently of each other. The lock foot's arm, in the notch of the body's side rail, is what holds the body (REQ-CHAT-20261127-001)");
+    info("clamps", "two compact printed screw clamps, one per side: frame with the thread, a pad on its jaw and a key in the body's rail, screw with knob, pressure foot screwed captive onto the screw", "no metal, no spring; three parts each; they work independently of each other. The frame's key, in the U of the body's side rail, holds the body (REQ-CHAT-20261128-001)");
     info("material", print_material, str("all clamp parts PLA or ABS; clearances for this material: thread ", thread_clr, " mm radial, foot thread ", foot_clr, " mm"));
     info("toy raised above the table", z_back, str("the toy lies on the pads of the two jaws, which stand on the table: its flat back on the pads, its ridge (", eas_ridge_h, " mm, owner's measurement) ", jaw_pad_gap, " mm clear of the jaw. The motors are raised with it"));
     check("jaw thickness", jaw_t, jaw_t >= 6);
     check("jaw reach under the toy", jaw_reach, jaw_reach >= clamp_axis_in + foot_d / 2 && jaw_reach < eas_screen_margin_x, "the jaw reaches under the whole foot");
-    info("rear contact area per side, mm2", (pad_x2 - pad_x1) * (frame_w - 2 * frame_edge), "the flat top of the jaw's pad, edges rounded");
+    info("rear contact area per side, mm2", (pad_x2 - pad_x1) * (frame_wy - 2 * frame_edge), "the flat top of the jaw's pad, edges rounded");
     check("jaw pad under the screw axis", min(clamp_axis_in - pad_x1, pad_x2 - clamp_axis_in), clamp_axis_in - pad_x1 >= 2 && pad_x2 - clamp_axis_in >= 2, str("the toy bears on the pad from ", pad_x1, " to ", pad_x2, " mm in from its edge, the screw is at ", clamp_axis_in, ": the clamping force passes straight through and the frame cannot tilt (on the ridge alone, ", eas_ridge_in + eas_ridge_w / 2, " mm in, it did)"));
     check("jaw pad clear of the toy's ridge", jaw_pad_clr, jaw_pad_clr >= 0.4, "between the ridge's inner face and the foot of the pad's ramp (ridge position measured roughly)");
     check("toy's ridge clear of the jaw", jaw_pad_gap, jaw_pad_gap >= 0.1 && jaw_pad_gap <= 0.5, "the toy bears on the pad, not on the ridge");
@@ -107,25 +113,24 @@ module report() {
     check("foot clear of the drawing screen", eas_screen_margin_x - clamp_axis_in - foot_d / 2, eas_screen_margin_x - clamp_axis_in - foot_d / 2 >= 5, "PLACEHOLDER screen position");
     check("shoe clear of the knob", journal_d / 2 + journal_clr + 3 - knob_d / 2, journal_d / 2 + journal_clr + 3 - knob_d / 2 >= 5, "the shoe under the ear starts this far outside the knob (REFERENCE: is the frame flat there?)");
     info("side guide surfaces per side, mm2", [(guide_lip[2] - guide_lip[1]) * (z_face - max(guide_lip[3], z_back)), (rail_end - guide_lip[2]) * rail_drop], "lip under the ear, and the side rail from the ear to the clamp; both are part of the main body");
-    check("frame clear of the gear cover", clamp_y - frame_w / 2 - (knob_y + r_cover_knob), clamp_y - frame_w / 2 - (knob_y + r_cover_knob) >= 0.9, "the frame passes behind the cover; this sets clamp_y");
+    check("frame clear of the gear cover", clamp_y + frame_y0 - (knob_y + r_cover_knob), clamp_y + frame_y0 - (knob_y + r_cover_knob) >= 0.9, "the frame passes behind the cover");
+    check("frame clear of the ear", frame_front_clr, frame_front_clr >= 0.1, str("its front face behind the rear tip of the deck around the gear cover (Y ", ear_tip_y, "; the frame of 464bdf8 overlapped it by ", ear_tip_y - (clamp_y - frame_w / 2), ")"));
     check("frame clear of the drawing screen", clamp_x + frame_x0 - (toy_side - eas_screen_margin_x), clamp_x + frame_x0 - (toy_side - eas_screen_margin_x) >= 2, "the riser's inner end, above the toy's face; PLACEHOLDER screen position");
-    check("spine passes outside the side rail", spine_in - (clamp_axis_in + side_clr + rail_t), spine_in - (clamp_axis_in + side_clr + rail_t) >= 0.4);
-    info("frame's shoulder over the side rail", zf_shoulder - rail_top_c, "no longer what holds the body: this much play let the printed body move (owner, 2026-11-27). The lock foot holds it (below)");
-    check("rail under the shoulder, each side of the foot's notch", (frame_w - rail_notch) / 2, (frame_w - rail_notch) / 2 >= 2.5, "length of side rail under the frame's shoulder in front of and behind the notch; the notch is a bridge of rail_notch when the body is printed deck down");
-    check("drawn-back lock foot clears the notch floor", z_foot_back - lock_drop - z_face - rail_notch_z - eas_ridge_h, z_foot_back - lock_drop - z_face - rail_notch_z - eas_ridge_h >= 0.3, "its pad, with the body risen over a jaw's pad while the frame slides on or off");
+    check("drawn-back foot passes through the rail's U", z_foot_back - z_face - rail_notch_z - eas_ridge_h, z_foot_back - z_face - rail_notch_z - eas_ridge_h >= 0.8, "with the body risen over a jaw's pad, when the clamp is pulled off");
     d_knob = norm([clamp_x - knob_x, clamp_y - knob_y]) - clamp_knob_d / 2 - r_cover_knob;
     check("clamp knob clear of the gear cover", d_knob, d_knob >= 0.5 || clamp_top - clamp_knob_h - stop_reserve >= cover_top + 0.3, "in plan: the knob comes down below the top of the cover");
-    check("drawn-back lock foot under the riser", zf_arm0 - (z_foot_back + foot_h), zf_arm0 - (z_foot_back + foot_h) >= 0.2, "the arm passes under the shoulder");
-    // lock foot: what holds the printed body (REQ-CHAT-20261127-001)
+    check("foot under the riser when drawn back", zf_arm0 - (z_foot_back + foot_h), zf_arm0 - (z_foot_back + foot_h) >= 0.2);
+    // the frame keyed into the body's U (REQ-CHAT-20261128-001)
     info("main body", "as printed (727cdae), frozen", "every clamp part is designed to fit it as it is; build.py check compares it with the printed STL");
-    check("lock foot: the body can lift at the clamp", lock_gap, lock_gap >= 0.15 && lock_gap <= 0.6, str("the pad's gap over the notch floor, tightened (the frame's shoulder allowed ", zf_shoulder - rail_top_c, "). The arm only touches the body when it is pushed; it does not press it down, which would tip the body up at the front. A thicker toy leaves this gap as it is (the body rides on its shoes); a thinner one closes it by the difference: it is gone with a toy of ", eas_t - lock_gap, " mm (measured: about ", eas_t, ")"));
-    check("lock foot: the body can slide along the toy's side", lock_y_clr, lock_y_clr <= 0.4, str("at each end of the ", rail_notch, " mm notch; the arm is ", 2 * lock_half_w, " wide"));
-    check("lock foot: pad over the notch floor", [lock_pad_x0, lock_end], lock_pad_x0 >= clamp_axis_in + side_clr - 1 && lock_end <= clamp_axis_in + side_clr + rail_t - 0.3, str("from the screw axis; the floor runs from ", clamp_axis_in + side_clr, " to ", clamp_axis_in + side_clr + rail_t, " (", clamp_axis_in + side_clr + 0.5, " to ", clamp_axis_in + side_clr + rail_t + 0.5, " with the frame pushed in until the spine touches the rail)"));
-    check("lock foot: pad clear of the toy's side", lock_side_clr - (spine_in - (clamp_axis_in + side_clr + rail_t)) - journal_clr, lock_side_clr - (spine_in - (clamp_axis_in + side_clr + rail_t)) - journal_clr >= 0.4, "worst case: frame pushed in until the spine touches the rail, body at the far side of its knob bores. The toy's width is a REFERENCE value");
-    check("lock foot turns inside the frame", spine_in - lock_r_max, spine_in - lock_r_max >= 0.2, "its far corners clear the spine, so it is screwed on and off inside the frame like the round foot (screw it on below the riser: the inner corner of the frame is filleted)");
-    check("lock foot: arm clear of the toy's face", lock_relief, lock_relief >= 0.3, "only the disc presses on the toy; the arm crosses the toy's edge this high");
-    r_in = foot_d / 2 - 1.2;  x_pad = (lock_pad_x0 + lock_end) / 2;
-    info("lock foot: lift it holds before it rocks, N", clamp_force * r_in / (x_pad + r_in), str("per clamp, at a clamping force of ", clamp_force, " N (more when tightened harder): the clamping force acts about the disc's inner edge, ", r_in, " mm inside the axis; the pad is ", x_pad, " mm outside it"));
+    info("the rail's U, as printed", [rail_notch, rail_top_c - u_floor_z, rail_t], str("length between the posts, depth from a post top to the floor, rail thickness; floor ", u_floor_z, ", post tops ", rail_top_c, " above the table (model values; the owner reports the U printed square, on supports)"));
+    check("key fills the U along the toy's side", key_y_clr, key_y_clr >= 0.1 && key_y_clr <= 0.25, str("gap at each post; the key is ", key_y1 - key_y0, " long in the ", rail_notch, " mm U: the body cannot slide along the toy's side further than this"));
+    check("key above the U's floor, shoulders above the posts", key_z_clr, key_z_clr >= 0.2 && key_z_clr <= 0.5, str("the body cannot lift at a clamp further than this (the frame of 464bdf8 allowed ", zf_shoulder - rail_top_c, "). It does not press the body down, which would tip the body up at the front. A toy thicker than ", eas_t, " closes the gap by the difference: with ", eas_t + key_z_clr, " mm the key would no longer slide in"));
+    check("spine against the rail", spine_gap, spine_gap <= 0.3, "gap between the spine and the rail's outer face: push the frame in until they touch; the other clamp stops the body the other way");
+    check("key's bearing height on the posts", rail_top_c - key_z0, rail_top_c - key_z0 >= 5, "how far the key's ends overlap the posts' faces");
+    check("toy down before the key reaches the rail", s_down - key_reach, s_down - key_reach >= 0.3, str("while the frame slides on, the toy rides up over the jaw's pad; it is back down for the last ", s_down, " mm, and the key and shoulders reach over the rail only in the last ", key_reach, " mm (they cover its outer ", key_reach, " mm)"));
+    check("key clear of the toy's side", key_x0 - clamp_axis_in - spine_gap - journal_clr, key_x0 - clamp_axis_in - spine_gap - journal_clr >= 1, "with the frame pushed in until the spine touches the rail and the body at the far side of its knob bores");
+    check("frame's front edge over the front post", (clamp_y - rail_notch / 2) - (clamp_y + frame_y0), (clamp_y - rail_notch / 2) - (clamp_y + frame_y0) >= 1.5, "length of post under the shoulder in front of the key");
+    check("frame's rear edge over the rear post", frame_y1 - rail_notch / 2, frame_y1 - rail_notch / 2 >= 1.5, "length of post under the shoulder behind the key");
     // riser
     info("riser height", riser_h, "one solid block with the thread in it (was 19.9: 3.5 mm floor, 9 mm nut in a window, 7 mm top beam; before that 48.5)");
     // thread
@@ -146,7 +151,7 @@ module report() {
     check("thread flank overlap", overlap, overlap >= 0.5, str("radial, after the frame's clearance of ", thread_clr + thread_clr_lying, " (thread_clr + thread_clr_lying). Until 2026-11-27 the report left out the lying-print allowance and showed 0.65 against a limit of 0.6: the printed clamps (frozen) have this smaller overlap, and the owner reports a good fit. Less margin than designed: if the thread skips under a hard twist, this is why"));
     check("thread flanks print without support", thread_flank, thread_flank >= 45, "overhang of the flanks of the SCREW, printed upright. The thread in the frame is printed lying down: see below");
     check("thread holds by itself", fr - lead, fr > lead + 5, str("lead angle ", lead, ", friction angle ", fr, " (friction 0.25 assumed): the screw does not turn back under load"));
-    wall_y = (frame_w - 2 * frame_edge - thread_d - 2 * (thread_clr + thread_clr_lying)) / 2;
+    wall_y = min(-frame_y0, frame_y1) - frame_edge - thread_d / 2 - (thread_clr + thread_clr_lying);   // to the nearer face of the frame
     s_split = f_hand / PI / (2 * wall_y * riser_h);
     check("riser wall around the thread", [thread_boss_wall, wall_y], thread_boss_wall >= 4 && wall_y >= 3, "toward the toy, and toward each face of the frame");
     check("riser: stress that would split it at the thread, MPa", s_split, s_split <= print_z_strength[mat] / 3, "the 45 degree flanks push the bore apart with a force equal to the clamping force; the two thin walls are ACROSS the layers (the frame is printed lying down)");
@@ -171,14 +176,14 @@ module report() {
     check("finger force on the knob, N", clamp_force * t_per_n / (clamp_knob_d / 2), clamp_force * t_per_n / (clamp_knob_d / 2) <= 40, "tangential, at the knob's rim");
     info("force a firm hand can reach, N", f_hand, str("at ", hand_torque, " N m on the knob (ESTIMATE): the load used below for the worst case. The toy's own housing may not stand this"));
     // strength: [at clamp_force, at f_hand], against the material's strength
-    b = frame_w - 2 * frame_edge;
+    b = frame_wy - 2 * frame_edge;
     l_jaw = spine_in - jaw_fillet;
     s_jaw = [for (f = [clamp_force, f_hand]) 6 * f * l_jaw / (b * jaw_t * jaw_t)];
     check("jaw bending stress, MPa", s_jaw, s_jaw[1] <= print_yield[mat] / strength_factor, str("at ", clamp_force, " N and at the firm-hand force; along the layers, limit ", print_yield[mat], " (typical value for ", print_material, "), divided by strength_factor"));
     e_sp = spine_in + spine_t / 2;
     s_spine = [for (f = [clamp_force, f_hand]) 6 * f * e_sp / (b * spine_t * spine_t) + f / (b * spine_t)];
     check("spine stress, MPa", s_spine, s_spine[1] <= print_yield[mat] / strength_factor, "bending and tension; along the layers");
-        s_top = [for (f = [clamp_force, f_hand]) max(6 * f * (clamp_axis_in + side_clr - 0.25) / (b * riser_h * riser_h), 6 * f * spine_in / (b * pow(riser_h + zf_arm0 - zf_shoulder, 2)))];
+        s_top = [for (f = [clamp_force, f_hand]) max(6 * f * key_x0 / (b * riser_h * riser_h), 6 * f * spine_in / (b * pow(zf_top - shoulder_z0, 2)))];
     check("riser bending stress, MPa", s_top, s_top[1] <= print_yield[mat] / strength_factor, "a cantilever from the spine: at the step of the shoulder and at the spine; along the layers");
     s_worst = max(s_jaw[1], 6 * f_hand * (spine_in + spine_t / 2) / (b * spine_t * spine_t) + f_hand / (b * spine_t), s_top[1]);
     info("frame margin at the firm-hand force: PLA / ABS", [print_yield[0] / s_worst, print_yield[1] / s_worst], str("strength over the highest frame stress (typical material values; acetone smoothing is not counted). The checks accept ", strength_factor));
@@ -201,7 +206,7 @@ module report() {
     k_all = 1 / (1 / k_jaw + 1 / k_sp);
     info("frame stiffness, N/mm (estimate)", k_all, str("jaw and spine bending; the frame opens ", clamp_force / k_all, " mm at ", clamp_force, " N. The toy's housing is softer and is not known. NOT measured"));
     info("clamp positions", [clamp_x, clamp_y], "X of the screw axis (mirrored on the left), Y behind the toy's bottom edge: at the sides, behind the gear covers");
-    info("clamp size", [frame_x1 - frame_x0, zf_top, frame_w], "frame: width across the C, height, thickness");
+    info("clamp size", [frame_x1 - frame_x0, zf_top, frame_wy], "frame: width across the C, height, thickness");
     // ---- CYD ---------------------------------------------------------------
     check("nothing over the screen", lcd_side_clr, lcd_side_clr > 0, "the LCD module sits in an opening of its own size; this is the gap around it");
     info("board mounts", [cyd_insert_d, cyd_insert_len], "hole diameter and length of the M3 threaded inserts (PLACEHOLDER insert size); screw M3 x 4");
@@ -238,6 +243,62 @@ module report() {
     // ---- heights -----------------------------------------------------------
     info("Z table / motor face (deck underside) / deck top", [0, deck_z, deck_top]);
     info("Z gears / gear cover top / shaft end / cap top", [[gear_z0, gear_top], cover_top, shaft_top, cap_top]);
+    // ---- fits and play of the major parts (REQ-CHAT-20261128-001) ------------------
+    fit("knob gear", "socket on the knob, radial", knob_clr, str("grip ribs ", knob_grip, " into the knob; fingers ", collet_slot_len, " mm long, as on the printed gears (owner: fit fine)"));
+    fit("knob gear", "socket's lower end above the toy's face", knob_floor_gap, "fixed from the face: the reach no longer depends on the knob's height");
+    fit("knob gear", "socket length on the knob", z_knob_top - z_socket0, str("on the REFERENCE knob height ", knob_h, "; the old printed gears reached ", z_knob_top - (gear_z0 - 6.55), " in this body"));
+    fit("knob gear", "knob top to the cover's roof", cover_top - skin - z_knob_top, "the socket is open at the top");
+    fit("knob gear", "sleeve in the body's bore, radial", (journal_d + 2 * journal_clr - gear_sleeve_d) / 2, "also how far the gear centre distance can vary");
+    fit("knob gear", "thrust ring above the deck", 0.15, "the gear rests on its thrust ring");
+    fit("knob gear", "top face to the cover's ring", 0.35, "the cover keeps the gear down (new ring; the old 12 mm boss no longer touched the open gear)");
+    fit("knob gear", "teeth to the cover's wall", gear_clear);
+    fit("gears", "backlash at the pitch circle", 2 * gear_backlash, str("centre distance ", drive_centre, "; it rises by 0.73 mm per mm the centre distance opens"));
+    fit("pinion", "bore on the motor shaft, radial", press_clr, str("keyed to the ground flat (", motor_shaft_flat, " deep), M3 screw in an insert"));
+    fit("pinion", "teeth above the deck", gear_lift);
+    fit("pinion", "hub to the cap opening in the cover, radial", (cap_hole_d - pinion_hub_d) / 2);
+    fit("motor", "body in its pocket, each side", bay_clr, str("crush ribs ", bay_rib, " into the motor"));
+    fit("motor", "boss in the deck bore, radial", boss_clr, "centres the motor");
+    fit("gear cover", "tongue to the slot edge its barb hooks", cover_tongue_clr, "the three tongues locate the cover (was 0.2, with 1.5 mm of room behind)");
+    fit("gear cover", "tongue to the slot's ends, each side", (snap_w + 1.2 - cover_tongue_w) / 2, "slot 9.2 long (was 0.6 each side)");
+    fit("gear cover", "barb under the deck, radial", cover_barb, str("holding face ", cover_barb_face, " degrees (old barbs: 0.4)"));
+    fit("gear cover", "vertical play when seated", cover_preload, "the holding face passes through the slot's lower edge");
+    fit("CYD", "LCD module in the deck opening, each side", lcd_side_clr);
+    fit("main body", "shoes on the toy's face", 0, "rest on it; the walls stand on the table at the same time (a thicker toy lifts the walls, a thinner one the shoes)");
+    fit("main body", "side guides and rails to the toy's side", side_clr, "REFERENCE toy width");
+    fit("main body", "rear wall to the toy's bottom edge", toy_gap);
+    fit("main body", "collars, rims, snap tongues above the toy's face", min(z_journal0, deck_z - snap_reach, deck_z - ear_skirt_h) - z_face);
+    fit("clamp frame", "key to each post of the rail's U", key_y_clr, "the body cannot slide along the toy's side further");
+    fit("clamp frame", "key above the U's floor; shoulders above the posts", key_z_clr, "the body cannot lift at the clamp further (the old frame: 2.8)");
+    k_jawF = 3 * print_e[print_material == "ABS" ? 1 : 0] * ((frame_wy - 2 * frame_edge) * pow(jaw_t, 3) / 12) / pow(spine_in, 3);
+    fit("clamp frame", "key above the U's floor when tightened: at 150 N / at a firm twist", [key_z_clr + 150 / k_jawF, key_z_clr + 450 / k_jawF], "the jaw bends and the frame rises off the toy by this much more (ESTIMATE from the jaw's stiffness)");
+    fit("clamp frame", "spine to the rail's outer face", spine_gap, "push the frame in until they touch");
+    fit("clamp frame", "front face to the ear", frame_front_clr, "the old frame overlapped the ear by 0.06");
+    fit("clamp frame", "toy's ridge above the jaw", jaw_pad_gap, "the toy bears on the pad");
+    fit("clamp frame", "toy's ridge to the pad's ramp", jaw_pad_clr, str("the toy is down again for the last ", s_down, " mm of the frame's travel; the key reaches the rail in the last ", key_reach));
+    fit("clamp frame", "pad's flat top under the screw axis, outward / inward", [clamp_axis_in - pad_x1, pad_x2 - clamp_axis_in], "the clamping force passes through the pad");
+    fit("clamp screw", "thread in the frame, radial", thread_clr + thread_clr_lying, str("flank overlap ", thread_d / 2 - (thread_minor / 2 + thread_clr + thread_clr_lying)));
+    fit("clamp screw", "knob to the gear cover, in plan", norm([clamp_x - knob_x, clamp_y - knob_y]) - clamp_knob_d / 2 - r_cover_knob);
+    fit("pressure foot", "on the screw's head: thread overlap, radial clearance, free play", [foot_depth - foot_clr, foot_clr, foot_play], "captive");
+    fit("pressure foot", "drawn back: above the toy's face, under the riser", [z_foot_back - z_face, zf_arm0 - (z_foot_back + foot_h)]);
+    // ---- forces (estimates: typical material values, friction 0.25 in the thread, 0.3 elsewhere) ----
+    mu_c = 0.3;  e_m = print_e[print_material == "ABS" ? 1 : 0];
+    t_lenF = (cover_top - skin) - (deck_z - 0.5);
+    p_t = 3 * e_m * (cover_tongue_w * pow(cover_tongue_t, 3) / 12) * cover_barb / pow(t_lenF, 3);
+    a_out = 90 - cover_barb_face;  a_in = atan((cover_tongue_clr + cover_barb) / (snap_reach - (cover_tongue_clr + cover_barb) * tan(cover_barb_face) - 0.2 + cover_tongue_clr * tan(cover_barb_face)));
+    pull_t = p_t * (tan(a_out) + mu_c) / (1 - mu_c * tan(a_out));
+    push_t = p_t * (tan(a_in) + mu_c) / (1 - mu_c * tan(a_in));
+    r_m2 = (thread_d - thread_depth) / 2;  lead2 = atan(thread_pitch / (2 * PI * r_m2));  fr2 = atan(0.25 / cos(thread_flank));
+    tpn = r_m2 * tan(lead2 + fr2) + 0.25 * 2.0;                       // N mm per N, as in the clamp checks above
+    force("clamp: screw force at 0.5 N m on the knob", 500 / tpn, "an ordinary turn (about 33 N at the knob's rim)");
+    force("clamp: screw force at 1.5 N m on the knob", 1500 / tpn, "a firm hand: the load the strength checks use");
+    force("clamp: pressure of the foot on the toy at those forces, MPa", [500 / tpn, 1500 / tpn] / (PI * pow(foot_d - 2.4, 2) / 4), "on 191 mm2 of the toy's front face");
+    force("clamp: force on the body when it is pushed", "none until it moves the gap", str("the key and shoulders stop the body after ", key_z_clr, " up, ", key_y_clr, " along the side; then the frame and the toy take the push"));
+    w_body = 9.8 * (0.156 + 2 * 0.28 + 0.035 + 0.06);   // body plastic + two motors (ESTIMATE 0.28 kg each, not weighed) + board + gears and covers
+    y_sh = ear_tip_y - 3;
+    force("body: largest press-down at both clamps before its front lifts, N", w_body * (y_sh - motor_y) / (clamp_y - y_sh), str("why the key does not press the body down: ", w_body, " N of body (ESTIMATE) pivots on the shoes' rear edge at Y ", y_sh));
+    force("gear cover: force on one tongue to bend it past the deck, N", p_t, str("tongue ", cover_tongue_t, " x ", cover_tongue_w, ", ", t_lenF, " long, ", cover_barb, " deflection"));
+    force("gear cover: to press it on (three tongues), N", 3 * push_t, str("lead-in ", a_in, " degrees from vertical"));
+    force("gear cover: to pull it off (three tongues), N", 3 * pull_t, str("holding faces ", cover_barb_face, " degrees; the old cover needed next to nothing: it slid back off its barbs"));
 }
 
 report();

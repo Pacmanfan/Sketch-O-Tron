@@ -49,10 +49,13 @@ foot is screwed captive onto the screw's head (REQ-CHAT-20261126-006, -007).
 The clamp knobs are 67.1 mm above the table (were 118), 3.7 mm below the
 shaft caps. With the printed body (`727cdae`) the frames turned out not to
 hold it: the frame's shoulder was 2.8 mm above the side rail and nothing
-located the body along the toy's side. The body is not printed again; the
-round foot became the **lock foot**, whose arm lies in the rail's notch and
-stops the body 0.5 mm up and 0.25 mm along the side (REQ-CHAT-20261127-001).
-Frames and screws are kept as printed.
+located the body along the toy's side. The body is not printed again. A
+foot with an arm in the rail's notch (REQ-CHAT-20261127-001) was rejected:
+now the **frame is keyed into the U** of the rail. Its key fills the U along
+the toy's side (0.15 mm at each post) and stands 0.3 mm above the U's floor.
+Its spine lies against the rail. The pad and the screw axis moved 1.5 to
+2.2 mm inward, so that the toy is down off the pad before the key reaches
+the rail (REQ-CHAT-20261128-001). Screws and feet are kept as printed.
 
 ## The stack of heights, and what sets each
 
@@ -215,8 +218,19 @@ front face.
   the toy; the shoes under the ears keep the deck from lifting when a knob is
   driven. Not tested.
 * **What holds it down:** the socket friction on the knobs, and at each
-  clamp the lock foot's arm in the rail's notch (0.5 mm of lift at most).
-  Before REQ-CHAT-20261127-001 the clamps allowed 2.8 mm.
+  clamp the frame's key in the rail's U (0.3 mm of lift, about 0.45 when
+  tightened). The clamps of `464bdf8` allowed 2.8 mm.
+* **Gear covers (REQ-CHAT-20261128-001):** the slots in the printed deck
+  are 1.5 mm wider than the old tongues on the side away from the barb, and
+  for all three tongues that side faced the back. A cover could slide back
+  about 1 mm, its 0.4 mm barbs came free, and it lifted off: the owner's
+  finding. The new cover's tongues lie against the edge their barb hooks
+  under (0.05 mm). The front tongue's barb faces the other way, so the three
+  hold the cover in every direction. The barbs reach 0.85 mm under the deck
+  with a 45 degree face: about 19 N to press on and 33 N to pull off
+  (estimates). A ring inside the cover sits 0.35 mm over the knob gear's top
+  face. The old 12 mm boss no longer touched the gear once the gear was made
+  open at the top, which is another fault of REQ-CHAT-20261127-001.
 
 ## Flat CYD, flush screen
 

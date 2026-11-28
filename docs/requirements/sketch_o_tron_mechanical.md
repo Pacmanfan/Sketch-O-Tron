@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (clamps hold the printed body, knob socket depth, printed parts frozen)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -70,11 +70,17 @@ are carried by the body and not by the knob, and module, pressure angle,
 tooth counts, face width, backlash, bore and hub are parameters. The pinion
 is keyed to a flat on the motor shaft and clamped by a screw in a threaded
 insert in its hub. Gears are
-replaceable and protected by low covers that snap into the body.
+replaceable and protected by low covers that snap into the body. A seated
+cover is located by its snaps without play: it neither slides nor lifts off
+by itself, and comes off with a firm pull. The cover keeps the knob gear in
+the body (REQ-CHAT-20261128-001: the first covers slid back off their
+barbs in the printed body and lifted off).
 
 *Verification:* clearance report (centre distance and its minimum, contact
 ratio, undercut, clearances, motor location and screws, snap strain); interference test of the gear pair in two
-rotation phases; gear detail previews.
+rotation phases; pairs that must collide: the cover moved 0.2 mm beyond its
+gaps in each direction, the knob gear lifted against the cover; gear detail
+previews.
 
 ## SOT-MECH-004 — Electronics, power and access
 
@@ -148,8 +154,7 @@ whose contact arrangement it keeps):
   a profile that prints without support),
   an integral hand knob with finger grooves, and a pressure foot broader than
   the screw's end. The foot bears directly on the toy's case, with no part of
-  the attachment between them (an arm of the foot that reaches into the main
-  body's side rail to hold the body is allowed, REQ-CHAT-20261127-001); it is fastened to the end of the screw
+  the attachment between them; it is fastened to the end of the screw
   without springing tabs or glue, cannot come off by itself loaded or
   unloaded and in any position of the clamp, and is taken off and put on
   without taking the clamp apart. The clamp is no higher than
@@ -164,14 +169,15 @@ whose contact arrangement it keeps):
   rubber or other soft material. Contact surfaces are broad and their edges
   are rounded or chamfered.
 * **Stops.** The screw cannot be turned out of its thread in normal use and
-  its travel is limited in both directions by solid stops. The clamp holds
-  the main body by a form fit: with a clamp tightened, the body can lift at
-  that clamp by no more than a few tenths of a millimetre, cannot slide
-  along the toy's side by more than that, and is stopped outward by the
-  frame; the clamp does not press the body down. The clamp is designed to
-  the main body as printed (SOT-MECH-006). (REQ-CHAT-20261127-001: a frame
-  whose shoulder lay 2.8 mm above the body's rail, with nothing locating the
-  body along the side, did not hold the printed body.)
+  its travel is limited in both directions by solid stops. The clamp
+  **frame** holds the main body by a form fit: it sits squarely in the U of
+  the body's side rail, so that the body can lift at that clamp by no more
+  than a few tenths of a millimetre, cannot slide along the toy's side by
+  more than that, and is stopped outward by the frame; the clamp does not
+  press the body down. The clamp is designed to the main body as printed
+  (SOT-MECH-006). (REQ-CHAT-20261128-001: a frame whose shoulder lay 2.8 mm
+  above the body's rail, with nothing locating the body along the side, did
+  not hold the printed body; a foot with an arm in the rail was rejected.)
 * **Loads.** The clamping force is carried by the clamp alone; the
   knob gears, the knobs and the CYD mounting carry none of it. The
   documentation gives an estimate of the loads and names the weakest regions.
@@ -186,8 +192,10 @@ has and has not been tested.
 *Verification:* `hardware/cad/build.py check` (clamp, thread, stop and
 strength checks; interference test of the frame tightened, released and half
 drawn out with the toy riding over the jaw's pad, and of frame, screw and
-foot with the threads in mesh; pairs that must collide: the screw pulled out
-of the hanging foot, and the main body moved 0.2 mm beyond each of the
-clamp's gaps, up, along the toy's side both ways and outward);
+foot with the threads in mesh, and of the frame at six points of its travel
+as it slides on, with the toy and the body raised as far as the jaw's pad
+lifts them there; pairs that must collide: the screw pulled out of the
+hanging foot, and the main body moved 0.2 mm beyond each of the frame's
+gaps, up, along the toy's side both ways and outward);
 the clamp previews (installed, released, section, exploded, print layout);
 the comparison of sizes before and after in the clamp documentation.

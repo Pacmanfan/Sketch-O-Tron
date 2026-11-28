@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261128-001",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-28T11:21:37-05:00",
+  "created_utc": "2026-11-28T16:21:37+00:00",
+  "id_date": "2026-11-28",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Owner, 2026-11-28: re-audit and check every dimension before anything else is printed. The gear covers are very loose on the main body: they simply lift up and do not clip into the deck as intended. The lock foot is a poor solution: the clamp frame itself must fit squarely and firmly into the U-shaped notch of the body's side rail. Re-examine the knobs, the gearing and the clearances of all parts; produce a table of the clearances of all major parts; estimate the clamping forces in newtons; render all parts and exploded views from several angles. The main body stays as printed.",
+  "file": "requests/inbox/2026-11-28-owner-2026-11-28-re-audit-and--req-chat-20261128-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "9c2e90a7d402263e93935b712793d7504e30fd8a92d7063e7a1044861a54a5b9",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: request statement is framed as investigation: audit, examine)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: re-audit and check every dimension before anything else is printed."
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "examine",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Re-examine the knobs, the gearing and the clearances of all parts; produce a table of the clearances of all major parts; estimate the clamping forces in newtons; render all parts and exploded views fr"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 2,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000034"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-28T16:41:39.565478+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000034",
+        "at": "2026-11-28T16:41:27.295482+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261128T114114-2151460"
+        ]
+      }
+    ]
+  }
+}

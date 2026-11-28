@@ -16,6 +16,7 @@ use <../components/switch_reference.scad>
 
 a = "body";
 b = "motor";
+s_test = 0;   // frame_s, foot_s, body_s, toy_s: how far the frame is short of home
 u = [knob_x - motor_x, knob_y - motor_y] / drive_centre;
 
 module solid(n) {
@@ -30,20 +31,30 @@ module solid(n) {
     else if (n == "toy") etch_reference(1);
     else if (n == "toy_lifted") translate([0, 0, eas_ridge_h]) etch_reference(1);     // as it rides over a jaw's pad
     else if (n == "body_lifted") translate([0, 0, eas_ridge_h]) main_body();          // lifted with it
-    // the body pushed a little further than the lock foot allows: each must hit the clamp (REQ-CHAT-20261127-001)
-    else if (n == "body_up") translate([0, 0, lock_gap + 0.2]) main_body();
-    else if (n == "body_fwd") translate([0, -(lock_y_clr + 0.2), 0]) main_body();
-    else if (n == "body_back") translate([0, lock_y_clr + 0.2, 0]) main_body();
-    else if (n == "body_out") translate([spine_in - (clamp_axis_in + side_clr + rail_t) + 0.2, 0, 0]) main_body();
+    // the body pushed 0.2 mm further than the clamp frame allows: each must hit it (REQ-CHAT-20261128-001)
+    else if (n == "body_up") translate([0, 0, key_z_clr + 0.2]) main_body();
+    else if (n == "body_fwd") translate([0, -(key_y_clr + 0.2), 0]) main_body();
+    else if (n == "body_back") translate([0, key_y_clr + 0.2, 0]) main_body();
+    else if (n == "body_out") translate([spine_gap + 0.2, 0, 0]) main_body();
+    // the frame sliding on: s mm short of home, with the toy and the body raised as far as the jaw's pad lifts them there
+    else if (n == "frame_s") at_clamp() frame_at_s(s_test);
+    else if (n == "foot_s") at_clamp() translate([s_test, 0, foot_z("released")]) pressure_foot();
+    else if (n == "body_s") translate([0, 0, ride_lift(s_test)]) main_body();
+    else if (n == "toy_s") translate([0, 0, ride_lift(s_test)]) etch_reference(1);
+    // gear cover (REQ-CHAT-20261128-001): moved 0.2 mm beyond its gaps it must hit the body; the knob gear lifted must hit the cover
+    else if (n == "cover_up") translate([0, 0, 0.2]) gear_cover();
+    else if (n == "cover_fwd") translate([0, -(cover_tongue_clr + 0.2), 0]) gear_cover();
+    else if (n == "cover_back") translate([0, cover_tongue_clr + 0.2, 0]) gear_cover();
+    else if (n == "cover_left") translate([-(cover_tongue_clr + 0.2), 0, 0]) gear_cover();
+    else if (n == "cover_right") translate([cover_tongue_clr + 0.2, 0, 0]) gear_cover();
+    else if (n == "knob_gear_up") translate([knob_x, knob_y, 0.55]) rotate(knob_gear_turn()) knob_gear();
     else if (n == "frame_clamped") at_clamp() frame_at("clamped");
-    else if (n == "frame_at_ear") at_clamp() translate([0, 0.1, 0]) frame_at("clamped");   // where it really stops: against the rear tip of the ear, which reaches 0.06 mm past clamp_y - frame_w / 2
     else if (n == "frame_released") at_clamp() frame_at("released");
     else if (n == "frame_mid") at_clamp() frame_at("mid");
     else if (n == "screw_clamped") at_clamp() screw_at("clamped");
     else if (n == "screw_released") at_clamp() screw_at("released");
     else if (n == "screw_pulled") at_clamp() translate([0, 0, 1.0]) screw_at("released");   // pulled 1 mm further out of the hanging foot: must hit it
     else if (n == "foot_clamped") at_clamp() foot_at("clamped");
-    else if (n == "foot_at_ear") at_clamp() translate([0, 0.1, 0]) foot_at("clamped");    // with the frame stopped against the ear
     else if (n == "foot_released") at_clamp() foot_at("released");
     else if (n == "foot_mid") at_clamp() foot_at("mid");
     else if (n == "frame_off") at_clamp() frame_at("off");

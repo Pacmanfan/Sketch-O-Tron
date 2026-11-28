@@ -17,6 +17,8 @@ untagged value and prints the counts.
 | Toy thickness, knobs not counted, ridge under the back included | about 29.0 (first reading 29.5) | owner, 2026-11-26 |
 | Ridge under the toy's back | 2.5 high, 1 wide, 3 in from the edge | owner, 2026-11-26 |
 | Knob spacing, centre to centre | about 189.5 (measured several times) | owner, 2026-11-26 |
+| Knob gear socket on the knob (knob diameter, clearance, grip ribs) | fit is fine on the printed gears | owner, 2026-11-28 (fit, not a measurement) |
+| The rail's U in the printed body | square and clean, printed on supports | owner, 2026-11-28 (look, not a measurement) |
 
 ## Reference, not verified [R]
 
@@ -34,10 +36,10 @@ untagged value and prints the counts.
 
 Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 
-**Before printing the knob gears again (REQ-CHAT-20261127-001)** — three caliper readings, a minute each:
+**Before printing the knob gears again** (REQ-CHAT-20261127-001, -20261128-001):
 
-- [ ] `knob_h` — height of the knob top above the toy's front face. The socket now ends 2 mm above the face whatever the knob's height, but the grip ribs are wholly on the knob only if it stands at least 8.8 mm above the face (reference: 10.9)
-- [ ] `knob_d` — knob diameter over the knurl. The ribs grip 0.10 mm into a 28.29 mm knob; a knob 0.3 mm thinner would not be gripped at all
+- [x] The socket's fit on the knob (diameter, clearance, grip ribs): **fine on the printed gears** (owner, 2026-11-28). The new gear keeps that fit exactly, including the 6.55 mm finger length
+- [ ] `knob_h` — height of the knob top above the toy's front face. The socket now ends 2 mm above the face whatever the knob's height; the grip ribs are wholly on the knob if it stands at least 8.8 mm above the face (reference: 10.9)
 - [ ] The bore in the **printed** body that the knob gear's sleeve runs in (inside diameter, model 38.8). The gear's sleeve is 38.0; a bore that came out smaller than 38.4 would bind it
 - [ ] Is there anything around the base of the knob, within 16 mm of its centre, that stands more than 2 mm above the face? The socket's fingers come down to 2 mm above it
 
@@ -71,9 +73,9 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 - [x] `eas_t` — the toy's thickness at its side edge there: about 29.0 (owner)
 - [ ] Is the toy's side straight and vertical there, or rounded / tapered?
 - [x] Is the back flat for 20 mm in from the side edge? No: a ridge 2.5 high, 1 wide, 3 in from the edge (owner). Still open: does it run all the way round, and is the 3 mm to its outer face or its middle? The jaw's pad leaves 0.6 mm beside it
-- [ ] Is the front frame flat for 19 mm in from the side edge (the lock foot's disc stands there, directly on the case; its arm crosses the edge 0.5 mm above the face) and around the knob? Does the knob have a raised base?
+- [ ] Is the front frame flat from 2.5 to 20.5 mm in from the side edge (the pressure foot stands there, directly on the case) and around the knob? Does the knob have a raised base?
 - [ ] The thread clearance that runs freely on the printer and material used (`coupon_thread`; `thread_clr_pla`, `thread_clr_abs`, `thread_clr_lying`), and the clearance of the foot's short thread (`foot_clr_pla`, `foot_clr_abs`): it must start by hand and not pull off
-- [ ] Where the drawing screen starts beside the clamp: the riser's inner end is 22.5 mm in from the toy's side edge, above the face; the foot ends 19 mm in
+- [ ] Where the drawing screen starts beside the clamp: the riser's inner end is 24 mm in from the toy's side edge, above the face; the foot ends 20.5 mm in
 
 **Motors**
 

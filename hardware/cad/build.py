@@ -34,7 +34,7 @@ PARTS = [
     ("pinion_cap", 2, "PLA or ABS"),
     ("clamp_frame", 2, "PLA or ABS; lying on one face"),
     ("clamp_screw", 2, "PLA or ABS; standing on the knob"),
-    ("lock_foot", 2, "PLA or ABS; top face down"),
+    ("pressure_foot", 2, "PLA or ABS; contact face down"),
 ]
 GEAR_PARTS = []
 COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_motor_pocket", "coupon_snap", "coupon_bezel", "coupon_jack", "coupon_switch", "coupon_thread"]
@@ -63,12 +63,24 @@ VIEWS = {
     "clamp_rail": ("body_underside", "112,50,40,60,0,140,200", False, False),
     "clamp_section": ("clamp_section", "108,61,40,90,0,0,240", True, False),
     "clamp_section_released": ("clamp_section_released", "108,61,40,90,0,0,240", True, False),
-    "clamp_lock": ("clamp_lock", "117,62,40,90,0,90,130", True, False),
-    "clamp_lock_released": ("clamp_lock_released", "117,62,40,90,0,90,130", True, False),
+    "clamp_key": ("clamp_key", "117,62,40,90,0,90,130", True, False),
+    "clamp_key_released": ("clamp_key_released", "117,62,40,90,0,90,130", True, False),
     "clamp_only": ("clamp_only", "3,0,42,72,0,200,260", False, False),
     "clamp_exploded": ("clamp_exploded", "0,0,45,72,0,205,400", False, True),
     "clamp_print": ("clamp_print", "50,25,15,55,0,25,330", False, True),
+    # exploded from several sides (REQ-CHAT-20261128-001)
+    "exploded_front": ("exploded", "0,0,20,75,0,0,800", False, True),
+    "exploded_back": ("exploded", "0,0,20,70,0,180,800", False, True),
+    "exploded_left": ("exploded", "0,0,20,70,0,270,800", False, True),
+    "exploded_right": ("exploded", "0,0,20,70,0,90,800", False, True),
+    "exploded_top": ("exploded", "0,0,20,0,0,0,800", False, True),
+    "exploded_below": ("exploded", "0,0,20,130,0,30,800", False, True),
+    "clamp_exploded_front": ("clamp_exploded", "0,0,45,85,0,0,400", False, True),
+    "clamp_exploded_back": ("clamp_exploded", "0,0,45,70,0,135,400", False, True),
+    "clamp_exploded_below": ("clamp_exploded", "0,0,45,125,0,215,400", False, True),
 }
+# every printable part on its own, as it goes on the printer (build.py views writes part_<name>.png)
+PART_CAMERA = "0,0,0,55,0,30,300"
 
 # Pairs of solids that must not collide, and pairs that touch on purpose.
 CLEAR = [
@@ -80,7 +92,7 @@ CLEAR = [
     ("base", "cyd"), ("base", "motor"), ("base", "jack"), ("base", "switch"), ("base", "toy"),
     ("cyd", "jack"), ("cyd", "switch"), ("cyd", "motor"), ("jack", "switch"), ("jack", "motor"), ("switch", "motor"),
     # clamps: frame in place, half drawn out and off; nut, screw and foot tightened and released
-    ("frame_clamped", "toy"), ("frame_at_ear", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
+    ("frame_clamped", "toy"), ("frame_clamped", "body"), ("frame_clamped", "gear_cover"), ("frame_clamped", "knob_gear"),
     # half drawn out, the toy (and the body on it) ride eas_ridge_h higher over the jaw's pad
     ("frame_mid", "toy_lifted"), ("frame_mid", "body_lifted"), ("frame_off", "body"), ("frame_off", "toy"),
     ("foot_mid", "body_lifted"), ("foot_mid", "toy_lifted"),
@@ -88,21 +100,29 @@ CLEAR = [
     ("screw_clamped", "foot_clamped"), ("screw_released", "foot_released"),
     ("screw_clamped", "body"), ("screw_clamped", "gear_cover"), ("screw_clamped", "toy"),
     ("foot_clamped", "frame_clamped"), ("foot_released", "frame_clamped"), ("foot_released", "toy"),
-    ("foot_clamped", "body"), ("foot_at_ear", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
+    ("foot_clamped", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
+    # the frame sliding on (REQ-CHAT-20261128-001): s mm short of home, toy and body raised as far as the pad lifts them there
+    *[(a, b, {"s_test": s}) for s in (1.0, 2.4, 2.9, 3.4, 5.0, 8.0) for a, b in (("frame_s", "body_s"), ("frame_s", "toy_s"), ("foot_s", "body_s"), ("foot_s", "toy_s"))],
 ]
 # Pairs that MUST intersect: retention that only exists if the solids are in each other's way.
 HIT = [
     ("screw_pulled", "foot_released", "the foot is captive: the screw pulled 1 mm out of the hanging foot runs into the foot's thread"),
     # the clamp holds the printed body (REQ-CHAT-20261127-001): moved 0.2 mm further than the clamp allows, the body must hit it
-    ("body_up", "foot_clamped", "the body lifted 0.2 mm beyond lock_gap meets the lock foot's pad"),
-    ("body_fwd", "foot_clamped", "the body slid 0.2 mm beyond lock_y_clr toward the user meets the lock foot's arm"),
-    ("body_back", "foot_clamped", "the body slid 0.2 mm beyond lock_y_clr away from the user meets the lock foot's arm"),
+    ("body_up", "frame_clamped", "the body lifted 0.2 mm beyond key_z_clr meets the frame's key and shoulders"),
+    ("body_fwd", "frame_clamped", "the body slid 0.2 mm beyond key_y_clr toward the user: the U's rear post meets the key"),
+    ("body_back", "frame_clamped", "the body slid 0.2 mm beyond key_y_clr away from the user: the U's front post meets the key"),
     ("body_out", "frame_clamped", "the body moved 0.2 mm beyond the gap outward meets the frame's spine (the other clamp stops it the other way)"),
+    # the gear cover (REQ-CHAT-20261128-001)
+    ("cover_up", "body", "the cover lifted 0.2 mm meets the deck with its barbs: it is held down"),
+    ("cover_fwd", "body", "the cover moved 0.2 mm beyond its gap toward the user meets the slot edges"),
+    ("cover_back", "body", "the cover moved 0.2 mm beyond its gap away from the user meets the slot edges (before, it could slide 1.5 mm this way and its barbs came free)"),
+    ("cover_left", "body", "the cover moved 0.2 mm beyond its gap to the left meets the slot edges"),
+    ("cover_right", "body", "the cover moved 0.2 mm beyond its gap to the right meets the slot edges"),
+    ("knob_gear_up", "gear_cover", "the knob gear lifted 0.55 mm meets the ring inside the cover: the cover keeps it down"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
     ("knob_gear", "toy", "grip ribs of the socket on the knob (knob_grip)"),
-    ("frame_clamped", "body", "the frame's front face meets the rear tip of the ear, 0.06 mm (as printed): the frame stops there, 0.06 mm behind clamp_y; frame_at_ear tests it in that position"),
 ]
 
 
@@ -143,17 +163,37 @@ def check_tags():
     return bad, counts
 
 
+FITS, FORCES = [], []   # filled by run_report: the fit table and the force table
+
+
+def num(v):
+    """A value from OpenSCAD's echo, rounded for the tables."""
+    try:
+        return f"{float(v):.2f}"
+    except ValueError:
+        if v.startswith("["):
+            return " / ".join(num(x.strip()) for x in v.strip("[]").split(","))
+        return v.strip('"')
+
+
 def run_report():
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "report.echo"
         ok, text = scad("lib/report.scad", out)
         if not ok or not out.exists():
             return None, text
-        rows = []
+        rows, fits, forces = [], [], []
         for line in out.read_text().splitlines():
             m = re.match(r'ECHO: "CHECK", "(.*?)", (.*), "(PASS|FAIL|INFO)", "(.*)"$', line)
             if m:
                 rows.append(m.groups())
+            m = re.match(r'ECHO: "FIT", "(.*?)", "(.*?)", (.*), "(.*)"$', line)
+            if m:
+                fits.append(m.groups())
+            m = re.match(r'ECHO: "FORCE", "(.*?)", (.*), "(.*)"$', line)
+            if m:
+                forces.append(m.groups())
+        FITS[:], FORCES[:] = fits, forces
         return rows, text
 
 
@@ -175,11 +215,14 @@ def stl_volume(path):
 def run_interference():
     results = []
     with tempfile.TemporaryDirectory() as tmp:
-        for a, b, *why in [(a, b) for a, b in CLEAR] + TOUCH + [(a, b, "HIT", w) for a, b, w in HIT]:
+        jobs = [(c[0], c[1], c[2] if len(c) > 2 else {}, ()) for c in CLEAR] + [(a, b, {}, (w,)) for a, b, w in TOUCH] + [(a, b, {}, ("HIT", w)) for a, b, w in HIT]
+        for a, b, defs, why in jobs:
             out = Path(tmp) / "x.stl"
             if out.exists():
                 out.unlink()
-            _, text = scad("lib/interference.scad", out, {"a": a, "b": b}, ["--export-format=binstl"])
+            _, text = scad("lib/interference.scad", out, {"a": a, "b": b, **defs}, ["--export-format=binstl"])
+            if defs:
+                a, b = a + "".join(f" ({k[0]}={v})" for k, v in defs.items()), b
             if "ERROR" in text and "empty" not in text.lower():
                 results.append((a, b, "ERROR", text.strip().splitlines()[-1][:80]))
                 continue
@@ -255,6 +298,14 @@ def cmd_check():
         if status == "FAIL":
             failed = True
             print("FAIL", name, value, note)
+    lines += ["", "## Fits and play of the major parts", "",
+              "Nominal gaps between mating parts, from `config.scad` (millimetres; negative = interference). The printed parts can differ by a tenth or two.",
+              "", "| Part | Fit | Value | Note |", "|---|---|---|---|"]
+    lines += [f"| {g} | {n} | {num(v)} | {note} |" for g, n, v, note in FITS]
+    lines += ["", "## Forces (estimates)", "",
+              "Typical material values (ABS), friction 0.25 in the clamp thread and 0.3 elsewhere; nothing here is measured.",
+              "", "| Force | Value | Note |", "|---|---|---|"]
+    lines += [f"| {n} | {num(v)} | {note} |" for n, v, note in FORCES]
     lines += ["", "## Interference test", "",
               "Each pair of solids is intersected in the assembled position (right-hand side; the left is its mirror image). "
               "Reference solids (toy, board, motor, jack, switch) are envelopes built from the values in `config.scad`. Surfaces that only touch (shoe on the toy, jaw under the toy, foot on the toy) have no common volume and count as clear. The clamp frame is tested in place, half drawn out and off; screw and foot tightened and released, with the screw's thread in mesh with the frame's. The gear pair is tested in two rotation phases (`*_turned`: both gears a quarter tooth pitch further on). Pairs marked HIT must intersect: they prove a retention (the screw pulled further out of the hanging foot must run into it; the main body moved 0.2 mm beyond any of the clamp's gaps must run into the lock foot or the frame). An intended contact (TOUCH) that comes out clear fails as NO CONTACT: a grip that no longer reaches is an error, not a clearance.",
@@ -337,7 +388,8 @@ def cmd_views():
     out_dir = EXPORTS / "previews"
     out_dir.mkdir(parents=True, exist_ok=True)
     ok_all = True
-    for name, (part, camera, ortho, fit) in VIEWS.items():
+    jobs = list(VIEWS.items()) + [(f"part_{n}", (n, PART_CAMERA, False, True)) for n, _, _ in PARTS]
+    for name, (part, camera, ortho, fit) in jobs:
         ok, text = png("main.scad", out_dir / f"{name}.png", {"part": part}, camera, ortho, fit=fit)
         print(f"{'ok  ' if ok else 'FAIL'} {name}")
         if not ok:

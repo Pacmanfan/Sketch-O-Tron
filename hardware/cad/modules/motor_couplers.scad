@@ -30,7 +30,7 @@ module knob_socket(z_top) {
         translate([0, 0, z_socket0 - 0.01]) cylinder(d1 = socket_d + 1.6, d2 = socket_d, h = 0.8);   // lead-in
         if (knob_fit == "split")
             for (i = [0 : collet_fingers - 1]) rotate((i + 0.5) * 360 / collet_fingers)
-                translate([socket_d / 2 - 1, -collet_slot / 2, z_socket0 - 1]) cube([collet_wall + 2, collet_slot, z_top - z_socket0 + 0.5]);
+                translate([socket_d / 2 - 1, -collet_slot / 2, z_socket0 - 1]) cube([collet_wall + 2, collet_slot, min(collet_slot_len, z_top - z_socket0) + 1]);   // fingers as long as on the printed gears
     }
     // grip features, kept inside the socket
     difference() { intersection() {
