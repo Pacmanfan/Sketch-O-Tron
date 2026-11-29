@@ -467,6 +467,10 @@ void Ui::buildKioskStyle() {
         noteColor = kMuted;
         if (busy) note = "Preparing the drawing...";
         else if (app_.networkStatus().active) note = "Wi-Fi is on, so there is less detail.";
+        // The application converted at a reduced size (little free memory, e.g. with a
+        // memory card mounted after Wi-Fi was on): Detail cannot add anything now. Say so.
+        else if (ws.note.find("Memory is low") != std::string::npos) note = "Less detail: memory is low.";
+        else if (!ws.note.empty()) note = ws.note;
         else if (look >= 0) note = "Tap the picture for the next look.";
     }
     textBlock(c, note, kColX, 150, kColW, 36, &lv_font_montserrat_12, noteColor);

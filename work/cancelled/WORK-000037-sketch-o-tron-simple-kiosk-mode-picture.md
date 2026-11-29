@@ -1,12 +1,13 @@
 # WORK-000037: Sketch-O-Tron simple (kiosk) mode: Picture, Style, Draw from power-on; full mode behind a 2 s gear hold
 
 **Test-Run:** 20261128T232228-2859123
-**Status:** blocked
+**Test-Run:** 20261128T234937-3156492
+**Status:** cancelled
 **Type:** FEATURE
 **Request:** requests/processing/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md
 **Requirements:** SOT-UI-010, SOT-UI-011, SOT-UI-012, SOT-UI-013, SOT-UI-014, SOT-UI-015, SOT-UI-016, SOT-UI-001, SOT-UI-008
 **Decision:** ADR-000207
-**Evidence:** VER-000038
+**Evidence:** VER-000038, VER-000039
 **Test-Suites:** sot_unit, sot_integration, sot_simulator, sot_image_regression, sot_web
 
 ## Scope
@@ -51,7 +52,10 @@ The reconciled specification is `docs/ux/KIOSK_UX_AUDIT_SPEC.md`.
   - `simulator/*`: `SimOptions::fullMode`, `Simulator::hold`, `--full`, the
     `looks` tool, the touch-driven kiosk screenshot session;
   - `firmware/src/main.cpp`: a `hold x y ms` console command beside `tap`,
-    for checking the gear on the device.
+    for checking the gear on the device;
+  - `firmware/kiosk_check.py`: the board check;
+  - `core/image/settings.cpp`: presets built one at a time (stack, see
+    Tests).
 - No change to:
   - conversion, drawing styles, planner, motion, HAL, position, calibration;
   - the job format or the API format;
@@ -87,9 +91,32 @@ The reconciled specification is `docs/ux/KIOSK_UX_AUDIT_SPEC.md`.
   unchanged.
 - Looks validated on the engine: `sketch-o-tron-sim looks`, 188 cases on the
   four samples at the device limits, sheets and TSV in `docs/ux/looks/`.
-- Firmware: `pio run` passes. Device verification is BLOCKED /
-  ENVIRONMENTAL: the board disconnected before the upload, so nothing was
-  written to it.
+- Firmware: `pio run` passes.
+- Device verification on the owner's board, after it was reconnected, using
+  `firmware/kiosk_check.py` (serial console `tap`/`hold`, `where`, `heap`,
+  `lvmem`, API):
+  - boot into the simple mode;
+  - all screens, all looks with their device times, the controls, rapid
+    taps;
+  - a full drawing with simulated motors (70 s against a 73 s estimate),
+    Draw again with Return to start, a confirmed stop;
+  - the access point switching on and off;
+  - the unlock gear and Simple mode;
+  - round trips with no restart;
+  - LVGL peak 13,884 B.
+
+  Results are in `docs/PERFORMANCE.md`.
+- Found on the device and fixed: a stack overflow in the loop task. The
+  first use of the look table built all eight looks, and then all nine
+  presets, as initializer lists on the stack, deep inside the Style build
+  (decoded with `addr2line`). `looks()` and `builtinProfiles()` now build
+  one entry at a time (same values and order;
+  `core/image/settings.cpp`), and `Ui::begin()` builds the look table high
+  in the stack. Re-checked on the board.
+- Found on the device: with the card mounted, free heap stays under the
+  low-memory threshold once Wi-Fi has been on, so conversions run at 112 px
+  until a restart. Style now says "Less detail: memory is low." The
+  threshold is unchanged (a separate, measured decision).
 
 ## Regression impact and documentation
 
@@ -98,7 +125,7 @@ The reconciled specification is `docs/ux/KIOSK_UX_AUDIT_SPEC.md`.
 - Full-mode screens are unchanged except for the "Simple mode" button, the
   System row and the larger dialog buttons. The existing tests' tap
   coordinates still hold.
-- Firmware +35,744 bytes (176,192 bytes of the application partition left).
+- Firmware +36,304 bytes (175,632 bytes of the application partition left).
 - Image-regression references are unchanged.
 - Printed parts invalidated: none.
 
@@ -110,3 +137,5 @@ REQ-CHAT-20261128-004 -> SOT-UI-010, SOT-UI-011, SOT-UI-012, SOT-UI-013, SOT-UI-
 
 - 2026-11-29T04:22:20.864562+00:00 created in active by agent-dev-20261123212513-b99e01
 - 2026-11-29T04:24:49.717758+00:00 active -> blocked by agent-dev-20261123212513-b99e01: Device verification required by the owner's definition of done (heap, LVGL pool, latency per look, Wi-Fi switching on the board) needs the board connected; it disconnected before the upload. Everything else is done and verified (t2 PASS).
+- 2026-11-29T04:29:30.933609+00:00 blocked -> active by agent-dev-20261123212513-b99e01: Board connected: device verification resumes
+- 2026-11-29T04:51:47.826685+00:00 active -> cancelled by agent-dev-20261123212513-b99e01: Superseded by WORK-000038. Its evidence VER-000038 recorded the device step as BLOCKED / ENVIRONMENTAL (board disconnected); that step was completed after the board was reconnected (VER-000039, device check passed). The completion gate has no way to retire a blocked record, so the verified work continues as WORK-000038 (Supersedes: WORK-000037). Nothing was rewritten.

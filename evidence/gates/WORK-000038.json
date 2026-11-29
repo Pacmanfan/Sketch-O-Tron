@@ -1,0 +1,56 @@
+{
+ "work": "WORK-000038",
+ "runs": [
+  {
+   "at": "2026-11-29T04:52:07.251963+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000038",
+   "request": "2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md",
+   "request_id": "REQ-CHAT-20261128-004",
+   "request_fingerprint": "9661222b2137f4967a3e1230c7a29a8877a55fe603877891b372b09debc22110",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/image/looks.cpp",
+    "core/image/looks.h",
+    "core/image/settings.cpp",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "firmware/kiosk_check.py",
+    "firmware/src/main.cpp",
+    "simulator/include/sim/simulator.h",
+    "simulator/include/sim/tools.h",
+    "simulator/src/main.cpp",
+    "simulator/src/simulator.cpp",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_looks.cpp",
+    "tests/unit/test_storage.cpp",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_settings.cpp",
+    "ui/cyd/ui_work.cpp"
+   ],
+   "test_runs": [
+    "20261128T234937-3156492"
+   ],
+   "evidence": [
+    "VER-000040"
+   ],
+   "head": "12415e9982b34af0c1ea0ebb1a3d7d268c315d58",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [
+    "Work file mentions blocker \u2014 ensure resolved or moved to needs-review"
+   ],
+   "passes": 14
+  }
+ ]
+}

@@ -8,6 +8,7 @@
 
 #include "common/guard.h"
 #include "common/util.h"
+#include "image/looks.h"
 
 namespace sot {
 
@@ -60,6 +61,9 @@ void Ui::begin(lv_display_t* display) {
     lv_obj_set_style_text_font(root_, &lv_font_montserrat_14, 0);
     lv_screen_load(root_);
     if (prev) lv_display_set_default(prev);
+    // The look table (and the presets it is built from) are built here, high in
+    // the stack, not the first time a screen needs them deep inside a build.
+    (void)looks();
     // First start: the setup wizard. Then the simple mode, unless Settings, System turned it off.
     const SystemSettings& sys = app_.settings().system;
     current_ = !sys.firstRunDone ? Screen::Wizard : sys.kiosk ? kioskHome() : Screen::Main;

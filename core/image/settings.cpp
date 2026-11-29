@@ -216,31 +216,37 @@ bool ConversionSettings::operator==(const ConversionSettings& o) const {
 }
 
 const std::vector<ConversionSettings>& builtinProfiles() {
-    static const std::vector<ConversionSettings> profiles = {
-        preset("Photograph", {{Param::Algorithm, int(Algorithm::FloydSteinberg)}, {Param::Style, int(Style::Raster)},
-                              {Param::Contrast, 10}, {Param::Detail, 5}, {Param::RasterSpacing, 3}}),
-        preset("Portrait", {{Param::Algorithm, int(Algorithm::Grayscale)}, {Param::Style, int(Style::Crosshatch)},
+    // Built one preset at a time: a single initializer list would hold all nine
+    // on the stack at once (about 2 KB), too much for the device's loop task
+    // when this first runs deep inside a screen (REQ-CHAT-20261128-004).
+    static const std::vector<ConversionSettings> profiles = [] {
+        std::vector<ConversionSettings> v;
+        v.reserve(9);
+        v.push_back(preset("Photograph", {{Param::Algorithm, int(Algorithm::FloydSteinberg)}, {Param::Style, int(Style::Raster)},
+                              {Param::Contrast, 10}, {Param::Detail, 5}, {Param::RasterSpacing, 3}}));
+        v.push_back(preset("Portrait", {{Param::Algorithm, int(Algorithm::Grayscale)}, {Param::Style, int(Style::Crosshatch)},
                             {Param::Contrast, 15}, {Param::Gamma, 110}, {Param::HatchLayers, 3},
-                            {Param::HatchSpacing, 4}, {Param::Detail, 6}}),
-        preset("Landscape", {{Param::Algorithm, int(Algorithm::Contour)}, {Param::Style, int(Style::Sketch)},
+                            {Param::HatchSpacing, 4}, {Param::Detail, 6}}));
+        v.push_back(preset("Landscape", {{Param::Algorithm, int(Algorithm::Contour)}, {Param::Style, int(Style::Sketch)},
                              {Param::Connect, int(Connect::Artistic)}, {Param::EdgeThreshold, 20},
-                             {Param::SketchPasses, 2}, {Param::ShadingDensity, 30}, {Param::Detail, 6}}),
-        preset("High Contrast", {{Param::Algorithm, int(Algorithm::Threshold)}, {Param::Style, int(Style::Raster)},
-                                 {Param::Contrast, 40}, {Param::RasterSpacing, 2}, {Param::Detail, 5}}),
-        preset("Fine Detail", {{Param::Algorithm, int(Algorithm::FloydSteinberg)}, {Param::Style, int(Style::Raster)},
+                             {Param::SketchPasses, 2}, {Param::ShadingDensity, 30}, {Param::Detail, 6}}));
+        v.push_back(preset("High Contrast", {{Param::Algorithm, int(Algorithm::Threshold)}, {Param::Style, int(Style::Raster)},
+                                 {Param::Contrast, 40}, {Param::RasterSpacing, 2}, {Param::Detail, 5}}));
+        v.push_back(preset("Fine Detail", {{Param::Algorithm, int(Algorithm::FloydSteinberg)}, {Param::Style, int(Style::Raster)},
                                {Param::Quality, int(Quality::Maximum)}, {Param::Detail, 9},
-                               {Param::RasterSpacing, 2}, {Param::Simplify, 2}}),
-        preset("Line Art", {{Param::Algorithm, int(Algorithm::Contour)}, {Param::Style, int(Style::Outline)},
-                            {Param::EdgeThreshold, 28}, {Param::EdgeBlur, 1}, {Param::Detail, 7}}),
-        preset("Logo", {{Param::Algorithm, int(Algorithm::Threshold)}, {Param::Style, int(Style::Outline)},
-                        {Param::Contrast, 30}, {Param::ContourSimplify, 5}, {Param::Detail, 7}}),
-        preset("Halftone Portrait", {{Param::Algorithm, int(Algorithm::Halftone)}, {Param::Style, int(Style::Connected)},
+                               {Param::RasterSpacing, 2}, {Param::Simplify, 2}}));
+        v.push_back(preset("Line Art", {{Param::Algorithm, int(Algorithm::Contour)}, {Param::Style, int(Style::Outline)},
+                            {Param::EdgeThreshold, 28}, {Param::EdgeBlur, 1}, {Param::Detail, 7}}));
+        v.push_back(preset("Logo", {{Param::Algorithm, int(Algorithm::Threshold)}, {Param::Style, int(Style::Outline)},
+                        {Param::Contrast, 30}, {Param::ContourSimplify, 5}, {Param::Detail, 7}}));
+        v.push_back(preset("Halftone Portrait", {{Param::Algorithm, int(Algorithm::Halftone)}, {Param::Style, int(Style::Connected)},
                                      {Param::HalftoneSpacing, 5}, {Param::HalftonePattern, 1},
-                                     {Param::Contrast, 15}, {Param::Detail, 6}}),
-        preset("Crosshatched Sketch", {{Param::Algorithm, int(Algorithm::Grayscale)}, {Param::Style, int(Style::OutlineShade)},
+                                     {Param::Contrast, 15}, {Param::Detail, 6}}));
+        v.push_back(preset("Crosshatched Sketch", {{Param::Algorithm, int(Algorithm::Grayscale)}, {Param::Style, int(Style::OutlineShade)},
                                        {Param::Connect, int(Connect::Artistic)}, {Param::HatchLayers, 2},
-                                       {Param::OutlineDensity, 70}, {Param::ShadingDensity, 50}, {Param::Detail, 6}}),
-    };
+                                       {Param::OutlineDensity, 70}, {Param::ShadingDensity, 50}, {Param::Detail, 6}}));
+        return v;
+    }();
     return profiles;
 }
 

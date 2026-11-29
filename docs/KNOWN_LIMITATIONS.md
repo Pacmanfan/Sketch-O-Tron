@@ -12,18 +12,20 @@
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
   The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
-* **The simple (kiosk) mode on the board.** It is verified in the simulator
-  only: touch-driven tests, touch-target geometry, real 320 × 240
-  screenshots, and a real HTTP upload. The firmware builds (+35 KB). The
-  board was disconnected before it could be flashed, so startup, touch,
-  layout on the panel, heap and LVGL pool, the preview time of each look,
-  and the Wi-Fi switching are not yet measured on it
-  (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` sections 10 and 12). A phone upload to
-  the board's access point has not been tried.
+* **The simple (kiosk) mode on the board.** It was checked through the
+  serial console (`firmware/kiosk_check.py`, `docs/PERFORMANCE.md`): every
+  screen, all looks, a drawing with simulated motors, the Wi-Fi switching
+  and the unlock gear. Not yet tried:
+  * presses by a finger (the console injects touches);
+  * an upload from a phone on the board's access point.
+
+  With a memory card mounted, conversions stay at 112 px after the access
+  point has been on, until a restart. The simple mode's Style screen says
+  so.
 * **Simple-mode looks.** On some pictures a control's extremes change
   little; the cases are listed in `docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 5:
   * "One line: Points Many" equals Normal under the simulator's fixed
-    embedded memory budget, and needs the board's free heap to differ;
+    memory budget; on the board it differs;
   * "Outline + shading: Outline" depends on the picture's edges;
   * Photo and Pattern look alike.
 * **Simple-mode jobs** are tidied automatically (SOT-UI-016). When storage

@@ -56,36 +56,41 @@ int Look::controlCount() const {
 }
 
 const std::vector<Look>& looks() {
-    static const std::vector<Look> all = {
-        make("photo", "Photo", fromPreset("Photograph"),
+    // Built one look at a time, never all eight on the stack at once: the
+    // device's loop task overflowed when this first ran inside a screen.
+    static const std::vector<Look> all = [] {
+        std::vector<Look> v;
+        v.reserve(8);
+        v.push_back(make("photo", "Photo", fromPreset("Photograph"),
              control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1),
-             control("Lines", Param::RasterSpacing, {{"Wide", 4}, {"Normal", 3}, {"Fine", 2}}, 1)),
-        make("pattern", "Pattern",
+             control("Lines", Param::RasterSpacing, {{"Wide", 4}, {"Normal", 3}, {"Fine", 2}}, 1)));
+        v.push_back(make("pattern", "Pattern",
              fromValues({{Param::Algorithm, int(Algorithm::Bayer)}, {Param::Style, int(Style::Raster)}, {Param::BayerSize, 1},
                          {Param::RasterSpacing, 3}, {Param::Contrast, 10}}),
              control("Pattern", Param::BayerSize, {{"Coarse", 0}, {"Medium", 1}, {"Fine", 2}}, 1),
-             control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1)),
-        make("halftone", "Halftone", fromPreset("Halftone Portrait"),
+             control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1)));
+        v.push_back(make("halftone", "Halftone", fromPreset("Halftone Portrait"),
              control("Dots", Param::HalftoneSpacing, {{"Large", 8}, {"Medium", 5}, {"Small", 3}}, 1),
-             control("Dot size", Param::HalftoneDot, {{"Small", 70}, {"Normal", 100}, {"Large", 130}}, 1)),
-        make("one_line", "One line",
+             control("Dot size", Param::HalftoneDot, {{"Small", 70}, {"Normal", 100}, {"Large", 130}}, 1)));
+        v.push_back(make("one_line", "One line",
              fromValues({{Param::Algorithm, int(Algorithm::Stipple)}, {Param::Style, int(Style::Connected)},
                          {Param::StippleDensity, 40}, {Param::StippleDistribution, 0}}),
              control("Points", Param::StippleDensity, {{"Few", 20}, {"Normal", 40}, {"Many", 70}}, 1),
-             control("Spread", Param::StippleDistribution, {{"Tonal", 0}, {"Even", 1}}, 0)),
-        make("crosshatch", "Crosshatch", fromPreset("Portrait"),
+             control("Spread", Param::StippleDistribution, {{"Tonal", 0}, {"Even", 1}}, 0)));
+        v.push_back(make("crosshatch", "Crosshatch", fromPreset("Portrait"),
              control("Layers", Param::HatchLayers, {{"Two", 2}, {"Three", 3}, {"Four", 4}}, 1),
-             control("Lines", Param::HatchSpacing, {{"Wide", 6}, {"Normal", 4}, {"Close", 3}}, 1)),
-        make("line_art", "Line art", fromPreset("Line Art"),
+             control("Lines", Param::HatchSpacing, {{"Wide", 6}, {"Normal", 4}, {"Close", 3}}, 1)));
+        v.push_back(make("line_art", "Line art", fromPreset("Line Art"),
              control("Edges", Param::EdgeThreshold, {{"Few", 40}, {"Normal", 28}, {"Many", 16}}, 1),
-             control("Smooth", Param::EdgeBlur, {{"Off", 0}, {"Normal", 1}, {"Strong", 3}}, 1)),
-        make("sketch", "Sketch", fromPreset("Landscape"),
+             control("Smooth", Param::EdgeBlur, {{"Off", 0}, {"Normal", 1}, {"Strong", 3}}, 1)));
+        v.push_back(make("sketch", "Sketch", fromPreset("Landscape"),
              control("Strokes", Param::SketchPasses, {{"One", 1}, {"Two", 2}, {"Three", 3}}, 1),
-             control("Shading", Param::ShadingDensity, {{"None", 0}, {"Light", 30}, {"Dark", 60}}, 1)),
-        make("outline_shade", "Outline + shading", fromPreset("Crosshatched Sketch"),
+             control("Shading", Param::ShadingDensity, {{"None", 0}, {"Light", 30}, {"Dark", 60}}, 1)));
+        v.push_back(make("outline_shade", "Outline + shading", fromPreset("Crosshatched Sketch"),
              control("Outline", Param::OutlineDensity, {{"Few", 50}, {"Normal", 70}, {"Many", 90}}, 1),
-             control("Shading", Param::ShadingDensity, {{"Light", 30}, {"Normal", 50}, {"Dark", 70}}, 1)),
-    };
+             control("Shading", Param::ShadingDensity, {{"Light", 30}, {"Normal", 50}, {"Dark", 70}}, 1)));
+        return v;
+    }();
     return all;
 }
 

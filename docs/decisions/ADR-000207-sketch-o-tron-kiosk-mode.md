@@ -107,11 +107,12 @@ technical terms and small targets. The owner asked for an appliance:
 * The full interface's tests run with `SimOptions::fullMode`. The simple
   mode has its own tests (`sim_kiosk_*`, `looks_*`, `app_kiosk_*`,
   `config_simple_mode_*`, `storage_managed_*`).
-* The firmware grows by about 35 KB (1,885,216 → 1,920,960 bytes; 176 KB of
+* The firmware grows by about 36 KB (1,885,216 → 1,921,520 bytes; 175 KB of
   the 2 MB application partition remain).
-* On the device the stipple point budget follows the free heap. In the
-  tool's fixed embedded budget, "One line: Points Many" equals Normal; on the
-  device it is expected to differ, which must be measured.
-* Device measurements (heap, LVGL pool, latency per look, Wi-Fi switching)
-  are pending until the board is connected; see
-  `docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 12.
+* Measured on the owner's board (`docs/PERFORMANCE.md`): previews take
+  0.9–2.7 s at 160 px; the LVGL pool peaks at 13.9 KB; there was no restart
+  over repeated use. "One line: Points Many" differs from Normal there
+  (1,248 vs 1,129 movements).
+* Static tables are built one entry at a time. Building them as
+  initializer lists on first use, deep inside a screen, overflowed the
+  device's loop task. This was found on the device.

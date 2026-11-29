@@ -19,14 +19,74 @@ times against the board), and anything involving real motors.
 ## Firmware size
 
 The simple (kiosk) mode (REQ-CHAT-20261128-004) was measured on 2026-11-28
-with `pio run` on its commit and on its parent, in a separate worktree:
+with `pio run` on its final build and on its parent commit, in a separate
+worktree:
 
 | Item | Value |
 |---|---|
-| Firmware image (`firmware.bin`) with the simple mode | 1,920,960 bytes, 91.6 % of the 2,097,152-byte application partition (176,192 bytes left) |
-| The same at the parent commit | 1,885,216 bytes: the simple mode adds 35,744 bytes |
+| Firmware image (`firmware.bin`) with the simple mode | 1,921,520 bytes, 91.6 % of the 2,097,152-byte application partition (175,632 bytes left) |
+| The same at the parent commit | 1,885,216 bytes: the simple mode adds 36,304 bytes |
 | Static RAM reported by `pio run` | 79,924 bytes (24.4 % of 327,680) |
-| LVGL pool peak, simulator on a 64-bit host | full-mode screens 37,920 bytes, simple-mode session 37,280 bytes (`sketch-o-tron-sim screenshots`; the device's 32-bit figure is lower and not yet measured for the simple mode) |
+| LVGL pool peak, simulator on a 64-bit host | full-mode screens 37,920 bytes, simple-mode session 37,280 bytes (`sketch-o-tron-sim screenshots`) |
+
+### The simple mode on the device (2026-11-28)
+
+The owner's board (ILI9341, resistive, microSD card mounted, simulated motor
+driver) runs the final build. The measurements were made through the serial
+console only: `firmware/kiosk_check.py` drives the touchscreen with `tap` and
+`hold` and reads `where`, `heap`, `lvmem` and the API.
+* The times are the device's own `convert_ms` and `path_ms` from
+  GET /workspace.
+* "Tap to preview" is the wall time from the tap command to the end of the
+  processing, polled over the serial line every 150 ms.
+
+| Item | Value |
+|---|---|
+| Boot | `storage: LittleFS mounted`, `ready:`; starts on `kiosk_picture`; free heap 127 KB after start (card mounted, Wi-Fi off) |
+| LVGL pool | 26.6 KB total; peak 13,884 bytes over every simple-mode screen, 24 looks, a drawing and the dialogs |
+| Stability | on the fixed build: 2 full runs of `kiosk_check.py` and 2 shorter runs, over 90 previews, 4 drawings (2 completed, 2 stopped), 5 round trips Picture → Style → Draw and back per run: no restart, no crash line; free heap the same before and after the round trips |
+| Drawing, simulated motors | Line art from the simple mode: estimate 73 s, drawn in 70 s; pause, resume, Draw again with Return to start, confirmed stop |
+| Upload screen | the access point starts and the screen shows its real name and address (`Sketch-O-Tron`, `http://192.168.4.1`); Cancel, and leaving by the gear, switch it off (checked in the status) |
+| Unlock gear | a short tap does nothing; held 2.4 s it asks; Open goes to full mode; "Simple mode" comes back |
+
+Preview time of each look, Sphere sample. Look values are each look's start
+values.
+
+| Look | 160 px: convert / path ms | movements | tap to preview | 112 px: convert / path ms | movements | tap to preview |
+|---|---:|---:|---:|---:|---:|---:|
+| Photo | 417 / 1,698 | 6,902 | 2.7 s | 288 / 636 | 3,453 | 1.3 s |
+| Pattern | 410 / 1,742 | 6,864 | 2.7 s | 284 / 671 | 3,515 | 1.3 s |
+| Halftone | 415 / 438 | 2,190 | 1.2 s | 287 / 265 | 1,150 | 1.1 s |
+| One line | 881 / 648 | 1,129 | 1.9 s | 531 / 317 | 547 | 1.3 s |
+| Crosshatch | 410 / 1,136 | 723 | 1.9 s | 281 / 766 | 458 | 1.4 s |
+| Line art | 500 / 70 | 90 | 0.9 s | 333 / 29 | 79 | 0.7 s |
+| Sketch | 500 / 578 | 665 | 1.6 s | 333 / 338 | 416 | 1.2 s |
+| Outline + shading | 403 / 948 | 1,874 | 1.7 s | 281 / 694 | 1,101 | 1.3 s |
+
+* **Detail level.** The board converts at 160 px only until the access point
+  has been on once. Free heap after Wi-Fi is switched off again stays
+  below the 110 KB low-memory threshold (91 KB measured, with the card
+  mounted), so conversions run at 112 px until the next restart. The Detail
+  control then makes no difference, and the Style screen says "Less detail:
+  memory is low."
+* **One line, Points** at 160 px: Few 595, Normal 1,129, Many 1,248
+  movements. On the device Many differs from Normal; under the simulator's
+  fixed memory budget it does not.
+* **Lowest free heap**, from boot and during conversions:
+  * 11.8 KB with Wi-Fi on;
+  * 8.6 KB while One line's stipple stage was running (it sizes its working
+    memory from what is free).
+
+  These are the pipeline's figures, as in full mode, for the same order as
+  the earlier worst case with card and Wi-Fi (8.7 KB). The simple-mode
+  screens themselves do not move the low point.
+* **Found and fixed on the device.** The first build overflowed the loop
+  task's stack (`Stack canary watchpoint triggered (loopTask)`, decoded with
+  `addr2line`). The first use of the look table built all eight looks, and
+  then all nine presets, as initializer lists on the stack, deep inside a
+  screen. Both tables are now built one entry at a time, and the look table
+  is built when the UI starts. The simulator cannot show this: desktop
+  stacks are far larger.
 
 The figures below this paragraph were measured earlier (2026-11-25) and are
 kept as they were:

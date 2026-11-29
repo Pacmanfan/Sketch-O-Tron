@@ -155,18 +155,18 @@ parameter values and are used as given. The prompt's "Crosshatch: Layers 2 /
 3 / 4" is labelled Two / Three / Four.
 
 **Validation on the engine.** `sketch-o-tron-sim looks` was run on the four
-samples at the device limits: 188 cases, no errors. The sheets are in
+samples at the device limits: 188 cases, no errors. Each look was also
+measured on the board (section 10). The sheets are in
 `docs/ux/looks/`, rebuilt with `make_sheets.py`.
 
 * The eight looks are clearly different drawings (`looks-start.png`).
 * Photo and Pattern are both raster looks and are the most alike: 7–13 % of
   pixels differ. Pattern's Coarse matrix differs most.
 * Cases that barely change the drawing:
-  * **One line, Points Many** equals Normal on all four samples. The tool
-    uses the fixed embedded work budget, which caps stippling at about 800
-    points. On the device the budget follows the free heap (2,500–3,500
-    points measured, `docs/PERFORMANCE.md`), where Many is expected to
-    differ. This is to be measured on the device; the engine is not changed.
+  * **One line, Points Many** equals Normal on all four samples in the tool,
+    whose fixed embedded work budget caps stippling at about 800 points. On
+    the board, where the budget follows the free heap, it differs: Few 595,
+    Normal 1,129, Many 1,248 movements at 160 px (Sphere).
   * **Outline + shading, Outline Few/Many** makes no difference on Mountains,
     and Many none on Sketch-O-Tron. The effect depends on the picture's edge
     strengths.
@@ -242,6 +242,11 @@ What a tap does:
 
 Settings made in full mode with another algorithm/style show as "Your own
 settings" and are not changed until the user taps.
+
+The note says when there is less detail:
+* "Wi-Fi is on, so there is less detail.";
+* "Less detail: memory is low.", when the application converted at a
+  reduced size.
 
 ### 6.4 Draw
 
@@ -345,12 +350,15 @@ Full mode keeps its toasts.
 
 | Measure | Value | How |
 |---|---|---|
-| Firmware image | 1,920,960 bytes (was 1,885,216 at the parent commit: +35,744) | `pio run`, `build/pio/cyd/firmware.bin`, both commits built 2026-11-28 |
-| Application partition left | 176,192 bytes of 2,097,152 | from the above |
+| Firmware image | 1,921,520 bytes (was 1,885,216 at the parent commit: +36,304) | `pio run`, `build/pio/cyd/firmware.bin`, both commits built 2026-11-28 |
+| Application partition left | 175,632 bytes of 2,097,152 | from the above |
 | Static RAM | 79,924 bytes (24.4 %) | `pio run` summary |
 | LVGL pool peak, simulator (64-bit host) | full-mode screens 37,920 B; simple-mode session 37,280 B | `sketch-o-tron-sim screenshots` |
 | Preview memory | the existing 168 × 120 L8 buffer (20 KB), scaled on screen; Picture's 160 px image released before processing | design |
-| Device heap, LVGL pool, latency per look, Wi-Fi switching | **not measured**: the board was disconnected when the firmware was to be flashed (the upload could not open the port; nothing was written) | pending: `firmware/devtool.py` with the `tap` and `hold` console commands |
+| Device LVGL pool | peak 13,884 of 26.6 KB | `firmware/kiosk_check.py` (`lvmem`) on the owner's board |
+| Device preview time per look | 0.9–2.7 s at 160 px, 0.7–1.4 s at 112 px (tap to new preview) | `firmware/kiosk_check.py`; table in `docs/PERFORMANCE.md` |
+| Device free heap | 127 KB after start (card mounted, Wi-Fi off); lowest 8.6–11.8 KB inside conversions (the pipeline's own figure, as in full mode) | `heap` |
+| Device stability | fixed build: 2 full runs and 2 shorter ones, over 90 previews, 4 drawings, round trips: no restart | `firmware/kiosk_check.py` (crash and restart lines) |
 
 ## 11. Verification
 
@@ -373,13 +381,31 @@ touch only and saves real 320 × 240 output in `docs/images/kiosk/`:
 
 ## 12. Known limitations and follow-ups
 
-* **Device verification pending.** Startup, touch, layout on the panel,
-  heap, LVGL pool, latency per look, Wi-Fi switching and upload handling
-  need the board connected (`docs/KNOWN_LIMITATIONS.md`). The motors exist
-  only in simulation until REQ-AUTO-20261128-001. The start point, drawing
-  and time estimate are verified with simulated motors only.
-* **Uploads on the device** need a phone on its access point. The simulator
-  test uploads over real HTTP.
+* **Verified on the owner's board** (`docs/PERFORMANCE.md`, "The simple
+  mode on the device"):
+  * startup into the simple mode;
+  * every screen reached by console taps and the gear by a console hold;
+  * all looks and controls, with preview times;
+  * a full drawing with the board's simulated motors;
+  * the access point switching on and off;
+  * LVGL pool and heap;
+  * no restart over repeated use.
+
+  The device check found a stack overflow that the simulator could not
+  show; it was fixed and checked again on the board.
+* **Not verified on the board:**
+  * presses by a finger: the console injects touches at exact
+    coordinates;
+  * an upload from a phone, which needs a phone on its access point (the
+    simulator test uploads over real HTTP);
+  * real motors, which exist only in simulation until
+    REQ-AUTO-20261128-001. The start point, the drawing and the time
+    estimate are verified with simulated motors.
+* **Detail after Wi-Fi.** With a memory card mounted, the board's free heap
+  stays under the low-memory threshold once the access point has been on,
+  so conversions run at 112 px until a restart and Detail has no effect.
+  Style says so. Raising the threshold is a device-measurement decision for
+  a separate request (`ResourceLimits`).
 * **Look values** that change little on some pictures are listed in
-  section 5. "Points Many" needs the device's heap to differ from Normal.
+  section 5.
 * **Full-mode polish** (section 9) is a separate request.
