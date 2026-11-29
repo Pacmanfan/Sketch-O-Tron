@@ -16,7 +16,7 @@ the real ESP32-2432S028R in `docs/PERFORMANCE.md`.
 |---|---|---|---|
 | SOT-PROD-001 | Every function works without Wi-Fi, phone, computer or internet; the touchscreen is the primary interface. | 2.1, 26 | `app_standalone_workflow_end_to_end`, `sim_standalone_workflow_by_touch_only`, `sim_touchscreen_shows_main_screen_without_wifi` |
 | SOT-PROD-002 | Wi-Fi is an optional, independently switchable open access point; with it off every standalone function keeps working. | 2.2, 15.2 | `app_network_is_optional_and_independent_of_drawing`, `api_works_identically_with_the_network_disabled`, `net_server_serves_api_and_refuses_when_wifi_is_off` |
-| SOT-PROD-003 | No motor, driver, power or mechanical hardware is assumed; no motor GPIO is assigned anywhere. | 2.3, 5, 27 | `app_machine_without_motors_never_pretends_to_move`, `motion_null_driver_reports_no_hardware`, device |
+| SOT-PROD-003 | The software assumes no motor, driver, power or mechanical hardware and the firmware assigns no motor GPIO. The selected motor electronics and their wiring, including the GPIO plan, are documented in `hardware/electrical/` (`sketch_o_tron_electrical.md`, ADR-000206, REQ-CHAT-20261128-002); the firmware drives those pins only once a motor-driver request implements and verifies them (SOT-ELEC-007). | 2.3, 5, 27 | `app_machine_without_motors_never_pretends_to_move`, `motion_null_driver_reports_no_hardware`, device |
 | SOT-PROD-004 | An interrupted drawing is never resumed: after a restart the job is marked interrupted, the position is invalid, stored work is kept and a new origin is required. | 2.4, 13.1 | `app_interrupted_drawing_is_never_resumed_after_restart`, `sim_restart_keeps_data_and_invalidates_position`, device |
 
 ## Architecture and hardware abstraction

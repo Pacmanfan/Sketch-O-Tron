@@ -1,0 +1,490 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1960 1300" width="1960" height="1300">
+<rect x="0" y="0" width="1960" height="1300" fill="#ffffff"/>
+<rect x="30" y="108" width="110" height="114" rx="6" fill="#f6f8fb" stroke="#33415c" stroke-width="1.6"/>
+<line x1="140" y1="150" x2="140" y2="150" stroke="#33415c" stroke-width="1.4"/>
+<line x1="140" y1="196" x2="140" y2="196" stroke="#33415c" stroke-width="1.4"/>
+<rect x="420" y="240" width="200" height="112" rx="6" fill="#f6f8fb" stroke="#33415c" stroke-width="1.6"/>
+<line x1="420" y1="290" x2="420" y2="290" stroke="#33415c" stroke-width="1.4"/>
+<line x1="420" y1="325" x2="420" y2="325" stroke="#33415c" stroke-width="1.4"/>
+<line x1="620" y1="290" x2="620" y2="290" stroke="#33415c" stroke-width="1.4"/>
+<line x1="620" y1="325" x2="620" y2="325" stroke="#33415c" stroke-width="1.4"/>
+<rect x="790" y="330" width="290" height="670" rx="6" fill="#f6f8fb" stroke="#33415c" stroke-width="1.6"/>
+<line x1="790" y1="410" x2="790" y2="410" stroke="#33415c" stroke-width="1.4"/>
+<line x1="790" y1="436" x2="790" y2="436" stroke="#33415c" stroke-width="1.4"/>
+<line x1="790" y1="470" x2="772" y2="470" stroke="#33415c" stroke-width="1.4"/>
+<line x1="790" y1="492" x2="772" y2="492" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="402" x2="1080" y2="402" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="426" x2="1080" y2="426" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="450" x2="1080" y2="450" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="474" x2="1080" y2="474" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="526" x2="1080" y2="526" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="552" x2="1080" y2="552" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="620" x2="1080" y2="620" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="644" x2="1098" y2="644" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="668" x2="1098" y2="668" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="692" x2="1098" y2="692" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="920" x2="1080" y2="920" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1080" y1="946" x2="1080" y2="946" stroke="#33415c" stroke-width="1.4"/>
+<rect x="1200" y="215" width="150" height="285" rx="6" fill="#f6f8fb" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1200" y1="258" x2="1200" y2="258" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="280" x2="1200" y2="280" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="310" x2="1200" y2="310" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="346" x2="1200" y2="346" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="362" x2="1200" y2="362" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="378" x2="1200" y2="378" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="402" x2="1200" y2="402" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="426" x2="1200" y2="426" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="450" x2="1200" y2="450" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1200" y1="470" x2="1186" y2="470" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="236" x2="1350" y2="236" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="358" x2="1362" y2="358" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="250" x2="1350" y2="250" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="372" x2="1362" y2="372" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="264" x2="1350" y2="264" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="386" x2="1362" y2="386" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="278" x2="1350" y2="278" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="400" x2="1362" y2="400" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="292" x2="1362" y2="292" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="414" x2="1362" y2="414" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="306" x2="1362" y2="306" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="428" x2="1362" y2="428" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="320" x2="1362" y2="320" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="442" x2="1362" y2="442" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="334" x2="1362" y2="334" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1350" y1="456" x2="1362" y2="456" stroke="#33415c" stroke-width="1.4"/>
+<rect x="1500" y="260" width="170" height="280" rx="6" fill="#f6f8fb" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1500" y1="320" x2="1500" y2="320" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="348" x2="1500" y2="348" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="376" x2="1500" y2="376" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="404" x2="1500" y2="404" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="432" x2="1500" y2="432" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="460" x2="1500" y2="460" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="488" x2="1500" y2="488" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="516" x2="1500" y2="516" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="320" x2="1670" y2="320" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="348" x2="1670" y2="348" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="376" x2="1670" y2="376" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="404" x2="1670" y2="404" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="432" x2="1670" y2="432" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="460" x2="1670" y2="460" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="488" x2="1670" y2="488" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="516" x2="1670" y2="516" stroke="#33415c" stroke-width="1.4"/>
+<rect x="1780" y="336" width="130" height="164" rx="10" fill="#fdf7f0" stroke="#33415c" stroke-width="1.6"/>
+<rect x="1500" y="690" width="170" height="280" rx="6" fill="#f6f8fb" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1500" y1="750" x2="1500" y2="750" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="778" x2="1500" y2="778" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="806" x2="1500" y2="806" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="834" x2="1500" y2="834" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="862" x2="1500" y2="862" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="890" x2="1500" y2="890" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="918" x2="1500" y2="918" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1500" y1="946" x2="1500" y2="946" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="750" x2="1670" y2="750" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="778" x2="1670" y2="778" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="806" x2="1670" y2="806" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="834" x2="1670" y2="834" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="862" x2="1670" y2="862" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="890" x2="1670" y2="890" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="918" x2="1670" y2="918" stroke="#33415c" stroke-width="1.4"/>
+<line x1="1670" y1="946" x2="1670" y2="946" stroke="#33415c" stroke-width="1.4"/>
+<rect x="1780" y="766" width="130" height="164" rx="10" fill="#fdf7f0" stroke="#33415c" stroke-width="1.6"/>
+<rect x="30" y="1050" width="560" height="230" rx="6" fill="#ffffff" stroke="#ced4da"/>
+<rect x="610" y="1050" width="760" height="230" rx="6" fill="#ffffff" stroke="#ced4da"/>
+<rect x="1390" y="1050" width="540" height="230" rx="6" fill="#ffffff" stroke="#ced4da"/>
+<rect x="787" y="1140" width="76" height="44" rx="5" fill="#f1f3f5" stroke="#111" stroke-width="1.6"/>
+<line x1="787" y1="1150" x2="741" y2="1108" stroke="#111" stroke-width="2.2"/>
+<line x1="787" y1="1158" x2="741" y2="1144" stroke="#111" stroke-width="2.2"/>
+<line x1="787" y1="1166" x2="741" y2="1180" stroke="#111" stroke-width="2.2"/>
+<line x1="787" y1="1174" x2="741" y2="1216" stroke="#111" stroke-width="2.2"/>
+<line x1="863" y1="1150" x2="909" y2="1108" stroke="#111" stroke-width="2.2"/>
+<line x1="863" y1="1158" x2="909" y2="1144" stroke="#111" stroke-width="1.4"/>
+<line x1="863" y1="1166" x2="909" y2="1180" stroke="#111" stroke-width="2.2"/>
+<line x1="863" y1="1174" x2="909" y2="1216" stroke="#111" stroke-width="1.4"/>
+<rect x="1096" y="1132" width="68" height="44" rx="5" fill="#fff5f5" stroke="#ff7b7b" stroke-width="1.6"/>
+<line x1="1096" y1="1154" x2="1066" y2="1154" stroke="#ff7b7b" stroke-width="2.4"/>
+<line x1="1164" y1="1154" x2="1188" y2="1102" stroke="#ff7b7b" stroke-width="2"/>
+<line x1="1164" y1="1154" x2="1188" y2="1128" stroke="#ff7b7b" stroke-width="2"/>
+<line x1="1164" y1="1154" x2="1188" y2="1154" stroke="#ff7b7b" stroke-width="2"/>
+<line x1="1164" y1="1154" x2="1188" y2="1180" stroke="#ff7b7b" stroke-width="2"/>
+<line x1="1164" y1="1154" x2="1188" y2="1206" stroke="#ff7b7b" stroke-width="2"/>
+<path d="M 140 150 L 178 150" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 238 150 L 272 150" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 328 150 L 1730 150" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 140 196 L 160 196 L 160 206" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 380 150 L 380 290 L 420 290" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 420 325 L 396 325 L 396 334" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 620 290 L 664 290" fill="none" stroke="#e03131" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 691 290 L 740 290 L 740 410 L 790 410" fill="none" stroke="#e03131" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 620 325 L 646 325 L 646 334" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 790 436 L 764 436 L 764 446" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 474 L 1098 474 L 1098 482" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 620 L 1120 620 L 1120 606" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 402 L 1200 402" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 426 L 1200 426" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1200 450 L 1080 450" fill="none" stroke="#0b8f8f" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1118 402 L 1118 394" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1118 358 L 1118 350" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1160 426 L 1160 418" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1160 358 L 1160 350" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1200 258 L 1178 258 L 1178 240" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1200 280 L 1186 280 L 1186 378 L 1200 378" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1200 346 L 1186 346" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1200 362 L 1186 362" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1186 280 L 1170 280" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1200 310 L 1191 310 A 5 5 0 0 0 1181 310 L 1142 310 L 1142 296" fill="none" stroke="#ff7b7b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1142 296 L 1142 288" fill="none" stroke="#ff7b7b" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1142 244 L 1142 236" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 150 L 1730 750" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1500 432 L 1486 432 L 1486 460 L 1500 460" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 320 L 1670 320" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1696 320 L 1696 328" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 348 L 1712 348 L 1712 351" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1696 348 L 1696 341" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 488 L 1686 488" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 516 L 1684 516 L 1684 518" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 376 L 1725 376 A 5 5 0 0 1 1735 376 L 1802 376" fill="none" stroke="#5c7c0d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 404 L 1725 404 A 5 5 0 0 1 1735 404 L 1802 404" fill="none" stroke="#5c7c0d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 432 L 1725 432 A 5 5 0 0 1 1735 432 L 1802 432" fill="none" stroke="#c2255c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 460 L 1725 460 A 5 5 0 0 1 1735 460 L 1802 460" fill="none" stroke="#c2255c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1500 862 L 1486 862 L 1486 890 L 1500 890" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1730 750 L 1670 750" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1696 750 L 1696 758" fill="none" stroke="#b00020" stroke-width="4.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 778 L 1712 778 L 1712 781" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1696 778 L 1696 771" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 918 L 1686 918" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 946 L 1684 946 L 1684 948" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 806 L 1802 806" fill="none" stroke="#5c7c0d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 834 L 1802 834" fill="none" stroke="#5c7c0d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 862 L 1802 862" fill="none" stroke="#c2255c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1670 890 L 1802 890" fill="none" stroke="#c2255c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 526 L 1387 526 A 5 5 0 0 1 1397 526 L 1401 526 A 5 5 0 0 1 1411 526 L 1415 526 A 5 5 0 0 1 1425 526 L 1429 526 A 5 5 0 0 1 1439 526 L 1450 526 L 1450 488 L 1500 488" fill="none" stroke="#2b8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 552 L 1387 552 A 5 5 0 0 1 1397 552 L 1401 552 A 5 5 0 0 1 1411 552 L 1415 552 A 5 5 0 0 1 1425 552 L 1429 552 A 5 5 0 0 1 1439 552 L 1464 552 L 1464 516 L 1500 516" fill="none" stroke="#7048e8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 920 L 1500 920" fill="none" stroke="#2b8a3e" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 946 L 1500 946" fill="none" stroke="#7048e8" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1350 236 L 1434 236 L 1434 750 L 1500 750" fill="none" stroke="#e67700" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1434 320 L 1500 320" fill="none" stroke="#e67700" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1350 250 L 1420 250 L 1420 778 L 1500 778" fill="none" stroke="#8d5524" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1420 348 L 1429 348 A 5 5 0 0 1 1439 348 L 1500 348" fill="none" stroke="#8d5524" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1350 264 L 1406 264 L 1406 806 L 1500 806" fill="none" stroke="#8d5524" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1406 376 L 1415 376 A 5 5 0 0 1 1425 376 L 1429 376 A 5 5 0 0 1 1439 376 L 1500 376" fill="none" stroke="#8d5524" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1350 278 L 1392 278 L 1392 834 L 1500 834" fill="none" stroke="#8d5524" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1392 404 L 1401 404 A 5 5 0 0 1 1411 404 L 1415 404 A 5 5 0 0 1 1425 404 L 1429 404 A 5 5 0 0 1 1439 404 L 1500 404" fill="none" stroke="#8d5524" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1470 320 L 1470 312" fill="none" stroke="#e67700" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1470 266 L 1470 258" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="178" y="143" width="60" height="14" rx="7" fill="#fff" stroke="#33415c" stroke-width="1.6"/><line x1="178" y1="150" x2="238" y2="150" stroke="#33415c" stroke-width="1.2"/>
+<circle cx="276" cy="150" r="3.5" fill="#33415c"/><circle cx="328" cy="150" r="3.5" fill="#33415c"/><line x1="276" y1="150" x2="322" y2="132" stroke="#33415c" stroke-width="2"/>
+<line x1="160" y1="206" x2="160" y2="216" stroke="#111" stroke-width="2.4"/><line x1="151" y1="216" x2="169" y2="216" stroke="#111" stroke-width="2.4"/><line x1="154" y1="220" x2="166" y2="220" stroke="#111" stroke-width="2.2"/><line x1="157" y1="224" x2="163" y2="224" stroke="#111" stroke-width="2"/>
+<line x1="396" y1="334" x2="396" y2="344" stroke="#111" stroke-width="2.4"/><line x1="387" y1="344" x2="405" y2="344" stroke="#111" stroke-width="2.4"/><line x1="390" y1="348" x2="402" y2="348" stroke="#111" stroke-width="2.2"/><line x1="393" y1="352" x2="399" y2="352" stroke="#111" stroke-width="2"/>
+<path d="M 668 280 L 668 300 L 690 290 Z" fill="#33415c"/><line x1="691" y1="279" x2="691" y2="301" stroke="#33415c" stroke-width="2.4"/>
+<line x1="646" y1="334" x2="646" y2="344" stroke="#111" stroke-width="2.4"/><line x1="637" y1="344" x2="655" y2="344" stroke="#111" stroke-width="2.4"/><line x1="640" y1="348" x2="652" y2="348" stroke="#111" stroke-width="2.2"/><line x1="643" y1="352" x2="649" y2="352" stroke="#111" stroke-width="2"/>
+<line x1="764" y1="446" x2="764" y2="456" stroke="#111" stroke-width="2.4"/><line x1="755" y1="456" x2="773" y2="456" stroke="#111" stroke-width="2.4"/><line x1="758" y1="460" x2="770" y2="460" stroke="#111" stroke-width="2.2"/><line x1="761" y1="464" x2="767" y2="464" stroke="#111" stroke-width="2"/>
+<line x1="1098" y1="482" x2="1098" y2="492" stroke="#111" stroke-width="2.4"/><line x1="1089" y1="492" x2="1107" y2="492" stroke="#111" stroke-width="2.4"/><line x1="1092" y1="496" x2="1104" y2="496" stroke="#111" stroke-width="2.2"/><line x1="1095" y1="500" x2="1101" y2="500" stroke="#111" stroke-width="2"/>
+<line x1="1120" y1="606" x2="1120" y2="592" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1112" y1="592" x2="1128" y2="592" stroke="#ff7b7b" stroke-width="3"/>
+<path d="M 1118 394 L 1113 391.0 L 1123 385.0 L 1113 379.0 L 1123 373.0 L 1113 367.0 L 1123 361.0 L 1118 358" fill="none" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1118" y1="350" x2="1118" y2="336" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1110" y1="336" x2="1126" y2="336" stroke="#ff7b7b" stroke-width="3"/>
+<path d="M 1160 418 L 1155 413.0 L 1165 403.0 L 1155 393.0 L 1165 383.0 L 1155 373.0 L 1165 363.0 L 1160 358" fill="none" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1160" y1="350" x2="1160" y2="336" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1152" y1="336" x2="1168" y2="336" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1178" y1="240" x2="1178" y2="226" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1170" y1="226" x2="1186" y2="226" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1170" y1="280" x2="1170" y2="290" stroke="#111" stroke-width="2.4"/><line x1="1161" y1="290" x2="1179" y2="290" stroke="#111" stroke-width="2.4"/><line x1="1164" y1="294" x2="1176" y2="294" stroke="#111" stroke-width="2.2"/><line x1="1167" y1="298" x2="1173" y2="298" stroke="#111" stroke-width="2"/>
+<path d="M 1142 288 L 1137 284.3333333333333 L 1147 277.0 L 1137 269.6666666666667 L 1147 262.3333333333333 L 1137 255.0 L 1147 247.66666666666666 L 1142 244" fill="none" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1142" y1="236" x2="1142" y2="222" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1134" y1="222" x2="1150" y2="222" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1486" y1="446.0" x2="1474" y2="446.0" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1474" y1="438.0" x2="1474" y2="454.0" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1687" y1="328" x2="1705" y2="328" stroke="#33415c" stroke-width="2"/><path d="M 1687 343 Q 1696 338 1705 343" fill="none" stroke="#33415c" stroke-width="2"/>
+<line x1="1712" y1="351" x2="1712" y2="361" stroke="#111" stroke-width="2.4"/><line x1="1703" y1="361" x2="1721" y2="361" stroke="#111" stroke-width="2.4"/><line x1="1706" y1="365" x2="1718" y2="365" stroke="#111" stroke-width="2.2"/><line x1="1709" y1="369" x2="1715" y2="369" stroke="#111" stroke-width="2"/>
+<line x1="1686" y1="480" x2="1686" y2="496" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1684" y1="518" x2="1684" y2="528" stroke="#111" stroke-width="2.4"/><line x1="1675" y1="528" x2="1693" y2="528" stroke="#111" stroke-width="2.4"/><line x1="1678" y1="532" x2="1690" y2="532" stroke="#111" stroke-width="2.2"/><line x1="1681" y1="536" x2="1687" y2="536" stroke="#111" stroke-width="2"/>
+<path d="M 1802 376 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0" fill="none" stroke="#33415c" stroke-width="2"/>
+<path d="M 1802 432 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0" fill="none" stroke="#33415c" stroke-width="2"/>
+<line x1="1486" y1="876.0" x2="1474" y2="876.0" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1474" y1="868.0" x2="1474" y2="884.0" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1687" y1="758" x2="1705" y2="758" stroke="#33415c" stroke-width="2"/><path d="M 1687 773 Q 1696 768 1705 773" fill="none" stroke="#33415c" stroke-width="2"/>
+<line x1="1712" y1="781" x2="1712" y2="791" stroke="#111" stroke-width="2.4"/><line x1="1703" y1="791" x2="1721" y2="791" stroke="#111" stroke-width="2.4"/><line x1="1706" y1="795" x2="1718" y2="795" stroke="#111" stroke-width="2.2"/><line x1="1709" y1="799" x2="1715" y2="799" stroke="#111" stroke-width="2"/>
+<line x1="1686" y1="910" x2="1686" y2="926" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="1684" y1="948" x2="1684" y2="958" stroke="#111" stroke-width="2.4"/><line x1="1675" y1="958" x2="1693" y2="958" stroke="#111" stroke-width="2.4"/><line x1="1678" y1="962" x2="1690" y2="962" stroke="#111" stroke-width="2.2"/><line x1="1681" y1="966" x2="1687" y2="966" stroke="#111" stroke-width="2"/>
+<path d="M 1802 806 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0" fill="none" stroke="#33415c" stroke-width="2"/>
+<path d="M 1802 862 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0 a 3.5 3.5 0 0 1 0 7.0" fill="none" stroke="#33415c" stroke-width="2"/>
+<path d="M 1470 312 L 1465 308.1666666666667 L 1475 300.5 L 1465 292.8333333333333 L 1475 285.1666666666667 L 1465 277.5 L 1475 269.8333333333333 L 1470 266" fill="none" stroke="#33415c" stroke-width="1.6"/>
+<line x1="1470" y1="258" x2="1470" y2="244" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1462" y1="244" x2="1478" y2="244" stroke="#ff7b7b" stroke-width="3"/>
+<line x1="44" y1="1094" x2="78" y2="1094" stroke="#b00020" stroke-width="4.0"/>
+<line x1="44" y1="1116" x2="78" y2="1116" stroke="#e03131" stroke-width="3.0"/>
+<line x1="44" y1="1138" x2="78" y2="1138" stroke="#ff7b7b" stroke-width="2.4"/>
+<line x1="44" y1="1160" x2="78" y2="1160" stroke="#111111" stroke-width="2.4"/>
+<line x1="44" y1="1182" x2="78" y2="1182" stroke="#1c64d6" stroke-width="2.0"/>
+<line x1="44" y1="1204" x2="78" y2="1204" stroke="#0b8f8f" stroke-width="2.0"/>
+<line x1="334" y1="1094" x2="368" y2="1094" stroke="#2b8a3e" stroke-width="2.0"/>
+<line x1="334" y1="1116" x2="368" y2="1116" stroke="#7048e8" stroke-width="2.0"/>
+<line x1="334" y1="1138" x2="368" y2="1138" stroke="#e67700" stroke-width="2.0"/>
+<line x1="334" y1="1160" x2="368" y2="1160" stroke="#8d5524" stroke-width="2.0"/>
+<line x1="334" y1="1182" x2="368" y2="1182" stroke="#c2255c" stroke-width="2.6"/>
+<line x1="334" y1="1204" x2="368" y2="1204" stroke="#5c7c0d" stroke-width="2.6"/>
+<circle cx="50" cy="1236" r="4.5" fill="#33415c"/>
+<path d="M 126 1236 L 138 1236 A 5 5 0 0 1 148 1236 L 160 1236" fill="none" stroke="#33415c" stroke-width="2"/><line x1="143" y1="1226" x2="143" y2="1246" stroke="#33415c" stroke-width="2"/>
+<line x1="342" y1="1228" x2="342" y2="1238" stroke="#111" stroke-width="2.4"/><line x1="333" y1="1238" x2="351" y2="1238" stroke="#111" stroke-width="2.4"/><line x1="336" y1="1242" x2="348" y2="1242" stroke="#111" stroke-width="2.2"/><line x1="339" y1="1246" x2="345" y2="1246" stroke="#111" stroke-width="2"/>
+<path d="M 46 1258 l 8 8 M 46 1266 l 8 -8" stroke="#868e96" stroke-width="1.6"/>
+<circle cx="380" cy="150" r="4.5" fill="#b00020" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1118" cy="402" r="4.5" fill="#1c64d6" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1160" cy="426" r="4.5" fill="#1c64d6" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1186" cy="346" r="4.5" fill="#111111" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1186" cy="362" r="4.5" fill="#111111" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1186" cy="280" r="4.5" fill="#111111" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1730" cy="150" r="4.5" fill="#b00020" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1486" cy="446.0" r="4.5" fill="#ff7b7b" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1730" cy="320" r="4.5" fill="#b00020" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1696" cy="320" r="4.5" fill="#b00020" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1696" cy="348" r="4.5" fill="#111111" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1486" cy="876.0" r="4.5" fill="#ff7b7b" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1696" cy="750" r="4.5" fill="#b00020" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1696" cy="778" r="4.5" fill="#111111" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1434" cy="320" r="4.5" fill="#e67700" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1420" cy="348" r="4.5" fill="#8d5524" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1406" cy="376" r="4.5" fill="#8d5524" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1392" cy="404" r="4.5" fill="#8d5524" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1470" cy="320" r="4.5" fill="#e67700" stroke="#ffffff" stroke-width="1"/>
+<path d="M 768 466 L 776 474 M 768 474 L 776 466" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 768 488 L 776 496 M 768 496 L 776 488" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1094 640 L 1102 648 M 1094 648 L 1102 640" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1094 664 L 1102 672 M 1094 672 L 1102 664" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1094 688 L 1102 696 M 1094 696 L 1102 688" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1182 466 L 1190 474 M 1182 474 L 1190 466" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 354 L 1366 362 M 1358 362 L 1366 354" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 368 L 1366 376 M 1358 376 L 1366 368" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 382 L 1366 390 M 1358 390 L 1366 382" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 396 L 1366 404 M 1358 404 L 1366 396" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 288 L 1366 296 M 1358 296 L 1366 288" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 410 L 1366 418 M 1358 418 L 1366 410" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 302 L 1366 310 M 1358 310 L 1366 302" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 424 L 1366 432 M 1358 432 L 1366 424" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 316 L 1366 324 M 1358 324 L 1366 316" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 438 L 1366 446 M 1358 446 L 1366 438" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 330 L 1366 338 M 1358 338 L 1366 330" stroke="#868e96" stroke-width="1.6"/>
+<path d="M 1358 452 L 1366 460 M 1358 460 L 1366 452" stroke="#868e96" stroke-width="1.6"/>
+<text x="30" y="40" font-family="'DejaVu Sans', Arial, sans-serif" font-size="22" text-anchor="start" font-weight="bold" fill="#1b2430">Sketch-O-Tron V1 — electrical wiring diagram</text>
+<text x="30" y="62" font-family="'DejaVu Sans', Arial, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#5a6675">REQ-CHAT-20261128-002 · generated from hardware/electrical/wiring.py · the connection tables (connections.md) come from the same data</text>
+<text x="38" y="126" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">J1</text>
+<text x="66" y="126" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430"></text>
+<text x="38" y="145" font-family="'DejaVu Sans', Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#1b2430">12 V DC jack</text>
+<text x="38" y="160" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#5a6675">centre +</text>
+<text x="134" y="154" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">+</text>
+<text x="134" y="200" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">−</text>
+<text x="208" y="136" font-family="'DejaVu Sans', Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="bold" fill="#1b2430">F1 T2A</text>
+<text x="302" y="124" font-family="'DejaVu Sans', Arial, sans-serif" font-size="11" text-anchor="middle" font-weight="bold" fill="#1b2430">S1 power</text>
+<text x="560" y="140" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#b00020">+12 V switched rail (TB1)</text>
+<text x="428" y="258" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">A5</text>
+<text x="456" y="258" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">LM2596</text>
+<text x="428" y="273" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">buck module, set 5.0 V</text>
+<text x="426" y="294" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">IN+</text>
+<text x="426" y="329" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">IN−</text>
+<text x="614" y="294" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">OUT+</text>
+<text x="614" y="329" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">OUT−</text>
+<text x="680" y="272" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#1b2430">D1 1N5819</text>
+<text x="746" y="340" font-family="'DejaVu Sans', Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#e03131">+5 V</text>
+<text x="746" y="354" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#e03131">(4.7 V</text>
+<text x="746" y="366" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#e03131">after D1)</text>
+<text x="798" y="348" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">A1</text>
+<text x="826" y="348" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">ESP32-2432S028R (CYD)</text>
+<text x="798" y="363" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">resistive board, backlight on IO27</text>
+<text x="800" y="392" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="bold" fill="#5a6675">P1 power / serial</text>
+<text x="796" y="414" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">P1-1 VIN</text>
+<text x="796" y="440" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">P1-4 GND</text>
+<text x="796" y="474" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">P1-2 TX</text>
+<text x="796" y="496" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">P1-3 RX</text>
+<text x="800" y="542" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#868e96" font-style="italic">TX/RX: serial console, keep free</text>
+<text x="1072" y="384" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="end" font-weight="bold" fill="#5a6675">P3 extended IO</text>
+<text x="1074" y="406" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">P3-1 IO21</text>
+<text x="1074" y="430" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">P3-2 IO22</text>
+<text x="1074" y="454" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">P3-3 IO35</text>
+<text x="1074" y="478" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">P3-4 GND</text>
+<text x="1072" y="506" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#a37a00">soldered wires (not on a connector)</text>
+<text x="1074" y="530" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">IO4  (LED red)</text>
+<text x="1074" y="556" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">IO16 (LED green)</text>
+<text x="1072" y="602" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="end" font-weight="bold" fill="#5a6675">CN1</text>
+<text x="1074" y="624" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">CN1-1 3V3</text>
+<text x="1074" y="648" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">CN1-2 IO27</text>
+<text x="1074" y="672" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">CN1-3</text>
+<text x="1074" y="696" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">CN1-4 GND</text>
+<text x="1072" y="716" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="end" font-weight="normal" fill="#868e96" font-style="italic">IO27 = backlight on this board: leave free</text>
+<text x="1072" y="730" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="end" font-weight="normal" fill="#868e96" font-style="italic">CN1-4: the board is grounded via P1-4 and P3-4</text>
+<text x="1072" y="900" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#a37a00">soldered wires (not on a connector)</text>
+<text x="1074" y="924" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">IO17 (LED blue)</text>
+<text x="1074" y="950" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">IO26 (speaker R4)</text>
+<text x="800" y="760" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#5a6675">Fixed by the board, not used here:</text>
+<text x="800" y="776" font-family="'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">display IO2 12 13 14 15, backlight IO27</text>
+<text x="800" y="791" font-family="'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">touch IO25 32 33 36 39</text>
+<text x="800" y="806" font-family="'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">microSD IO5 18 19 23</text>
+<text x="800" y="821" font-family="'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">light sensor IO34, BOOT IO0</text>
+<text x="800" y="836" font-family="'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">flash IO6-11</text>
+<text x="1120" y="587" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3 → TB3</text>
+<text x="1208" y="233" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">A4</text>
+<text x="1236" y="233" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">MCP23017</text>
+<text x="1208" y="248" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">I2C address 0x20</text>
+<text x="1206" y="262" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">VCC</text>
+<text x="1206" y="284" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">GND</text>
+<text x="1206" y="314" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">RESET</text>
+<text x="1206" y="350" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">A0</text>
+<text x="1206" y="366" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">A1</text>
+<text x="1206" y="382" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">A2</text>
+<text x="1206" y="406" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">SDA</text>
+<text x="1206" y="430" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">SCL</text>
+<text x="1206" y="454" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">INTA</text>
+<text x="1206" y="474" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">INTB</text>
+<text x="1172" y="398" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#1c64d6">SDA</text>
+<text x="1172" y="422" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#1c64d6">SCL</text>
+<text x="1172" y="446" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#0b8f8f">INT</text>
+<text x="1110" y="380.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R1</text>
+<text x="1118" y="331" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1152" y="392.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R2</text>
+<text x="1160" y="331" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1094" y="514" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#a37a00" font-style="italic">R1, R2 4.7k: only without module pull-ups</text>
+<text x="1178" y="221" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1134" y="270.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R4</text>
+<text x="1134" y="282.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#33415c">10k</text>
+<text x="1142" y="217" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1344" y="240" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA0</text>
+<text x="1344" y="362" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB0</text>
+<text x="1344" y="254" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA1</text>
+<text x="1344" y="376" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB1</text>
+<text x="1344" y="268" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA2</text>
+<text x="1344" y="390" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB2</text>
+<text x="1344" y="282" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA3</text>
+<text x="1344" y="404" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB3</text>
+<text x="1344" y="296" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA4</text>
+<text x="1344" y="418" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB4</text>
+<text x="1344" y="310" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA5</text>
+<text x="1344" y="432" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB5</text>
+<text x="1344" y="324" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA6</text>
+<text x="1344" y="446" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB6</text>
+<text x="1344" y="338" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPA7</text>
+<text x="1344" y="460" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GPB7</text>
+<text x="1150" y="650" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="bold" fill="#5a6675">Expander A4:</text>
+<text x="1150" y="664" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">GPA0 ENABLE, GPA1-3 MS1-3 (both drivers)</text>
+<text x="1150" y="678" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">GPA4-7 spare outputs</text>
+<text x="1150" y="692" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">GPB0-3 reserved inputs: X / Y end-stops,</text>
+<text x="1150" y="706" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">STOP, aux button (none fitted in V1)</text>
+<text x="1150" y="720" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">GPB4-7 spare inputs</text>
+<text x="1150" y="734" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">A0-A2 to GND: I2C address 0x20</text>
+<text x="1508" y="278" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">A2</text>
+<text x="1536" y="278" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">A4988</text>
+<text x="1508" y="293" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">#1 · motor 1 · X (left knob)</text>
+<text x="1506" y="324" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">ENABLE</text>
+<text x="1506" y="352" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">MS1</text>
+<text x="1506" y="380" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">MS2</text>
+<text x="1506" y="408" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">MS3</text>
+<text x="1506" y="436" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">RESET</text>
+<text x="1506" y="464" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">SLEEP</text>
+<text x="1506" y="492" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">STEP</text>
+<text x="1506" y="520" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">DIR</text>
+<text x="1664" y="324" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">VMOT</text>
+<text x="1664" y="352" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GND</text>
+<text x="1664" y="380" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">2B</text>
+<text x="1664" y="408" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">2A</text>
+<text x="1664" y="436" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">1A</text>
+<text x="1664" y="464" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">1B</text>
+<text x="1664" y="492" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">VDD</text>
+<text x="1664" y="520" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GND</text>
+<text x="1470" y="450.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="end" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1708" y="335" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#33415c">C1</text>
+<text x="1690" y="492" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1788" y="354" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">M1</text>
+<text x="1818" y="354" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">stepper</text>
+<text x="1788" y="490" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">bipolar, 4 wires</text>
+<text x="1820" y="394.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#33415c">coil B</text>
+<text x="1820" y="450.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#33415c">coil A</text>
+<text x="1508" y="708" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">A3</text>
+<text x="1536" y="708" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">A4988</text>
+<text x="1508" y="723" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">#2 · motor 2 · Y (right knob)</text>
+<text x="1506" y="754" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">ENABLE</text>
+<text x="1506" y="782" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">MS1</text>
+<text x="1506" y="810" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">MS2</text>
+<text x="1506" y="838" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">MS3</text>
+<text x="1506" y="866" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">RESET</text>
+<text x="1506" y="894" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">SLEEP</text>
+<text x="1506" y="922" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">STEP</text>
+<text x="1506" y="950" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">DIR</text>
+<text x="1664" y="754" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">VMOT</text>
+<text x="1664" y="782" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GND</text>
+<text x="1664" y="810" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">2B</text>
+<text x="1664" y="838" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">2A</text>
+<text x="1664" y="866" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">1A</text>
+<text x="1664" y="894" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">1B</text>
+<text x="1664" y="922" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">VDD</text>
+<text x="1664" y="950" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" font-weight="normal" fill="#1b2430">GND</text>
+<text x="1470" y="880.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="end" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1708" y="765" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#33415c">C2</text>
+<text x="1690" y="922" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="1788" y="784" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">M2</text>
+<text x="1818" y="784" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">stepper</text>
+<text x="1788" y="920" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">bipolar, 4 wires</text>
+<text x="1820" y="824.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#33415c">coil B</text>
+<text x="1820" y="880.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#33415c">coil A</text>
+<text x="1320" y="522" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#2b8a3e">STEP_X</text>
+<text x="1320" y="548" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#7048e8">DIR_X</text>
+<text x="1200" y="916" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#2b8a3e">STEP_Y</text>
+<text x="1200" y="942" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="bold" fill="#7048e8">DIR_Y</text>
+<text x="1462" y="293.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R3</text>
+<text x="1462" y="305.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#33415c">10k</text>
+<text x="1470" y="239" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
+<text x="42" y="1072" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">Legend</text>
+<text x="86" y="1098" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">+12 V rail, 20-22 AWG</text>
+<text x="86" y="1120" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">+5 V to the CYD, 22 AWG</text>
+<text x="86" y="1142" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">+3.3 V logic (all &#x27;+3V3&#x27; ports are one net)</text>
+<text x="86" y="1164" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">ground (all ground symbols are one net)</text>
+<text x="86" y="1186" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">I2C SDA / SCL, keep under 20 cm</text>
+<text x="86" y="1208" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">expander interrupt to IO35</text>
+<text x="376" y="1098" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">STEP (ESP32 GPIO)</text>
+<text x="376" y="1120" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">DIR (ESP32 GPIO)</text>
+<text x="376" y="1142" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">ENABLE, active low, pulled up</text>
+<text x="376" y="1164" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">MS1-MS3 step size</text>
+<text x="376" y="1186" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">motor coil A pair</text>
+<text x="376" y="1208" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">motor coil B pair</text>
+<text x="60" y="1240" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">junction</text>
+<text x="166" y="1240" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">crossing, not connected</text>
+<text x="356" y="1240" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">ground</text>
+<text x="444" y="1240" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">verify before power</text>
+<text x="60" y="1266" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">pin left free (reason in connections.md)</text>
+<text x="330" y="1266" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">C1, C2: 100 µF 35 V, at the module</text>
+<text x="622" y="1072" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">Where the ground and 3.3 V wires land (same as the wire list)</text>
+<text x="825" y="1158" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#1b2430">TB2</text>
+<text x="825" y="1174" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#1b2430">GND star</text>
+<text x="737" y="1112" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#1b2430">J1 − (supply return)</text>
+<text x="737" y="1148" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#1b2430">A5 IN−</text>
+<text x="737" y="1184" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#1b2430">A5 OUT−</text>
+<text x="737" y="1220" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#1b2430">A1 P1-4 GND (CYD)</text>
+<text x="913" y="1112" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A2 GND (motor)</text>
+<text x="913" y="1148" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A2 GND (logic)</text>
+<text x="913" y="1184" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A3 GND (motor)</text>
+<text x="913" y="1220" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A3 GND (logic)</text>
+<text x="622" y="1250" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">Expander: A4 GND to the CYD&#x27;s P3-4 in the P3 cable; A0-A2 jumpered to A4 GND.</text>
+<text x="622" y="1264" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">C1/C2 sit on their own driver&#x27;s VMOT and GND (motor) pins, not here.</text>
+<text x="1130" y="1150" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#1b2430">TB3</text>
+<text x="1130" y="1166" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="normal" fill="#1b2430">+3.3 V</text>
+<text x="1062" y="1158" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="normal" fill="#1b2430">A1 CN1-1</text>
+<text x="1192" y="1106" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A4 VCC (R1-R4 on the module)</text>
+<text x="1192" y="1132" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A2 VDD</text>
+<text x="1192" y="1158" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A3 VDD</text>
+<text x="1192" y="1184" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A2 SLEEP (RESET jumpered)</text>
+<text x="1192" y="1210" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="start" font-weight="normal" fill="#1b2430">A3 SLEEP (RESET jumpered)</text>
+<text x="1402" y="1072" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">Sketch-O-Tron V1 · wiring</text>
+<text x="1402" y="1096" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">Revision 1 (draft) · 2026-11-28 · not yet built or powered</text>
+<text x="1402" y="1118" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#a37a00">! = check on your part before power:</text>
+<text x="1402" y="1140" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">  J1 polarity · S1 DC rating · motor ratings (current limit)</text>
+<text x="1402" y="1162" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">  IO21: free it in the firmware first (it drives a 2nd backlight)</text>
+<text x="1402" y="1184" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">  soldered wires IO4 / IO16 / IO17 / IO26 · module pull-ups</text>
+<text x="1402" y="1206" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">Logic is 3.3 V throughout: A4988 VDD and MCP23017 VCC on +3V3.</text>
+<text x="1402" y="1228" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">Never plug or unplug a motor while its driver is powered.</text>
+<text x="1402" y="1250" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1b2430">Tables, wire list, procedures, layout: hardware/electrical/</text>
+<path d="M 124 113 L 133 128 L 115 128 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 345 111 L 354 126 L 336 126 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 984 389 L 993 404 L 975 404 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 860 491 L 869 506 L 851 506 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 860 885 L 869 900 L 851 900 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 1896 341 L 1905 356 L 1887 356 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 1896 771 L 1905 786 L 1887 786 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<path d="M 430 1227 L 439 1242 L 421 1242 Z" fill="#ffd43b" stroke="#a37a00" stroke-width="1.2"/>
+<text x="124" y="126" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="345" y="124" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="984" y="402" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="860" y="504" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="860" y="898" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="1896" y="354" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="1896" y="784" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+<text x="430" y="1240" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="middle" font-weight="bold" fill="#5c4400">!</text>
+</svg>

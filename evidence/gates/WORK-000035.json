@@ -1,0 +1,29 @@
+{
+ "work": "WORK-000035",
+ "runs": [
+  {
+   "at": "2026-11-29T02:49:58.533453+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000035",
+   "request": "2026-11-28-owner-2026-11-28-add-as-a-tick-req-chat-20261128-002.md",
+   "request_id": "REQ-CHAT-20261128-002",
+   "request_fingerprint": "ddda1518c39dcdf4b6fc6944104540cd1858804cd18613c18761efa2fd69d164",
+   "request_code_paths": [
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [],
+   "evidence": [
+    "VER-000036"
+   ],
+   "head": "37fd52e0706cd9b7faa13eb85c120e3a5231ed98",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [
+    "test run 20261128T214426-1850025: FAIL (tier t2, affected scope) \u2014 a linked run failed",
+    "no linked test run that passed and includes tier t2 (python3 scripts/run_tests.py --tier t2 --request <file>)"
+   ],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

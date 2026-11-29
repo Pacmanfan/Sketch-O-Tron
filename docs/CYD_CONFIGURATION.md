@@ -66,9 +66,9 @@ by the board; they are in `firmware/include/board.h`.
 | Touch XPT2046 (resistive, software SPI): CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
 | Touch GT911 (capacitive): SDA / SCL / RST / INT | 33 / 32 / 25 / 21 |
 | microSD card (hardware SPI bus VSPI): CS / SCK / MISO / MOSI | 5 / 18 / 19 / 23 |
-| RGB LED (unused, active low): R / G / B | 4 / 16 / 17 |
+| RGB LED (unused, active low): R / G / B | 4 / 16 / 17 (motor wiring plan: STEP_X / DIR_X / STEP_Y) |
 | Light sensor (unused) | 34 |
-| Speaker amplifier (unused) | 26 |
+| Speaker amplifier (unused) | 26 (motor wiring plan: DIR_Y) |
 | BOOT button | 0 |
 
 **Free for external hardware (resistive ESP32-2432S028R with the backlight on IO21):** IO22 and IO27 (connector CN1, also 3.3 V and
@@ -82,6 +82,13 @@ there (IO21 may be instead — not checked). On the capacitive variant IO27
 is the backlight and IO21 the touch interrupt, so neither is free; which pins its connectors offer depends on
 the exact board model and must be read from the board before motor hardware
 is planned.
+
+**The motor wiring plan** (`hardware/electrical/`, ADR-000206) uses P3 for an
+MCP23017 expander (IO21 SDA, IO22 SCL, IO35 interrupt) and four wires
+soldered to the RGB LED (IO4, IO16, IO17) and the speaker input (IO26) for
+the drivers' STEP and DIR. On the development board (backlight on IO27) this
+needs the firmware to stop driving IO21 as a second backlight
+(`SOT_TFT_BACKLIGHT`) first. The firmware uses none of these pins yet.
 
 ## Build flags
 

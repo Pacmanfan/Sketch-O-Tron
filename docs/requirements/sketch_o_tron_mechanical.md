@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -92,8 +92,12 @@ The microSD slot faces the user and is reachable through an opening in the
 front face (REQ-CHAT-20261125-001). Outside access to the micro-USB
 connector is not required (REQ-CHAT-20261124-010). Internal space, mounting provisions, cable
 routes and a removable service panel are provided for drivers, regulation
-and wiring; there is no battery compartment; no driver or regulator model is
-assumed.
+and wiring; there is no battery compartment. The electronics are selected in
+`sketch_o_tron_electrical.md` (two A4988 carriers, an MCP23017 module, an
+LM2596 module, fuse and terminal blocks; REQ-CHAT-20261128-002), with a
+suggested arrangement in `hardware/electrical/layout.svg`. The CAD does not
+model these modules; their sizes are checked on the parts before they are
+fixed in the body.
 
 *Verification:* clearance report (front-panel parts, electronics space); front-panel and CYD detail previews.
 

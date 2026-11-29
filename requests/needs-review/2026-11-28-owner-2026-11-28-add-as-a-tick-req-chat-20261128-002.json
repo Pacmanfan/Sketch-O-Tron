@@ -1,0 +1,135 @@
+{
+  "request_id": "REQ-CHAT-20261128-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-28T21:14:01-05:00",
+  "created_utc": "2026-11-29T02:14:01+00:00",
+  "id_date": "2026-11-28",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Owner, 2026-11-28: add as a ticket and process: SKETCH-O-TRON V1 ELECTRICAL WIRING DIAGRAM. Produce a complete, technically accurate, build-ready electrical wiring diagram and connection tables for the confirmed hardware: ESP32-2432S028 CYD, 2 bipolar stepper motors, 2 A4988 driver modules, MCP23017 I2C expander, LM2596 buck converter, 12 V barrel jack, push-on/push-off power switch, 12 V supply, 5 V for the CYD. Deliverables: main wiring schematic, CYD GPIO assignment table, A4988 connection tables, MCP23017 table, power distribution table, physical layout, power-up checklist; GPIOs validated against the board and firmware, nothing invented, unknowns flagged provisional. Show the diagram when complete. The full text is kept verbatim in docs/ELECTRICAL_WIRING_SPEC.md.",
+  "file": "requests/inbox/2026-11-28-owner-2026-11-28-add-as-a-tick-req-chat-20261128-002.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "45834a489ef855fe29dfe81bf31b5815d89448489efbbf6b2c8f339ae6d12d21",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Deliverables, Produce, WIRING, add",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: add as a ticket and process: SKETCH-O-TRON V1 ELECTRICAL WIRING DIAGRAM."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "WIRING",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: add as a ticket and process: SKETCH-O-TRON V1 ELECTRICAL WIRING DIAGRAM."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Produce",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Produce a complete, technically accurate, build-ready electrical wiring diagram and connection tables for the confirmed hardware: ESP32-2432S028 CYD, 2 bipolar stepper motors, 2 A4988 driver modules, "
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Produce a complete, technically accurate, build-ready electrical wiring diagram and connection tables for the confirmed hardware: ESP32-2432S028 CYD, 2 bipolar stepper motors, 2 A4988 driver modules, "
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Deliverables",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliverables: main wiring schematic, CYD GPIO assignment table, A4988 connection tables, MCP23017 table, power distribution table, physical layout, power-up checklist;"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliverables: main wiring schematic, CYD GPIO assignment table, A4988 connection tables, MCP23017 table, power distribution table, physical layout, power-up checklist;"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 6,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 4,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 10,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000035"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-11-29T02:50:27.186653+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "reason": "Completion gate fails only on the linked t2 run: scripts/unit has 2 EXPECTED / PRE-EXISTING, ENVIRONMENTAL failures (test_workers.Identity scans the untracked, git-ignored auto_ci_cd/ checkout; same as VER-000002). Every other gate check passes. Human decision needed: waive the gate (--waive-gate) or move auto_ci_cd/ out of the repository so t2 can pass."
+  }
+}

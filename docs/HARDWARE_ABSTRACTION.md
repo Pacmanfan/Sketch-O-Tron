@@ -2,8 +2,11 @@
 
 All hardware is reached through the interfaces in `core/hal/hal.h`. This
 document describes them, what implements them today, and what a real motor
-integration has to provide. No motor, driver, battery or sensor has been
-selected, and **the firmware assigns no GPIO to any of them**.
+integration has to provide. The motor electronics are now selected and
+their wiring is documented in `hardware/electrical/` (two A4988 step/direction
+drivers, an MCP23017 for enable and step size, 12 V; ADR-000206), but **the
+firmware assigns no GPIO to any of them** until a motor-driver request
+implements and verifies it (SOT-ELEC-007). No battery or sensor is selected.
 
 ## Interfaces
 
@@ -71,10 +74,13 @@ speed invalidates the position because real steppers may lose steps.
 
 ## Integrating real motors (deferred hardware work)
 
-What has to be decided and measured before code is written:
+What has to be decided and measured before code is written (items 1–3
+are now answered by the wiring plan in `hardware/electrical/`; the motors'
+ratings and the mechanics are still open):
 
 1. **Motors, drivers and their interface** (step/direction, UART, I2C…),
-   supply voltage and current, microstepping.
+   supply voltage and current, microstepping. Chosen: A4988 step/direction,
+   12 V, step size MS1–MS3 through the expander; motor ratings unknown.
 2. **Available pins.** On the development board IO27 drives the backlight
    (`docs/CYD_CONFIGURATION.md`), so it is not free there; which other pins
    its connectors offer must be read from the board itself. On a resistive
@@ -82,14 +88,16 @@ What has to be decided and measured before code is written:
    usable outputs (IO35 is input-only); more pins exist only by giving up
    the RGB LED (IO4, IO16, IO17)
    or the serial port. Two step/direction drivers need at least four
-   outputs, plus enable.
+   outputs, plus enable. Chosen: STEP/DIR on IO4, IO16, IO17, IO26 (soldered
+   taps), I2C on IO21/IO22, the expander's interrupt on IO35.
 3. **Step timing.** A step/direction driver needs pulses with stable timing
    up to the chosen speed. An I2C port expander (for example an MCP23017 on
    IO22/IO27) is suitable for enable, direction and slow signals; whether it
    is fast and regular enough for step pulses at the required rate must be
    measured — at 400 kHz one register write takes about 0.1 ms, and bus
    stretching or Wi-Fi activity adds jitter. Drivers with their own motion
-   generation (UART/I2C stepper controllers) avoid the problem.
+   generation (UART/I2C stepper controllers) avoid the problem. Chosen:
+   STEP comes only from ESP32 pins; the expander carries ENABLE and MS1–MS3.
 4. **Mechanics.** Steps per knob revolution, knob revolutions across the
    screen (gives steps per drawing unit), backlash per axis, the largest
    speed and acceleration that never loses steps, and the true drawing area.

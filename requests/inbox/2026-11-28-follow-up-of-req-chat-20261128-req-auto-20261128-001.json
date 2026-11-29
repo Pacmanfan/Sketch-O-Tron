@@ -1,0 +1,122 @@
+{
+  "request_id": "REQ-AUTO-20261128-001",
+  "source": "automation",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-28T21:43:30-05:00",
+  "created_utc": "2026-11-29T02:43:30+00:00",
+  "id_date": "2026-11-28",
+  "timezone": "EST (UTC-05:00)",
+  "status": "inbox",
+  "original_text": "Follow-up of REQ-CHAT-20261128-002 (ADR-000206): implement the motor firmware for the wiring documented in hardware/electrical/. (1) On the resistive board with the backlight on IO27, stop driving IO21 as a second backlight (firmware/include/board.h SOT_TFT_BACKLIGHT / SOT_TFT_BACKLIGHT2) so that P3-1 can serve as I2C SDA; check that IO21 is free on the owner's board. (2) Add an A4988 + MCP23017 stepper driver behind core/hal/hal.h (IStepperDriver): STEP/DIR on IO4/IO16 (X, motor 1) and IO17/IO26 (Y, motor 2); MCP23017 at 0x20 on I2C IO21 SDA / IO22 SCL with INTA on IO35; ENABLE active low on GPA0, MS1-MS3 on GPA1-GPA3. Steps come only from MotionEngine::advance(); the drivers stay disabled until a motion starts; the position is unknown at power-up. Add an I2C scan to the serial console for step 7 of the power-up checklist. Verify on the device, then amend SOT-PROD-003 and SOT-ELEC-007 and, through a PROCESS-CHANGE request, the no-motor-gpio invariant.",
+  "file": "requests/inbox/2026-11-28-follow-up-of-req-chat-20261128-req-auto-20261128-001.md",
+  "attachments": [],
+  "context": "Follow-up of REQ-CHAT-20261128-002 (ADR-000206); filed by the agent that processed it, not processed.",
+  "text_sha256": "907543eb5cb43cf3a48a3e1f0c1181b99004ea1611e260711dbab126702c2273",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Add, ENABLE, advance, implement",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Follow-up of REQ-CHAT-20261128-002 (ADR-000206): implement the motor firmware for the wiring documented in hardware/electrical/."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Follow-up of REQ-CHAT-20261128-002 (ADR-000206): implement the motor firmware for the wiring documented in hardware/electrical/."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(2) Add an A4988 + MCP23017 stepper driver behind core/hal/hal.h (IStepperDriver): STEP/DIR on IO4/IO16 (X, motor 1) and IO17/IO26 (Y, motor 2);"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "ENABLE",
+        "strength": "strong",
+        "note": "",
+        "sentence": "ENABLE active low on GPA0, MS1-MS3 on GPA1-GPA3."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "advance",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Steps come only from MotionEngine::advance(); the drivers stay disabled until a motion starts; the position is unknown at power-up."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add an I2C scan to the serial console for step 7 of the power-up checklist."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 6,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 1,
+        "body": 0
+      }
+    },
+    "evidence_total": 8,
+    "validator": "scripts/request_classification.py"
+  }
+}

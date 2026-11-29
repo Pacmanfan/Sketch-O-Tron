@@ -1,0 +1,130 @@
+{
+  "request_id": "REQ-AUTO-20261128-002",
+  "source": "automation",
+  "type": "PROCESS-CHANGE",
+  "priority": "NORMAL",
+  "created": "2026-11-28T21:43:30-05:00",
+  "created_utc": "2026-11-29T02:43:30+00:00",
+  "id_date": "2026-11-28",
+  "timezone": "EST (UTC-05:00)",
+  "status": "inbox",
+  "original_text": "Process change, follow-up of REQ-CHAT-20261128-002 (ADR-000206, 'Conflict recorded'): AGENTS.md, Repository Constraints, says 'No motor GPIO, driver chip or battery hardware is assigned or assumed anywhere'. The owner has since selected the motor electronics, and hardware/electrical/ documents their wiring and a GPIO plan (SOT-ELEC-001..007; SOT-PROD-003 amended: the software assumes none of it and the firmware assigns no motor pin until a motor-driver request implements and verifies it). Proposed AGENTS.md wording: 'The firmware assigns no motor GPIO and assumes no driver chip or battery hardware until a motor-driver request implements and verifies it; the selected electronics and their wiring plan are documented in hardware/electrical/ (ADR-000206).' Also update the message of the devsys.json invariant no-motor-gpio from 'until the hardware is selected' to 'until a motor-driver request implements it (SOT-ELEC-007)'. Both files are protected: human review required.",
+  "file": "requests/inbox/2026-11-28-process-change-follow-up-of-re-req-auto-20261128-002.md",
+  "attachments": [],
+  "context": "Follow-up of REQ-CHAT-20261128-002 (ADR-000206, section 'Conflict recorded'); protected files, needs human review.",
+  "text_sha256": "66b2b76c8b88ef7b16bf5701f55db8b8c0de0719c9bb8a70823852febc4d4162",
+  "classification": {
+    "proposed_type": "PROCESS-CHANGE",
+    "proposed_source": "override",
+    "normalized_type": "PROCESS-CHANGE",
+    "heuristic_type": "FEATURE",
+    "final_type": "PROCESS-CHANGE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override PROCESS-CHANGE accepted (text alone suggests FEATURE: request statement is framed as feature: implements, wiring)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "Process change",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Process change, follow-up of REQ-CHAT-20261128-002 (ADR-000206, 'Conflict recorded'): AGENTS.md, Repository Constraints, says 'No motor GPIO, driver chip or battery hardware is assigned or assumed any"
+      },
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "AGENTS.md",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Process change, follow-up of REQ-CHAT-20261128-002 (ADR-000206, 'Conflict recorded'): AGENTS.md, Repository Constraints, says 'No motor GPIO, driver chip or battery hardware is assigned or assumed any"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The owner has since selected the motor electronics, and hardware/electrical/ documents their wiring and a GPIO plan (SOT-ELEC-001..007;"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "implements",
+        "strength": "strong",
+        "note": "",
+        "sentence": "SOT-PROD-003 amended: the software assumes none of it and the firmware assigns no motor pin until a motor-driver request implements and verifies it)."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "implements",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Proposed AGENTS.md wording: 'The firmware assigns no motor GPIO and assumes no driver chip or battery hardware until a motor-driver request implements and verifies it; the selected electronics and the"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Proposed AGENTS.md wording: 'The firmware assigns no motor GPIO and assumes no driver chip or battery hardware until a motor-driver request implements and verifies it; the selected electronics and the"
+      },
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "AGENTS.md",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Proposed AGENTS.md wording: 'The firmware assigns no motor GPIO and assumes no driver chip or battery hardware until a motor-driver request implements and verifies it; the selected electronics and the"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 4,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 3,
+        "body": 0
+      }
+    },
+    "evidence_total": 10,
+    "validator": "scripts/request_classification.py"
+  }
+}

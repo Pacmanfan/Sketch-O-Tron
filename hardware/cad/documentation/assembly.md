@@ -24,7 +24,9 @@ Work with the body upside down for steps 1 to 4.
    cover the screws). Lead the cable through the port in the pocket wall into the centre
    section.
 4. **Electronics.** Mount drivers and regulator on the base plate, connect,
-   close the base plate with four countersunk screws.
+   close the base plate with four countersunk screws. What goes where and
+   every wire: `hardware/electrical/` (schematic, wire list, layout, and the
+   power-up checklist to follow before the motors are plugged in).
 5. Turn the body over. **Gears:** the herringbone teeth do not slide into
    mesh one gear at a time. Hold a pinion (insert already pressed into its
    hub) and its knob gear together, meshed, and lower the pair: the pinion
@@ -42,10 +44,13 @@ Work with the body upside down for steps 1 to 4.
 ## Wiring routes
 
 ```text
-jack --> switch --> regulator / drivers        front of the centre section, on the base plate
-motor leads --> front of the motor pocket --> cable port --> drivers
-CYD signals --> down at the rear of the centre section --> drivers
+jack --> fuse --> switch --> 12 V terminal --> drivers, LM2596   front of the centre section, low on the base plate
+motor leads --> front of the motor pocket --> cable port --> driver beside the port
+CYD P3 / CN1 / soldered taps --> high, just under the board --> expander, drivers
 ```
+
+The suggested arrangement and the reasons are in
+`hardware/electrical/layout.png` and its `README.md` (section 6).
 
 ## Clamps
 

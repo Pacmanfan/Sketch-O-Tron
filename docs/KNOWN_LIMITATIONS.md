@@ -107,30 +107,32 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Deferred (not part of V1, interfaces are in place)
 
-Physical motor GPIO and drivers; mechanical calibration and backlash
+Motor firmware (the electronics are selected and their wiring is documented
+in `hardware/electrical/`, a draft not yet built; the firmware drives no motor
+pin); mechanical calibration and backlash
 compensation; battery and charging hardware; accelerometer and shake
 detection; homing and limit switches; OTA updates; cloud services;
 a mobile app; automatic recovery of an interrupted drawing.
 
 ## Information needed next (hardware)
 
-1. Which stepper motors and drivers are available (model, step angle,
-   current, interface), and the supply.
+1. The stepper motors' ratings (step angle, current per phase, coil
+   resistance). Drivers (A4988) and supply (12 V, at least 2 A) are chosen
+   (`hardware/electrical/`).
 2. How the knobs will be coupled (direct, belt, gears) and the resulting
    steps per knob turn; knob turns across the full screen in X and Y.
 3. Measured backlash of each axis and the highest speed and acceleration
    that never lose steps.
 4. The real drawing area and where the mechanical end stops are.
-5. Which pins or bus will drive the motors. On the development
-   board IO27 is the backlight, so it is not free; its exact model and free
-   pins have to be read from the board. On a resistive ESP32-2432S028R with
-   the backlight on IO21 only IO22, IO27 and input-only IO35 are free
-   (an MCP23017 I2C expander is being
-   considered; whether it can generate step pulses fast and evenly enough
-   has to be measured — see `docs/HARDWARE_ABSTRACTION.md`).
+5. The motor pins are planned (`hardware/electrical/`, ADR-000206):
+   STEP/DIR on four soldered taps (IO4, IO16, IO17, IO26), an MCP23017 on
+   P3 (IO21, IO22, interrupt IO35) for ENABLE and step size. Still to check
+   on the board: the soldered taps, and that IO21 is free once the firmware
+   stops driving it as a second backlight.
 6. Whether the picture on the display is correct and touch lands where
    pressed (see `docs/CYD_CONFIGURATION.md`, "Checking a board").
-7. Power: battery or mains, and whether battery level must be monitored.
+7. Power: a 12 V mains adapter is chosen (`hardware/electrical/`); its
+   polarity and the switch's DC rating are still to be checked.
 8. The real size of the Etch A Sketch No. 33700 (the downloaded reference
    model measures 227.5 × 186 mm, and its knob spacing of 190.4 mm comes
    from that one model only — measure the toy before designing mounts).

@@ -17,8 +17,8 @@ More screenshots and CAD renderings: `docs/GALLERY.md`.
 * **Software (V1, complete):** touchscreen interface, image conversion,
   path planning, drawing jobs, motion control, an optional browser interface
   over the device's own open Wi-Fi, and a desktop simulator running the same
-  code. Motors are not selected yet: until then the device runs with
-  simulated motors (labelled as such). An interrupted drawing is never resumed.
+  code. The motor electronics are chosen and wired on paper (`hardware/electrical/`); until the
+  firmware drives them it runs with simulated motors (labelled). An interrupted drawing is never resumed.
 * **Attachment (concept, being test-printed):** parametric OpenSCAD model in
   `hardware/cad/`: low body, all-gear drive, flush CYD, two printed clamps.
 * **Built with** C++17, PlatformIO, Arduino and LVGL 9.2; CMake on Linux.
@@ -43,7 +43,7 @@ Etch A Sketch to erase it, jog to the start, set the origin, draw.
 | `docs/ARCHITECTURE.md`, `docs/requirements/sketch_o_tron.md` | structure and safety model; the requirements and their tests |
 | `docs/IMAGE_PROCESSING.md`, `docs/DRAWING_JOB_FORMAT.md`, `docs/API.md` | algorithms and styles, job files, browser API |
 | `docs/HARDWARE_ABSTRACTION.md`, `docs/BUILD_AND_TEST.md` | hardware interfaces and the board; building, flashing, tests |
-| `hardware/cad/README.md` | the printable attachment and its specifications |
+| `hardware/cad/README.md`, `hardware/electrical/README.md` | the printable attachment; the electrical wiring (draft) |
 | `docs/KNOWN_LIMITATIONS.md` | limits, unverified items, hardware still needed |
 
 Status: verified by automated tests and on the real board over its serial
