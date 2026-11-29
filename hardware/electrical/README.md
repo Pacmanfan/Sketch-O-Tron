@@ -19,6 +19,7 @@ connected to the CYD.
 | `connections.md` | B–E. GPIO table, both A4988 tables, MCP23017 table, power table, the **wire list** (one row per wire) and every component |
 | `layout.svg` / `.png` | F. a suggested arrangement inside the body (plan view) |
 | this README | power architecture, procedures (current limit, coils, LM2596), safety, G. power-up checklist, what to verify, sources |
+| `docs/Sketch-O-Tron V1 Wiring.pdf` | the printable bench reference: a 5-page print of the review page (schematic, layout, tables, checklist) as of revision 1, 2026-11-28. It is a snapshot: print it again after any change to `wiring.py` |
 | `wiring.py` | the single source: all of the above is generated from it (`python3 hardware/electrical/wiring.py build`) |
 
 `python3 hardware/electrical/wiring.py check` is a test (suite
