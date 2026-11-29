@@ -23,7 +23,10 @@ constexpr int kSettingsVersion = 1;
 // Which stepper driver a machine profile uses.
 //   "none"      no motor hardware configured: motion is unavailable.
 //   "simulated" virtual motors (desktop simulator, on-device demonstration).
-// Real drivers are added with the hardware (docs/HARDWARE_ABSTRACTION.md).
+//   "mcp23017"  V3 hardware: two A4988 drivers whose STEP, DIR, ENABLE and
+//               MS1-MS3 come from an MCP23017 on the CYD's I2C bus
+//               (ADR-000209); available where the platform provides it.
+constexpr const char* kMcpDriver = "mcp23017";
 struct MachineProfile {
     std::string name = "Demonstration (simulated motors)";
     std::string driver = "simulated";

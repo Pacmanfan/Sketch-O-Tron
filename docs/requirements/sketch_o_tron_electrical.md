@@ -1,28 +1,37 @@
 # Sketch-O-Tron — Electrical Wiring Requirements
 
-**Specifications:** `docs/ELECTRICAL_WIRING_SPEC.md` (V1) and
-`docs/ELECTRICAL_V2_SPEC.md` (V2), the owner's texts, kept verbatim ·
-**Implementation:** `hardware/electrical/` (V1: `wiring.py`, kept unchanged
-for comparison) and `hardware/electrical/v2/` (V2, proposed: `wiring.py`);
-both share the engine `hardware/electrical/wirelib.py`. Each revision's
-schematic, connection tables and layout are generated from its own
-`wiring.py`; the procedures are in each revision's `README.md` ·
-**Decisions:** ADR-000206 (V1), ADR-000208 (V2) ·
-**Requests:** REQ-CHAT-20261128-002 (V1), REQ-CHAT-20261129-001 (V2)
+**Specifications:** the owner's texts, kept verbatim:
+`docs/ELECTRICAL_WIRING_SPEC.md` (V1), `docs/ELECTRICAL_V2_SPEC.md` (V2) and
+`docs/ELECTRICAL_V3_SPEC.md` (V3, current) ·
+**Implementation:** `hardware/electrical/v3/` (V3: `wiring.py`). V1
+(`hardware/electrical/`) and V2 (`hardware/electrical/v2/`) are kept
+unchanged for comparison. All three share the engine
+`hardware/electrical/wirelib.py`. Each revision's schematic, connection
+tables and layout are generated from its own `wiring.py`; the procedures
+are in each revision's `README.md` ·
+**Decisions:** ADR-000206 (V1), ADR-000208 (V2, superseded), ADR-000209 (V3) ·
+**Requests:** REQ-CHAT-20261128-002 (V1), REQ-CHAT-20261129-001 (V2,
+rejected as superseded), REQ-CHAT-20261129-002 (V3)
 
 These requirements cover the electrical wiring reference for the selected
 motor electronics: a 12 V supply, two A4988 driver carriers with bipolar
 steppers, an MCP23017 I2C expander, an LM2596 buck converter, a fuse, a
 switch and a barrel jack around the ESP32-2432S028R. Software behaviour is
-owned by `sketch_o_tron.md`, the printed attachment by
-`sketch_o_tron_mechanical.md`. Both references are **drafts**: neither has
-been built or powered, and the items each README lists must be checked on
-the actual parts first.
+owned by `sketch_o_tron.md` (the V3 motion output: SOT-MOT-003..008), the
+printed attachment by `sketch_o_tron_mechanical.md`. The references are
+**drafts**: none has been built or powered, and the items each README lists
+must be checked on the actual parts first.
 
-SOT-ELEC-001..007 were written for V1. SOT-ELEC-001, 002, 003, 006 and 007
-apply to V2 as well. SOT-ELEC-004 and 005 describe V1's GPIO plan and
-expander allocation; for V2 they are replaced by SOT-ELEC-009 and 010.
-SOT-ELEC-008..012 are V2's.
+Scope of each requirement:
+
+* SOT-ELEC-001, 002, 003 and 006 apply to every revision.
+* SOT-ELEC-004 and 005 describe V1's GPIO plan and expander allocation.
+* SOT-ELEC-008..012 describe V2, which the owner superseded.
+* **V3 is current: SOT-ELEC-013..017.** In V3 the owner decided that STEP and
+  DIR come from the MCP23017. The earlier rules "STEP and DIR never come
+  from the expander" (SOT-ELEC-004, SOT-ELEC-011) therefore apply to V1 and
+  V2 only.
+* SOT-ELEC-007 is amended: V3 implements the firmware driver.
 
 ## SOT-ELEC-001 — One source, complete and consistent
 
@@ -121,17 +130,23 @@ provisional.
 
 ## SOT-ELEC-007 — The firmware follows, it does not lead
 
-Documenting the wiring assigns no pin in the firmware. The firmware drives
-no pin of this plan until a separate request implements an A4988 + MCP23017
-driver behind `core/hal/hal.h` and verifies it on the device. That request
-keeps step generation in `MotionEngine::advance()`, and the drivers are off
-until a motion starts. IO21 is used as SDA only after the firmware stops
-driving it as a second backlight on the owner's board.
+Documenting a wiring assigns no pin in the firmware. The firmware drives a
+plan's pins only once a request implements and tests a driver for it
+behind `core/hal/hal.h`. V1's and V2's pins were never driven. V3
+(REQ-CHAT-20261129-002) implements the MCP23017 backend
+(SOT-MOT-003..008):
 
-*Verification:* invariant `no-motor-gpio` (`devsys.json`); the follow-up
-requests REQ-AUTO-20261128-001 (motor firmware, IO21) and
-REQ-AUTO-20261128-002 (process change for the `AGENTS.md` wording); README
-section 8.
+* step generation stays in `MotionEngine::advance()`;
+* the drivers are off until a motion starts;
+* the CYD drives no STEP or DIR pin.
+
+The backend is verified in the tests and the simulator. Its verification
+on the device needs the built hardware (`hardware/electrical/v3/README.md`
+section 10).
+
+*Verification:* invariant `no-motor-gpio` (`devsys.json`); `sot_unit`
+(`mcp_*`, `executor_*`), `sot_integration` (`mcp_motion_*`, `app_*mcp*`);
+`firmware/mcp_check.py` on the board.
 
 ## SOT-ELEC-008 — V2 is its own source set; V1 is preserved
 
@@ -242,3 +257,104 @@ against its datasheet limit:
 
 *Verification:* `v2/wiring.py check` (rails, single 3.3 V source, A6 supply,
 capacitor placement); `v2/README.md` sections 7, 8 and 10.
+
+## SOT-ELEC-013 — V3 is its own source set; the CYD is wired only at its connectors
+
+V3 lives in `hardware/electrical/v3/` and has its own data and drawing in
+`v3/wiring.py`, which generates:
+
+* the schematic;
+* the connection tables;
+* the pin allocation, with the V1/V2/V3 comparison;
+* the layout.
+
+V1 and V2 stay unchanged and keep passing their own checks. The CYD connects
+only through P1 (VIN, GND), P3 (IO21 SDA, IO22 SCL, GND) and CN1 (3.3 V). No
+CYD pin is on a net with an A4988 input, and no on-board LED, speaker,
+strapping, flash, serial, display, touch, microSD or backlight pin is used.
+The V3 check fails when a committed output differs from what the source
+generates. Its self-test breaks the design in known ways and requires each
+one to be rejected.
+
+*Verification:* `python3 hardware/electrical/v3/wiring.py check` (suite
+`sot_electrical_v3`); `v3/pin_allocation.md` section 1; `v3/connections.md`
+section A.
+
+## SOT-ELEC-014 — Every STEP and DIR comes from the MCP23017, on one port
+
+STEP_X, STEP_Y, DIR_X and DIR_Y are MCP23017 outputs (GPA0-GPA3), all on
+port A, so one OLATA byte changes both STEP outputs. Each driver's ENABLE
+and MS1-MS3 also come from the expander. Neither driver takes any input
+from the CYD.
+
+*Verification:* `v3/wiring.py check`; the schematic (all STEP/DIR lines
+start at A4).
+
+## SOT-ELEC-015 — The allocation is complete and agrees with the firmware
+
+The table of the 16 expander pins states for each one:
+
+* the signal;
+* the direction;
+* the destination;
+* the active state;
+* the default state after reset;
+* the pull-up or pull-down;
+* the firmware function and the firmware constant;
+* whether the hardware is fitted.
+
+The allocation is the owner's, kept. GPB4-GPB6 (limits, aux input) and GPB7
+(aux output) are reserved and unconnected, and GPA7/GPB7 are used only as
+outputs. The check reads the following and fails when they differ from the
+schematic:
+
+* the firmware's `v3pins`, `mcp::kAddress` and `kIoconValue`
+  (`core/hal/mcp23017.h`);
+* `SOT_MOTOR_SDA/SCL/I2C_HZ` (`firmware/include/board.h`).
+
+*Verification:* `v3/wiring.py check`; `v3/connections.md` section B;
+`v3/pin_allocation.md` section 4.
+
+## SOT-ELEC-016 — Safe states do not depend on software
+
+Whenever the expander's pins are inputs (power-up, its reset, an I2C
+failure that resets it, a loose cable), the drivers' inputs sit at safe
+levels set by resistors:
+
+* ENABLE_X/Y have 4.7 kOhm pull-ups to +3.3 V (driver off);
+* STEP_X/Y and DIR_X/Y have 10 kOhm pull-downs at the driver (no stray
+  step, defined direction);
+* MS1-MS3 are held low by the A4988's own pull-downs (full step);
+* the expander's RESET is biased.
+
+The firmware writes the safe latches before it makes any pin an output. If
+the CYD restarts or the bus fails, the expander holds its last outputs, and
+no new edge is possible without an I2C write.
+
+The master switch S1 removes motor power without the CYD or the bus. No
+software-polled input is presented as an emergency stop.
+
+*Verification:* `v3/wiring.py check` (pull-up and pull-down presence and
+placement); `mcp_init_writes_safe_latches_before_any_pin_becomes_an_output`,
+`mcp_verify_detects_a_chip_reset_and_the_drivers_fall_off`; the V3 power-up
+checklist (README section 10).
+
+## SOT-ELEC-017 — The 400 kHz bus and the rest of the electrical design
+
+The I2C bus runs at 400 kHz at 3.3 V; the 1.7 MHz mode is not used. R1/R2
+are 2.2 kOhm pull-ups, and with the module's own the total stays at or above
+1.1 kOhm (3 mA sink). C3 (100 nF) decouples VCC at the module, and the bus
+is kept under about 30 cm. The power architecture is V1's, unchanged.
+A4988 logic runs at 3.3 V (VIH 2.31 V), and RESET is tied to SLEEP. The
+README gives the physical wiring guidance:
+
+* connectors;
+* routing;
+* separating motor wiring from logic;
+* grounding;
+* decoupling;
+* strain relief.
+
+*Verification:* `v3/wiring.py check` (pull-up value against bus speed and
+sink current, decoupling placement, rails); `v3/README.md` sections 4, 8
+and 9.

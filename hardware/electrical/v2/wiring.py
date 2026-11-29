@@ -526,10 +526,12 @@ def check(verbose=True):
             if 3.6 < v <= 5.5 and (ref == "A4" or m.endswith(".VDD")):
                 errors.append(f"{m}: 5 V would reach a 3.3 V logic input")
 
-    # ---- the firmware assigns none of this yet (SOT-ELEC-007)
+    # ---- the firmware assigns no CYD STEP/DIR pin (SOT-ELEC-007). V2 is
+    # superseded by V3 (ADR-000209), whose motor bus (SOT_MOTOR_*) board.h now
+    # defines; only a STEP/DIR GPIO on the CYD would contradict this plan.
     bh = BOARD_H.read_text()
-    if re.search(r"#define\s+SOT_\w*(STEP|DIR|MOTOR|MCP|EXPANDER|I2C)\w*\s", bh):
-        errors.append("board.h defines a motor or expander pin: update this check and the plan together")
+    if re.search(r"#define\s+SOT_\w*(STEP|DIR)\w*\s", bh):
+        errors.append("board.h defines a STEP/DIR pin on the CYD: update this check and the plan together")
 
     # ---- the wire list joins every net
     errors += lib.wiring_errors(NETS, LANDING, OWN_WIRES, INTERNAL, LEAD_REFS)

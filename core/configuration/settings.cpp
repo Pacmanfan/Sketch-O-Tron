@@ -41,7 +41,7 @@ bool readStr(const Json& j, const char* key, std::string& v, Status& st) {
 
 Status MachineProfile::validate() const {
     if (!isValidName(name)) return bad("Machine profile name is invalid");
-    if (driver != "none" && driver != "simulated") return bad("Unknown motor driver '" + driver + "'");
+    if (driver != "none" && driver != "simulated" && driver != kMcpDriver) return bad("Unknown motor driver '" + driver + "'");
     if (drawWidth < 50 || drawWidth > 20000 || drawHeight < 50 || drawHeight > 20000) return bad("Drawing size must be 50..20000 units");
     if (travelMinX > 0 || travelMinY > 0) return bad("Travel limits must include the origin");
     if (travelMaxX <= travelMinX || travelMaxY <= travelMinY) return bad("Travel limits are empty");
@@ -155,11 +155,13 @@ Status Settings::validate() const {
 
 const std::vector<MachineProfile>& builtinMachineProfiles() {
     static const std::vector<MachineProfile> profiles = [] {
-        std::vector<MachineProfile> v(2);
+        std::vector<MachineProfile> v(3);
         v[0].name = "Demonstration (simulated motors)";
         v[0].driver = "simulated";
         v[1].name = "Hardware (not configured)";
         v[1].driver = "none";
+        v[2].name = "V3 hardware (A4988 via MCP23017)";
+        v[2].driver = kMcpDriver;
         return v;
     }();
     return profiles;

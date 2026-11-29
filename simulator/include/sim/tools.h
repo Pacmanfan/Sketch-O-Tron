@@ -43,6 +43,18 @@ int toolBench(const std::string& outFile, const std::string& imageDir);
 // movements, length, estimate and times. Returns the number of cases (0: failure).
 int toolLooks(const std::string& outDir);
 
+// V3 (ADR-000209): every look's planned path on the four samples, driven
+// through the unchanged MotionEngine into the MCP23017 backend
+// (core/motion/mcp_stepper.*) over the register model with MODELED bus time
+// (I2cTimingModel: 400 kHz, overheadUs per transaction). Reports per case the
+// steps, the duration, the mean and peak (100 ms) step-event rate, the mean
+// and peak bus utilization, the worst lateness and lag, and lost steps; a case
+// whose peak utilization exceeds 50 % is marked over budget. Writes
+// motionbus.tsv into outDir. unitsPerSecond: drawing speed (default 120 =
+// the device's maximum); maxRate: the driver's event limit. Returns the
+// number of cases (0: failure).
+int toolMotionBus(const std::string& outDir, double unitsPerSecond, double maxRate, int overheadUs);
+
 // Renders a path as a PNG of the virtual screen (grey background, dark line).
 bool savePathPng(const std::string& hostPath, const std::vector<IPt>& path, int drawWidth, int drawHeight, int pixelWidth = 560);
 

@@ -1,0 +1,494 @@
+# Sketch-O-Tron V3 — electrical and firmware architecture
+
+V3 answers the owner's prompt `docs/ELECTRICAL_V3_SPEC.md`
+(REQ-CHAT-20261129-002):
+
+* **both A4988 drivers take every STEP and DIR signal from the MCP23017**;
+* the CYD only talks I2C to it;
+* the existing motion planner keeps the drawing geometry, and a dedicated
+  backend turns its steps into scheduled register writes.
+
+The requirements are SOT-ELEC-013..017 (`docs/requirements/sketch_o_tron_electrical.md`)
+and SOT-MOT-003..008 (`docs/requirements/sketch_o_tron.md`). The decision is
+ADR-000209.
+
+**Status: revision 3, 2026-11-29.**
+
+* **Electrical:** a draft, not built and never powered.
+* **Firmware:** implemented. It builds, and is tested on the host against a
+  register model of the MCP23017 with modeled bus time.
+* **Not yet run on the board:** the board was not connected for this
+  change, and the V3 hardware does not exist yet. Section 10 lists what has
+  to be checked there.
+* **Kept for comparison:** V1 (`hardware/electrical/`) and V2
+  (`hardware/electrical/v2/`, superseded).
+
+| File | What it is |
+|---|---|
+| `wiring_diagram.svg` / `.png` | the schematic; every STEP/DIR line starts at the MCP23017 (A4) |
+| `connections.md` | A–G: the CYD, the MCP23017 (all 16 pins, with the firmware constants), both A4988s, power, the wire list, every component |
+| `pin_allocation.md` | the V1/V2/V3 comparison: the CYD's pins, the expander's pins, the signals; the firmware agreement |
+| `layout.svg` / `.png` | a suggested arrangement inside the body (plan view) |
+| this README | architecture, motion flow, register strategy, scheduling, timing, faults and safety, wiring guide, checklist |
+| `wiring.py` | the single source of everything above except this README (`python3 hardware/electrical/v3/wiring.py build`) |
+
+`python3 hardware/electrical/v3/wiring.py check` is a test (suite
+`sot_electrical_v3`). Among other things it checks that:
+
+* every pin is connected or listed as free, and the wire list joins every net;
+* the CYD is wired only at its connectors and is on no net with an A4988
+  input;
+* all four STEP/DIR signals come from one MCP23017 port-A pin each;
+* each ENABLE has a pull-up and each STEP/DIR a pull-down at its driver;
+* GPA7/GPB7 are outputs, and the I2C pull-ups suit 400 kHz and the 3 mA sink;
+* **the firmware agrees:**
+  * `core/hal/mcp23017.h` `v3pins` (all 16 pins), `mcp::kAddress` and
+    `kIoconValue`;
+  * `firmware/include/board.h` `SOT_MOTOR_SDA/SCL/I2C_HZ`;
+* V1 and V2 still pass their own checks;
+* the committed outputs are exactly what `wiring.py` generates.
+
+A self-test breaks the design in nine ways and requires every one to be
+rejected.
+
+## 1. Architecture
+
+```text
+            ┌──────── CYD (A1): the computer ────────┐
+ 5 V in ──▶ │ application, motion planning, timing    │ CN1 3.3 V ──▶ TB3 (logic rail)
+            │ P3: IO21 SDA, IO22 SCL (400 kHz), GND   │
+            └───────────────────┬─────────────────────┘
+                                │ I2C
+                    A4 MCP23017 0x20 (I/O and motion-signal interface)
+          GPA0 STEP_X  GPA2 DIR_X  GPA4 ENABLE_X  GPA6 MS1_X  GPA7 MS2_X  GPB0 MS3_X ──▶ A2 (X)
+          GPA1 STEP_Y  GPA3 DIR_Y  GPA5 ENABLE_Y  GPB1-3 MS1-3_Y                     ──▶ A3 (Y)
+          GPB4 X_LIMIT, GPB5 Y_LIMIT, GPB6 AUX_INPUT (reserved inputs), GPB7 AUX_OUTPUT (reserved)
+```
+
+* **The CYD** runs the application, the existing planner and trajectory
+  generation, and the step timing. It connects only through P1 (5 V in,
+  GND), P3 (SDA, SCL, GND) and CN1 (3.3 V): 6 wires, 2 signals. The RGB LED,
+  the speaker, microSD, the display and touch keep their functions. The
+  firmware no longer drives IO21 as a second backlight (`board.h`
+  `SOT_MOTOR_BUS`).
+* **The MCP23017** generates STEP_X, STEP_Y, DIR_X and DIR_Y, and drives each
+  driver's ENABLE and MS1–MS3. The allocation is the owner's, kept as
+  proposed. It already meets every priority:
+  * the four motion signals share port A, so one OLATA byte holds them;
+  * GPA7 and GPB7, which are outputs only, carry outputs;
+  * the inputs are on GPB4–GPB6.
+* **The A4988s** take every signal from the expander. They keep their 12 V
+  VMOT (100 µF at each), their 3.3 V VDD from the CYD, and RESET tied to
+  SLEEP (high).
+
+## 2. How motion reaches the motors
+
+```text
+UI / browser ──▶ Application (job, origin, erase confirmation, limits)
+                 └─▶ MotionEngine::enqueue (validated moves)
+motion task "sot-motion" (core 1, priority 3), every 1 ms
+                 └─▶ MotionEngine::advance(elapsed): trapezoidal profile + Bresenham
+                       └─▶ McpStepperDriver::stepTimed(sx, sy, dueAgo) / setDirection / enable / disable
+                             └─▶ StepExecutor ring: Pulse / Direction / Enable events, deadline = due + 4 ms
+step task "sot-step" (core 1, priority 5), woken by a hardware-timer alarm
+                 └─▶ StepExecutor::service()
+                       └─▶ McpMotionOutput: one I2C write per event ──▶ MCP23017 OLATA ──▶ A4988 inputs
+```
+
+The narrowest point to replace was the existing `IStepperDriver`. The
+planner, the job system, the position and origin rules, pause, resume and
+stop, the kiosk and full interfaces, the browser API and the simulator are
+unchanged.
+
+* The only change to `MotionEngine` is three small additions:
+  1. it passes each step's due time (`stepTimed`, a defaulted addition to
+     the interface);
+  2. it never plans faster than the driver's `maxStepRate()`;
+  3. it notices a driver fault even when it is idle.
+* The simulator keeps its simulated motors. The machine profile "V3 hardware
+  (A4988 via MCP23017)" (driver `mcp23017`) selects the backend where the
+  platform has one: the device, and the tests with the register model.
+
+## 3. MCP23017 allocation
+
+The full table, with direction, active and default states, pulls, firmware
+function and firmware constant for every pin, is in `connections.md`
+section B. In short:
+
+| Pin | Signal | Dir | Default after reset (pins are inputs) |
+|---|---|---|---|
+| GPA0 / GPA1 | STEP_X / STEP_Y | out | low (R6 / R8 10 kΩ pull-downs) |
+| GPA2 / GPA3 | DIR_X / DIR_Y | out | low (R7 / R9 10 kΩ pull-downs) |
+| GPA4 / GPA5 | ENABLE_X / ENABLE_Y | out | high = driver off (R3 / R5 4.7 kΩ pull-ups) |
+| GPA6, GPA7, GPB0 | MS1–MS3 X | out | low (A4988 pull-downs: full step) |
+| GPB1–GPB3 | MS1–MS3 Y | out | low |
+| GPB4, GPB5, GPB6 | X_LIMIT, Y_LIMIT, AUX_INPUT | in | reserved, not fitted |
+| GPB7 | AUX_OUTPUT | out | reserved, not fitted; the only bit a non-motion caller may set |
+
+## 4. Electrical implementation
+
+**MCP23017 (A4).**
+
+| Item | V3 |
+|---|---|
+| VDD / VSS | VCC from TB3 (the CYD's 3.3 V); GND to the CYD's P3-4 in the I2C cable |
+| SDA / SCL | P3-1 IO21 / P3-2 IO22 |
+| Address | A0 = A1 = A2 = GND: **0x20** (the firmware's `mcp::kAddress`) |
+| Bus speed | **400 kHz** at 3.3 V (fast mode). The 1.7 MHz high-speed mode is not used. |
+| Pull-ups | R1/R2 **2.2 kΩ** to 3.3 V, so the rise time stays under 300 ns with up to about 100 pF. Measure the module's own pull-ups on the unpowered module (SDA–VCC, SCL–VCC). The two in parallel must stay **at or above 1.1 kΩ** (3 mA sink): leave R1/R2 out if the module already has 2.2 kΩ or less |
+| RESET | R4 10 kΩ to 3.3 V (datasheet: biased). Not driven by the CYD: a CYD restart does not reset the expander |
+| Decoupling | C3 100 nF ceramic across VCC and GND at the module, unless the module has one next to the chip |
+| INTA / INTB | not wired: no input is fitted. Fitted inputs will be polled (section 7) |
+
+**A4988 drivers (A2, A3).**
+
+| Signal | Source |
+|---|---|
+| STEP, DIR | MCP23017 GPA0/GPA2 (X), GPA1/GPA3 (Y); 10 kΩ pull-downs at the driver |
+| ENABLE | GPA4 (X), GPA5 (Y); 4.7 kΩ pull-ups |
+| MS1–MS3 | GPA6, GPA7, GPB0 (X); GPB1–GPB3 (Y) |
+| RESET, SLEEP | tied together on the module and wired to +3.3 V: not in reset, awake. RESET floats on the Pololu carrier; SLEEP is wired directly, so it does not depend on the carrier's own pull-up |
+| VMOT | +12 V from TB1, C1/C2 100 µF 35 V across VMOT and GND (motor) **at the module** |
+| VDD | +3.3 V from TB3 |
+| GND | GND (motor) and GND (logic) to the TB2 star |
+| Coils | 1A/1B coil A, 2A/2B coil B (V1 README section 2.2 identifies the pairs) |
+
+**Logic levels.**
+
+* With VDD = 3.3 V the A4988 needs at least 2.31 V for a high (0.7 × VDD)
+  and at most 0.99 V for a low.
+* The MCP23017's outputs at 3.3 V drive only the 10 kΩ pull-downs (0.33 mA)
+  and the A4988's microamp inputs. The datasheet's VOH (VDD − 0.7 V at a few
+  mA) is well above 2.31 V.
+* The ENABLE pull-ups cost 0.7 mA when the expander drives ENABLE low,
+  within its 25 mA per pin.
+* Compatible; no level shifter.
+
+**Power** is V1's, unchanged:
+
+* a 12 V jack, a T2A fuse and S1 feed the two VMOT pins and the LM2596;
+* the LM2596 is set to 5.0 V and feeds P1 VIN through a 1N5819, which keeps
+  the CYD's USB from back-feeding;
+* the CYD's AMS1117 makes the 3.3 V logic rail;
+* the grounds meet in a star.
+
+The tables are in `connections.md` section E. The V2 README section 7 has
+the verification of the LM2596 + 1N5819 arrangement; it applies unchanged.
+
+**Never connect or disconnect a motor while its driver is powered.**
+
+## 5. Register-write strategy
+
+* **IOCON = 0x20 (SEQOP = 1).** Byte mode: the address pointer does not
+  increment, so every data byte of a transaction goes to the register named
+  first. BANK stays 0, so the register addresses are those of datasheet
+  table 3-1 (OLATA 0x14, IODIRA 0x00, IOCON 0x0A). Nothing depends on
+  auto-increment.
+* **OLATA/OLATB are the authoritative outputs.** The firmware keeps shadow
+  copies and writes whole latches from them. It never reads GPIO to modify
+  a bit.
+* **A step pulse is one transaction:** `START, 0x40 (0x20 + W), 0x14 (OLATA),
+  shadow | STEP bits, shadow, STOP`.
+  * Simultaneous X and Y steps are the same two bytes with both STEP bits
+    set.
+  * A single-axis step sets only its bit; every other output keeps its
+    shadow value.
+  * The high time is one data byte on the bus, 9 SCL periods: 22.5 µs at
+    400 kHz (the A4988 needs 1 µs). A later write can never cut a pulse
+    short, because the fall is part of the same transaction.
+  * The low time until the next pulse is at least the next transaction's
+    first two bytes (45 µs).
+* **DIR** is written in its own transaction (`0x14, shadow with the new DIR
+  bits`), only when it changes. It is scheduled 200 µs before the pulse it
+  belongs to and executed in order after the previous pulse, so a reversal
+  never happens while a STEP is high.
+  * Setup before the next rising edge: at least 45 µs (A4988: 200 ns).
+  * Hold after the previous one: at least 67 µs.
+* **Start-up order** (`McpMotionOutput::initialize`):
+  1. probe (read IOCON);
+  2. IOCON = SEQOP;
+  3. OLATA/OLATB with both drivers off, STEP and DIR low, and the step sizes;
+  4. a byte-mode check on the chip itself: two data bytes to OLATA in one
+     transaction, toggling only DIR_X while the pins are still inputs, then
+     OLATA/OLATB read back (a chip that auto-incremented would have written
+     OLATB);
+  5. IPOL, GPINTEN and GPPU cleared;
+  6. IODIRA = 0x00 and IODIRB = 0x70 (only now do pins become outputs, driving
+     the safe latches);
+  7. every configured register read back.
+
+  A driver is enabled only after this succeeds and a move starts.
+* **Ownership.** The step executor is the only writer of the motion-owned
+  bits: all of port A, and MS on port B. The peripheral calls
+  (`setAuxOutput`, `readInputs`) cannot change them; the tests check this
+  during a running move. One lock serializes every transaction, so a
+  peripheral call waits at most one motion write, and vice versa.
+
+## 6. Motion task scheduling
+
+* **Producer.** The 1 ms motion task calls `MotionEngine::advance`. For each
+  step it emits, the driver computes `deadline = now − dueAgo + 4 ms`:
+  * `dueAgo` is how long ago the engine says the step fell due;
+  * so steps keep their planned spacing instead of the 1 ms grid;
+  * 4 ms is the lead that absorbs the motion task's own jitter.
+
+  Events go into a fixed 256-entry ring (2 KB; 256 ms at 1,000 steps/s):
+  one producer, one consumer, no allocation.
+* **Consumer.** The task `sot-step` runs on core 1 at priority 5, above the
+  motion task (3) and the UI loop (1); Wi-Fi and the network run on core 0.
+  It never sleeps for relative intervals:
+  * it arms a hardware timer (1 MHz) for 60 µs before the next absolute
+    deadline;
+  * it blocks on a task notification;
+  * it spins the last microseconds;
+  * then it executes every event that is due.
+
+  Nothing drifts, because each deadline is absolute.
+* **Elastic timeline.** If the task starts late, every later deadline moves
+  by the same lag instead of the backlog being fired at once. The lag is paid
+  back by at most a tenth of each planned interval, so the motors never run
+  more than about 10 % faster than planned. A test checks that this also
+  works when events arrive one at a time.
+* **Simultaneous edges.** A diagonal Bresenham step is already one event (one
+  write). Pulse events planned within 20 µs that step the other axis are
+  merged into one write. Different X and Y rates are a Bresenham sequence of
+  single-axis and two-axis events on one timeline.
+* **Bus ownership during a job.**
+  * The motion executor owns the bus between edges. Its health checks run
+    only when they fit before the next deadline.
+  * `i2cscan` refuses while motion runs.
+  * `mcptest` takes the output exclusively: a drawing cannot start then,
+    because `enable()` refuses.
+
+## 7. Timing and performance
+
+The kinds of evidence are kept apart (SOT-MOT-008). The full table and how
+each number was obtained are in `docs/PERFORMANCE.md`, "V3 motion output".
+
+**Theoretical (bus arithmetic, 400 kHz, SCL period 2.5 µs).**
+
+| Transaction | Bytes (incl. address) | SCL periods (8 + ACK per byte, START, STOP) | Bus time |
+|---|---|---|---|
+| step pulse [OLATA, rise, fall] | 4 | 38 | 95 µs |
+| direction or enable write | 3 | 29 | 72.5 µs |
+| one-register read (alive check) | 2 + 2 | 39 | 97.5 µs |
+
+* **STEP high:** 22.5 µs (one byte).
+* **Theoretical maximum:** 10,526 pulse writes/s on a saturated bus with no
+  software overhead. With the model's 30 µs of software per transaction it
+  is 8,000/s.
+  * Simultaneous X/Y steps share a write.
+  * Independent X and Y edges at different times need one write each.
+* **Bus utilization at the owner's test rates**, with 125 µs per write
+  (95 µs of bus + 30 µs modeled overhead):
+
+| Rate per axis | X and Y together (1 write) | X and Y independent (2 writes) |
+|---:|---:|---:|
+| 250 steps/s | 3.1 % | 6.3 % |
+| 500 | 6.3 % | 12.5 % |
+| 1,000 | 12.5 % | 25 % |
+| 1,500 | 18.8 % | 37.5 % |
+| 2,000 | 25 % | 50 % |
+| 3,000 | 37.5 % | 75 % |
+
+The real limit is set by the software time per transaction (the Arduino
+`Wire` on ESP-IDF 5, FreeRTOS) and by interrupt load, which only a
+measurement gives.
+
+**Simulated (firmware simulation, modeled bus).**
+
+* `sketch-o-tron-sim motionbus` runs every look on the four samples (32
+  drawings) through the unchanged engine and this backend.
+* At the device's drawing speed (120 units/s = 480 steps/s):
+  * peak 480 step events/s;
+  * peak bus 6.2 %;
+  * worst lateness 125 µs (one write);
+  * no lost steps.
+* At 500 units/s with the limit raised to 3,000:
+  * peak 1,870 events/s;
+  * peak bus 23.5 % (36.8 % with 100 µs of overhead).
+* The planner's acceleration limits on these paths keep the peak below
+  about 1,900/s.
+
+**Device-timestamped and logic-analyzer: not measured yet.**
+
+* `mcptest` and `firmware/mcp_check.py` take timestamps on the CYD around
+  each I2C transaction: interval mean, min, max, p2p and sd; lateness;
+  transaction time; lost steps; the X/Y offset. They cover the owner's rates
+  and conditions:
+  * idle;
+  * display and touch activity;
+  * Wi-Fi off and on.
+
+  `--model` measures the CYD's scheduling without the chip.
+* The STEP high and low widths at the A4988 inputs, and the true edge
+  timing, need a logic analyzer on STEP_X, STEP_Y, DIR_X and DIR_Y
+  (section 10).
+
+**Operational limit: provisional.**
+
+* `McpStepperDriver` caps the planner at **1,000 step events/s**, from the
+  model: 12.5 % of the bus, 25 % if both axes stepped independently.
+* The default drawing speed asks for at most 480.
+* This is not a validated limit. It is to be replaced by a conservative
+  value from the measurements: the highest rate with no lost pulse and
+  bounded jitter under Wi-Fi and display load, with margin.
+
+## 8. Fault handling and safety
+
+| Situation | What happens |
+|---|---|
+| MCP23017 not detected | `initialize` fails with "MCP23017 not found at 0x20"; the driver reports *not present*; motion is unavailable; nothing is simulated instead |
+| Initialization, byte-mode or read-back failure | the pins stay inputs (resistors: drivers off); the driver reports the fault |
+| Write NACK, timeout (`Wire` 5 ms) or stuck bus | the executor stops, tries to switch both drivers off, and discards and counts the pending steps. The motion engine stops, invalidates the position and refuses new motion until the output is initialized again. Bus recovery: at start-up, 9 clocks and a STOP when SDA is held low |
+| MCP23017 reset during motion (power dip, RESET) | its pins become inputs, so the resistors switch the drivers off and hold STEP low. The executor notices it: an IODIRA check every 20 ms during motion, a full read-back when idle. The result is a motion fault with the position invalidated |
+| CYD reset during motion | the expander keeps its last outputs. No new edge can occur without an I2C write, so the motors stop and hold. At start-up the firmware writes the safe latches first, switching the drivers off. The interrupted drawing is marked interrupted and never resumed (SOT-PROD-004) |
+| Power interruption | the 12 V and logic power go together through S1; at power-up the resistors keep the drivers off until the firmware has initialized the expander |
+| Unexpected ENABLE state | the periodic read-back compares OLATA with the shadow; a difference is a fault |
+| A failed write's edge | treated as unknown: it counts as lost, and the position is invalidated. A successful write is not taken as proof that an edge reached the motor |
+| Queue overflow | a driver fault, with the same handling |
+
+**Emergency stop.** S1, the master switch, removes the 12 V motor supply
+without depending on the CYD or the bus. That is the independent hardware
+stop. The on-screen and browser Stop are ordinary software stops and are not
+presented as an emergency stop.
+
+**Limit and home inputs** (GPB4/GPB5) are reserved and not fitted.
+
+* If they are fitted, the executor will poll GPIOB between edges, about every
+  10 ms. The worst-case detection latency is then the poll period plus one
+  step interval.
+* Homing must be slow enough for that latency: at 200 steps/s, about 3 steps.
+* A polled limit is not an emergency stop.
+
+**Position integrity.** Any output failure invalidates the position. A
+restarted drawing is never resumed; it needs the start point and the erase
+confirmation again (SOT-PROD-004, unchanged).
+
+## 9. Physical wiring guide
+
+* **Connectors.**
+  * CYD: its own 4-pin 1.25 mm cables (P1, P3, CN1). Nothing is soldered to
+    the board.
+  * A4 on female headers with a small terminal strip (TB3) beside it.
+  * Each A4988 on female headers on a driver board, with:
+    * screw terminals for VMOT and GND;
+    * a 4-pin JST-XH (or similar) per motor;
+    * a 2.54 mm header for its signal cable from A4;
+    * R6–R9 on that driver board.
+* **Wire routing.**
+  * The I2C cable (SDA, SCL, GND) goes from P3 straight down to A4, which
+    sits under the CYD's P3 and CN1 connectors.
+  * One signal cable goes from A4 to each driver: STEP, DIR, ENABLE and
+    MS1–MS3 (6 wires). Its ground is the driver's GND (logic) wire to the
+    star.
+* **I2C cable length.** At 400 kHz keep the bus short, under about 30 cm in
+  total (rule of thumb: about 100 pF of wire with 2.2 kΩ pull-ups). Twist
+  SDA and SCL with GND, or put GND between them in a ribbon. If the bus
+  must be longer, measure the rise time, or drop to 100 kHz
+  (`SOT_MOTOR_I2C_HZ`) and accept the lower step rate.
+* **Motor and logic separation.**
+  * 12 V and the motor leads run low on the base plate; logic and I2C run
+    high, under the CYD.
+  * Cross at right angles; never run I2C or the STEP/DIR cables alongside a
+    motor lead.
+  * Twist each coil pair, and each 12 V wire with its return.
+* **Grounding.**
+  * Power returns go to the TB2 star: J1 −, the LM2596 IN−/OUT−, each
+    driver's GND (motor), and the CYD's P1-4.
+  * Each driver's GND (logic) also goes to TB2.
+  * The expander's GND rides in the I2C cable to the CYD's P3-4.
+  * Leave CN1-4 free; it would only make a loop.
+* **Decoupling placement.** C1/C2 directly across each driver's VMOT and GND
+  pins; C3 across the expander module's VCC and GND pins.
+* **Enclosure and strain relief.**
+  * Tie the motor leads down where they leave through the motor pockets'
+    cable ports, so a pull cannot unplug a powered motor.
+  * Fix the modules to the base plate.
+  * Leave the CYD's cables slack for service.
+  * Keep the LM2596 and the drivers' heat sinks clear of wiring.
+  * `layout.png` shows a suggested placement; check the size of A4's module
+    against the CAD. No printed part changes with V3.
+
+## 10. Power-up and hardware test checklist
+
+Stop at the first step that fails. Leave the motors unplugged until step 9.
+**None of these steps has been run yet.**
+
+| # | Step | How | Expected |
+|---|---|---|---|
+| 1–4 | Polarity, switch, 12 V distribution, LM2596 at 5.0 V | V1 README section 7, steps 1–4 | as there |
+| 5 | Common ground | continuity from TB2 to every GND pin, C1/C2 −, P1-4, P3-4, A4 GND and A0–A2, R6–R9 ground ends | below 1 Ω |
+| 6 | CYD power, V3 firmware | D1 → P1-1 VIN; flash the V3 firmware; `devtool.py boot` | P1-1 about 4.6–4.7 V; boots; the backlight on (IO27); CN1-1 3.3 V |
+| 7 | IO21 free, bus alive | before wiring P3: unpowered, P3-1 to GND and to 3.3 V not low-ohm; then wire P3 → A4 and run `i2cscan` | `i2cscan 0x20`; no stuck bus |
+| 8 | Safe states (CYD first, then motor power first) | drivers' logic wired, motors unplugged. Power the CYD with the 12 V off, then the other order. Measure before choosing the V3 profile | ENABLE ≥ 2.5 V (off), STEP and DIR about 0 V, MS about 0 V, in both orders |
+| 8a | MCP23017 reset | short the expander's RESET to GND for a moment while `mcp` shows it ready | the drivers stay off (ENABLE high); with the V3 profile active, a motion fault and an invalid position |
+| 9 | Current limits | V1 README section 2.1; then power off and plug the motors in | VREF = 8 × I × RCS |
+| 10 | Waveforms | logic analyzer on STEP_X, STEP_Y, DIR_X, DIR_Y at the A4988 inputs. `mcptest <rate> 5 xy` and `... alt` at 250, 500, 1,000, 1,500, 2,000, 3,000 (`firmware/mcp_check.py`) | STEP high ≈ 22.5 µs (≥ 1 µs), low ≥ 1 µs; DIR changes only between pulses; the intervals and jitter recorded |
+| 11 | Driver enable | choose "V3 hardware (A4988 via MCP23017)" (Settings, Machine), jog slowly | ENABLE low only while moving (unless hold-when-idle); the right direction (else swap one coil pair or set invert in the profile) |
+| 12 | Independent and simultaneous motion, reversals | jogs on X, Y and diagonals; a small square | both motors smooth; nothing skips |
+| 13 | Sustained motion at the validated rates | a long move at each rate that passed step 10, Wi-Fi on and off | no lost steps (the stylus returns to the start mark) |
+| 14 | Drawings | representative looks from the simple mode | the drawing matches the preview |
+| 15 | I2C failure and recovery | pull SDA or SCL during a slow move | a motion fault, the position invalid, the drivers off; a restart recovers |
+
+Record the results in `docs/PERFORMANCE.md`. Replace the provisional rate
+limit only with a measured one.
+
+## 11. Using it
+
+* **Choose the profile:** Settings, Machine, "V3 hardware (A4988 via
+  MCP23017)". Without the chip, motion reports "MCP23017 not found at
+  0x20".
+* **Console:**
+  * `i2cscan`;
+  * `mcp` (state and counters);
+  * `mcptest <rate> <seconds> [x|y|xy|alt] [model]` (the drivers stay
+    disabled).
+* **The device check:** `~/.platformio/penv/bin/python firmware/mcp_check.py
+  [--model]` writes `tmp/mcp_check.tsv`.
+* **The simulator's bus report:** `build/debug/sketch-o-tron-sim motionbus
+  --out DIR [--speed U/S] [--rate N] [--overhead US]`.
+
+## 12. Open questions and limitations
+
+1. **No measurement exists yet.**
+   * The board was not connected for this change, so the device-timestamped
+     timing is pending.
+   * The V3 hardware is not built, so the logic-analyzer and motor results
+     are pending.
+   * The rate limit is provisional.
+2. **Software overhead per transaction:** the model assumes 30 µs. The real
+   figure (Wire on ESP-IDF 5) decides the achievable rate.
+3. **Byte mode** is taken from the datasheet. The firmware refuses to run
+   motion if the chip does not hold it, but the waveform has to be seen
+   once on the analyzer.
+4. **IO21 free on the owner's board:** expected, since the backlight is
+   IO27, but not yet checked (step 7).
+5. **Module details:**
+   * the MCP23017 breakout's pull-ups, decoupling and size;
+   * the A4988 carriers' ENABLE pull-down value, pin order and RCS;
+   * the motors' ratings.
+6. **Supply parts:** J1 polarity and S1's DC rating, as in V1.
+7. **Limit inputs** are reserved; their polling is specified, not
+   implemented.
+
+## Sources
+
+* Microchip, *MCP23017/MCP23S17 16-Bit I/O Expander with Serial Interface*,
+  DS20001952, revision D or later.
+  * Register map (BANK = 0); IOCON bits; byte and sequential modes (SEQOP);
+  * reset values; GPA7/GPB7 output only;
+  * 400 kHz at 2.7–5.5 V (1.7 MHz only at higher VDD);
+  * RESET biasing; bypass capacitor; VOH; current limits.
+* Allegro MicroSystems, *A4988* datasheet: STEP minimum 1 µs high and 1 µs
+  low; DIR setup and hold 200 ns; VIH/VIL 0.7/0.3 × VDD; MSx pull-downs;
+  ENABLE, RESET and SLEEP.
+* Pololu, *A4988 Stepper Motor Driver Carrier*: pin order; RESET floats; at
+  least 47 µF on VMOT; never connect or disconnect a motor while powered.
+* NXP, *UM10204 I2C-bus specification*: fast mode 400 kHz, rise time
+  300 ns, 3 mA sink.
+* Espressif / Arduino-ESP32 3.3: `Wire` (timeouts, return codes) and the
+  hardware-timer API (`timerBegin`, `timerAlarm`).
+* The V1 and V2 references (`hardware/electrical/README.md`,
+  `hardware/electrical/v2/README.md`) for the power architecture,
+  procedures and the CYD audit.

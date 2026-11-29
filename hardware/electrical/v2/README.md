@@ -1,4 +1,11 @@
-# Sketch-O-Tron V2 — electrical architecture (proposed)
+# Sketch-O-Tron V2 — electrical architecture (proposed, superseded)
+
+> **Superseded by V3 (`../v3/`, ADR-000209) on 2026-11-29.** The owner chose to
+> route every STEP and DIR through the MCP23017 instead of the motion
+> controller proposed here. V2 was never built. It is kept as history,
+> including its audit of every CYD GPIO (`pin_allocation.md` section 1), which
+> V3 reuses. Statements below about the firmware describe it as it was when
+> V2 was written. Do not build from V2.
 
 V2 answers the owner's prompt `docs/ELECTRICAL_V2_SPEC.md`
 (REQ-CHAT-20261129-001). The principle is that the CYD is the computer, the

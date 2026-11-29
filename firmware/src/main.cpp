@@ -3,6 +3,8 @@
 // Execution contexts:
 //   loop task      LVGL, the touchscreen UI and Application::tick()
 //   motion task    Application::motionTick(): the only place steps are made
+//   sot-step       V3: plays the motion task's steps out through the MCP23017 at
+//                  their deadlines (esp_mcp.cpp; core 1, above the motion task)
 //   process task   image conversion / path planning (created on demand)
 //   async_tcp      HTTP/WebSocket; enters the application under appLock
 #include <Arduino.h>
@@ -13,6 +15,7 @@
 #include "board.h"
 #include "cyd/ui.h"
 #include "cyd_display.h"
+#include "esp_mcp.h"
 #include "esp_platform.h"
 #include "network/api.h"
 #include "web_server.h"
@@ -149,6 +152,8 @@ void serialConsole() {
             Serial.println(api->statusJson().dump().c_str());
         } else if (cmd == "diag") {
             Serial.println(api->diagnosticsJson().dump().c_str());
+        } else if (mcpConsole(cmd, !app->motion().moving())) {
+            // V3 motor output: i2cscan | mcp | mcptest (esp_mcp.h)
         } else if (cmd.compare(0, 4, "api ") == 0) {
             ApiRequest req;
             size_t a = cmd.find(' ', 4);
@@ -164,7 +169,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }
@@ -232,8 +237,12 @@ void setup() {
     p.display = &panel;
     p.limits = ResourceLimits::embedded();
     p.simHistory = 0;   // no path history on the device: nothing draws it
-    // No motor hardware is selected yet: the device starts with motion
-    // unavailable. The setup wizard offers the simulated-motor demonstration.
+    // V3: the A4988 drivers through the MCP23017 on IO21/IO22, used by the
+    // "V3 hardware" machine profile (nullptr on a board without the motor bus).
+    p.hardwareStepper = mcpMotorBegin();
+    // The device starts with motion unavailable until a profile is chosen:
+    // the V3 hardware (MCP23017) once it is built, or the simulated-motor
+    // demonstration (setup wizard, Settings, Machine).
     p.defaults.machine = builtinMachineProfiles()[1];
     app = new Application(p);
     app->log().setSink(logSink, nullptr);

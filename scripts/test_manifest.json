@@ -393,6 +393,29 @@
    }
   },
   {
+   "id": "sot_electrical_v3",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "python3",
+    "hardware/electrical/v3/wiring.py",
+    "check"
+   ],
+   "sources": [
+    "hardware/electrical/**",
+    "firmware/include/board.h",
+    "core/hal/mcp23017.h"
+   ],
+   "groups": {
+    "wiring_v3": {
+     "tiers": [
+      "t1"
+     ],
+     "expected_seconds": 4
+    }
+   }
+  },
+  {
    "id": "sot_firmware",
    "kind": "command",
    "results": "exit",

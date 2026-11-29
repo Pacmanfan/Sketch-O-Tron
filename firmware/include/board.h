@@ -12,9 +12,8 @@
 // Sources: the manufacturer's specification/schematic package and the
 // community pin table (docs/CYD_CONFIGURATION.md lists them and what was
 // verified on the actual board). They are NOT motor pins: the firmware
-// defines no stepper GPIO at all. The only pins left free on this board are
-// IO22, IO27 and input-only IO35 (plus pins borrowed from the SD slot, RGB
-// LED or serial port), which is a constraint for the motor hardware decision.
+// defines no stepper GPIO at all. V3 puts the motor drivers behind an
+// MCP23017 on IO21/IO22 (SOT_MOTOR_BUS below); input-only IO35 stays free.
 //
 // Panel variants differ between production batches. Each PlatformIO
 // environment selects one with -D flags; override individual values with
@@ -35,6 +34,23 @@
 #define SOT_TFT_BACKLIGHT2 27
 #endif
 #define SOT_CAP_TFT_BACKLIGHT 27   // capacitive variant (IO21 is the touch interrupt there)
+
+// ---- V3 motor bus: the MCP23017 on connector P3 (hardware/electrical/v3/, ADR-000209)
+// 1: I2C on IO21 (SDA) and IO22 (SCL) for the MCP23017 that drives STEP, DIR,
+// ENABLE and MS1-MS3 of both A4988 drivers. The resistive board's backlight
+// is then driven on IO27 only (the owner's board, verified); a board whose
+// backlight is on IO21 builds with -D SOT_MOTOR_BUS=0 and has no motor
+// output. The capacitive variant (IO21 = touch interrupt) never gets the bus.
+// The CYD itself drives no STEP or DIR pin: those are MCP23017 outputs
+// (core/hal/mcp23017.h, v3pins).
+#ifndef SOT_MOTOR_BUS
+#define SOT_MOTOR_BUS 1
+#endif
+#define SOT_MOTOR_SDA 21
+#define SOT_MOTOR_SCL 22
+#ifndef SOT_MOTOR_I2C_HZ
+#define SOT_MOTOR_I2C_HZ 400000    // fast mode; the MCP23017 is not run at 1.7 MHz at 3.3 V
+#endif
 #ifndef SOT_TFT_SPI_HZ
 #define SOT_TFT_SPI_HZ 40000000
 #endif

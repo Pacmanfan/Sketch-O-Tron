@@ -95,7 +95,11 @@ Kinematics Application::stepKinematics(double speedFactor) const {
 void Application::applyMachine() {
     const MachineProfile& m = settings_.get().machine;
     position_.configure(m);
-    IStepperDriver* wanted = m.simulated() ? static_cast<IStepperDriver*>(&sim_) : static_cast<IStepperDriver*>(&nullDriver_);
+    IStepperDriver* wanted = &nullDriver_;
+    if (m.simulated())
+        wanted = &sim_;
+    else if (m.driver == kMcpDriver && p_.hardwareStepper)
+        wanted = p_.hardwareStepper;   // V3: the same engine, the MCP23017 output backend
     if (motion_.driver() != wanted || motion_.state() == MotionState::Uninitialized) {
         motion_.setDriver(wanted);
         Status st = motion_.initialize();

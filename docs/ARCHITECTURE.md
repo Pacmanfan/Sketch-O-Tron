@@ -52,6 +52,7 @@ is no second, simplified implementation of anything for the simulator.
 | Drawing Job Manager | `core/jobs/*`, `core/storage/library.*`, `Application` | Job format, validation, state machine, persistence, history, execution coordination. |
 | Position Manager | `core/position/*` | Physical step counters, logical origin, validity, travel limits, coordinate conversion. |
 | Motion Engine | `core/motion/motion_engine.*`, `sim_stepper.*` | Queued coordinated moves with look-ahead, trapezoidal speed, pause/resume/stop, step generation through `IStepperDriver`. |
+| V3 motion output | `core/hal/mcp23017*`, `core/motion/step_executor.*`, `core/motion/mcp_stepper.*`, `firmware/src/esp_mcp.cpp` | The A4988 drivers through the MCP23017: register-level output with shadow latches, timed step queue played at absolute deadlines, the `IStepperDriver` that feeds it (ADR-000209). |
 | Storage Manager | `core/storage/*` | `IFileSystem`, atomic and sealed writes, artwork library, jobs, history, capacity. |
 | Diagnostics Manager | `core/diagnostics/logger.*`, `Api::diagnosticsJson` | In-memory structured log, status and diagnostics documents. |
 | Configuration | `core/configuration/*` | Versioned settings and user profiles. |
@@ -78,6 +79,7 @@ the simulator, the command-line tools and the regression suite all call it.
 |---|---|---|---|---|
 | Main loop | LVGL, UI, `Application::tick()` | Arduino loop task | main thread | the test |
 | Motion | `Application::motionTick()` → `MotionEngine::advance()` — the only place steps are generated | dedicated FreeRTOS task, 1 ms period, higher priority | main loop, 1 ms slices (times the simulation speed) | the test, in simulated time |
+| Step output (V3) | `StepExecutor::service()`: plays the steps `advance()` produced, at their deadlines, as MCP23017 writes | task `sot-step`, core 1, priority 5, woken by a hardware-timer alarm | not used (simulated motors); `motionbus` tool on a virtual clock | the test, on a virtual clock |
 | Processing | `runConversionPipeline()` | FreeRTOS task created per conversion, low priority | worker thread | inline |
 | Network | request parsing | async TCP task; enters the application under `appLock` | main loop (`HttpServer::poll`) | direct calls |
 
@@ -88,8 +90,10 @@ have their own locks; the position counters are atomics. On the device every
 other entry into the application (HTTP, WebSocket, serial console) happens
 under one mutex held by the main loop while it runs.
 
-A future hardware timer or RMT-based step generator replaces the motion
-task, not the engine's interface (`docs/HARDWARE_ABSTRACTION.md`).
+V3 keeps the engine and its 1 ms task. A buffered `IStepperDriver` takes each
+step with the time it fell due, and the step task plays them out on absolute
+deadlines 4 ms later (`docs/HARDWARE_ABSTRACTION.md`,
+`hardware/electrical/v3/README.md`).
 
 ## Data flow of a drawing
 
@@ -98,7 +102,8 @@ image file --decode/validate--> stored artwork (grey, <= 320 px; 160 px on the d
    --frame + adjust--> working image --algorithm--> marks (mask / dots) + tone
    --style--> strokes --planner--> ONE path in drawing units, starting at (0,0)
    --serialize--> job file (SOTJ, checksummed) --validate--> motion queue
-   --motion engine--> steps --> stepper driver (simulated today) --> position counters
+   --motion engine--> steps --> stepper driver --> position counters
+        simulated motors (demonstration), or V3: timed events --> MCP23017 writes --> A4988 inputs
 ```
 
 Coordinates: *working pixels* (float) inside the style engine, *drawing

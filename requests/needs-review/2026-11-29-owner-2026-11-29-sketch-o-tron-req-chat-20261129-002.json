@@ -1,0 +1,127 @@
+{
+  "request_id": "REQ-CHAT-20261129-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-29T11:22:30-05:00",
+  "created_utc": "2026-11-29T16:22:30+00:00",
+  "id_date": "2026-11-29",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Owner, 2026-11-29: SKETCH-O-TRON V3 ELECTRICAL AND FIRMWARE ARCHITECTURE - supersedes the V2 work (REQ-CHAT-20261129-001). Both A4988 drivers receive STEP and DIR exclusively from the MCP23017 (no direct CYD-to-A4988 STEP/DIR wires, no CYD LED/speaker pins); the MCP23017 also drives ENABLE and MS1-MS3 and takes low-speed inputs. Deliver: V3 schematic, wiring and connection guide, CYD/MCP23017 allocation (STEP_X/STEP_Y/DIR_X/DIR_Y on one port, both STEPs in one register write, OLAT shadow, deliberate BANK/SEQOP), safe power-up/reset states by external resistors, 400 kHz I2C; firmware: inspect the motion flow, add an MCP23017 motion-output backend behind the existing motion contract (no second motion engine, planner unchanged, simulator without hardware), a dedicated high-priority motion execution task on absolute hardware-timed deadlines with bus ownership, STEP pulse generation that never shortens or loses a pulse, coordinated DIR handling, simultaneous-edge merging; timing and jitter instrumentation and measurements (labelled theoretical / simulated / measured, nothing invented), an operational step-rate limit enforced by the application, I2C fault handling into a defined motion fault with position invalidation, no I2C-only emergency stop; simulator timing model; V1/V2/V3 comparison; tests (software and hardware), regression (unit, integration, simulator, image, web, t2, pio build); requirements, ADR, evidence, docs. Full text kept verbatim in docs/ELECTRICAL_V3_SPEC.md.",
+  "file": "requests/inbox/2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-002.md",
+  "attachments": [],
+  "context": "Owner pasted the V3 prompt after the V2 report (8d036b3), stating that the V2 work is superseded. Also overlaps REQ-AUTO-20261128-001 (motor firmware; freeing IO21, I2C scan).",
+  "text_sha256": "616336bba19702bca344fe060d139006682efee1025484d53551c34a5ebf7a3c",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Deliver, ENABLE, add, integration",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "ENABLE",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Both A4988 drivers receive STEP and DIR exclusively from the MCP23017 (no direct CYD-to-A4988 STEP/DIR wires, no CYD LED/speaker pins); the MCP23017 also drives ENABLE and MS1-MS3 and takes low-speed "
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Deliver",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliver: V3 schematic, wiring and connection guide, CYD/MCP23017 allocation (STEP_X/STEP_Y/DIR_X/DIR_Y on one port, both STEPs in one register write, OLAT shadow, deliberate BANK/SEQOP), safe power-up"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliver: V3 schematic, wiring and connection guide, CYD/MCP23017 allocation (STEP_X/STEP_Y/DIR_X/DIR_Y on one port, both STEPs in one register write, OLAT shadow, deliberate BANK/SEQOP), safe power-up"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliver: V3 schematic, wiring and connection guide, CYD/MCP23017 allocation (STEP_X/STEP_Y/DIR_X/DIR_Y on one port, both STEPs in one register write, OLAT shadow, deliberate BANK/SEQOP), safe power-up"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "integration",
+        "strength": "strong",
+        "note": "",
+        "sentence": "V1/V2/V3 comparison; tests (software and hardware), regression (unit, integration, simulator, image, web, t2, pio build); requirements, ADR, evidence, docs."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 5,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 3,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 9,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000040"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-11-29T17:18:42.849682+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "reason": "V3 firmware and documentation done and committed (WORK-000040, VER-000042, ADR-000209). Needs the owner: (1) the built V3 hardware and the board connected, to run the device timing (firmware/mcp_check.py), the logic-analyzer waveforms, the safe start-up and motor tests (hardware/electrical/v3/README.md section 10) and to replace the provisional 1,000 events/s limit with a measured one; (2) the pending decision on auto_ci_cd/ (waive or move), which alone keeps the gate at FAIL together with the pre-existing kiosk test flake."
+  }
+}

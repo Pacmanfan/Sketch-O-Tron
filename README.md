@@ -17,9 +17,9 @@ More screenshots and CAD renderings: `docs/GALLERY.md`.
 * **Software (V1, complete):** touchscreen interface (starts in a simple Picture → Style → Draw mode, `docs/KIOSK.md`;
   full mode behind the gear), image conversion, path planning, drawing jobs, motion control, an optional browser interface
   over the device's own open Wi-Fi, and a desktop simulator running the same
-  code. The motor electronics are chosen and wired on paper (`hardware/electrical/`: V1, and the
-  proposed V2 in `hardware/electrical/v2/`, which needs the owner's approval of a motion controller);
-  until the firmware drives them it runs with simulated motors (labelled). An interrupted drawing is never resumed.
+  code. V3 motors (`hardware/electrical/v3/`): both A4988 drivers take every STEP and DIR from an MCP23017
+  on the CYD's I2C bus, driven by a firmware backend tested on the host, not yet on built hardware; until
+  then the device runs with simulated motors (labelled). An interrupted drawing is never resumed.
 * **Attachment (concept, being test-printed):** parametric OpenSCAD model in
   `hardware/cad/`: low body, all-gear drive, flush CYD, two printed clamps.
 * **Built with** C++17, PlatformIO, Arduino and LVGL 9.2; CMake on Linux.
@@ -44,7 +44,7 @@ Etch A Sketch to erase it, jog to the start, set the origin, draw.
 | `docs/ARCHITECTURE.md`, `docs/requirements/sketch_o_tron.md` | structure and safety model; the requirements and their tests |
 | `docs/IMAGE_PROCESSING.md`, `docs/DRAWING_JOB_FORMAT.md`, `docs/API.md` | algorithms and styles, job files, browser API |
 | `docs/HARDWARE_ABSTRACTION.md`, `docs/BUILD_AND_TEST.md` | hardware interfaces and the board; building, flashing, tests |
-| `hardware/cad/README.md`, `hardware/electrical/README.md`, `hardware/electrical/v2/README.md` | the printable attachment; the electrical wiring (V1 draft; V2 proposed) |
+| `hardware/cad/README.md`, `hardware/electrical/v3/README.md` | the printable attachment; the electrical and motor-output architecture (V3; V1 and V2 kept in `hardware/electrical/` for comparison) |
 | `docs/KNOWN_LIMITATIONS.md` | limits, unverified items, hardware still needed |
 
 Status: verified by automated tests and on the real board over its serial

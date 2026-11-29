@@ -127,9 +127,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Deferred (not part of V1, interfaces are in place)
 
-Motor firmware (the electronics are selected and their wiring is documented
-in `hardware/electrical/`, a draft not yet built; the firmware drives no motor
-pin); mechanical calibration and backlash
+Verification of the V3 motor output on the built hardware. The firmware
+drives the A4988s through the MCP23017, tested only against a register model
+(`hardware/electrical/v3/`, ADR-000209); mechanical calibration and backlash
 compensation; battery and charging hardware; accelerometer and shake
 detection; homing and limit switches; OTA updates; cloud services;
 a mobile app; automatic recovery of an interrupted drawing.
@@ -144,15 +144,18 @@ a mobile app; automatic recovery of an interrupted drawing.
 3. Measured backlash of each axis and the highest speed and acceleration
    that never lose steps.
 4. The real drawing area and where the mechanical end stops are.
-5. The motor pins: V1 (`hardware/electrical/`, ADR-000206) put STEP/DIR on
-   four soldered taps (IO4, IO16, IO17, IO26); the owner rejected those taps.
-   V2 (`hardware/electrical/v2/`, ADR-000208, proposed) wires the CYD only at
-   its connectors (I2C on P3 IO21/IO22, 3.3 V on CN1). The MCP23017 drives
-   each driver's ENABLE and step size, and STEP/DIR come from a motion
-   controller on the I2C bus (a Raspberry Pi Pico). **Needed from the
-   owner:** approval of that motion controller; until then there is no
-   approved motor wiring. Still to check on the board: that IO21 is free once
-   the firmware stops driving it as a second backlight.
+5. The motor output, V3 (`hardware/electrical/v3/`, ADR-000209): every
+   STEP and DIR comes from the MCP23017, and the CYD is wired only at its
+   connectors. The firmware is implemented and tested on the host. **Still
+   to do on the hardware** (README section 10):
+   * check that IO21 is free on the owner's board;
+   * check the safe start-up states;
+   * capture the STEP/DIR waveforms with a logic analyzer;
+   * measure the achievable step rate and jitter (`firmware/mcp_check.py`),
+     which replaces the provisional limit of 1,000 step events/s;
+   * run the motor tests.
+
+   V1's soldered taps and V2's motion controller are history.
 6. Whether the picture on the display is correct and touch lands where
    pressed (see `docs/CYD_CONFIGURATION.md`, "Checking a board").
 7. Power: a 12 V mains adapter is chosen (`hardware/electrical/`); its

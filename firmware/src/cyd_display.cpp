@@ -250,6 +250,7 @@ const CydBoard& cydBoard() {
     if (board.capacitive) {
         board.backlightPin = SOT_CAP_TFT_BACKLIGHT;
         board.backlightPin2 = -1;
+        board.motorBus = false;   // IO21 is the GT911 interrupt here
         board.panel = SOT_CAP_PANEL;
         board.bgr = SOT_CAP_PANEL_BGR;
         board.invert = SOT_CAP_PANEL_INVERT;
@@ -258,8 +259,18 @@ const CydBoard& cydBoard() {
     } else {
         Wire.end();
         pinMode(SOT_CAP_TOUCH_RST, INPUT);
+#if SOT_MOTOR_BUS && (SOT_TFT_BACKLIGHT2 >= 0)
+        // V3 (ADR-000209): IO21 is the MCP23017's SDA, so only IO27 is driven
+        // as the backlight (verified on the owner's board). A board whose
+        // backlight is on IO21 builds with -D SOT_MOTOR_BUS=0.
+        board.backlightPin = SOT_TFT_BACKLIGHT2;
+        board.backlightPin2 = -1;
+        board.motorBus = true;
+#else
         board.backlightPin = SOT_TFT_BACKLIGHT;
         board.backlightPin2 = SOT_TFT_BACKLIGHT2;
+        board.motorBus = false;
+#endif
         board.panel = SOT_PANEL;
         board.bgr = SOT_PANEL_BGR;
         board.invert = SOT_PANEL_INVERT;

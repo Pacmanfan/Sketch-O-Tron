@@ -36,6 +36,12 @@ Conversational context: Follow-up of REQ-CHAT-20261128-002 (ADR-000206, section 
 - Unknown: exact scope — agent to derive
 - Follow-ups will be appended under ## Follow-up Context
 
+
+### Follow-up 2026-11-29T17:05:32.850908+00:00
+
+> Follow-up from REQ-CHAT-20261129-002 (V3, ADR-000209): the owner's V3 decision has the firmware drive the A4988 drivers through the MCP23017 (only through core/hal/hal.h; the CYD assigns no STEP/DIR GPIO, so the no-motor-gpio invariant still holds and a missing chip reports the motors unavailable). The AGENTS.md sentence 'No motor GPIO, driver chip or battery hardware is assigned or assumed anywhere' now conflicts with implemented, owner-approved code (recorded in ADR-000209). The wording proposed here ('until a motor-driver request implements and verifies it') fits; suggested addition: 'V3 (hardware/electrical/v3/, ADR-000209): the drivers take every signal from an MCP23017; the CYD drives no STEP/DIR pin.' Human review still required.
+
+
 ## Follow-up Context
 
 Follow-up of REQ-CHAT-20261128-002 (ADR-000206, section 'Conflict recorded'); protected files, needs human review.

@@ -12,7 +12,10 @@
 #include "configuration/settings.h"
 #include "image/decode.h"
 #include "image/looks.h"
+#include "hal/mcp23017_model.h"
 #include "jobs/job.h"
+#include "motion/mcp_stepper.h"
+#include "motion/motion_engine.h"
 #include "sim/simulator.h"
 
 namespace sot {
@@ -290,6 +293,164 @@ int toolLooks(const std::string& outDir) {
     }
     writeHostFile(outDir + "/looks.tsv", tsv);
     printf("%d look case(s) written to %s\n", cases, outDir.c_str());
+    return cases;
+}
+
+namespace {
+// ---- V3 bus report ------------------------------------------------------------
+struct BusBins {
+    VirtualMicroClock* clock = nullptr;
+    std::vector<double> busUs, events;   // per 100 ms of virtual time
+    void add(const StepExecutor::Trace& t) {
+        const uint64_t start = clock->now64() - static_cast<uint32_t>(clock->nowUs() - t.startUs);
+        const size_t bin = static_cast<size_t>(start / 100000);
+        if (bin >= busUs.size()) {
+            busUs.resize(bin + 1, 0);
+            events.resize(bin + 1, 0);
+        }
+        busUs[bin] += static_cast<double>(t.endUs - t.startUs);
+        if (t.kind == StepEventKind::Pulse) events[bin] += 1;
+    }
+};
+void busSink(void* ctx, const StepExecutor::Trace& t) { static_cast<BusBins*>(ctx)->add(t); }
+
+struct BusCase {
+    uint64_t stepsX = 0, stepsY = 0, pulses = 0, lost = 0;
+    double seconds = 0, meanRate = 0, peakRate = 0, utilMean = 0, utilPeak = 0;
+    uint32_t lateMax = 0, lagMax = 0;
+    bool fault = false;
+};
+
+BusCase runOnModeledBus(const std::vector<IPt>& path, double unitsPerSecond, double maxRate, int overheadUs) {
+    BusCase out;
+    VirtualMicroClock clock;
+    I2cTimingModel tm;
+    tm.overheadUs = static_cast<uint32_t>(std::max(0, overheadUs));
+    McpRegisterModel model(mcp::kAddress, tm);
+    model.setClock(&clock);
+    McpMotionOutput output(model);
+    StepExecutor exec(output, clock);
+    McpStepperDriver drv(output, exec, clock);
+    McpStepperDriver::Config cfg;
+    cfg.maxStepRate = maxRate;
+    drv.configure(cfg);
+    Logger log(16);
+    PositionManager pos;
+    MachineProfile m;                    // 4 steps per unit, 560 x 400 units
+    pos.configure(m);
+    MotionSettings ms;
+    ms.maxSpeed = unitsPerSecond;
+    ms.defaultSpeed = unitsPerSecond;    // the engine cruises at the default speed
+    Kinematics k = ms.kinematics(1.0);
+    const double scale = 0.5 * (m.stepsPerUnitX + m.stepsPerUnitY);   // as Application::stepKinematics
+    k.maxSpeed *= scale;
+    k.accel *= scale;
+    k.decel *= scale;
+    k.minSpeed *= scale;
+    k.junctionDeviation *= scale;
+    MotionEngine engine(pos, log);
+    engine.setDriver(&drv);
+    engine.setKinematics(k);
+    if (!engine.initialize().ok()) {
+        out.fault = true;
+        return out;
+    }
+    pos.setOrigin();
+    BusBins bins;
+    bins.clock = &clock;
+    exec.setTrace(busSink, &bins);
+    const uint64_t begin = clock.now64();
+    uint64_t tick = begin, last = begin;
+    size_t next = 0;
+    for (uint64_t guard = 0; guard < 6ull * 3600 * 1000; guard++) {
+        while (next < path.size() && engine.queueFree() > 0) {
+            MotionCommand cmd;
+            cmd.x = static_cast<int32_t>(std::lround(path[next].x * m.stepsPerUnitX));
+            cmd.y = static_cast<int32_t>(std::lround(path[next].y * m.stepsPerUnitY));
+            engine.enqueue(cmd);
+            next++;
+        }
+        const uint64_t now = clock.now64();
+        engine.advance(static_cast<uint32_t>(now - last));
+        last = now;
+        const uint64_t nextTick = tick + 1000;
+        for (int g = 0; g < 100000; g++) {
+            exec.service();
+            uint32_t dl = 0;
+            if (!exec.nextDeadline(dl)) break;
+            const int32_t ahead = static_cast<int32_t>(dl - static_cast<uint32_t>(nextTick));
+            if (ahead > 0) break;
+            const int32_t wait = static_cast<int32_t>(dl - clock.nowUs());
+            if (wait > 0) clock.advance(static_cast<uint64_t>(wait));
+        }
+        tick = nextTick;
+        if (clock.now64() < tick) clock.set(tick);
+        const MotionState st = engine.state();
+        if (st == MotionState::Fault) {
+            out.fault = true;
+            break;
+        }
+        if (next >= path.size() && st == MotionState::Idle && exec.pending() == 0) break;
+    }
+    const StepExecutorStats s = exec.stats();
+    out.stepsX = s.stepsX;
+    out.stepsY = s.stepsY;
+    out.pulses = s.pulses;
+    out.lost = s.lostSteps;
+    out.lateMax = s.lateMaxUs;
+    out.lagMax = s.lagMaxUs;
+    out.seconds = static_cast<double>(clock.now64() - begin) / 1e6;
+    out.meanRate = out.seconds > 0 ? static_cast<double>(s.pulses) / out.seconds : 0;
+    out.utilMean = out.seconds > 0 ? 100.0 * static_cast<double>(model.busUs()) / (out.seconds * 1e6) : 0;
+    for (size_t i = 0; i < bins.busUs.size(); i++) {
+        out.utilPeak = std::max(out.utilPeak, bins.busUs[i] / 1000.0);   // % of a 100 ms bin
+        out.peakRate = std::max(out.peakRate, bins.events[i] * 10.0);
+    }
+    return out;
+}
+}  // namespace
+
+int toolMotionBus(const std::string& outDir, double unitsPerSecond, double maxRate, int overheadUs) {
+    makeHostDirs(outDir);
+    I2cTimingModel tm;
+    tm.overheadUs = static_cast<uint32_t>(std::max(0, overheadUs));
+    printf("V3 motion output on the MODELED bus (not a measurement): %u Hz SCL, %d us overhead per transaction, pulse write %u us (%.0f pulses/s at 100 %% bus)\n",
+           tm.sclHz, overheadUs, tm.pulseUs(), tm.maxPulsesPerSecond());
+    printf("drawing speed %.0f units/s (%.0f steps/s), driver limit %.0f step events/s\n", unitsPerSecond, unitsPerSecond * 4, maxRate);
+    std::string tsv = "sample\tlook\tsteps_x\tsteps_y\tpulse_writes\tseconds\tmean_rate\tpeak_rate_100ms\tbus_mean_pct\tbus_peak_pct\tlate_max_us\tlag_max_us\tlost\tverdict\n";
+    int cases = 0, over = 0;
+    double worstPeak = 0, worstRate = 0;
+    for (const SampleArtwork& sample : sampleArtworks()) {
+        GrayImage rendered, source;
+        if (!rendered.create(240, 172)) return 0;
+        sample.render(rendered);
+        const int w = 160, h = std::max(1, rendered.height() * 160 / rendered.width());
+        if (!resizeImage(rendered, w, h, source).ok()) return 0;
+        std::string sampleKey = sample.name;
+        for (char& ch : sampleKey) ch = ch == ' ' || ch == '-' ? '_' : static_cast<char>(tolower(ch));
+        for (const Look& look : looks()) {
+            int choice[kLookControls];
+            lookStartChoices(look, choice);
+            const ConversionSettings s = applyLook(look, ConversionSettings(), choice);
+            PipelineResult r;
+            if (!runPipeline(source, s, ResourceLimits::embedded(), r).ok()) continue;
+            const BusCase c = runOnModeledBus(r.path, unitsPerSecond, maxRate, overheadUs);
+            const bool bad = c.fault || c.lost || c.utilPeak > 50.0;
+            over += bad ? 1 : 0;
+            worstPeak = std::max(worstPeak, c.utilPeak);
+            worstRate = std::max(worstRate, c.peakRate);
+            char row[320];
+            snprintf(row, sizeof row, "%s\t%s\t%llu\t%llu\t%llu\t%.1f\t%.0f\t%.0f\t%.1f\t%.1f\t%u\t%u\t%llu\t%s\n", sampleKey.c_str(), look.key,
+                     static_cast<unsigned long long>(c.stepsX), static_cast<unsigned long long>(c.stepsY), static_cast<unsigned long long>(c.pulses), c.seconds,
+                     c.meanRate, c.peakRate, c.utilMean, c.utilPeak, c.lateMax, c.lagMax, static_cast<unsigned long long>(c.lost),
+                     c.fault ? "FAULT" : bad ? "over budget" : "ok");
+            tsv += row;
+            cases++;
+        }
+    }
+    writeHostFile(outDir + "/motionbus.tsv", tsv);
+    printf("%d case(s): %d over budget; worst peak bus %.1f %%, worst peak rate %.0f step events/s; %s/motionbus.tsv\n", cases, over, worstPeak, worstRate,
+           outDir.c_str());
     return cases;
 }
 

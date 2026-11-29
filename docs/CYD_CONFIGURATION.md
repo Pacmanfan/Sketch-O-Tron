@@ -5,7 +5,7 @@ supports the variants below and tells capacitive from resistive at start-up:
 
 | Variant | Touch | Backlight | Recognized by |
 |---|---|---|---|
-| resistive (ESP32-2432S028R and relatives) | XPT2046 on its own SPI pins | IO21 or IO27 depending on the board — both are driven | default when no GT911 answers |
+| resistive (ESP32-2432S028R and relatives) | XPT2046 on its own SPI pins | IO27 (the owner's board); with `SOT_MOTOR_BUS=1`, the default since V3, only IO27 is driven because IO21 is the motor bus's SDA. A board whose backlight is on IO21 builds with `-D SOT_MOTOR_BUS=0`, which drives both pins as before | default when no GT911 answers |
 | capacitive (GT911 boards, e.g. ESP32-2432S032C) | GT911 on I2C IO33/IO32, reset IO25, interrupt IO21 | IO27 | GT911 answers on I2C with id "911" |
 
 The start-up line and Diagnostics show which one was found
@@ -62,7 +62,8 @@ by the board; they are in `firmware/include/board.h`.
 | Function | GPIO |
 |---|---|
 | Display SPI (HSPI): SCK / MOSI / MISO / CS / DC | 14 / 13 / 12 / 15 / 2 |
-| Display backlight (PWM) | 21 and 27 (resistive: both driven, `SOT_TFT_BACKLIGHT2`) · 27 (capacitive) |
+| Display backlight (PWM) | resistive: 27 (with the V3 motor bus), or 21 and 27 with `SOT_MOTOR_BUS=0` (`SOT_TFT_BACKLIGHT`, `SOT_TFT_BACKLIGHT2`) · capacitive: 27 |
+| V3 motor bus (MCP23017) | SDA 21, SCL 22 at 400 kHz (`SOT_MOTOR_SDA`, `SOT_MOTOR_SCL`, `SOT_MOTOR_I2C_HZ`); resistive boards only |
 | Touch XPT2046 (resistive, software SPI): CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
 | Touch GT911 (capacitive): SDA / SCL / RST / INT | 33 / 32 / 25 / 21 |
 | microSD card (hardware SPI bus VSPI): CS / SCK / MISO / MOSI | 5 / 18 / 19 / 23 |
@@ -97,7 +98,19 @@ for power, P3 IO21 SDA / IO22 SCL / GND for I2C, CN1 3.3 V. The audit in
 output pin is left once I2C takes IO21 and IO22. STEP and DIR therefore come
 from a motion controller on the same bus (a Raspberry Pi Pico, awaiting the
 owner's approval), and the MCP23017 carries each driver's ENABLE and step
-size. IO35 stays free. Freeing IO21 in the firmware is still the first step.
+size. IO35 stays free. V2 was superseded before it was built.
+
+**V3 (current, `hardware/electrical/v3/`, ADR-000209).** The owner decided
+that every STEP and DIR comes from the MCP23017. The CYD keeps V2's
+connector-only interface (P1 power, P3 IO21 SDA / IO22 SCL / GND at 400 kHz,
+CN1 3.3 V) and drives no driver input. The firmware implements it:
+
+* `board.h` `SOT_MOTOR_BUS` (default 1) starts the bus on IO21/IO22;
+* it **stops driving IO21 as a backlight** on the resistive board;
+* the "V3 hardware" machine profile drives the motors through the expander.
+
+That IO21 is really free on the owner's board is still to be checked
+(`i2cscan`, `hardware/electrical/v3/README.md` section 10).
 
 ## Build flags
 
@@ -108,6 +121,8 @@ differs.
 |---|---|---|
 | `SOT_PANEL` | `1` | resistive board: `1` = ILI9341, `2` = ST7789 (environment `cyd-st7789`) |
 | `SOT_CAP_PANEL` | `2` | capacitive board: `1` = ILI9341, `2` = ST7789 |
+| `SOT_MOTOR_BUS` | `1` | V3: the MCP23017 motor bus on IO21/IO22 (resistive board; the backlight is then IO27 only). `0`: no motor output, and both backlight pins driven |
+| `SOT_MOTOR_I2C_HZ` | `400000` | motor bus clock |
 | `SOT_CAP_PANEL_BGR`, `SOT_CAP_PANEL_INVERT` | `0` | capacitive board: colour order and inversion |
 | `SOT_CAP_TOUCH_INVERT_X`, `SOT_CAP_TOUCH_INVERT_Y` | `0` | capacitive board: flip a touch axis (panel-native portrait frame) |
 | `SOT_DISPLAY_ROTATION` | `270` | landscape orientation: `270` suits the Sketch-O-Tron case (USB end right, microSD edge toward the user); `90` turns the picture by 180°. The built-in touch directions follow automatically; a stored touch calibration made in the other orientation must be redone (`touchcal reset`) |

@@ -17,6 +17,7 @@ struct CydBoard {
     int panel;             // 1 = ILI9341, 2 = ST7789 (configured, not detected)
     bool bgr, invert;
     const char* profile;   // text for logs and diagnostics
+    bool motorBus;         // V3: IO21/IO22 free for the MCP23017 motor bus (board.h SOT_MOTOR_BUS)
 };
 // Detects the variant on first use (probes for the GT911) and returns it.
 const CydBoard& cydBoard();

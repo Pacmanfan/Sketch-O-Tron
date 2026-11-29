@@ -23,6 +23,13 @@ public:
 };
 
 // ---- Display / touch (the LVGL UI owns drawing; these cover the panel) ------
+// Microsecond clock (wraps every 71 minutes; compare with signed differences).
+class IMicroClock {
+public:
+    virtual ~IMicroClock() = default;
+    virtual uint32_t nowUs() = 0;
+};
+
 class IDisplay {
 public:
     virtual ~IDisplay() = default;
@@ -113,7 +120,21 @@ public:
     // One coordinated step event: each axis moves 0 or 1 step in its current
     // direction. Both true gives a diagonal step.
     virtual void step(bool stepX, bool stepY) = 0;
-    virtual void stop() = 0;                         // cease any in-flight pulse
+    // The same step, with the time it fell due: dueAgoUs microseconds before
+    // this call (MotionEngine produces the steps of each motion tick
+    // together). A driver that schedules its own output (V3: the MCP23017
+    // executor, ADR-000209) uses it to keep the planned spacing; the default
+    // is an immediate step.
+    virtual void stepTimed(bool stepX, bool stepY, uint32_t dueAgoUs) {
+        (void)dueAgoUs;
+        step(stepX, stepY);
+    }
+    // Highest step-event rate (per second) the output can deliver reliably;
+    // 0 = no limit. MotionEngine never plans faster.
+    virtual double maxStepRate() const { return 0; }
+    // Why state() is Fault or NotPresent, when the driver knows; empty otherwise.
+    virtual std::string faultReason() const { return ""; }
+    virtual void stop() = 0;                         // cease any in-flight pulse (a buffered driver lets its short queue finish)
     virtual DriverState state() const = 0;
     virtual const char* name() const = 0;
     virtual bool isSimulated() const = 0;

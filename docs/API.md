@@ -440,7 +440,7 @@ invalid nothing changes.
 | `system` | `first_run_done` | bool | |
 | | `kiosk` | bool | `true` (default): the touchscreen starts in the simple mode; `false`: in full mode. A stored file without the key loads with `true` |
 | `machine` | `name` | string | Valid name (1..40 bytes) |
-| | `driver` | string | `none` or `simulated` |
+| | `driver` | string | `none`, `simulated` or `mcp23017` (V3: A4988 drivers through the MCP23017; motion is unavailable on a platform without it) |
 | | `draw_width`, `draw_height` | int | 50..20000 |
 | | `travel_min_x`, `travel_min_y` | int | -20000..0 |
 | | `travel_max_x`, `travel_max_y` | int | Greater than the minimum, up to 20000 |

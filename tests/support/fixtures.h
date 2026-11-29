@@ -1,6 +1,7 @@
 // Sketch-O-Tron tests — shared fixtures: synthetic images and a complete
 // application wired to in-memory storage, a manual clock and simulated motors.
 #pragma once
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -32,12 +33,15 @@ struct TestNetwork : sot::INetworkLink {
 // A started Application over a MemFileSystem (kept by the rig, so a second
 // rig can "restart" on the same storage).
 struct AppRig {
-    explicit AppRig(std::shared_ptr<sot::MemFileSystem> storage = nullptr, bool withNetwork = true);
+    // hardware: an optional real motor driver for the "mcp23017" profile (V3 tests).
+    explicit AppRig(std::shared_ptr<sot::MemFileSystem> storage = nullptr, bool withNetwork = true, sot::IStepperDriver* hardware = nullptr);
     std::shared_ptr<sot::MemFileSystem> fs;
     sot::DesktopClock clock{true};
     sot::DesktopSystem system;
     TestNetwork network;
     std::unique_ptr<sot::Application> app;
+    // Called after every 1 ms motion tick (V3 tests: run the step executor).
+    std::function<void()> afterMotionTick;
 
     // Advances simulated time: motion in 1 ms slices, application tick every 10 ms.
     void run(uint64_t ms);

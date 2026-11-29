@@ -1,0 +1,62 @@
+{
+ "work": "WORK-000040",
+ "runs": [
+  {
+   "at": "2026-11-29T17:18:32.819473+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000040",
+   "request": "2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-002.md",
+   "request_id": "REQ-CHAT-20261129-002",
+   "request_fingerprint": "f0217b5f0095b67b7adf1c6b918fb72e773f71132a3062f7ea51538bd0f01079",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/hal/hal.h",
+    "core/hal/mcp23017.cpp",
+    "core/hal/mcp23017.h",
+    "core/hal/mcp23017_model.cpp",
+    "core/hal/mcp23017_model.h",
+    "core/motion/mcp_stepper.cpp",
+    "core/motion/mcp_stepper.h",
+    "core/motion/motion_engine.cpp",
+    "core/motion/motion_engine.h",
+    "core/motion/step_executor.cpp",
+    "core/motion/step_executor.h",
+    "firmware/include/board.h",
+    "firmware/mcp_check.py",
+    "firmware/src/cyd_display.cpp",
+    "firmware/src/cyd_display.h",
+    "firmware/src/esp_mcp.cpp",
+    "firmware/src/esp_mcp.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "scripts/test_manifest.json",
+    "simulator/include/sim/tools.h",
+    "simulator/src/main.cpp",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_mcp_motion.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_mcp.cpp",
+    "ui/cyd/ui_settings.cpp"
+   ],
+   "test_runs": [],
+   "evidence": [
+    "VER-000042"
+   ],
+   "head": "247dea2c9cae364ebc53772e5b551f3e19305e5f",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [
+    "test run 20261129T120548-598815: FAIL (tier t2, affected scope) \u2014 a linked run failed",
+    "test run 20261129T121315-693185: FAIL (tier t2, affected scope) \u2014 a linked run failed",
+    "no linked test run that passed and includes tier t2 (python3 scripts/run_tests.py --tier t2 --request <file>)"
+   ],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

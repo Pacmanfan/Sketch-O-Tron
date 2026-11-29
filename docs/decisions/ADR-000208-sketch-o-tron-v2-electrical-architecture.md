@@ -1,6 +1,6 @@
 # ADR-000208: Sketch-O-Tron V2 electrical architecture: the MCP23017 as the I/O hub, the CYD wired only at its connectors, STEP/DIR from a proposed motion controller on the I2C bus
 
-**Status:** PROPOSED (the owner approves the motion controller A6; until then nothing of V2 is built and the firmware is unchanged)
+**Status:** SUPERSEDED by ADR-000209 (V3), 2026-11-29. The owner replaced V2's proposed motion controller with STEP/DIR from the MCP23017 (REQ-CHAT-20261129-002); V2 was never built. Kept as history.
 **Date:** 2026-11-29
 **Type:** architecture (hardware, documentation)
 **Requirements:** `docs/requirements/sketch_o_tron_electrical.md` SOT-ELEC-008..012 (new), SOT-ELEC-001 (scope: both revisions)

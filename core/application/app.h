@@ -48,6 +48,10 @@ struct Platform {
     ResourceLimits limits = ResourceLimits::desktop();
     Settings defaults;                 // platform defaults (e.g. machine profile)
     size_t simHistory = 200000;        // simulated-motor path history capacity
+    // Optional: the platform's real motor driver, used by the "mcp23017"
+    // machine profile (V3: A4988 drivers through the MCP23017, ADR-000209).
+    // None: that profile reports the motor hardware as unavailable.
+    IStepperDriver* hardwareStepper = nullptr;
 };
 
 // Identity of whoever issues a motion command.

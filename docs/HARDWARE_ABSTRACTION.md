@@ -2,11 +2,13 @@
 
 All hardware is reached through the interfaces in `core/hal/hal.h`. This
 document describes them, what implements them today, and what a real motor
-integration has to provide. The motor electronics are now selected and
-their wiring is documented in `hardware/electrical/` (two A4988 step/direction
-drivers, an MCP23017 for enable and step size, 12 V; ADR-000206), but **the
-firmware assigns no GPIO to any of them** until a motor-driver request
-implements and verifies it (SOT-ELEC-007). No battery or sensor is selected.
+integration has to provide. The motor electronics are selected. In the
+current design (V3, `hardware/electrical/v3/`, ADR-000209), two A4988
+step/direction drivers take **every** signal (STEP, DIR, ENABLE, MS1–MS3)
+from an MCP23017 on the CYD's I2C bus. The firmware drives them through the
+MCP23017 backend described below; the CYD assigns no STEP or DIR GPIO. That
+backend is tested on the host against a register model; verifying it on the
+built hardware is still to come. No battery or sensor is selected.
 
 ## Interfaces
 
@@ -16,7 +18,9 @@ implements and verifies it (SOT-ELEC-007). No battery or sensor is selected.
 | `IDisplay` | panel size, backlight | `CydPanel` (PWM backlight) | `HeadlessDisplay`; X11 windows have no backlight |
 | `ITouchInput` | pointer reading | folded into the LVGL input device in `firmware/src/cyd_display.cpp` | LVGL X11 mouse, or injected touches |
 | `ITouchCalibrator` | raw readings of a resistive panel and applying a calibration | `CydTouchCalibrator` (resistive boards only) | none (not needed); a simulated panel in the tests |
-| `IStepperDriver` | two-axis stepper: initialize, enable, disable, set direction, step, stop, state | `SimStepperDriver` (demonstration profile) or `NullStepperDriver` | `SimStepperDriver` |
+| `IStepperDriver` | two-axis stepper: initialize, enable, disable, set direction, step (optionally with its due time), stop, state, step-rate limit | `McpStepperDriver` (V3 hardware profile, `firmware/src/esp_mcp.cpp`), `SimStepperDriver` (demonstration profile) or `NullStepperDriver` | `SimStepperDriver`; `McpStepperDriver` over `McpRegisterModel` in the tests |
+| `II2cBus` (`core/hal/mcp23017.h`) | one I2C transaction: write, register read | `Wire` on IO21/IO22 at 400 kHz (`esp_mcp.cpp`) | `McpRegisterModel` (`core/hal/mcp23017_model.h`) |
+| `IMicroClock` | microsecond clock for step deadlines | `esp_timer` | `VirtualMicroClock` |
 | `IPowerMonitor` | battery, charging, external power, sleep, shutdown | `NullPowerMonitor` (reports "not available") | same |
 | `IFileSystem` | files, directories, capacity (`core/storage/filesystem.h`). `Platform::fs` is the internal store (settings); `Platform::content`, when set, is a removable store for artwork and jobs; `relax()` tells a store that nothing will be asked of it for a while (the card driver then gives its buffers back) | `LittleFsFileSystem` (internal flash) and, when a card is found at start-up, `SdCardFileSystem` (microSD, FAT) | `PosixFileSystem` (host directory with a capacity), `MemFileSystem` (tests, fault injection) |
 | `ISensor` | optional sensors (accelerometer, limit switches) | none | none |
@@ -38,6 +42,9 @@ class IStepperDriver {
     void   disable();
     void   setDirection(Axis axis, bool positive);
     void   step(bool stepX, bool stepY);    // one coordinated step event: 0 or 1 step per axis
+    void   stepTimed(bool stepX, bool stepY, uint32_t dueAgoUs);   // the same, with when it fell due (default: step)
+    double maxStepRate() const;             // events/s the output can deliver; 0 = no limit (default)
+    std::string faultReason() const;        // why state() is Fault / NotPresent (default: "")
     void   stop();
     DriverState state() const;              // NotPresent, Uninitialized, Disabled, Enabled, Fault
     const char* name() const;
@@ -55,8 +62,11 @@ Rules the motion engine relies on:
   are coordinated.
 * `step()` is called only from the motion context (`MotionEngine::advance`).
   The UI, the web server and image processing never call it.
-* A driver that detects a hardware fault reports `DriverState::Fault`; the
+* A driver that detects a hardware fault reports `DriverState::Fault`. The
   engine then stops, enters its fault state and invalidates the position.
+  It checks this on every tick, even when idle: a buffered driver can fail
+  while sending the last steps of a move.
+* The engine never plans faster than `maxStepRate()`.
 
 `SimStepperDriver` follows the same contract, counts steps independently of
 the position manager (tests cross-check the two) and records the travelled
@@ -72,50 +82,68 @@ function of the elapsed time passed in, which makes it deterministic and
 testable. Pause and stop decelerate along the path; an emergency stop at
 speed invalidates the position because real steppers may lose steps.
 
-## Integrating real motors (deferred hardware work)
+## The V3 MCP23017 backend
 
-What has to be decided and measured before code is written (items 1–3
-are now answered by the wiring plan in `hardware/electrical/`; the motors'
-ratings and the mechanics are still open):
+In V3 the CYD drives the motors only through the MCP23017
+(`hardware/electrical/v3/README.md` has the details, ADR-000209 the
+decision):
 
-1. **Motors, drivers and their interface** (step/direction, UART, I2C…),
-   supply voltage and current, microstepping. Chosen: A4988 step/direction,
-   12 V, step size MS1–MS3 through the expander; motor ratings unknown.
-2. **Available pins.** On the development board IO27 drives the backlight
-   (`docs/CYD_CONFIGURATION.md`), so it is not free there; which other pins
-   its connectors offer must be read from the board itself. On a resistive
-   ESP32-2432S028R with the backlight on IO21 only IO22 and IO27 are freely
-   usable outputs (IO35 is input-only); more pins exist only by giving up
-   the RGB LED (IO4, IO16, IO17)
-   or the serial port. Two step/direction drivers need at least four
-   outputs, plus enable. Chosen: STEP/DIR on IO4, IO16, IO17, IO26 (soldered
-   taps), I2C on IO21/IO22, the expander's interrupt on IO35.
-3. **Step timing.** A step/direction driver needs pulses with stable timing
-   up to the chosen speed. An I2C port expander (for example an MCP23017 on
-   IO22/IO27) is suitable for enable, direction and slow signals; whether it
-   is fast and regular enough for step pulses at the required rate must be
-   measured — at 400 kHz one register write takes about 0.1 ms, and bus
-   stretching or Wi-Fi activity adds jitter. Drivers with their own motion
-   generation (UART/I2C stepper controllers) avoid the problem. Chosen:
-   STEP comes only from ESP32 pins; the expander carries ENABLE and MS1–MS3.
-4. **Mechanics.** Steps per knob revolution, knob revolutions across the
-   screen (gives steps per drawing unit), backlash per axis, the largest
-   speed and acceleration that never loses steps, and the true drawing area.
+* `McpMotionOutput` (`core/hal/mcp23017.*`) is the register-level output.
+  * IOCON = SEQOP (byte mode) is set deliberately, and OLAT shadows are
+    authoritative.
+  * A step is **one** I2C write, [OLATA, rise, fall], with both STEP bits in
+    the same byte when simultaneous.
+  * DIR is its own write, before its pulse.
+  * Start-up writes the safe latches, checks byte mode on the chip, sets
+    IODIR, then reads everything back.
+  * Its peripheral calls (`setAuxOutput`, `readInputs`) cannot touch a
+    motion-owned bit.
+* `StepExecutor` (`core/motion/step_executor.*`) is a fixed ring of timed
+  events, played at their absolute deadlines.
+  * It runs in order and merges simultaneous edges.
+  * Its elastic timeline fires no catch-up bursts.
+  * It checks the chip's health between edges.
+  * On an output failure it discards and counts the pending steps.
+* `McpStepperDriver` (`core/motion/mcp_stepper.*`) is the `IStepperDriver`.
+  * Each step's deadline is its due time plus 4 ms.
+  * Enable and disable are queued in order with the pulses.
+  * Stop lets at most 4 ms of queued steps finish, so the counted position
+    stays true.
+  * The provisional rate limit is 1,000 events/s.
+* On the device, `firmware/src/esp_mcp.cpp` provides `Wire` at 400 kHz with
+  bus recovery. It runs the task `sot-step` (core 1, priority 5), woken by a
+  hardware-timer alarm, and the console commands `i2cscan`, `mcp` and
+  `mcptest`.
 
-What the software then needs:
+The machine profile "V3 hardware (A4988 via MCP23017)" (driver `mcp23017`)
+selects `Platform::hardwareStepper`. Without the backend (the simulator), or
+without the chip, motion is unavailable for that profile and nothing is
+simulated instead. The simulator keeps `SimStepperDriver`. Its `motionbus`
+tool drives every look through the backend on the modeled bus.
 
-* A new `IStepperDriver` implementation and a driver name beside `"none"`
-  and `"simulated"` in `MachineProfile::validate()`
-  (`core/configuration/settings.cpp`) and `Application::applyMachine()`.
-* If step pulses come from a hardware timer or the RMT peripheral, the
-  motion task in `firmware/src/main.cpp` is replaced by that timer calling
-  `MotionEngine::advance()` (or by a backend that executes whole queued
-  moves); the engine's queue, validation and state handling stay as they are.
-* Calibration values in the machine profile (`steps_per_unit_*`,
-  `calibrated = true`), and backlash compensation, which is shown as
-  unavailable today.
-* Optional: limit switches or homing through `ISensor`, which would allow
-  the position to be validated without the manual origin step.
+## Still open for real motors
+
+1. **The built hardware**, and the measurements on it:
+   * step timing at the A4988 inputs (logic analyzer);
+   * the achievable rate, which replaces the provisional limit;
+   * motor tests.
+
+   Run `hardware/electrical/v3/README.md` section 10 and
+   `firmware/mcp_check.py`.
+2. **Mechanics:**
+   * steps per knob revolution and knob revolutions across the screen
+     (these give steps per drawing unit);
+   * backlash per axis;
+   * the largest speed and acceleration that never lose steps;
+   * the true drawing area.
+3. **Calibration values** in the machine profile (`steps_per_unit_*`,
+   `calibrated = true`), and backlash compensation, which is shown as
+   unavailable today.
+4. **Optional limit switches or homing** on the reserved expander inputs
+   (GPB4/GPB5). They would be polled by the executor between edges; the
+   worst-case latency is the poll period plus one step interval. They would
+   allow the position to be validated without the manual origin step, but a
+   polled input is not an emergency stop.
 
 ## Power
 

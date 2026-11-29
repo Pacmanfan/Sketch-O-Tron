@@ -72,7 +72,7 @@ NetworkLinkStatus TestNetwork::status() {
     return st;
 }
 
-AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork) : fs(storage ? storage : std::make_shared<MemFileSystem>()) {
+AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork, IStepperDriver* hardware) : fs(storage ? storage : std::make_shared<MemFileSystem>()) {
     clock.setUnixTime(1700000000);
     Platform p;
     p.fs = fs.get();
@@ -80,6 +80,7 @@ AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork) : fs(st
     p.system = &system;
     p.network = withNetwork ? &network : nullptr;
     p.limits = ResourceLimits::desktop();
+    p.hardwareStepper = hardware;
     app.reset(new Application(p));
     app->start();
 }
@@ -88,6 +89,7 @@ void AppRig::run(uint64_t ms) {
     for (uint64_t i = 0; i < ms; i++) {
         clock.advance(1);
         app->motionTick(1000);
+        if (afterMotionTick) afterMotionTick();
         if ((i % 10) == 9) app->tick();
     }
     app->tick();

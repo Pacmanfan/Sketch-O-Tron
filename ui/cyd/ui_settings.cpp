@@ -318,7 +318,7 @@ void Ui::buildWizard() {
             break;
         }
         case 2: {
-            setText("Choose how this machine moves. Real motor drivers are added when the hardware is selected; until then use the demonstration profile to try everything with simulated motors.");
+            setText("Choose how this machine moves: the V3 hardware (A4988 drivers through the MCP23017), or the demonstration with simulated motors to try everything without it.");
             const auto& profiles = builtinMachineProfiles();
             for (size_t i = 0; i < profiles.size(); i++) {
                 const bool active = cur.machine.driver == profiles[i].driver;

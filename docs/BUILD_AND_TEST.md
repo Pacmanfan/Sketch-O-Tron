@@ -99,18 +99,20 @@ Opening the serial port resets the board.
 
 | Suite | Binary / command | What it covers |
 |---|---|---|
-| Unit | `build/debug/sot_unit_tests` | JSON, CRC, RNG, logger, image algorithms, drawing styles and planner, position, motion engine, job format and state machine, storage, configuration |
-| Integration | `build/debug/sot_integration_tests` | the application end to end on in-memory storage (workflow, safety, restart, limits, control authority) and the browser API |
+| Unit | `build/debug/sot_unit_tests` | JSON, CRC, RNG, logger, image algorithms, drawing styles and planner, position, motion engine, job format and state machine, storage, configuration; V3: the MCP23017 output and the step executor against the register model (`mcp_`, `executor_`) |
+| Integration | `build/debug/sot_integration_tests` | the application end to end on in-memory storage (workflow, safety, restart, limits, control authority) and the browser API; V3: the motion engine and a whole drawing through the MCP23017 backend (`mcp_motion_`, `app_draws_a_job_through_the_mcp23017_backend`) |
 | Simulator | `build/debug/sot_simulator_tests` | the LVGL interface driven by simulated touches, the virtual screen, HTTP and WebSocket over real sockets, command-line tools |
 | Image regression | `build/debug/sot_image_regression` | nine images × nine profiles against stored references |
 | Browser | `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim [screenshot-dir]` | the real web UI in headless Chrome against a headless simulator |
-| Device | `firmware/devtool.py bench`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`) |
+| Electrical | `python3 hardware/electrical/v3/wiring.py check` (and `wiring.py`, `v2/wiring.py`) | the V3 wiring rules, the agreement with the firmware's pin and bus definitions, generated files current, a self-test; V1 and V2 preserved |
+| Device | `firmware/devtool.py bench`, `firmware/mcp_check.py`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`); `mcp_check.py` runs the V3 pulse-train timing (`--model` without the chip) |
 
 ```bash
 ctest --test-dir build/debug --output-on-failure      # the four binaries
 build/debug/sot_unit_tests motion_                    # run cases whose name contains "motion_"
 build/debug/sot_unit_tests --list
 python3 scripts/run_tests.py --tier t2                # through the development-control framework
+build/debug/sketch-o-tron-sim motionbus --out tmp/mb  # V3: every look through the MCP23017 backend on the modeled bus
 ```
 
 Each binary prints one `PASS`/`FAIL` line per case and writes a JUnit file

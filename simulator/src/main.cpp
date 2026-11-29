@@ -28,6 +28,8 @@ static void usage() {
         "  sketch-o-tron-sim convert --image FILE --profile NAME --out DIR [--set key=value]... [--embedded-limits]\n"
         "  sketch-o-tron-sim screenshots --out DIR        save PNGs of every touchscreen screen (full and simple mode)\n"
         "  sketch-o-tron-sim looks --out DIR              the simple mode's looks on the samples (path PNGs, looks.tsv)\n"
+        "  sketch-o-tron-sim motionbus --out DIR [--speed U/S] [--rate N] [--overhead US]\n"
+        "                                                 V3: every look through the MCP23017 backend on the modeled bus\n"
         "  sketch-o-tron-sim bench --images DIR --out FILE.md   measure conversion for every profile\n"
         "  sketch-o-tron-sim profiles                     list the built-in conversion profiles\n");
 }
@@ -71,6 +73,9 @@ int main(int argc, char** argv) {
     }
     if (mode == "bench") return toolBench(value("--out", "bench.md"), value("--images", "tests/image_regression/images"));
     if (mode == "looks") return toolLooks(value("--out", "looks")) > 0 ? 0 : 1;
+    if (mode == "motionbus")
+        return toolMotionBus(value("--out", "motionbus"), atof(value("--speed", "120").c_str()), atof(value("--rate", "1000").c_str()),
+                             atoi(value("--overhead", "30").c_str())) > 0 ? 0 : 1;
     if (mode != "run") {
         usage();
         return 2;

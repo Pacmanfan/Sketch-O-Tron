@@ -151,16 +151,19 @@ void MotionEngine::finishStop() {
 
 void MotionEngine::advance(uint32_t elapsedMicros) {
     std::lock_guard<std::mutex> lock(mu_);
-    if (state_ != MotionState::Running && state_ != MotionState::Pausing && state_ != MotionState::Stopping) return;
-    if (driver_->state() == DriverState::Fault) {
+    // A driver fault is noticed even when idle: a buffered driver (V3) may
+    // fail while it is still sending the last steps of a move.
+    if (driver_ && state_ != MotionState::Uninitialized && state_ != MotionState::Fault && driver_->state() == DriverState::Fault) {
         queue_.clear();
         state_ = MotionState::Fault;
-        faultMessage_ = "The motor driver reported a fault";
+        const std::string reason = driver_->faultReason();
+        faultMessage_ = reason.empty() ? "The motor driver reported a fault" : "The motor driver reported a fault: " + reason;
         speed_ = 0;
         pos_.invalidate("Motor driver fault: the position is unknown");
         log_.log(LogLevel::Error, "motion", faultMessage_);
         return;
     }
+    if (state_ != MotionState::Running && state_ != MotionState::Pausing && state_ != MotionState::Stopping) return;
     budgetUs_ = std::min(budgetUs_ + elapsedMicros, 100000.0);   // never burst after a stall
     for (int guard = 0; guard < 20000; guard++) {
         if (queue_.empty()) {
@@ -187,6 +190,10 @@ void MotionEngine::advance(uint32_t elapsedMicros) {
         kb.maxSpeed = b.cruise;
         double v = speedAt((stepIndex_ + 0.5) / b.n * b.len, b.len, b.vEntry, b.vExit, kb);
         if (holdActive_) v = std::min(v, std::max(holdSpeed_, k_.minSpeed));
+        // Never faster than the output can deliver (V3: the MCP23017 bus).
+        // The limit counts step events, one per major-axis step.
+        const double maxRate = driver_->maxStepRate();
+        if (maxRate > 0) v = std::min(v, maxRate * b.len / b.n);
         const double intervalUs = (b.len / b.n) / v * 1e6;
         if (budgetUs_ < intervalUs) return;
         budgetUs_ -= intervalUs;
@@ -214,7 +221,7 @@ void MotionEngine::advance(uint32_t elapsedMicros) {
         if (accX_ >= b.n) { accX_ -= b.n; sx = true; }
         accY_ += b.ady;
         if (accY_ >= b.n) { accY_ -= b.n; sy = true; }
-        driver_->step(sx, sy);
+        driver_->stepTimed(sx, sy, static_cast<uint32_t>(budgetUs_));   // due budgetUs_ ago
         pos_.applySteps(sx ? (b.posX ? 1 : -1) : 0, sy ? (b.posY ? 1 : -1) : 0);
         steps_++;
         speed_ = v;

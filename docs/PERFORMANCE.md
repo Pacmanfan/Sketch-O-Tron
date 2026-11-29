@@ -18,6 +18,15 @@ times against the board), and anything involving real motors.
 
 ## Firmware size
 
+V3's MCP23017 motor output (REQ-CHAT-20261129-002) was measured on
+2026-11-29 with `pio run -e cyd` on its build:
+
+| Item | Value |
+|---|---|
+| Firmware image (`firmware.bin`) with the V3 motor output | 1,951,440 bytes, 93.1 % of the 2,097,152-byte application partition (145,712 bytes left) |
+| The simple-mode build before it | 1,921,520 bytes: V3 adds 29,920 bytes |
+| Static RAM reported by `pio run` | 82,676 bytes (25.2 % of 327,680), +2,752 (the 256-event step ring is 2 KB) |
+
 The simple (kiosk) mode (REQ-CHAT-20261128-004) was measured on 2026-11-28
 with `pio run` on its final build and on its parent commit, in a separate
 worktree:
@@ -98,6 +107,130 @@ kept as they were:
 | Static RAM (data + bss) | about 78 KB |
 | Browser interface embedded in the image | 3 files, 38 KB uncompressed (stored gzip-compressed) |
 | LittleFS partition | 2,031,616 bytes usable; a factory-fresh store with the four samples uses about 160 KB |
+
+## V3 motion output (MCP23017)
+
+How the step pulses that go through the MCP23017 behave
+(REQ-CHAT-20261129-002, ADR-000209, SOT-MOT-008). The kinds of result are
+kept apart. **Only theoretical and simulated results exist so far.** The board
+was not connected for this change and the V3 hardware is not built, so
+nothing below is a measurement on hardware.
+
+### Theoretical (bus arithmetic)
+
+400 kHz I2C, so the SCL period is 2.5 µs. A byte takes 9 periods (8 data bits
+plus ACK), plus one period each for START and STOP.
+
+| Transaction | Bytes incl. address | Periods | Bus time |
+|---|---|---|---|
+| Step pulse, one write [OLATA, rise, fall] | 4 | 38 | 95 µs |
+| Direction or enable write | 3 | 29 | 72.5 µs |
+| One-register read (the 20 ms alive check) | 4 (with repeated START) | 39 | 97.5 µs |
+
+* **STEP high:** one byte, 22.5 µs. The A4988 needs 1 µs.
+* **Theoretical maximum:** 10,526 pulse writes per second on a saturated
+  bus with no software time.
+* **With the model's 30 µs of software per transaction:** 125 µs per write,
+  8,000 writes/s.
+* Simultaneous X and Y steps share one write. Independent edges need one
+  write each.
+
+Bus utilization at the owner's test rates (125 µs per write):
+
+| Rate per axis | Together (1 write per step) | Independent (2 writes) |
+|---:|---:|---:|
+| 250 steps/s | 3.1 % | 6.3 % |
+| 500 | 6.3 % | 12.5 % |
+| 1,000 | 12.5 % | 25 % |
+| 1,500 | 18.8 % | 37.5 % |
+| 2,000 | 25 % | 50 % |
+| 3,000 | 37.5 % | 75 % |
+
+### Simulated (firmware simulation on the modeled bus)
+
+How these results were produced:
+
+* The real backend code (`McpMotionOutput`, `StepExecutor`,
+  `McpStepperDriver`) and the unchanged `MotionEngine` run against the
+  register model (`McpRegisterModel`).
+* The model's transactions take the modeled time on a virtual clock.
+* The command was
+  `build/debug/sketch-o-tron-sim motionbus --out DIR --speed S --rate R [--overhead US]`,
+  run on 2026-11-29.
+* Each run covers every look at its start values on the four samples: 32
+  drawings, planned with the device's resource limits.
+
+| Drawing speed | Step-event limit | Peak rate (100 ms) | Peak bus | Worst lateness | Lost steps | Over budget (peak bus > 50 %) |
+|---|---|---:|---:|---:|---:|---:|
+| 90 units/s (the default, 360 steps/s) | 1,000 | 360 /s | 4.7 % | 125 µs | 0 | 0 of 32 |
+| 120 units/s (the maximum, 480 steps/s) | 1,000 | 480 /s | 6.2 % | 125 µs | 0 | 0 of 32 |
+| 250 units/s (1,000 steps/s) | 1,000 | 1,000 /s | 12.7 % | 125 µs | 0 | 0 of 32 |
+| 500 units/s | 3,000 | 1,870 /s | 23.5 % | 125 µs | 0 | 0 of 32 |
+| 750 units/s | 3,000 | 1,890 /s | 23.7 % | 125 µs | 0 | 0 of 32 |
+| 500 units/s, 100 µs overhead | 3,000 | 1,880 /s | 36.8 % | 195 µs | 0 | 0 of 32 |
+
+* Above about 1,900 steps/s the planner's acceleration limits on these
+  paths, not the bus, keep the rate down.
+* The worst lateness is the time of one write: 125 µs, or 195 µs with
+  100 µs of overhead. It occurs when a write is still running at the next
+  deadline. Before a fix made during this work
+  (DIR writes now scheduled ahead of their pulse, and lag repaid even for
+  sparse events), lateness reached 4 ms on the raster looks.
+
+The unit and integration tests (`mcp_*`, `executor_*`, `mcp_motion_*`)
+check on the same model that:
+
+* every edge reaches the pins once;
+* a pulse is high for 22.5 µs;
+* DIR changes only between pulses, with setup and hold;
+* ENABLE goes low before the first edge and high after the last;
+* the spacing never falls below the planned interval minus 10 % after a
+  stall;
+* a whole drawing job through `Application` ends with the pin count equal to
+  the engine's position.
+
+### Measured on the CYD (device timestamps): not yet
+
+`mcptest <rate> <seconds> xy|alt [model]` (console) and
+`firmware/mcp_check.py` take timestamps on the CYD before and after each
+I2C transaction. They report:
+
+* the interval (mean, min, max, peak-to-peak, standard deviation);
+* the lateness against the deadline;
+* the transaction time;
+* lost steps;
+* the X/Y offset.
+
+They run at 250, 500, 1,000, 1,500, 2,000 and 3,000 events/s, under these
+conditions:
+
+* idle;
+* display and touch activity;
+* Wi-Fi off;
+* Wi-Fi on.
+
+With `--model` they measure the scheduling on a board without the chip.
+**Not run yet**: the board was not connected.
+
+### Measured at the A4988 inputs (logic analyzer) and with motors: not yet
+
+These need the V3 hardware: `hardware/electrical/v3/README.md` section 10.
+Nothing has been measured.
+
+### Operational limit
+
+**Provisional: 1,000 step events per second**
+(`McpStepperDriver::Config::maxStepRate`), which the motion engine never
+exceeds. It comes from the model: 12.5 % of the bus, 25 % if both axes
+stepped independently. The default drawing speed asks for at most 480.
+
+* **Maximum tested rate:** none on hardware.
+* **Recommended continuous rate:** not established.
+* **Maximum tested simultaneous X/Y rate:** none on hardware.
+* **Worst measured jitter:** none measured.
+
+The limit is replaced only by a measured one: the highest rate with no lost
+pulse and bounded jitter under Wi-Fi and display load, less a margin.
 
 ## Memory on the device
 
