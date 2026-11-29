@@ -72,7 +72,7 @@ Kinematics MotionSettings::kinematics(double speedFactor) const {
 Json Settings::toJson() const {
     Json j = Json::object();
     j.set("version", version);
-    j.set("system", Json::object().set("first_run_done", system.firstRunDone));
+    j.set("system", Json::object().set("first_run_done", system.firstRunDone).set("kiosk", system.kiosk));
     Json m = Json::object();
     m.set("name", machine.name).set("driver", machine.driver);
     m.set("draw_width", machine.drawWidth).set("draw_height", machine.drawHeight);
@@ -112,7 +112,7 @@ Status Settings::fromJson(const Json& j, Settings& out) {
     const Json& ne = j.get("network");
     for (const Json* sec : {&sys, &m, &mo, &dr, &di, &ne})
         if (!sec->isNull() && !sec->isObject()) return bad("Settings sections must be objects");
-    bool ok = readBool(sys, "first_run_done", s.system.firstRunDone, st) &&
+    bool ok = readBool(sys, "first_run_done", s.system.firstRunDone, st) && readBool(sys, "kiosk", s.system.kiosk, st) &&
               readStr(m, "name", s.machine.name, st) && readStr(m, "driver", s.machine.driver, st) &&
               readInt(m, "draw_width", s.machine.drawWidth, st) && readInt(m, "draw_height", s.machine.drawHeight, st) &&
               readInt(m, "travel_min_x", s.machine.travelMinX, st) && readInt(m, "travel_max_x", s.machine.travelMaxX, st) &&

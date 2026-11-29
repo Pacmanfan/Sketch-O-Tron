@@ -37,6 +37,7 @@ build/debug/sketch-o-tron-sim --wifi --port 8080      # also serve the browser i
 build/debug/sketch-o-tron-sim --headless --wifi       # browser interface only
 build/debug/sketch-o-tron-sim --embedded-limits       # behave like the ESP32 regarding sizes
 build/debug/sketch-o-tron-sim --speed 8 --data my-data --skip-setup
+build/debug/sketch-o-tron-sim --full                  # start in full mode instead of the simple mode
 ```
 
 Storage is a host directory (`--data`, default `sim-data`), limited to the
@@ -50,7 +51,8 @@ Command-line tools on the same core:
 ```bash
 build/debug/sketch-o-tron-sim profiles
 build/debug/sketch-o-tron-sim convert --image photo.jpg --profile "Portrait" --out out/ [--set contrast=30] [--embedded-limits]
-build/debug/sketch-o-tron-sim screenshots --out shots/          # PNG of every touchscreen screen
+build/debug/sketch-o-tron-sim screenshots --out shots/          # PNG of every touchscreen screen, then a touch-driven simple-mode session
+build/debug/sketch-o-tron-sim looks --out looks/                # the simple mode's looks and control extremes on the samples (PNGs, looks.tsv)
 build/debug/sketch-o-tron-sim bench --images tests/image_regression/images --out bench.md
 ```
 

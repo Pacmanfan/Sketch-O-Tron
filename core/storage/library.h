@@ -127,6 +127,14 @@ public:
     std::unique_ptr<IReadStream> openJob(const std::string& id);
     Status readJob(const std::string& id, std::string& data);
     Status removeJob(const std::string& id);
+    // Jobs saved by the simple (kiosk) mode (ADR-000207): their ids are kept in
+    // /cfg/managed_jobs, a sealed list beside the history; the job files are
+    // unchanged. Only these jobs may be removed by the kiosk's retention rule
+    // (Application::saveJob); every other job is protected. A missing or
+    // damaged list means that no job is managed, so nothing becomes removable.
+    bool isManagedJob(const std::string& id) const;
+    Status setManagedJob(const std::string& id, bool managed);
+    const std::vector<std::string>& managedJobs() const { return managed_; }
 
     // ---- history / interruption marker ----------------------------------------------
     const std::vector<HistoryEntry>& history() const { return history_; }
@@ -151,6 +159,7 @@ private:
     std::string newId(const char* prefix, const char* counterKey);
     ArtworkMeta* findMutable(const std::string& id);
     Status saveHistory();
+    Status saveManaged();
 
     IFileSystem& fs_;
     // The thumbnail read last (3 KB). The touchscreen shows the selected
@@ -163,6 +172,7 @@ private:
     std::vector<ArtworkMeta> artworks_;
     std::vector<JobSummary> jobs_;
     std::vector<HistoryEntry> history_;
+    std::vector<std::string> managed_;   // kiosk-managed job ids, oldest first
     std::vector<std::string> problems_;
     uint32_t nextArt_ = 1, nextJob_ = 1;
 };

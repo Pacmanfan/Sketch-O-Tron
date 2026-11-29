@@ -29,6 +29,7 @@ struct SimOptions {
     bool embeddedLimits = false;               // apply the ESP32 resource limits
     bool workbench = true;                     // second view: virtual Etch A Sketch + debug tools
     bool skipWizard = false;                   // mark first-run setup as done
+    bool fullMode = false;                     // start in the full interface instead of the simple mode (system.kiosk = false)
     bool backgroundProcessing = true;          // false: conversions run inline (deterministic tests)
     std::string webRoot;                       // browser UI files (default: ui/web of the source tree)
 };
@@ -84,6 +85,8 @@ public:
 
     // ---- touchscreen automation (headless) ----
     void click(int x, int y);
+    // Presses at (x, y) for `ms` of device time, then releases (long press, hold to repeat).
+    void hold(int x, int y, uint32_t ms);
     bool screenshot(const std::string& hostPath);
     bool workbenchScreenshot(const std::string& hostPath);
 

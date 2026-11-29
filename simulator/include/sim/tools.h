@@ -37,6 +37,12 @@ int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::
 // sample artwork and writes a Markdown report.
 int toolBench(const std::string& outFile, const std::string& imageDir);
 
+// The simple mode's looks (core/image/looks.h) on the four built-in samples at
+// the device's resource limits: every look at its start values and at both
+// extremes of each control. Writes one path PNG per case and looks.tsv with
+// movements, length, estimate and times. Returns the number of cases (0: failure).
+int toolLooks(const std::string& outDir);
+
 // Renders a path as a PNG of the virtual screen (grey background, dark line).
 bool savePathPng(const std::string& hostPath, const std::vector<IPt>& path, int drawWidth, int drawHeight, int pixelWidth = 560);
 

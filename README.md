@@ -14,8 +14,8 @@ shows that path, and drives the motors. Nothing on the toy is modified.
 
 More screenshots and CAD renderings: `docs/GALLERY.md`.
 
-* **Software (V1, complete):** touchscreen interface, image conversion,
-  path planning, drawing jobs, motion control, an optional browser interface
+* **Software (V1, complete):** touchscreen interface (starts in a simple Picture → Style → Draw mode, `docs/KIOSK.md`;
+  full mode behind the gear), image conversion, path planning, drawing jobs, motion control, an optional browser interface
   over the device's own open Wi-Fi, and a desktop simulator running the same
   code. The motor electronics are chosen and wired on paper (`hardware/electrical/`); until the
   firmware drives them it runs with simulated motors (labelled). An interrupted drawing is never resumed.

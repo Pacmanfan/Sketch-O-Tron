@@ -31,8 +31,18 @@ enum class Screen {
     SettingsPage,
     Diagnostics,
     Wizard,
+    // Simple (kiosk) mode, ui_kiosk.cpp (SOT-UI-010..015)
+    KioskPicture,
+    KioskPhone,
+    KioskStyle,
+    KioskDraw,
+    KioskStart,
+    KioskDrawing,
     Count
 };
+
+// Time the gear of the kiosk's stage strip must be held to unlock the full interface.
+constexpr uint32_t kUnlockHoldMs = 2000;
 
 const char* screenName(Screen s);
 
@@ -63,6 +73,13 @@ public:
     void setTouchCalibrator(ITouchCalibrator* calibrator);
     void startTouchCalibration();
     int calibrationStep() const { return calStep_; }   // -1 idle, 0..3 targets, 4 confirm
+    // Simple (kiosk) mode.
+    static bool isKiosk(Screen s);
+    Screen kioskHome() const;               // where the kiosk starts (drawing screen while drawing)
+    bool kioskErased() const { return kioskErased_; }
+    // Test helpers: the screen's object tree and the preview the screen shows.
+    lv_obj_t* rootObject() const { return root_; }
+    const GrayImage& previewImage() const { return preview_; }
 
 private:
     typedef std::function<void()> Fn;
@@ -101,6 +118,22 @@ private:
     void buildSettingsPage();
     void buildDiagnostics();
     void buildWizard();
+    // ---- simple (kiosk) mode (ui_kiosk.cpp) ----
+    void buildKioskPicture();
+    void buildKioskPhone();
+    void buildKioskStyle();
+    void buildKioskDraw();
+    void buildKioskStart();
+    void buildKioskDrawing();
+    lv_obj_t* kioskBody();
+    void kioskStrip(int stage);              // 0..2 = Picture/Style/Draw, -1 = drawing
+    lv_obj_t* kioskButton(lv_obj_t* parent, const char* text, int x, int y, int w, int h, Fn fn, int kind, const lv_font_t* font);
+    lv_obj_t* kioskTile(lv_obj_t* parent, int x, int y, int w, int h, const std::string& caption, const std::string& value, uint32_t valueColor, Fn fn);
+    void kioskShowPreview(lv_obj_t* holder);
+    void kioskSetLook(int look, const int choice[3]);
+    void kioskApplyPending();
+    void kioskLeavePhone();
+    bool estimateReliable() const;
     void refreshLive();
     void updatePreview();
     void startProcessing(bool withPath);
@@ -172,6 +205,21 @@ private:
     uint64_t calDeadline_ = 0;
     // live widgets (valid for the current screen only)
     lv_obj_t* live_[12] = {nullptr};
+    // simple (kiosk) mode: presentation state only; the drawing state is the Application's
+    int kioskIndex_ = -1;                  // picture shown on Picture (-1: the selected one)
+    bool kioskStartPreview_ = false;       // Style: prepare the preview when it opens
+    int kioskWantLook_ = -1;               // a look chosen while a preview was still being prepared
+    int kioskWantChoice_[3] = {0, 0, 0};
+    bool kioskErased_ = false;             // "the screen is shaken clean" (the user's word, not a measurement)
+    int32_t kioskErasedAt_[2] = {0, 0};    // motor position when it was given: any movement withdraws it
+    bool kioskPhoneActive_ = false;        // the upload screen switched Wi-Fi on
+    uint32_t kioskImportSeen_ = 0;         // last import event already handled on the upload screen
+    std::string kioskReceived_;            // artwork received on the upload screen
+    std::string kioskProblem_;             // a reason shown on the current kiosk screen
+    uint64_t gearPressMs_ = 0;
+    bool gearFired_ = false;
+    int kioskSeenJob_ = -1;                // job state the drawing screen was built for
+    Screen builtScreen_ = Screen::Count;   // the screen built last (kiosk notices belong to one screen)
 };
 
 // Colours of the design system (graphite + amber).

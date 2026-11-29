@@ -869,3 +869,148 @@ TEST(app_full_card_reports_storage_full) {
     if (!st.ok()) CHECK(st.code == ErrorCode::StorageFull || st.code == ErrorCode::TooLarge);
     CHECK(app.library().usage().free < 120 * 1024);
 }
+
+// ---- simple mode: job retention (SOT-UI-013, ADR-000207) -------------------------------------
+
+namespace {
+// Generates a path for the artwork with the profile and saves it in the given mode.
+Status saveFor(AppRig& r, const std::string& art, const char* profile, JobSave mode, std::string* id) {
+    Status st = r.app->selectArtwork(art);
+    if (st.ok()) st = r.app->applyProfile(profile);
+    if (st.ok()) st = r.app->startProcessing(true);
+    if (st.ok()) st = r.app->processingStatus();
+    if (st.ok()) st = r.app->saveJob("", id, mode);
+    r.clock.advance(1000);   // distinct creation times: "oldest" is unambiguous
+    return st;
+}
+// A small valid job stored directly (filling the library without converting).
+std::string storeJob(AppRig& r, const std::string& art) {
+    DrawingJob j;
+    j.header.id = r.app->library().newJobId();
+    j.header.name = "Stored";
+    j.header.artworkId = art;
+    j.header.created = r.clock.unixTime();
+    j.header.width = 100;
+    j.header.height = 100;
+    j.path = {{0, 0}, {10, 0}, {10, 10}};
+    r.clock.advance(1000);
+    return r.app->library().saveJob(j).ok() ? j.header.id : std::string();
+}
+}  // namespace
+
+TEST(app_kiosk_save_replaces_the_pictures_previous_job_and_protects_others) {
+    AppRig r;
+    const std::string a1 = r.addArtwork("A"), a2 = r.addArtwork("B");
+    std::string k1, k2, k3, adv, k4, k5, again;
+    REQUIRE_OK(saveFor(r, a1, "Logo", JobSave::Kiosk, &k1));
+    CHECK(r.app->library().isManagedJob(k1));
+    REQUIRE_OK(saveFor(r, a1, "Line Art", JobSave::Kiosk, &k2));    // the same picture again: replaced
+    CHECK(r.app->library().findJob(k1) == nullptr);
+    CHECK(r.app->library().isManagedJob(k2));
+    CHECK_EQ(r.app->library().find(a1)->jobId, k2);
+    CHECK_EQ(r.app->library().jobs().size(), static_cast<size_t>(1));
+    REQUIRE_OK(saveFor(r, a2, "Logo", JobSave::Kiosk, &k3));        // another picture's job is kept
+    CHECK(r.app->library().findJob(k2) != nullptr);
+    REQUIRE_OK(saveFor(r, a1, "Logo", JobSave::Normal, &adv));      // full mode: not managed, nothing removed
+    CHECK(!r.app->library().isManagedJob(adv));
+    CHECK_EQ(r.app->library().jobs().size(), static_cast<size_t>(3));
+    REQUIRE_OK(saveFor(r, a1, "Line Art", JobSave::Kiosk, &k4));    // the picture's last job is a full-mode job: protected
+    CHECK(r.app->library().findJob(adv) != nullptr);
+    CHECK_EQ(r.app->library().jobs().size(), static_cast<size_t>(4));
+    REQUIRE_OK(r.app->library().setFavorite(a2, true));             // a favourite picture's kiosk job: protected
+    REQUIRE_OK(saveFor(r, a2, "Line Art", JobSave::Kiosk, &k5));
+    CHECK(r.app->library().findJob(k3) != nullptr);
+    CHECK(!r.app->jobRemovableByKiosk(k3));
+    CHECK(!r.app->jobRemovableByKiosk(adv));
+    CHECK(r.app->jobRemovableByKiosk(k4));
+    REQUIRE_OK(r.app->saveJob("", &again, JobSave::Kiosk));         // saving the same path again stores nothing new
+    CHECK_EQ(again, k5);
+    CHECK_EQ(r.app->library().jobs().size(), static_cast<size_t>(5));
+}
+
+TEST(app_kiosk_save_makes_room_from_the_oldest_kiosk_jobs_only) {
+    AppRig r;
+    const std::string a1 = r.addArtwork("A"), a2 = r.addArtwork("B"), a3 = r.addArtwork("C");
+    std::string old1, old2;
+    REQUIRE_OK(saveFor(r, a1, "Logo", JobSave::Kiosk, &old1));
+    REQUIRE_OK(saveFor(r, a2, "Logo", JobSave::Kiosk, &old2));
+    std::vector<std::string> stored;
+    while (r.app->library().jobs().size() < kMaxJobs) {
+        const std::string id = storeJob(r, a3);
+        REQUIRE(!id.empty());
+        stored.push_back(id);
+    }
+    std::string fresh;
+    REQUIRE_OK(saveFor(r, a3, "Logo", JobSave::Kiosk, &fresh));     // full: the oldest kiosk job makes room
+    CHECK(r.app->library().findJob(old1) == nullptr);
+    CHECK(r.app->library().findJob(old2) != nullptr);
+    CHECK(r.app->library().findJob(fresh) != nullptr);
+    CHECK_EQ(r.app->library().jobs().size(), kMaxJobs);
+    for (const auto& id : stored) CHECK(r.app->library().findJob(id) != nullptr);   // no full-mode job was touched
+    std::string blocked;
+    CHECK_CODE(saveFor(r, a1, "Line Art", JobSave::Normal, &blocked), ErrorCode::StorageFull);   // full mode: unchanged
+    // Only protected jobs left to remove: the kiosk reports instead of deleting.
+    REQUIRE_OK(r.app->library().setFavorite(a2, true));
+    REQUIRE_OK(r.app->library().setFavorite(a3, true));
+    const size_t before = r.app->library().jobs().size();
+    const Status st = saveFor(r, a1, "Line Art", JobSave::Kiosk, &blocked);
+    CHECK_CODE(st, ErrorCode::StorageFull);
+    CHECK(st.message.find("protected") != std::string::npos);
+    CHECK_EQ(r.app->library().jobs().size(), before);
+    CHECK(r.app->library().findJob(old2) != nullptr && r.app->library().findJob(fresh) != nullptr);
+}
+
+TEST(app_kiosk_jobs_are_capped_and_a_failed_save_keeps_the_previous_job) {
+    {
+        AppRig r;
+        const std::string art = r.addArtwork("A"), other = r.addArtwork("B");
+        std::vector<std::string> managed;
+        for (size_t i = 0; i < kKioskJobCap; i++) {   // earlier kiosk jobs of another picture
+            const std::string id = storeJob(r, other);
+            REQUIRE(!id.empty());
+            REQUIRE_OK(r.app->library().setManagedJob(id, true));
+            managed.push_back(id);
+        }
+        std::string fresh;
+        REQUIRE_OK(saveFor(r, art, "Logo", JobSave::Kiosk, &fresh));
+        CHECK_EQ(r.app->library().managedJobs().size(), kKioskJobCap);
+        CHECK(r.app->library().findJob(managed.front()) == nullptr);   // the oldest went
+        CHECK(r.app->library().findJob(managed[1]) != nullptr);
+        CHECK(r.app->library().findJob(fresh) != nullptr);
+    }
+    {
+        auto fs = std::make_shared<MemFileSystem>();
+        AppRig r(fs);
+        const std::string art = r.addArtwork("A");
+        std::string first, second;
+        REQUIRE_OK(saveFor(r, art, "Logo", JobSave::Kiosk, &first));
+        REQUIRE_OK(r.app->selectArtwork(art));
+        REQUIRE_OK(r.app->applyProfile("Line Art"));
+        REQUIRE_OK(r.app->startProcessing(true));
+        REQUIRE_OK(r.app->processingStatus());
+        fs->failWriteAfter(2);                                      // power cut while the job is written (write 1: the id counter)
+        CHECK(!r.app->saveJob("", &second, JobSave::Kiosk).ok());
+        CHECK(r.app->library().findJob(first) != nullptr);          // the previous job is untouched
+        CHECK(r.app->library().isManagedJob(first));
+        CHECK_EQ(r.app->library().jobs().size(), static_cast<size_t>(1));
+        fs->failWriteAfter(0);
+        REQUIRE_OK(r.app->saveJob("", &second, JobSave::Kiosk));    // and the next attempt replaces it
+        CHECK(r.app->library().findJob(first) == nullptr);
+        CHECK(r.app->library().findJob(second) != nullptr);
+    }
+}
+
+TEST(app_kiosk_start_blocker_accepts_the_unsaved_path_and_nothing_else) {
+    AppRig r;
+    const std::string art = r.addArtwork("A");
+    REQUIRE_OK(r.app->selectArtwork(art));
+    REQUIRE_OK(r.app->applyProfile("Logo"));
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE_OK(r.app->processingStatus());
+    REQUIRE_OK(r.originHere());
+    CHECK_CODE(r.app->startBlocker(), ErrorCode::InvalidState);     // the full interface: save first
+    CHECK_OK(r.app->startBlocker(true));                            // the simple mode saves as it starts
+    REQUIRE_OK(r.app->jog(5, 0, 100, kTouch));
+    r.runUntil([&] { return !r.app->motion().moving(); });
+    CHECK_CODE(r.app->startBlocker(true), ErrorCode::InvalidState); // every other check is the same: not at the origin
+}

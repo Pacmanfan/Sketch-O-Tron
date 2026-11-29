@@ -25,6 +25,7 @@ docs/architecture/              current system explanation
 * `docs/requirements/sketch_o_tron.md` — the product requirements (SOT-*), traced to `docs/SOFTWARE_SPEC.md` and to the tests that verify them.
 * `docs/requirements/sketch_o_tron_mechanical.md` — the requirements of the printable attachment (SOT-MECH-*), traced to `docs/PHYSICAL_DESIGN_SPEC.md` its revision `docs/PHYSICAL_DESIGN_SPEC_REV2.md` and the clamp addendum `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md`, `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md`; the CAD is in `hardware/cad/` (start with its `README.md`).
 * `docs/requirements/sketch_o_tron_electrical.md` — the electrical wiring reference (SOT-ELEC-*), traced to `docs/ELECTRICAL_WIRING_SPEC.md`; schematic, connection tables, wire list, layout and power-up checklist in `hardware/electrical/` (start with its `README.md`; ADR-000206).
+* `docs/KIOSK.md` — how to use the touchscreen's simple mode (Picture, Style, Draw) and reach full mode. Its implementation specification is `docs/ux/KIOSK_UX_AUDIT_SPEC.md` (SOT-UI-010..016, ADR-000207). It reconciles the owner's texts `docs/KIOSK_UX_AUDIT_SPEC.md` and `docs/KIOSK_IMPLEMENTATION_PROMPT.md` with the audit `docs/ux/KIOSK_UX_AUDIT.md`, which is historical, as presented. The looks are validated in `docs/ux/looks/`.
 * `docs/GALLERY.md` — the project in pictures: CAD renderings of the attachment, touchscreen and browser screenshots (`docs/images/`).
 * `docs/decisions/README.md` — active ADRs; historical records are under
   `docs/history/decisions/`.

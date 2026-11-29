@@ -236,6 +236,9 @@ void Ui::buildSettingsPage() {
                     }
                 });
             }, 2);
+            // Persistent: where the device starts (SOT-UI-015). Opening full mode by the gear does not change it.
+            actionRow("Start in simple mode", cur.system.kiosk ? "On: simple mode at power-on" : "Off: full mode at power-on", cur.system.kiosk ? "Turn off" : "Turn on",
+                      edit([](Settings& s) { s.system.kiosk = !s.system.kiosk; }), 0);
             break;
         }
     }
@@ -410,7 +413,7 @@ void Ui::buildWizard() {
             s.system.firstRunDone = true;
             report(app_.updateSettings(s));
             wizardStep_ = 0;
-            go(Screen::Main);
+            go(app_.settings().system.kiosk ? kioskHome() : Screen::Main);   // the simple mode follows the wizard
         } else {
             wizardStep_++;
             rebuild();

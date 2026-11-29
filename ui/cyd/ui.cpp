@@ -41,7 +41,8 @@ std::string dateText(int64_t t) {
 
 const char* screenName(Screen s) {
     static const char* names[] = {"main", "browser", "detail", "convert", "params", "prepare", "manual", "drawing",
-                                  "jobs", "import", "settings", "settings_page", "diagnostics", "wizard"};
+                                  "jobs", "import", "settings", "settings_page", "diagnostics", "wizard",
+                                  "kiosk_picture", "kiosk_phone", "kiosk_style", "kiosk_draw", "kiosk_start", "kiosk_drawing"};
     return static_cast<int>(s) < static_cast<int>(Screen::Count) ? names[static_cast<int>(s)] : "?";
 }
 
@@ -59,7 +60,9 @@ void Ui::begin(lv_display_t* display) {
     lv_obj_set_style_text_font(root_, &lv_font_montserrat_14, 0);
     lv_screen_load(root_);
     if (prev) lv_display_set_default(prev);
-    current_ = app_.settings().system.firstRunDone ? Screen::Main : Screen::Wizard;
+    // First start: the setup wizard. Then the simple mode, unless Settings, System turned it off.
+    const SystemSettings& sys = app_.settings().system;
+    current_ = !sys.firstRunDone ? Screen::Wizard : sys.kiosk ? kioskHome() : Screen::Main;
     seenRevision_ = app_.revision();
     seenNotice_ = app_.notice().seq;
     build();
@@ -165,16 +168,16 @@ lv_obj_t* Ui::header(const char* title, bool withBack) {
         lv_obj_set_style_radius(b, 0, 0);
         tx = 44;
     }
-    lv_obj_t* t = label(bar, title, tx, 4, kW - 104 - tx - 2, &lv_font_montserrat_16, withBack ? kText : kAccent);
+    lv_obj_t* t = label(bar, title, tx, 4, kW - 100 - tx - 2, &lv_font_montserrat_16, withBack ? kText : kAccent);
     (void)t;
     // Status indicators: Wi-Fi, position validity, machine state.
     statusIcons_ = lv_obj_create(bar);
     plain(statusIcons_, kPanel);
-    lv_obj_set_pos(statusIcons_, kW - 104, 0);
-    lv_obj_set_size(statusIcons_, 104, kHeader);
+    lv_obj_set_pos(statusIcons_, kW - 100, 0);
+    lv_obj_set_size(statusIcons_, 100, kHeader);
     label(statusIcons_, LV_SYMBOL_WIFI, 4, 5);
     label(statusIcons_, LV_SYMBOL_GPS, 28, 5);
-    label(statusIcons_, "", 50, 6, 52, &lv_font_montserrat_12);
+    label(statusIcons_, "", 50, 6, 48, &lv_font_montserrat_12);
     return bar;
 }
 
@@ -209,7 +212,14 @@ void Ui::toast(const std::string& text, uint32_t color) {
 }
 
 void Ui::report(const Status& st) {
-    if (!st.ok()) toast(st.message, kError);
+    if (st.ok()) return;
+    if (isKiosk(current_)) {
+        // The simple mode shows problems inside its own screen, never over the strip or the buttons.
+        kioskProblem_ = st.message;
+        if (current_ != Screen::KioskStart) rebuild();   // never rebuild under a held arrow
+        return;
+    }
+    toast(st.message, kError);
 }
 
 void Ui::closeModal() { pendingCloseModal_ = true; }
@@ -230,19 +240,21 @@ lv_obj_t* modalBackdrop(lv_display_t* d) {
 void Ui::confirm(const std::string& title, const std::string& message, const char* okText, Fn onOk) {
     if (modal_) return;
     modal_ = modalBackdrop(display_);
-    lv_obj_t* box = panel(modal_, 24, 44, 272, 152);
-    label(box, title, 12, 10, 248, &lv_font_montserrat_16, kAccent);
+    // Large buttons (46 and 48 px tall, 154 px wide), as the simple mode requires (SOT-UI-014).
+    lv_obj_t* box = panel(modal_, 0, 30, 320, 180);
+    label(box, title, 12, 10, 296, &lv_font_montserrat_16, kAccent);
     lv_obj_t* msg = lv_label_create(box);
-    lv_obj_set_pos(msg, 12, 36);
-    lv_obj_set_width(msg, 248);
-    lv_label_set_long_mode(msg, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_font(msg, &lv_font_montserrat_12, 0);
+    lv_obj_set_pos(msg, 12, 38);
+    lv_obj_set_size(msg, 296, 70);
+    lv_label_set_long_mode(msg, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(msg, &lv_font_montserrat_14, 0);
     lv_label_set_text(msg, message.c_str());
-    button(box, "Cancel", 12, 106, 118, 36, [this] { closeModal(); });
-    button(box, okText, 142, 106, 118, 36, [this, onOk] {
+    button(box, "Cancel", 4, 122, 154, 46, [this] { closeModal(); });
+    lv_obj_t* ok = button(box, okText, 162, 120, 154, 48, [this, onOk] {
         closeModal();
         if (onOk) onOk();
     }, 2);
+    lv_obj_add_flag(ok, LV_OBJ_FLAG_USER_1);
 }
 
 void Ui::menu(const std::string& title, const std::vector<std::string>& items, std::function<void(int)> onPick) {
@@ -304,6 +316,12 @@ void Ui::build() {
         pendingRebuild_ = false;
         return;
     }
+    // Leaving the simple mode's upload screen in any way switches its Wi-Fi off.
+    if (kioskPhoneActive_ && current_ != Screen::KioskPhone) kioskLeavePhone();
+    if (current_ != builtScreen_) {
+        kioskProblem_.clear();
+        builtScreen_ = current_;
+    }
     if (modal_) {
         lv_obj_delete(modal_);
         modal_ = nullptr;
@@ -315,7 +333,9 @@ void Ui::build() {
     for (auto& l : live_) l = nullptr;
     previewImg_ = nullptr;
     // The preview bitmap is only kept while a screen shows it.
-    if (current_ != Screen::Convert && current_ != Screen::Prepare && current_ != Screen::Wizard) preview_.clear();
+    if (current_ != Screen::Convert && current_ != Screen::Prepare && current_ != Screen::Wizard && current_ != Screen::KioskStyle &&
+        current_ != Screen::KioskDraw && current_ != Screen::KioskDrawing)
+        preview_.clear();
     statusIcons_ = nullptr;
     body_ = nullptr;
     pendingRebuild_ = false;
@@ -334,6 +354,12 @@ void Ui::build() {
         case Screen::SettingsPage: buildSettingsPage(); break;
         case Screen::Diagnostics: buildDiagnostics(); break;
         case Screen::Wizard: buildWizard(); break;
+        case Screen::KioskPicture: buildKioskPicture(); break;
+        case Screen::KioskPhone: buildKioskPhone(); break;
+        case Screen::KioskStyle: buildKioskStyle(); break;
+        case Screen::KioskDraw: buildKioskDraw(); break;
+        case Screen::KioskStart: buildKioskStart(); break;
+        case Screen::KioskDrawing: buildKioskDrawing(); break;
         default: buildMain();
     }
     refreshLive();
@@ -375,7 +401,12 @@ void Ui::tick() {
     const Notice& n = app_.notice();
     if (n.seq != seenNotice_) {
         seenNotice_ = n.seq;
-        toast(n.text, n.level == LogLevel::Error ? kError : n.level == LogLevel::Warn ? kWarn : kOk);
+        if (!isKiosk(current_)) {
+            toast(n.text, n.level == LogLevel::Error ? kError : n.level == LogLevel::Warn ? kWarn : kOk);
+        } else if (n.level != LogLevel::Info) {   // the simple mode shows warnings in its own screen
+            kioskProblem_ = n.text;
+            if (current_ != Screen::KioskStart) pendingRebuild_ = true;
+        }
     }
     const uint64_t now = app_.nowMs();
     if (toast_ && now > toastUntil_) {
@@ -386,7 +417,8 @@ void Ui::tick() {
     // Screens with live values or in-progress input are refreshed in place;
     // the others are rebuilt when the application state changed.
     const bool liveOnly = current_ == Screen::Manual || current_ == Screen::Drawing || current_ == Screen::Params ||
-                          current_ == Screen::Wizard || current_ == Screen::Diagnostics;
+                          current_ == Screen::Wizard || current_ == Screen::Diagnostics || current_ == Screen::KioskStart ||
+                          current_ == Screen::KioskDrawing;
     if (app_.revision() != seenRevision_) {
         seenRevision_ = app_.revision();
         if (!liveOnly && !modal_) build();
@@ -394,8 +426,15 @@ void Ui::tick() {
     }
     // A background conversion finished while a live-only screen is shown.
     const bool processingNow = app_.processing();
-    if (wasProcessing_ && !processingNow && current_ == Screen::Wizard && !modal_) build();
-    wasProcessing_ = processingNow;
+    // Simple mode: a look chosen while the previous preview was still being prepared.
+    if (isKiosk(current_) && kioskWantLook_ >= 0 && !processingNow && !modal_) {
+        kioskApplyPending();
+        build();
+    } else if (wasProcessing_ && !processingNow && !modal_ &&
+               (current_ == Screen::Wizard || current_ == Screen::KioskStyle || current_ == Screen::KioskDraw)) {
+        build();
+    }
+    wasProcessing_ = app_.processing();
     if (now - lastLiveMs_ >= 200) {
         lastLiveMs_ = now;
         refreshLive();
@@ -427,7 +466,12 @@ std::string Ui::statusLine() const {
 // ---- main screen -----------------------------------------------------------------------------
 
 void Ui::buildMain() {
-    header("Sketch-O-Tron", false);
+    lv_obj_t* bar = header("Sketch-O-Tron", false);
+    // Back to the simple mode (SOT-UI-015).
+    lv_obj_t* simple = button(bar, "Simple mode", 126, 0, 94, kHeader, [this] { go(kioskHome()); }, 3);
+    lv_obj_set_style_radius(simple, 0, 0);
+    lv_obj_set_style_text_font(lv_obj_get_child(simple, 0), &lv_font_montserrat_12, 0);
+    lv_obj_set_style_text_color(lv_obj_get_child(simple, 0), col(kAccent), 0);
     lv_obj_t* c = content();
     // Current artwork and job.
     lv_obj_t* card = panel(c, 6, 6, 308, 84);

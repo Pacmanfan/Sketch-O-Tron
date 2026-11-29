@@ -18,6 +18,19 @@ times against the board), and anything involving real motors.
 
 ## Firmware size
 
+The simple (kiosk) mode (REQ-CHAT-20261128-004) was measured on 2026-11-28
+with `pio run` on its commit and on its parent, in a separate worktree:
+
+| Item | Value |
+|---|---|
+| Firmware image (`firmware.bin`) with the simple mode | 1,920,960 bytes, 91.6 % of the 2,097,152-byte application partition (176,192 bytes left) |
+| The same at the parent commit | 1,885,216 bytes: the simple mode adds 35,744 bytes |
+| Static RAM reported by `pio run` | 79,924 bytes (24.4 % of 327,680) |
+| LVGL pool peak, simulator on a 64-bit host | full-mode screens 37,920 bytes, simple-mode session 37,280 bytes (`sketch-o-tron-sim screenshots`; the device's 32-bit figure is lower and not yet measured for the simple mode) |
+
+The figures below this paragraph were measured earlier (2026-11-25) and are
+kept as they were:
+
 | Item | Value |
 |---|---|
 | Firmware image (`firmware.bin`) | 1,820,192 bytes, 87 % of the 2,097,152-byte application partition |

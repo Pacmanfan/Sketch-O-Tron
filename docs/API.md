@@ -438,6 +438,7 @@ invalid nothing changes.
 |---|---|---|---|
 | (top) | `version` | int | Must be 1 if sent (`415` otherwise) |
 | `system` | `first_run_done` | bool | |
+| | `kiosk` | bool | `true` (default): the touchscreen starts in the simple mode; `false`: in full mode. A stored file without the key loads with `true` |
 | `machine` | `name` | string | Valid name (1..40 bytes) |
 | | `driver` | string | `none` or `simulated` |
 | | `draw_width`, `draw_height` | int | 50..20000 |

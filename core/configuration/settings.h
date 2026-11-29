@@ -73,6 +73,9 @@ struct NetworkSettings {
 
 struct SystemSettings {
     bool firstRunDone = false;
+    // Simple (kiosk) mode at power-on (SOT-UI-010). A file without the key
+    // keeps this default, so stored settings of older firmware stay valid.
+    bool kiosk = true;
 };
 
 struct Settings {

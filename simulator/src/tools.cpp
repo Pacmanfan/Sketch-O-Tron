@@ -11,6 +11,7 @@
 #include "common/util.h"
 #include "configuration/settings.h"
 #include "image/decode.h"
+#include "image/looks.h"
 #include "jobs/job.h"
 #include "sim/simulator.h"
 
@@ -132,7 +133,168 @@ int toolConvert(const std::string& imagePath, const std::string& profile, const 
     return 0;
 }
 
-int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names) {
+namespace {
+// A complete simple-mode session driven by touches only, as a person would:
+// Picture, Style (every look), Draw, start point, erase, Start, Drawing,
+// Finished, New picture; then an upload from a phone; then full mode by the
+// gear. Every screenshot is the simulator's real output at 320 x 240.
+int kioskSession(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names) {
+    removeHostTree(dataDir);
+    SimOptions opt;
+    opt.dataDir = dataDir;
+    opt.headless = true;
+    opt.manualClock = true;
+    opt.httpPort = 0;
+    opt.skipWizard = true;
+    opt.backgroundProcessing = false;
+    Simulator sim(opt);
+    if (!sim.start().ok()) return 0;
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+    int count = 0;
+    auto shot = [&](const std::string& name) {
+        sim.step(150);
+        if (sim.screenshot(outDir + "/" + name + ".png")) {
+            count++;
+            if (names) names->push_back(name);
+        }
+    };
+    auto settle = [&] {
+        for (int i = 0; i < 200 && (app.processing() || ui.current() == Screen::Count); i++) sim.step(50);
+        sim.step(200);
+    };
+    shot("kiosk-1-picture");
+    sim.click(286, 108);                        // next picture
+    shot("kiosk-1-picture-next");
+    sim.click(239, 214);                        // Next: Style
+    settle();
+    shot("kiosk-2-style");
+    for (int i = 0; i < 8; i++) {               // the eight looks, tapping the picture
+        sim.click(100, 100);
+        settle();
+        char name[40];
+        snprintf(name, sizeof(name), "kiosk-look-%d", i + 1);
+        shot(name);
+    }
+    sim.click(258, 73);                         // a look control
+    settle();
+    shot("kiosk-2-style-control");
+    sim.click(239, 214);                        // Next: Draw
+    settle();
+    shot("kiosk-3-draw-start-point");
+    sim.click(258, 73);                         // 1 Start point
+    shot("kiosk-3b-start-point");
+    sim.click(159, 105);                        // right
+    sim.step(1500);
+    sim.click(96, 155);                         // down
+    sim.step(1500);
+    sim.click(239, 214);                        // Start here
+    shot("kiosk-3-draw-erase");
+    sim.click(258, 123);                        // 2 Erase screen: done
+    shot("kiosk-3-draw-ready");
+    sim.click(239, 214);                        // Start drawing
+    sim.setSpeed(8);
+    sim.step(6000);
+    shot("kiosk-4-drawing");
+    sim.click(81, 214);                         // Pause
+    sim.step(1000);
+    shot("kiosk-4-drawing-paused");
+    sim.click(81, 214);                         // Resume
+    for (int i = 0; i < 4000 && app.drawingActive(); i++) sim.step(500);
+    shot("kiosk-5-finished");
+    sim.click(81, 213);                         // New picture
+    shot("kiosk-1-picture-again");
+    // Upload from a phone: the browser's POST /artworks ends in Application::importArtwork.
+    sim.click(81, 213);                         // From phone
+    shot("kiosk-6-phone-waiting");
+    GrayImage img;
+    if (img.create(200, 150, 0xF0)) {
+        for (int y = 30; y < 120; y++)
+            for (int x = 50; x < 150; x++) img.at(x, y) = static_cast<uint8_t>((x + y) % 64 < 32 ? 0x30 : 0xB0);
+        const std::string bmp = encodeBmp(img);
+        ArtworkMeta meta;
+        app.importArtwork(reinterpret_cast<const uint8_t*>(bmp.data()), bmp.size(), "From my phone", meta);
+    }
+    sim.step(300);
+    shot("kiosk-6-phone-received");
+    sim.click(239, 214);                        // Continue: Wi-Fi off, then Style
+    settle();
+    shot("kiosk-6-phone-style");
+    // Full mode: hold the gear, confirm.
+    sim.hold(292, 20, kUnlockHoldMs + 300);
+    shot("kiosk-7-unlock-confirm");
+    sim.click(239, 174);                        // Open
+    shot("kiosk-7-full-mode-main");
+    lv_mem_monitor_t mon;
+    lv_mem_monitor(&mon);
+    printf("LVGL pool, simple-mode session: peak use %u bytes on this (64-bit) host\n", static_cast<unsigned>(mon.max_used));
+    return count;
+}
+}  // namespace
+
+int toolLooks(const std::string& outDir) {
+    makeHostDirs(outDir);
+    std::string tsv = "sample\tlook\tcase\tsettings\tmovements\tlength\tconnector\test_s\tconvert_ms\tpath_ms\tfile\n";
+    int cases = 0;
+    for (const SampleArtwork& sample : sampleArtworks()) {
+        GrayImage rendered, source;
+        if (!rendered.create(240, 172)) return 0;   // as the application renders its samples
+        sample.render(rendered);
+        // As stored by the library: 160 px on the long side.
+        const int w = 160, h = std::max(1, rendered.height() * 160 / rendered.width());
+        if (!resizeImage(rendered, w, h, source).ok()) return 0;
+        std::string sampleKey = sample.name;
+        for (char& ch : sampleKey) ch = ch == ' ' || ch == '-' ? '_' : static_cast<char>(tolower(ch));
+        for (const Look& look : looks()) {
+            struct Case { std::string name; int choice[kLookControls]; };
+            std::vector<Case> list;
+            Case start;
+            start.name = "start";
+            lookStartChoices(look, start.choice);
+            list.push_back(start);
+            for (int slot = 0; slot < kLookControls; slot++) {
+                const LookControl& ctl = look.controls[slot];
+                if (!ctl.label) continue;
+                for (int k : {0, ctl.count - 1}) {
+                    if (k == ctl.start) continue;
+                    Case c = start;
+                    c.choice[slot] = k;
+                    c.name = std::string(ctl.label) + "=" + ctl.choices[k].label;
+                    list.push_back(c);
+                }
+            }
+            for (const Case& c : list) {
+                const ConversionSettings s = applyLook(look, ConversionSettings(), c.choice);
+                PipelineResult r;
+                Status st = runPipeline(source, s, ResourceLimits::embedded(), r);
+                std::string caseKey = c.name;
+                for (char& ch : caseKey) ch = isalnum(static_cast<unsigned char>(ch)) ? static_cast<char>(tolower(ch)) : '_';
+                const std::string file = sampleKey + "-" + look.key + "-" + caseKey + ".png";
+                std::string values;
+                for (int slot = 0; slot < kLookControls; slot++)
+                    if (look.controls[slot].label)
+                        values += std::string(values.empty() ? "" : " ") + paramTable()[static_cast<int>(look.controls[slot].param)].key + "=" +
+                                  std::to_string(s.get(look.controls[slot].param));
+                if (!st.ok()) {
+                    tsv += sampleKey + "\t" + look.key + "\t" + c.name + "\t" + values + "\tERROR " + st.message + "\n";
+                    continue;
+                }
+                savePathPng(outDir + "/" + file, r.path, r.drawWidth, r.drawHeight, 168);
+                char row[256];
+                snprintf(row, sizeof(row), "%u\t%.0f\t%.0f\t%.0f\t%.1f\t%.1f\t", static_cast<unsigned>(r.stats.movements), r.stats.length,
+                         r.stats.connectorLength, r.estimatedSeconds, r.convertMs, r.pathMs);
+                tsv += sampleKey + "\t" + look.key + "\t" + c.name + "\t" + values + "\t" + row + file + "\n";
+                cases++;
+            }
+        }
+    }
+    writeHostFile(outDir + "/looks.tsv", tsv);
+    printf("%d look case(s) written to %s\n", cases, outDir.c_str());
+    return cases;
+}
+
+namespace {
+int fullModeScreens(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names) {
     removeHostTree(dataDir);
     makeHostDirs(outDir);
     SimOptions opt;
@@ -141,6 +303,7 @@ int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::
     opt.manualClock = true;
     opt.httpPort = 0;
     opt.backgroundProcessing = false;
+    opt.fullMode = true;   // the full interface's screens; the simple mode follows at the end
     Simulator sim(opt);
     if (!sim.start().ok()) return 0;
     int count = 0;
@@ -279,6 +442,14 @@ int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::
     lv_mem_monitor(&mon);
     printf("LVGL pool: peak use %u bytes on this (64-bit) host\n", static_cast<unsigned>(mon.max_used));
     return count;
+}
+}  // namespace
+
+// One simulator at a time: each owns the LVGL display and its touch input.
+int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names) {
+    const int full = fullModeScreens(outDir, dataDir, names);
+    if (full == 0) return 0;
+    return full + kioskSession(outDir, dataDir + "-kiosk", names);
 }
 
 int toolBench(const std::string& outFile, const std::string& imageDir) {

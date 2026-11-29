@@ -21,11 +21,13 @@ static void usage() {
         "      --speed X           simulation speed factor (0.25 .. 64)\n"
         "      --wifi              start with the access point (browser interface) enabled\n"
         "      --skip-setup        skip the first-run setup wizard\n"
+        "      --full              start in the full interface instead of the simple mode\n"
         "      --embedded-limits   apply the ESP32 resource limits\n"
         "      --no-workbench      touchscreen window only\n"
         "      --headless          no windows (browser interface only)\n"
         "  sketch-o-tron-sim convert --image FILE --profile NAME --out DIR [--set key=value]... [--embedded-limits]\n"
-        "  sketch-o-tron-sim screenshots --out DIR        save PNGs of every touchscreen screen\n"
+        "  sketch-o-tron-sim screenshots --out DIR        save PNGs of every touchscreen screen (full and simple mode)\n"
+        "  sketch-o-tron-sim looks --out DIR              the simple mode's looks on the samples (path PNGs, looks.tsv)\n"
         "  sketch-o-tron-sim bench --images DIR --out FILE.md   measure conversion for every profile\n"
         "  sketch-o-tron-sim profiles                     list the built-in conversion profiles\n");
 }
@@ -68,6 +70,7 @@ int main(int argc, char** argv) {
         return n > 0 ? 0 : 1;
     }
     if (mode == "bench") return toolBench(value("--out", "bench.md"), value("--images", "tests/image_regression/images"));
+    if (mode == "looks") return toolLooks(value("--out", "looks")) > 0 ? 0 : 1;
     if (mode != "run") {
         usage();
         return 2;
@@ -82,6 +85,7 @@ int main(int argc, char** argv) {
     opt.embeddedLimits = flag("--embedded-limits");
     opt.workbench = !flag("--no-workbench");
     opt.skipWizard = flag("--skip-setup");
+    opt.fullMode = flag("--full");
     Simulator sim(opt);
     Status st = sim.start();
     if (!st.ok()) {

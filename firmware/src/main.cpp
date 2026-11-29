@@ -79,6 +79,11 @@ void serialConsole() {
             int x = 0, y = 0;
             if (sscanf(cmd.c_str() + 4, "%d %d", &x, &y) == 2) cydInjectTouch(x, y, 120);
             Serial.printf("tap %d %d\n", x, y);
+        } else if (cmd.compare(0, 5, "hold ") == 0) {
+            // A long press (the simple mode's gear is held for 2 s to open full mode).
+            int x = 0, y = 0, ms = 0;
+            if (sscanf(cmd.c_str() + 5, "%d %d %d", &x, &y, &ms) == 3 && ms > 0 && ms <= 10000) cydInjectTouch(x, y, static_cast<uint32_t>(ms));
+            Serial.printf("hold %d %d %d\n", x, y, ms);
         } else if (cmd == "where" && ui) {
             Serial.printf("screen %s modal %d\n", screenName(ui->current()), ui->modalOpen() ? 1 : 0);
         } else if (cmd == "lvmem") {

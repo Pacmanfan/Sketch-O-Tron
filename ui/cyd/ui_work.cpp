@@ -452,8 +452,39 @@ void Ui::refreshLive() {
         lv_obj_set_style_text_color(st, col(text == "FAULT" ? kError : text == "No motors" ? kWarn : kMuted), 0);
     }
     char buf[96];
-    if ((current_ == Screen::Convert || current_ == Screen::Prepare) && live_[0]) {
+    if ((current_ == Screen::Convert || current_ == Screen::Prepare || current_ == Screen::KioskStyle) && live_[0]) {
         lv_bar_set_value(live_[0], app_.processingPercent(), LV_ANIM_OFF);
+    }
+    if (current_ == Screen::KioskStart && live_[0]) {   // a problem replaces the instruction (no rebuild under a held arrow)
+        const std::string text = kioskProblem_.empty() ? std::string("Move the dot to the top-left corner.") : kioskProblem_;
+        if (strcmp(lv_label_get_text(live_[0]), text.c_str()) != 0) {
+            lv_label_set_text(live_[0], text.c_str());
+            lv_obj_set_style_text_color(live_[0], col(kioskProblem_.empty() ? kText : kWarn), 0);
+        }
+    }
+    if (current_ == Screen::KioskDrawing && live_[0]) {
+        const JobState s = app_.jobState();
+        if (static_cast<int>(s) != kioskSeenJob_) {   // started, finished, stopped: other buttons
+            rebuild();
+            return;
+        }
+        const JobProgress pr = app_.progress();
+        snprintf(buf, sizeof(buf), "%d%%", pr.percent);
+        lv_label_set_text(live_[0], buf);
+        lv_bar_set_value(live_[3], pr.percent, LV_ANIM_OFF);
+        std::string left;
+        if (app_.drawingActive() && estimateReliable() && pr.remainingSeconds > 0) {
+            const int min = std::max(1, static_cast<int>(pr.remainingSeconds / 60.0 + 0.999));
+            snprintf(buf, sizeof(buf), min < 60 ? "about %d min left" : "about %d h left", min < 60 ? min : (min + 59) / 60);
+            left = buf;
+        }
+        lv_label_set_text(live_[1], left.c_str());
+        const char* state = s == JobState::Running ? "Drawing" : s == JobState::Paused ? "Paused" : s == JobState::Completed ? "Finished!"
+                            : s == JobState::Stopped ? "Stopped" : s == JobState::Interrupted ? "Interrupted" : s == JobState::Fault ? "Needs help" : "";
+        lv_label_set_text(live_[2], state);
+        lv_obj_set_style_text_color(live_[2], col(s == JobState::Running || s == JobState::Completed ? kOk : s == JobState::Fault ? kError : kWarn), 0);
+        if (live_[4]) lv_label_set_text(live_[4], s == JobState::Paused ? LV_SYMBOL_PLAY " Resume" : LV_SYMBOL_PAUSE " Pause");
+        return;
     }
     if (current_ == Screen::Manual && live_[0]) {
         PositionManager& p = app_.position();

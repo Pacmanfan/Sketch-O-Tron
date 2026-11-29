@@ -6,9 +6,12 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <chrono>
 #include <cstring>
+#include <thread>
 
 #include "fixtures.h"
+#include "image/looks.h"
 #include "platform/posix_fs.h"
 #include "sim/simulator.h"
 #include "sim/tools.h"
@@ -26,6 +29,7 @@ SimOptions headless(const std::string& name, int port = -1) {
     o.httpPort = port;
     o.skipWizard = true;
     o.backgroundProcessing = false;
+    o.fullMode = true;   // these tests drive the full interface; the simple mode has its own (sim_kiosk_*)
     return o;
 }
 
@@ -639,4 +643,520 @@ TEST(sim_memory_card_option_puts_artwork_and_jobs_on_the_card) {
     }
     removeHostTree(o.dataDir);
     removeHostTree(o.cardDir);
+}
+
+
+// ---- simple (kiosk) mode (SOT-UI-010..015) --------------------------------------------------------
+
+namespace {
+SimOptions kioskOptions(const std::string& name, int port = -1, bool background = false) {
+    SimOptions o = headless(name, port);
+    o.fullMode = false;
+    o.backgroundProcessing = background;
+    return o;
+}
+// Touch targets of the simple mode (screen coordinates, docs/ux/KIOSK_UX_AUDIT_SPEC.md).
+const Tap kKPrev{34, 108}, kKNext{286, 108}, kKPicture{160, 99}, kKLeft{81, 213}, kKRight{239, 214};
+const Tap kKPreview{100, 100}, kKControl1{258, 73}, kKControl2{258, 123}, kKDetail{116, 213}, kKStyleBack{35, 213};
+const Tap kKStartPoint{258, 73}, kKErase{258, 123};
+const Tap kKUp{96, 55}, kKJogRight{159, 105}, kKJogDown{96, 155};
+const Tap kKGear{292, 20}, kKConfirmOk{239, 174}, kKConfirmCancel{81, 175}, kKSimpleMode{173, 13};
+
+void settle(Simulator& sim) {
+    for (int i = 0; i < 600; i++) {
+        sim.step(50);
+        if (!sim.app().processing() && i > 2) break;
+        if (sim.options().backgroundProcessing) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    sim.step(200);
+}
+int currentLook(Simulator& sim, int* choice = nullptr) {
+    int ch[kLookControls];
+    const int l = findLook(sim.app().workspace().settings, ch);
+    if (choice)
+        for (int i = 0; i < kLookControls; i++) choice[i] = ch[i];
+    return l;
+}
+// The preview on the screen is the planned path of the workspace, rendered as the full interface renders it.
+bool previewIsThePath(Simulator& sim) {
+    const Workspace& ws = sim.app().workspace();
+    if (!ws.hasPath) return false;
+    GrayImage ref;
+    if (!ref.create(168, 120, 0xC9)) return false;
+    memset(ref.data(), 0xC9, ref.size());
+    ws.path.render(ws.drawWidth, ws.drawHeight, ref);
+    const GrayImage& shown = sim.ui().previewImage();
+    return shown.width() == ref.width() && shown.height() == ref.height() && memcmp(shown.data(), ref.data(), ref.size()) == 0;
+}
+void collect(lv_obj_t* o, const lv_obj_class_t* cls, std::vector<lv_obj_t*>& out) {
+    if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+    if (lv_obj_check_type(o, cls)) out.push_back(o);
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) collect(lv_obj_get_child(o, static_cast<int32_t>(i)), cls, out);
+}
+// SOT-UI-014: every target at least 46 px tall, primary at least 154 x 48, inside the screen,
+// no overlaps, at least 4 px apart; no label's text larger than its box. Returns the problems.
+std::vector<std::string> geometryProblems(Simulator& sim, const std::string& where) {
+    std::vector<std::string> problems;
+    lv_obj_t* root = sim.ui().rootObject();
+    lv_obj_update_layout(root);
+    lv_obj_t* top = lv_obj_get_parent(root) ? nullptr : nullptr;
+    (void)top;
+    std::vector<lv_obj_t*> buttons, labels;
+    lv_obj_t* layer = lv_display_get_layer_top(lv_obj_get_display(root));
+    if (sim.ui().modalOpen()) {
+        lv_obj_update_layout(layer);
+        collect(layer, &lv_button_class, buttons);   // a dialog covers the screen: only its buttons can be pressed
+        collect(layer, &lv_label_class, labels);
+    } else {
+        collect(root, &lv_button_class, buttons);
+        collect(root, &lv_label_class, labels);
+    }
+    std::vector<lv_area_t> areas;
+    for (lv_obj_t* b : buttons) {
+        lv_area_t a;
+        lv_obj_get_coords(b, &a);
+        const int w = lv_area_get_width(&a), h = lv_area_get_height(&a);
+        char buf[160];
+        if (h < 46) snprintf(buf, sizeof(buf), "%s: target %d,%d %dx%d is less than 46 px tall", where.c_str(), a.x1, a.y1, w, h), problems.push_back(buf);
+        if (lv_obj_has_flag(b, LV_OBJ_FLAG_USER_1) && (h < 48 || w < 154))
+            snprintf(buf, sizeof(buf), "%s: primary %d,%d %dx%d is smaller than 154 x 48", where.c_str(), a.x1, a.y1, w, h), problems.push_back(buf);
+        if (a.x1 < 0 || a.y1 < 0 || a.x2 > 319 || a.y2 > 239)
+            snprintf(buf, sizeof(buf), "%s: target %d,%d %dx%d leaves the screen", where.c_str(), a.x1, a.y1, w, h), problems.push_back(buf);
+        areas.push_back(a);
+    }
+    for (size_t i = 0; i < areas.size(); i++)
+        for (size_t j = i + 1; j < areas.size(); j++) {
+            const lv_area_t &a = areas[i], &b = areas[j];
+            const int gap = std::max(std::max(b.x1 - a.x2 - 1, a.x1 - b.x2 - 1), std::max(b.y1 - a.y2 - 1, a.y1 - b.y2 - 1));
+            if (gap < 4) {
+                char buf[160];
+                snprintf(buf, sizeof(buf), "%s: targets at %d,%d and %d,%d are %d px apart", where.c_str(), a.x1, a.y1, b.x1, b.y1, gap);
+                problems.push_back(buf);
+            }
+        }
+    for (lv_obj_t* l : labels) {
+        const char* text = lv_label_get_text(l);
+        if (!text || !*text) continue;
+        lv_area_t a;
+        lv_obj_get_coords(l, &a);
+        const lv_font_t* font = lv_obj_get_style_text_font(l, LV_PART_MAIN);
+        lv_point_t size;
+        lv_text_get_size(&size, text, font, lv_obj_get_style_text_letter_space(l, LV_PART_MAIN), lv_obj_get_style_text_line_space(l, LV_PART_MAIN),
+                         lv_area_get_width(&a), LV_TEXT_FLAG_NONE);
+        if (size.y > lv_area_get_height(&a) + 1) problems.push_back(where + ": text does not fit: '" + text + "'");
+    }
+    return problems;
+}
+void checkGeometry(Simulator& sim, const std::string& where) {
+    for (const auto& p : geometryProblems(sim, where)) printf("    %s\n", p.c_str());
+    CHECK(geometryProblems(sim, where).empty());
+}
+}  // namespace
+
+TEST(sim_kiosk_starts_at_power_on_and_full_mode_is_optional) {
+    {
+        Simulator sim(kioskOptions("kiosk_boot"));
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        CHECK(sim.ui().current() == Screen::KioskPicture);              // normal boot: the simple mode
+        CHECK(sim.app().settings().system.kiosk);
+        removeHostTree(sim.options().dataDir);
+    }
+    {
+        SimOptions o = kioskOptions("kiosk_first");
+        o.skipWizard = false;
+        Simulator sim(o);
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        CHECK(sim.ui().current() == Screen::Wizard);                    // first boot: the setup wizard first
+        sim.ui().setWizardStep(7);
+        sim.ui().goNow(Screen::Wizard);
+        sim.click(255, 217);                                             // Finish
+        sim.step(100);
+        CHECK(sim.ui().current() == Screen::KioskPicture);              // then the simple mode
+        removeHostTree(sim.options().dataDir);
+    }
+    const SimOptions pref = kioskOptions("kiosk_pref");   // one storage for both power-ons (scratchDir empties it)
+    const std::string dir = pref.dataDir;
+    {
+        Simulator sim(pref);
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
+        sim.click(kKConfirmOk.x, kKConfirmOk.y);
+        CHECK(sim.ui().current() == Screen::Main);
+        CHECK(sim.app().settings().system.kiosk);                       // opening full mode changes no preference
+        sim.ui().setSettingsCategory(7);                                 // System, page 2: "Start in simple mode"
+        sim.ui().setListPage(1);
+        sim.ui().goNow(Screen::SettingsPage);
+        sim.click(260, 138);
+        CHECK(!sim.app().settings().system.kiosk);
+    }
+    {
+        Simulator sim(pref);
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        CHECK(sim.ui().current() == Screen::Main);                      // the stored preference: full mode at power-on
+    }
+    removeHostTree(dir);
+}
+
+TEST(sim_kiosk_workflow_by_touch_only) {
+    Simulator sim(kioskOptions("kiosk_flow"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    const auto list = app.library().filtered(ArtworkFilter::All);
+    REQUIRE(list.size() >= 2);
+    CHECK(app.workspace().artworkId.empty());                            // browsing selects nothing
+    sim.click(kKNext.x, kKNext.y);                                       // next picture, then back, then next again
+    sim.click(kKPrev.x, kKPrev.y);
+    sim.click(kKPicture.x, kKPicture.y);                                 // tapping the picture shows the next one
+    CHECK(app.workspace().artworkId.empty());
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    sim.click(kKRight.x, kKRight.y);                                     // Next: Style chooses it
+    CHECK(sim.ui().current() == Screen::KioskStyle);
+    CHECK_EQ(app.workspace().artworkId, list[1]->id);
+    settle(sim);
+    REQUIRE(app.workspace().hasPath);
+    CHECK(previewIsThePath(sim));                                        // the preview is the planned drawing
+    sim.click(kKRight.x, kKRight.y);                                     // Next: Draw
+    CHECK(sim.ui().current() == Screen::KioskDraw);
+    CHECK(!app.position().valid());
+    sim.click(kKRight.x, kKRight.y);                                     // Start is not possible yet
+    CHECK(app.jobState() != JobState::Running);
+    sim.click(kKStartPoint.x, kKStartPoint.y);                           // 1: set the start point
+    CHECK(sim.ui().current() == Screen::KioskStart);
+    const MachineProfile& m = app.settings().machine;
+    sim.click(kKJogRight.x, kKJogRight.y);                               // tap: one 10-unit move
+    sim.step(1500);
+    CHECK_EQ(app.position().physicalX(), static_cast<int32_t>(10 * m.stepsPerUnitX));
+    sim.hold(kKJogDown.x, kKJogDown.y, 1500);                            // hold: repeated moves
+    sim.step(1500);
+    CHECK(app.position().physicalY() >= static_cast<int32_t>(20 * m.stepsPerUnitY));
+    sim.click(kKRight.x, kKRight.y);                                     // Start here
+    CHECK(sim.ui().current() == Screen::KioskDraw);
+    CHECK(app.position().valid());
+    CHECK(app.atOrigin());
+    CHECK(!sim.ui().kioskErased());
+    sim.click(kKRight.x, kKRight.y);                                     // still not: the screen is not erased
+    CHECK(app.jobState() != JobState::Running);
+    sim.click(kKErase.x, kKErase.y);                                     // 2: erased (the user's word)
+    CHECK(sim.ui().kioskErased());
+    sim.click(kKStartPoint.x, kKStartPoint.y);                           // changing the start point withdraws it
+    CHECK(sim.ui().current() == Screen::KioskStart);
+    CHECK(!sim.ui().kioskErased());
+    sim.click(kKLeft.x, kKLeft.y);                                       // Cancel
+    CHECK(sim.ui().current() == Screen::KioskDraw);
+    CHECK(!sim.ui().kioskErased());
+    sim.click(kKErase.x, kKErase.y);
+    sim.click(kKRight.x, kKRight.y);                                     // Start drawing
+    CHECK(sim.ui().current() == Screen::KioskDrawing);
+    CHECK(app.jobState() == JobState::Running);
+    REQUIRE(app.hasCurrentJob());
+    const std::string job = app.currentJob().id;
+    CHECK(app.library().isManagedJob(job));                              // saved as a simple-mode job
+    sim.setSpeed(8);
+    sim.step(1500);
+    sim.click(kKLeft.x, kKLeft.y);                                       // Pause
+    CHECK(app.jobState() == JobState::Paused);
+    sim.click(kKLeft.x, kKLeft.y);                                       // Resume
+    CHECK(app.jobState() == JobState::Running);
+    sim.click(kKRight.x, kKRight.y);                                     // Stop asks first
+    CHECK(sim.ui().modalOpen());
+    CHECK(app.jobState() == JobState::Running);
+    sim.click(kKConfirmOk.x, kKConfirmOk.y);
+    CHECK(app.jobState() == JobState::Stopped);
+    sim.step(300);
+    CHECK(sim.ui().current() == Screen::KioskDrawing);                   // an honest end screen
+    sim.click(kKRight.x, kKRight.y);                                     // Draw again: the same drawing, from the start
+    CHECK(sim.ui().current() == Screen::KioskDraw);
+    CHECK(app.jobState() == JobState::Prepared);
+    CHECK(app.position().valid() && !app.atOrigin());
+    sim.click(kKErase.x, kKErase.y);                                     // erasing before returning is not offered
+    CHECK(!sim.ui().kioskErased());
+    sim.click(kKStartPoint.x, kKStartPoint.y);                           // 1: Return to start (draws a line)
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(200);
+    sim.step(300);
+    CHECK(app.atOrigin());
+    sim.click(kKErase.x, kKErase.y);                                     // 2: then erase
+    CHECK(sim.ui().kioskErased());
+    sim.click(kKRight.x, kKRight.y);
+    CHECK(app.jobState() == JobState::Running);
+    for (int i = 0; i < 4000 && app.drawingActive(); i++) sim.step(500);
+    sim.step(300);
+    CHECK(app.jobState() == JobState::Completed);
+    CHECK(sim.ui().current() == Screen::KioskDrawing);                   // Finished
+    CHECK_EQ(app.library().jobs().size(), static_cast<size_t>(1));       // the same job was drawn twice
+    sim.click(kKLeft.x, kKLeft.y);                                       // New picture
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    CHECK(app.jobState() == JobState::Empty);
+    CHECK(!app.networkStatus().active);                                  // Wi-Fi was never needed
+    removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_kiosk_tapping_the_picture_cycles_the_looks) {
+    {
+        Simulator sim(kioskOptions("kiosk_looks"));
+        REQUIRE_OK(sim.start());
+        Application& app = sim.app();
+        sim.step(100);
+        sim.click(kKRight.x, kKRight.y);
+        settle(sim);
+        const int first = currentLook(sim);
+        CHECK_EQ(first, 0);                                              // the default profile is the Photo look
+        for (int i = 1; i <= 8; i++) {                                   // all eight, and round again
+            sim.click(kKPreview.x, kKPreview.y);
+            settle(sim);
+            CHECK_EQ(currentLook(sim), i % 8);
+            CHECK(app.workspace().hasPath);
+            CHECK(previewIsThePath(sim));
+        }
+        // Each control cycles its values, and only its parameter changes.
+        for (int slot : {1, 2, 0}) {
+            int before[kLookControls];
+            const int look = currentLook(sim, before);
+            const LookControl& ctl = looks()[static_cast<size_t>(look)].controls[slot];
+            const Tap tap = slot == 1 ? kKControl1 : slot == 2 ? kKControl2 : kKDetail;
+            for (int k = 1; k <= ctl.count; k++) {
+                sim.click(tap.x, tap.y);
+                settle(sim);
+                int now[kLookControls];
+                CHECK_EQ(currentLook(sim, now), look);
+                CHECK_EQ(now[slot], (before[slot] + k) % ctl.count);
+                CHECK_EQ(app.workspace().settings.get(ctl.param), ctl.choices[now[slot]].value);
+                CHECK(previewIsThePath(sim));
+            }
+        }
+        checkGeometry(sim, "style");
+        removeHostTree(sim.options().dataDir);
+    }
+    {
+        // Rapid taps while previews are prepared in the background: the newest choice wins, nothing stale is shown.
+        Simulator sim(kioskOptions("kiosk_rapid", -1, true));
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        sim.click(kKRight.x, kKRight.y);
+        settle(sim);
+        for (int i = 0; i < 5; i++) sim.click(kKPreview.x, kKPreview.y);
+        settle(sim);
+        settle(sim);
+        CHECK_EQ(currentLook(sim), 5);
+        CHECK(sim.app().workspace().hasPath);
+        CHECK(previewIsThePath(sim));
+        CHECK(!sim.app().processing());
+        removeHostTree(sim.options().dataDir);
+    }
+}
+
+TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
+    Simulator sim(kioskOptions("kiosk_phone", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    CHECK(!app.networkStatus().active);
+    sim.click(kKLeft.x, kKLeft.y);                                       // From phone
+    CHECK(sim.ui().current() == Screen::KioskPhone);
+    CHECK(app.networkStatus().active);                                   // Wi-Fi on for the upload
+    sim.click(kKRight.x, kKRight.y);                                     // Continue: nothing received yet
+    CHECK(sim.ui().current() == Screen::KioskPhone);
+    CHECK_EQ(statusOf(httpRequest(sim, "POST", "/api/v1/artworks?name=bad", "not an image")), 415);   // a failed upload
+    sim.step(200);
+    CHECK(sim.ui().current() == Screen::KioskPhone);
+    const size_t before = app.library().artworks().size();
+    const std::string png = encodePng(photoImage(160, 120));
+    CHECK_EQ(statusOf(httpRequest(sim, "POST", "/api/v1/artworks?name=Phone%20picture", png)), 201);   // the browser's upload
+    sim.step(300);
+    CHECK_EQ(app.library().artworks().size(), before + 1);
+    CHECK(sim.ui().current() == Screen::KioskPhone);                     // "Picture received": waits for Continue
+    CHECK(app.networkStatus().active);
+    checkGeometry(sim, "phone-received");
+    sim.click(kKRight.x, kKRight.y);                                     // Continue
+    CHECK(!app.networkStatus().active);                                  // Wi-Fi is off before the picture is prepared
+    CHECK(sim.ui().current() == Screen::KioskStyle);
+    REQUIRE(app.library().find(app.workspace().artworkId) != nullptr);
+    CHECK_EQ(app.library().find(app.workspace().artworkId)->name, std::string("Phone picture"));
+    sim.click(kKStyleBack.x, kKStyleBack.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    sim.click(kKLeft.x, kKLeft.y);                                       // From phone, then Cancel: Wi-Fi off again
+    CHECK(app.networkStatus().active);
+    sim.click(kKLeft.x, kKLeft.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    CHECK(!app.networkStatus().active);
+    sim.click(kKLeft.x, kKLeft.y);                                       // From phone, then away by the gear: Wi-Fi off too
+    CHECK(app.networkStatus().active);
+    sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
+    sim.click(kKConfirmOk.x, kKConfirmOk.y);
+    CHECK(sim.ui().current() == Screen::Main);
+    CHECK(!app.networkStatus().active);
+    removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_kiosk_unlock_and_lock) {
+    Simulator sim(kioskOptions("kiosk_unlock"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    sim.click(kKGear.x, kKGear.y);                                       // a short tap does nothing
+    CHECK(!sim.ui().modalOpen());
+    sim.hold(kKGear.x, kKGear.y, 1200);                                  // nor a press shorter than 2 s
+    CHECK(!sim.ui().modalOpen());
+    sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
+    CHECK(sim.ui().modalOpen());                                         // 2 s: asks first
+    checkGeometry(sim, "unlock-dialog");
+    sim.click(kKConfirmCancel.x, kKConfirmCancel.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    // A picture and a look chosen in the simple mode are what the full interface shows.
+    sim.click(kKRight.x, kKRight.y);
+    settle(sim);
+    sim.click(kKPreview.x, kKPreview.y);
+    settle(sim);
+    const std::string art = app.workspace().artworkId;
+    const ConversionSettings chosen = app.workspace().settings;
+    sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
+    sim.click(kKConfirmOk.x, kKConfirmOk.y);
+    CHECK(sim.ui().current() == Screen::Main);
+    CHECK_EQ(app.workspace().artworkId, art);
+    CHECK(app.workspace().settings == chosen);
+    // Settings made in full mode are not changed by returning to the simple mode.
+    REQUIRE_OK(app.applyProfile("High Contrast"));                       // threshold + raster: no look
+    const ConversionSettings custom = app.workspace().settings;
+    sim.click(kKSimpleMode.x, kKSimpleMode.y);                            // "Simple mode"
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    sim.click(kKRight.x, kKRight.y);                                     // the same picture: Style
+    settle(sim);
+    CHECK(sim.ui().current() == Screen::KioskStyle);
+    CHECK(app.workspace().settings == custom);
+    CHECK_EQ(currentLook(sim), -1);
+    // During a drawing the full interface opens on its drawing screen; the drawing goes on.
+    sim.click(kKRight.x, kKRight.y);
+    sim.click(kKStartPoint.x, kKStartPoint.y);
+    sim.click(kKRight.x, kKRight.y);                                     // Start here
+    sim.click(kKErase.x, kKErase.y);
+    sim.click(kKRight.x, kKRight.y);
+    REQUIRE(app.jobState() == JobState::Running);
+    sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
+    sim.click(kKConfirmOk.x, kKConfirmOk.y);
+    CHECK(sim.ui().current() == Screen::Drawing);
+    CHECK(app.jobState() == JobState::Running);
+    sim.ui().goNow(Screen::Main);
+    sim.click(kKSimpleMode.x, kKSimpleMode.y);
+    CHECK(sim.ui().current() == Screen::KioskDrawing);
+    CHECK(app.jobState() == JobState::Running);
+    app.stopDrawing();
+    removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_kiosk_touch_targets_are_large_and_do_not_overlap) {
+    Simulator sim(kioskOptions("kiosk_geometry", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    checkGeometry(sim, "picture");
+    sim.click(kKLeft.x, kKLeft.y);
+    checkGeometry(sim, "phone");
+    sim.click(kKLeft.x, kKLeft.y);
+    sim.click(kKRight.x, kKRight.y);
+    settle(sim);
+    for (int i = 0; i < 8; i++) {                                        // every look's controls
+        checkGeometry(sim, "style-look-" + std::to_string(currentLook(sim)));
+        sim.click(kKPreview.x, kKPreview.y);
+        settle(sim);
+    }
+    sim.click(kKRight.x, kKRight.y);
+    checkGeometry(sim, "draw-start-point");
+    sim.click(kKStartPoint.x, kKStartPoint.y);
+    checkGeometry(sim, "start-point");
+    sim.click(kKRight.x, kKRight.y);
+    checkGeometry(sim, "draw-erase");
+    sim.click(kKErase.x, kKErase.y);
+    checkGeometry(sim, "draw-ready");
+    sim.click(kKRight.x, kKRight.y);
+    sim.step(500);
+    checkGeometry(sim, "drawing");
+    sim.click(kKRight.x, kKRight.y);
+    checkGeometry(sim, "stop-dialog");
+    sim.click(kKConfirmOk.x, kKConfirmOk.y);
+    sim.step(300);
+    checkGeometry(sim, "stopped");
+    // An empty library: an understandable screen with the upload.
+    for (const auto& a : std::vector<ArtworkMeta>(app.library().artworks())) app.deleteArtwork(a.id);
+    sim.ui().goNow(Screen::KioskPicture);
+    sim.step(200);
+    checkGeometry(sim, "picture-empty");
+    sim.click(kKRight.x, kKRight.y);                                     // its only action: From phone
+    CHECK(sim.ui().current() == Screen::KioskPhone);
+    removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_kiosk_travel_limits_and_an_interrupted_drawing) {
+    {
+        Simulator sim(kioskOptions("kiosk_travel"));
+        REQUIRE_OK(sim.start());
+        Application& app = sim.app();
+        Settings s = app.settings();
+        s.machine.travelMaxX = 300;                                      // smaller than the 560-unit drawing
+        REQUIRE_OK(app.updateSettings(s));
+        sim.step(100);
+        sim.click(kKRight.x, kKRight.y);
+        settle(sim);
+        sim.click(kKRight.x, kKRight.y);
+        sim.click(kKStartPoint.x, kKStartPoint.y);
+        sim.click(kKRight.x, kKRight.y);                                 // Start here
+        sim.click(kKErase.x, kKErase.y);
+        sim.click(kKRight.x, kKRight.y);                                 // Start: refused by the same check as full mode
+        CHECK(app.jobState() != JobState::Running);
+        CHECK(sim.ui().current() == Screen::KioskDraw);
+        CHECK_CODE(app.startBlocker(true), ErrorCode::OutOfRange);
+        CHECK(app.library().jobs().empty());
+        removeHostTree(sim.options().dataDir);
+    }
+    const SimOptions power = kioskOptions("kiosk_power");   // one storage across the power cut
+    const std::string dir = power.dataDir;
+    {
+        Simulator sim(power);
+        REQUIRE_OK(sim.start());
+        sim.step(100);
+        sim.click(kKRight.x, kKRight.y);
+        settle(sim);
+        sim.click(kKRight.x, kKRight.y);
+        sim.click(kKStartPoint.x, kKStartPoint.y);
+        sim.click(kKRight.x, kKRight.y);
+        sim.click(kKErase.x, kKErase.y);
+        sim.click(kKRight.x, kKRight.y);
+        REQUIRE(sim.app().jobState() == JobState::Running);
+        sim.step(800);
+    }   // the power goes off mid-drawing
+    {
+        Simulator sim(power);
+        REQUIRE_OK(sim.start());
+        Application& app = sim.app();
+        sim.step(200);
+        CHECK(app.interruptedAtStartup());
+        CHECK(app.jobState() == JobState::Interrupted);
+        CHECK(sim.ui().current() == Screen::KioskDrawing);               // explained, never resumed
+        CHECK(!app.drawingActive());
+        CHECK(!app.position().valid());
+        if (app.hasCurrentJob() && app.library().findJob(app.currentJob().id)) {
+            sim.click(kKRight.x, kKRight.y);                             // Draw again
+            CHECK(sim.ui().current() == Screen::KioskDraw);
+            CHECK(!sim.ui().kioskErased());                              // a fresh start point and erase are needed
+            sim.click(kKRight.x, kKRight.y);
+            CHECK(app.jobState() != JobState::Running);
+        } else {
+            sim.click(kKRight.x, kKRight.y);                             // New picture
+            CHECK(sim.ui().current() == Screen::KioskPicture);
+        }
+    }
+    removeHostTree(dir);
+}
+
+TEST(sim_kiosk_geometry_check_finds_small_targets) {
+    // The check itself must be able to fail: the full interface's 26 px header buttons are below 46 px.
+    Simulator sim(headless("kiosk_check"));
+    REQUIRE_OK(sim.start());
+    sim.step(100);
+    CHECK(sim.ui().current() == Screen::Main);
+    CHECK(!geometryProblems(sim, "main").empty());
+    removeHostTree(sim.options().dataDir);
 }

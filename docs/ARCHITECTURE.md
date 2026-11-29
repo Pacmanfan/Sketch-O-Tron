@@ -44,7 +44,7 @@ is no second, simplified implementation of anything for the simulator.
 | Subsystem (spec 4.1) | Where | Responsibility |
 |---|---|---|
 | Application Manager | `core/application/app.*` | Start-up sequence, the conversion workspace, job execution, manual control, control authority, settings application, notices. The single entry point for both user interfaces. |
-| UI Manager | `ui/cyd/*` | LVGL screens: main, artwork browser, detail, conversion, parameters, preparation, manual control, drawing, jobs, import, settings, diagnostics, setup wizard. |
+| UI Manager | `ui/cyd/*` | LVGL screens. The simple (kiosk) mode the device starts in has Picture, From phone, Style, Draw, Start point and Drawing (`ui_kiosk.cpp`, looks from `core/image/looks.*`; ADR-000207). Full mode has main, artwork browser, detail, conversion, parameters, preparation, manual control, drawing, jobs, import, settings, diagnostics and the setup wizard. Both are presentations of the same `Application`. |
 | Network Manager | `core/network/api.*` (router), `firmware/src/web_server.cpp`, `simulator/src/platform/http_server.cpp` (transports), `hal::INetworkLink` (access point) | Browser API and status push. |
 | Image Processing Engine | `core/image/*` | Import/validation, framing, adjustments, threshold, Floyd-Steinberg, Bayer, halftone, stippling, edge detection, conversion settings and profiles. |
 | Drawing Style Engine | `core/drawing/styles.*` | Marks to strokes: raster, connected path, outline, crosshatch, sketch, outline plus shading. |

@@ -103,6 +103,7 @@ Status Simulator::start() {
     p.tasks = opt_.backgroundProcessing ? &threads_ : nullptr;
     p.limits = opt_.embeddedLimits ? ResourceLimits::embedded() : ResourceLimits::desktop();
     if (opt_.skipWizard) p.defaults.system.firstRunDone = true;
+    if (opt_.fullMode) p.defaults.system.kiosk = false;
 
     // LVGL first: the display object is part of the platform.
     if (g_lvglUsers++ == 0) {
@@ -304,6 +305,14 @@ void Simulator::click(int x, int y) {
     if (!cydHeadless_) return;
     cydHeadless_->setTouch(true, x, y);
     step(80);
+    cydHeadless_->setTouch(false, x, y);
+    step(80);
+}
+
+void Simulator::hold(int x, int y, uint32_t ms) {
+    if (!cydHeadless_) return;
+    cydHeadless_->setTouch(true, x, y);
+    for (uint32_t t = 0; t < ms; t += 20) step(20);
     cydHeadless_->setTouch(false, x, y);
     step(80);
 }

@@ -113,6 +113,7 @@ Status Library::init() {
     artworks_.clear();
     jobs_.clear();
     history_.clear();
+    managed_.clear();
     thumbId_.clear();
     for (const char* d : {"/art", "/jobs", "/cfg", "/tmp"}) {
         Status st = fs_.makeDir(d);
@@ -190,7 +191,43 @@ Status Library::init() {
             log_.log(LogLevel::Warn, "storage", problems_.back());
         }
     }
+    Json managed;
+    if (fs_.exists("/cfg/managed_jobs")) {
+        if (readSealed(fs_, "/cfg/managed_jobs", payload).ok() && Json::parse(payload, managed) && managed.isArray()) {
+            for (const Json& item : managed.items()) {
+                const std::string id = item.asString("");
+                if (findJob(id) && !isManagedJob(id)) managed_.push_back(id);   // stale ids are dropped
+            }
+        } else {
+            // Unreadable: no job counts as managed, so the retention rule removes nothing.
+            problems_.push_back("The list of simple-mode jobs was damaged; all jobs are kept");
+            log_.log(LogLevel::Warn, "storage", problems_.back());
+        }
+    }
     return Status::Ok();
+}
+
+bool Library::isManagedJob(const std::string& id) const {
+    return !id.empty() && std::find(managed_.begin(), managed_.end(), id) != managed_.end();
+}
+
+Status Library::setManagedJob(const std::string& id, bool managed) {
+    if (managed && !findJob(id)) return makeError(ErrorCode::NotFound, "No such job");
+    const bool has = isManagedJob(id);
+    if (managed == has) return Status::Ok();
+    std::vector<std::string> next = managed_;
+    if (managed) next.push_back(id);
+    else next.erase(std::remove(next.begin(), next.end(), id), next.end());
+    std::swap(managed_, next);
+    Status st = saveManaged();
+    if (!st.ok()) std::swap(managed_, next);   // keep memory and storage in step
+    return st;
+}
+
+Status Library::saveManaged() {
+    Json arr = Json::array();
+    for (const auto& id : managed_) arr.push(Json(id));
+    return writeSealed(fs_, "/cfg/managed_jobs", arr.dump());
 }
 
 std::vector<const ArtworkMeta*> Library::filtered(ArtworkFilter f) const {
@@ -544,6 +581,7 @@ Status Library::removeJob(const std::string& id) {
     Status st = fs_.remove(jobPath(id));
     if (!st.ok()) return st;
     jobs_.erase(std::remove_if(jobs_.begin(), jobs_.end(), [&](const JobSummary& j) { return j.id == id; }), jobs_.end());
+    if (isManagedJob(id)) setManagedJob(id, false);   // best effort: init() drops stale ids anyway
     for (auto& a : artworks_) {
         if (a.jobId != id) continue;
         ArtworkMeta next = a;
@@ -621,12 +659,14 @@ Status Library::eraseAll() {
         for (const auto& e : entries)
             if (!e.isDir) fs_.remove(std::string(dir) + "/" + e.name);
     }
-    for (const char* f : {"/cfg/history", "/cfg/ids", "/cfg/running"})
+    for (const char* f : {"/cfg/history", "/cfg/ids", "/cfg/running", "/cfg/managed_jobs"})
         if (fs_.exists(f)) fs_.remove(f);
     thumbId_.clear();
     artworks_.clear();
     jobs_.clear();
     history_.clear();
+    managed_.clear();
+    managed_.clear();
     nextArt_ = nextJob_ = 1;
     return Status::Ok();
 }

@@ -12,6 +12,24 @@
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
   The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
+* **The simple (kiosk) mode on the board.** It is verified in the simulator
+  only: touch-driven tests, touch-target geometry, real 320 × 240
+  screenshots, and a real HTTP upload. The firmware builds (+35 KB). The
+  board was disconnected before it could be flashed, so startup, touch,
+  layout on the panel, heap and LVGL pool, the preview time of each look,
+  and the Wi-Fi switching are not yet measured on it
+  (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` sections 10 and 12). A phone upload to
+  the board's access point has not been tried.
+* **Simple-mode looks.** On some pictures a control's extremes change
+  little; the cases are listed in `docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 5:
+  * "One line: Points Many" equals Normal under the simulator's fixed
+    embedded memory budget, and needs the board's free heap to differ;
+  * "Outline + shading: Outline" depends on the picture's edges;
+  * Photo and Pattern look alike.
+* **Simple-mode jobs** are tidied automatically (SOT-UI-016). When storage
+  is full of protected drawings (full-mode ones, or those of favourite
+  pictures), the simple mode says so and does not draw until some are
+  deleted in full mode.
 
 ## Limits of the ESP32-2432S028R (no PSRAM)
 

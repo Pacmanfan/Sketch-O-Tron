@@ -61,6 +61,35 @@ and SVG).
 Screenshots of the 320 x 240 touchscreen. They are taken in the desktop
 simulator, which runs the same interface code as the board.
 
+### Simple mode (what the device starts in)
+
+A session driven by touch only: the picture, its look, the start point, the
+drawing (`docs/KIOSK.md`).
+
+| 1 Picture | 2 Style | 3 Draw |
+|---|---|---|
+| ![picture](images/kiosk/kiosk-1-picture.png) | ![style](images/kiosk/kiosk-2-style.png) | ![draw](images/kiosk/kiosk-3-draw-ready.png) |
+
+| Start point | Drawing | Finished |
+|---|---|---|
+| ![start point](images/kiosk/kiosk-3b-start-point.png) | ![drawing](images/kiosk/kiosk-4-drawing.png) | ![finished](images/kiosk/kiosk-5-finished.png) |
+
+The eight looks, tapping the picture:
+
+| Photo | Pattern | Halftone | One line |
+|---|---|---|---|
+| ![photo](images/kiosk/kiosk-look-8.png) | ![pattern](images/kiosk/kiosk-look-1.png) | ![halftone](images/kiosk/kiosk-look-2.png) | ![one line](images/kiosk/kiosk-look-3.png) |
+
+| Crosshatch | Line art | Sketch | Outline + shading |
+|---|---|---|---|
+| ![crosshatch](images/kiosk/kiosk-look-4.png) | ![line art](images/kiosk/kiosk-look-5.png) | ![sketch](images/kiosk/kiosk-look-6.png) | ![outline and shading](images/kiosk/kiosk-look-7.png) |
+
+| From phone | Picture received | Full mode (gear held) |
+|---|---|---|
+| ![phone](images/kiosk/kiosk-6-phone-waiting.png) | ![received](images/kiosk/kiosk-6-phone-received.png) | ![unlock](images/kiosk/kiosk-7-unlock-confirm.png) |
+
+### Full mode
+
 | Welcome (first start) | Main screen | Convert: the path to be drawn |
 |---|---|---|
 | ![welcome](images/cyd/wizard-1.png) | ![main](images/cyd/main-ready.png) | ![convert](images/cyd/convert-path.png) |

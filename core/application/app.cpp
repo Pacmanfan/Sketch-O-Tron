@@ -196,8 +196,13 @@ Status Application::importArtwork(const uint8_t* data, size_t len, const std::st
     SOT_GUARD_BEGIN
     st = library_.importImage(data, len, name, p_.clock->unixTime(), out);
     SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to import this image"))
+    lastImport_.seq++;
+    lastImport_.ok = st.ok();
+    lastImport_.artworkId = st.ok() ? out.id : std::string();
+    lastImport_.message = st.ok() ? std::string() : st.message;
     if (!st.ok()) {
         log_.log(LogLevel::Warn, "app", "Import rejected: " + st.message);
+        revision_++;
         return st;
     }
     revision_++;
@@ -442,7 +447,15 @@ Status Application::saveConversion() {
 
 // ---- jobs ---------------------------------------------------------------------------
 
-Status Application::saveJob(const std::string& name, std::string* jobIdOut) {
+bool Application::jobRemovableByKiosk(const std::string& id) const {
+    const JobSummary* j = library_.findJob(id);
+    if (!j || !library_.isManagedJob(id)) return false;          // not kiosk-managed: protected
+    if (job_.active() && jobHeader_.id == id) return false;       // being drawn
+    const ArtworkMeta* a = library_.find(j->artworkId);
+    return !(a && a->favorite);                                   // a favourite picture's jobs are protected
+}
+
+Status Application::saveJob(const std::string& name, std::string* jobIdOut, JobSave mode) {
     if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
     if (!ws_.savedJobId.empty() && library_.findJob(ws_.savedJobId)) {
         if (jobIdOut) *jobIdOut = ws_.savedJobId;
@@ -467,8 +480,49 @@ Status Application::saveJob(const std::string& name, std::string* jobIdOut) {
     // The job is written piece by piece from the stored path and validated
     // against the machine before it becomes a job; a job that fails is not kept.
     header.validated = true;
+    const bool kiosk = mode == JobSave::Kiosk;
+    // The picture's previous kiosk job is replaced once the new one is stored.
+    std::string previous = kiosk && art && jobRemovableByKiosk(art->jobId) ? art->jobId : std::string();
+    // The oldest removable kiosk job other than `keep` (oldest first, then by id: deterministic).
+    auto oldestRemovable = [this](const std::string& keep) {
+        const JobSummary* best = nullptr;
+        for (const JobSummary& j : library_.jobs()) {
+            if (j.id == keep || !jobRemovableByKiosk(j.id)) continue;
+            if (!best || j.created < best->created || (j.created == best->created && j.id < best->id)) best = &j;
+        }
+        return best ? best->id : std::string();
+    };
     Status st = library_.saveJobFromPath(header, ws_.path, &settings_.get().machine);
+    for (int tries = 0; kiosk && !st.ok() && st.code == ErrorCode::StorageFull && tries < 16; tries++) {
+        const std::string victim = !previous.empty() && library_.findJob(previous) ? previous : oldestRemovable(header.id);
+        if (victim.empty()) {
+            st = makeError(ErrorCode::StorageFull, "Storage is full and only protected drawings are left. Delete some in full mode.");
+            break;
+        }
+        Status rm = deleteJob(victim);
+        if (!rm.ok()) return rm;
+        log_.log(LogLevel::Info, "app", "Storage full: removed simple-mode job " + victim + " to make room");
+        if (victim == previous) previous.clear();
+        st = library_.saveJobFromPath(header, ws_.path, &settings_.get().machine);
+    }
     if (!st.ok()) return st;
+    if (kiosk) {
+        Status mk = library_.setManagedJob(header.id, true);
+        if (!mk.ok()) log_.log(LogLevel::Warn, "app", "Could not mark the job as a simple-mode job: " + mk.message);
+        if (!previous.empty() && previous != header.id && library_.findJob(previous)) {
+            if (jobHeader_.id == previous) jobHeader_ = JobHeader();
+            Status rm = library_.removeJob(previous);
+            if (!rm.ok()) log_.log(LogLevel::Warn, "app", "Could not remove the replaced job: " + rm.message);
+        }
+        // Keep at most kKioskJobCap kiosk jobs, so the list stays usable for the full interface.
+        while (library_.managedJobs().size() > kKioskJobCap) {
+            const std::string victim = oldestRemovable(header.id);
+            if (victim.empty()) break;
+            if (jobHeader_.id == victim) jobHeader_ = JobHeader();
+            if (!library_.removeJob(victim).ok()) break;
+        }
+    }
+    art = library_.find(ws_.artworkId);
     if (art) library_.saveConversion(art->id, ws_.settings);
     ws_.savedJobId = header.id;
     jobHeader_ = header;
@@ -536,13 +590,16 @@ bool Application::atOrigin() const {
     return std::fabs(position_.logicalX()) < 0.75 && std::fabs(position_.logicalY()) < 0.75;
 }
 
-Status Application::startBlocker() const {
+Status Application::startBlocker(bool allowUnsavedPath) const {
     const JobState s = job_.state();
     if (s == JobState::Fault || motion_.state() == MotionState::Fault)
         return makeError(ErrorCode::InvalidState, "The machine is in a fault state: " + motion_.faultMessage());
     if (s != JobState::Prepared && s != JobState::Ready)
         return makeError(ErrorCode::InvalidState, s == JobState::Empty ? "No drawing job is prepared" : std::string("The job is ") + jobStateName(s) + "; prepare it again");
-    if (jobHeader_.id.empty() || !library_.findJob(jobHeader_.id)) return makeError(ErrorCode::InvalidState, "Save the job before drawing");
+    const bool saved = !jobHeader_.id.empty() && library_.findJob(jobHeader_.id);
+    // A new workspace path that is not saved yet is what the simple mode will save and draw.
+    const bool unsavedPath = allowUnsavedPath && ws_.hasPath && ws_.savedJobId.empty();
+    if (!saved && !unsavedPath) return makeError(ErrorCode::InvalidState, "Save the job before drawing");
     Status st = settings_.get().machine.validate();
     if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
     if (!settings_.get().machine.hasMotors()) return makeError(ErrorCode::Unsupported, "No motor hardware is configured");
@@ -550,7 +607,7 @@ Status Application::startBlocker() const {
     if (!position_.valid()) return makeError(ErrorCode::InvalidState, "The position is not valid: jog to the start and set a drawing origin");
     if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
     if (!atOrigin()) return makeError(ErrorCode::InvalidState, "The stylus is not at the origin: return to it or set a new origin");
-    return position_.checkDrawingFits(jobHeader_.width, jobHeader_.height);
+    return unsavedPath ? position_.checkDrawingFits(ws_.drawWidth, ws_.drawHeight) : position_.checkDrawingFits(jobHeader_.width, jobHeader_.height);
 }
 
 Status Application::makeReady() {

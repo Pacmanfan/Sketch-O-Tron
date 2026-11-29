@@ -53,6 +53,19 @@ struct Platform {
 // Identity of whoever issues a motion command.
 constexpr const char* kTouchController = "touch";
 
+// Who saves a job (Application::saveJob).
+enum class JobSave { Normal = 0, Kiosk };
+// Kiosk-managed jobs kept at most (ADR-000207); older eligible ones are removed.
+constexpr size_t kKioskJobCap = 24;
+
+// The outcome of the latest import (touchscreen upload screen: SOT-UI-011).
+struct ImportEvent {
+    uint32_t seq = 0;          // changes with every import attempt
+    bool ok = true;
+    std::string artworkId;     // the new artwork when ok
+    std::string message;       // the reason when not ok
+};
+
 struct JobProgress {
     uint32_t done = 0;         // movements completed
     uint32_t total = 0;
@@ -114,6 +127,7 @@ public:
 
     // ---- artwork and conversion ------------------------------------------------------
     Status importArtwork(const uint8_t* data, size_t len, const std::string& name, ArtworkMeta& out);
+    const ImportEvent& lastImport() const { return lastImport_; }
     Status deleteArtwork(const std::string& id);
     // Makes an artwork the current one and loads its saved conversion settings.
     Status selectArtwork(const std::string& id);
@@ -136,7 +150,16 @@ public:
     const JobHeader& currentJob() const { return jobHeader_; }
     bool hasCurrentJob() const { return !jobHeader_.id.empty(); }
     // Saves the prepared path as a job (and the conversion with the artwork).
-    Status saveJob(const std::string& name, std::string* jobIdOut = nullptr);
+    // JobSave::Kiosk (the simple mode, SOT-UI-013, ADR-000207) marks the job as
+    // kiosk-managed and applies the retention rule: the picture's previous
+    // kiosk job is replaced, at most kKioskJobCap kiosk jobs are kept, and when
+    // storage is full the oldest eligible kiosk jobs make room. Protected jobs
+    // (not kiosk-managed, or belonging to a favourite picture) are never
+    // removed; when nothing eligible is left the save fails with the reason.
+    // JobSave::Normal (full interface, browser) removes nothing.
+    Status saveJob(const std::string& name, std::string* jobIdOut = nullptr, JobSave mode = JobSave::Normal);
+    // True when the retention rule may remove this job.
+    bool jobRemovableByKiosk(const std::string& id) const;
     // Loads a stored job as the current job (state Prepared).
     Status loadJob(const std::string& id);
     Status deleteJob(const std::string& id);
@@ -145,8 +168,11 @@ public:
     // settings, initialized motion, valid position, stylus at the origin,
     // drawing inside the travel limits. Ok moves the job to Ready.
     Status makeReady();
-    // Why the job cannot start right now (ok when it can).
-    Status startBlocker() const;
+    // Why the job cannot start right now (ok when it can). allowUnsavedPath
+    // (the simple mode's Start button, which saves the path as it starts):
+    // a generated but unsaved workspace path counts as the job and is checked
+    // with its own size; every other check is the same.
+    Status startBlocker(bool allowUnsavedPath = false) const;
     Status startDrawing(const std::string& controller);
     Status pauseDrawing(const std::string& controller);
     Status resumeDrawing(const std::string& controller);
@@ -245,6 +271,7 @@ private:
     std::string controlOwner_;
     uint64_t controlActivityMs_ = 0;
     Notice notice_;
+    ImportEvent lastImport_;
     uint32_t revision_ = 1;
     MotionState lastMotionState_ = MotionState::Uninitialized;
 };

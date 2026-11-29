@@ -293,6 +293,74 @@ TEST(config_defaults_are_valid_and_roundtrip) {
     CHECK(!back.machine.calibrated);                            // never claimed without a calibration
 }
 
+TEST(config_simple_mode_flag_defaults_on_round_trips_and_old_files_load) {
+    Settings s;
+    CHECK(s.system.kiosk);                                       // the simple mode at power-on by default
+    s.system.kiosk = false;
+    Settings back;
+    REQUIRE_OK(Settings::fromJson(s.toJson(), back));
+    CHECK(!back.system.kiosk);
+    // A file written before the flag existed has no "kiosk" key: it loads, with the default.
+    Json old = Settings().toJson();
+    Json sys = Json::object();
+    sys.set("first_run_done", true);
+    old.set("system", sys);
+    Settings fromOld;
+    REQUIRE_OK(Settings::fromJson(old, fromOld));
+    CHECK(fromOld.system.kiosk);
+    CHECK(fromOld.system.firstRunDone);
+    CHECK_EQ(fromOld.version, kSettingsVersion);                 // no version change was needed
+    // A present but invalid value fails the whole document, as for every key.
+    Json bad = Settings().toJson();
+    Json badSys = bad.get("system");
+    badSys.set("kiosk", 3);
+    bad.set("system", badSys);
+    Settings out;
+    CHECK_CODE(Settings::fromJson(bad, out), ErrorCode::InvalidArgument);
+    // The choice persists in the store.
+    MemFileSystem fs;
+    {
+        SettingsStore store(fs, Settings());
+        REQUIRE_OK(store.load());
+        Settings next = store.get();
+        next.system.kiosk = false;
+        REQUIRE_OK(store.update(next));
+    }
+    SettingsStore store(fs, Settings());
+    REQUIRE_OK(store.load());
+    CHECK(!store.get().system.kiosk);
+}
+
+TEST(storage_managed_job_list_persists_and_never_names_a_missing_job) {
+    LibRig r;
+    const std::string art = r.add("A");
+    REQUIRE_OK(r.lib.saveJob(jobFor("job-0001", art)));
+    REQUIRE_OK(r.lib.saveJob(jobFor("job-0002", art)));
+    CHECK(!r.lib.isManagedJob("job-0001"));                      // nothing is managed unless marked
+    REQUIRE_OK(r.lib.setManagedJob("job-0002", true));
+    CHECK_CODE(r.lib.setManagedJob("job-9999", true), ErrorCode::NotFound);
+    {
+        Library again(r.fs, r.log, ResourceLimits::desktop());   // survives a restart
+        REQUIRE_OK(again.init());
+        CHECK(again.isManagedJob("job-0002"));
+        CHECK(!again.isManagedJob("job-0001"));
+    }
+    REQUIRE_OK(r.lib.removeJob("job-0002"));                     // removing a job removes it from the list
+    CHECK(!r.lib.isManagedJob("job-0002"));
+    CHECK(r.lib.managedJobs().empty());
+    // A damaged list: no job is managed (so none can be removed by the retention rule), and it is reported.
+    REQUIRE_OK(r.lib.setManagedJob("job-0001", true));
+    REQUIRE_OK(r.fs.writeFile("/cfg/managed_jobs", "garbage", 7));
+    Library damaged(r.fs, r.log, ResourceLimits::desktop());
+    REQUIRE_OK(damaged.init());
+    CHECK(damaged.managedJobs().empty());
+    CHECK(!damaged.problems().empty());
+    // Factory reset forgets the list.
+    REQUIRE_OK(r.lib.eraseAll());
+    CHECK(r.lib.managedJobs().empty());
+    CHECK(!r.fs.exists("/cfg/managed_jobs"));
+}
+
 TEST(config_persists_and_survives_restart) {
     MemFileSystem fs;
     {
