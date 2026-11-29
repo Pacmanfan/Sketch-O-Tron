@@ -1,0 +1,177 @@
+{
+  "request_id": "REQ-CHAT-20261128-003",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-11-28T22:15:15-05:00",
+  "created_utc": "2026-11-29T03:15:15+00:00",
+  "id_date": "2026-11-28",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Owner, 2026-11-28: add as a ticket and execute: SKETCH-O-TRON GUI UX AUDIT AND KIOSK-FIRST REDESIGN ASSESSMENT. Audit the existing touchscreen GUI (every screen, navigation destination, control and setting, rendering algorithms and parameters, image selection and import, Wi-Fi upload, preview and conversion, drawing preparation and execution, manual motor controls, calibration and diagnostics, settings persistence) without modifying code, and assess a kiosk-first, appliance-style redesign: three stages (choose an image from a built-in library or a Wi-Fi upload; customize by tapping the image to cycle rendering styles with a contextual panel of supported settings and presets; draw with preview, fit, start, pause/resume, stop, progress), plus a discreet Advanced interface preserving every existing capability on the same application services and state. Evaluate the CYD constraints (screen, touch, memory, preview cost, latency, background processing, persistence, offline operation; Wi-Fi optional). Deliver an audit report with: GUI inventory, navigation map, feature exposure assessment, proposed kiosk navigation, screen-by-screen layout, contextual rendering controls matrix, advanced functionality preservation matrix, interaction model, technical risks, implementation sequence, regression testing plan, and the exact source files to modify. Constraints: delete no capability, do not rewrite rendering algorithms or change motor control, keep offline operation, no Wi-Fi requirement, no unnecessary dependencies, keep the visual identity, no duplicated state or processing. Do not begin implementation until the audit has been presented.",
+  "file": "requests/inbox/2026-11-28-owner-2026-11-28-add-as-a-tick-req-chat-20261128-003.md",
+  "attachments": [],
+  "context": "Owner, chat 2026-11-28; the full text is kept verbatim in docs/KIOSK_UX_AUDIT_SPEC.md. Audit and recommendations only: no code changes; implementation only after the audit has been presented.",
+  "text_sha256": "0141fbd66a17085ab7877dbb5d7cd34d336adb9105b43b71610d05a8c8dcddd5",
+  "classification": {
+    "proposed_type": "INVESTIGATION",
+    "proposed_source": "override",
+    "normalized_type": "INVESTIGATION",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as investigation: ASSESSMENT, AUDIT, Audit, Evaluate",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "AUDIT",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: add as a ticket and execute: SKETCH-O-TRON GUI UX AUDIT AND KIOSK-FIRST REDESIGN ASSESSMENT."
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "ASSESSMENT",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: add as a ticket and execute: SKETCH-O-TRON GUI UX AUDIT AND KIOSK-FIRST REDESIGN ASSESSMENT."
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "Audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Audit the existing touchscreen GUI (every screen, navigation destination, control and setting, rendering algorithms and parameters, image selection and import, Wi-Fi upload, preview and conversion, dr"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "assess",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Audit the existing touchscreen GUI (every screen, navigation destination, control and setting, rendering algorithms and parameters, image selection and import, Wi-Fi upload, preview and conversion, dr"
+      },
+      {
+        "category": "PERFORMANCE",
+        "where": "head",
+        "phrase": "latency",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "Evaluate the CYD constraints (screen, touch, memory, preview cost, latency, background processing, persistence, offline operation;"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "Evaluate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Evaluate the CYD constraints (screen, touch, memory, preview cost, latency, background processing, persistence, offline operation;"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliver an audit report with: GUI inventory, navigation map, feature exposure assessment, proposed kiosk navigation, screen-by-screen layout, contextual rendering controls matrix, advanced functionali"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "inventory",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliver an audit report with: GUI inventory, navigation map, feature exposure assessment, proposed kiosk navigation, screen-by-screen layout, contextual rendering controls matrix, advanced functionali"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "assessment",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Deliver an audit report with: GUI inventory, navigation map, feature exposure assessment, proposed kiosk navigation, screen-by-screen layout, contextual rendering controls matrix, advanced functionali"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not begin implementation until the audit has been presented."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 5,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 1,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 9,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 17,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000036"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-29T03:29:48.729942+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000036",
+        "at": "2026-11-29T03:29:35.224631+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261128T222920-2255669"
+        ]
+      }
+    ]
+  }
+}
