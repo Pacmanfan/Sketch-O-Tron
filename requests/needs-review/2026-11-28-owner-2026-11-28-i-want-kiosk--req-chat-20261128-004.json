@@ -1,0 +1,229 @@
+{
+  "request_id": "REQ-CHAT-20261128-004",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-11-28T22:35:19-05:00",
+  "created_utc": "2026-11-29T03:35:19+00:00",
+  "id_date": "2026-11-28",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Owner, 2026-11-28: I want Kiosk mode from power on, with the ability to unlock to go back to full mode. Implement the kiosk-first touchscreen recommended in docs/ux/KIOSK_UX_AUDIT.md (phases 1-3): the device starts in a three-stage simple mode (Picture, Style by tapping the picture to cycle looks with contextual controls, Draw with start point, progress, pause and stop) with large touch targets; an unlock gesture opens the existing full interface unchanged, and the full interface can lock back to simple mode; shared application services and state, no algorithm or motion changes, works without Wi-Fi.",
+  "file": "requests/inbox/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md",
+  "attachments": [],
+  "context": "Owner, chat 2026-11-28, after the audit (REQ-CHAT-20261128-003, docs/ux/KIOSK_UX_AUDIT.md) was presented. Decisions not stated by the owner take the audit's recommendations: the eight looks in section 6, job retention (replace a picture's previous job in simple mode), unlock by holding the gear.",
+  "text_sha256": "ef92bd565ff21bd5a373ec6867d6706d7a5af0707bae9369b296d4a3cf05f37e",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want, Implement, ability to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: I want Kiosk mode from power on, with the ability to unlock to go back to full mode."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "ability to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Owner, 2026-11-28: I want Kiosk mode from power on, with the ability to unlock to go back to full mode."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement the kiosk-first touchscreen recommended in docs/ux/KIOSK_UX_AUDIT.md (phases 1-3): the device starts in a three-stage simple mode (Picture, Style by tapping the picture to cycle looks with c"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 3,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 4,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-11-29T03:46:40.376468+00:00",
+      "text": "Owner, 2026-11-28, follow-up: IMPLEMENTATION PROMPT - SKETCH-O-TRON KIOSK EXPERIENCE (Picture, Style, Draw). Owner-approved decisions: kiosk by default, wizard then kiosk, eight looks in the order Photo, Pattern, Halftone, One line, Crosshatch, Line art, Sketch, Outline + shading, Advanced by a 2 s gear hold without PIN, Simple mode action in Advanced, persistent Start in Simple Mode setting, kiosk job retention that never blocks a kiosk drawing and never deletes protected (Advanced, favorited) jobs, no network needed. Corrections: every kiosk control at least 46 px high, primary at least 48 x 154 px, 4 px separation, no exceptions; upload shows Picture Received and Continue, Wi-Fi is switched off before full-resolution processing and whenever the upload screen is left; return to start before the erase acknowledgement, which resets when the start point changes; kiosk jobs identifiable, oldest-first pruning of eligible kiosk jobs only, report instead of deleting protected jobs; data-driven looks with a universal Detail (3/4/5) and up to two look controls; looks validated with the conversion tool on the four samples; full simulator workflow tests, touch-geometry checks, actual simulator screenshots, t2, firmware build, measurements, specification, requirements, ADR, user documentation.",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000037",
+      "WORK-000038"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "12415e9982b34af0c1ea0ebb1a3d7d268c315d58",
+      "at": "2026-11-29T04:25:37.012107+00:00",
+      "paths": [
+        "README.md",
+        "core/application/app.cpp",
+        "core/application/app.h",
+        "core/configuration/settings.cpp",
+        "core/configuration/settings.h",
+        "core/image/looks.cpp",
+        "core/image/looks.h",
+        "core/storage/library.cpp",
+        "core/storage/library.h",
+        "docs/API.md",
+        "docs/ARCHITECTURE.md",
+        "docs/BUILD_AND_TEST.md",
+        "docs/GALLERY.md",
+        "docs/KIOSK.md",
+        "docs/KIOSK_IMPLEMENTATION_PROMPT.md",
+        "docs/KNOWN_LIMITATIONS.md",
+        "docs/PERFORMANCE.md",
+        "docs/README.md",
+        "docs/decisions/ADR-000207-sketch-o-tron-kiosk-mode.md",
+        "docs/decisions/decisions.txt",
+        "docs/images/kiosk/kiosk-1-picture-next.png",
+        "docs/images/kiosk/kiosk-1-picture.png",
+        "docs/images/kiosk/kiosk-2-style-control.png",
+        "docs/images/kiosk/kiosk-2-style.png",
+        "docs/images/kiosk/kiosk-3-draw-erase.png",
+        "docs/images/kiosk/kiosk-3-draw-ready.png",
+        "docs/images/kiosk/kiosk-3-draw-start-point.png",
+        "docs/images/kiosk/kiosk-3b-start-point.png",
+        "docs/images/kiosk/kiosk-4-drawing-paused.png",
+        "docs/images/kiosk/kiosk-4-drawing.png",
+        "docs/images/kiosk/kiosk-5-finished.png",
+        "docs/images/kiosk/kiosk-6-phone-received.png",
+        "docs/images/kiosk/kiosk-6-phone-style.png",
+        "docs/images/kiosk/kiosk-6-phone-waiting.png",
+        "docs/images/kiosk/kiosk-7-full-mode-main.png",
+        "docs/images/kiosk/kiosk-7-unlock-confirm.png",
+        "docs/images/kiosk/kiosk-look-1.png",
+        "docs/images/kiosk/kiosk-look-2.png",
+        "docs/images/kiosk/kiosk-look-3.png",
+        "docs/images/kiosk/kiosk-look-4.png",
+        "docs/images/kiosk/kiosk-look-5.png",
+        "docs/images/kiosk/kiosk-look-6.png",
+        "docs/images/kiosk/kiosk-look-7.png",
+        "docs/images/kiosk/kiosk-look-8.png",
+        "docs/requirements/requirements.txt",
+        "docs/requirements/sketch_o_tron.md",
+        "docs/ux/KIOSK_UX_AUDIT.md",
+        "docs/ux/KIOSK_UX_AUDIT_SPEC.md",
+        "docs/ux/looks/looks-extremes-rings.png",
+        "docs/ux/looks/looks-extremes-sphere.png",
+        "docs/ux/looks/looks-start.png",
+        "docs/ux/looks/looks.tsv",
+        "docs/ux/looks/make_sheets.py",
+        "evidence/VER-000038-work-000037-blocked.md",
+        "evidence/VER-000038/run-20261128T232228-2859123.json",
+        "evidence/evidence.txt",
+        "firmware/src/main.cpp",
+        "requests/processing/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.json",
+        "requests/processing/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md",
+        "simulator/include/sim/simulator.h",
+        "simulator/include/sim/tools.h",
+        "simulator/src/main.cpp",
+        "simulator/src/simulator.cpp",
+        "simulator/src/tools.cpp",
+        "tests/integration/test_app.cpp",
+        "tests/simulator/test_simulator.cpp",
+        "tests/unit/test_looks.cpp",
+        "tests/unit/test_storage.cpp",
+        "ui/cyd/ui.cpp",
+        "ui/cyd/ui.h",
+        "ui/cyd/ui_kiosk.cpp",
+        "ui/cyd/ui_settings.cpp",
+        "ui/cyd/ui_work.cpp",
+        "work/blocked/WORK-000037-sketch-o-tron-simple-kiosk-mode-picture.md",
+        "work/work.txt"
+      ]
+    },
+    {
+      "sha": "ce1413bd9d1da58b15827750b05b9c65f98a04b6",
+      "at": "2026-11-29T04:52:33.237756+00:00",
+      "paths": [
+        "core/image/looks.cpp",
+        "core/image/settings.cpp",
+        "docs/KNOWN_LIMITATIONS.md",
+        "docs/PERFORMANCE.md",
+        "docs/decisions/ADR-000207-sketch-o-tron-kiosk-mode.md",
+        "docs/ux/KIOSK_UX_AUDIT_SPEC.md",
+        "evidence/VER-000039-work-000037-pass.md",
+        "evidence/VER-000039/run-20261128T234937-3156492.json",
+        "evidence/VER-000040-work-000038-pass.md",
+        "evidence/VER-000040/run-20261128T234937-3156492.json",
+        "evidence/evidence.txt",
+        "evidence/gates/WORK-000037.json",
+        "evidence/gates/WORK-000038.json",
+        "firmware/kiosk_check.py",
+        "requests/processing/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.json",
+        "requests/processing/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md",
+        "ui/cyd/ui.cpp",
+        "ui/cyd/ui_kiosk.cpp",
+        "work/blocked/WORK-000037-sketch-o-tron-simple-kiosk-mode-picture.md",
+        "work/cancelled/WORK-000037-sketch-o-tron-simple-kiosk-mode-picture.md",
+        "work/completed/WORK-000038-sketch-o-tron-simple-kiosk-mode-picture.md",
+        "work/work.txt"
+      ]
+    }
+  ],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-11-29T04:52:44.138962+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "reason": "All work done and verified (WORK-000038 completed, gate PASS, VER-000040; device check passed). Completion is refused only because the cancelled predecessor WORK-000037 keeps a FAIL gate record from its BLOCKED device evidence VER-000038 (board disconnected at the time; resolved by VER-000039/VER-000040). Human decision: complete with --waive-gate citing this, or leave parked."
+  }
+}
