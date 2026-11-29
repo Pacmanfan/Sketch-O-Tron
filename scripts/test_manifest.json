@@ -371,6 +371,28 @@
    }
   },
   {
+   "id": "sot_electrical_v2",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "python3",
+    "hardware/electrical/v2/wiring.py",
+    "check"
+   ],
+   "sources": [
+    "hardware/electrical/**",
+    "firmware/include/board.h"
+   ],
+   "groups": {
+    "wiring_v2": {
+     "tiers": [
+      "t1"
+     ],
+     "expected_seconds": 4
+    }
+   }
+  },
+  {
    "id": "sot_firmware",
    "kind": "command",
    "results": "exit",

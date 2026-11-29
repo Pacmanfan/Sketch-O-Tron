@@ -1,5 +1,15 @@
 # Sketch-O-Tron V1 — electrical wiring
 
+> **V1 is kept for comparison.** On 2026-11-29 the owner rejected V1's four
+> wires soldered to the RGB LED (IO4, IO16, IO17) and the speaker input
+> (IO26). **V2** in `v2/` (proposed, ADR-000208) wires the CYD only at its
+> connectors. It makes the MCP23017 the I/O hub and takes STEP/DIR from a
+> motion controller that needs the owner's approval. Do not build from V1.
+> Its procedures for the current limit, the coils, the LM2596 and safety
+> (sections 2.1, 2.2, 4 and 5) still apply to V2. `v2/pin_allocation.md`
+> compares the two pin by pin. V1's drawing and wire-list engine now lives in
+> `wirelib.py`, shared with V2; V1's generated files are unchanged.
+
 The wiring reference for building the machine's electronics: the 12 V input,
 switch and fuse, the LM2596 5 V supply for the CYD, two A4988 stepper drivers
 with their motors, and an MCP23017 I2C expander. It answers the owner's

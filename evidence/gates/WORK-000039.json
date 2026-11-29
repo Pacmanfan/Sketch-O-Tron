@@ -1,0 +1,29 @@
+{
+ "work": "WORK-000039",
+ "runs": [
+  {
+   "at": "2026-11-29T16:13:35.969036+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000039",
+   "request": "2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-001.md",
+   "request_id": "REQ-CHAT-20261129-001",
+   "request_fingerprint": "a3add4280260be1a6491ff6e98bf6e9d402578c34769d2bd0d02f28354edb45c",
+   "request_code_paths": [
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [],
+   "evidence": [
+    "VER-000041"
+   ],
+   "head": "6983133d49d7377e7f2854f3d2c5201dc8b3e05a",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [
+    "test run 20261129T110735-51375: FAIL (tier t2, affected scope) \u2014 a linked run failed",
+    "no linked test run that passed and includes tier t2 (python3 scripts/run_tests.py --tier t2 --request <file>)"
+   ],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

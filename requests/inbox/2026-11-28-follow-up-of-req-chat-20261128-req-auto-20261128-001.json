@@ -118,5 +118,12 @@
     },
     "evidence_total": 8,
     "validator": "scripts/request_classification.py"
-  }
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-11-29T16:07:15.830580+00:00",
+      "text": "Follow-up from REQ-CHAT-20261129-001 (ADR-000208, V2 electrical architecture, proposed): the owner rejected V1's soldered taps (IO4, IO16, IO17, IO26), so this request's STEP/DIR target is withdrawn. If the owner approves the V2 motion controller (A6, Raspberry Pi Pico at I2C 0x30, hardware/electrical/v2/), the target becomes: (1) unchanged first step - stop driving IO21 as a second backlight on the IO27 board and verify IO21 is free; (2) an MCP23017 driver at 0x20 on I2C IO21 SDA / IO22 SCL (100 kHz) with per-driver ENABLE on GPA0 (X) and GPA4 (Y), active low, and MS1-MS3 on GPA1-3 (X) and GPA5-7 (Y), latching ENABLE off before IODIR on every start; no interrupt (IO35 stays free, inputs polled); (3) an IStepperDriver that streams the per-millisecond step events of MotionEngine::advance() to A6, plus A6's own firmware (PIO step timing, queue, underrun hold, link watchdog); steps still only from advance(). Do not start before the owner's approval of A6; until then the request has no approved hardware target.",
+      "attachments": []
+    }
+  ]
 }

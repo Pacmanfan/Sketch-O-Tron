@@ -144,11 +144,15 @@ a mobile app; automatic recovery of an interrupted drawing.
 3. Measured backlash of each axis and the highest speed and acceleration
    that never lose steps.
 4. The real drawing area and where the mechanical end stops are.
-5. The motor pins are planned (`hardware/electrical/`, ADR-000206):
-   STEP/DIR on four soldered taps (IO4, IO16, IO17, IO26), an MCP23017 on
-   P3 (IO21, IO22, interrupt IO35) for ENABLE and step size. Still to check
-   on the board: the soldered taps, and that IO21 is free once the firmware
-   stops driving it as a second backlight.
+5. The motor pins: V1 (`hardware/electrical/`, ADR-000206) put STEP/DIR on
+   four soldered taps (IO4, IO16, IO17, IO26); the owner rejected those taps.
+   V2 (`hardware/electrical/v2/`, ADR-000208, proposed) wires the CYD only at
+   its connectors (I2C on P3 IO21/IO22, 3.3 V on CN1). The MCP23017 drives
+   each driver's ENABLE and step size, and STEP/DIR come from a motion
+   controller on the I2C bus (a Raspberry Pi Pico). **Needed from the
+   owner:** approval of that motion controller; until then there is no
+   approved motor wiring. Still to check on the board: that IO21 is free once
+   the firmware stops driving it as a second backlight.
 6. Whether the picture on the display is correct and touch lands where
    pressed (see `docs/CYD_CONFIGURATION.md`, "Checking a board").
 7. Power: a 12 V mains adapter is chosen (`hardware/electrical/`); its

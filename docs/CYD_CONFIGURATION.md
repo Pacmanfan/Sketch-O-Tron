@@ -66,9 +66,9 @@ by the board; they are in `firmware/include/board.h`.
 | Touch XPT2046 (resistive, software SPI): CLK / MOSI / MISO / CS / IRQ | 25 / 32 / 39 / 33 / 36 |
 | Touch GT911 (capacitive): SDA / SCL / RST / INT | 33 / 32 / 25 / 21 |
 | microSD card (hardware SPI bus VSPI): CS / SCK / MISO / MOSI | 5 / 18 / 19 / 23 |
-| RGB LED (unused, active low): R / G / B | 4 / 16 / 17 (motor wiring plan: STEP_X / DIR_X / STEP_Y) |
+| RGB LED (unused, active low): R / G / B | 4 / 16 / 17 (V1 motor wiring plan: STEP_X / DIR_X / STEP_Y; V2 leaves the LED alone) |
 | Light sensor (unused) | 34 |
-| Speaker amplifier (unused) | 26 (motor wiring plan: DIR_Y) |
+| Speaker amplifier (unused) | 26 (V1 motor wiring plan: DIR_Y; V2 leaves the speaker alone) |
 | BOOT button | 0 |
 
 **Free for external hardware (resistive ESP32-2432S028R with the backlight on IO21):** IO22 and IO27 (connector CN1, also 3.3 V and
@@ -89,6 +89,15 @@ soldered to the RGB LED (IO4, IO16, IO17) and the speaker input (IO26) for
 the drivers' STEP and DIR. On the development board (backlight on IO27) this
 needs the firmware to stop driving IO21 as a second backlight
 (`SOT_TFT_BACKLIGHT`) first. The firmware uses none of these pins yet.
+
+**V2 (proposed, `hardware/electrical/v2/`, ADR-000208)** replaces the soldered
+taps, which the owner rejected. The CYD is wired only at its connectors: P1
+for power, P3 IO21 SDA / IO22 SCL / GND for I2C, CN1 3.3 V. The audit in
+`hardware/electrical/v2/pin_allocation.md` lists every GPIO and shows that no
+output pin is left once I2C takes IO21 and IO22. STEP and DIR therefore come
+from a motion controller on the same bus (a Raspberry Pi Pico, awaiting the
+owner's approval), and the MCP23017 carries each driver's ENABLE and step
+size. IO35 stays free. Freeing IO21 in the firmware is still the first step.
 
 ## Build flags
 

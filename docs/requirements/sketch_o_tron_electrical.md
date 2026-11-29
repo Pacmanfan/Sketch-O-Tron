@@ -1,21 +1,28 @@
 # Sketch-O-Tron — Electrical Wiring Requirements
 
-**Specification:** `docs/ELECTRICAL_WIRING_SPEC.md` (the owner's text, kept
-verbatim) ·
-**Implementation:** `hardware/electrical/` (`wiring.py` is the single source;
-`wiring_diagram.svg`, `connections.md` and `layout.svg` are generated from it;
-procedures and the power-up checklist are in its `README.md`) ·
-**Decision:** ADR-000206 ·
-**Request:** REQ-CHAT-20261128-002
+**Specifications:** `docs/ELECTRICAL_WIRING_SPEC.md` (V1) and
+`docs/ELECTRICAL_V2_SPEC.md` (V2), the owner's texts, kept verbatim ·
+**Implementation:** `hardware/electrical/` (V1: `wiring.py`, kept unchanged
+for comparison) and `hardware/electrical/v2/` (V2, proposed: `wiring.py`);
+both share the engine `hardware/electrical/wirelib.py`. Each revision's
+schematic, connection tables and layout are generated from its own
+`wiring.py`; the procedures are in each revision's `README.md` ·
+**Decisions:** ADR-000206 (V1), ADR-000208 (V2) ·
+**Requests:** REQ-CHAT-20261128-002 (V1), REQ-CHAT-20261129-001 (V2)
 
 These requirements cover the electrical wiring reference for the selected
 motor electronics: a 12 V supply, two A4988 driver carriers with bipolar
 steppers, an MCP23017 I2C expander, an LM2596 buck converter, a fuse, a
 switch and a barrel jack around the ESP32-2432S028R. Software behaviour is
 owned by `sketch_o_tron.md`, the printed attachment by
-`sketch_o_tron_mechanical.md`. The reference is a **draft**: it has not been
-built or powered, and the items in section 9 of the README must be checked
-on the actual parts first.
+`sketch_o_tron_mechanical.md`. Both references are **drafts**: neither has
+been built or powered, and the items each README lists must be checked on
+the actual parts first.
+
+SOT-ELEC-001..007 were written for V1. SOT-ELEC-001, 002, 003, 006 and 007
+apply to V2 as well. SOT-ELEC-004 and 005 describe V1's GPIO plan and
+expander allocation; for V2 they are replaced by SOT-ELEC-009 and 010.
+SOT-ELEC-008..012 are V2's.
 
 ## SOT-ELEC-001 — One source, complete and consistent
 
@@ -125,3 +132,113 @@ driving it as a second backlight on the owner's board.
 requests REQ-AUTO-20261128-001 (motor firmware, IO21) and
 REQ-AUTO-20261128-002 (process change for the `AGENTS.md` wording); README
 section 8.
+
+## SOT-ELEC-008 — V2 is its own source set; V1 is preserved
+
+V2 lives in `hardware/electrical/v2/`, with its own data and drawing in
+`v2/wiring.py`. It generates the V2 schematic, the connection tables, the
+pin allocation with the audit and the V1/V2 comparison, and the layout.
+V1 and V2 share one engine (`wirelib.py`: drawing primitives, wire list,
+connectivity proof, tables), not two copies. V1's generated outputs stay
+byte-for-byte unchanged, and V1's own check keeps passing. V2's check fails
+when a committed output differs from what the source generates. A
+self-test breaks the design in known ways and requires the check to reject
+each one.
+
+*Verification:* `python3 hardware/electrical/v2/wiring.py check` (suite
+`sot_electrical_v2`: rules, generated files current, V1 check, self-test);
+`python3 hardware/electrical/wiring.py check` (suite `sot_electrical`).
+
+## SOT-ELEC-009 — The CYD is wired only at its connectors
+
+V2 connects to the CYD only through P1 (VIN, GND), P3 (IO21 SDA, IO22 SCL,
+GND) and CN1 (3.3 V). Nothing is soldered to the board. No pin of the RGB
+LED (IO4, IO16, IO17) or the speaker (IO26) is used, nor any strapping,
+flash, serial-console, display, touch, microSD or backlight pin, nor an
+input-only pin as an output. An audit lists every GPIO of the module: its
+board function, where it can be reached, whether it is input-only or a
+strapping pin, what `board.h` assigns to it, its V1 and V2 use and whether
+it can take external wiring. The audit must agree with `board.h`. Any
+remaining CYD connection is justified in the tables. If the audit ever
+shows an output-capable connector pin left over, direct STEP/DIR from the
+CYD must be reconsidered.
+
+*Verification:* `v2/wiring.py check`; `v2/pin_allocation.md` sections 1–2;
+`v2/connections.md` section A.
+
+## SOT-ELEC-010 — The MCP23017 is the I/O hub
+
+The expander (0x20, 3.3 V from the CYD) carries every low-speed control and
+input:
+
+* each driver's ENABLE, with its own pull-up holding that driver off until
+  the firmware enables it;
+* each driver's MS1–MS3;
+* the reserved inputs (X and Y limits, STOP, auxiliary button, spares),
+  which are not fitted and are left unconnected.
+
+For every one of its 16 GPIOs the table states the direction, the active
+level, the pull-up or pull-down, the state at reset, the connected part, the
+firmware function and whether the hardware is fitted. GPA7 and GPB7 are used
+only as outputs (datasheet revision D). A0–A2 and RESET are biased, and a
+100 nF capacitor decouples VCC at the module. SDA and SCL have pull-ups to
+3.3 V. The interrupt outputs are wired only when a fitted input needs them.
+The firmware start sequence latches ENABLE off before it makes the pins
+outputs.
+
+*Verification:* `v2/wiring.py check`; `v2/connections.md` section B;
+`v2/pin_allocation.md` section 4.
+
+## SOT-ELEC-011 — STEP and DIR keep deterministic timing
+
+STEP and DIR never come from the expander. In V2 the CYD has no output pin
+left for them, so they come from a motion controller (A6) on the same I2C
+bus. A6 is a Raspberry Pi Pico, proposed, with an ESP32-C3 board as the
+alternative. It plays out the step events that the CYD's
+`MotionEngine::advance()` computes, with hardware timing. The CYD keeps the
+motion planning and every step decision (SOT-HAL-002).
+
+The alternatives are compared by complexity, cost, firmware, timing and
+wiring:
+
+* CYD taps;
+* the expander;
+* the microSD pins;
+* the serial pins;
+* two motion-controller boards;
+* a controller replacing the expander;
+* smart drivers.
+
+A6 is a proposal. Nothing of it is bought, wired or programmed, and no
+firmware for it is written, until the owner approves it.
+
+*Verification:* `v2/wiring.py check` (STEP/DIR nets driven by one A6 pin
+each, no expander or CYD member); `v2/README.md` sections 3 and 6.
+
+## SOT-ELEC-012 — V2 power is verified and documented
+
+The V2 power architecture keeps V1's chain:
+
+* 12 V jack, T2A fuse and switch, to the two VMOT pins (100 µF at each
+  module) and the LM2596 only;
+* the LM2596 set to 5.0 V, into P1 VIN through a 1N5819;
+* the CYD's 3.3 V for the expander and the drivers' logic;
+* a ground star.
+
+V2 adds a second 1N5819 from the CYD's 5 V input to A6's VSYS (1.8–5.5 V).
+A6's own 3.3 V output stays unconnected, so +3V3 has exactly one source.
+No 12 V or 5 V reaches a logic input. The README verifies each rail
+against its datasheet limit:
+
+* why the LM2596 + 1N5819 arrangement is intentional;
+* the AMS1117 dropout;
+* the 3.3 V logic compatibility of the A4988 (VIH 2.31 V);
+* the RESET–SLEEP tie;
+* decoupling;
+* grounding and return paths;
+* I2C length and pull-ups;
+* connectors, separation, strain relief;
+* the warning never to connect or disconnect a motor while powered.
+
+*Verification:* `v2/wiring.py check` (rails, single 3.3 V source, A6 supply,
+capacitor placement); `v2/README.md` sections 7, 8 and 10.
