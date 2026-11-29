@@ -7,7 +7,7 @@
   "created_utc": "2026-11-29T15:37:08+00:00",
   "id_date": "2026-11-29",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "rejected",
   "original_text": "Owner, 2026-11-29: SKETCH-O-TRON V2 ELECTRICAL ARCHITECTURE - MCP23017-centric I/O expansion, eliminate the CYD LED/speaker pin hacks. Audit the actual CYD pins and firmware first (exposed, occupied, input-only, boot-safe, usable for deterministic STEP); make the MCP23017 the central low-speed I/O hub (ENABLE, MS1-MS3, limit switches, buttons) on I2C at 0x20; the CYD connects to it by SDA, SCL, 3.3 V and GND and uses no onboard LED (IO4, IO16, IO17) or speaker (IO26) GPIO; STEP must stay deterministic and never go through the MCP23017; if four direct STEP/DIR outputs are not practical, evaluate a dedicated motion controller as a separate proposal kept apart from the baseline until approved; review the whole power architecture (LM2596 + 1N5819, VMOT, VDD, decoupling, RESET/SLEEP, 3.3 V logic compatibility); produce a V2 schematic, connection tables, power table, physical wiring instructions and pin-allocation documentation from one regenerable source, preserving V1; check firmware agreement; automated consistency checks; V1/V2 pin-by-pin comparison; final report. Full text kept verbatim in docs/ELECTRICAL_V2_SPEC.md.",
   "file": "requests/inbox/2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-001.md",
   "attachments": [],
@@ -127,9 +127,9 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-11-29T16:13:50.503143+00:00",
+    "to": "rejected",
+    "at": "2026-11-29T16:22:44.668662+00:00",
     "by": "agent-dev-20261123212513-b99e01",
-    "reason": "V2 electrical architecture documented and checked (WORK-000039, VER-000041, ADR-000208 PROPOSED). Needs the owner: (1) approval of the motion controller A6, the only way to give STEP/DIR deterministic timing without the CYD's LED/speaker pins; (2) the decision already pending on REQ-CHAT-20261128-002 about auto_ci_cd/ (waive or move), because the gate fails only on the two pre-existing scripts/unit failures it causes."
+    "reason": "Superseded by the owner on 2026-11-29: 'what you are working on is superceded by this' - the V3 electrical and firmware architecture, REQ-CHAT-20261129-002. V2's files (hardware/electrical/v2/, ADR-000208) are kept as history; the V3 request marks them superseded."
   }
 }

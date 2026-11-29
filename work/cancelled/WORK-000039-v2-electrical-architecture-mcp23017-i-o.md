@@ -1,7 +1,7 @@
 # WORK-000039: V2 electrical architecture: MCP23017 I/O hub, no CYD LED/speaker taps, motion controller proposal
 
 **Test-Run:** 20261129T110735-51375
-**Status:** needs-review
+**Status:** cancelled
 **Type:** feature
 **Request:** requests/processing/2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-001.md
 **Requirements:** SOT-ELEC-001, SOT-ELEC-008, SOT-ELEC-009, SOT-ELEC-010, SOT-ELEC-011, SOT-ELEC-012
@@ -86,3 +86,4 @@ REQ-CHAT-20261129-001 -> SOT-ELEC-001, SOT-ELEC-008, SOT-ELEC-009, SOT-ELEC-010,
 
 - 2026-11-29T16:05:59.787097+00:00 created in active by agent-dev-20261123212513-b99e01
 - 2026-11-29T16:13:50.406113+00:00 active -> needs-review by agent-dev-20261123212513-b99e01: V2 documentation complete and its checks pass (sot_electrical_v2, sot_electrical, audits). Two owner decisions remain: (1) approve the proposed motion controller A6 (Raspberry Pi Pico) on which V2's STEP/DIR depend; (2) the pending A/B decision on the git-ignored auto_ci_cd/ directory whose files cause the two pre-existing scripts/unit failures that keep the gate at FAIL (waive, or move it out of the repository).
+- 2026-11-29T16:22:44.528073+00:00 needs-review -> cancelled by agent-dev-20261123212513-b99e01: Superseded by the owner (chat, 2026-11-29): the V3 prompt (REQ-CHAT-20261129-002) routes STEP/DIR through the MCP23017 instead of V2's proposed motion controller. The V2 documentation stays in hardware/electrical/v2/ as history (ADR-000208 superseded by the V3 ADR).
