@@ -8,8 +8,8 @@ Written by `python3 hardware/cad/build.py parts`; do not edit. The STL files are
 | base_plate | 1 | 14.8 | PLA or ABS | `ae4d7c6be6fd` |  |
 | knob_gear | 2 | 11.6 | PLA or ABS | `5288918affd7` |  |
 | motor_pinion | 2 | 9.8 | PLA or ABS | `648910dea2ae` |  |
-| gear_cover | 2 | 12.8 | PLA or ABS; the same part on both sides (it is symmetric) | `f2d9ce933984` |  |
-| pinion_cap | 2 | 3.0 | PLA or ABS | `1b167ebae440` |  |
+| gear_cover | 2 | 13.3 | PLA or ABS; the same part on both sides (it is symmetric) | `003543b63371` |  |
+| pinion_cap | 2 | 2.9 | PLA or ABS | `8053a87ee200` |  |
 | clamp_frame | 2 | 31.3 | PLA or ABS; lying on one face | `9ac7d6d84e8c` |  |
 | clamp_screw | 2 | 6.7 | PLA or ABS; standing on the knob | `923ef0abb372` | printed (464bdf8, 2026-11-26), frozen |
 | pressure_foot | 2 | 1.2 | PLA or ABS; contact face down | `7ef7e82852fa` | printed (464bdf8, 2026-11-26), frozen |

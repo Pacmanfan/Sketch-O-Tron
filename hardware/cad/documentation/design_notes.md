@@ -200,10 +200,14 @@ follows the slot's curved edge, so it holds along its whole width and still
 clears the edge everywhere at the same bend. The lobes cover the slots
 completely; they stay 0.5 mm inside the printed deck's edge and do not
 reach the screen corner or the clamp knobs (clearance report). The shaft
-cap is a straight 25.8 mm cylinder with a round top: part of a 15 mm sphere
-joined to the cylinder by a 4 mm round, never wider than the cylinder,
-12 mm above the cover. It presses into a 26 mm opening (was 22), so the
-earlier caps do not fit; it is printed standing on the cylinder's end.
+cap has a round top: part of a 15 mm sphere joined to its 26 mm body by a
+4 mm round, never wider than the body, 12 mm above the cover. As on the
+first caps, a 21.8 mm spigot plugs into the cover's 22 mm opening and the
+body sits on the roof (REQ-CHAT-20261129-004: the first round cap, in
+9020b6b, had lost the spigot and the shoulder). The cap is printed standing
+on its spigot, so the opening has a 1 mm countersink that the spigot flares
+into (the ledge under the body overhangs 1.1 mm), and a 1.5 mm collar under
+the roof holds the spigot over 2.5 mm, more than the first caps' 2 mm.
 
 ## The knob interface
 

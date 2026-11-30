@@ -110,7 +110,11 @@ module report() {
     cap_wall = cap_sphere_z + sqrt(pow(cap_dome_R, 2) - pow(cap_pocket_r, 2)) - cap_pocket_top;
     check("cap's round top over its hollow", cap_wall, cap_wall >= 1.2, "above the edge of the flat over the shaft end");
     check("cap: straight cylinder below its round top", cap_blend_z - cover_top, cap_blend_z - cover_top >= 1.5, "the round top is never wider than the cylinder");
-    info("cap", [2 * cap_cyl_r, cap_h, cap_top - cap_blend_z], str("cylinder diameter, height above the cover, height of the round top; sphere radius ", cap_dome_R, ", blended into the cylinder with ", cap_dome_blend, " (the earlier caps: 26 x 11.4, flat top, on a 21.8 spigot: they do not fit the revision 3 cover)"));
+    check("cap: spigot held in the cover, straight length", cap_spigot_len - cap_hole_ch, cap_spigot_len - cap_hole_ch >= skin, "below the countersink, through the roof and the collar: at least the 2 mm of the first caps (REQ-CHAT-20261129-004)");
+    check("cap: body seated on the cover's roof", cap_cyl_r - (cap_hole_d / 2 + cap_hole_ch), cap_cyl_r - (cap_hole_d / 2 + cap_hole_ch) >= 0.8, "width of the ring under the body outside the countersink: the shoulder that stops the cap");
+    check("cap: ledge under the body when printed standing", cap_cyl_r - cap_spigot_r - cap_hole_ch, cap_cyl_r - cap_spigot_r - cap_hole_ch <= 1.5, "overhang beyond the 45 degree flare");
+    check("cover's collar clear of the pinion", cover_ceiling - cap_collar_h - gear_top, cover_ceiling - cap_collar_h - gear_top >= 1.0, "above the pinion's teeth, outside its hub");
+    info("cap", [2 * cap_cyl_r, cap_h, cap_top - cap_blend_z, 2 * cap_spigot_r, cap_spigot_len], str("body diameter, height above the cover, height of the round top, spigot diameter and length; sphere radius ", cap_dome_R, ", blended into the body with ", cap_dome_blend, " (the first caps: body 26 x 11.4 with a flat top, spigot 21.8 x 2)"));
     check("front tongue's barb clear of the motor", (motor_y - motor_body / 2) - (lug_c[1] - (slot_r(cover_snaps[2])[0] - cover_barb)), (motor_y - motor_body / 2) - (lug_c[1] - (slot_r(cover_snaps[2])[0] - cover_barb)) >= 1, "under the deck, now that it faces inward");
     check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
     // ---- knob interface ---------------------------------------------------------
@@ -297,7 +301,7 @@ module report() {
     fit("gear cover", "barb under the deck", cover_barb, str("along the tongue's axis, at every point across it; holding face ", cover_barb_face, " degrees to the deck (REQ-CHAT-20261128-001: 0.85 at 45; the first covers: 0.4)"));
     fit("gear cover", "tongue to the cover's wall", wall_room, "the tongues are inside the wall");
     fit("gear cover", "lobes inside the deck's edge", seat_room);
-    fit("pinion cap", "cylinder in the cover's opening, radial", press_clr, "pressed in; it rises out of the chamfered opening");
+    fit("pinion cap", "spigot in the cover's opening, radial", press_clr, "pressed in; the body sits on the roof");
     fit("gear cover", "vertical play when seated", cover_preload, "the holding face passes through the slot's lower edge");
     fit("CYD", "LCD module in the deck opening, each side", lcd_side_clr);
     fit("main body", "shoes on the toy's face", 0, "rest on it; the walls stand on the table at the same time (a thicker toy lifts the walls, a thinner one the shoes)");

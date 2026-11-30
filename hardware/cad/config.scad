@@ -190,10 +190,11 @@ cover_tongue_gap = 0.5;     // [D] least gap between a tongue and the cover's wa
 cover_reach      = 3.0;     // [D] length of a tongue below the deck's underside (its lead-in); the body's relief under the rail ends deck_z - snap_reach - 1
 cover_lobe_r     = 12.0;    // [D] radius of the two lobes of the cover's outline over the knob tongues (they keep those tongues inside the wall)
 cap_h            = 12.0;    // [D] height of the shaft cap above the cover (the earlier caps: 11.4)
-cap_r            = 13.0;    // [D] radius of the cap: a straight cylinder, pressed into an opening of this radius in the cover; its top is never wider (the earlier caps: 13, on a 22 mm spigot)
 cap_dome_R       = 15.0;    // [D] radius of the sphere that forms the cap's top (a little flatter than a half sphere of the cap's radius)
 cap_dome_blend   = 4.0;     // [D] radius of the round between the cylinder and that sphere: no edge
-cap_hole_ch      = 0.5;     // [D] chamfer on the top edge of the cap opening in the cover (the cap's cylinder rises out of it)
+cap_hole_ch      = 1.0;     // [D] 45 degree countersink at the top of the cap opening in the cover; the cap's spigot flares into it, so the ledge under the cap (printed standing) overhangs only 1.1 mm
+cap_collar_h     = 1.5;     // [D] collar under the cover's roof round the cap opening: the spigot is held over the same length as on the first caps despite the countersink
+cap_collar_w     = 2.0;     // [D] wall of that collar
 ear_skirt_h      = 4.0;     // [D] stiffening rim under the part of the deck that reaches over the toy
 vent_w           = 3.0;     // [D] ventilation slot width
 vent_gap         = 4.0;     // [D] material between ventilation slots
@@ -362,8 +363,10 @@ lug_c       = [motor_x, y_cav_front + lug_r + 2.6];     // [C] its centre
 // Gear cover snaps (right side): [centre x, centre y, wall radius, angle, barb direction: -1 toward the centre, +1 away]
 cover_snaps = [[knob_x, knob_y, r_cover_knob, 40, -1], [knob_x, knob_y, r_cover_knob, 140, -1], [lug_c[0], lug_c[1], lug_r, -90, 1]];   // [C]
 snap_len    = cover_top - skin - 1.5 - (deck_z - 0.15); // [C] free length of a snap tongue (slit up to near the cover roof)
-cap_hole_d  = 2 * cap_r;                                // [C] opening in the gear cover for the pinion hub, shaft and cap (was pinion_hub_d + 4 = 22: the earlier caps do not fit the revision 3 cover)
-cap_cyl_r   = cap_r - press_clr;                        // [C] radius of the cap's cylinder, pressed into that opening
+cap_hole_d  = pinion_hub_d + 4;                          // [C] opening in the gear cover for the pinion hub and shaft, which the cap's spigot plugs into (REQ-CHAT-20261129-004: restored; 9020b6b had made it 26 with no spigot)
+cap_spigot_r = cap_hole_d / 2 - press_clr;              // [C] the cap's spigot, pressed into that opening (as on the first caps)
+cap_spigot_len = skin + cap_collar_h;                   // [C] its length below the cover's top: through the roof and the collar
+cap_cyl_r   = cap_hole_d / 2 + skin;                    // [C] radius of the cap's body, seated on the cover's roof (as on the first caps: 26 mm)
 cap_sphere_z = cap_top - cap_dome_R;                    // [C] centre of the sphere of its top
 cap_blend_z = cap_sphere_z + sqrt(pow(cap_dome_R - cap_dome_blend, 2) - pow(cap_cyl_r - cap_dome_blend, 2));   // [C] centre of the round between cylinder and sphere = where the straight cylinder ends
 cap_bore_r  = pinion_hub_d / 2 + 0.8;                   // [C] the cap's hollow, as in the earlier caps

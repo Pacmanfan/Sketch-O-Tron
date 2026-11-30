@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000042",
+ "runs": [
+  {
+   "at": "2026-11-30T03:22:31.788617+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000042",
+   "request": "2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.md",
+   "request_id": "REQ-CHAT-20261129-004",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261129T222211-2015964"
+   ],
+   "evidence": [
+    "VER-000044"
+   ],
+   "head": "9020b6b72c4a0a31714f1369e955a869698278d3",
+   "agent_id": "agent-dev-20261123212513-b99e01",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

@@ -1,0 +1,219 @@
+{
+ "run_id": "20261129T222211-2015964",
+ "runner_version": 2,
+ "started_at": "2026-11-30T03:22:12.560606+00:00",
+ "wall_seconds": 0.7,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.md",
+ "changed": [
+  "hardware/cad/config.scad",
+  "hardware/cad/documentation/assembly.md",
+  "hardware/cad/documentation/clearance_report.md",
+  "hardware/cad/documentation/design_notes.md",
+  "hardware/cad/documentation/print_guide.md",
+  "hardware/cad/exports/drawings/drawing_front.png",
+  "hardware/cad/exports/drawings/drawing_front.svg",
+  "hardware/cad/exports/drawings/drawing_side.png",
+  "hardware/cad/exports/drawings/drawing_side.svg",
+  "hardware/cad/exports/drawings/drawing_top.png",
+  "hardware/cad/exports/drawings/drawing_top.svg",
+  "hardware/cad/exports/parts_manifest.md",
+  "hardware/cad/exports/previews/assembly.png",
+  "hardware/cad/exports/previews/assembly_open.png",
+  "hardware/cad/exports/previews/clamp_exploded.png",
+  "hardware/cad/exports/previews/clamp_exploded_back.png",
+  "hardware/cad/exports/previews/clamp_exploded_below.png",
+  "hardware/cad/exports/previews/clamp_exploded_front.png",
+  "hardware/cad/exports/previews/clamp_installed.png",
+  "hardware/cad/exports/previews/clamp_installed_front.png",
+  "hardware/cad/exports/previews/clamp_key.png",
+  "hardware/cad/exports/previews/clamp_key_released.png",
+  "hardware/cad/exports/previews/clamp_left.png",
+  "hardware/cad/exports/previews/clamp_only.png",
+  "hardware/cad/exports/previews/clamp_print.png",
+  "hardware/cad/exports/previews/clamp_rail.png",
+  "hardware/cad/exports/previews/clamp_released.png",
+  "hardware/cad/exports/previews/clamp_right.png",
+  "hardware/cad/exports/previews/clamp_section.png",
+  "hardware/cad/exports/previews/clamp_section_released.png",
+  "hardware/cad/exports/previews/clamp_underside.png",
+  "hardware/cad/exports/previews/detail_cyd.png",
+  "hardware/cad/exports/previews/detail_gear_left.png",
+  "hardware/cad/exports/previews/detail_gear_right.png",
+  "hardware/cad/exports/previews/detail_power.png",
+  "hardware/cad/exports/previews/exploded.png",
+  "hardware/cad/exports/previews/exploded_back.png",
+  "hardware/cad/exports/previews/exploded_below.png",
+  "hardware/cad/exports/previews/exploded_front.png",
+  "hardware/cad/exports/previews/exploded_left.png",
+  "hardware/cad/exports/previews/exploded_right.png",
+  "hardware/cad/exports/previews/exploded_top.png",
+  "hardware/cad/exports/previews/install.png",
+  "hardware/cad/exports/previews/part_base_plate.png",
+  "hardware/cad/exports/previews/part_clamp_frame.png",
+  "hardware/cad/exports/previews/part_clamp_screw.png",
+  "hardware/cad/exports/previews/part_gear_cover.png",
+  "hardware/cad/exports/previews/part_knob_gear.png",
+  "hardware/cad/exports/previews/part_main_body.png",
+  "hardware/cad/exports/previews/part_motor_pinion.png",
+  "hardware/cad/exports/previews/part_pinion_cap.png",
+  "hardware/cad/exports/previews/part_pressure_foot.png",
+  "hardware/cad/exports/previews/view_bottom.png",
+  "hardware/cad/exports/previews/view_front.png",
+  "hardware/cad/exports/previews/view_side.png",
+  "hardware/cad/exports/previews/view_top.png",
+  "hardware/cad/lib/report.scad",
+  "hardware/cad/main.scad",
+  "hardware/cad/modules/access_panels.scad",
+  "requests/inbox/2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.json",
+  "requests/inbox/2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.md",
+  "requests/processing/2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.json",
+  "requests/processing/2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.md",
+  "work/active/WORK-000042-shaft-cap-plugs-into-the-gear-cover-agai.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "9020b6b72c4a0a31714f1369e955a869698278d3",
+ "describe": "9020b6b",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 34,
+  "diff_sha256": "f0d80262a20cbb0c1b789deb23fbc6ba212490baba4a8355efc6176c8e089b2b",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1168174259364605,
+   "wall": 0.1168174259364605,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.6683862970676273,
+   "wall": 0.6683862970676273,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21781117282807827,
+   "wall": 0.21781117282807827,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2678380811121315,
+   "wall": 0.2678380811121315,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/11-2015964/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.67,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/11-2015964/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/11-2015964/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/11-2015964/002/output.log",
+   "cases": []
+  }
+ ]
+}

@@ -20,15 +20,16 @@
 //                report.scad). They sit inside the wall: the cover's outline has
 //                a lobe over each knob tongue and a larger front lobe, so the
 //                outside has no windows, and every outside edge is rounded.
-//   pinion_cap   cap over the end of a motor shaft, pressed into the cover: a
-//                straight cylinder with a round top that is never wider than
-//                it (REQ-CHAT-20261129-003).
+//   pinion_cap   cap over the end of a motor shaft: a spigot plugs into the
+//                cover's opening and the body sits on the roof, as on the
+//                first caps (REQ-CHAT-20261129-004); round top never wider
+//                than the body (REQ-CHAT-20261129-003).
 //                The shaft is the tallest part of the hardware; the cap covers
 //                only it, so the gear cover stays low.
 //   base plate   see electronics_compartment.scad.
 // Print: gear cover roof down, no supports (its top edge rounds off to a 45
-// degree face at the bed). Cap standing on its cylinder's end, no supports
-// (its hollow has a 45 degree roof).
+// degree face at the bed). Cap standing on its spigot, no supports (a 1.1 mm
+// ledge under the body; its hollow has a 45 degree roof); use a brim.
 include <../config.scad>
 use <../lib/util.scad>
 
@@ -130,23 +131,28 @@ module gear_cover() {
             // ring over the knob gear's top face, just clear of it: keeps the gear in the body (the gear is open in the middle)
             translate([knob_x, knob_y, 0]) difference() { zcyl(2 * cover_ring[1], gear_top + 0.35, cover_ceiling + 0.01); zcyl(2 * cover_ring[0], gear_top, cover_top); }
             for (s = cover_snaps) cover_tongue(s);
+            // collar under the roof round the cap opening: holds the cap's spigot (REQ-CHAT-20261129-004)
+            zcyl(cap_hole_d + 2 * cap_collar_w, cover_ceiling - cap_collar_h, cover_ceiling + 0.01, [motor_x, motor_y]);
         }
-        // opening for the pinion's hub and the cap, its top edge chamfered
-        zcyl(cap_hole_d, cover_ceiling - 1, cover_top + 1, [motor_x, motor_y]);
+        // opening for the pinion's hub and the cap's spigot, countersunk at the top
+        zcyl(cap_hole_d, cover_ceiling - cap_collar_h - 1, cover_top + 1, [motor_x, motor_y]);
         translate([motor_x, motor_y, cover_top - cap_hole_ch]) cylinder(d1 = cap_hole_d, d2 = cap_hole_d + 2 * cap_hole_ch + 0.02, h = cap_hole_ch + 0.01);
     }
 }
 
-// Cap over a shaft end, on the Z axis at its working height (revision 3, REQ-CHAT-20261129-003): a straight cylinder,
-// pressed into the cover's opening, with a round top: a part of a sphere (cap_dome_R) joined to the cylinder by a
-// round (cap_dome_blend), so there is no edge, and nothing is wider than the cylinder. Inside, room for the pinion's
-// hub and the shaft end under a 45 degree roof. Printed standing on the cylinder's end: no overhang anywhere.
+// Cap over a shaft end, on the Z axis at its working height. As on the first caps, a spigot plugs into the cover's
+// opening and the 26 mm body sits on the cover's roof (REQ-CHAT-20261129-004: 9020b6b had lost both). The spigot flares
+// at 45 degrees into the opening's countersink, so the ledge under the body overhangs only cap_cyl_r - cap_spigot_r -
+// cap_hole_ch when the cap is printed standing. Round top (REQ-CHAT-20261129-003): a part of a sphere (cap_dome_R)
+// joined to the body by a round (cap_dome_blend), never wider than the body. Inside, room for the pinion's hub and the
+// shaft end under a 45 degree roof.
 function cap_profile() =
-    let(rc = cap_cyl_r, rb = cap_dome_blend, R = cap_dome_R, zs = cap_sphere_z, zb = cap_blend_z,
+    let(rs = cap_spigot_r, rc = cap_cyl_r, rb = cap_dome_blend, R = cap_dome_R, zs = cap_sphere_z, zb = cap_blend_z,
         at = atan2(zb - zs, rc - rb), n = 24,
         ri = cap_bore_r, zr = cap_bore_top, rp = cap_pocket_r, zp = cap_pocket_top)
-    concat([[ri, cover_ceiling], [rc, cover_ceiling]],
-           [for (i = [0 : n]) let(a = at * i / n) [rc - rb + rb * cos(a), zb + rb * sin(a)]],        // the round, from the cylinder
+    concat([[ri, cover_top - cap_spigot_len], [rs, cover_top - cap_spigot_len], [rs, cover_top - cap_hole_ch],
+            [rs + cap_hole_ch, cover_top], [rc, cover_top]],                                                // spigot, flare, seat on the roof
+           [for (i = [0 : n]) let(a = at * i / n) [rc - rb + rb * cos(a), zb + rb * sin(a)]],        // the round, from the body
            [for (i = [1 : 2 * n]) let(a = at + (90 - at) * i / (2 * n)) [R * cos(a), zs + R * sin(a)]],   // the sphere, to the axis at cap_top
            [[0, zp], [rp, zp], [ri, zr]]);
 module pinion_cap() {

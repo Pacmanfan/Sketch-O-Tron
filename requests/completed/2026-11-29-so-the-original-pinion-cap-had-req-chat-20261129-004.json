@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261129-004",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-11-29T22:12:01-05:00",
+  "created_utc": "2026-11-30T03:12:01+00:00",
+  "id_date": "2026-11-29",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "so - the original pinion cap had a cylinder that 'plugged into' the main body. This version does not. Compare the previous version to this one and restore. (follows REQ-CHAT-20261129-003)",
+  "file": "requests/inbox/2026-11-29-so-the-original-pinion-cap-had-req-chat-20261129-004.md",
+  "attachments": [],
+  "context": "The pinion (shaft) cap of REQ-CHAT-20261129-003 (commit 9020b6b) is a 25.8 mm cylinder pressed into a 26 mm opening in the gear cover, with no shoulder. The original cap had a 21.8 mm spigot that plugged 2 mm into a 22 mm opening, and a 26 mm body seated on the cover's roof. Restore the plug and shoulder, keeping the domed top that is never wider than the cylinder.",
+  "text_sha256": "ece5e20d2f8181abfed7734a36205609a69ef2b4d0cf590aedf89289533fc744",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: does not",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "does not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "This version does not."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000042"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-11-30T03:22:42.408374+00:00",
+    "by": "agent-dev-20261123212513-b99e01",
+    "gates": [
+      {
+        "work": "WORK-000042",
+        "at": "2026-11-30T03:22:31.788617+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261129T222211-2015964"
+        ]
+      }
+    ]
+  }
+}
