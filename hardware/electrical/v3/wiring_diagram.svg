@@ -115,11 +115,12 @@
 <path d="M 790 436 L 764 436 L 764 446" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1080 474 L 1098 474 L 1098 482" fill="none" stroke="#111111" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1080 560 L 1110 560 L 1110 546" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1080 402 L 1200 402" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1080 402 L 1155 402 A 5 5 0 0 1 1165 402 L 1200 402" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1080 426 L 1200 426" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1118 402 L 1118 394" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1118 358 L 1118 350" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M 1160 426 L 1160 418" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1160 426 L 1160 394" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M 1160 394 L 1160 386" fill="none" stroke="#1c64d6" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1160 358 L 1160 350" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1200 258 L 1178 258 L 1178 240" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M 1192 258 L 1192 265" fill="none" stroke="#ff7b7b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
@@ -193,7 +194,7 @@
 <line x1="1110" y1="546" x2="1110" y2="532" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1102" y1="532" x2="1118" y2="532" stroke="#ff7b7b" stroke-width="3"/>
 <path d="M 1118 394 L 1113 391.0 L 1123 385.0 L 1113 379.0 L 1123 373.0 L 1113 367.0 L 1123 361.0 L 1118 358" fill="none" stroke="#33415c" stroke-width="1.6"/>
 <line x1="1118" y1="350" x2="1118" y2="336" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1110" y1="336" x2="1126" y2="336" stroke="#ff7b7b" stroke-width="3"/>
-<path d="M 1160 418 L 1155 413.0 L 1165 403.0 L 1155 393.0 L 1165 383.0 L 1155 373.0 L 1165 363.0 L 1160 358" fill="none" stroke="#33415c" stroke-width="1.6"/>
+<path d="M 1160 386 L 1155 383.6666666666667 L 1165 379.0 L 1155 374.3333333333333 L 1165 369.6666666666667 L 1155 365.0 L 1165 360.3333333333333 L 1160 358" fill="none" stroke="#33415c" stroke-width="1.6"/>
 <line x1="1160" y1="350" x2="1160" y2="336" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1152" y1="336" x2="1168" y2="336" stroke="#ff7b7b" stroke-width="3"/>
 <line x1="1178" y1="240" x2="1178" y2="226" stroke="#ff7b7b" stroke-width="2.4"/><line x1="1170" y1="226" x2="1186" y2="226" stroke="#ff7b7b" stroke-width="3"/>
 <line x1="1185" y1="265" x2="1199" y2="265" stroke="#33415c" stroke-width="2"/><line x1="1185" y1="272" x2="1199" y2="272" stroke="#33415c" stroke-width="2"/>
@@ -331,8 +332,10 @@
 <text x="800" y="766" font-family="'DejaVu Sans Mono', monospace" font-size="9.5" text-anchor="start" font-weight="normal" fill="#5a6675">light sensor IO34, BOOT IO0, flash IO6-11</text>
 <text x="1110" y="527" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3 → TB3</text>
 <text x="1208" y="208" font-family="'DejaVu Sans', Arial, sans-serif" font-size="13" text-anchor="start" font-weight="bold" fill="#1b2430">A4</text>
-<text x="1236" y="208" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430">MCP23017</text>
-<text x="1208" y="223" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">I2C 0x20, 400 kHz</text>
+<text x="1236" y="208" font-family="'DejaVu Sans', Arial, sans-serif" font-size="12" text-anchor="start" font-weight="bold" fill="#1b2430"></text>
+<text x="1230" y="208" font-family="'DejaVu Sans', Arial, sans-serif" font-size="11" text-anchor="start" font-weight="bold" fill="#1b2430">MCP23017</text>
+<text x="1208" y="223" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">I2C 0x20</text>
+<text x="1208" y="236" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="start" font-weight="normal" fill="#5a6675">400 kHz</text>
 <text x="1206" y="262" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">VCC</text>
 <text x="1206" y="284" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">GND</text>
 <text x="1206" y="314" font-family="'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" font-weight="normal" fill="#1b2430">RESET</text>
@@ -348,8 +351,8 @@
 <text x="1110" y="380.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R1</text>
 <text x="1110" y="392.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#33415c">2.2k</text>
 <text x="1118" y="331" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
-<text x="1152" y="392.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R2</text>
-<text x="1152" y="404.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#33415c">2.2k</text>
+<text x="1152" y="376.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10" text-anchor="end" font-weight="bold" fill="#33415c">R2</text>
+<text x="1152" y="388.0" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9" text-anchor="end" font-weight="normal" fill="#33415c">2.2k</text>
 <text x="1160" y="331" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
 <text x="1178" y="221" font-family="'DejaVu Sans', Arial, sans-serif" font-size="10.5" text-anchor="middle" font-weight="bold" fill="#c92a2a">+3V3</text>
 <text x="1197" y="251" font-family="'DejaVu Sans', Arial, sans-serif" font-size="9" text-anchor="end" font-weight="bold" fill="#33415c">C3</text>

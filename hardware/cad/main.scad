@@ -63,7 +63,7 @@ else if (part == "base_plate") base_plate();
 else if (part == "knob_gear") translate([0, 0, -gear_z0]) knob_gear_print();
 else if (part == "motor_pinion") translate([0, 0, -gear_z0]) motor_pinion();
 else if (part == "gear_cover") flipped(cover_top) gear_cover();
-else if (part == "pinion_cap") flipped(cap_top) pinion_cap();
+else if (part == "pinion_cap") translate([0, 0, -cover_ceiling]) pinion_cap();     // standing on its spigot (REQ-CHAT-20261129-003: round top)
 else if (part == "clamp_frame") print_clamp_frame();
 else if (part == "clamp_screw") print_clamp_screw();
 else if (part == "pressure_foot") pressure_foot();

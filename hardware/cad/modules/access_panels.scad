@@ -1,28 +1,39 @@
-// Sketch-O-Tron CAD — removable covers (revision 2). No screws.
+// Sketch-O-Tron CAD — removable covers (revision 3). No screws.
 //
-//   gear_cover   low cap over one gear pair. It SNAPS into the body: three
-//                tongues hang from its roof, pass through slots in the deck
-//                and hook under it. REQ-CHAT-20261128-001: the slots in the
-//                printed body are 1.5 mm wider than a tongue on the side away
-//                from its barb, and all three had that room toward the back,
-//                so the old cover slid back, its 0.4 mm barbs came free and it
-//                lifted off. Now each tongue lies against the slot edge its
-//                barb hooks under (cover_tongue_clr), the front tongue's barb
-//                faces the other way, so the three tongues hold the cover in
-//                every direction, and each barb reaches 0.85 mm under the
-//                deck with a 45 degree holding face: press on, pull off
-//                firmly, no tool. A ring inside the cover sits just above the
-//                knob gear's top face and keeps the gear in the body. The
-//                same part fits both sides when motor_angle = 0.
-//   pinion_cap   small cap over the end of a motor shaft, pressed into the
-//                cover. The shaft is the tallest part of the hardware; the
-//                cap covers only it, so the gear cover stays low.
+//   gear_cover   low, rounded cap over one gear pair. It SNAPS into the body:
+//                three tongues hang from its roof, pass through the slots in
+//                the deck and hook under it. Each tongue lies against the slot
+//                edge its barb hooks under (cover_tongue_clr), and the front
+//                tongue's barb faces the other way from the two rear ones, so
+//                the three hold the cover in every direction
+//                (REQ-CHAT-20261128-001). Press on, pull off firmly, no tool.
+//                A ring inside the cover sits just above the knob gear's top
+//                face and keeps the gear in the body. The same part fits both
+//                sides when motor_angle = 0.
+//                Revision 3 (REQ-CHAT-20261129-003): the owner's covers broke at
+//                their tongues. A tongue is printed standing, so bending it
+//                pulls the layers apart; the old ones were curved, 1.4 mm thick
+//                all the way and met the roof at a sharp corner. The new ones
+//                are flat, taper from 1.6 to 0.8 mm, are 2.5 mm longer, have a
+//                2 mm fillet at the root on the stretched face and bend 0.65 mm
+//                instead of 0.9 (stress at the root about 10 MPa instead of 23:
+//                report.scad). They sit inside the wall: the cover's outline has
+//                a lobe over each knob tongue and a larger front lobe, so the
+//                outside has no windows, and every outside edge is rounded.
+//   pinion_cap   cap over the end of a motor shaft, pressed into the cover: a
+//                straight cylinder with a round top that is never wider than
+//                it (REQ-CHAT-20261129-003).
+//                The shaft is the tallest part of the hardware; the cap covers
+//                only it, so the gear cover stays low.
 //   base plate   see electronics_compartment.scad.
-// Print: gear cover roof down, cap roof down; no supports.
+// Print: gear cover roof down, no supports (its top edge rounds off to a 45
+// degree face at the bed). Cap standing on its cylinder's end, no supports
+// (its hollow has a 45 degree roof).
 include <../config.scad>
 use <../lib/util.scad>
 
-// Outline of the right-hand gear cover in plan view.
+// Outline of the right-hand gear cover in plan view AS THE PRINTED BODY WAS CUT TO IT (frozen: the deck's seat and the
+// ears follow it). The cover itself is gear_cover_outline().
 module cover_outline() {
     hull() {
         translate([knob_x, knob_y]) circle(r = r_cover_knob);
@@ -33,6 +44,16 @@ module cover_outline() {
 // Outline of the deck under it: wider, so that the snap slots are inside the deck.
 module cover_seat_outline() { offset(r = 3) cover_outline(); }
 
+// Plan outline of the gear cover (revision 3): the body's outline, a lobe over each knob tongue and a larger front lobe.
+module gear_cover_outline() {
+    hull() {   // finer facets than the rest of the model: the outline is what the hand feels
+        $fa = 1.5; $fs = 0.3;
+        translate([knob_x, knob_y]) circle(r = r_cover_knob);
+        translate([motor_x, motor_y]) circle(r = r_cover_pinion);
+        translate(lug_c) circle(r = cover_lug_r);
+        for (s = cover_snaps) if (s[4] < 0) translate([s[0] + cover_lobe_c * cos(s[3]), s[1] + cover_lobe_c * sin(s[3])]) circle(r = cover_lobe_r);
+    }
+}
 
 // A sector of a ring around the Z axis: radii r0..r1, centred on angle a, arc length w at radius rm.
 module ring_sector(r0, r1, a, w, rm, z0, z1) {
@@ -48,51 +69,88 @@ module snap_slot(s) {
     translate([s[0], s[1], 0]) ring_sector(r0, r1, s[3], snap_w + 1.2, R, deck_z - 1, deck_top + 1);
 }
 
-// One tongue of the cover: hangs from the roof, lies against the slot's INNER edge and hooks under it there
-// (for all three snaps: the front one's barb now faces inward too). The room to flex is outward.
-module cover_tongue(s) {   // s = [cx, cy, R, angle, dir]
-    R = s[2];  rin = slot_r(s)[0];
-    r0 = rin + cover_tongue_clr;  r1 = r0 + cover_tongue_t;  rt = rin - cover_barb;
-    zt = deck_z + cover_preload + (r0 - rin) * tan(cover_barb_face);   // top of the holding face at the tongue: the face passes through the slot's lower edge
-    zb = zt - (r0 - rt) * tan(cover_barb_face);                       // the barb's tip
-    z_tip = deck_z - snap_reach;
-    translate([s[0], s[1], 0]) {
-        ring_sector(r0, r1, s[3], cover_tongue_w, R, z_tip, cover_top - skin + 0.01);
-        da = cover_tongue_w / R * 180 / PI;
-        rotate(s[3] - da / 2) rotate_extrude(angle = da) polygon([[r0 + 0.01, zt], [rt, zb], [rt, zb - 0.2], [r0 + 0.01, z_tip]]);
-    }
+// ---- the cover's shell: an outer and an inner solid, each the hull of slices of the outline --------------------------
+function _arc(c, r, a0, a1, n) = [for (i = [0 : n]) c + r * [cos(a0 + (a1 - a0) * i / n), sin(a0 + (a1 - a0) * i / n)]];
+// Outer profile as [inset from the outline, height] from the rim up to the roof: rounded bottom edge, wall, round top
+// edge down to the cover_round_end slope, a straight face at that slope, and a blend into the flat roof.
+function cover_outer_profile() =
+    let(f = cover_round, e = cover_round_end, b = cover_top_blend, rr = cover_rim_round[0],
+        p1 = [f - f * cos(e), cover_top - f + f * sin(e)],             // end of the round
+        xd = p1[0] + (cover_top - p1[1]) * tan(e),                      // where the straight face would meet the roof
+        lb = b * tan((90 - e) / 2),
+        cb = [xd + lb, cover_top - b])
+    concat(_arc([rr, deck_top + rr], rr, 270, 180, 6), _arc([f, cover_top - f], f, 180, 180 - e, 10), _arc(cb, b, 180 - e, 90, 4));
+// Inner profile (the cavity): open below the rim, a chamfer at the rim's inner edge, the wall, the inside corner, the ceiling.
+function cover_inner_profile() =
+    let(w = cover_wall, ri = cover_inner_r, rr = cover_rim_round[1])
+    concat([[w - rr, deck_top - 1], [w - rr, deck_top]], [[w, deck_top + rr]], _arc([w + ri, cover_ceiling - ri], ri, 180, 90, 6));
+module cover_solid(profile) {
+    hull() for (p = profile) translate([0, 0, min(p[1], cover_top - 0.01)]) linear_extrude(0.01) offset(delta = -p[0]) gear_cover_outline();
 }
-// The window in the cover's wall around a tongue: the tongue must not be tied to the wall, and needs room to flex outward.
-module cover_tongue_window(s) {
-    R = s[2];  rin = slot_r(s)[0];  r0 = rin + cover_tongue_clr;
-    translate([s[0], s[1], 0]) ring_sector(min(r0, R - skin) - 0.5, max(R, slot_r(s)[1]) + 1, s[3], cover_tongue_w + 2 * snap_slit, R, deck_top - 1, cover_top - skin);
+
+// ---- tongues (revision 3) -----------------------------------------------------------------------------------------
+// In the tongue's frame: u along the snap's axis (outward from the snap's centre), v across, z up.
+// The barb hooks under the slot's inner edge (an arc of radius rin round the snap's centre) by cover_barb, measured
+// along u at every point across the tongue, so the barb clears the edge everywhere when the tongue has bent
+// cover_barb + cover_tongue_clr. The cut that shapes it is the slot's edge circle moved along u, height by height:
+// its holding face passes through the slot's lower edge at cover_barb_face to the deck, then a short flat, then the
+// lead-in down to the tongue's end.
+module barb_cut(s) {
+    rin = slot_r(s)[0];  t = tan(cover_barb_face);
+    prof = [[deck_z + 1, -1 / t], [deck_z + cover_preload, 0], [cover_barb_z, cover_barb], [cover_barb_z - 0.2, cover_barb], [cover_tip_z - 0.01, -(cover_tongue_clr + 0.4)]];   // [z, shift of the circle toward the centre]
+    for (i = [0 : len(prof) - 2]) hull() for (p = [prof[i], prof[i + 1]])
+        translate([-p[1], 0, p[0]]) cylinder(r = rin, h = 0.01, $fa = 1, $fs = 0.2);
+}
+module cover_tongue(s) {   // s = [cx, cy, R, angle, dir]
+    r0 = tongue_r0(s);  hw = tongue_hw(s);  rf = cover_root_r;  zc = cover_ceiling;
+    z_top = zc + 0.6;      // into the roof
+    translate([s[0], s[1], 0]) rotate(s[3]) {
+        // the tongue: flat inner face against the slot's edge, tapered on its outer face
+        rotate([90, 0, 0]) linear_extrude(2 * hw, center = true)
+            polygon([[r0, cover_tip_z], [r0 + cover_tongue_t1, cover_tip_z], [r0 + cover_tongue_t1, deck_z], [r0 + cover_tongue_t0, zc], [r0 + cover_tongue_t0, z_top], [r0, z_top]]);
+        // fillet at its root on the inner face (the face in tension when the barb is pushed out)
+        rotate([90, 0, 0]) linear_extrude(2 * hw, center = true)
+            difference() { translate([r0 - rf, zc - rf]) square([rf + 0.01, rf + 0.6]); translate([r0 - rf, zc - rf]) circle(r = rf, $fs = 0.2); }
+        // the barb, trimmed to the slot's angle so that its corners pass the slot's ends
+        half = (snap_w + 1.2) / 2 / s[2] * 180 / PI - 0.3;
+        intersection() {
+            difference() {
+                translate([r0 - cover_barb - 2, -hw, cover_tip_z]) cube([cover_barb + 2 + cover_tongue_t1, 2 * hw, deck_z + 0.6 - cover_tip_z]);
+                barb_cut(s);
+            }
+            translate([0, 0, cover_tip_z - 1]) linear_extrude(deck_z - cover_tip_z + 3) polygon([[0, 0], 3 * s[2] * [cos(half), -sin(half)], 3 * s[2] * [cos(half), sin(half)]]);
+        }
+    }
 }
 
 module gear_cover() {
     color(c_cover) difference() {
         union() {
-            difference() {
-                translate([0, 0, deck_top]) linear_extrude(cover_top - deck_top) cover_outline();
-                translate([0, 0, deck_top - 1]) linear_extrude(cover_top - skin - deck_top + 1) offset(delta = -skin) cover_outline();
-                for (s = cover_snaps) cover_tongue_window(s);
-            }
+            difference() { cover_solid(cover_outer_profile()); cover_solid(cover_inner_profile()); }
             // ring over the knob gear's top face, just clear of it: keeps the gear in the body (the gear is open in the middle)
-            translate([knob_x, knob_y, 0]) difference() { zcyl(2 * cover_ring[1], gear_top + 0.35, cover_top - 0.01); zcyl(2 * cover_ring[0], gear_top, cover_top); }
+            translate([knob_x, knob_y, 0]) difference() { zcyl(2 * cover_ring[1], gear_top + 0.35, cover_ceiling + 0.01); zcyl(2 * cover_ring[0], gear_top, cover_top); }
             for (s = cover_snaps) cover_tongue(s);
         }
-        zcyl(cap_hole_d, cover_top - skin - 1, cover_top + 1, [motor_x, motor_y]);
+        // opening for the pinion's hub and the cap, its top edge chamfered
+        zcyl(cap_hole_d, cover_ceiling - 1, cover_top + 1, [motor_x, motor_y]);
+        translate([motor_x, motor_y, cover_top - cap_hole_ch]) cylinder(d1 = cap_hole_d, d2 = cap_hole_d + 2 * cap_hole_ch + 0.02, h = cap_hole_ch + 0.01);
     }
 }
 
-// Cap over a shaft end, on the Z axis at its working height.
+// Cap over a shaft end, on the Z axis at its working height (revision 3, REQ-CHAT-20261129-003): a straight cylinder,
+// pressed into the cover's opening, with a round top: a part of a sphere (cap_dome_R) joined to the cylinder by a
+// round (cap_dome_blend), so there is no edge, and nothing is wider than the cylinder. Inside, room for the pinion's
+// hub and the shaft end under a 45 degree roof. Printed standing on the cylinder's end: no overhang anywhere.
+function cap_profile() =
+    let(rc = cap_cyl_r, rb = cap_dome_blend, R = cap_dome_R, zs = cap_sphere_z, zb = cap_blend_z,
+        at = atan2(zb - zs, rc - rb), n = 24,
+        ri = cap_bore_r, zr = cap_bore_top, rp = cap_pocket_r, zp = cap_pocket_top)
+    concat([[ri, cover_ceiling], [rc, cover_ceiling]],
+           [for (i = [0 : n]) let(a = at * i / n) [rc - rb + rb * cos(a), zb + rb * sin(a)]],        // the round, from the cylinder
+           [for (i = [1 : 2 * n]) let(a = at + (90 - at) * i / (2 * n)) [R * cos(a), zs + R * sin(a)]],   // the sphere, to the axis at cap_top
+           [[0, zp], [rp, zp], [ri, zr]]);
 module pinion_cap() {
-    color(c_cover) difference() {
-        union() {
-            zcyl(cap_hole_d + 2 * skin, cover_top, cap_top);
-            zcyl(cap_hole_d - 2 * press_clr, cover_top - skin, cover_top + 0.01);     // spigot pressed into the cover
-        }
-        zcyl(cap_hole_d - 2.4, cover_top - skin - 1, cap_top - skin);
-    }
+    color(c_cover) rotate_extrude($fa = 1.5, $fs = 0.3) polygon(cap_profile());
 }
 
 gear_cover();

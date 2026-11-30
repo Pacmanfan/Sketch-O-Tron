@@ -539,7 +539,12 @@ def build_schematic():
     port(d, 1110, 546, "+3V3 → TB3")
 
     mx0, mx1, my0, my1 = 1200, 1300, 190, 520
-    box(d, mx0, my0, mx1, my1, "A4", "MCP23017", f"I2C 0x{i2c_address():02X}, 400 kHz")
+    # The title and the bus line are set by hand: at the box() sizes "MCP23017" and "I2C 0x20, 400 kHz" ran past the
+    # box's right edge (REQ-CHAT-20261129-003). The box cannot widen: pins and wires sit close on both sides.
+    box(d, mx0, my0, mx1, my1, "A4", "")
+    d.text(mx0 + 30, my0 + 18, "MCP23017", 11, weight="bold")
+    d.text(mx0 + 8, my0 + 33, f"I2C 0x{i2c_address():02X}", 10.5, fill="#5a6675")
+    d.text(mx0 + 8, my0 + 46, "400 kHz", 10.5, fill="#5a6675")
     lp = {"VCC": 258, "GND": 280, "RESET": 310, "A0": 346, "A1": 362, "A2": 378, "SDA": 402, "SCL": 426, "INTA": 450, "INTB": 470}
     for name, y in lp.items():
         pin(d, mx0, y, "L", name, 0 if name not in ("INTA", "INTB") else 14, nc=name in ("INTA", "INTB"))
@@ -550,7 +555,10 @@ def build_schematic():
     resistor_v(d, 1118, 402, 350, "R1", "2.2k", "I2C_SDA", "+3V3")
     d.dot(1118, 402, "I2C_SDA")
     port(d, 1118, 350, "+3V3")
-    resistor_v(d, 1160, 426, 350, "R2", "2.2k", "I2C_SCL", "+3V3")
+    # R2 sits wholly above the SDA line: its lead crosses SDA as a plain wire (drawn with a hop), and its value
+    # label no longer lies on the SDA wire (REQ-CHAT-20261129-003)
+    d.wire("I2C_SCL", [(1160, 426), (1160, 394)])
+    resistor_v(d, 1160, 394, 350, "R2", "2.2k", "I2C_SCL", "+3V3")
     d.dot(1160, 426, "I2C_SCL")
     port(d, 1160, 350, "+3V3")
     d.wire("+3V3", [(mx0, 258), (1178, 258), (1178, 240)])

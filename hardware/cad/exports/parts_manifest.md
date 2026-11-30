@@ -8,8 +8,8 @@ Written by `python3 hardware/cad/build.py parts`; do not edit. The STL files are
 | base_plate | 1 | 14.8 | PLA or ABS | `ae4d7c6be6fd` |  |
 | knob_gear | 2 | 11.6 | PLA or ABS | `5288918affd7` |  |
 | motor_pinion | 2 | 9.8 | PLA or ABS | `648910dea2ae` |  |
-| gear_cover | 2 | 13.0 | PLA or ABS; the same part on both sides (it is symmetric) | `eb36977ab3f8` |  |
-| pinion_cap | 2 | 3.4 | PLA or ABS | `276efb512ab3` |  |
+| gear_cover | 2 | 12.8 | PLA or ABS; the same part on both sides (it is symmetric) | `f2d9ce933984` |  |
+| pinion_cap | 2 | 3.0 | PLA or ABS | `1b167ebae440` |  |
 | clamp_frame | 2 | 31.3 | PLA or ABS; lying on one face | `9ac7d6d84e8c` |  |
 | clamp_screw | 2 | 6.7 | PLA or ABS; standing on the knob | `923ef0abb372` | printed (464bdf8, 2026-11-26), frozen |
 | pressure_foot | 2 | 1.2 | PLA or ABS; contact face down | `7ef7e82852fa` | printed (464bdf8, 2026-11-26), frozen |
@@ -17,7 +17,7 @@ Written by `python3 hardware/cad/build.py parts`; do not edit. The STL files are
 | coupon_gear_mesh | 1 | 23.2 | test coupon | `4678d475679b` |  |
 | coupon_fits | 1 | 7.7 | test coupon | `31844f88b8b1` |  |
 | coupon_motor_pocket | 1 | 9.7 | test coupon | `3d4db00b4315` |  |
-| coupon_snap | 1 | 1.4 | test coupon | `47b74e6442f3` |  |
+| coupon_snap | 1 | 1.6 | test coupon | `0c550b94b52b` |  |
 | coupon_bezel | 1 | 6.3 | test coupon | `85c0b0e71bfc` |  |
 | coupon_jack | 1 | 1.7 | test coupon | `8a9aa367c0f2` |  |
 | coupon_switch | 1 | 1.6 | test coupon | `6847c30d7703` |  |

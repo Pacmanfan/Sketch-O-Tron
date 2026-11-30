@@ -74,10 +74,18 @@ replaceable and protected by low covers that snap into the body. A seated
 cover is located by its snaps without play: it neither slides nor lifts off
 by itself, and comes off with a firm pull. The cover keeps the knob gear in
 the body (REQ-CHAT-20261128-001: the first covers slid back off their
-barbs in the printed body and lifted off).
+barbs in the printed body and lifted off). A snap tongue must not break in
+use: its bending stress across the print layers at full deflection stays
+within `print_z_strength / strength_factor` for the selected material,
+because a tongue printed standing is loaded across its layers. The covers
+are smooth to the touch: every outside edge is rounded, with no windows in
+the wall, and the shaft caps have round tops (REQ-CHAT-20261129-003: the
+tongues of the second covers broke).
 
 *Verification:* clearance report (centre distance and its minimum, contact
-ratio, undercut, clearances, motor location and screws, snap strain); interference test of the gear pair in two
+ratio, undercut, clearances, motor location and screws, snap tongue stress
+across the layers, tongues inside the wall, cover inside the deck's edge,
+cap clearances); interference test of the gear pair in two
 rotation phases; pairs that must collide: the cover moved 0.2 mm beyond its
 gaps in each direction, the knob gear lifted against the cover; gear detail
 previews.

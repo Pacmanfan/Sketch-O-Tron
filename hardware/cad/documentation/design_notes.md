@@ -68,9 +68,9 @@ The body's walls stand on the table (Z = 0).
 | motor mounting face = deck underside | 45.75 | motor length (measured) |
 | deck top = screen bezel | 48.75 | 3 mm deck |
 | gears | 49.35 – 56.35 | the shaft only starts 2 mm above the motor face, so the gears cannot be lower |
-| gear cover top | 59.35 | 1 mm air, 2 mm roof |
+| gear cover top | 61.85 | 3.5 mm air above the gears, 2 mm roof (revision 3: 2.5 mm taller for longer tongues) |
 | motor shaft end | 67.75 | shaft length (measured: 20 mm above the boss) |
-| shaft cap top | 70.75 | 1 mm air, 2 mm roof |
+| shaft cap top | 73.85 | round top 12 mm above the cover (revision 3) |
 | top of the clamp frames | 57.1 | on the toy's front face: 6.9 mm foot, 3 mm to draw it back (the toy rises 2.5 mm over the pads), 10 mm solid riser |
 | clamp knobs | 67.1 | 2 mm travel reserve and the 8 mm knob |
 
@@ -169,12 +169,41 @@ it either way. There is still no mesh adjustment.
 
 Each cover has three tongues that pass through slots in the deck and hook
 under it: two over the toy on the far side of the knob gear, one in front of
-the pinion. A tongue is a piece of the cover wall freed by two slits up to
-the roof and thinned to 1.4 mm, about 10 mm long, with a 0.6 mm hook
-(bending strain about 1.2 %). The hook faces are sloped, so the cover is
-pressed on and pulled off by hand. The shaft caps press into the covers as
-before. The base plate and the board keep their screws: they were not part
-of the request and are opened rarely.
+the pinion. The hook faces are sloped, so the cover is pressed on and pulled
+off by hand. The shaft caps press into the covers. The base plate and the
+board keep their screws: they were not part of the request and are opened
+rarely.
+
+**Revision 3 (REQ-CHAT-20261129-003): tongues that do not break, rounded
+edges.** The owner's covers broke at their tongues. A tongue hangs from the
+roof and is printed standing, so bending it pulls the print layers apart,
+and the old tongue did that at a sharp corner: about 23 MPa across the
+layers at full bend, against about 15 MPa that ABS holds across its layers.
+The earlier check allowed 1.5 % strain, a value for material loaded along
+its layers; it passed a tongue that broke. It now checks the stress across
+the layers against `print_z_strength / strength_factor`.
+
+| | Revision 2 | Revision 3 |
+|---|---|---|
+| tongue | curved, 1.4 mm, sharp root, in a window in the wall | flat, 1.6 tapering to 0.8 mm, 2 mm root fillet on the stretched face, inside the wall |
+| free length to the hook | about 12.4 mm | 14.5 mm (cover 2.5 mm taller) |
+| bend to pass the deck | 0.9 mm | 0.65 mm |
+| hook | 0.85 mm, 45 degree face | 0.6 mm, 35 degree face (holds as firmly per unit of force) |
+| stress across the layers | about 23 MPa | 9.8 MPa (limit 10 for ABS) |
+| press on / pull off | 19 / 33 N | 6 / 20 N (estimates) |
+
+The tongues sit inside the wall, so the outline has a lobe over each knob
+tongue and a larger front lobe; the outside has no windows. The top edge is
+rounded with a 5 mm radius that ends in a 45 degree face at the bed, the
+bottom edge with 1 mm, and the opening for the cap is chamfered. The hook
+follows the slot's curved edge, so it holds along its whole width and still
+clears the edge everywhere at the same bend. The lobes cover the slots
+completely; they stay 0.5 mm inside the printed deck's edge and do not
+reach the screen corner or the clamp knobs (clearance report). The shaft
+cap is a straight 25.8 mm cylinder with a round top: part of a 15 mm sphere
+joined to the cylinder by a 4 mm round, never wider than the cylinder,
+12 mm above the cover. It presses into a 26 mm opening (was 22), so the
+earlier caps do not fit; it is printed standing on the cylinder's end.
 
 ## The knob interface
 
@@ -317,7 +346,7 @@ battery space.
    knob torque are known.
 2. The threaded insert for the pinion hub (hole 4.0 mm, 5 mm long are
    typical values, not a selected part).
-3. Whether the two shaft caps at 70.75 mm are acceptable (the clamp knobs are now 1 mm lower than them).
+3. Whether the two shaft caps at 73.85 mm are acceptable (revision 3: round tops on a 2.5 mm taller cover; the clamp knobs are 6.75 mm lower).
 4. Whether the base plate should snap in as well.
 5. Drivers and regulator; then real mounting positions and ventilation.
 6. Bed size: the main body is 252 mm wide with its ears (earlier notes said 246 or 247: wrong, they left out the rim of the ears).

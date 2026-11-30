@@ -34,8 +34,8 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 | `base_plate` | flat | none | countersinks on the bed side |
 | `knob_gear` | tooth face (upside down) | none | herringbone teeth: the flanks lean 25 degrees, no support needed; sleeve and socket fingers rise from the gear. The socket is open right through: it ends 2 mm above the toy's face whatever the knob's height, and its fingers are 6.55 mm long like those of the printed gears, whose fit on the knob is fine. **Gears printed before 2026-11-26 21:23 have the socket 2.7 mm too high: print them again** |
 | `motor_pinion` | teeth | none | herringbone teeth; hub on top; the insert hole is a horizontal 4 mm hole. Press the insert in with a soldering iron before fitting |
-| `gear_cover` | roof (upside down) | none | **new (REQ-CHAT-20261128-001): print two; the old covers lift off.** The three tongues hang from the roof and rise from the bed beside windows in the wall; each hook reaches 0.85 mm under the deck with a 45 degree face (prints without support). Try `coupon_snap`'s cover strip in a slot of the printed body first |
-| `pinion_cap` | roof (upside down) | none | |
+| `gear_cover` | roof (upside down) | none | **revision 3 (REQ-CHAT-20261129-003): print two; the tongues of the earlier covers break.** The three tongues hang from the roof inside the wall and rise from the bed; each is flat, 1.6 mm thick at its root tapering to 0.8, with a 2 mm fillet at the root. The rounded top edge ends in a 45 degree face at the bed, and each hook has a 35 degree face: no support. Use enough walls that the tongues print solid. Try `coupon_snap`'s piece of cover in a slot of the printed body first: press on and pull off a few dozen times |
+| `pinion_cap` | standing on the end of its cylinder | none | **revision 3: print two; the earlier caps do not fit the new cover's 26 mm opening.** A straight 25.8 mm cylinder with a round top (part of a sphere, blended into the cylinder); its hollow has a 45 degree roof. Remove any elephant's foot from the cylinder's lower end so it presses into the cover |
 
 ## Checks after printing
 

@@ -35,11 +35,13 @@ Work with the body upside down for steps 1 to 4.
    the knob gear, and tighten the clamping screw. They come off the same
    way, together.
 6. **Gear covers:** set each over its slots and press it straight down
-   until all three tongues click under the deck (about 19 N in all, estimate),
+   until all three tongues click under the deck (about 6 N in all, estimate),
    then press the shaft caps in. A seated cover does not slide and does not
-   lift by itself; it comes off with a firm straight pull (about 33 N). The
-   covers printed before REQ-CHAT-20261128-001 do not hold: print the new
-   ones.
+   lift by itself; it comes off with a firm straight pull (about 20 N,
+   estimate): hold it by its sides. The covers printed before
+   REQ-CHAT-20261128-001 do not hold, and the tongues of those printed before
+   REQ-CHAT-20261129-003 break: print revision 3, with its caps (the
+   earlier caps do not fit its larger opening).
 
 ## Wiring routes
 

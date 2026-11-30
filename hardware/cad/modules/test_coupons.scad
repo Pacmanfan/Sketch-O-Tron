@@ -69,17 +69,12 @@ module coupon_snap() {
         translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 5, a, 22, s[2], deck_z, deck_top);
         difference() { translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 5, a, 22, s[2], deck_z, deck_top); snap_slot(s); }
     }
-    // cover strip with the tongue (REQ-CHAT-20261128-001), printed roof down, beside it. Its tongue fits the slot
-    // in the printed body as well: try it there before printing two covers
-    translate([45, 0, cover_top]) rotate([180, 0, 0]) translate([-s[0], -s[1], 0]) union() {
-        difference() {
-            union() {
-                translate([s[0], s[1], 0]) ring_sector(s[2] - skin, s[2], a, 22, s[2], deck_top, cover_top);
-                translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2], a, 22, s[2], cover_top - skin, cover_top);
-            }
-            cover_tongue_window(s);
-        }
-        cover_tongue(s);
+    // a piece of the gear cover with the tongue (revision 3, REQ-CHAT-20261129-003: cut from the real cover, so it is the
+    // same tongue, fillet and barb), printed roof down, beside it. Its tongue fits the slot in the printed body as well:
+    // try it there, press on and pull off a few dozen times, before printing two covers
+    translate([45, 0, cover_top]) rotate([180, 0, 0]) translate([-s[0], -s[1], 0]) intersection() {
+        gear_cover();
+        translate([s[0], s[1], 0]) ring_sector(s[2] - 8, s[2] + 6, a, 24, s[2], deck_z - 10, cover_top + 1);
     }
 }
 
