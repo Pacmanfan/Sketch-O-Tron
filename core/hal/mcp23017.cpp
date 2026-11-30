@@ -6,17 +6,6 @@ namespace sot {
 
 using namespace v3pins;
 
-bool microstepFromInt(int value, Microstep& out) {
-    switch (value) {
-        case 1: out = Microstep::Full; return true;
-        case 2: out = Microstep::Half; return true;
-        case 4: out = Microstep::Quarter; return true;
-        case 8: out = Microstep::Eighth; return true;
-        case 16: out = Microstep::Sixteenth; return true;
-        default: return false;
-    }
-}
-
 const char* mcpFaultName(McpFault f) {
     switch (f) {
         case McpFault::None: return "none";
@@ -28,28 +17,6 @@ const char* mcpFaultName(McpFault f) {
         case McpFault::ResetDetected: return "reset_detected";
     }
     return "unknown";
-}
-
-void McpMotionOutput::msBits(Axis axis, Microstep m, uint8_t& a, uint8_t& b, uint8_t& maskA, uint8_t& maskB) {
-    // A4988 table 1: MS1 MS2 MS3 = LLL full, HLL half, LHL quarter, HHL eighth, HHH sixteenth.
-    bool m1 = false, m2 = false, m3 = false;
-    switch (m) {
-        case Microstep::Full: break;
-        case Microstep::Half: m1 = true; break;
-        case Microstep::Quarter: m2 = true; break;
-        case Microstep::Eighth: m1 = m2 = true; break;
-        case Microstep::Sixteenth: m1 = m2 = m3 = true; break;
-    }
-    a = b = maskA = maskB = 0;
-    if (axis == Axis::X) {
-        maskA = MS1_X | MS2_X;
-        maskB = MS3_X;
-        a = (m1 ? MS1_X : 0) | (m2 ? MS2_X : 0);
-        b = m3 ? MS3_X : 0;
-    } else {
-        maskB = MS1_Y | MS2_Y | MS3_Y;
-        b = (m1 ? MS1_Y : 0) | (m2 ? MS2_Y : 0) | (m3 ? MS3_Y : 0);
-    }
 }
 
 bool McpMotionOutput::writeBytesLocked(const uint8_t* bytes, size_t n) {
@@ -73,7 +40,7 @@ void McpMotionOutput::failLocked(McpFault f, const std::string& message) {
     faultMessage_ = message;
 }
 
-Status McpMotionOutput::initialize(Microstep x, Microstep y) {
+Status McpMotionOutput::initialize() {
     std::lock_guard<std::mutex> lock(mu_);
     ready_ = false;
     fault_ = McpFault::None;
@@ -91,12 +58,10 @@ Status McpMotionOutput::initialize(Microstep x, Microstep y) {
     // 2. Byte mode, deliberately (no address auto-increment).
     if (!writeRegLocked(mcp::IOCON, mcp::kIoconValue)) return bail(McpFault::InitFailed, "MCP23017: writing IOCON failed (" + bus_.lastError() + ")");
     // 3. Safe output latches while the pins are still inputs: both drivers
-    //    off (ENABLE high), STEP and DIR low, the step sizes, AUX_OUTPUT low.
-    uint8_t ax, bx, max, mbx, ay, by, may, mby;
-    msBits(Axis::X, x, ax, bx, max, mbx);
-    msBits(Axis::Y, y, ay, by, may, mby);
-    olatA_ = ENABLE_X | ENABLE_Y | ax | ay;
-    olatB_ = bx | by;
+    //    off (ENABLE high), STEP and DIR low, the spare outputs and AUX_OUTPUT low.
+    //    The step size is wired at the drivers (half step), not written here.
+    olatA_ = ENABLE_X | ENABLE_Y;
+    olatB_ = 0;
     if (!writeRegLocked(mcp::OLATA, olatA_) || !writeRegLocked(mcp::OLATB, olatB_))
         return bail(McpFault::InitFailed, "MCP23017: writing the output latches failed (" + bus_.lastError() + ")");
     // 4. Check byte mode on the chip: two data bytes to OLATA in one
@@ -189,30 +154,6 @@ bool McpMotionOutput::setDriverEnabled(bool xEnabled, bool yEnabled) {
         return false;
     }
     olatA_ = next;
-    return true;
-}
-
-bool McpMotionOutput::setMicrostepping(Axis axis, Microstep m) {
-    std::lock_guard<std::mutex> lock(mu_);
-    if (!ready_) return false;
-    uint8_t a, b, ma, mb;
-    msBits(axis, m, a, b, ma, mb);
-    const uint8_t nextA = static_cast<uint8_t>((olatA_ & ~ma) | a);
-    const uint8_t nextB = static_cast<uint8_t>((olatB_ & ~mb) | b);
-    if (nextA != olatA_) {
-        if (!writeRegLocked(mcp::OLATA, nextA)) {
-            failLocked(McpFault::WriteFailed, "MCP23017: step-size write failed (" + bus_.lastError() + ")");
-            return false;
-        }
-        olatA_ = nextA;
-    }
-    if (nextB != olatB_) {
-        if (!writeRegLocked(mcp::OLATB, nextB)) {
-            failLocked(McpFault::WriteFailed, "MCP23017: step-size write failed (" + bus_.lastError() + ")");
-            return false;
-        }
-        olatB_ = nextB;
-    }
     return true;
 }
 

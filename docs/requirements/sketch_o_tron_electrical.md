@@ -284,8 +284,10 @@ section A.
 
 STEP_X, STEP_Y, DIR_X and DIR_Y are MCP23017 outputs (GPA0-GPA3), all on
 port A, so one OLATA byte changes both STEP outputs. Each driver's ENABLE
-and MS1-MS3 also come from the expander. Neither driver takes any input
-from the CYD.
+also comes from the expander. Its MS1-MS3 are wired on the driver for half
+step: MS1 to VDD, MS2 and MS3 to GND (logic) (REQ-CHAT-20261129-005,
+ADR-000210). The firmware's assumed step size (`kStepDivision`) matches the
+wiring. Neither driver takes any input from the CYD.
 
 *Verification:* `v3/wiring.py check`; the schematic (all STEP/DIR lines
 start at A4).
@@ -304,8 +306,9 @@ The table of the 16 expander pins states for each one:
 * whether the hardware is fitted.
 
 The allocation is the owner's, kept. GPB4-GPB6 (limits, aux input) and GPB7
-(aux output) are reserved and unconnected, and GPA7/GPB7 are used only as
-outputs. The check reads the following and fails when they differ from the
+(aux output) are reserved and unconnected. GPA6, GPA7 and GPB0-GPB3, which
+drove MS1-MS3 until REQ-CHAT-20261129-005, are spare outputs, held low and
+unconnected. GPA7/GPB7 are used only as outputs. The check reads the following and fails when they differ from the
 schematic:
 
 * the firmware's `v3pins`, `mcp::kAddress` and `kIoconValue`
@@ -324,7 +327,7 @@ levels set by resistors:
 * ENABLE_X/Y have 4.7 kOhm pull-ups to +3.3 V (driver off);
 * STEP_X/Y and DIR_X/Y have 10 kOhm pull-downs at the driver (no stray
   step, defined direction);
-* MS1-MS3 are held low by the A4988's own pull-downs (full step);
+* MS1-MS3 are wired, not driven: half step from power-up;
 * the expander's RESET is biased.
 
 The firmware writes the safe latches before it makes any pin an output. If

@@ -8,8 +8,8 @@
 //     (byte mode), and wraps at 0x16. A write to GPIO goes to OLAT.
 //   * Pins: an output drives its OLAT bit. An input (IODIR = 1) sits at the
 //     level the board's resistors give it: ENABLE_X/Y pulled up (drivers
-//     off), STEP and DIR pulled down, MS1-MS3 low through the A4988's own
-//     pull-downs (hardware/electrical/v3/).
+//     off), STEP and DIR pulled down, the spare pins (GPA6, GPA7, GPB0-GPB3,
+//     not connected) low (hardware/electrical/v3/).
 //   * Time: each transaction lasts the I2cTimingModel's duration. Each port-A
 //     pin change is stamped at the end of the data byte that made it. A
 //     VirtualMicroClock is advanced by the duration, or a hook is called

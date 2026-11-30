@@ -232,6 +232,12 @@ stepped independently. The default drawing speed asks for at most 480.
 The limit is replaced only by a measured one: the highest rate with no lost
 pulse and bounded jitter under Wi-Fi and display load, less a margin.
 
+Since REQ-CHAT-20261129-005 the drivers are wired for half step: an event is
+one half step. At the provisional limit the stylus would move about
+60-68 mm/s. That is an estimate: it assumes a 1.8 degree motor, the 49/39
+gears and about 30-34 mm per knob turn, all unverified. The bus figures above
+are per event and do not change.
+
 ## Memory on the device
 
 Heap figures are for memory that `malloc`/`new` can actually use

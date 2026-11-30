@@ -73,7 +73,7 @@
 <line x1="60" y1="486" x2="90" y2="486" stroke="#1c64d6" stroke-width="3"/>
 <text x="98" y="490" font-family="DejaVu Sans, Arial" font-size="10.5" fill="#1b2430">I2C cable P3 to A4: SDA, SCL, GND (keep short)</text>
 <line x1="560" y1="420" x2="590" y2="420" stroke="#2b8a3e" stroke-width="3"/>
-<text x="598" y="424" font-family="DejaVu Sans, Arial" font-size="10.5" fill="#1b2430">A4 to each driver: STEP, DIR, ENABLE, MS1-3</text>
+<text x="598" y="424" font-family="DejaVu Sans, Arial" font-size="10.5" fill="#1b2430">A4 to each driver: STEP, DIR, ENABLE (MS1-3 jumpered on the driver)</text>
 <line x1="560" y1="442" x2="590" y2="442" stroke="#ff7b7b" stroke-width="3"/>
 <text x="598" y="446" font-family="DejaVu Sans, Arial" font-size="10.5" fill="#1b2430">+3.3 V: CN1 to TB3, TB3 to A4 and the drivers&#x27; VDD</text>
 <line x1="560" y1="464" x2="590" y2="464" stroke="#1c64d6" stroke-width="3"/>

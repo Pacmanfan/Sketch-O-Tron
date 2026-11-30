@@ -60,9 +60,10 @@ rejected.
             └───────────────────┬─────────────────────┘
                                 │ I2C
                     A4 MCP23017 0x20 (I/O and motion-signal interface)
-          GPA0 STEP_X  GPA2 DIR_X  GPA4 ENABLE_X  GPA6 MS1_X  GPA7 MS2_X  GPB0 MS3_X ──▶ A2 (X)
-          GPA1 STEP_Y  GPA3 DIR_Y  GPA5 ENABLE_Y  GPB1-3 MS1-3_Y                     ──▶ A3 (Y)
-          GPB4 X_LIMIT, GPB5 Y_LIMIT, GPB6 AUX_INPUT (reserved inputs), GPB7 AUX_OUTPUT (reserved)
+          GPA0 STEP_X  GPA2 DIR_X  GPA4 ENABLE_X ──▶ A2 (X)   MS1 to VDD, MS2/MS3 to GND: half step
+          GPA1 STEP_Y  GPA3 DIR_Y  GPA5 ENABLE_Y ──▶ A3 (Y)   (wired on each driver)
+          GPA6, GPA7, GPB0-GPB3 spare outputs (low); GPB4 X_LIMIT, GPB5 Y_LIMIT, GPB6 AUX_INPUT
+          (reserved inputs), GPB7 AUX_OUTPUT (reserved)
 ```
 
 * **The CYD** runs the application, the existing planner and trajectory
@@ -72,12 +73,15 @@ rejected.
   firmware no longer drives IO21 as a second backlight (`board.h`
   `SOT_MOTOR_BUS`).
 * **The MCP23017** generates STEP_X, STEP_Y, DIR_X and DIR_Y, and drives each
-  driver's ENABLE and MS1–MS3. The allocation is the owner's, kept as
-  proposed. It already meets every priority:
+  driver's ENABLE. The allocation is the owner's, kept as proposed, except
+  that the step size is now wired at the drivers (MS1 to VDD, MS2 and MS3 to
+  GND: half step, REQ-CHAT-20261129-005, ADR-000210), so GPA6, GPA7 and
+  GPB0–GPB3 are spare outputs, held low. It meets every priority:
   * the four motion signals share port A, so one OLATA byte holds them;
   * GPA7 and GPB7, which are outputs only, carry outputs;
   * the inputs are on GPB4–GPB6.
-* **The A4988s** take every signal from the expander. They keep their 12 V
+* **The A4988s** take STEP, DIR and ENABLE from the expander; MS1–MS3 are
+  jumpered on each driver. They keep their 12 V
   VMOT (100 µF at each), their 3.3 V VDD from the CYD, and RESET tied to
   SLEEP (high).
 
@@ -120,8 +124,7 @@ section B. In short:
 | GPA0 / GPA1 | STEP_X / STEP_Y | out | low (R6 / R8 10 kΩ pull-downs) |
 | GPA2 / GPA3 | DIR_X / DIR_Y | out | low (R7 / R9 10 kΩ pull-downs) |
 | GPA4 / GPA5 | ENABLE_X / ENABLE_Y | out | high = driver off (R3 / R5 4.7 kΩ pull-ups) |
-| GPA6, GPA7, GPB0 | MS1–MS3 X | out | low (A4988 pull-downs: full step) |
-| GPB1–GPB3 | MS1–MS3 Y | out | low |
+| GPA6, GPA7, GPB0–GPB3 | SPARE_A6, SPARE_A7, SPARE_B0–B3 | out | low after start-up; not connected (they drove MS1–MS3 until REQ-CHAT-20261129-005) |
 | GPB4, GPB5, GPB6 | X_LIMIT, Y_LIMIT, AUX_INPUT | in | reserved, not fitted |
 | GPB7 | AUX_OUTPUT | out | reserved, not fitted; the only bit a non-motion caller may set |
 
@@ -146,7 +149,7 @@ section B. In short:
 |---|---|
 | STEP, DIR | MCP23017 GPA0/GPA2 (X), GPA1/GPA3 (Y); 10 kΩ pull-downs at the driver |
 | ENABLE | GPA4 (X), GPA5 (Y); 4.7 kΩ pull-ups |
-| MS1–MS3 | GPA6, GPA7, GPB0 (X); GPB1–GPB3 (Y) |
+| MS1–MS3 | wired on the driver: MS1 jumpered to VDD, MS2 and MS3 to GND (logic) = **half step** (A4988 table 1). The firmware's `kStepDivision` is 2, and the check fails if the jumpers and it disagree |
 | RESET, SLEEP | tied together on the module and wired to +3.3 V: not in reset, awake. RESET floats on the Pololu carrier; SLEEP is wired directly, so it does not depend on the carrier's own pull-up |
 | VMOT | +12 V from TB1, C1/C2 100 µF 35 V across VMOT and GND (motor) **at the module** |
 | VDD | +3.3 V from TB3 |
@@ -207,7 +210,8 @@ the verification of the LM2596 + 1N5819 arrangement; it applies unchanged.
 * **Start-up order** (`McpMotionOutput::initialize`):
   1. probe (read IOCON);
   2. IOCON = SEQOP;
-  3. OLATA/OLATB with both drivers off, STEP and DIR low, and the step sizes;
+  3. OLATA/OLATB with both drivers off, STEP, DIR and the spare outputs low
+     (the step size is wired, not written);
   4. a byte-mode check on the chip itself: two data bytes to OLATA in one
      transaction, toggling only DIR_X while the pins are still inputs, then
      OLATA/OLATB read back (a chip that auto-incremented would have written
@@ -379,9 +383,9 @@ confirmation again (SOT-PROD-004, unchanged).
 * **Wire routing.**
   * The I2C cable (SDA, SCL, GND) goes from P3 straight down to A4, which
     sits under the CYD's P3 and CN1 connectors.
-  * One signal cable goes from A4 to each driver: STEP, DIR, ENABLE and
-    MS1–MS3 (6 wires). Its ground is the driver's GND (logic) wire to the
-    star.
+  * One signal cable goes from A4 to each driver: STEP, DIR and ENABLE
+    (3 wires). Its ground is the driver's GND (logic) wire to the star.
+    MS1–MS3 are short jumpers on the driver board itself.
 * **I2C cable length.** At 400 kHz keep the bus short, under about 30 cm in
   total (rule of thumb: about 100 pF of wire with 2.2 kΩ pull-ups). Twist
   SDA and SCL with GND, or put GND between them in a ribbon. If the bus

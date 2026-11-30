@@ -36,8 +36,9 @@
 #define SOT_CAP_TFT_BACKLIGHT 27   // capacitive variant (IO21 is the touch interrupt there)
 
 // ---- V3 motor bus: the MCP23017 on connector P3 (hardware/electrical/v3/, ADR-000209)
-// 1: I2C on IO21 (SDA) and IO22 (SCL) for the MCP23017 that drives STEP, DIR,
-// ENABLE and MS1-MS3 of both A4988 drivers. The resistive board's backlight
+// 1: I2C on IO21 (SDA) and IO22 (SCL) for the MCP23017 that drives STEP, DIR
+// and ENABLE of both A4988 drivers (their MS1-MS3 are wired for half step,
+// ADR-000210). The resistive board's backlight
 // is then driven on IO27 only (the owner's board, verified); a board whose
 // backlight is on IO21 builds with -D SOT_MOTOR_BUS=0 and has no motor
 // output. The capacitive variant (IO21 = touch interrupt) never gets the bus.

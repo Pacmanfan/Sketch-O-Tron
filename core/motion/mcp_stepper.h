@@ -35,9 +35,7 @@ public:
     static constexpr uint32_t kDirectionLeadUs = 200;   // a DIR write is scheduled this far ahead of its pulse
     struct Config {
         uint32_t leadUs = 4000;                 // scheduling lead over the motion tick
-        double maxStepRate = 1000;              // events per second the engine may plan (provisional)
-        Microstep microstepX = Microstep::Full;
-        Microstep microstepY = Microstep::Full;
+        double maxStepRate = 1000;              // events per second the engine may plan (provisional); half steps, wired at the drivers
     };
 
     McpStepperDriver(McpMotionOutput& out, StepExecutor& exec, IMicroClock& clock) : out_(out), exec_(exec), clock_(clock) {}

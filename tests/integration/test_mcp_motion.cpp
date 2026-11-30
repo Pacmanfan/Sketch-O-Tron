@@ -268,7 +268,7 @@ TEST(mcp_motion_peripheral_calls_during_a_move_never_touch_motion_bits) {
     const auto w = r.b.walk();
     CHECK_EQ(w.x, 800L);
     CHECK_EQ(w.y, 300L);
-    CHECK_EQ(r.b.model.reg(mcp::OLATB) & kMotionB, 0);   // full step on Y, untouched
+    CHECK_EQ(r.b.model.reg(mcp::OLATB) & (kSpareB | kMotionB), 0);   // port B: no motion bit, spare outputs low
 }
 
 TEST(mcp_motion_uninitialized_or_missing_chip_refuses_motion) {

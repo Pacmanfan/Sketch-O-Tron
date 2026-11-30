@@ -1,7 +1,9 @@
 // Sketch-O-Tron — MCP23017 motion output (V3, ADR-000209, SOT-MOT-001..006).
 //
-// In V3 both A4988 drivers take STEP, DIR, ENABLE and MS1-MS3 from an
-// MCP23017 on the CYD's I2C bus (hardware/electrical/v3/). This file holds:
+// In V3 both A4988 drivers take STEP, DIR and ENABLE from an MCP23017 on the
+// CYD's I2C bus (hardware/electrical/v3/). Their MS1-MS3 are wired at the
+// drivers for half step (MS1 to +3.3 V, MS2 and MS3 to GND; REQ-CHAT-20261129-005,
+// ADR-000210): the firmware does not set the step size. This file holds:
 //   * the register map (IOCON.BANK = 0) and the IOCON value the firmware
 //     uses, checked against the Microchip datasheet DS20001952;
 //   * the V3 pin allocation, the one definition the firmware uses; the V3
@@ -66,23 +68,27 @@ constexpr uint8_t DIR_X = 1u << 2;     // GPA2
 constexpr uint8_t DIR_Y = 1u << 3;     // GPA3
 constexpr uint8_t ENABLE_X = 1u << 4;  // GPA4
 constexpr uint8_t ENABLE_Y = 1u << 5;  // GPA5
-constexpr uint8_t MS1_X = 1u << 6;     // GPA6
-constexpr uint8_t MS2_X = 1u << 7;     // GPA7
+constexpr uint8_t SPARE_A6 = 1u << 6;  // GPA6
+constexpr uint8_t SPARE_A7 = 1u << 7;  // GPA7
 // Port B.
-constexpr uint8_t MS3_X = 1u << 0;     // GPB0
-constexpr uint8_t MS1_Y = 1u << 1;     // GPB1
-constexpr uint8_t MS2_Y = 1u << 2;     // GPB2
-constexpr uint8_t MS3_Y = 1u << 3;     // GPB3
+constexpr uint8_t SPARE_B0 = 1u << 0;  // GPB0
+constexpr uint8_t SPARE_B1 = 1u << 1;  // GPB1
+constexpr uint8_t SPARE_B2 = 1u << 2;  // GPB2
+constexpr uint8_t SPARE_B3 = 1u << 3;  // GPB3
 constexpr uint8_t X_LIMIT = 1u << 4;   // GPB4
 constexpr uint8_t Y_LIMIT = 1u << 5;   // GPB5
 constexpr uint8_t AUX_INPUT = 1u << 6; // GPB6
 constexpr uint8_t AUX_OUTPUT = 1u << 7;// GPB7
 // End of the pin table read by the wiring check.
+// GPA6, GPA7 and GPB0-GPB3 drove MS1-MS3 until REQ-CHAT-20261129-005; they are spare outputs now, held low and not
+// connected (GPA7 is an output-only pin). The motion writes on port A keep GPA6/GPA7 low.
+constexpr uint8_t kSpareA = SPARE_A6 | SPARE_A7;
+constexpr uint8_t kSpareB = SPARE_B0 | SPARE_B1 | SPARE_B2 | SPARE_B3;
 constexpr uint8_t kInputsB = X_LIMIT | Y_LIMIT | AUX_INPUT;      // GPB4-GPB6 inputs (not fitted in V3)
 constexpr uint8_t kIodirA = 0x00;                                // all port A pins outputs
-constexpr uint8_t kIodirB = kInputsB;                            // GPB7 output (output-only pin)
+constexpr uint8_t kIodirB = kInputsB;                            // GPB0-GPB3 and GPB7 outputs (GPB7 is output-only)
 constexpr uint8_t kMotionA = 0xFF;                               // motion-owned bits of port A
-constexpr uint8_t kMotionB = MS3_X | MS1_Y | MS2_Y | MS3_Y;      // motion-owned bits of port B
+constexpr uint8_t kMotionB = 0x00;                               // port B has no motion-owned bit (the step size is wired)
 constexpr uint8_t kPeripheralB = AUX_OUTPUT;                     // the only output a non-motion caller may set
 }  // namespace v3pins
 
@@ -103,9 +109,9 @@ struct I2cTimingModel {
     double maxPulsesPerSecond() const { return 1e6 / pulseUs(); }
 };
 
-// A4988 step size (MS1 MS2 MS3: L L L full ... H H H sixteenth, datasheet table 1).
-enum class Microstep : uint8_t { Full = 1, Half = 2, Quarter = 4, Eighth = 8, Sixteenth = 16 };
-bool microstepFromInt(int value, Microstep& out);
+// A4988 step size, wired at both drivers: MS1 high, MS2 and MS3 low = half step (datasheet table 1). The machine
+// profile's steps per unit count these half steps (REQ-CHAT-20261129-005).
+constexpr int kStepDivision = 2;
 
 // One I2C master, as the platform provides it. Each call is one complete
 // transaction. False on a NACK, a timeout or a bus error; lastError() says which.
@@ -128,12 +134,12 @@ public:
 
     // ---- initialization and configuration
     // Probes the chip and writes IOCON. Then writes OLATA/OLATB with both
-    // drivers off (ENABLE high), STEP and DIR low and the step sizes, then
+    // drivers off (ENABLE high), STEP, DIR and the spare outputs low, then
     // checks byte mode with a DIR-only write. Only then does it make the pins
     // outputs (IODIR), and it reads every configured register back. Any
     // failure leaves the chip's pins as inputs, where the board's resistors
     // hold the drivers off.
-    Status initialize(Microstep x, Microstep y);
+    Status initialize();
     bool isReady() const;
 
     // ---- motion-critical (the motion executor; serialized by the output's lock)
@@ -144,7 +150,6 @@ public:
     // A single OLATA write with the STEP bits as given (instrumentation).
     bool setStepOutputs(bool xHigh, bool yHigh);
     bool setDriverEnabled(bool xEnabled, bool yEnabled);
-    bool setMicrostepping(Axis axis, Microstep m);
     // Best effort: ENABLE high and STEP low on port A, whatever the state.
     void emergencyDisable();
     // Reads IOCON, IODIRA/B and OLATA/B and compares them with what was
@@ -177,7 +182,6 @@ private:
     bool writeBytesLocked(const uint8_t* bytes, size_t n);
     bool readRegLocked(uint8_t reg, uint8_t& value);
     void failLocked(McpFault f, const std::string& message);
-    static void msBits(Axis axis, Microstep m, uint8_t& a, uint8_t& b, uint8_t& maskA, uint8_t& maskB);
 
     II2cBus& bus_;
     uint8_t address_;

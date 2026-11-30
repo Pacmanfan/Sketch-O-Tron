@@ -1,6 +1,6 @@
 # ADR-000209: Sketch-O-Tron V3: every STEP and DIR from the MCP23017, driven by an MCP23017 motion-output backend behind the existing stepper contract
 
-**Status:** ACCEPTED
+**Status:** ACCEPTED; amended by ADR-000210 (MS1–MS3 wired on the drivers for half step; GPA6, GPA7, GPB0–GPB3 spare)
 **Date:** 2026-11-29
 **Type:** architecture (hardware, firmware)
 **Requirements:**

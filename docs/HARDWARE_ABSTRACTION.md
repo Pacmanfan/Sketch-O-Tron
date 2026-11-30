@@ -4,8 +4,9 @@ All hardware is reached through the interfaces in `core/hal/hal.h`. This
 document describes them, what implements them today, and what a real motor
 integration has to provide. The motor electronics are selected. In the
 current design (V3, `hardware/electrical/v3/`, ADR-000209), two A4988
-step/direction drivers take **every** signal (STEP, DIR, ENABLE, MS1–MS3)
-from an MCP23017 on the CYD's I2C bus. The firmware drives them through the
+step/direction drivers take STEP, DIR and ENABLE from an MCP23017 on the
+CYD's I2C bus; their MS1–MS3 are wired on each driver for half step
+(ADR-000210), so the machine profile's steps per unit count half steps. The firmware drives them through the
 MCP23017 backend described below; the CYD assigns no STEP or DIR GPIO. That
 backend is tested on the host against a register model; verifying it on the
 built hardware is still to come. No battery or sensor is selected.

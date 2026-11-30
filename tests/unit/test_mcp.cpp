@@ -20,7 +20,7 @@ struct Bench {
         model.setClock(&clock);
         model.record(true);
     }
-    Status init(Microstep x = Microstep::Full, Microstep y = Microstep::Full) { return out.initialize(x, y); }
+    Status init() { return out.initialize(); }
     // Runs the executor until `untilUs`, jumping the clock to each deadline.
     void runUntil(uint64_t untilUs) {
         for (int guard = 0; guard < 1000000; guard++) {
@@ -83,6 +83,10 @@ TEST(mcp_v3_allocation_keeps_all_motion_signals_on_port_a) {
     CHECK(!(kIodirB & AUX_OUTPUT));           // GPB7 is an output (output-only pin)
     CHECK(!(kIodirB & 0x80) && !(kIodirA & 0x80));   // GPA7/GPB7 never inputs (datasheet rev D)
     CHECK(!(kPeripheralB & kMotionB));
+    CHECK_EQ(kMotionB, 0);                    // the step size is wired at the drivers (REQ-CHAT-20261129-005)
+    CHECK_EQ(kSpareA, 0xC0);                  // GPA6, GPA7: former MS1_X, MS2_X
+    CHECK_EQ(kSpareB, 0x0F);                  // GPB0-GPB3: former MS3_X, MS1-MS3_Y
+    CHECK_EQ(kStepDivision, 2);               // half step
     CHECK_EQ(mcp::OLATA, 0x14);               // BANK = 0 addresses (datasheet table 3-1)
     CHECK_EQ(mcp::IOCON, 0x0A);
     CHECK_EQ(mcp::kIoconValue, 0x20);         // SEQOP: byte mode, no auto-increment
@@ -100,15 +104,15 @@ TEST(mcp_timing_model_matches_the_bus_arithmetic) {
 
 TEST(mcp_init_configures_registers_and_reads_them_back) {
     Bench b;
-    REQUIRE_OK(b.init(Microstep::Eighth, Microstep::Sixteenth));
+    REQUIRE_OK(b.init());
     CHECK(b.out.isReady());
     CHECK_EQ(b.model.reg(mcp::IOCON), mcp::kIoconValue);
     CHECK_EQ(b.model.reg(mcp::IODIRA), 0x00);
     CHECK_EQ(b.model.reg(mcp::IODIRB), 0x70);
     CHECK_EQ(b.model.reg(mcp::GPPUB), 0x00);
-    // Drivers off, STEP and DIR low, eighth step on X (MS1 MS2), sixteenth on Y (MS1-3).
-    CHECK_EQ(b.model.reg(mcp::OLATA), ENABLE_X | ENABLE_Y | MS1_X | MS2_X);
-    CHECK_EQ(b.model.reg(mcp::OLATB), MS1_Y | MS2_Y | MS3_Y);
+    // Drivers off; STEP, DIR, the spare outputs and AUX_OUTPUT low. No step size is written: it is wired.
+    CHECK_EQ(b.model.reg(mcp::OLATA), ENABLE_X | ENABLE_Y);
+    CHECK_EQ(b.model.reg(mcp::OLATB), 0x00);
     CHECK_EQ(b.out.shadowA(), b.model.reg(mcp::OLATA));
     CHECK_EQ(b.out.shadowB(), b.model.reg(mcp::OLATB));
 }
@@ -201,24 +205,30 @@ TEST(mcp_enable_is_active_low_and_emergency_disable_works_unready) {
     CHECK((b.model.pinsA() & (ENABLE_X | ENABLE_Y)) == (ENABLE_X | ENABLE_Y));
 }
 
-TEST(mcp_microstepping_follows_the_a4988_table) {
+TEST(mcp_spare_pins_stay_low_outputs_through_motion) {
+    // GPA6, GPA7 and GPB0-GPB3 drove MS1-MS3 until the step size was wired at the drivers (REQ-CHAT-20261129-005):
+    // they are outputs held low, never driven, whatever the motion writes do.
     Bench b;
     REQUIRE_OK(b.init());
-    REQUIRE(b.out.setMicrostepping(Axis::X, Microstep::Sixteenth));
-    CHECK_EQ(b.model.reg(mcp::OLATA) & (MS1_X | MS2_X), MS1_X | MS2_X);
-    CHECK_EQ(b.model.reg(mcp::OLATB) & MS3_X, MS3_X);
-    REQUIRE(b.out.setMicrostepping(Axis::Y, Microstep::Quarter));
-    CHECK_EQ(b.model.reg(mcp::OLATB) & (MS1_Y | MS2_Y | MS3_Y), MS2_Y);
-    Microstep m;
-    CHECK(microstepFromInt(8, m) && m == Microstep::Eighth);
-    CHECK(!microstepFromInt(3, m));
+    CHECK_EQ(b.model.reg(mcp::IODIRA) & kSpareA, 0);
+    CHECK_EQ(b.model.reg(mcp::IODIRB) & kSpareB, 0);
+    REQUIRE(b.out.setDriverEnabled(true, true));
+    for (int i = 0; i < 8; i++) {
+        REQUIRE(b.out.setDirections(i % 2 == 0, i % 3 == 0));
+        REQUIRE(b.out.pulse(true, i % 2 == 1));
+        CHECK_EQ(b.model.reg(mcp::OLATA) & kSpareA, 0);
+        CHECK_EQ(b.model.reg(mcp::OLATB) & kSpareB, 0);
+        CHECK_EQ(b.model.pinsA() & kSpareA, 0);
+    }
+    REQUIRE(b.out.setAuxOutput(true));
+    CHECK_EQ(b.model.reg(mcp::OLATB) & kSpareB, 0);
 }
 
 // ---- ownership: peripheral calls never touch motion bits ----------------------
 
 TEST(mcp_peripheral_operations_never_change_motion_owned_bits) {
     Bench b;
-    REQUIRE_OK(b.init(Microstep::Half, Microstep::Eighth));
+    REQUIRE_OK(b.init());
     REQUIRE(b.out.setDriverEnabled(true, true));
     REQUIRE(b.out.setDirections(true, false));
     const uint8_t a = b.model.reg(mcp::OLATA);

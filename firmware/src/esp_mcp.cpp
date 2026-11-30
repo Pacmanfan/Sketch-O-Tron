@@ -212,7 +212,7 @@ void testLoop(void*) {
         testModel->setTimeHook(spinFor, nullptr);
         bus.useModel(testModel);
     }
-    Status st = out.isReady() && !plan.model ? Status::Ok() : out.initialize(Microstep::Full, Microstep::Full);
+    Status st = out.isReady() && !plan.model ? Status::Ok() : out.initialize();
     if (!st.ok()) {
         Serial.printf("mcptest {\"ok\":false,\"error\":\"%s\"}\n", st.message.c_str());
     } else {
@@ -268,7 +268,7 @@ void testLoop(void*) {
     // Leave the real output as it was: initialized again if it had been, else not ready.
     while (exec.pending()) vTaskDelay(1);
     exec.clearFault();
-    if (wasReady || plan.model) out.initialize(Microstep::Full, Microstep::Full);   // no chip: "not detected" again
+    if (wasReady || plan.model) out.initialize();   // no chip: "not detected" again
     driver.setExclusive(false);
     testRunning = false;
     vTaskDelete(nullptr);

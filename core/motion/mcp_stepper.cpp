@@ -18,7 +18,7 @@ std::string McpStepperDriver::problem() const {
 
 Status McpStepperDriver::initialize() {
     if (exec_.pending() != 0) return makeError(ErrorCode::Busy, "Steps are still being sent to the motors");
-    Status st = out_.initialize(cfg_.microstepX, cfg_.microstepY);
+    Status st = out_.initialize();
     if (!st.ok()) {
         setProblem(out_.fault() == McpFault::NotDetected ? DriverState::NotPresent : DriverState::Fault, st.message);
         return st;

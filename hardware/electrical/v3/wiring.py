@@ -2,8 +2,9 @@
 """Sketch-O-Tron V3 electrical architecture (REQ-CHAT-20261129-002, SOT-ELEC-013..017, ADR-000209).
 
 In V3 the MCP23017 is the machine's external I/O and motion-signal
-interface. Both A4988 drivers take STEP, DIR, ENABLE and MS1-MS3 from it;
-the CYD drives no driver input directly and uses only its connectors (P1
+interface. Both A4988 drivers take STEP, DIR and ENABLE from it; their
+MS1-MS3 are wired at each driver for half step (MS1 to +3.3 V, MS2 and MS3
+to GND; REQ-CHAT-20261129-005, ADR-000210). The CYD drives no driver input directly and uses only its connectors (P1
 power, P3 I2C, CN1 3.3 V). The firmware's MCP23017 motion backend
 (core/hal/mcp23017.*, core/motion/step_executor.*, core/motion/mcp_stepper.*)
 schedules every edge as an I2C register write.
@@ -115,7 +116,6 @@ CLASSES = {
     "STEP": ("#2b8a3e", 2.0, "STEP (from the MCP23017)"),
     "DIR": ("#7048e8", 2.0, "DIR (from the MCP23017)"),
     "EN": ("#e67700", 2.0, "ENABLE (active low)"),
-    "MS": ("#8d5524", 2.0, "MS1-MS3 (step size)"),
     "COILA": ("#c2255c", 2.6, "motor coil A pair"),
     "COILB": ("#5c7c0d", 2.6, "motor coil B pair"),
     "RST": ("#ff7b7b", 2.0, "expander RESET (pulled up)"),
@@ -131,12 +131,12 @@ EXPANDER_IO = [
     dict(pin="GPA3", signal="DIR_Y", dir="out", dest="A3 DIR", active="high = positive", default="input (hi-Z): R9 holds DIR_Y low", pull="R9 10 kOhm to GND", fw="direction, motor 2", implemented=True),
     dict(pin="GPA4", signal="ENABLE_X", dir="out", dest="A2 ENABLE", active="low = outputs on", default="input (hi-Z): R3 holds ENABLE high, driver off", pull="R3 4.7 kOhm to +3.3 V", fw="driver 1 on/off, queued in order with the pulses", implemented=True),
     dict(pin="GPA5", signal="ENABLE_Y", dir="out", dest="A3 ENABLE", active="low = outputs on", default="input (hi-Z): R5 holds ENABLE high, driver off", pull="R5 4.7 kOhm to +3.3 V", fw="driver 2 on/off", implemented=True),
-    dict(pin="GPA6", signal="MS1_X", dir="out", dest="A2 MS1", active="high", default="input (hi-Z): A4988 pull-down, low", pull="A4988 internal 100 kOhm pull-down", fw="step size, motor 1", implemented=True),
-    dict(pin="GPA7", signal="MS2_X", dir="out", dest="A2 MS2", active="high", default="input (hi-Z): A4988 pull-down, low", pull="A4988 internal 50 kOhm pull-down", fw="step size, motor 1 (GPA7 is an output-only pin)", implemented=True),
-    dict(pin="GPB0", signal="MS3_X", dir="out", dest="A2 MS3", active="high", default="input (hi-Z): A4988 pull-down, low", pull="A4988 internal 100 kOhm pull-down", fw="step size, motor 1", implemented=True),
-    dict(pin="GPB1", signal="MS1_Y", dir="out", dest="A3 MS1", active="high", default="input (hi-Z): A4988 pull-down, low", pull="A4988 internal 100 kOhm pull-down", fw="step size, motor 2", implemented=True),
-    dict(pin="GPB2", signal="MS2_Y", dir="out", dest="A3 MS2", active="high", default="input (hi-Z): A4988 pull-down, low", pull="A4988 internal 50 kOhm pull-down", fw="step size, motor 2", implemented=True),
-    dict(pin="GPB3", signal="MS3_Y", dir="out", dest="A3 MS3", active="high", default="input (hi-Z): A4988 pull-down, low", pull="A4988 internal 100 kOhm pull-down", fw="step size, motor 2", implemented=True),
+    dict(pin="GPA6", signal="SPARE_A6", dir="out", dest="spare (not connected)", active="—", default="output low after start-up", pull="—", fw="spare output, held low; drove MS1_X until the step size was wired at the drivers (REQ-CHAT-20261129-005)", implemented=False),
+    dict(pin="GPA7", signal="SPARE_A7", dir="out", dest="spare (not connected)", active="—", default="output low after start-up", pull="—", fw="spare output, held low; drove MS2_X until the step size was wired at the drivers (REQ-CHAT-20261129-005) (output-only pin)", implemented=False),
+    dict(pin="GPB0", signal="SPARE_B0", dir="out", dest="spare (not connected)", active="—", default="output low after start-up", pull="—", fw="spare output, held low; drove MS3_X until the step size was wired at the drivers (REQ-CHAT-20261129-005)", implemented=False),
+    dict(pin="GPB1", signal="SPARE_B1", dir="out", dest="spare (not connected)", active="—", default="output low after start-up", pull="—", fw="spare output, held low; drove MS1_Y until the step size was wired at the drivers (REQ-CHAT-20261129-005)", implemented=False),
+    dict(pin="GPB2", signal="SPARE_B2", dir="out", dest="spare (not connected)", active="—", default="output low after start-up", pull="—", fw="spare output, held low; drove MS2_Y until the step size was wired at the drivers (REQ-CHAT-20261129-005)", implemented=False),
+    dict(pin="GPB3", signal="SPARE_B3", dir="out", dest="spare (not connected)", active="—", default="output low after start-up", pull="—", fw="spare output, held low; drove MS3_Y until the step size was wired at the drivers (REQ-CHAT-20261129-005)", implemented=False),
     dict(pin="GPB4", signal="X_LIMIT", dir="in", dest="X home / limit switch (not fitted)", active="low (switch to GND)", default="input", pull="when fitted: 10 kOhm to +3.3 V and 100 nF to GND at the switch", fw="reserved: homing / limit, polled by the executor between edges", implemented=False),
     dict(pin="GPB5", signal="Y_LIMIT", dir="in", dest="Y home / limit switch (not fitted)", active="low (switch to GND)", default="input", pull="when fitted: as GPB4", fw="reserved: homing / limit", implemented=False),
     dict(pin="GPB6", signal="AUX_INPUT", dir="in", dest="auxiliary input (not fitted)", active="—", default="input", pull="when fitted: as GPB4", fw="reserved", implemented=False),
@@ -149,7 +149,7 @@ MOTION = {"STEP_X", "STEP_Y", "DIR_X", "DIR_Y"}
 def _signal_net(e):
     drv = e["dest"].split()[0]
     pinname = e["dest"].split()[1]
-    cls = {"STEP": "STEP", "DIR": "DIR", "ENABLE": "EN"}.get(pinname, "MS")
+    cls = {"STEP": "STEP", "DIR": "DIR", "ENABLE": "EN"}[pinname]
     members = [f"A4.{e['pin']}", f"{drv}.{pinname}"]
     pull = {"STEP_X": "R6.2", "DIR_X": "R7.2", "STEP_Y": "R8.2", "DIR_Y": "R9.2", "ENABLE_X": "R3.2", "ENABLE_Y": "R5.2"}.get(e["signal"])
     if pull:
@@ -165,14 +165,14 @@ NETS = [
     dict(name="+5V_LM", cls="5V", members=["A5.OUT+", "D1.A"], note="LM2596 output, set to 5.0 V"),
     dict(name="+5V_CYD", cls="5V", members=["D1.K", "A1.P1-1 VIN"], note="about 4.7 V after the Schottky, the same as the CYD gets from USB through its own Schottky"),
     dict(name="+3V3", cls="3V3", members=["A1.CN1-1 3V3", "TB3.IN", "TB3.1", "TB3.2", "TB3.3", "TB3.4", "TB3.5", "TB3.6",
-                                          "A4.VCC", "A2.VDD", "A3.VDD", "A2.RESET", "A2.SLEEP", "A3.RESET", "A3.SLEEP",
+                                          "A4.VCC", "A2.VDD", "A3.VDD", "A2.RESET", "A2.SLEEP", "A3.RESET", "A3.SLEEP", "A2.MS1", "A3.MS1",
                                           "R1.1", "R2.1", "R3.1", "R4.1", "R5.1", "C3.1"],
-         note="from the CYD's 3.3 V regulator (CN1-1); the logic rail of the expander and both drivers, and each driver's RESET+SLEEP (normal operation)"),
+         note="from the CYD's 3.3 V regulator (CN1-1); the logic rail of the expander and both drivers, each driver's RESET+SLEEP (normal operation) and MS1 (half step)"),
     dict(name="GND", cls="GND", members=["J1.-", "TB2.1", "TB2.2", "TB2.3", "TB2.4", "TB2.5", "TB2.6", "TB2.7", "TB2.8", "A5.IN-", "A5.OUT-",
                                          "A2.GND (motor)", "A3.GND (motor)", "C1.-", "C2.-", "A1.P1-4 GND", "A1.P3-4 GND",
                                          "A4.GND", "A2.GND (logic)", "A3.GND (logic)", "A4.A0", "A4.A1", "A4.A2", "C3.2",
-                                         "R6.1", "R7.1", "R8.1", "R9.1"],
-         note="one ground; the power returns meet at TB2, the expander's ground rides in the I2C cable"),
+                                         "R6.1", "R7.1", "R8.1", "R9.1", "A2.MS2", "A2.MS3", "A3.MS2", "A3.MS3"],
+         note="one ground (also each driver's MS2 and MS3: half step); the power returns meet at TB2, the expander's ground rides in the I2C cable"),
     dict(name="I2C_SDA", cls="I2C", members=["A1.P3-1 IO21", "A4.SDA", "R1.2"], note=""),
     dict(name="I2C_SCL", cls="I2C", members=["A1.P3-2 IO22", "A4.SCL", "R2.2"], note=""),
     dict(name="EXP_RESET", cls="RST", members=["A4.RESET", "R4.2"], note="pulled up to +3.3 V"),
@@ -216,7 +216,12 @@ LANDING = {
     "R6.1": "A2.GND (logic)", "R7.1": "A2.GND (logic)", "R8.1": "A3.GND (logic)", "R9.1": "A3.GND (logic)",   # pull-downs at the driver
     "A4.GND": "A1.P3-4 GND", "A1.P3-4 GND": None,
     "A4.A0": "A4.GND", "A4.A1": "A4.GND", "A4.A2": "A4.GND",
+    # the step size, wired at each driver (REQ-CHAT-20261129-005): MS1 high, MS2 and MS3 low = half step
+    "A2.MS1": "A2.VDD", "A2.MS2": "A2.GND (logic)", "A2.MS3": "A2.GND (logic)",
+    "A3.MS1": "A3.VDD", "A3.MS2": "A3.GND (logic)", "A3.MS3": "A3.GND (logic)",
 }
+# A4988 datasheet table 1: (MS1, MS2, MS3) -> steps per full step
+A4988_STEP_TABLE = {(0, 0, 0): 1, (1, 0, 0): 2, (0, 1, 0): 4, (1, 1, 0): 8, (1, 1, 1): 16}
 OWN_WIRES = {
     "I2C_SDA": [("A1.P3-1 IO21", "A4.SDA"), ("R1.2", "A4.SDA")],
     "I2C_SCL": [("A1.P3-2 IO22", "A4.SCL"), ("R2.2", "A4.SCL")],
@@ -259,6 +264,9 @@ def cyd_wire_count():
 # ---------------------------------------------------------------------------
 # The firmware's definitions (one source each; the check compares)
 # ---------------------------------------------------------------------------
+FW_STEP_DIVISION = [None]
+
+
 def firmware_pins():
     """core/hal/mcp23017.h v3pins: {name: (port, bit)}; the comment must agree with the shift."""
     text = MCP_H.read_text()
@@ -270,6 +278,10 @@ def firmware_pins():
             errors.append(f"core/hal/mcp23017.h: {name} is 1u << {shift} but commented GP{port}{bit}")
         pins[name] = (port, bit)
     address = re.search(r"constexpr uint8_t kAddress = 0x([0-9A-Fa-f]+);", text)
+    division = re.search(r"constexpr int kStepDivision = (\d+);", text)
+    if not division:
+        errors.append("core/hal/mcp23017.h: no kStepDivision (the step size the firmware assumes)")
+    FW_STEP_DIVISION[0] = int(division.group(1)) if division else None
     iocon = re.search(r"constexpr uint8_t kIoconValue = (\w+);", text)
     return pins, int(address.group(1), 16) if address else None, iocon.group(1) if iocon else None, errors
 
@@ -309,7 +321,8 @@ def check(verbose=True):
             errors.append(f"A1.{p}: V3 uses only the CYD's connectors")
     for n in NETS:
         ms = n["members"]
-        if any(m.startswith("A1.") for m in ms) and any(m.startswith(("A2.", "A3.")) and m.split(".")[1] in ("STEP", "DIR", "ENABLE", "MS1", "MS2", "MS3") for m in ms):
+        # (MS1-MS3 sit on the +3.3 V and GND rails, which the CYD also supplies: they are wired, not driven, and have their own rule)
+        if any(m.startswith("A1.") for m in ms) and any(m.startswith(("A2.", "A3.")) and m.split(".")[1] in ("STEP", "DIR", "ENABLE") for m in ms):
             errors.append(f"net {n['name']}: a CYD pin drives an A4988 input directly")
     v2 = load("sot_wiring_v2", ELEC / "v2/wiring.py")
     audit = {r["gpio"]: r for r in v2.CYD_AUDIT}
@@ -400,10 +413,28 @@ def check(verbose=True):
             errors.append(f"{cap}: bulk capacitor across {ref}'s own VMOT and GND")
         if int(re.match(r"(\d+)", COMPONENTS[cap]["part"]).group(1)) < A4988["bulk_min_uf"]:
             errors.append(f"{cap}: less than {A4988['bulk_min_uf']} uF")
-        for p in ("ENABLE", "MS1", "MS2", "MS3", "STEP", "DIR"):
+        for p in ("ENABLE", "STEP", "DIR"):
             ms = net_of(f"{ref}.{p}")["members"]
             if not any(m.startswith("A4.GP") for m in ms) or any(m.startswith(("A2.", "A3.")) and not m.startswith(ref + ".") for m in ms):
                 errors.append(f"{ref}.{p} must be driven by the expander, for this driver alone")
+        # the step size is wired at the driver (REQ-CHAT-20261129-005): each MS pin on a rail, jumpered to the driver's own
+        # VDD or GND (logic), and the pattern is the step size the firmware assumes
+        levels = []
+        for p in ("MS1", "MS2", "MS3"):
+            n = net_of(f"{ref}.{p}")
+            if n is None or n["name"] not in ("+3V3", "GND") or any(m.startswith("A4.") for m in n["members"]) and n["name"] not in ("+3V3", "GND"):
+                errors.append(f"{ref}.{p} must be wired to +3.3 V or GND at the driver (the step size is not driven)")
+                levels.append(None)
+                continue
+            want = f"{ref}.VDD" if n["name"] == "+3V3" else f"{ref}.GND (logic)"
+            if LANDING.get(f"{ref}.{p}") != want:
+                errors.append(f"{ref}.{p}: its jumper belongs on the driver's own {want.split('.')[1]}")
+            levels.append(1 if n["name"] == "+3V3" else 0)
+        division = A4988_STEP_TABLE.get(tuple(levels))
+        if division is None:
+            errors.append(f"{ref}: MS1-MS3 {levels} is not a step size of the A4988")
+        elif FW_STEP_DIVISION[0] is not None and division != FW_STEP_DIVISION[0]:
+            errors.append(f"{ref}: MS1-MS3 wired for 1/{division} step, but the firmware assumes 1/{FW_STEP_DIVISION[0]} (core/hal/mcp23017.h kStepDivision)")
 
     # ---- MCP23017 and the bus
     if net_of("A4.VCC")["name"] != "+3V3":
@@ -590,7 +621,7 @@ def build_schematic():
         nc = not io[name]["implemented"]
         pin(d, mx1, y, "R", name, 12 if nc else 0, nc=nc)
     for i, s in enumerate(["Expander A4: the I/O and motion-signal interface", "GPA0 STEP_X, GPA1 STEP_Y, GPA2 DIR_X, GPA3 DIR_Y: one OLATA write moves both STEPs",
-                           "GPA4/5 ENABLE_X/Y · GPA6, GPA7, GPB0 MS1-3_X · GPB1-3 MS1-3_Y", "GPB4 X_LIMIT, GPB5 Y_LIMIT, GPB6 AUX_INPUT, GPB7 AUX_OUTPUT: reserved, not fitted",
+                           "GPA4/5 ENABLE_X/Y · GPA6, GPA7, GPB0-GPB3 spare outputs, held low", "GPB4 X_LIMIT, GPB5 Y_LIMIT, GPB6 AUX_INPUT, GPB7 AUX_OUTPUT: reserved, not fitted",
                            "IOCON = SEQOP (byte mode): a pulse is one write [OLATA, rise, fall]", "A0-A2 to GND: 0x20 · C3 100 nF at the module · R4 10k RESET pull-up",
                            "R1, R2 2.2k for 400 kHz: total with the module's pull-ups >= 1.1k"]):
         d.text(770, 846 + 15 * i, s, 10, fill="#a37a00" if i == 6 else "#5a6675", weight="bold" if i == 0 else "normal", italic=i == 6)
@@ -616,6 +647,13 @@ def build_schematic():
         mid = (ly["RESET"] + ly["SLEEP"]) / 2
         d.dot(tx, mid, "+3V3")
         port_left(d, tx, mid, "+3V3")
+        # step size wired at the driver (REQ-CHAT-20261129-005): MS1 high, MS2 and MS3 low = half step
+        d.wire("+3V3", [(x0, ly["MS1"]), (x0 - 4, ly["MS1"])])
+        port_left(d, x0 - 4, ly["MS1"], "+3V3")
+        for p in ("MS2", "MS3"):
+            d.wire("GND", [(x0, ly[p]), (x0 - 10, ly[p])])
+            ground(d, x0 - 10, ly[p])
+        d.text(x0 + 8, ly["MS3"] + 15, "half step (wired)", 9, fill="#2b8a3e", italic=True)
         d.wire("+12V", [(trunk_x, ry[0]), (x1, ry[0])])
         if ref == "A2":
             d.dot(trunk_x, ry[0], "+12V")
@@ -657,8 +695,8 @@ def build_schematic():
     # Expander outputs to the drivers: one vertical channel per net; Y nets
     # in the left channels, X nets in the right ones, nested to keep
     # crossings few (each crossing is drawn as a hop).
-    y_nets = [("ENABLE_Y", "ENABLE"), ("MS1_Y", "MS1"), ("MS2_Y", "MS2"), ("MS3_Y", "MS3"), ("STEP_Y", "STEP"), ("DIR_Y", "DIR")]
-    x_nets = [("ENABLE_X", "ENABLE"), ("MS1_X", "MS1"), ("MS2_X", "MS2"), ("MS3_X", "MS3"), ("STEP_X", "STEP"), ("DIR_X", "DIR")]
+    y_nets = [("ENABLE_Y", "ENABLE"), ("STEP_Y", "STEP"), ("DIR_Y", "DIR")]
+    x_nets = [("ENABLE_X", "ENABLE"), ("STEP_X", "STEP"), ("DIR_X", "DIR")]
     src = {e["signal"]: rp[e["pin"]] for e in EXPANDER_IO if e["implemented"]}
     for k, (net, pinname) in enumerate(y_nets):
         x = 1386 - 12 * k
@@ -693,7 +731,7 @@ def legend_and_insets(d):
     d.text(x0 + 12, y0 + 22, "Legend", 13, weight="bold")
     rows = [("12V", "+12 V rail, 20-22 AWG"), ("5V", "+5 V to the CYD, 22 AWG"), ("3V3", "+3.3 V logic (all '+3V3' ports are one net)"),
             ("GND", "ground (all ground symbols are one net)"), ("I2C", "I2C at 400 kHz, keep under 30 cm"), ("EN", "ENABLE, active low, pulled up"),
-            ("STEP", "STEP, from the MCP23017, pulled down"), ("DIR", "DIR, from the MCP23017, pulled down"), ("MS", "MS1-MS3 step size (expander)"),
+            ("STEP", "STEP, from the MCP23017, pulled down"), ("DIR", "DIR, from the MCP23017, pulled down"),
             ("RST", "expander RESET, pulled up"), ("COILA", "motor coil A pair"), ("COILB", "motor coil B pair")]
     for i, (cls, text) in enumerate(rows):
         col, row = divmod(i, 6)
@@ -735,7 +773,7 @@ def legend_and_insets(d):
         d.text(sx + 88, ey + 4, label, 10)
     notes = ["The I2C cable carries its own ground: A4 GND to the CYD's P3-4. A0-A2 jumpered to A4 GND.",
              "R6-R9 land on their driver's GND (logic) pin. C1/C2 sit on their driver's VMOT and GND (motor), not here.",
-             "Each driver's signal cable from A4: STEP, DIR, ENABLE, MS1-MS3 (6 wires), its ground via GND (logic)."]
+             "Each driver's signal cable from A4: STEP, DIR, ENABLE (3 wires). MS1 jumpered to VDD, MS2/MS3 to GND (logic): half step."]
     for i, s in enumerate(notes):
         d.text(x0 + 12, y0 + 214 + 15 * i, s, 9.5, fill="#5a6675")
     tx, ty = x0 + 520, y0 + 104
@@ -831,7 +869,7 @@ def layout_svg():
     route([(-22, -54.5), (-22, -50)], "#1c64d6", 2.5)
     route([(-11, -54.5), (-11, -52), (-31, -52), (-31, -33)], "#ff7b7b", 2)
     route([(-31, -27.5), (-31, -26), (-18, -26), (-18, -35)], "#ff7b7b", 2)
-    route([(-22, -42), (-44, -42), (-44, -24), (-58, -24), (-58, -25.7)], "#2b8a3e", 2.5)     # A4 -> A2: STEP, DIR, ENABLE, MS1-3
+    route([(-22, -42), (-44, -42), (-44, -24), (-58, -24), (-58, -25.7)], "#2b8a3e", 2.5)     # A4 -> A2: STEP, DIR, ENABLE
     route([(-5, -42), (-1, -42), (-1, -22), (60, -22), (60, -25.7)], "#2b8a3e", 2.5)       # A4 -> A3, along the rear under A5
     rect(-43, -59.6, 43, -9.6, "none", "#1c64d6", dash=True)
     rect(-26, -58.5, -18, -54.5, "#dbe4ff", "#1c64d6")
@@ -842,7 +880,7 @@ def layout_svg():
     lx, ly = 60, 420
     leg = [("#b00020", "12 V: low, on the base plate"), ("#e03131", "5 V: LM2596 to D1 and the CYD's P1"),
            ("#c2255c", "motor leads, through the cable ports (red)"), ("#1c64d6", "I2C cable P3 to A4: SDA, SCL, GND (keep short)"),
-           ("#2b8a3e", "A4 to each driver: STEP, DIR, ENABLE, MS1-3"), ("#ff7b7b", "+3.3 V: CN1 to TB3, TB3 to A4 and the drivers' VDD"),
+           ("#2b8a3e", "A4 to each driver: STEP, DIR, ENABLE (MS1-3 jumpered on the driver)"), ("#ff7b7b", "+3.3 V: CN1 to TB3, TB3 to A4 and the drivers' VDD"),
            ("#1c64d6", "the CYD above (dashed), USB end right"), ("#2b8a3e", "R6-R9 pull-downs on the driver board")]
     out.append(f'<rect x="{lx - 14}" y="{ly - 22}" width="1010" height="118" rx="6" fill="#fff" stroke="#ced4da"/>')
     for i, (c, t) in enumerate(leg):
@@ -911,10 +949,11 @@ def connections_md():
           f"* **Bus**: IO{bus['sda']} SDA, IO{bus['scl']} SCL at {bus['hz'] // 1000} kHz (`board.h` `SOT_MOTOR_*`); 400 kHz is allowed at 3.3 V, the 1.7 MHz mode is not used.",
           "* **IOCON = 0x20 (SEQOP)**: byte mode, no address auto-increment; BANK stays 0 (register addresses of table 3-1). A step pulse is one write [OLATA, rise, fall]: the high time is one byte on the bus (22.5 us at 400 kHz).",
           "* **OLATA/OLATB** are the authoritative outputs, written from shadow copies; no GPIO read-modify-write.",
-          "* **Start-up**: probe, IOCON, the safe latches (both ENABLE high, STEP and DIR low, step sizes), a byte-mode check on the chip, then IODIR, then a read-back of every configured register. Only then can a driver be enabled.",
-          "* **Ownership**: port A and MS bits of port B belong to the motion executor; a non-motion caller can set only AUX_OUTPUT (GPB7).",
+          "* **Start-up**: probe, IOCON, the safe latches (both ENABLE high, STEP, DIR and the spare outputs low), a byte-mode check on the chip, then IODIR, then a read-back of every configured register. Only then can a driver be enabled.",
+          "* **Ownership**: port A belongs to the motion executor (GPA6/GPA7 are spare and stay low); a non-motion caller can set only AUX_OUTPUT (GPB7).",
+          f"* **Step size**: wired at each driver, MS1 to VDD and MS2/MS3 to GND (logic): half step (1/{FW_STEP_DIVISION[0]}, `kStepDivision`). GPA6, GPA7 and GPB0-GPB3, which drove MS1-MS3 before REQ-CHAT-20261129-005, are spare outputs held low.",
           "* **Decoupling** C3 100 nF at the module; **RESET** R4 10 kOhm; **INTA/INTB** not wired (inputs reserved, polled when fitted).",
-          "* **GPA7 and GPB7 are outputs only** (datasheet revision D): MS2_X and AUX_OUTPUT.", ""]
+          "* **GPA7 and GPB7 are outputs only** (datasheet revision D): SPARE_A7 and AUX_OUTPUT.", ""]
     L.append(md_table(["MCP pin", "Signal", "Direction", "Destination", "Active state", "Default state (pins are inputs after reset)", "Pull-up / pull-down", "Firmware function", "Firmware constant", "Fitted"],
                       [[e["pin"], e["signal"], e["dir"], e["dest"], e["active"], e["default"], e["pull"], e["fw"],
                         f"v3pins::{e['signal']} (GP{fw[e['signal']][0]}{fw[e['signal']][1]})" if e["signal"] in fw else "MISSING", "yes" if e["implemented"] else "reserved"] for e in EXPANDER_IO]))
@@ -931,7 +970,10 @@ def connections_md():
                 e = src[p]
                 row = [ref, p, f"A4 {e['pin']} (MCP23017)", e["signal"], "3.3 V logic", e["fw"] + "; " + e["pull"]]
             else:
-                row = [ref, p] + {"RESET": ["jumper to SLEEP", net, "+3.3 V", "high: normal operation (Pololu: RESET floats, link it to SLEEP)"],
+                row = [ref, p] + {"MS1": ["jumper to VDD", net, "+3.3 V", "high: with MS2 and MS3 low, half step (A4988 table 1)"],
+                                  "MS2": ["jumper to GND (logic)", net, "0 V", "low: half step"],
+                                  "MS3": ["jumper to GND (logic)", net, "0 V", "low: half step"],
+                                  "RESET": ["jumper to SLEEP", net, "+3.3 V", "high: normal operation (Pololu: RESET floats, link it to SLEEP)"],
                                   "SLEEP": ["TB3 (+3.3 V)", net, "+3.3 V", "high: awake"],
                                   "VMOT": ["TB1 (+12 V)", net, "12 V", f"motor supply; {'C1' if ref == 'A2' else 'C2'} 100 uF across VMOT and GND (motor) at the module"],
                                   "GND (motor)": ["TB2", net, "0 V", "motor supply return"],
@@ -951,7 +993,7 @@ def connections_md():
     L += ["", "Current figures are estimates: the motors' ratings are not known yet.", "",
           "## F. Wire list", "", "One row per wire to cut (and per part lead or jumper to place). Colours are a suggestion.", ""]
     colour = {"12VIN": "red", "12V": "red", "5V": "red/white", "3V3": "orange", "GND": "black", "I2C": "blue / blue-white",
-              "STEP": "green", "DIR": "violet", "EN": "yellow", "MS": "brown", "COILA": "motor's own", "COILB": "motor's own", "RST": "orange"}
+              "STEP": "green", "DIR": "violet", "EN": "yellow", "COILA": "motor's own", "COILB": "motor's own", "RST": "orange"}
     heavy = {"12VIN": "20 AWG", "12V": "20-22 AWG", "5V": "22 AWG", "COILA": "22 AWG", "COILB": "22 AWG"}
     logic_gnd = {"A2.GND (logic)", "A3.GND (logic)", "A4.GND", "A4.A0", "A4.A1", "A4.A2"}
     rows = []
@@ -1008,8 +1050,8 @@ def pin_allocation_md():
         ["STEP_X / STEP_Y", "CYD IO4 / IO17 (soldered to the RGB LED)", "motion controller A6 GP10 / GP12", "MCP23017 GPA0 / GPA1, one OLATA write for both"],
         ["DIR_X / DIR_Y", "CYD IO16 (LED) / IO26 (speaker)", "A6 GP11 / GP13", "MCP23017 GPA2 / GPA3, own write before the pulse"],
         ["ENABLE", "one line, GPA0, 10 k pull-up", "per driver GPA0 / GPA4, 4.7 k", "per driver GPA4 / GPA5, 4.7 k"],
-        ["MS1-MS3", "shared GPA1-GPA3", "X GPA1-3, Y GPA5-7", "X GPA6, GPA7, GPB0; Y GPB1-GPB3"],
-        ["Inputs", "GPB0-GPB3 reserved", "GPB0-GPB3 reserved", "GPB4-GPB6 reserved (limits, aux), GPB7 aux output"],
+        ["MS1-MS3", "shared GPA1-GPA3", "X GPA1-3, Y GPA5-7", "wired at each driver: MS1 to VDD, MS2/MS3 to GND: half step (REQ-CHAT-20261129-005)"],
+        ["Inputs and spares", "GPB0-GPB3 reserved", "GPB0-GPB3 reserved", "GPB4-GPB6 reserved (limits, aux), GPB7 aux output; GPA6, GPA7, GPB0-GPB3 spare outputs"],
         ["Stray-step protection", "ENABLE pull-up", "ENABLE pull-ups", "ENABLE pull-ups and STEP/DIR pull-downs (R6-R9)"],
         ["I2C", "100 kHz class, 4.7 k", "100 kHz, 4.7 k", "400 kHz, 2.2 k"],
         ["Extra parts", "—", "A6 Raspberry Pi Pico, D2", "R6-R9 (4 x 10 k)"],
@@ -1053,6 +1095,8 @@ MUTATIONS = [
     ("4.7 k I2C pull-ups at 400 kHz", lambda: COMPONENTS["R1"].__setitem__("part", "4.7 kOhm")),
     ("C3 away from the expander", lambda: LANDING.__setitem__("C3.1", None)),
     ("a wire missing", lambda: OWN_WIRES.__setitem__("DIR_X", [("A4.GPA2", "A2.DIR")])),
+    ("MS1 left low (full step) while the firmware assumes half step", lambda: (_net("+3V3")["members"].remove("A2.MS1"), _net("GND")["members"].append("A2.MS1"),
+                                                                              LANDING.__setitem__("A2.MS1", "A2.GND (logic)"))),
 ]
 
 
