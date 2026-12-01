@@ -159,42 +159,31 @@ snap_t           = 1.4;     // [D] thickness of a snap tongue (the cover wall is
 snap_barb        = 0.6;     // [D] how far a snap barb hooks under the deck
 snap_slit        = 1.0;     // [D] slit in the cover wall on each side of a tongue
 snap_reach       = 2.6;     // [D] length of a tongue below the deck
-// GEAR COVER TONGUES (REQ-CHAT-20261128-001). The printed body's slots are cut from snap_w, snap_barb and skin
-// (frozen): each is 1.5 mm wider than the old tongue on the side away from its barb, all three toward the back,
-// so the cover could slide back about 1 mm, the 0.4 mm barbs came free and the cover lifted off. The new tongues
-// lie against the slot edge their barb hooks under, and the front tongue's barb now faces the other way, so the
-// three tongues hold the cover in every direction and the barbs cannot walk out.
-cover_tongue_clr = 0.05;    // [D] gap between a tongue and the slot edge its barb hooks under
-cover_barb       = 0.6;     // [D] how far a barb reaches under the deck beyond the slot edge (0.85 on the covers of REQ-CHAT-20261128-001; the bending strain grows with it)
-cover_barb_face  = 35;      // [D] angle of the barb's holding face to the deck's underside: the flatter the face, the firmer the hold. Pulled firmly, the cover comes off; it does not lift by itself (was 45)
-cover_preload    = 0.0;     // [D] how far the holding face is drawn into the slot's edge (pulls the cover down; raise to 0.1 if a printed cover rattles)
-cover_ring       = [15.5, 18.5]; // [D] radii of the ring inside the cover that keeps the knob gear down (the gear is open at the top: the old 12 mm boss no longer touched it)
-// GEAR COVER, REVISION 3 (REQ-CHAT-20261129-003). The owner's covers broke at their tongues. A tongue hangs from the
-// roof and is printed standing, so bending it pulls the print layers apart, and the old one did that at a sharp
-// corner: about 23 MPa across the layers at full deflection, against 15 MPa for ABS. The new tongues are flat,
-// tapered, 2.5 mm longer, with a 2 mm fillet at the root on the face that is stretched, and they bend 0.65 mm
-// instead of 0.9: about 10 MPa (report.scad). They sit inside the cover's wall, so the outside has no windows and
-// every outside edge is rounded. The printed body and its slots are unchanged.
-cover_rise       = 2.5;     // [D] the cover is this much taller than gear_top + 1 + skin: longer tongues, and room for the rounded edge
-cover_round      = 5.0;     // [D] radius of the rounded top edge of the gear cover
-cover_round_end  = 45;      // [D] the round runs from the wall to this slope from vertical; then a straight face at that slope (printed roof down: no support)
-cover_top_blend  = 1.5;     // [D] radius of the blend from that face into the flat roof
-cover_rim_round  = [1.0, 0.6]; // [D] radius of the cover's bottom edge: outside, inside
-cover_wall       = 1.6;     // [D] wall thickness of the gear cover (the roof is skin thick)
-cover_inner_r    = 2.5;     // [D] inside corner between the cover's wall and roof (keeps the shell about 1.4 mm thick under the round edge)
-cover_tongue_t0  = 1.6;     // [D] thickness of a tongue at its root
-cover_tongue_t1  = 0.8;     // [D] thickness of a tongue at the deck and below (linear taper between)
-cover_tongue_hw  = [4.15, 3.0]; // [D] half width of a flat tongue: the two at the knob, the one at the front lobe (its slot is short and strongly curved)
-cover_root_r     = 2.0;     // [D] fillet at a tongue's root on its inner face, the face stretched when the barb is pushed out
-cover_tongue_gap = 0.5;     // [D] least gap between a tongue and the cover's wall around it
-cover_reach      = 3.0;     // [D] length of a tongue below the deck's underside (its lead-in); the body's relief under the rail ends deck_z - snap_reach - 1
-cover_lobe_r     = 12.0;    // [D] radius of the two lobes of the cover's outline over the knob tongues (they keep those tongues inside the wall)
-cap_h            = 12.0;    // [D] height of the shaft cap above the cover (the earlier caps: 11.4)
+// GEAR COVER, REVISION 4 (REQ-CHAT-20261130-001). Owner: the revision 3 cover does not clip in (it pulls straight
+// off) and its legs are too thin and break. A leg that must bend to clip in is printed standing, so it bends across
+// its print layers: a hook big enough to hold needs a leg that breaks (revision 2), a leg that does not break holds
+// nothing (revision 3). Revision 4 bends nothing. Three thick, rigid legs drop through the deck's slots with the cover
+// set cover_slide toward the toy; sliding it toward the user carries a hook on each leg under the deck; the shaft
+// cap, pressed in round the pinion's hub, then stops it sliding back. It cannot be pulled off while the cap is in.
+// The top is a dome, and the cover is printed upright (dome up). The printed body and its slots are unchanged.
+cover_leg_clr    = 0.1;     // [D] gap between a leg and the slot's edges
+cover_slide      = 1.45;    // [D] how far the cover slides: set back this far toward the toy (+Y) the legs drop through the slots, slid toward the user (-Y) the hooks are under the deck
+cover_hook_t     = 2.0;     // [D] thickness of a hook (vertical)
+cover_hook_play  = 0.1;     // [D] gap between a hook and the deck's underside
+cover_lock_play  = 0.4;     // [D] radial gap between the cap's hollow and the pinion's hub: how far the locked cover can slide back
+cover_wall       = 2.0;     // [D] wall thickness of the gear cover
+cover_rim_round  = 1.0;     // [D] radius of the cover's outer bottom edge
+cover_dome       = [24, 12]; // [D] the dome: inset from the outline over which it rises, and its height (a quarter ellipse); flat crown inside
+cover_ceiling_gap = 2.2;    // [D] the flat ceiling inside stands this far above the gears (it is bridged when printed: room for some sag)
+cover_shell      = 1.6;     // [D] least thickness of the dome over the ceiling
+cover_inner_r    = 1.5;     // [D] inside corner between the wall and the ceiling
+cover_lobe_r     = 15.0;    // [D] radius of the two lobes of the outline over the knob slots (they cover the slots; large, so the outline stays smooth)
+cover_landing_flare = 4.0;  // [D] the landing the cap sits on rises from the dome with a 45 degree flare this wide
+cap_h            = 11.0;    // [D] height of the shaft cap above its landing on the cover (the earlier caps: 11.4)
 cap_dome_R       = 15.0;    // [D] radius of the sphere that forms the cap's top (a little flatter than a half sphere of the cap's radius)
 cap_dome_blend   = 4.0;     // [D] radius of the round between the cylinder and that sphere: no edge
 cap_hole_ch      = 1.0;     // [D] 45 degree countersink at the top of the cap opening in the cover; the cap's spigot flares into it, so the ledge under the cap (printed standing) overhangs only 1.1 mm
-cap_collar_h     = 1.5;     // [D] collar under the cover's roof round the cap opening: the spigot is held over the same length as on the first caps despite the countersink
-cap_collar_w     = 2.0;     // [D] wall of that collar
+cap_spigot_len   = 3.5;     // [D] length of the cap's spigot below the landing (the first caps: 2)
 ear_skirt_h      = 4.0;     // [D] stiffening rim under the part of the deck that reaches over the toy
 vent_w           = 3.0;     // [D] ventilation slot width
 vent_gap         = 4.0;     // [D] material between ventilation slots
@@ -314,7 +303,7 @@ deck_z      = motor_len + toy_lift;                     // [C] underside of the 
 deck_top    = deck_z + deck_t;                          // [C]
 gear_z0     = deck_top + gear_lift;                     // [C] underside of the gear teeth
 gear_top    = gear_z0 + gear_w;                         // [C]
-cover_top   = gear_top + 1.0 + skin + cover_rise;       // [C] top of the gear covers
+cover_top   = gear_top + cover_ceiling_gap + cover_shell - dome_rise(cover_wall + cover_inner_r) + cover_dome[1];   // [C] crown of the gear cover's dome = the landing of the shaft cap
 shaft_top   = deck_z + motor_boss_h + motor_shaft_len;  // [C] end of the motor shaft: the highest point of the hardware
 cap_top     = cover_top + cap_h;                        // [C] top of the caps over the shaft ends
 
@@ -362,28 +351,30 @@ lug_r       = 10.0;                                     // [D] radius of the cov
 lug_c       = [motor_x, y_cav_front + lug_r + 2.6];     // [C] its centre
 // Gear cover snaps (right side): [centre x, centre y, wall radius, angle, barb direction: -1 toward the centre, +1 away]
 cover_snaps = [[knob_x, knob_y, r_cover_knob, 40, -1], [knob_x, knob_y, r_cover_knob, 140, -1], [lug_c[0], lug_c[1], lug_r, -90, 1]];   // [C]
-snap_len    = cover_top - skin - 1.5 - (deck_z - 0.15); // [C] free length of a snap tongue (slit up to near the cover roof)
-cap_hole_d  = pinion_hub_d + 4;                          // [C] opening in the gear cover for the pinion hub and shaft, which the cap's spigot plugs into (REQ-CHAT-20261129-004: restored; 9020b6b had made it 26 with no spigot)
+cap_hole_d  = pinion_hub_d + 4;                          // [C] opening in the gear cover for the pinion hub and shaft, which the cap's spigot plugs into
 cap_spigot_r = cap_hole_d / 2 - press_clr;              // [C] the cap's spigot, pressed into that opening (as on the first caps)
-cap_spigot_len = skin + cap_collar_h;                   // [C] its length below the cover's top: through the roof and the collar
-cap_cyl_r   = cap_hole_d / 2 + skin;                    // [C] radius of the cap's body, seated on the cover's roof (as on the first caps: 26 mm)
+cap_cyl_r   = cap_hole_d / 2 + skin;                    // [C] radius of the cap's body (as on the first caps: 26 mm), and of the landing it sits on
 cap_sphere_z = cap_top - cap_dome_R;                    // [C] centre of the sphere of its top
 cap_blend_z = cap_sphere_z + sqrt(pow(cap_dome_R - cap_dome_blend, 2) - pow(cap_cyl_r - cap_dome_blend, 2));   // [C] centre of the round between cylinder and sphere = where the straight cylinder ends
-cap_bore_r  = pinion_hub_d / 2 + 0.8;                   // [C] the cap's hollow, as in the earlier caps
-cap_bore_top = gear_top + pinion_hub_h + 1.0;           // [C] its straight part ends 1 mm above the pinion's hub ...
+cap_bore_r  = pinion_hub_d / 2 + cover_lock_play;       // [C] the cap's hollow round the pinion's hub: its wall is the cover's lock
+cap_bore_top = gear_top + pinion_hub_h + 0.5;           // [C] its straight part ends 0.5 mm above the hub: the cap also keeps the pinion (and through the herringbone the knob gear) down ...
 cap_pocket_r = motor_shaft_d / 2 + 1.0;                 // [C] ... then a 45 degree roof, flat over the shaft end
-cap_pocket_top = cap_bore_top + cap_bore_r - cap_pocket_r;   // [C] height of that flat
+cap_step_r  = pinion_hub_d / 2 - 0.4;                   // [C] the hollow's ceiling is flat out to here, over the hub's rim (the stop) ...
+cap_pocket_top = cap_bore_top + cap_step_r - cap_pocket_r;   // [C] ... then a 45 degree roof to the flat over the shaft end
 function slot_r(s) = s[4] < 0 ? [s[2] - skin - 0.2, s[2] + snap_barb + 0.3] : [s[2] - skin - snap_barb - 0.3, s[2] + 0.2];   // [C] the printed body's slot for a cover snap, radii [inner, outer] (frozen: snap_slot in access_panels.scad cuts it)
-// gear cover, revision 3: flat tongues inside the wall (REQ-CHAT-20261129-003)
-cover_ceiling = cover_top - skin;                       // [C] underside of the cover's roof
-function tongue_r0(s) = slot_r(s)[0] + cover_tongue_clr;   // [C] inner (flat) face of a tongue from the snap's centre
-function tongue_hw(s) = s[4] < 0 ? cover_tongue_hw[0] : cover_tongue_hw[1];   // [C] its half width
-function tongue_t(z) = z <= deck_z ? cover_tongue_t1 : min(cover_tongue_t0, cover_tongue_t1 + (cover_tongue_t0 - cover_tongue_t1) * (z - deck_z) / (cover_ceiling - deck_z));   // [C] its thickness at height z
-function tongue_corner(s) = [tongue_r0(s) + cover_tongue_t0, tongue_hw(s)];   // [C] outer corner of its root, [along the snap's axis, across]
-cover_lobe_c  = tongue_corner(cover_snaps[0])[0] - sqrt(pow(cover_lobe_r - cover_wall - cover_tongue_gap, 2) - pow(tongue_corner(cover_snaps[0])[1], 2));   // [C] centre of a knob lobe from the knob axis: its inside clears the tongue's corners by cover_tongue_gap
-cover_lug_r   = norm(tongue_corner(cover_snaps[2])) + cover_tongue_gap + cover_wall;   // [C] radius of the cover's front lobe (the body's seat was cut for lug_r)
-cover_barb_z  = deck_z + cover_preload - cover_barb * tan(cover_barb_face);   // [C] height of a barb's tip
-cover_tip_z   = deck_z - cover_reach;                   // [C] lower end of a tongue
+function slot_half(s) = (snap_w + 1.2) / 2 / s[2] * 180 / PI;   // [C] half the angle of a printed slot
+// gear cover, revision 4: rigid legs, slide lock (REQ-CHAT-20261130-001)
+// A leg's outline is what fits the printed slot both locked and set back by cover_slide: its sides inside the slot's
+// ends in both places, its stem against the edge its hook goes under when locked and inside the slot set back, its
+// hook under the deck when locked and inside the slot set back (access_panels.scad leg_2d). The knob slots see the
+// slide at their angle: the hooks there reach about cover_slide x sin(angle) under the deck.
+cover_hook_top = deck_z - cover_hook_play;              // [C] top face of a hook: under the deck
+cover_tip_z = cover_hook_top - cover_hook_t;            // [C] lower end of the legs (the cover stands on them when printed)
+cover_ceiling = gear_top + cover_ceiling_gap;           // [C] flat ceiling inside the cover
+function dome_rise(d) = d >= cover_dome[0] ? cover_dome[1] : cover_dome[1] * sqrt(max(0, 1 - pow(1 - d / cover_dome[0], 2)));   // [C] the dome's height above the top of the wall, d mm in from the outline
+cover_wall_top = cover_ceiling + cover_shell - dome_rise(cover_wall + cover_inner_r);   // [C] the outline's straight wall ends here and the dome starts
+cover_lobe_c = r_cover_knob + 3 - 0.6 - cover_lobe_r;  // [C] centre of a knob lobe from the knob axis: 0.6 inside the printed deck's edge
+cover_lug_r = lug_r + 1.3;                              // [C] radius of the cover's front lobe (the body's seat was cut for lug_r + 3)
 base_posts  = [[-(x_c - 16), y_cav_front + 4], [x_c - 16, y_cav_front + 4], [-(x_c - 4), y_cav_rear - 4], [x_c - 4, y_cav_rear - 4]];   // [C] base plate screws
 
 // Clamps (right side; the left is the same parts turned half a turn)

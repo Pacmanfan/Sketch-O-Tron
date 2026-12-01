@@ -34,14 +34,19 @@ Work with the body upside down for steps 1 to 4.
    its bore in the deck. Set the pinion just clear of the deck, level with
    the knob gear, and tighten the clamping screw. They come off the same
    way, together.
-6. **Gear covers:** set each over its slots and press it straight down
-   until all three tongues click under the deck (about 6 N in all, estimate),
-   then press the shaft caps in. A seated cover does not slide and does not
-   lift by itself; it comes off with a firm straight pull (about 20 N,
-   estimate): hold it by its sides. The covers printed before
-   REQ-CHAT-20261128-001 do not hold, and the tongues of those printed before
-   REQ-CHAT-20261129-003 break: print revision 3. Its round caps plug in
-   like the first ones (the earlier flat caps fit too).
+6. **Gear covers (revision 4, REQ-CHAT-20261130-001): drop, slide, cap.**
+   1. Hold the cover about 1.5 mm toward the toy from its place, with its
+      three legs over the three slots, and lower it: the legs drop through
+      and the rim sits on the deck.
+   2. Slide it toward you until it stops (about 1.5 mm). The hooks on the
+      legs are now under the deck.
+   3. Press the shaft cap into the opening over the pinion. The cap's hollow
+      fits round the pinion's hub, so the cover can no longer slide back: it
+      is locked and cannot be lifted.
+
+   To remove it: pull the cap out, slide the cover toward the toy, lift it
+   off. Nothing bends, so nothing wears or breaks. Earlier covers did not
+   lock or broke (revisions 2 and 3): print revision 4 and its caps.
 
 ## Wiring routes
 

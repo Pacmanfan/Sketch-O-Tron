@@ -41,12 +41,16 @@ module solid(n) {
     else if (n == "foot_s") at_clamp() translate([s_test, 0, foot_z("released")]) pressure_foot();
     else if (n == "body_s") translate([0, 0, ride_lift(s_test)]) main_body();
     else if (n == "toy_s") translate([0, 0, ride_lift(s_test)]) etch_reference(1);
-    // gear cover (REQ-CHAT-20261128-001): moved 0.2 mm beyond its gaps it must hit the body; the knob gear lifted must hit the cover
+    // gear cover, revision 4 (REQ-CHAT-20261130-001): locked, moved 0.2 mm beyond its gaps it must hit the body, except
+    // backward (+Y), where the cap's hollow must hit the pinion's hub; set cover_slide back it must pass the slots
     else if (n == "cover_up") translate([0, 0, 0.2]) gear_cover();
-    else if (n == "cover_fwd") translate([0, -(cover_tongue_clr + 0.2), 0]) gear_cover();
-    else if (n == "cover_back") translate([0, cover_tongue_clr + 0.2, 0]) gear_cover();
-    else if (n == "cover_left") translate([-(cover_tongue_clr + 0.2), 0, 0]) gear_cover();
-    else if (n == "cover_right") translate([cover_tongue_clr + 0.2, 0, 0]) gear_cover();
+    else if (n == "cover_fwd") translate([0, -(cover_leg_clr + 0.2), 0]) gear_cover();
+    else if (n == "cover_left") translate([-(cover_leg_clr + 0.2), 0, 0]) gear_cover();
+    else if (n == "cover_right") translate([cover_leg_clr + 0.2, 0, 0]) gear_cover();
+    else if (n == "cover_cap_back") translate([0, cover_lock_play + 0.2, 0]) { gear_cover(); translate([motor_x, motor_y]) pinion_cap(); }
+    else if (n == "cover_slid") translate([0, cover_slide * s_test, 0]) gear_cover();
+    else if (n == "cover_slid_up") translate([0, cover_slide, 3]) gear_cover();
+    else if (n == "pinion_up") translate([0, 0, cap_bore_top - (gear_top + pinion_hub_h) + 0.2]) solid("pinion");
     else if (n == "knob_gear_up") translate([knob_x, knob_y, 0.55]) rotate(knob_gear_turn()) knob_gear();
     else if (n == "frame_clamped") at_clamp() frame_at("clamped");
     else if (n == "frame_released") at_clamp() frame_at("released");

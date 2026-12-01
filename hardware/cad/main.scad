@@ -62,7 +62,7 @@ else if (part == "main_body") flipped(deck_top) main_body();
 else if (part == "base_plate") base_plate();
 else if (part == "knob_gear") translate([0, 0, -gear_z0]) knob_gear_print();
 else if (part == "motor_pinion") translate([0, 0, -gear_z0]) motor_pinion();
-else if (part == "gear_cover") flipped(cover_top) gear_cover();
+else if (part == "gear_cover") translate([0, 0, -cover_tip_z]) gear_cover();     // upright on its legs (REQ-CHAT-20261130-001)
 else if (part == "pinion_cap") translate([0, 0, -(cover_top - cap_spigot_len)]) pinion_cap();     // standing on its spigot's end (REQ-CHAT-20261129-003/-004: round top, spigot restored)
 else if (part == "clamp_frame") print_clamp_frame();
 else if (part == "clamp_screw") print_clamp_screw();

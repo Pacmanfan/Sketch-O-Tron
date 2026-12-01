@@ -70,25 +70,43 @@ are carried by the body and not by the knob, and module, pressure angle,
 tooth counts, face width, backlash, bore and hub are parameters. The pinion
 is keyed to a flat on the motor shaft and clamped by a screw in a threaded
 insert in its hub. Gears are
-replaceable and protected by low covers that snap into the body. A seated
-cover is located by its snaps without play: it neither slides nor lifts off
-by itself, and comes off with a firm pull. The cover keeps the knob gear in
-the body (REQ-CHAT-20261128-001: the first covers slid back off their
-barbs in the printed body and lifted off). A snap tongue must not break in
-use: its bending stress across the print layers at full deflection stays
-within `print_z_strength / strength_factor` for the selected material,
-because a tongue printed standing is loaded across its layers. The covers
-are smooth to the touch: every outside edge is rounded, with no windows in
-the wall, and the shaft caps have round tops (REQ-CHAT-20261129-003: the
-tongues of the second covers broke).
+replaceable and protected by domed covers that lock into the body.
 
-*Verification:* clearance report (centre distance and its minimum, contact
-ratio, undercut, clearances, motor location and screws, snap tongue stress
-across the layers, tongues inside the wall, cover inside the deck's edge,
-cap clearances); interference test of the gear pair in two
-rotation phases; pairs that must collide: the cover moved 0.2 mm beyond its
-gaps in each direction, the knob gear lifted against the cover; gear detail
-previews.
+* **Lock.** A fitted cover cannot be pulled off. It is located by rigid
+  legs in the body's slots and locked by sliding: hooks on the legs go under
+  the deck. The shaft cap, fitted round the pinion's hub, stops it sliding
+  back. No part of the cover bends to fit or to hold, because a part
+  printed standing would bend across its layers.
+* **Gears held down.** The cap keeps the pinion down, and the herringbone
+  keeps the knob gear with the pinion.
+* **Shape.** The covers are smooth to the touch: a domed top, every outside
+  edge rounded, no windows in the wall. The shaft caps have round tops.
+* **History.**
+  * REQ-CHAT-20261128-001: the first covers slid back off their barbs and
+    lifted off.
+  * REQ-CHAT-20261129-003: the tongues of the second covers broke.
+  * REQ-CHAT-20261130-001: the third covers did not latch and their legs
+    broke.
+
+*Verification:*
+
+* **Clearance report:**
+  * centre distance and its minimum, contact ratio, undercut, clearances,
+    motor location and screws;
+  * hook engagement locked and with the cap's play, leg thickness, the
+    hub passing the opening while sliding, the dome over the ceiling, cover
+    inside the deck's edge, cap clearances.
+* **Interference test:**
+  * the gear pair in two rotation phases;
+  * the cover set back and halfway through its slide, clear of the body,
+    the gears and the clamp screw.
+* **Pairs that must collide:**
+  * the locked cover moved 0.2 mm beyond its gaps up, forward and sideways
+    hits the body;
+  * moved backward with the cap, it hits the pinion's hub;
+  * the knob gear lifted hits the pinion;
+  * the pinion lifted hits the cap.
+* **Gear detail previews.**
 
 ## SOT-MECH-004 — Electronics, power and access
 

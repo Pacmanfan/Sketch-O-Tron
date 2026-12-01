@@ -30,8 +30,8 @@ PARTS = [
     ("base_plate", 1, "PLA or ABS"),
     ("knob_gear", 2, "PLA or ABS"),
     ("motor_pinion", 2, "PLA or ABS"),
-    ("gear_cover", 2, "PLA or ABS; the same part on both sides (it is symmetric)"),
-    ("pinion_cap", 2, "PLA or ABS"),
+    ("gear_cover", 2, "PLA or ABS; upright on its legs, supports under the rim and inside; the same part on both sides"),
+    ("pinion_cap", 2, "PLA or ABS; standing on its spigot, brim"),
     ("clamp_frame", 2, "PLA or ABS; lying on one face"),
     ("clamp_screw", 2, "PLA or ABS; standing on the knob"),
     ("pressure_foot", 2, "PLA or ABS; contact face down"),
@@ -103,6 +103,9 @@ CLEAR = [
     ("foot_clamped", "body"), ("foot_released", "body"), ("foot_clamped", "toy"),
     # the frame sliding on (REQ-CHAT-20261128-001): s mm short of home, toy and body raised as far as the pad lifts them there
     *[(a, b, {"s_test": s}) for s in (1.0, 2.4, 2.9, 3.4, 5.0, 8.0) for a, b in (("frame_s", "body_s"), ("frame_s", "toy_s"), ("foot_s", "body_s"), ("foot_s", "toy_s"))],
+    # the gear cover slid on (REQ-CHAT-20261130-001): set back by cover_slide its legs pass the slots, and every point of the slide is clear
+    ("cover_slid_up", "body"), *[("cover_slid", b, {"s_test": s}) for s in (0.5, 1.0) for b in ("body", "knob_gear", "pinion")],
+    ("cover_slid", "screw_clamped", {"s_test": 1.0}), ("cover_slid", "frame_clamped", {"s_test": 1.0}),
 ]
 # Pairs that MUST intersect: retention that only exists if the solids are in each other's way.
 HIT = [
@@ -113,12 +116,13 @@ HIT = [
     ("body_back", "frame_clamped", "the body slid 0.2 mm beyond key_y_clr away from the user: the U's front post meets the key"),
     ("body_out", "frame_clamped", "the body moved 0.2 mm beyond the gap outward meets the frame's spine (the other clamp stops it the other way)"),
     # the gear cover (REQ-CHAT-20261128-001)
-    ("cover_up", "body", "the cover lifted 0.2 mm meets the deck with its barbs: it is held down"),
+    ("cover_up", "body", "the locked cover lifted 0.2 mm meets the deck with its hooks: it cannot be pulled off"),
     ("cover_fwd", "body", "the cover moved 0.2 mm beyond its gap toward the user meets the slot edges"),
-    ("cover_back", "body", "the cover moved 0.2 mm beyond its gap away from the user meets the slot edges (before, it could slide 1.5 mm this way and its barbs came free)"),
+    ("cover_cap_back", "pinion", "the cover moved back (+Y) 0.2 mm beyond the cap's play meets the pinion's hub with the cap: the cap locks the slide"),
     ("cover_left", "body", "the cover moved 0.2 mm beyond its gap to the left meets the slot edges"),
     ("cover_right", "body", "the cover moved 0.2 mm beyond its gap to the right meets the slot edges"),
-    ("knob_gear_up", "gear_cover", "the knob gear lifted 0.55 mm meets the ring inside the cover: the cover keeps it down"),
+    ("knob_gear_up", "pinion", "the knob gear lifted 0.55 mm meets the pinion's herringbone teeth: the pinion keeps it down"),
+    ("pinion_up", "pinion_cap", "the pinion lifted 0.2 mm beyond its gap meets the cap's hollow: the cap keeps it down"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),

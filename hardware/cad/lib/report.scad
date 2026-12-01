@@ -22,14 +22,6 @@ function cover_circles() = concat([[knob_x, knob_y, r_cover_knob], [motor_x, mot
     [for (s = cover_snaps) if (s[4] < 0) [s[0] + cover_lobe_c * cos(s[3]), s[1] + cover_lobe_c * sin(s[3]), cover_lobe_r]]);
 function cover_support(a) = max([for (c = cover_circles()) c[0] * cos(a) + c[1] * sin(a) + c[2]]);
 function cover_dist(p) = max([for (a = [0 : 0.25 : 359.75]) p[0] * cos(a) + p[1] * sin(a) - cover_support(a)]);
-// A tongue as a cantilever from the roof to its barb's tip, thickness tongue_t(z) plus the root fillet; unit-load
-// method, numerically. Returns [force to bend it cover_barb + cover_tongue_clr at the barb, N; largest bending stress, MPa].
-function vsum(v, i = 0) = i < len(v) ? v[i] + vsum(v, i + 1) : 0;
-function tongue_h(z) = tongue_t(z) + (z > cover_ceiling - cover_root_r ? cover_root_r - sqrt(max(0, pow(cover_root_r, 2) - pow(z - (cover_ceiling - cover_root_r), 2))) : 0);
-function tongue_bend(w, e) = let(L = cover_ceiling - cover_barb_z, N = 300, xs = [for (i = [0 : N - 1]) (i + 0.5) * L / N],
-    I = vsum([for (x = xs) pow(L - x, 2) / pow(tongue_h(cover_ceiling - x), 3)]) * L / N, y = cover_barb + cover_tongue_clr,
-    P = y * e * w / (12 * I)) [P, max([for (x = xs) 6 * P * (L - x) / (w * pow(tongue_h(cover_ceiling - x), 2))])];
-function slot_half(s) = (snap_w + 1.2) / 2 / s[2] * 180 / PI;    // half the angle of a printed slot
 
 module report() {
     width = 2 * max(x_out, knob_x + r_cover_knob + 3);
@@ -73,7 +65,7 @@ module report() {
     check("insert hole inside the hub height", (pinion_hub_h - insert_hole_d) / 2, (pinion_hub_h - insert_hole_d) / 2 >= 1.6, "material above and below the hole");
     check("knob gear sleeve free in the deck bore", journal_clr, journal_clr >= 0.3 && journal_clr <= 0.6, "radial clearance; more lets the gear wander off its centre distance");
     check("knob gear rim outside the journal", root_r(z_knob) - journal_d / 2 - 4, root_r(z_knob) - journal_d / 2 - 4 >= 0, "tooth root outside the thrust ring");
-    check("gears under the cover", cover_top - skin - gear_top, cover_top - skin - gear_top >= 0.8);
+    check("gears under the cover", cover_ceiling - gear_top, cover_ceiling - gear_top >= 0.8);
     info("motor fixing", str("4 x countersunk M3 x ", motor_screw_len, " per motor"), "through the deck into the motor face; boss in a close deck bore (centring); PLACEHOLDER hole pattern and thread depth");
     check("deck left under the motor screw heads", deck_t - motor_csk_h, deck_t - motor_csk_h >= 1.2, "heads are flush with the deck top: the pinion teeth pass over them");
     check("motor screw thread engagement", motor_screw_len - deck_t, motor_screw_len - deck_t >= 2.5 && motor_screw_len - deck_t <= motor_thread_depth, "length in the motor face (PLACEHOLDER thread depth)");
@@ -86,43 +78,41 @@ module report() {
     check("motor boss reaches into the deck bore", min(motor_boss_h, deck_t), motor_boss_h >= 1.5, "length of the centring fit");
     check("pinion larger than the deck bore", tip_r(z_pinion) - motor_boss_d / 2 - boss_clr, root_r(z_pinion) > motor_boss_d / 2 + boss_clr + 1, "the pinion cannot pass down through the bore");
     check("pinion clear of the deck", gear_lift, gear_lift >= 0.4);
-    info("gear covers", "snap fit, three tongues each (revision 3: flat, tapered, inside the wall)", "no screws; press on, pull off");
-    // gear cover tongues (REQ-CHAT-20261128-001, REQ-CHAT-20261129-003)
-    matc = print_material == "ABS" ? 1 : 0;
-    bend_k = tongue_bend(2 * cover_tongue_hw[0], print_e[matc]);
-    old_s = 1.5 * print_e[matc] * 1.4 * 0.85 / pow(gear_top + 1 - (deck_z - 0.85), 2);   // the covers of REQ-CHAT-20261128-001, which broke
-    check("cover tongue: stress across the print layers at full bend, MPa", bend_k[1], bend_k[1] <= print_z_strength[matc] / strength_factor,
-          str("a tongue is printed standing, so bending it pulls the layers apart; root fillet modelled. Limit for ", print_material, ": ", print_z_strength[matc] / strength_factor, " (typical strength across the layers / strength_factor). The covers of REQ-CHAT-20261128-001 reached about ", old_s, " at a sharp corner, and they broke"));
-    check("cover tongues hold the cover in every direction", cover_tongue_clr, cover_tongue_clr <= 0.1, "each tongue lies this close to the slot edge its barb hooks under, and the front tongue's barb faces the other way from the two rear ones: before, all three had 1.5 mm of room toward the back and the cover slid off its barbs");
-    flex_room = min([for (s = cover_snaps) sqrt(pow(slot_r(s)[1], 2) - pow(tongue_hw(s), 2)) - (tongue_r0(s) + tongue_t(deck_top))]);
-    check("cover tongue room to flex in the slot", flex_room, flex_room >= cover_barb + cover_tongue_clr + 0.3, "outward, behind each tongue at its corners, in the printed body's slot");
-    end_room = min([for (s = cover_snaps) tongue_r0(s) * tan(slot_half(s)) - tongue_hw(s)]);
-    check("cover tongues clear of the slots' ends", end_room, end_room >= 0.05, "at the tongue's inner corners; the barbs are trimmed to the slot's angle");
-    wall_room = min((cover_lobe_r - cover_wall) - norm(tongue_corner(cover_snaps[0]) - [cover_lobe_c, 0]), cover_lug_r - cover_wall - norm(tongue_corner(cover_snaps[2])));
-    check("cover tongues inside the cover's wall", wall_room, wall_room >= 0.4, "least gap from a tongue's root to the wall around it: the outside of the cover has no windows");
-    check("cover tongues end above the body's relief", cover_tip_z - (deck_z - snap_reach - 1.0), cover_tip_z - (deck_z - snap_reach - 1.0) >= 0.4, "the printed body's relief for the tongues under its side rail and shoe");
+    info("gear covers", "slide lock, three rigid legs (revision 4)", str("set ", cover_slide, " mm toward the toy, pressed down, slid toward the user: the hooks go under the deck; the shaft cap then stops it sliding back (REQ-CHAT-20261130-001)"));
+    // gear cover, revision 4 (REQ-CHAT-20261130-001)
+    knob = cover_snaps[0];  lug = cover_snaps[2];
+    lo_k = sin(knob[3] - slot_half(knob));  hi_k = sin(knob[3] + slot_half(knob));   // the slide's radial share across a knob slot
+    eng_k = cover_slide * lo_k - cover_leg_clr;  eng_l = cover_slide * cos(slot_half(lug)) - cover_leg_clr;
+    check("cover: hook under the deck when locked (least)", min(eng_k, eng_l), min(eng_k, eng_l) >= 0.6, str("radially, rigid: nothing bends. Knob legs ", eng_k, " to ", cover_slide * hi_k - cover_leg_clr, " across their width, front leg ", eng_l));
+    left_k = eng_k - cover_lock_play * lo_k;  left_l = eng_l - cover_lock_play;
+    check("cover: hook still under the deck with the cap's play", min(left_k, left_l), min(left_k, left_l) >= 0.4, str("the cap lets the locked cover slide back ", cover_lock_play, " mm: knob legs ", left_k, ", front leg ", left_l));
+    t_k = (slot_r(knob)[1] - slot_r(knob)[0]) - 2 * cover_leg_clr - cover_slide * hi_k;  t_l = (slot_r(lug)[1] - slot_r(lug)[0]) - 2 * cover_leg_clr - cover_slide;
+    check("cover: legs in their slots, least thickness (knob / front)", [t_k, t_l], min(t_k, t_l) >= 1.2, "the slot (3.1 mm) less the slide's radial share and the gaps; the legs fill the slot's length; above the deck each is a solid block into the wall");
+    check("cover: pinion's hub passes the opening while sliding", cap_hole_d / 2 - pinion_hub_d / 2 - cover_slide, cap_hole_d / 2 - pinion_hub_d / 2 - cover_slide >= 0.3, "the cover is set back by cover_slide over the hub");
+    check("cover: hooks above the body's relief", cover_tip_z - (deck_z - snap_reach - 1.0), cover_tip_z - (deck_z - snap_reach - 1.0) >= 0.4, "the printed body's relief for the legs under its side rail and shoe");
     seat_room = min(r_cover_knob + 3 - (cover_lobe_c + cover_lobe_r), lug_r + 3 - cover_lug_r);
     check("gear cover inside the deck's edge", seat_room, seat_room >= 0.3, "its lobes, against the printed deck around the cover (cut 3 mm outside the body's cover outline)");
-    shell = cover_round - norm([cover_wall + cover_inner_r - cover_round, (cover_ceiling - cover_inner_r) - (cover_top - cover_round)]) - cover_inner_r;
-    check("gear cover shell under its rounded edge", shell, shell >= 1.2, "thinnest point between the outer round and the inside corner");
+    shell = min([for (d = [cover_wall + cover_inner_r : 0.5 : cover_dome[0] + 1]) cover_wall_top + dome_rise(d) - cover_ceiling]);
+    check("gear cover: dome over the ceiling", shell, shell >= cover_shell - 0.01, "thinnest point, vertically");
+    check("gear cover: ceiling over the gears", cover_ceiling - gear_top, cover_ceiling - gear_top >= 1.5, "flat, bridged when printed upright (room for some sag)");
     check("cap clear of the shaft end", cap_pocket_top - shaft_top, cap_pocket_top - shaft_top >= 0.8);
-    check("cap's hollow clear of the pinion's hub: radial, above", [cap_bore_r - pinion_hub_d / 2, cap_bore_top - (gear_top + pinion_hub_h)], cap_bore_r - pinion_hub_d / 2 >= 0.5 && cap_bore_top - (gear_top + pinion_hub_h) >= 0.5);
+    check("cap's hollow round the pinion's hub: radial (the lock), above", [cap_bore_r - pinion_hub_d / 2, cap_bore_top - (gear_top + pinion_hub_h)], cap_bore_r - pinion_hub_d / 2 >= 0.3 && cap_bore_top - (gear_top + pinion_hub_h) >= 0.3, "the hollow's ceiling is flat over the hub's rim: it keeps the pinion down");
     cap_wall = cap_sphere_z + sqrt(pow(cap_dome_R, 2) - pow(cap_pocket_r, 2)) - cap_pocket_top;
     check("cap's round top over its hollow", cap_wall, cap_wall >= 1.2, "above the edge of the flat over the shaft end");
     check("cap: straight cylinder below its round top", cap_blend_z - cover_top, cap_blend_z - cover_top >= 1.5, "the round top is never wider than the cylinder");
-    check("cap: spigot held in the cover, straight length", cap_spigot_len - cap_hole_ch, cap_spigot_len - cap_hole_ch >= skin, "below the countersink, through the roof and the collar: at least the 2 mm of the first caps (REQ-CHAT-20261129-004)");
-    check("cap: body seated on the cover's roof", cap_cyl_r - (cap_hole_d / 2 + cap_hole_ch), cap_cyl_r - (cap_hole_d / 2 + cap_hole_ch) >= 0.8, "width of the ring under the body outside the countersink: the shoulder that stops the cap");
+    check("cap: spigot held in the cover, straight length", cap_spigot_len - cap_hole_ch, cap_spigot_len - cap_hole_ch >= skin, "below the countersink: at least the 2 mm of the first caps");
+    check("cap: spigot inside the landing", cover_top - cap_spigot_len - cover_ceiling, cover_top - cap_spigot_len - cover_ceiling >= 0, "the opening runs from the landing down to the ceiling");
+    check("cap: body seated on the landing", cap_cyl_r - (cap_hole_d / 2 + cap_hole_ch), cap_cyl_r - (cap_hole_d / 2 + cap_hole_ch) >= 0.8, "width of the ring under the body outside the countersink: the shoulder that stops the cap");
     check("cap: ledge under the body when printed standing", cap_cyl_r - cap_spigot_r - cap_hole_ch, cap_cyl_r - cap_spigot_r - cap_hole_ch <= 1.5, "overhang beyond the 45 degree flare");
-    check("cover's collar clear of the pinion", cover_ceiling - cap_collar_h - gear_top, cover_ceiling - cap_collar_h - gear_top >= 1.0, "above the pinion's teeth, outside its hub");
-    info("cap", [2 * cap_cyl_r, cap_h, cap_top - cap_blend_z, 2 * cap_spigot_r, cap_spigot_len], str("body diameter, height above the cover, height of the round top, spigot diameter and length; sphere radius ", cap_dome_R, ", blended into the body with ", cap_dome_blend, " (the first caps: body 26 x 11.4 with a flat top, spigot 21.8 x 2)"));
-    check("front tongue's barb clear of the motor", (motor_y - motor_body / 2) - (lug_c[1] - (slot_r(cover_snaps[2])[0] - cover_barb)), (motor_y - motor_body / 2) - (lug_c[1] - (slot_r(cover_snaps[2])[0] - cover_barb)) >= 1, "under the deck, now that it faces inward");
+    info("cap", [2 * cap_cyl_r, cap_h, cap_top - cap_blend_z, 2 * cap_spigot_r, cap_spigot_len], str("body diameter, height above its landing, height of the round top, spigot diameter and length; sphere radius ", cap_dome_R, ", blended into the body with ", cap_dome_blend));
+    info("gear cover: height above the deck / dome / wall", [cover_top - deck_top, cover_dome[1], cover_wall_top - deck_top], str("the dome rises over ", cover_dome[0], " mm in from the outline; flat crown inside"));
     check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
     // ---- knob interface ---------------------------------------------------------
     info("mounting", "lowered onto the two knobs, then clamped", "the knob gears locate and transmit rotation; the two clamps hold the attachment on the toy");
     check("socket ends above the toy's front face", knob_floor_gap, knob_floor_gap >= 1.5, "set from the toy's face, not from the knob top: the reach no longer depends on the REFERENCE knob height (when it did, the socket of every gear printed before the toy was measured ended 2.7 mm too high)");
     check("socket reaches down the knob", z_knob_top - z_socket0, z_knob_top - z_socket0 >= 6, str("on the REFERENCE knob, ", knob_h, " mm above the face: measure it"));
     check("grip ribs wholly on the knob", knob_floor_gap + 0.8 + grip_rib_len, knob_h >= knob_floor_gap + 0.8 + grip_rib_len, "a knob at least this tall above the toy's face (REFERENCE knob height); a shorter one is gripped by the lower part of each rib only");
-    info("tallest knob the gear takes, above the face", cover_top - skin - z_face, "the socket is open at the top: only the gear cover's roof limits it (was 2 mm above the REFERENCE knob top)");
+    info("tallest knob the gear takes, above the face", cover_ceiling - z_face, "the socket is open at the top: only the gear cover's roof limits it (was 2 mm above the REFERENCE knob top)");
     check("socket inside the journal sleeve", (gear_sleeve_d - 2 * journal_wall - collet_od) / 2, (gear_sleeve_d - 2 * journal_wall - collet_od) / 2 >= 1, "room for the fingers to open");
     check("sleeve in the printed body's bore, radial", (journal_d + 2 * journal_clr - gear_sleeve_d) / 2, (journal_d + 2 * journal_clr - gear_sleeve_d) / 2 >= 0.2 && (journal_d + 2 * journal_clr - gear_sleeve_d) / 2 <= 0.5, "the bore is frozen at journal_d + 2 journal_clr; the gear's sleeve can follow a measured bore (gear_sleeve_d). This clearance also lets the mesh centre distance vary by as much");
     finger_len = min(collet_slot_len, gear_z0 - z_socket0);   // free length of a finger (the slots stop there)
@@ -285,24 +275,23 @@ module report() {
     fit("knob gear", "socket on the knob, radial", knob_clr, str("grip ribs ", knob_grip, " into the knob; fingers ", collet_slot_len, " mm long, as on the printed gears (owner: fit fine)"));
     fit("knob gear", "socket's lower end above the toy's face", knob_floor_gap, "fixed from the face: the reach no longer depends on the knob's height");
     fit("knob gear", "socket length on the knob", z_knob_top - z_socket0, str("on the REFERENCE knob height ", knob_h, "; the old printed gears reached ", z_knob_top - (gear_z0 - 6.55), " in this body"));
-    fit("knob gear", "knob top to the cover's roof", cover_top - skin - z_knob_top, "the socket is open at the top");
+    fit("knob gear", "knob top to the cover's ceiling", cover_ceiling - z_knob_top, "the socket is open at the top");
     fit("knob gear", "sleeve in the body's bore, radial", (journal_d + 2 * journal_clr - gear_sleeve_d) / 2, "also how far the gear centre distance can vary");
     fit("knob gear", "thrust ring above the deck", 0.15, "the gear rests on its thrust ring");
-    fit("knob gear", "top face to the cover's ring", 0.35, "the cover keeps the gear down (new ring; the old 12 mm boss no longer touched the open gear)");
-    fit("knob gear", "teeth to the cover's wall", gear_clear);
+    fit("knob gear", "lift before the herringbone stops it", gear_backlash / tan(gear_helix), "the pinion holds it down; the cap holds the pinion (revision 4 has no ring in the cover)");
+    fit("knob gear", "teeth to the cover's legs", slot_r(cover_snaps[0])[0] + cover_leg_clr - tip_r(z_knob), "the nearest part of the cover's wall");
     fit("gears", "backlash at the pitch circle", 2 * gear_backlash, str("centre distance ", drive_centre, "; it rises by 0.73 mm per mm the centre distance opens"));
     fit("pinion", "bore on the motor shaft, radial", press_clr, str("keyed to the ground flat (", motor_shaft_flat, " deep), M3 screw in an insert"));
     fit("pinion", "teeth above the deck", gear_lift);
     fit("pinion", "hub to the cap opening in the cover, radial", (cap_hole_d - pinion_hub_d) / 2);
     fit("motor", "body in its pocket, each side", bay_clr, str("crush ribs ", bay_rib, " into the motor"));
     fit("motor", "boss in the deck bore, radial", boss_clr, "centres the motor");
-    fit("gear cover", "tongue to the slot edge its barb hooks", cover_tongue_clr, "the three tongues locate the cover (was 0.2, with 1.5 mm of room behind)");
-    fit("gear cover", "tongue to the slot's ends, each side (knob / front)", [for (s = [cover_snaps[0], cover_snaps[2]]) tongue_r0(s) * tan(slot_half(s)) - tongue_hw(s)], "at the inner corners of the flat tongues");
-    fit("gear cover", "barb under the deck", cover_barb, str("along the tongue's axis, at every point across it; holding face ", cover_barb_face, " degrees to the deck (REQ-CHAT-20261128-001: 0.85 at 45; the first covers: 0.4)"));
-    fit("gear cover", "tongue to the cover's wall", wall_room, "the tongues are inside the wall");
+    fit("gear cover", "leg to the slot edge its hook goes under (locked)", cover_leg_clr, "the three legs locate the cover; backward the cap's hollow on the pinion's hub");
+    fit("gear cover", "hook under the deck, radial (least) / vertical play", [min(cover_slide * sin(cover_snaps[0][3] - slot_half(cover_snaps[0])), cover_slide * cos(slot_half(cover_snaps[2]))) - cover_leg_clr, cover_hook_play], "rigid hooks");
+    fit("gear cover", "slide to lock", cover_slide, "set back this far, the legs drop through the slots");
     fit("gear cover", "lobes inside the deck's edge", seat_room);
-    fit("pinion cap", "spigot in the cover's opening, radial", press_clr, "pressed in; the body sits on the roof");
-    fit("gear cover", "vertical play when seated", cover_preload, "the holding face passes through the slot's lower edge");
+    fit("pinion cap", "spigot in the cover's opening, radial", press_clr, "pressed in; the body sits on the landing");
+    fit("pinion cap", "hollow round the pinion's hub, radial", cover_lock_play, "the cover's lock: how far it can slide back");
     fit("CYD", "LCD module in the deck opening, each side", lcd_side_clr);
     fit("main body", "shoes on the toy's face", 0, "rest on it; the walls stand on the table at the same time (a thicker toy lifts the walls, a thinner one the shoes)");
     fit("main body", "side guides and rails to the toy's side", side_clr, "REFERENCE toy width");
@@ -323,11 +312,7 @@ module report() {
     fit("pressure foot", "drawn back: above the toy's face, under the riser", [z_foot_back - z_face, zf_arm0 - (z_foot_back + foot_h)]);
     // ---- forces (estimates: typical material values, friction 0.25 in the thread, 0.3 elsewhere) ----
     mu_c = 0.3;  e_m = print_e[print_material == "ABS" ? 1 : 0];
-    p_k = tongue_bend(2 * cover_tongue_hw[0], e_m)[0];  p_f = tongue_bend(2 * cover_tongue_hw[1], e_m)[0];   // the two knob tongues, the front one
-    a_out = 90 - cover_barb_face;  a_in = atan((cover_barb + cover_tongue_clr + 0.4) / ((cover_barb_z - 0.2) - cover_tip_z));
-    cam = function(a) (tan(a) + mu_c) / (1 - mu_c * tan(a));
-    pull_t = (2 * p_k + p_f) * cam(a_out);
-    push_t = (2 * p_k + p_f) * cam(a_in);
+    leg_area = 2 * 1.6 * 6.5 + 1.4 * 6.0;   // least sections of the legs in the slots, about (the checks above give the thicknesses)
     r_m2 = (thread_d - thread_depth) / 2;  lead2 = atan(thread_pitch / (2 * PI * r_m2));  fr2 = atan(0.25 / cos(thread_flank));
     tpn = r_m2 * tan(lead2 + fr2) + 0.25 * 2.0;                       // N mm per N, as in the clamp checks above
     force("clamp: screw force at 0.5 N m on the knob", 500 / tpn, "an ordinary turn (about 33 N at the knob's rim)");
@@ -337,9 +322,7 @@ module report() {
     w_body = 9.8 * (0.156 + 2 * 0.28 + 0.035 + 0.06);   // body plastic + two motors (ESTIMATE 0.28 kg each, not weighed) + board + gears and covers
     y_sh = ear_tip_y - 3;
     force("body: largest press-down at both clamps before its front lifts, N", w_body * (y_sh - motor_y) / (clamp_y - y_sh), str("why the key does not press the body down: ", w_body, " N of body (ESTIMATE) pivots on the shoes' rear edge at Y ", y_sh));
-    force("gear cover: force to bend a tongue past the deck, knob / front, N", [p_k, p_f], str("flat tongues ", 2 * cover_tongue_hw[0], " / ", 2 * cover_tongue_hw[1], " wide, ", cover_tongue_t0, " to ", cover_tongue_t1, " thick, ", cover_ceiling - cover_barb_z, " long to the barb, bent ", cover_barb + cover_tongue_clr));
-    force("gear cover: to press it on (three tongues), N", push_t, str("lead-in ", a_in, " degrees from vertical"));
-    force("gear cover: to pull it off (three tongues), N", pull_t, str("holding faces ", cover_barb_face, " degrees to the deck; they would lock only above friction ", tan(cover_barb_face), ". The covers of REQ-CHAT-20261128-001: about 33 N, with tongues that broke"));
+    force("gear cover: to pull it off while locked, N", leg_area * print_z_strength[print_material == "ABS" ? 1 : 0], str("the three legs' sections in the slots (", leg_area, " mm2) at the strength across the layers: it does not come off; nothing bends to fit or remove it"));
 }
 
 report();
