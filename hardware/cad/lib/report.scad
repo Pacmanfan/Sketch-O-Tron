@@ -258,6 +258,13 @@ module report() {
           min(abs(switch_x - sd_x) - switch_nut_d / 2, abs(jack_x - sd_x) - jack_r) - sqrt(2 * sd_scoop[0] * sd_scoop[1] - sd_scoop[1] * sd_scoop[1]) >= 2);
     info("deck strip in front of the screen", cyd_y - cyd_lcd_w / 2 - lcd_side_clr - y_front, "narrow: the screen now reaches almost to the front edge");
     check("microSD opening under the deck", deck_z - 0.6 - sd_z, deck_z - 0.6 - sd_z >= 1.5, "room above the card inside the opening");
+    // ---- name label (REQ-CHAT-20261201-001) -----------------------------------
+    info("name label: backing, letters, total", [label_back_t, label_letter_h, label_back_t + label_letter_h], "colour by height: change filament at the backing's thickness");
+    check("name label: colour change on a 0.2 mm layer boundary", label_back_t, abs(label_back_t / 0.2 - round(label_back_t / 0.2)) < 1e-6);
+    check("name label: letters at least 4 layers of 0.2", label_letter_h, label_letter_h >= 0.8 - 1e-6);
+    check("name label: chamfer and front round fit the backing", label_back_t - label_foot_ch - label_edge_r, label_back_t - label_foot_ch - label_edge_r >= 0, "a straight band is left between them");
+    check("name label: letters' top round less than half the thinnest stroke the printer makes (0.8)", label_letter_r, label_letter_r <= 0.4);
+    for (o = label_options) info(str("name label option ", o[1]), [o[3], o[5], o[8]], "text size of Sketch-O-Tron and of 3000, and the first line's baseline above the table (from label_fit.py; the fit is checked in the interference test)");
     // ---- power -------------------------------------------------------------
     info("switch and jack on the front wall", abs(jack_x - switch_x), "both face the user; centre to centre distance");
     info("front panel holes: switch / jack", [switch_hole_d, jack_thread_d], "diameters given by the owner");

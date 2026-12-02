@@ -46,3 +46,4 @@ WORK-000041 | completed | Gear cover with stronger hidden snap tongues and round
 WORK-000042 | completed | Shaft cap plugs into the gear cover again: spigot and shoulder restored under the domed top | completed/WORK-000042-shaft-cap-plugs-into-the-gear-cover-agai.md | SOT-MECH-003 | VER-000044
 WORK-000043 | completed | A4988 MS1-MS3 hard-wired to half step; six expander pins freed | completed/WORK-000043-a4988-ms1-ms3-hard-wired-to-half-step-si.md | SOT-ELEC-014, SOT-ELEC-015, SOT-ELEC-016, SOT-MOT-003 | VER-000045
 WORK-000044 | completed | Gear cover revision 4: slide-lock with rigid hooks locked by the shaft cap, domed top | completed/WORK-000044-gear-cover-revision-4-slide-lock-with-ri.md | SOT-MECH-003 | VER-000046
+WORK-000045 | completed | Name label: Sketch-O-Tron 3000 in 1950s lettering on a joined backing, six font options | completed/WORK-000045-name-label-sketch-o-tron-3000-in-1950s-l.md | SOT-MECH-008 | VER-000047

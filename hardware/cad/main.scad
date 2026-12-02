@@ -11,7 +11,10 @@
 //   parts_layout, exploded_front, exploded_back, exploded_left, exploded_right, exploded_top, exploded_below
 // PRINTABLE PARTS (in their printing orientation; reference objects never included)
 //   main_body, base_plate, knob_gear, motor_pinion, gear_cover, pinion_cap,
-//   clamp_frame, clamp_screw, pressure_foot (two of each; both sides use the same parts)
+//   clamp_frame, clamp_screw, pressure_foot (two of each; both sides use the same parts),
+//   name_label_<key> (one; a lettering option of label_options in config.scad, REQ-CHAT-20261201-001)
+// LABEL VIEWS
+//   label_options (every lettering option, as printed, side by side)
 // TEST COUPONS
 //   coupon_knob_fit, coupon_gear_mesh, coupon_fits, coupon_motor_pocket, coupon_snap,
 //   coupon_bezel, coupon_jack, coupon_switch, coupon_thread
@@ -25,9 +28,18 @@ use <modules/electronics_compartment.scad>
 use <modules/access_panels.scad>
 use <modules/test_coupons.scad>
 use <modules/clamp_system.scad>
+use <modules/name_label.scad>
 
 part = "assembly";        // what to show or export (see the list above)
 show_reference = true;    // views only: show toy, board, motors, jack and switch
+
+// "name_label_<key>" -> key, or undef for any other part name
+function label_key(p) = let(k = [for (o = label_options) if (str("name_label_", o[0]) == p) o[0]]) len(k) ? k[0] : undef;
+
+// Every lettering option as printed, one above the other, the first at the top (REQ-CHAT-20261201-001).
+module label_options_layout() {
+    for (i = [0 : len(label_options) - 1]) translate([0, -i * 34, 0]) name_label(label_options[i][0]);
+}
 
 module flipped(z) { translate([0, 0, z]) rotate([180, 0, 0]) children(); }
 
@@ -67,6 +79,8 @@ else if (part == "pinion_cap") translate([0, 0, -(cover_top - cap_spigot_len)]) 
 else if (part == "clamp_frame") print_clamp_frame();
 else if (part == "clamp_screw") print_clamp_screw();
 else if (part == "pressure_foot") pressure_foot();
+else if (label_key(part) != undef) name_label(label_key(part));     // backing on the bed; change filament at label_back_t
+else if (part == "label_options") label_options_layout();
 // --- test coupons ----------------------------------------------------------
 else if (part == "coupon_knob_fit") coupon_knob_fit();
 else if (part == "coupon_gear_mesh") coupon_gear_mesh();

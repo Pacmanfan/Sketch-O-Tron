@@ -273,6 +273,30 @@ clamp_state      = "clamped";// [D] view only: "clamped", "released" (screw back
 /* [Electronics] */
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
 
+/* [Name label — REQ-CHAT-20261201-001: "Sketch-O-Tron" over "3000", glued to the front wall] */
+label_option     = "righteous"; // [D] the lettering the assembly shows (the owner chooses; every option below is exported as name_label_<key> and checked)
+label_len_max    = 100;     // [D] longest label wanted (owner: "approximately 100 mm"); each option is as long as fits, up to this
+label_line2      = 0.8;     // [D] height of "3000" as a share of the height of "Sketch-O-Tron" above its baseline
+label_back_t     = 1.2;     // [D] backing thickness = the first colour: change filament at this height (6 layers of 0.2)
+label_letter_h   = 1.0;     // [D] the letters stand this far out of the backing (the second colour)
+label_margin     = 1.2;     // [D] backing beyond the letters
+label_join       = 2.0;     // [D] gaps narrower than twice this (between letters and between the lines) are filled by the backing: one piece
+label_gap        = 1.2;     // [D] between the lowest point of "Sketch-O-Tron" and the top of "3000"
+label_edge_r     = 0.8;     // [D] radius of the backing's rounded front edge
+label_letter_r   = 0.2;     // [D] radius of the letters' rounded top edge
+label_foot_ch    = 0.3;     // [D] 45 degree chamfer round the backing's bed face (the face glued to the wall)
+label_clr        = 1.0;     // [D] gap kept to the microSD recess, the jack and switch nuts and the edges of the flat wall
+// [key, title, font, size of line 1, X shift of line 1, size of line 2, X shift of line 2, line 2's baseline below line 1's,
+//  line 1's baseline above the table]: written by hardware/cad/label_fit.py from the values above
+label_options    = [        // [D]
+    ["lobster", "Lobster", "Lobster", 9.818, -0.232, 7.751, -0.075, 9.574, 22.1],
+    ["pacifico", "Pacifico", "Pacifico", 8.449, -0.064, 10.787, 0.060, 10.043, 22.3],
+    ["oleo", "Oleo Script Bold", "Oleo Script:style=Bold", 10.517, -0.109, 8.553, 0.060, 9.809, 22.1],
+    ["shrikhand", "Shrikhand", "Shrikhand", 8.790, 0.195, 7.710, -0.214, 8.500, 23.1],
+    ["righteous", "Righteous", "Righteous", 10.338, 0.144, 8.397, -0.043, 9.700, 22.4],
+    ["racing", "Racing Sans One", "Racing Sans One", 10.634, 0.259, 8.754, 0.061, 9.160, 22.7],
+];
+
 /* [View] */
 explode          = 0;       // [D] 0 = assembled, 1 = exploded (assemblies only)
 install_lift     = 0;       // [D] the attachment raised above its seated position (installation view)
@@ -446,3 +470,5 @@ c_cover   = "#4f6f94";   // [D]
 c_gear    = "#f2a33a";   // [D]
 c_pinion  = "#ffd166";   // [D]
 c_base    = "#d6dee7";   // [D]
+c_label_back = "#f4ead5"; // [D] preview only: the owner chooses the two filaments
+c_label_text = "#c8102e"; // [D]

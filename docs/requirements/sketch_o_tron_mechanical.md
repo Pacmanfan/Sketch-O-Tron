@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -229,3 +229,32 @@ hanging foot, and the main body moved 0.2 mm beyond each of the frame's
 gaps, up, along the toy's side both ways and outward);
 the clamp previews (installed, released, section, exploded, print layout);
 the comparison of sizes before and after in the clamp documentation.
+
+## SOT-MECH-008 — Name label
+
+The attachment carries a printed name label: "Sketch-O-Tron" on the first
+line and "3000" centred on the second, in 1950s lettering that stays
+readable (REQ-CHAT-20261201-001).
+
+* **Construction.** The letters stand on a thin backing that holds them
+  all in one piece. It is printed backing down, and the owner gives the
+  letters a contrasting colour by changing filament at the backing's
+  thickness. Backing and letter heights are whole layers of 0.2 mm, and
+  its outside edges are rounded (no sharp edges on a part that is touched).
+* **Place.** It is fixed to the front wall below the microSD card and
+  above the barrel jack and the power switch, about 100 mm long. It keeps
+  clear of the card's finger recess, the jack and switch nuts and the edges
+  of the flat wall. The front wall is a frozen printed part
+  (SOT-MECH-006): the label is glued on and changes nothing in the body.
+* **Options.** Several lettering options are kept, each exported as its own
+  part and checked on the wall, until the owner chooses one. The fonts are
+  kept in the repository with their licences, and may be redistributed.
+
+*Verification:* `hardware/cad/build.py check` (layer and edge checks in the
+report; each option clear of the keep-outs on the front wall, the
+default option clear of the body and the clamp frame, and a required hit
+of the label moved 2 mm up against the keep-out);
+`hardware/cad/build.py parts` (one STL per option) and `views`
+(`label_options.png`, `detail_label.png`, `part_name_label_<option>.png`);
+`hardware/cad/label_fit.py --check` (the sizes in `config.scad` match a
+fresh fit).

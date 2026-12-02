@@ -17,6 +17,12 @@ Work with the body upside down for steps 1 to 4.
    inserts into the mounts from below first, with a soldering iron). The screen ends up level with the deck
    top and the photoresistor under its light hole.
 2. **Switch and jack.** Fit both in the front wall; wire them.
+   **Name label** (REQ-CHAT-20261201-001), once the nuts are tight: glue
+   it flat on the front wall, centred left to right (on the body's centre,
+   not on the card slot, which is 4.9 mm off centre), with "3000" between
+   the switch and the jack. Its top edge stays at least 1 mm below the card
+   slot's finger recess. Thin double-sided tape or a few dots of
+   gel superglue on the backing; keep glue off the edge so none squeezes out.
 3. **Motors.** Push each motor into its pocket until its face is against
    the deck and its boss is in the deck bore, cable toward the front. Turn
    the body over and fix each motor with four countersunk M3 x 6 screws

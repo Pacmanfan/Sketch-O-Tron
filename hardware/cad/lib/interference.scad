@@ -13,9 +13,11 @@ use <../components/cyd_reference.scad>
 use <../components/motor_reference.scad>
 use <../components/barrel_jack_reference.scad>
 use <../components/switch_reference.scad>
+use <../modules/name_label.scad>
 
 a = "body";
 b = "motor";
+lbl = "";     // name_label: the lettering option ("" = label_option)
 s_test = 0;   // frame_s, foot_s, body_s, toy_s: how far the frame is short of home
 u = [knob_x - motor_x, knob_y - motor_y] / drive_centre;
 
@@ -65,6 +67,10 @@ module solid(n) {
     else if (n == "motor") translate([motor_x, motor_y, deck_z]) motor_reference(pinion_turn());
     else if (n == "cyd") translate([0, cyd_y, z_pcb]) rotate(cyd_flip ? 180 : 0) cyd_reference();
     else if (n == "switch") translate([switch_x, y_front, switch_z]) rotate([90, 0, 0]) switch_reference();
+    // name label on the front wall (REQ-CHAT-20261201-001), and what it must keep clear of
+    else if (n == "name_label") name_label_mounted(lbl == "" ? label_option : lbl);
+    else if (n == "name_label_high") translate([0, 0, 2.0]) solid("name_label");     // 2 mm higher, more than any option's room: must meet the keep-out
+    else if (n == "label_keepout") label_keepout();
     else if (n == "jack") translate([jack_x, y_front, jack_z]) rotate(-90) barrel_jack_reference(wall);
     else assert(false, str("unknown solid ", n));
 }

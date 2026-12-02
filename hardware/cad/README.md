@@ -73,6 +73,9 @@ modules/           the printed parts
   cable_management     cable routes, tie bars
   access_panels        snap-fit gear covers, shaft caps
   test_coupons         small prints that settle a fit
+  name_label           the name label on the front wall, six lettering options (REQ-CHAT-20261201-001)
+fonts/             the label's fonts (SIL Open Font License; fonts/README.md)
+label_fit.py       sizes each label option to the front wall; writes label_options in config.scad (needs shapely)
 components/        reference objects (toy, CYD, motor, jack, switch) — never exported
 assemblies/        complete and exploded assembly
 exports/           previews and drawings (committed); concept STLs (generated, not committed)

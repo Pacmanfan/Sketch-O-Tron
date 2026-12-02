@@ -354,6 +354,39 @@ The push-on/push-off switch (12.5 mm hole) and the barrel jack (11 mm hole)
 are in the front wall, 60 mm apart, both 11.6 mm above the table, each with
 its 25 mm of depth and 31 mm left behind. Their nut sizes are placeholders.
 
+## Name label (REQ-CHAT-20261201-001)
+
+"Sketch-O-Tron" over "3000", raised 1.0 mm on a 1.2 mm backing, glued to
+the front wall. The owner prints it in two colours by height (filament change
+at 1.2 mm).
+
+- **Space.** The flat wall between the microSD finger recess (a dish 16 mm
+  across, its lowest point 34.7 mm above the table) and the jack and switch
+  nuts (their tops 19.7 mm above the table, 30 mm either side of the centre).
+  1 mm is kept to each, and to the wall's edges (`label_clr`).
+  - "Sketch-O-Tron" runs through the band between them.
+  - "3000" drops into the room between the two nuts.
+  - The nut sizes are still placeholders: a larger nut takes some of that room.
+- **Backing.** The letters grown by 1.2 mm, every gap under 4 mm filled
+  (an offset closing) and holes filled. The result is one piece whose edge
+  follows the lettering, like a badge. It has no corner sharper than
+  2 mm. The bed face has a 0.3 mm chamfer and the front edge a
+  0.8 mm round; the letters' top edges are rounded 0.2 mm.
+- **Options.** Six open-licence 1950s faces, chosen to be readable and to
+  have strokes a 0.4 mm nozzle prints:
+  - Lobster, Pacifico, Oleo Script Bold (scripts);
+  - Shrikhand, Righteous, Racing Sans One (display).
+  - Rejected: Atomic Age (its T and r do not read as letters); Damion, Grand Hotel and Yellowtail (strokes too fine at this size).
+  - The fonts and their licences are in `fonts/`.
+- **Sizes.** `label_fit.py` finds, for each option, the longest
+  "Sketch-O-Tron" up to 100 mm whose backing clears the keep-outs with
+  0.2 mm to spare up and down. "3000" is made 0.8 times as tall and placed
+  1.2 mm below. It writes the table `label_options` in `config.scad`.
+- **Checks.** `build.py check` tests each option on the wall against the
+  keep-outs, and the default option against the body and the clamp frame.
+  A required hit proves the test is not empty: the label 2 mm higher must
+  meet the keep-out.
+
 ## Electronics
 
 Under the board: 142.8 x 56 x 26 mm between the base plate and the board's

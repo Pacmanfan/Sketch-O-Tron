@@ -15,6 +15,7 @@ use <../modules/electronics_compartment.scad>
 use <../modules/access_panels.scad>
 use <../modules/retention_system.scad>
 use <../modules/clamp_system.scad>
+use <../modules/name_label.scad>
 use <../components/etch_reference.scad>
 use <../components/cyd_reference.scad>
 use <../components/motor_reference.scad>
@@ -52,6 +53,7 @@ module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
 // The attachment alone (everything that is lifted on and off the toy).
 module attachment(e = 0, ref = true, covers = true, sides = [-1, 1], clamps = "clamped") {
     main_body();
+    translate([0, -e * 20, 0]) name_label_mounted();     // glued to the front wall (REQ-CHAT-20261201-001)
     translate([0, 0, -e * 30]) base_plate();
     for (s = sides) drive_side(s, e, ref, covers);
     for (s = sides) clamp_unit(clamps, e, false, s, e * 70);

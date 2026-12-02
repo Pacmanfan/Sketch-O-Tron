@@ -24,6 +24,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 EXPORTS = HERE / "exports"
 
+
+def label_keys():
+    """The name label's lettering options: the keys of label_options in config.scad (REQ-CHAT-20261201-001)."""
+    m = re.search(r"^label_options\s*=\s*\[(.*?)^\];", (HERE / "config.scad").read_text(), re.S | re.M)
+    return re.findall(r'^\s*\["(\w+)"', m.group(1), re.M) if m else []
+
+
+LABELS = label_keys()
+
 # (part name in main.scad, quantity, material/notes)
 PARTS = [
     ("main_body", 1, "PLA or ABS"),
@@ -35,6 +44,8 @@ PARTS = [
     ("clamp_frame", 2, "PLA or ABS; lying on one face"),
     ("clamp_screw", 2, "PLA or ABS; standing on the knob"),
     ("pressure_foot", 2, "PLA or ABS; contact face down"),
+    # name label: one of the lettering options (REQ-CHAT-20261201-001)
+    *[(f"name_label_{k}", 1, "PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label") for k in LABELS],
 ]
 GEAR_PARTS = []
 COUPONS = ["coupon_knob_fit", "coupon_gear_mesh", "coupon_fits", "coupon_motor_pocket", "coupon_snap", "coupon_bezel", "coupon_jack", "coupon_switch", "coupon_thread"]
@@ -53,6 +64,8 @@ VIEWS = {
     "detail_gear_right": ("open", "95,-2,45,50,0,-20,230", False, False),
     "detail_cyd": ("assembly", "0,-32,42,35,0,0,260", False, False),
     "detail_power": ("assembly", "0,-62,14,82,0,0,260", False, False),
+    "detail_label": ("assembly", "0,-62,24,90,0,0,190", True, False),
+    "label_options": ("label_options", "0,0,0,0,0,0,300", True, True),
     # clamps (docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md, section 9)
     "clamp_installed": ("clamp_clamped", "0,0,30,62,0,205,700", False, True),
     "clamp_installed_front": ("clamp_clamped", "0,0,30,62,0,25,700", False, True),
@@ -106,6 +119,8 @@ CLEAR = [
     # the gear cover slid on (REQ-CHAT-20261130-001): set back by cover_slide its legs pass the slots, and every point of the slide is clear
     ("cover_slid_up", "body"), *[("cover_slid", b, {"s_test": s}) for s in (0.5, 1.0) for b in ("body", "knob_gear", "pinion")],
     ("cover_slid", "screw_clamped", {"s_test": 1.0}), ("cover_slid", "frame_clamped", {"s_test": 1.0}),
+    # name label (REQ-CHAT-20261201-001): every lettering option clear of the microSD recess, the jack and switch nuts and the wall's edges
+    ("name_label", "body"), ("name_label", "frame_clamped"), *[("name_label", "label_keepout", {"lbl": k}) for k in LABELS],
 ]
 # Pairs that MUST intersect: retention that only exists if the solids are in each other's way.
 HIT = [
@@ -123,6 +138,7 @@ HIT = [
     ("cover_right", "body", "the cover moved 0.2 mm beyond its gap to the right meets the slot edges"),
     ("knob_gear_up", "pinion", "the knob gear lifted 0.55 mm meets the pinion's herringbone teeth: the pinion keeps it down"),
     ("pinion_up", "pinion_cap", "the pinion lifted 0.2 mm beyond its gap meets the cap's hollow: the cap keeps it down"),
+    ("name_label_high", "label_keepout", "the name label 2 mm higher than placed meets the keep-out round the microSD recess: the label's fit test is not empty (REQ-CHAT-20261201-001)"),
 ]
 TOUCH = [
     ("body", "motor", "crush ribs of the motor pocket on the motor body (bay_rib)"),
