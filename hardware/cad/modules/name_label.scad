@@ -43,7 +43,13 @@ module label_backing_2d(o) fill() offset(r = -label_join, $fn = 32) offset(r = l
 function round_in(r, d) = r - sqrt(max(0, r * r - d * d));
 
 // Stack of thin slabs [z0, z1, inset]: a stepped profile, as fine as the printer's layers.
-module slabs(list) for (s = list) translate([0, 0, s[0]]) linear_extrude(s[1] - s[0] + 0.002) offset(delta = -s[2]) children();
+// Each outline is closed by label_close after its inset (out, then back in, both mitred: the outline is
+// unchanged). That merges parts of an outline that only touch at a point, which would give the STL a
+// non-manifold edge: the contour of no area that Racing Sans One's "3" carries against its own outline, and
+// a stroke that an inset narrows to a point (REQ-CHAT-20261201-002).
+label_close = 0.005;
+module slabs(list) for (s = list) translate([0, 0, s[0]]) linear_extrude(s[1] - s[0] + 0.002)
+    offset(delta = -label_close) offset(delta = label_close) offset(delta = -s[2]) children();
 
 function label_back_slabs(n = 4) = concat(
     // bed face: a 45 degree chamfer (no elephant's foot; a clean line against the wall)

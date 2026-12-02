@@ -13,12 +13,12 @@ Written by `python3 hardware/cad/build.py parts`; do not edit. The STL files are
 | clamp_frame | 2 | 31.3 | PLA or ABS; lying on one face | `9ac7d6d84e8c` |  |
 | clamp_screw | 2 | 6.7 | PLA or ABS; standing on the knob | `923ef0abb372` | printed (464bdf8, 2026-11-26), frozen |
 | pressure_foot | 2 | 1.2 | PLA or ABS; contact face down | `7ef7e82852fa` | printed (464bdf8, 2026-11-26), frozen |
-| name_label_lobster | 1 | 1.6 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `4cca85d14ebd` |  |
-| name_label_pacifico | 1 | 1.7 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `9fe9c7c5d221` |  |
-| name_label_oleo | 1 | 1.9 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `2de55e3831a6` |  |
-| name_label_shrikhand | 1 | 2.0 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `3c9bc4761312` |  |
-| name_label_righteous | 1 | 2.1 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `18fdefab9c51` |  |
-| name_label_racing | 1 | 2.1 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `d7ac07a10218` |  |
+| name_label_lobster | 1 | 1.6 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `42f41c55a2f3` |  |
+| name_label_pacifico | 1 | 1.7 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `494f43e19b6c` |  |
+| name_label_oleo | 1 | 1.9 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `ad280dfb9114` |  |
+| name_label_shrikhand | 1 | 2.0 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `bedbcc775abe` |  |
+| name_label_righteous | 1 | 2.1 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `5c21719eb675` |  |
+| name_label_racing | 1 | 2.1 | PLA or ABS; backing on the bed; change filament at 1.2 mm for the letters; one option of the label | `2813fa367703` |  |
 | coupon_knob_fit | 1 | 3.9 | test coupon | `24000380bbf8` |  |
 | coupon_gear_mesh | 1 | 23.2 | test coupon | `4678d475679b` |  |
 | coupon_fits | 1 | 7.7 | test coupon | `31844f88b8b1` |  |

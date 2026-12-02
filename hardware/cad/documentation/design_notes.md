@@ -376,6 +376,8 @@ at 1.2 mm).
   have strokes a 0.4 mm nozzle prints:
   - Lobster, Pacifico, Oleo Script Bold (scripts);
   - Shrikhand, Righteous, Racing Sans One (display).
+  - **Chosen: Racing Sans One** (REQ-CHAT-20261201-002), the hot-rod italic.
+    It is the label in the assembly; the others stay as options.
   - Rejected: Atomic Age (its T and r do not read as letters); Damion, Grand Hotel and Yellowtail (strokes too fine at this size).
   - The fonts and their licences are in `fonts/`.
 - **Sizes.** `label_fit.py` finds, for each option, the longest

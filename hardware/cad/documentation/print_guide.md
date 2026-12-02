@@ -36,7 +36,7 @@ the fit parameters, with `bay_rib`, `boss_clr` and `snap_barb` for the motor poc
 | `motor_pinion` | teeth | none | herringbone teeth; hub on top; the insert hole is a horizontal 4 mm hole. Press the insert in with a soldering iron before fitting |
 | `gear_cover` | upright, standing on its three legs | **from the build plate only: under the rim and inside** (both hidden) | **revision 4 (REQ-CHAT-20261130-001): print two.** The earlier covers did not lock or broke. Nothing on it bends: the legs are rigid and hook under the deck when the cover is slid; the cap locks it. The dome prints upright without support; the flat ceiling inside spans the cavity (bridge, or let the slicer support it). The rim sits 5 mm above the bed on the legs, so it needs supports; its underside sits on the deck and is not seen. Try `coupon_snap`'s piece of cover in a slot of the printed body first |
 | `pinion_cap` | standing on its spigot | none (brim) | **revision 4: print two; they lock the covers.** Round top; a 21.8 mm spigot plugs into the cover and the 26 mm body sits on the landing at the dome's crown. Its hollow fits the pinion's hub with 0.4 mm: that keeps the cover from sliding back off its hooks. The earlier caps (0.8 mm round the hub) fit but lock too loosely. The bed contact is a ring 1.5 mm wide: use a brim, and remove any elephant's foot from the spigot |
-| `name_label_<option>` | backing down, letters up | none | **New (REQ-CHAT-20261201-001): print the one option you choose.** "Sketch-O-Tron" over "3000" on a 1.2 mm backing that follows the letters. **Colour by height: change filament at Z = 1.2 mm** (after layer 6 at 0.2 mm layers); the letters are the 1.0 mm above it. 0.2 mm layers or finer, 0.4 mm nozzle; let the slicer print thin walls (Arachne or "detect thin walls") so the narrow joins of the script letters are kept. The bed face has a 0.3 mm chamfer and the front edge a 0.8 mm round. See the options table below |
+| `name_label_<option>` | backing down, letters up | none | **New (REQ-CHAT-20261201-001): print `name_label_racing`, the option the owner chose (REQ-CHAT-20261201-002).** "Sketch-O-Tron" over "3000" on a 1.2 mm backing that follows the letters. **Colour by height: change filament at Z = 1.2 mm** (after layer 6 at 0.2 mm layers); the letters are the 1.0 mm above it. 0.2 mm layers or finer, 0.4 mm nozzle; let the slicer print thin walls (Arachne or "detect thin walls") so the narrow joins of the script letters are kept. The bed face has a 0.3 mm chamfer and the front edge a 0.8 mm round. See the options table below |
 
 ### Name label options
 
@@ -53,7 +53,7 @@ part (length x height x thickness).
 | 3 Oleo Script Bold | `CONCEPT_name_label_oleo.stl` | soda-fountain script | 93.4 x 23.1 x 2.2 | 0.3 % |
 | 4 Shrikhand | `CONCEPT_name_label_shrikhand.stl` | poster italic | 102.4 x 20.0 x 2.2 | 0.3 % |
 | 5 Righteous | `CONCEPT_name_label_righteous.stl` | streamline / space-age | 102.4 x 22.7 x 2.2 | 0.5 % |
-| 6 Racing Sans One | `CONCEPT_name_label_racing.stl` | hot-rod italic | 102.4 x 21.6 x 2.2 | 0.7 % |
+| **6 Racing Sans One (chosen)** | **`CONCEPT_name_label_racing.stl`** | hot-rod italic | 102.4 x 21.6 x 2.2 | 0.7 % |
 
 The previews are `exports/previews/label_options.png` (all six as printed),
 `part_name_label_<option>.png` and `detail_label.png` (on the front wall).

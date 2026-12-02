@@ -274,7 +274,7 @@ clamp_state      = "clamped";// [D] view only: "clamped", "released" (screw back
 tray_pitch       = 10.0;    // [D] pitch of the mounting-hole grid in the base plate
 
 /* [Name label — REQ-CHAT-20261201-001: "Sketch-O-Tron" over "3000", glued to the front wall] */
-label_option     = "righteous"; // [D] the lettering the assembly shows (the owner chooses; every option below is exported as name_label_<key> and checked)
+label_option     = "racing";    // [D] the lettering the assembly shows: Racing Sans One, the owner's choice (REQ-CHAT-20261201-002); every option below is still exported as name_label_<key> and checked
 label_len_max    = 100;     // [D] longest label wanted (owner: "approximately 100 mm"); each option is as long as fits, up to this
 label_line2      = 0.8;     // [D] height of "3000" as a share of the height of "Sketch-O-Tron" above its baseline
 label_back_t     = 1.2;     // [D] backing thickness = the first colour: change filament at this height (6 layers of 0.2)

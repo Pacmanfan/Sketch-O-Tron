@@ -17,7 +17,7 @@ Work with the body upside down for steps 1 to 4.
    inserts into the mounts from below first, with a soldering iron). The screen ends up level with the deck
    top and the photoresistor under its light hole.
 2. **Switch and jack.** Fit both in the front wall; wire them.
-   **Name label** (REQ-CHAT-20261201-001), once the nuts are tight: glue
+   **Name label** (`name_label_racing`, REQ-CHAT-20261201-001/-002), once the nuts are tight: glue
    it flat on the front wall, centred left to right (on the body's centre,
    not on the card slot, which is 4.9 mm off centre), with "3000" between
    the switch and the jack. Its top edge stays at least 1 mm below the card

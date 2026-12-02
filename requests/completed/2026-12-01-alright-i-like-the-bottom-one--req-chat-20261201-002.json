@@ -1,0 +1,106 @@
+{
+  "request_id": "REQ-CHAT-20261201-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-01T22:22:25-05:00",
+  "created_utc": "2026-12-02T03:22:25+00:00",
+  "id_date": "2026-12-01",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "alright, I like the bottom one. Give me the STL file for it",
+  "file": "requests/inbox/2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.md",
+  "attachments": [],
+  "context": "Owner's choice among the six name-label options of REQ-CHAT-20261201-001 (shown as a list and a column with Racing Sans One last): make Racing Sans One the label in the assembly and hand over its STL.",
+  "text_sha256": "782e0e5a03b083c8e3385b4260b92d98b5b8da18fdb1699a0935370dd47711bf",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py",
+    "history": [
+      {
+        "at": "2026-12-01T22:22:29-05:00",
+        "from": "INVESTIGATION",
+        "to": "FEATURE",
+        "validation": "PASS",
+        "reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+        "proposed": "FEATURE"
+      }
+    ]
+  },
+  "links": {
+    "work": [
+      "WORK-000046"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-02T03:36:52.748760+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000046",
+        "at": "2026-12-02T03:36:49.817997+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261201T223622-1050327"
+        ]
+      }
+    ]
+  }
+}

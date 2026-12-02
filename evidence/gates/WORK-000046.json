@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000046",
+ "runs": [
+  {
+   "at": "2026-12-02T03:36:49.817997+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000046",
+   "request": "2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.md",
+   "request_id": "REQ-CHAT-20261201-002",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261201T223622-1050327"
+   ],
+   "evidence": [
+    "VER-000048"
+   ],
+   "head": "562fa31f8066a911749e26a34f024b68c56f0b4b",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

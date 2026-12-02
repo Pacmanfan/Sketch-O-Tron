@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label), REQ-CHAT-20261201-002 (name label: Racing Sans One chosen)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -247,8 +247,11 @@ readable (REQ-CHAT-20261201-001).
   of the flat wall. The front wall is a frozen printed part
   (SOT-MECH-006): the label is glued on and changes nothing in the body.
 * **Options.** Several lettering options are kept, each exported as its own
-  part and checked on the wall, until the owner chooses one. The fonts are
-  kept in the repository with their licences, and may be redistributed.
+  part and checked on the wall. The fonts are kept in the repository with
+  their licences, and may be redistributed.
+* **Chosen.** The owner chose Racing Sans One (REQ-CHAT-20261201-002). It
+  is the label in the assembly and the one checked against the body and the
+  clamp frame; the other options stay exported and checked on the wall.
 
 *Verification:* `hardware/cad/build.py check` (layer and edge checks in the
 report; each option clear of the keep-outs on the front wall, the

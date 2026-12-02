@@ -1,0 +1,202 @@
+{
+ "run_id": "20261201T223622-1050327",
+ "runner_version": 2,
+ "started_at": "2026-12-02T03:36:22.845110+00:00",
+ "wall_seconds": 0.3,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.md",
+ "changed": [
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad/config.scad",
+  "hardware/cad/documentation/assembly.md",
+  "hardware/cad/documentation/clearance_report.md",
+  "hardware/cad/documentation/design_notes.md",
+  "hardware/cad/documentation/print_guide.md",
+  "hardware/cad/exports/drawings/drawing_front.png",
+  "hardware/cad/exports/drawings/drawing_front.svg",
+  "hardware/cad/exports/drawings/drawing_side.png",
+  "hardware/cad/exports/drawings/drawing_side.svg",
+  "hardware/cad/exports/drawings/drawing_top.png",
+  "hardware/cad/exports/drawings/drawing_top.svg",
+  "hardware/cad/exports/parts_manifest.md",
+  "hardware/cad/exports/previews/assembly.png",
+  "hardware/cad/exports/previews/assembly_open.png",
+  "hardware/cad/exports/previews/clamp_installed.png",
+  "hardware/cad/exports/previews/clamp_installed_front.png",
+  "hardware/cad/exports/previews/clamp_released.png",
+  "hardware/cad/exports/previews/clamp_underside.png",
+  "hardware/cad/exports/previews/detail_cyd.png",
+  "hardware/cad/exports/previews/detail_label.png",
+  "hardware/cad/exports/previews/detail_power.png",
+  "hardware/cad/exports/previews/exploded.png",
+  "hardware/cad/exports/previews/exploded_back.png",
+  "hardware/cad/exports/previews/exploded_below.png",
+  "hardware/cad/exports/previews/exploded_front.png",
+  "hardware/cad/exports/previews/exploded_left.png",
+  "hardware/cad/exports/previews/exploded_right.png",
+  "hardware/cad/exports/previews/exploded_top.png",
+  "hardware/cad/exports/previews/install.png",
+  "hardware/cad/exports/previews/label_options.png",
+  "hardware/cad/exports/previews/part_name_label_lobster.png",
+  "hardware/cad/exports/previews/part_name_label_oleo.png",
+  "hardware/cad/exports/previews/part_name_label_pacifico.png",
+  "hardware/cad/exports/previews/part_name_label_racing.png",
+  "hardware/cad/exports/previews/part_name_label_righteous.png",
+  "hardware/cad/exports/previews/part_name_label_shrikhand.png",
+  "hardware/cad/exports/previews/view_bottom.png",
+  "hardware/cad/exports/previews/view_front.png",
+  "hardware/cad/exports/previews/view_side.png",
+  "hardware/cad/exports/previews/view_top.png",
+  "hardware/cad/modules/name_label.scad",
+  "requests/inbox/2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.json",
+  "requests/inbox/2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.md",
+  "requests/processing/2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.json",
+  "requests/processing/2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.md",
+  "work/active/WORK-000046-name-label-owner-chose-racing-sans-one.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "562fa31f8066a911749e26a34f024b68c56f0b4b",
+ "describe": "562fa31",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 31,
+  "diff_sha256": "7d681083c54f1ee4a5d7f27d5596e9c4a0b5011b5367297bbe19edbdc2430be0",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-01-alright-i-like-the-bottom-one--req-chat-20261201-002.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.0656906459480524,
+   "wall": 0.0656906459480524,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.31488313898444176,
+   "wall": 0.31488313898444176,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11639189790003002,
+   "wall": 0.11639189790003002,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16700213099829853,
+   "wall": 0.16700213099829853,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1050327/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.31,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1050327/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1050327/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/22-1050327/002/output.log",
+   "cases": []
+  }
+ ]
+}

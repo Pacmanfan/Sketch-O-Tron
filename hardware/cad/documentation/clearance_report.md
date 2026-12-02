@@ -369,7 +369,7 @@ Each pair of solids is intersected in the assembled position (right-hand side; t
 | cover_right | body | HIT (required), 3.0 mm^3 | the cover moved 0.2 mm beyond its gap to the right meets the slot edges |
 | knob_gear_up | pinion | HIT (required), 1.0 mm^3 | the knob gear lifted 0.55 mm meets the pinion's herringbone teeth: the pinion keeps it down |
 | pinion_up | pinion_cap | HIT (required), 5.4 mm^3 | the pinion lifted 0.2 mm beyond its gap meets the cap's hollow: the cap keeps it down |
-| name_label_high | label_keepout | HIT (required), 8.5 mm^3 | the name label 2 mm higher than placed meets the keep-out round the microSD recess: the label's fit test is not empty (REQ-CHAT-20261201-001) |
+| name_label_high | label_keepout | HIT (required), 4.2 mm^3 | the name label 2 mm higher than placed meets the keep-out round the microSD recess: the label's fit test is not empty (REQ-CHAT-20261201-001) |
 
 ## Printed parts (frozen)
 
