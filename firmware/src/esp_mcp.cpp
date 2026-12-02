@@ -288,7 +288,106 @@ IStepperDriver* mcpMotorBegin() {
     return &driver;
 }
 
+// --- i2cdiag: where the motor bus fails, seen from the CYD (V3 bring-up) ---
+//
+// Each line is read against the ESP32's own weak pull-down, then its weak
+// pull-up (about 45 kOhm each). A line that reads high against the pull-down
+// has an external pull-up (R1 / R2 at the expander). One that reads low against
+// the pull-up is held low: a short, a load on the pin (IO21 still wired to a
+// backlight transistor), or a device holding it. One that follows both has
+// nothing pulling it: the resistor or its 3.3 V is missing, or the wire does
+// not reach the expander's line. Then the bus is scanned at 400 kHz, at 100 kHz,
+// and at 100 kHz with SDA and SCL exchanged. The bus is left as begin() sets it.
+namespace {
+
+struct LineLevels {
+    int pullDown, pullUp;
+};
+
+LineLevels readLine(int pin) {
+    pinMode(pin, INPUT_PULLDOWN);
+    delayMicroseconds(200);   // 45 kOhm against a long wire: settled well within this
+    const int down = digitalRead(pin);
+    pinMode(pin, INPUT_PULLUP);
+    delayMicroseconds(200);
+    const int up = digitalRead(pin);
+    pinMode(pin, INPUT);
+    return {down, up};
+}
+
+const char* lineState(const LineLevels& l) {
+    if (l.pullDown && l.pullUp) return "pulled_up";
+    if (!l.pullDown && !l.pullUp) return "held_low";
+    if (!l.pullDown && l.pullUp) return "no_pull_up";
+    return "unstable";
+}
+
+std::string scanAt(int sda, int scl, uint32_t hz) {
+    Wire.end();
+    if (!Wire.begin(sda, scl, hz)) return "bus_error";
+    Wire.setTimeOut(5);
+    std::string found;
+    for (uint8_t a = 0x08; a <= 0x77; a++) {
+        Wire.beginTransmission(a);
+        if (Wire.endTransmission(true) == 0) {
+            char buf[8];
+            snprintf(buf, sizeof buf, " 0x%02X", a);
+            found += buf;
+        }
+    }
+    return found.empty() ? "none" : found.substr(1);
+}
+
+void i2cDiag() {
+    std::string s400, s100, swapped;
+    LineLevels sda{}, scl{};
+    {
+        std::lock_guard<std::mutex> lock(out.lock());   // the executor never runs mid-check
+        s400 = scanAt(SOT_MOTOR_SDA, SOT_MOTOR_SCL, SOT_MOTOR_I2C_HZ);
+        Wire.end();
+        sda = readLine(SOT_MOTOR_SDA);
+        scl = readLine(SOT_MOTOR_SCL);
+        s100 = scanAt(SOT_MOTOR_SDA, SOT_MOTOR_SCL, 100000);
+        swapped = scanAt(SOT_MOTOR_SCL, SOT_MOTOR_SDA, 100000);
+        Wire.end();
+        bus.begin();
+    }
+    const char* ss = lineState(sda);
+    const char* cs = lineState(scl);
+    std::string verdict;
+    if (s400 != "none" && s400 != "bus_error") verdict = "the bus works at 400 kHz: found " + s400;
+    else if (s100 != "none" && s100 != "bus_error") verdict = "answers at 100 kHz only: the pull-ups are too weak or missing (R1, R2: 2.2 kOhm to 3.3 V)";
+    else if (swapped != "none" && swapped != "bus_error") verdict = "SDA and SCL are exchanged: swap the two wires (IO21 goes to SDA, IO22 to SCL)";
+    else if (!strcmp(ss, "held_low") || !strcmp(cs, "held_low"))
+        verdict = std::string(!strcmp(ss, "held_low") ? "SDA (IO21)" : "SCL (IO22)") +
+                  " is held low: a short to GND, a wrong wire, or a load on the pin (IO21 must be free of the backlight)";
+    else if (!strcmp(ss, "no_pull_up") || !strcmp(cs, "no_pull_up"))
+        verdict = std::string(!strcmp(ss, "no_pull_up") && !strcmp(cs, "no_pull_up") ? "SDA and SCL have"
+                              : !strcmp(ss, "no_pull_up")                             ? "SDA has"
+                                                                                      : "SCL has") +
+                  " no pull-up at the CYD: R1/R2 or their 3.3 V are missing, or the wire does not reach the expander";
+    else verdict = "both lines are pulled up but nothing answers: check that they reach the chip's SDA (DIP pin 13) and SCL (pin 12), and its VSS (pin 10)";
+    Serial.printf("i2cdiag {\"sda\":{\"pin\":%d,\"pulldown\":%d,\"pullup\":%d,\"state\":\"%s\"},\"scl\":{\"pin\":%d,\"pulldown\":%d,\"pullup\":%d,\"state\":\"%s\"},"
+                  "\"scan_400k\":\"%s\",\"scan_100k\":\"%s\",\"scan_swapped_100k\":\"%s\",\"verdict\":\"%s\"}\n",
+                  SOT_MOTOR_SDA, sda.pullDown, sda.pullUp, ss, SOT_MOTOR_SCL, scl.pullDown, scl.pullUp, cs, s400.c_str(), s100.c_str(), swapped.c_str(),
+                  verdict.c_str());
+}
+
+}  // namespace
+
 bool mcpConsole(const std::string& cmd, bool motionIdle) {
+    if (cmd == "i2cdiag") {
+        if (!started) {
+            Serial.println("i2cdiag {\"error\":\"no motor bus on this board\"}");
+            return true;
+        }
+        if (testRunning || !motionIdle || exec.pending() || driver.state() == DriverState::Enabled) {
+            Serial.println("i2cdiag {\"error\":\"busy: motion or a test is running\"}");
+            return true;
+        }
+        i2cDiag();
+        return true;
+    }
     if (cmd == "i2cscan") {
         if (!started) {
             Serial.println("i2cscan no motor bus on this board");

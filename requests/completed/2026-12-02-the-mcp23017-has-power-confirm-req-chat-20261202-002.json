@@ -1,0 +1,103 @@
+{
+  "request_id": "REQ-CHAT-20261202-002",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-02T11:26:31-05:00",
+  "created_utc": "2026-12-02T16:26:31+00:00",
+  "id_date": "2026-12-02",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "the MCP23017 has power - confirmed. The MCP23017 is held high. the motors appear to be locked - so there is a power to 1 or both phases",
+  "file": "requests/inbox/2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.md",
+  "attachments": [],
+  "context": "Follow-up to REQ-CHAT-20261202-001: i2cscan finds no device on IO21/IO22 although the MCP23017 is powered and RESET is high; the A4988 drivers hold the motors although the firmware wrote nothing to the MCP23017 (ENABLE not held high by R3/R5). Add an on-board bus diagnostic (line pull-ups, held-low lines, 100 kHz scan, swapped SDA/SCL) to locate the fault; owner measures ENABLE/SDA/SCL.",
+  "text_sha256": "bcdd025b1f3da7a8fe0db0e3a61df42003ce50f0e85a0351681b0fd1f4ef5dd4",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000048"
+    ]
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-02T16:33:13.713708+00:00",
+      "text": "I turned off the 12 supply. enable was low for the motor I checked. It's active low - so that makes sense",
+      "attachments": []
+    }
+  ],
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-02T16:34:24.245846+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000048",
+        "at": "2026-12-02T16:34:13.242926+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "ead9fd4bed91852a6479f69eb4c1c2d8958ae71b58331b7f05a8b06e04062053",
+        "test_runs": [
+          "20261202T113317-3648181"
+        ]
+      }
+    ]
+  }
+}

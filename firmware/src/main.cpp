@@ -153,7 +153,7 @@ void serialConsole() {
         } else if (cmd == "diag") {
             Serial.println(api->diagnosticsJson().dump().c_str());
         } else if (mcpConsole(cmd, !app->motion().moving())) {
-            // V3 motor output: i2cscan | mcp | mcptest (esp_mcp.h)
+            // V3 motor output: i2cscan | i2cdiag | mcp | mcptest (esp_mcp.h)
         } else if (cmd.compare(0, 4, "api ") == 0) {
             ApiRequest req;
             size_t a = cmd.find(' ', 4);
@@ -169,7 +169,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }

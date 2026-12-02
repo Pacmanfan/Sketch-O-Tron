@@ -260,7 +260,7 @@ the verification of the LM2596 + 1N5819 arrangement; it applies unchanged.
 * **Bus ownership during a job.**
   * The motion executor owns the bus between edges. Its health checks run
     only when they fit before the next deadline.
-  * `i2cscan` refuses while motion runs.
+  * `i2cscan` and `i2cdiag` refuse while motion runs.
   * `mcptest` takes the output exclusively: a drawing cannot start then,
     because `enable()` refuses.
 
@@ -417,14 +417,24 @@ confirmation again (SOT-PROD-004, unchanged).
 ## 10. Power-up and hardware test checklist
 
 Stop at the first step that fails. Leave the motors unplugged until step 9.
-**None of these steps has been run yet.**
+**Status, 2026-12-02** (REQ-CHAT-20261202-001/-002; the owner built the V3 wiring):
+
+* Step 6: the V3 firmware is flashed and boots (`devtool.py boot`, the
+  backlight on). The voltages were not measured here.
+* Step 7 **fails**. `i2cscan` finds nothing. `i2cdiag` reports that SDA (IO21)
+  has no pull-up at the CYD, while SCL (IO22) has one. The expander is powered
+  and its RESET is high (the owner measured both).
+* Step 8 **fails**. With the CYD powered and nothing written to the
+  expander, the owner measured ENABLE low (driver on) on one driver, so the
+  motors held. Expected: high, through R3 / R5.
+* Steps 9–15 have not been run.
 
 | # | Step | How | Expected |
 |---|---|---|---|
 | 1–4 | Polarity, switch, 12 V distribution, LM2596 at 5.0 V | V1 README section 7, steps 1–4 | as there |
 | 5 | Common ground | continuity from TB2 to every GND pin, C1/C2 −, P1-4, P3-4, A4 GND and A0–A2, R6–R9 ground ends | below 1 Ω |
 | 6 | CYD power, V3 firmware | D1 → P1-1 VIN; flash the V3 firmware; `devtool.py boot` | P1-1 about 4.6–4.7 V; boots; the backlight on (IO27); CN1-1 3.3 V |
-| 7 | IO21 free, bus alive | before wiring P3: unpowered, P3-1 to GND and to 3.3 V not low-ohm; then wire P3 → A4 and run `i2cscan` | `i2cscan 0x20`; no stuck bus |
+| 7 | IO21 free, bus alive | before wiring P3: unpowered, P3-1 to GND and to 3.3 V not low-ohm; then wire P3 → A4 and run `i2cscan` | `i2cscan 0x20`; no stuck bus. If not: `i2cdiag` shows each line's pull-up (`pulled_up`, `no_pull_up`, `held_low`), scans at 100 kHz and with SDA/SCL exchanged, and names the likely fault |
 | 8 | Safe states (CYD first, then motor power first) | drivers' logic wired, motors unplugged. Power the CYD with the 12 V off, then the other order. Measure before choosing the V3 profile | ENABLE ≥ 2.5 V (off), STEP and DIR about 0 V, MS about 0 V, in both orders |
 | 8a | MCP23017 reset | short the expander's RESET to GND for a moment while `mcp` shows it ready | the drivers stay off (ENABLE high); with the V3 profile active, a motion fault and an invalid position |
 | 9 | Current limits | V1 README section 2.1; then power off and plug the motors in | VREF = 8 × I × RCS |
@@ -445,6 +455,8 @@ limit only with a measured one.
   0x20".
 * **Console:**
   * `i2cscan`;
+  * `i2cdiag` (bring-up: each line's pull-up, scans at 400 kHz, at 100 kHz
+    and with SDA/SCL exchanged, a verdict);
   * `mcp` (state and counters);
   * `mcptest <rate> <seconds> [x|y|xy|alt] [model]` (the drivers stay
     disabled).

@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000048",
+ "runs": [
+  {
+   "at": "2026-12-02T16:34:13.242926+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000048",
+   "request": "2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.md",
+   "request_id": "REQ-CHAT-20261202-002",
+   "request_fingerprint": "ead9fd4bed91852a6479f69eb4c1c2d8958ae71b58331b7f05a8b06e04062053",
+   "request_code_paths": [
+    "firmware/src/esp_mcp.cpp",
+    "firmware/src/esp_mcp.h",
+    "firmware/src/main.cpp"
+   ],
+   "test_runs": [
+    "20261202T113317-3648181"
+   ],
+   "evidence": [
+    "VER-000050"
+   ],
+   "head": "0e7326bffb5df7e9db729540b806959dbabc2f02",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

@@ -88,6 +88,7 @@ measurement. It uses the same validated API as the browser.
 status | diag | heap | lvmem | where
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
+i2cscan | i2cdiag | mcp | mcptest <rate> <s> [...]   V3 motor bus: scan, line and wiring check, state, pulse test
 ```
 
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)

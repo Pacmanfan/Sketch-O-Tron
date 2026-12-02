@@ -1,0 +1,287 @@
+{
+ "run_id": "20261202T113317-3648181",
+ "runner_version": 2,
+ "started_at": "2026-12-02T16:33:44.381313+00:00",
+ "wall_seconds": 26.6,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.md",
+ "changed": [
+  "docs/BUILD_AND_TEST.md",
+  "firmware/src/esp_mcp.cpp",
+  "firmware/src/esp_mcp.h",
+  "firmware/src/main.cpp",
+  "hardware/electrical/v3/README.md",
+  "requests/inbox/2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.json",
+  "requests/inbox/2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.md",
+  "requests/processing/2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.json",
+  "requests/processing/2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.md",
+  "work/active/WORK-000048-on-board-motor-bus-diagnostic-i2cdiag-fo.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "0e7326bffb5df7e9db729540b806959dbabc2f02",
+ "describe": "0e7326b",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 6,
+  "diff_sha256": "e3ab5479fbda0689653e547b37bc01a6c1357b8994dbb6c506ff991134307d77",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-02-the-mcp23017-has-power-confirm-req-chat-20261202-002.md",
+ "request_fingerprint": "ead9fd4bed91852a6479f69eb4c1c2d8958ae71b58331b7f05a8b06e04062053",
+ "request_code_paths": [
+  "firmware/src/esp_mcp.cpp",
+  "firmware/src/esp_mcp.h",
+  "firmware/src/main.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1198442371096462,
+   "wall": 0.1198442371096462,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 2.038341606967151,
+   "wall": 2.038341606967151,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.5176156871020794,
+   "wall": 0.5176156871020794,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.6237869588658214,
+   "wall": 0.6237869588658214,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical",
+   "group": "wiring",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1156305989716202,
+   "wall": 0.1156305989716202,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/electrical/v3/README.md"
+   ],
+   "command": "python3 hardware/electrical/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v2",
+   "group": "wiring_v2",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.27269255882129073,
+   "wall": 0.27269255882129073,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/electrical/v3/README.md"
+   ],
+   "command": "python3 hardware/electrical/v2/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v3",
+   "group": "wiring_v3",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.575733550125733,
+   "wall": 0.575733550125733,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/electrical/v3/README.md"
+   ],
+   "command": "python3 hardware/electrical/v3/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 24.581481676083058,
+   "wall": 24.581481676083058,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source firmware/src/esp_mcp.cpp (+2)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 2.04,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.52,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/007/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.62,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical/wiring",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/006/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v2/wiring_v2",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v3/wiring_v3",
+   "status": "PASS",
+   "seconds": 0.58,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 24.58,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-3648181/008/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}
