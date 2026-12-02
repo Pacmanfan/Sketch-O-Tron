@@ -1,0 +1,103 @@
+{
+  "request_id": "REQ-CHAT-20261202-001",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-02T11:12:34-05:00",
+  "created_utc": "2026-12-02T16:12:34+00:00",
+  "id_date": "2026-12-02",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "the electronics are now fairly complete. Flash the board with the latest firmware",
+  "file": "requests/inbox/2026-12-02-the-electronics-are-now-fairly-req-chat-20261202-001.md",
+  "attachments": [],
+  "context": "Owner asks to flash the CYD (ESP32-2432S028R on /dev/ttyUSB0) with the firmware built from master HEAD (e6e064d), now that the V3 electronics (MCP23017, A4988) are mostly wired. Deployment per AGENTS.md: back up the flash, pio run, upload, devtool.py boot.",
+  "text_sha256": "efbcb7e91d48427fb0096b9929525b7154160514af4147b6b80f67cb48599a81",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-02T16:19:11.164279+00:00",
+      "text": "The settings icon is disabled. I built the device according to the latest schematic - ensure it is configured that way in the firmware. I want to start running motor tests",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000047"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-02T16:19:41.399385+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000047",
+        "at": "2026-12-02T16:19:35.466796+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261202T111925-3492825"
+        ]
+      }
+    ]
+  }
+}

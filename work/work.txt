@@ -48,3 +48,4 @@ WORK-000043 | completed | A4988 MS1-MS3 hard-wired to half step; six expander pi
 WORK-000044 | completed | Gear cover revision 4: slide-lock with rigid hooks locked by the shaft cap, domed top | completed/WORK-000044-gear-cover-revision-4-slide-lock-with-ri.md | SOT-MECH-003 | VER-000046
 WORK-000045 | completed | Name label: Sketch-O-Tron 3000 in 1950s lettering on a joined backing, six font options | completed/WORK-000045-name-label-sketch-o-tron-3000-in-1950s-l.md | SOT-MECH-008 | VER-000047
 WORK-000046 | completed | Name label: owner chose Racing Sans One | completed/WORK-000046-name-label-owner-chose-racing-sans-one.md | SOT-MECH-008 | VER-000048
+WORK-000047 | completed | Flash e6e064d to the CYD; V3 profile selected; first bus check on the built hardware | completed/WORK-000047-flash-e6e064d-to-the-cyd-v3-profile-sele.md | SOT-ELEC-015, SOT-ELEC-016, SOT-ELEC-017 | VER-000049
