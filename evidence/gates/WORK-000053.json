@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000053",
+ "runs": [
+  {
+   "at": "2026-12-03T05:35:42.909075+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000053",
+   "request": "2026-12-03-record-the-v3-motor-and-calibr-req-auto-20261203-001.md",
+   "request_id": "REQ-AUTO-20261203-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261203T003536-25218"
+   ],
+   "evidence": [
+    "VER-000055"
+   ],
+   "head": "d2ff6e1429002739ef6beefaf0479dbef4c6399c",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

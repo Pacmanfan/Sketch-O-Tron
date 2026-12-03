@@ -464,7 +464,25 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   disabled. No lost steps; on time up to 1,000 writes/s; the bus saturates
   at about 1,470 writes/s (`docs/PERFORMANCE.md`). The logic-analyzer part
   is not done.
-* Steps 9 and 11–15 have not been run.
+* Step 9: the motors are plugged in and run; whether VREF was set is not
+  recorded.
+* Steps 11 and 12 **pass** (2026-12-02 and -03, REQ-AUTO-20261203-001):
+  * Free-running, both motors jogged on X, Y and diagonals at up to
+    1,000 events/s with no lost step. Above about 720 events/s the executor
+    lagged by up to about 100 ms (not diagnosed).
+  * On the Etch A Sketch, motor X turns the vertical knob, so the profile has
+    `swap_xy` and `invert_x` set (no rewiring). The touchscreen arrows and
+    the drawing axes then match the toy.
+  * Rectangle traces of the whole area: the counts are exact, with no lost
+    step.
+  * The drivers are disabled when idle (`mcp` shows `driver: disabled`); not
+    measured at ENABLE.
+* Calibration (`docs/PERFORMANCE.md`): origin at the top-left corner, an
+  area of 588 × 446 units at 4 half-steps per unit, `calibrated` set.
+  Backlash and millimetres per unit are not measured.
+* Step 14, first drawing: a 35 mm circle as a drawing job ran continuously.
+  A drawing from the simple mode is next.
+* Steps 13 and 15 have not been run.
 
 | # | Step | How | Expected |
 |---|---|---|---|
@@ -505,12 +523,13 @@ limit only with a measured one.
 
 ## 12. Open questions and limitations
 
-1. **No measurement exists yet.**
-   * The board was not connected for this change, so the device-timestamped
-     timing is pending.
-   * The V3 hardware is not built, so the logic-analyzer and motor results
-     are pending.
-   * The rate limit is provisional.
+1. **Measurements so far** (`docs/PERFORMANCE.md`):
+   * the device-timestamped timing at 100 kHz (2026-12-02);
+   * motor runs and the calibration on the owner's machine (2026-12-02 and
+     -03).
+
+   Still pending: the logic analyzer, sustained runs, and the lag above about
+   720 events/s. The rate limit is provisional.
 2. **Software overhead per transaction:** the model assumes 30 µs. The real
    figure (Wire on ESP-IDF 5) decides the achievable rate.
 3. **The A/B pointer toggle** is taken from the datasheet (3.2.1) and was

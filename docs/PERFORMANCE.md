@@ -255,10 +255,62 @@ Results:
 
 These are CYD timestamps around each transaction, not edges at the A4988.
 
-### Measured at the A4988 inputs (logic analyzer) and with motors: not yet
+### Measured with motors, 100 kHz, 2026-12-02 and 2026-12-03
 
-These need the V3 hardware: `hardware/electrical/v3/README.md` section 10.
-Nothing has been measured.
+Firmware `cyd-i2c100`, the real MCP23017 and A4988s, half step, 12 V. The
+numbers come from the CYD's own counters (`mcp`: steps sent, lost steps,
+lateness, lag) and from `GET /position`, read over the serial console
+(REQ-AUTO-20261203-001). The firmware cannot see a mechanical skip; that was
+judged by eye. The current limits (VREF) were not measured.
+
+* **Free-running, the mechanism off the Etch A Sketch (2026-12-02):** jogs of
+  ±200 units on X, Y and diagonals at 4 steps per unit.
+  * 5, 25, 50 and 100 % of 120 units/s (up to 480 events/s): every step sent,
+    no lost step, no fault, lateness at most 3.5 ms. Both motors moved back
+    and forth.
+  * 180 units/s (720 events/s): every step, but the executor's lag reached
+    54 ms.
+  * 250 units/s (1,000 events/s, the provisional limit): every step, lag
+    93–108 ms, also with no serial polling during the move. Not diagnosed;
+    it matches the motion engine's 100 ms catch-up cap. It stretches the
+    move, and no step is lost.
+* **On the Etch A Sketch (2026-12-03), after the calibration below:**
+  * Rectangle traces of the whole area at 50 % (60 units/s, 240 events/s):
+    2,352 and 1,784 half-steps per side, the counts exact, no lost step,
+    lateness at most 4.0 ms.
+  * A 40 mm circle built from 72 separate jogs drew **in pulses**: each jog
+    is its own move that starts and stops, and the script waited for idle
+    between them. Jogs are not a way to draw.
+  * A 35 mm circle drawn as a **drawing job** (63 points: a straight approach
+    from the origin, then 58 segments; built by a scratch script and imported
+    with the console's `api POST /jobs/import`): the whole job in 10.9 s, the
+    circle in about 6.5 s at about 66 units/s, the motion never idle between
+    segments, no lost step, lateness at most 4.0 ms.
+* **Not measured:** backlash (the owner judges it below 1 mm, smaller than
+  the pen tip), the millimetres per unit, the circle's real diameter,
+  sustained runs with Wi-Fi on, and the A4988 inputs on a logic analyzer.
+
+### Calibration of the owner's machine, 2026-12-03
+
+Stored in the machine profile on the device (not in this repository; a
+factory reset clears it):
+
+| Setting | Value | Why |
+|---|---|---|
+| `swap_xy` | true | motor X turns the vertical knob, motor Y the horizontal one (REQ-CHAT-20261203-001) |
+| `invert_x` / `invert_y` | true / false | motor Y forward moves the stylus left; motor X forward moves it down |
+| `steps_per_unit_x` / `_y` | 4 / 4 | one unit is 4 half-steps on both axes, so drawings keep their proportions. About 0.255 mm if a knob turn moves the stylus 32 mm (502.6 half-steps per knob turn with the 49/39 gears); not measured |
+| origin | the top-left corner of the screen | set by the user before each drawing |
+| `travel_max_x` / `_y`, `draw_width` / `_height` | 588 / 446 | the right and bottom edges, reached with the touchscreen arrows from that origin (2,352 × 1,784 half-steps); about 150 × 114 mm by the estimate above |
+| `calibrated` | true | |
+
+A first guess of the corner (574 × 442, less a 4-unit margin) stopped short
+of both edges; the owner drove the stylus to the real edges, and the trace at
+588 × 446 replaced it.
+
+### Measured at the A4988 inputs (logic analyzer): not yet
+
+This needs step 10 of `hardware/electrical/v3/README.md` section 10.
 
 ### Operational limit
 
@@ -271,7 +323,10 @@ about 70 %.
 
 * **Maximum tested rate:** 1,000 events/s with both axes in each write, at
   100 kHz on the CYD (device timestamps, no motors).
-* **Recommended continuous rate:** not established (motors not run).
+* **Recommended continuous rate:** not established. Motors ran at up to
+  1,000 events/s free-running with no lost step. Above about 720 events/s the
+  executor lagged by up to about 100 ms (not diagnosed). On the Etch A Sketch,
+  runs so far reached 240–265 events/s.
 * **Maximum tested independent X/Y rate:** 500 per axis (1,000 writes/s) at
   100 kHz.
 * **Worst measured jitter at those rates:** interval standard deviation

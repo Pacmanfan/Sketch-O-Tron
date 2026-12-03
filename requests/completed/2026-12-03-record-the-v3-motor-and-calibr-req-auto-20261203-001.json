@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-AUTO-20261203-001",
+  "source": "automation",
+  "type": "DOCUMENTATION",
+  "priority": "NORMAL",
+  "created": "2026-12-03T00:34:55-05:00",
+  "created_utc": "2026-12-03T05:34:55+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Record the V3 motor and calibration results on the owner's machine (2026-12-02/03) in docs/PERFORMANCE.md and the V3 bring-up checklist status: free-running motor jogs and the lag above 720 steps/s, the calibration on the Etch A Sketch (swap_xy, invert_x, 588 x 446 units at 4 half-steps per unit), rectangle traces, the jog-built circle (stop-and-go) and the circle drawn as a job (continuous).",
+  "file": "requests/inbox/2026-12-03-record-the-v3-motor-and-calibr-req-auto-20261203-001.md",
+  "attachments": [],
+  "context": "Follow-up of REQ-CHAT-20261202-004 and REQ-CHAT-20261203-001; the owner asked what is needed to finalize V3.",
+  "text_sha256": "d8b5b3aa5b3d036df23e511577385e2cd2e78e678a9148e601c575076e392e46",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "PERFORMANCE",
+    "final_type": "DOCUMENTATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override DOCUMENTATION accepted (text alone suggests PERFORMANCE: performance/resource problem in the request statement: lag)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "PERFORMANCE",
+        "where": "head",
+        "phrase": "lag",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Record the V3 motor and calibration results on the owner's machine (2026-12-02/03) in docs/PERFORMANCE.md and the V3 bring-up checklist status: free-running motor jogs and the lag above 720 steps/s, t"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Record the V3 motor and calibration results on the owner's machine (2026-12-02/03) in docs/PERFORMANCE.md and the V3 bring-up checklist status: free-running motor jogs and the lag above 720 steps/s, t"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 1,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000053"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T05:35:48.054934+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000053",
+        "at": "2026-12-03T05:35:42.909075+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261203T003536-25218"
+        ]
+      }
+    ]
+  }
+}
