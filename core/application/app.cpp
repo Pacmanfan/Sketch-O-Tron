@@ -811,8 +811,10 @@ Status Application::jog(double dxUnits, double dyUnits, int speedPercent, const 
     if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
     const MachineProfile& m = settings_.get().machine;
     MotionCommand cmd;
-    cmd.x = position_.physicalX() + static_cast<int32_t>(std::lround((m.invertX ? -dxUnits : dxUnits) * m.stepsPerUnitX));
-    cmd.y = position_.physicalY() + static_cast<int32_t>(std::lround((m.invertY ? -dyUnits : dyUnits) * m.stepsPerUnitY));
+    int32_t sx, sy;
+    m.unitsToSteps(dxUnits, dyUnits, sx, sy);
+    cmd.x = position_.physicalX() + sx;
+    cmd.y = position_.physicalY() + sy;
     Kinematics k = stepKinematics(1.0);
     k.maxSpeed = settings_.get().motion.maxSpeed * 0.5 * (m.stepsPerUnitX + m.stepsPerUnitY);
     motion_.setKinematics(k);
@@ -900,8 +902,7 @@ Status Application::updateSettings(const Settings& s) {
     const MachineProfile &a = s.machine, &b = cur.machine;
     const bool machineChanged = a.name != b.name || a.driver != b.driver || a.drawWidth != b.drawWidth || a.drawHeight != b.drawHeight ||
                                 a.travelMinX != b.travelMinX || a.travelMaxX != b.travelMaxX || a.travelMinY != b.travelMinY ||
-                                a.travelMaxY != b.travelMaxY || a.invertX != b.invertX || a.invertY != b.invertY ||
-                                a.stepsPerUnitX != b.stepsPerUnitX || a.stepsPerUnitY != b.stepsPerUnitY || a.calibrated != b.calibrated;
+                                a.travelMaxY != b.travelMaxY || !a.sameFrame(b) || a.calibrated != b.calibrated;
     const bool motionChanged = s.motion.maxSpeed != cur.motion.maxSpeed || s.motion.defaultSpeed != cur.motion.defaultSpeed ||
                                s.motion.acceleration != cur.motion.acceleration || s.motion.deceleration != cur.motion.deceleration ||
                                s.motion.smoothing != cur.motion.smoothing || s.motion.holdMotorsWhenIdle != cur.motion.holdMotorsWhenIdle;

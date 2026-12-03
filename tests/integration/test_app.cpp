@@ -141,8 +141,11 @@ TEST(app_drawn_path_matches_the_job_path) {
     renderPath(job.path, job.header.width, job.header.height, want);
     const MachineProfile& m = r.app->settings().machine;
     std::vector<IPt> trail;
-    for (const auto& v : r.app->simDriver().history())
-        trail.push_back(IPt(static_cast<int>(std::lround(r.app->position().physicalToLogicalX(v.x))), static_cast<int>(std::lround(r.app->position().physicalToLogicalY(v.y)))));
+    for (const auto& v : r.app->simDriver().history()) {
+        double lx, ly;
+        r.app->position().physicalToLogical(v.x, v.y, lx, ly);
+        trail.push_back(IPt(static_cast<int>(std::lround(lx)), static_cast<int>(std::lround(ly))));
+    }
     (void)m;
     renderPath(trail, job.header.width, job.header.height, got);
     size_t wantMarks = 0, missing = 0;
@@ -233,6 +236,34 @@ TEST(app_jog_respects_travel_limits_once_an_origin_exists) {
     CHECK_CODE(r.app->jog(0, 0, 100, kTouch), ErrorCode::InvalidArgument);
     CHECK_CODE(r.app->jog(1e9, 0, 100, kTouch), ErrorCode::InvalidArgument);
     CHECK_CODE(r.app->jog(1, 0, 0, kTouch), ErrorCode::InvalidArgument);
+}
+
+TEST(app_jog_with_swapped_axes_moves_the_other_motor) {
+    // Motor X turns the vertical knob, motor Y the horizontal one reversed (the owner's V3 assembly).
+    AppRig r;
+    Settings s = r.app->settings();
+    s.machine.swapXY = true;
+    s.machine.invertX = true;
+    REQUIRE_OK(r.app->updateSettings(s));
+    REQUIRE_OK(r.originHere());
+    const MachineProfile& m = r.app->settings().machine;
+    const int32_t x0 = r.app->position().physicalX(), y0 = r.app->position().physicalY();
+    REQUIRE_OK(r.app->jog(10, 0, 100, kTouch));                 // right: motor Y backwards
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 60000));
+    CHECK_EQ(r.app->position().physicalX(), x0);
+    CHECK_EQ(r.app->position().physicalY(), y0 - static_cast<int32_t>(std::lround(10 * m.stepsPerUnitX)));
+    CHECK_NEAR(r.app->position().logicalX(), 10, 1e-9);
+    REQUIRE_OK(r.app->jog(0, 20, 100, kTouch));                 // down: motor X forwards
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 60000));
+    CHECK_EQ(r.app->position().physicalX(), x0 + static_cast<int32_t>(std::lround(20 * m.stepsPerUnitY)));
+    CHECK_NEAR(r.app->position().logicalY(), 20, 1e-9);
+    // The travel limits stay those of the drawing axes.
+    CHECK_CODE(r.app->jog(-11, 0, 100, kTouch), ErrorCode::OutOfRange);
+    CHECK_CODE(r.app->jog(0, m.travelMaxY - 19, 100, kTouch), ErrorCode::OutOfRange);
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 60000));
+    CHECK_EQ(r.app->position().physicalX(), x0);
+    CHECK_EQ(r.app->position().physicalY(), y0);
 }
 
 TEST(app_interrupted_drawing_is_never_resumed_after_restart) {

@@ -165,9 +165,12 @@ void Simulator::setSpeed(double factor) { speed_ = std::min(64.0, std::max(0.25,
 void Simulator::physicalToSurface(int32_t px, int32_t py, int& sx, int& sy) const {
     // The virtual screen is 25 % larger than the drawing area; the stylus
     // position at start-up sits 10 % in from the top-left corner.
+    // The virtual toy is built the way the profile describes: with swapped
+    // axes, motor Y turns the horizontal knob.
     const MachineProfile& m = app_->settings().machine;
     const double stepsW = m.drawWidth * m.stepsPerUnitX * 1.25, stepsH = m.drawHeight * m.stepsPerUnitY * 1.25;
-    const double x = (m.invertX ? -px : px) + 0.1 * stepsW, y = (m.invertY ? -py : py) + 0.1 * stepsH;
+    const double ax = m.swapXY ? py : px, ay = m.swapXY ? px : py;
+    const double x = (m.invertX ? -ax : ax) + 0.1 * stepsW, y = (m.invertY ? -ay : ay) + 0.1 * stepsH;
     sx = static_cast<int>(std::lround(x / stepsW * (kSurfaceWidth - 1)));
     sy = static_cast<int>(std::lround(y / stepsH * (kSurfaceHeight - 1)));
 }

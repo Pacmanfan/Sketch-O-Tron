@@ -5,8 +5,7 @@
 namespace sot {
 
 void PositionManager::configure(const MachineProfile& m) {
-    bool frameChanged = m.stepsPerUnitX != m_.stepsPerUnitX || m.stepsPerUnitY != m_.stepsPerUnitY ||
-                        m.invertX != m_.invertX || m.invertY != m_.invertY || m.driver != m_.driver;
+    bool frameChanged = !m.sameFrame(m_);
     m_ = m;
     if (frameChanged && originSet_) invalidate("The machine profile changed; set a new drawing origin");
 }
@@ -28,23 +27,27 @@ void PositionManager::invalidate(const std::string& reason) {
     invalidReason_ = reason;
 }
 
-double PositionManager::physicalToLogicalX(int32_t px) const {
-    double d = static_cast<double>(px - originX_) / m_.stepsPerUnitX;
-    return m_.invertX ? -d : d;
+void PositionManager::physicalToLogical(int32_t px, int32_t py, double& lx, double& ly) const {
+    m_.stepsToUnits(px - originX_, py - originY_, lx, ly);
 }
 
-double PositionManager::physicalToLogicalY(int32_t py) const {
-    double d = static_cast<double>(py - originY_) / m_.stepsPerUnitY;
-    return m_.invertY ? -d : d;
+double PositionManager::logicalX() const {
+    double lx, ly;
+    physicalToLogical(physX_.load(), physY_.load(), lx, ly);
+    return lx;
 }
 
-double PositionManager::logicalX() const { return physicalToLogicalX(physX_.load()); }
-double PositionManager::logicalY() const { return physicalToLogicalY(physY_.load()); }
+double PositionManager::logicalY() const {
+    double lx, ly;
+    physicalToLogical(physX_.load(), physY_.load(), lx, ly);
+    return ly;
+}
 
 void PositionManager::logicalToPhysical(double lx, double ly, int32_t& px, int32_t& py) const {
-    double sx = lx * m_.stepsPerUnitX, sy = ly * m_.stepsPerUnitY;
-    px = originX_ + static_cast<int32_t>(std::lround(m_.invertX ? -sx : sx));
-    py = originY_ + static_cast<int32_t>(std::lround(m_.invertY ? -sy : sy));
+    int32_t sx, sy;
+    m_.unitsToSteps(lx, ly, sx, sy);
+    px = originX_ + sx;
+    py = originY_ + sy;
 }
 
 Status PositionManager::checkLogical(double lx, double ly) const {
@@ -60,7 +63,9 @@ Status PositionManager::checkPhysicalTarget(int32_t px, int32_t py, bool allowUn
         if (allowUnreferenced) return Status::Ok();
         return makeError(ErrorCode::InvalidState, "The position is not valid: set a drawing origin first");
     }
-    return checkLogical(physicalToLogicalX(px), physicalToLogicalY(py));
+    double lx, ly;
+    physicalToLogical(px, py, lx, ly);
+    return checkLogical(lx, ly);
 }
 
 Status PositionManager::checkDrawingFits(int width, int height) const {

@@ -6,6 +6,7 @@
 // "settings.bad", safe defaults are used and the problem is reported —
 // configuration is never silently discarded.
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -36,12 +37,27 @@ struct MachineProfile {
     // Software travel limits in drawing units relative to the logical origin.
     int travelMinX = 0, travelMaxX = 560;
     int travelMinY = 0, travelMaxY = 400;
+    // Scale and direction are per drawing axis (X right, Y down), whichever motor drives it.
     bool invertX = false, invertY = false;
     double stepsPerUnitX = 4.0, stepsPerUnitY = 4.0;
+    // The motors are mounted the other way round: motor X turns the knob of the
+    // drawing's Y axis and motor Y that of its X axis. Part of the machine's
+    // assembly, set once through the settings API; not a touchscreen control.
+    bool swapXY = false;
     bool calibrated = false;        // false until a physical calibration was stored
 
     bool simulated() const { return driver == "simulated"; }
     bool hasMotors() const { return driver != "none"; }
+    // Motor steps (motor X, motor Y) for a movement of (dx, dy) drawing units:
+    // scale, direction and axis swap. Each axis is rounded to whole steps.
+    void unitsToSteps(double dx, double dy, int32_t& motorX, int32_t& motorY) const;
+    // The inverse: drawing units for (motorX, motorY) steps.
+    void stepsToUnits(int32_t motorX, int32_t motorY, double& dx, double& dy) const;
+    // Do two profiles map drawing units to motor steps differently?
+    bool sameFrame(const MachineProfile& o) const {
+        return stepsPerUnitX == o.stepsPerUnitX && stepsPerUnitY == o.stepsPerUnitY && invertX == o.invertX &&
+               invertY == o.invertY && swapXY == o.swapXY && driver == o.driver;
+    }
     // Range and consistency checks; an invalid profile never authorizes movement.
     Status validate() const;
 };

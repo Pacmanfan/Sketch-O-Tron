@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261203-001",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "HIGH",
+  "created": "2026-12-03T00:12:37-05:00",
+  "created_utc": "2026-12-03T05:12:37+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "the left button is moving up, the down button is moving left. I moved the position to the top left. I clicked the set Origin button. I you swap the controls / axis and we go to the bottom right for the next calibration point.",
+  "file": "requests/inbox/2026-12-03-the-left-button-is-moving-up-t-req-chat-20261203-001.md",
+  "attachments": [],
+  "context": "V3 calibration on the real Etch A Sketch: the X motor turns the vertical knob and the Y motor the horizontal knob (reversed). Add a machine setting that swaps the motor axes (swap_xy) so the drawing axes, jogs and touchscreen arrows match the toy, then reflash the CYD.",
+  "text_sha256": "272545f0dbd1f2396a3b65d52df6d746a5a8c108b822bcf512f118f2a3ac54bb",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000052"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T05:18:32.164031+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000052",
+        "at": "2026-12-03T05:18:29.396790+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "d6a837db5d92f4afeb64e9f53d58d6b18401cfea1359f96b548ab2a18904fea5",
+        "test_runs": [
+          "20261203T001708-4128875"
+        ]
+      }
+    ]
+  }
+}

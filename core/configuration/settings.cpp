@@ -1,5 +1,7 @@
 #include "configuration/settings.h"
 
+#include <cmath>
+
 #include "common/util.h"
 
 namespace sot {
@@ -50,6 +52,21 @@ Status MachineProfile::validate() const {
     return Status::Ok();
 }
 
+void MachineProfile::unitsToSteps(double dx, double dy, int32_t& motorX, int32_t& motorY) const {
+    const int32_t sx = static_cast<int32_t>(std::lround((invertX ? -dx : dx) * stepsPerUnitX));
+    const int32_t sy = static_cast<int32_t>(std::lround((invertY ? -dy : dy) * stepsPerUnitY));
+    motorX = swapXY ? sy : sx;
+    motorY = swapXY ? sx : sy;
+}
+
+void MachineProfile::stepsToUnits(int32_t motorX, int32_t motorY, double& dx, double& dy) const {
+    const double sx = swapXY ? motorY : motorX, sy = swapXY ? motorX : motorY;
+    dx = sx / stepsPerUnitX;
+    dy = sy / stepsPerUnitY;
+    if (invertX) dx = -dx;
+    if (invertY) dy = -dy;
+}
+
 Status MotionSettings::validate() const {
     if (!(maxSpeed >= 5 && maxSpeed <= 2000)) return bad("Maximum speed must be 5..2000 units/s");
     if (!(defaultSpeed >= 5 && defaultSpeed <= maxSpeed)) return bad("Default speed must be 5..maximum speed");
@@ -80,6 +97,7 @@ Json Settings::toJson() const {
     m.set("travel_min_y", machine.travelMinY).set("travel_max_y", machine.travelMaxY);
     m.set("invert_x", machine.invertX).set("invert_y", machine.invertY);
     m.set("steps_per_unit_x", machine.stepsPerUnitX).set("steps_per_unit_y", machine.stepsPerUnitY);
+    m.set("swap_xy", machine.swapXY);
     m.set("calibrated", machine.calibrated);
     j.set("machine", m);
     Json mo = Json::object();
@@ -119,6 +137,7 @@ Status Settings::fromJson(const Json& j, Settings& out) {
               readInt(m, "travel_min_y", s.machine.travelMinY, st) && readInt(m, "travel_max_y", s.machine.travelMaxY, st) &&
               readBool(m, "invert_x", s.machine.invertX, st) && readBool(m, "invert_y", s.machine.invertY, st) &&
               readNum(m, "steps_per_unit_x", s.machine.stepsPerUnitX, st) && readNum(m, "steps_per_unit_y", s.machine.stepsPerUnitY, st) &&
+              readBool(m, "swap_xy", s.machine.swapXY, st) &&   // absent in files written before it: false
               readBool(m, "calibrated", s.machine.calibrated, st) &&
               readNum(mo, "max_speed", s.motion.maxSpeed, st) && readNum(mo, "default_speed", s.motion.defaultSpeed, st) &&
               readNum(mo, "acceleration", s.motion.acceleration, st) && readNum(mo, "deceleration", s.motion.deceleration, st) &&

@@ -23,8 +23,8 @@ class PositionManager {
 public:
     PositionManager() = default;
 
-    // Applies a machine profile (scale, axis direction, travel limits).
-    // Changing the scale or direction invalidates the origin.
+    // Applies a machine profile (scale, axis direction and swap, travel limits).
+    // Changing the scale, a direction or the swap invalidates the origin.
     void configure(const MachineProfile& m);
 
     // ---- physical counters (steps) -------------------------------------------
@@ -56,10 +56,11 @@ public:
     // Logical coordinates of the current position (meaningful when valid()).
     double logicalX() const;
     double logicalY() const;
-    // Physical step target for a logical point (requires an origin).
+    // Physical step target for a logical point (requires an origin). With the
+    // machine's axis swap, logical X depends on physical Y and the other way
+    // round, so both conversions take both coordinates.
     void logicalToPhysical(double lx, double ly, int32_t& px, int32_t& py) const;
-    double physicalToLogicalX(int32_t px) const;
-    double physicalToLogicalY(int32_t py) const;
+    void physicalToLogical(int32_t px, int32_t py, double& lx, double& ly) const;
 
     // ---- travel limits -----------------------------------------------------------
     // Is the logical point inside the configured travel limits? Fails with

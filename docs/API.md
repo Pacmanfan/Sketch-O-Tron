@@ -446,6 +446,7 @@ invalid nothing changes.
 | | `travel_max_x`, `travel_max_y` | int | Greater than the minimum, up to 20000 |
 | | `invert_x`, `invert_y` | bool | |
 | | `steps_per_unit_x`, `steps_per_unit_y` | number | 0.05..1000 |
+| | `swap_xy` | bool | `true`: motor X drives the drawing's Y axis and motor Y its X axis (how the machine is assembled). `invert_*` and `steps_per_unit_*` stay per drawing axis. Default `false`; a stored file without the key loads with `false`. Not shown on the touchscreen |
 | | `calibrated` | bool | |
 | `motion` | `max_speed` | number | 5..2000 units/s |
 | | `default_speed` | number | 5..`max_speed` |

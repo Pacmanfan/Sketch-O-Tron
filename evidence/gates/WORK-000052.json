@@ -1,0 +1,36 @@
+{
+ "work": "WORK-000052",
+ "runs": [
+  {
+   "at": "2026-12-03T05:18:29.396790+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000052",
+   "request": "2026-12-03-the-left-button-is-moving-up-t-req-chat-20261203-001.md",
+   "request_id": "REQ-CHAT-20261203-001",
+   "request_fingerprint": "d6a837db5d92f4afeb64e9f53d58d6b18401cfea1359f96b548ab2a18904fea5",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/position/position_manager.cpp",
+    "core/position/position_manager.h",
+    "simulator/src/simulator.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/unit/test_position.cpp",
+    "tests/unit/test_storage.cpp"
+   ],
+   "test_runs": [
+    "20261203T001708-4128875"
+   ],
+   "evidence": [
+    "VER-000054"
+   ],
+   "head": "deecefa1d4918ea9b47660d93661eaf22fc10df1",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

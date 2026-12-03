@@ -140,7 +140,8 @@ tool drives every look through the backend on the modeled bus.
    * backlash per axis;
    * the largest speed and acceleration that never lose steps;
    * the true drawing area.
-3. **Calibration values** in the machine profile (`steps_per_unit_*`,
+3. **Calibration values** in the machine profile (`swap_xy` when motor X
+   turns the vertical knob, `invert_*`, `steps_per_unit_*`, travel limits,
    `calibrated = true`), and backlash compensation, which is shown as
    unavailable today.
 4. **Optional limit switches or homing** on the reserved expander inputs

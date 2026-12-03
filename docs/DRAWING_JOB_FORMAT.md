@@ -8,7 +8,7 @@ moves through its life cycle.
 
 - **Self-contained.** A job carries its path, its drawing size, the complete conversion settings that produced it and
   its statistics. It does not need the source artwork to be drawn.
-- **Hardware-independent.** Coordinates are integer drawing units, not motor steps. Steps per unit, axis inversion and
+- **Hardware-independent.** Coordinates are integer drawing units, not motor steps. Steps per unit, axis inversion, axis swap and
   travel limits belong to the machine profile and are applied when the job runs.
 - **Streamable in constant memory.** Validation, preview rendering and execution read the path through a 256-byte
   buffer (`JobPathReader`); a device never holds a whole path in memory.

@@ -331,6 +331,31 @@ TEST(config_simple_mode_flag_defaults_on_round_trips_and_old_files_load) {
     CHECK(!store.get().system.kiosk);
 }
 
+TEST(config_axis_swap_defaults_off_round_trips_and_old_files_load) {
+    Settings s;
+    CHECK(!s.machine.swapXY);
+    s.machine.swapXY = true;
+    Settings back;
+    REQUIRE_OK(Settings::fromJson(s.toJson(), back));
+    CHECK(back.machine.swapXY);
+    CHECK(!back.machine.sameFrame(Settings().machine));          // the swap is part of the coordinate frame
+    // A file written before the key existed loads with the swap off, without a version change.
+    Json old = Settings().toJson();
+    Json m = Json::object();
+    m.set("invert_x", true);
+    old.set("machine", m);
+    Settings fromOld;
+    REQUIRE_OK(Settings::fromJson(old, fromOld));
+    CHECK(!fromOld.machine.swapXY);
+    CHECK(fromOld.machine.invertX);
+    Json bad = Settings().toJson();
+    Json badM = bad.get("machine");
+    badM.set("swap_xy", 1);
+    bad.set("machine", badM);
+    Settings out;
+    CHECK_CODE(Settings::fromJson(bad, out), ErrorCode::InvalidArgument);
+}
+
 TEST(storage_managed_job_list_persists_and_never_names_a_missing_job) {
     LibRig r;
     const std::string art = r.add("A");

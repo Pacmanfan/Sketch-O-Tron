@@ -67,8 +67,10 @@ TEST(position_coordinate_conversion_and_axis_direction) {
     p.logicalToPhysical(10, 20, px, py);
     CHECK_EQ(px, 100 + 40);
     CHECK_EQ(py, 40);
-    CHECK_NEAR(p.physicalToLogicalX(px), 10, 1e-9);
-    CHECK_NEAR(p.physicalToLogicalY(py), 20, 1e-9);
+    double lx, ly;
+    p.physicalToLogical(px, py, lx, ly);
+    CHECK_NEAR(lx, 10, 1e-9);
+    CHECK_NEAR(ly, 20, 1e-9);
     // An inverted axis moves the motor the other way for the same logical move.
     PositionManager q;
     m.invertX = true;
@@ -76,7 +78,44 @@ TEST(position_coordinate_conversion_and_axis_direction) {
     q.setOrigin();
     q.logicalToPhysical(10, 0, px, py);
     CHECK_EQ(px, -40);
-    CHECK_NEAR(q.physicalToLogicalX(-40), 10, 1e-9);
+    q.physicalToLogical(-40, 0, lx, ly);
+    CHECK_NEAR(lx, 10, 1e-9);
+}
+
+TEST(position_swapped_axes_drive_each_drawing_axis_with_the_other_motor) {
+    // The owner's V3 assembly: motor X turns the vertical knob, motor Y the horizontal one (reversed).
+    // Scale and direction stay per drawing axis.
+    MachineProfile m = machine();
+    m.swapXY = true;
+    m.invertX = true;
+    m.stepsPerUnitX = 3.0;
+    m.stepsPerUnitY = 5.0;
+    PositionManager p;
+    p.configure(m);
+    for (int i = 0; i < 7; i++) p.applySteps(1, -1);
+    p.setOrigin();
+    int32_t px, py;
+    p.logicalToPhysical(10, 0, px, py);            // drawing X: motor Y, 3 steps/unit, inverted
+    CHECK_EQ(px, 7);
+    CHECK_EQ(py, -7 - 30);
+    p.logicalToPhysical(0, 20, px, py);            // drawing Y: motor X, 5 steps/unit
+    CHECK_EQ(px, 7 + 100);
+    CHECK_EQ(py, -7);
+    double lx, ly;
+    p.physicalToLogical(7 + 100, -7 - 30, lx, ly);
+    CHECK_NEAR(lx, 10, 1e-9);
+    CHECK_NEAR(ly, 20, 1e-9);
+    for (int i = 0; i < 100; i++) p.applySteps(1, 0);   // motor X moves: the stylus goes down the drawing
+    CHECK_NEAR(p.logicalX(), 0, 1e-9);
+    CHECK_NEAR(p.logicalY(), 20, 1e-9);
+    // The travel limits apply to the drawing axes: 500 x 300 units.
+    CHECK_OK(p.checkPhysicalTarget(7 + 5 * 300, -7 - 3 * 500, false));
+    CHECK_CODE(p.checkPhysicalTarget(7 + 5 * 301, -7, false), ErrorCode::OutOfRange);
+    CHECK_CODE(p.checkPhysicalTarget(7, -7 + 3, false), ErrorCode::OutOfRange);   // motor Y forward = drawing X negative
+    // Changing the swap is a change of frame: the origin is no longer valid.
+    m.swapXY = false;
+    p.configure(m);
+    CHECK(!p.valid());
 }
 
 TEST(position_travel_limits_are_enforced) {
