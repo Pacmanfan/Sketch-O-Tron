@@ -1,0 +1,203 @@
+{
+ "run_id": "20261203T011733-242204",
+ "runner_version": 2,
+ "started_at": "2026-12-03T06:17:33.460344+00:00",
+ "wall_seconds": 0.4,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.md",
+ "changed": [
+  "docs/README.md",
+  "docs/build/README.md",
+  "docs/build/build_guide.py",
+  "docs/build/img/anim-assemble.webp",
+  "docs/build/img/anim-turntable.webp",
+  "docs/build/img/cad-assembly.png",
+  "docs/build/img/cad-assembly_open.png",
+  "docs/build/img/cad-clamp_exploded.png",
+  "docs/build/img/cad-clamp_installed.png",
+  "docs/build/img/cad-clamp_key.png",
+  "docs/build/img/cad-clamp_print.png",
+  "docs/build/img/cad-clamp_released.png",
+  "docs/build/img/cad-clamp_section.png",
+  "docs/build/img/cad-detail_cyd.png",
+  "docs/build/img/cad-detail_gear_left.png",
+  "docs/build/img/cad-detail_power.png",
+  "docs/build/img/cad-exploded.png",
+  "docs/build/img/cad-exploded_below.png",
+  "docs/build/img/cad-exploded_front.png",
+  "docs/build/img/cad-exploded_top.png",
+  "docs/build/img/cad-install.png",
+  "docs/build/img/cad-label_options.png",
+  "docs/build/img/cad-part_base_plate.png",
+  "docs/build/img/cad-part_clamp_frame.png",
+  "docs/build/img/cad-part_clamp_screw.png",
+  "docs/build/img/cad-part_gear_cover.png",
+  "docs/build/img/cad-part_knob_gear.png",
+  "docs/build/img/cad-part_main_body.png",
+  "docs/build/img/cad-part_motor_pinion.png",
+  "docs/build/img/cad-part_name_label_racing.png",
+  "docs/build/img/cad-part_pinion_cap.png",
+  "docs/build/img/cad-part_pressure_foot.png",
+  "docs/build/img/cad-view_bottom.png",
+  "docs/build/img/drawing_front.png",
+  "docs/build/img/drawing_side.png",
+  "docs/build/img/drawing_top.png",
+  "docs/build/img/layout.png",
+  "docs/build/img/stepper_motor.png",
+  "docs/build/img/wiring_diagram.png",
+  "docs/build/index.html",
+  "docs/requirements/requirements.txt",
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad/README.md",
+  "requests/inbox/2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.json",
+  "requests/inbox/2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.md",
+  "requests/processing/2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.json",
+  "requests/processing/2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.md",
+  "work/active/WORK-000057-build-guide-with-bill-of-materials-salva.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "62e7ac78b88b67d2babc4d78ab37cd4b3ad4e330",
+ "describe": "62e7ac7",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 5,
+  "diff_sha256": "ff28fd10133d39c89f434bbfa6bd4910cef8e2ccf1ee48d4b795a679dd10f1b8",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06608820986002684,
+   "wall": 0.06608820986002684,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.41550389281474054,
+   "wall": 0.41550389281474054,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.114391635870561,
+   "wall": 0.114391635870561,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16694446001201868,
+   "wall": 0.16694446001201868,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/733-242204/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.42,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/733-242204/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/733-242204/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/733-242204/002/output.log",
+   "cases": []
+  }
+ ]
+}

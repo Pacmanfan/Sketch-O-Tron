@@ -1,0 +1,128 @@
+{
+  "request_id": "REQ-CHAT-20261203-006",
+  "source": "chat",
+  "type": "DOCUMENTATION",
+  "priority": "HIGH",
+  "created": "2026-12-03T00:49:24-05:00",
+  "created_utc": "2026-12-03T05:49:24+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "as a separate ticket - put in a 'build guide' that covers all aspects of the 3d models used, assembly instructions, wiring diagrams, all explained in plain engligh with screen shots, diagrams, exploded views, potentially animations.Ensure it is a step-by-step build guide layed out in a professional fashion.  Generate a BOM (plastic case + models, CYD, stepper drivers/motors, IO extender , switch,jack, etc...)",
+  "file": "requests/inbox/2026-12-03-as-a-separate-ticket-put-in-a--req-chat-20261203-006.md",
+  "attachments": [],
+  "context": "Owner, 2026-12-03, separate from the user manual (REQ-CHAT-20261203-005). Sources: hardware/cad (OpenSCAD models, exports, documentation), hardware/electrical/v3 (wiring.py, wiring diagram, README), hardware/models.",
+  "text_sha256": "67339452b6470830dd1b15873e623feaaa908fe5a19d3c8f254b15dd189365c1",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "DOCUMENTATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as documentation: diagrams, guide",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "diagrams",
+        "strength": "strong",
+        "note": "",
+        "sentence": "as a separate ticket - put in a 'build guide' that covers all aspects of the 3d models used, assembly instructions, wiring diagrams, all explained in plain engligh with screen shots, diagrams, explode"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "diagrams",
+        "strength": "strong",
+        "note": "",
+        "sentence": "as a separate ticket - put in a 'build guide' that covers all aspects of the 3d models used, assembly instructions, wiring diagrams, all explained in plain engligh with screen shots, diagrams, explode"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "guide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "as a separate ticket - put in a 'build guide' that covers all aspects of the 3d models used, assembly instructions, wiring diagrams, all explained in plain engligh with screen shots, diagrams, explode"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 3,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 5,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-03T05:50:12.128933+00:00",
+      "text": "In the build guide - mention that many of these parts can be salvaged from old 3d printers.",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000057"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T06:17:46.402171+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000057",
+        "at": "2026-12-03T06:17:46.215738+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261203T011733-242204"
+        ]
+      }
+    ]
+  }
+}

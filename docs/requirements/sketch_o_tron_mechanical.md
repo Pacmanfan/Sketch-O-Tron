@@ -261,3 +261,31 @@ of the label moved 2 mm up against the keep-out);
 (`label_options.png`, `detail_label.png`, `part_name_label_<option>.png`);
 `hardware/cad/label_fit.py --check` (the sizes in `config.scad` match a
 fresh fit).
+
+## SOT-MECH-009 — Build guide and bill of materials
+
+A builder who has not seen the project can build the device from one
+document (REQ-CHAT-20261203-006): `docs/build/index.html`.
+
+* **Contents.** A bill of materials (printed parts with quantities and
+  volumes; electronics by reference designator; fasteners; wire and
+  connectors), the tools, the parts that can be salvaged from an old 3D
+  printer and what to check on them, and step-by-step instructions for
+  printing (test pieces first, orientation and supports per part),
+  preparing the motors and the electronics, assembly, wiring, the first
+  power-up, the firmware, the gears, the clamps and calibration.
+* **Plain English with pictures.** Every step is illustrated from the
+  design itself: renders and exploded views of the CAD model, a render of
+  each printed part in its printing orientation, the dimensioned drawings,
+  the wiring diagram and layout, and animations of the assembly. The
+  pictures are generated (`docs/build/build_guide.py`), so they follow
+  the design.
+* **Honest about the design's state.** Placeholders and unmeasured values
+  are listed as open points; nothing is presented as measured that was not.
+* **One source of facts.** The guide repeats facts from the design
+  documents (`hardware/cad/documentation/`, `hardware/electrical/`) and is
+  updated with them; where they disagree, the design files win.
+
+*Verification:* `python3 docs/build/build_guide.py --animate` regenerates
+every picture; the page is checked by rendering it (desktop and phone
+widths); `scripts/doc_integrity.py`.

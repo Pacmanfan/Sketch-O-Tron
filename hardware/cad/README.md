@@ -11,8 +11,12 @@ clearance, gear-mesh and interference checks pass — against dimensions of
 which only the motors, the switch hole and the jack hole come from the
 owner. The toy and the board come from third-party models. **Do not print
 parts to fit from this yet**: print the test coupons and take the
-measurements in `documentation/dimensions.md` first. Nothing has been
-printed or assembled.
+measurements in `documentation/dimensions.md` first. The owner has printed
+the body, the clamp screws and the feet (`frozen_parts.json`), built the
+electronics and run the motors on the toy (`docs/PERFORMANCE.md`).
+
+**Building one:** the step-by-step build guide with the bill of materials is
+`docs/build/index.html`.
 
 ![assembly](exports/previews/assembly.png)
 

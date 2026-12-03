@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch-O-Tron Build Guide</title>
+<meta name="description" content="Step-by-step build guide for Sketch-O-Tron: bill of materials, printing, assembly, wiring, first power-up and calibration.">
+<style>
+:root{
+  --bg:#f7f8fa; --paper:#ffffff; --ink:#1b1e23; --muted:#5b636e; --line:#dfe3e8;
+  --accent:#1f6feb; --accent-ink:#0b4fb3; --accent-soft:#e8f0fe; --amber:#e8900c; --amber-soft:#fff3df;
+  --ok:#2f8a57; --ok-soft:#e7f5ec; --warn:#b4560a; --warn-soft:#fdeee2; --err:#b3261e; --err-soft:#fbe9e7;
+  --code:#eef1f4;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121418; --paper:#1a1d22; --ink:#e7e9ec; --muted:#a2a9b3; --line:#2c3138;
+    --accent:#6ea8ff; --accent-ink:#9cc3ff; --accent-soft:#16233a; --amber:#f5a524; --amber-soft:#2c2416;
+    --ok:#5cc48a; --ok-soft:#16261d; --warn:#f0a15c; --warn-soft:#2c1f14; --err:#ff8a80; --err-soft:#2d1716; --code:#23272d; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent-ink)}
+img{max-width:100%;height:auto}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:.85em;line-height:1.45}
+pre code{background:none;padding:0}
+.layout{display:grid;grid-template-columns:1fr;max-width:1280px;margin:0 auto}
+@media (min-width:1000px){.layout{grid-template-columns:280px 1fr}}
+nav.toc{padding:18px 16px;border-bottom:1px solid var(--line)}
+@media (min-width:1000px){nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;border-bottom:0;border-right:1px solid var(--line)}}
+nav.toc .brand{font-weight:800;font-size:1.15rem;color:var(--accent-ink)}
+nav.toc .brand small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
+nav.toc ol{list-style:none;padding:0;margin:14px 0 0}
+nav.toc li{margin:2px 0}
+nav.toc li a{display:block;padding:4px 8px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:.9rem}
+nav.toc li a:hover{background:var(--accent-soft)}
+nav.toc li.part{margin-top:10px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-left:8px}
+@media (max-width:999px){nav.toc ol{display:flex;flex-wrap:wrap;gap:6px}nav.toc li{margin:0}nav.toc li.part{display:none}nav.toc li a{font-size:.8rem;background:var(--code);padding:3px 9px}}
+main{padding:0 20px 60px;min-width:0}
+@media (min-width:700px){main{padding:0 44px 80px}}
+.cover{padding:34px 0 18px;border-bottom:1px solid var(--line)}
+.cover h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:0 0 6px}
+.cover h1 span{color:var(--accent)}
+.cover .sub{font-size:1.15rem;color:var(--muted);margin:0 0 10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0}
+.fact{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fact b{display:block;font-size:1.15rem}
+.fact span{color:var(--muted);font-size:.82rem}
+section{padding-top:26px}
+h2{font-size:1.65rem;margin:22px 0 10px;padding-top:10px;border-top:3px solid var(--accent);display:flex;gap:.5em;align-items:baseline}
+h2 .n{color:var(--accent);font-weight:800;white-space:nowrap}
+h3{font-size:1.18rem;margin:24px 0 8px}
+p,li{max-width:78ch}
+.note,.tip,.warn,.danger,.salvage{border-left:5px solid;border-radius:8px;padding:10px 14px;margin:14px 0;max-width:84ch}
+.note{border-color:var(--accent);background:var(--accent-soft)}
+.tip{border-color:var(--ok);background:var(--ok-soft)}
+.warn{border-color:var(--warn);background:var(--warn-soft)}
+.danger{border-color:var(--err);background:var(--err-soft)}
+.salvage{border-color:var(--amber);background:var(--amber-soft)}
+.note b:first-child,.tip b:first-child,.warn b:first-child,.danger b:first-child,.salvage b:first-child{display:block;margin-bottom:2px}
+ol.steps{list-style:none;counter-reset:step;padding:0;margin:14px 0}
+ol.steps>li{counter-increment:step;position:relative;padding:0 0 14px 46px;max-width:84ch}
+ol.steps>li::before{content:counter(step);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center}
+figure{margin:16px 0}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:6px;max-width:76ch}
+.cad img{background:#fffde9;border-radius:10px;border:1px solid var(--line)}
+.cad.narrow img{max-width:480px}
+.sheet img{background:#fff;border-radius:8px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin:16px 0}
+.grid figure{margin:0}
+.two{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+@media (min-width:900px){.two{grid-template-columns:1fr 1fr}}
+.tablewrap{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;font-size:.9rem;width:100%;min-width:560px}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--code);white-space:nowrap}
+td.q{text-align:right;white-space:nowrap}
+.yes{color:var(--ok);font-weight:700}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:0 .5em;border-radius:4px;background:var(--code);color:var(--muted);vertical-align:middle}
+.tag.warn{background:var(--warn-soft);color:var(--warn);border:0;padding:0 .5em;margin:0}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--accent)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:var(--muted);font-size:.85rem}
+@media print{nav.toc{display:none}.layout{display:block}body{background:#fff;color:#000;font-size:10.5pt}main{padding:0}h2{break-before:page}figure,table,ol.steps>li{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">Sketch-O-Tron 3000<small>Build guide</small></div>
+  <ol>
+    <li class="part">Plan</li>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#salvage">Parts from an old 3D printer</a></li>
+    <li><a href="#bom">Bill of materials</a></li>
+    <li><a href="#tools">Tools</a></li>
+    <li class="part">Make</li>
+    <li><a href="#coupons">1. Print the test pieces</a></li>
+    <li><a href="#print">2. Print the parts</a></li>
+    <li><a href="#motors">3. Prepare the motors</a></li>
+    <li><a href="#boards">4. Prepare the electronics</a></li>
+    <li class="part">Assemble</li>
+    <li><a href="#cyd">5. Touchscreen</a></li>
+    <li><a href="#front">6. Switch, jack and label</a></li>
+    <li><a href="#mountmotors">7. Motors</a></li>
+    <li><a href="#wiring">8. Wiring</a></li>
+    <li><a href="#powerup">9. First power-up and firmware</a></li>
+    <li><a href="#gears">10. Gears and covers</a></li>
+    <li><a href="#clamps">11. Clamps and the toy</a></li>
+    <li><a href="#calibrate">12. Calibrate and test</a></li>
+    <li class="part">Reference</li>
+    <li><a href="#dimensions">Dimensions</a></li>
+    <li><a href="#files">Design files</a></li>
+    <li><a href="#open">Open points</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="cover">
+  <h1>Sketch-O-<span>Tron</span> 3000 build guide</h1>
+  <p class="sub">From a box of parts and a 3D printer to an automatic drawing machine for the Etch A Sketch.</p>
+  <figure class="cad"><img src="img/anim-turntable.webp" alt="Animation: the finished Sketch-O-Tron on an Etch A Sketch, turning slowly on a turntable."></figure>
+  <div class="facts">
+    <div class="fact"><b>10 printed parts</b><span>17 pieces, PLA or ABS</span></div>
+    <div class="fact"><b>~20 purchased parts</b><span>many from an old 3D printer</span></div>
+    <div class="fact"><b>No soldering on the board</b><span>the touchscreen connects by its own cables</span></div>
+    <div class="fact"><b>12 V, 2 A</b><span>one adapter powers it all</span></div>
+  </div>
+  <div class="warn"><b>Read this first: the state of the design</b>The mechanical design is a concept that has been printed and run once, on the designer's own machine. Several sizes in it are placeholders until someone measures the real part (see <a href="#open">Open points</a>). Print the test pieces in step 1 and check them before printing the large parts. The electronics (the "V3" design) are built and have driven the motors on the toy.</div>
+</header>
+
+<!-- ================================================================= -->
+<section id="overview">
+<h2><span class="n">◆</span> Overview</h2>
+<p>Sketch-O-Tron sits along the bottom edge of a classic Etch A Sketch. A printed gear fits over each white knob, and a stepper motor under the deck turns it through a smaller gear. A touchscreen computer (the "CYD" board) plans the drawing and sends the motor steps through an I/O expander chip to two stepper drivers. Two printed screw clamps hold the toy.</p>
+<figure class="cad"><img src="img/anim-assemble.webp" alt="Animation: the parts fly apart into an exploded view and come back together."><figcaption>How it goes together. From the bottom up: the motors and base plate, the body with the touchscreen, the gears, the domed gear covers with their caps, and the clamps at the sides.</figcaption></figure>
+<div class="two">
+  <figure class="cad"><img src="img/cad-exploded_front.png" alt="Exploded view from the front."><figcaption>Exploded, from the front.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-exploded_below.png" alt="Exploded view from below, showing the motors and base plate."><figcaption>Exploded, from below: the motors drop into pockets; the base plate closes the electronics section.</figcaption></figure>
+</div>
+<h3>How the parts work together</h3>
+<ul>
+  <li><b>Body</b> (<code>main_body</code>): one large print. It has the motor pockets, the deck that frames the touchscreen, the "ears" over the knobs with bores for the knob gears, the front wall with the switch, jack and card slot, and a side rail with a U-shaped slot for each clamp.</li>
+  <li><b>Drive</b>: a 39-tooth pinion on each motor turns a 49-tooth knob gear (ratio 1.26 : 1). The gears are herringbone (double helical): they run smoothly and keep each other aligned up and down.</li>
+  <li><b>Covers</b>: a domed cover over each gear pair, locked by a round cap.</li>
+  <li><b>Clamps</b>: a C-frame, a screw with a knob and a small foot. The jaw goes under the toy, the foot presses on its front, and a key on the frame sits in the body's rail.</li>
+  <li><b>Electronics</b> in the centre section under the touchscreen: two A4988 driver boards, an MCP23017 I/O expander, a 5 V regulator, a fuse and a few resistors and capacitors, on the base plate.</li>
+</ul>
+</section>
+
+<!-- ================================================================= -->
+<section id="salvage">
+<h2><span class="n">◆</span> Parts from an old 3D printer</h2>
+<div class="salvage"><b>Many of these parts can be salvaged from an old 3D printer.</b>A retired or broken desktop printer (an old Prusa i3 clone, an Ender, a RepRap with a RAMPS board) is the best single source of parts for this build.</div>
+<div class="tablewrap"><table>
+  <tr><th>Part</th><th>In a typical printer</th><th>What to check</th></tr>
+  <tr><td>Stepper motors (2)</td><td>NEMA 17 motors on every axis and the extruder</td><td>A 42 × 42 mm body, about 38–40 mm long, 5 mm shaft with at least 20 mm sticking out. Read the rated current on the label (you need it for the current limit). Many already have a flat ground on the shaft. The pockets are made for the measured 42 × 42 × 38 mm motor; other lengths are untested.</td></tr>
+  <tr><td>A4988 driver boards (2)</td><td>Plug-in "StepStick" drivers on RAMPS and other older boards</td><td>Pololu pin-out, A4988 chip. DRV8825 boards are similar but use a different current formula and step settings; this guide assumes A4988. Drivers soldered onto a newer mainboard can't be reused.</td></tr>
+  <tr><td>Power supply</td><td>A 12 V brick or open-frame supply</td><td><b>12 V only.</b> Many newer printers run at 24 V; don't use 24 V without re-checking the design. At least 2 A. A brick with a barrel plug is easiest; an open-frame supply needs an enclosure and mains wiring you are qualified to do.</td></tr>
+  <tr><td>Motor cables and connectors</td><td>4-wire motor cables, JST-XH and Dupont connectors, endstop cables</td><td>Motor cables keep their connector at the motor end. Endstop cables make good signal leads.</td></tr>
+  <tr><td>Screws and inserts</td><td>M3 screws everywhere; often heat-set inserts in printed parts</td><td>Countersunk M3 × 6 and × 10 are needed; check the lengths.</td></tr>
+  <tr><td>Switch, fuse holder, wire</td><td>Rocker switch, fuse holder, silicone wire</td><td>The front wall takes a 12.5 mm round push-button; a rocker switch doesn't fit the hole. Wire: 20–22 AWG for power, 24–26 AWG for signals.</td></tr>
+  <tr><td>Buck converter</td><td>Sometimes an LM2596 module for fans or lights</td><td>Must be adjustable and set to 5.0 V before use (step 4).</td></tr>
+  <tr><td>Filament</td><td>Leftover spools</td><td>PLA or ABS. No flexible filament.</td></tr>
+</table></div>
+</section>
+
+<!-- ================================================================= -->
+<section id="bom">
+<h2><span class="n">◆</span> Bill of materials</h2>
+<p>Reference designators (A1, J1 …) match the wiring diagram. "Salvage" marks parts that can usually come from an old 3D printer.</p>
+<h3>Printed parts</h3>
+<div class="tablewrap"><table>
+  <tr><th>Part</th><th>Qty</th><th>Solid volume each</th><th>What it is</th></tr>
+  <tr><td><code>main_body</code></td><td class="q">1</td><td class="q">148.9 cm³</td><td>The body: motor pockets, deck, ears, front wall, side rails. 252.5 × 139.4 mm footprint: <b>needs a bed of at least 253 mm</b>.</td></tr>
+  <tr><td><code>base_plate</code></td><td class="q">1</td><td class="q">14.8 cm³</td><td>Closes the bottom; carries the electronics on a 10 mm grid of pilot holes.</td></tr>
+  <tr><td><code>knob_gear</code></td><td class="q">2</td><td class="q">11.6 cm³</td><td>49 teeth, with the socket that grips the toy's knob.</td></tr>
+  <tr><td><code>motor_pinion</code></td><td class="q">2</td><td class="q">9.8 cm³</td><td>39 teeth, with a hub for an M3 insert and clamping screw.</td></tr>
+  <tr><td><code>gear_cover</code></td><td class="q">2</td><td class="q">23.7 cm³</td><td>Domed cover over a gear pair (same part both sides).</td></tr>
+  <tr><td><code>pinion_cap</code></td><td class="q">2</td><td class="q">4.1 cm³</td><td>Round cap that locks the cover.</td></tr>
+  <tr><td><code>clamp_frame</code></td><td class="q">2</td><td class="q">31.3 cm³</td><td>The C of a clamp, with its thread and key.</td></tr>
+  <tr><td><code>clamp_screw</code></td><td class="q">2</td><td class="q">6.7 cm³</td><td>14 mm screw with a 30 mm knob.</td></tr>
+  <tr><td><code>pressure_foot</code></td><td class="q">2</td><td class="q">1.2 cm³</td><td>18 mm foot, captive on the screw.</td></tr>
+  <tr><td><code>name_label_racing</code></td><td class="q">1</td><td class="q">2.1 cm³</td><td>"Sketch-O-Tron 3000" label, two colours.</td></tr>
+  <tr><td colspan="2"><b>Total</b></td><td class="q"><b>≈ 343 cm³</b></td><td>Solid volume. With 3–4 perimeters and 25–40 % infill the printer uses much less; your slicer gives the real weight.</td></tr>
+</table></div>
+<h3>Electronics</h3>
+<div class="tablewrap"><table>
+  <tr><th>Ref</th><th>Part</th><th>Qty</th><th>Notes</th><th>Salvage</th></tr>
+  <tr><td>A1</td><td>ESP32-2432S028R "CYD" touchscreen board, resistive touch</td><td class="q">1</td><td>The 2.8" "Cheap Yellow Display". Used only through its own connectors and the short 4-pin cables that come with it.</td><td></td></tr>
+  <tr><td>A2, A3</td><td>A4988 stepper driver carrier, Pololu pin-out</td><td class="q">2</td><td>A2 drives motor 1, A3 motor 2. Wired for half steps.</td><td class="yes">✓</td></tr>
+  <tr><td>A4</td><td>MCP23017 I/O expander breakout</td><td class="q">1</td><td>I²C address 0x20 (A0–A2 to ground). Check whether it already has pull-up resistors.</td><td></td></tr>
+  <tr><td>A5</td><td>LM2596 adjustable buck converter module</td><td class="q">1</td><td>Set to 5.0 V. About 43 × 21 mm.</td><td class="yes">✓</td></tr>
+  <tr><td>M1, M2</td><td>NEMA 17 bipolar stepper motor, 4 wires, 5 mm shaft</td><td class="q">2</td><td>Measured reference: 41.75 × 41.75 × 37.75 mm, shaft 20 mm above the boss. 1.8° per step assumed.</td><td class="yes">✓</td></tr>
+  <tr><td>J1</td><td>Panel DC barrel jack, 11 mm mounting hole</td><td class="q">1</td><td>Centre positive, to match the adapter.</td><td></td></tr>
+  <tr><td>S1</td><td>Push-on/push-off switch, 12.5 mm mounting hole</td><td class="q">1</td><td>Rated at least 2 A at 12 V DC.</td><td></td></tr>
+  <tr><td>F1</td><td>Fuse T2A slow-blow, 5 × 20 mm, with inline holder</td><td class="q">1</td><td>Directly after the jack.</td><td class="yes">✓</td></tr>
+  <tr><td>D1</td><td>1N5819 Schottky diode, 1 A 40 V</td><td class="q">1</td><td>Stops USB power flowing back into the 5 V supply.</td><td></td></tr>
+  <tr><td>C1, C2</td><td>100 µF 35 V electrolytic capacitor</td><td class="q">2</td><td>One at each driver's motor supply.</td><td></td></tr>
+  <tr><td>C3</td><td>100 nF ceramic capacitor</td><td class="q">1</td><td>At the MCP23017.</td><td></td></tr>
+  <tr><td>R1, R2</td><td>2.2 kΩ resistor</td><td class="q">2</td><td>I²C pull-ups (SDA, SCL). Leave out if the expander module already has 2.2 kΩ or less.</td><td></td></tr>
+  <tr><td>R3, R5</td><td>4.7 kΩ resistor</td><td class="q">2</td><td>Keep the drivers off (ENABLE high) at power-up.</td><td></td></tr>
+  <tr><td>R4</td><td>10 kΩ resistor</td><td class="q">1</td><td>MCP23017 RESET pull-up.</td><td></td></tr>
+  <tr><td>R6–R9</td><td>10 kΩ resistor</td><td class="q">4</td><td>STEP and DIR pull-downs, at the drivers.</td><td></td></tr>
+  <tr><td>TB1–TB3</td><td>Terminal strips or lever connectors</td><td class="q">3</td><td>TB1 +12 V, TB2 ground star (8-way), TB3 +3.3 V.</td><td></td></tr>
+  <tr><td>—</td><td>Power adapter 12 V DC, ≥ 2 A, centre positive</td><td class="q">1</td><td>Load is up to about 1.5 A.</td><td class="yes">✓</td></tr>
+  <tr><td>—</td><td>microSD card, FAT (32 GB SDHC tested)</td><td class="q">1</td><td>Optional: more pictures, and the user manual.</td><td></td></tr>
+</table></div>
+<h3>Fasteners</h3>
+<p>All M3. The printed holes are 2.7 mm pilots for self-tapping into plastic.</p>
+<div class="tablewrap"><table>
+  <tr><th>Item</th><th>Qty</th><th>Where</th></tr>
+  <tr><td>Countersunk M3 × 6</td><td class="q">8</td><td>Motors to the deck (4 each)</td></tr>
+  <tr><td>Countersunk M3 × 10</td><td class="q">4</td><td>Base plate</td></tr>
+  <tr><td>M3 × 4 screw</td><td class="q">4</td><td>Touchscreen board to its mounts</td></tr>
+  <tr><td>M3 heat-set insert, short (3 mm long, 4.0 mm hole)</td><td class="q">4</td><td>Touchscreen mounts</td></tr>
+  <tr><td>M3 heat-set insert (4.0 mm hole, up to 5 mm long)</td><td class="q">2</td><td>Pinion hubs</td></tr>
+  <tr><td>M3 × 6 set screw (or a short cap screw)</td><td class="q">2</td><td>Clamps each pinion to its motor shaft</td></tr>
+  <tr><td>Screws, stand-offs or cable ties</td><td class="q">—</td><td>Electronics on the base plate, as your boards need</td></tr>
+</table></div>
+<h3>Wire and connectors</h3>
+<div class="tablewrap"><table>
+  <tr><th>Item</th><th>Use</th></tr>
+  <tr><td>20 AWG (0.5 mm²) wire</td><td>Jack → fuse → switch → TB1, and the motor supply</td></tr>
+  <tr><td>22 AWG wire</td><td>Motor leads, the 5 V feed</td></tr>
+  <tr><td>24–26 AWG wire</td><td>Logic signals</td></tr>
+  <tr><td>Female pin headers</td><td>Sockets for the expander and each A4988 on a small driver board</td></tr>
+  <tr><td>Screw terminals</td><td>Motor supply and ground at the drivers</td></tr>
+  <tr><td>4-pin JST-XH (or similar), 1 per motor</td><td>Unplug the motors for service</td></tr>
+  <tr><td>2.54 mm headers</td><td>One per signal cable</td></tr>
+  <tr><td>micro-USB cable with a right-angle plug</td><td>Programming in place (base plate off)</td></tr>
+</table></div>
+</section>
+
+<!-- ================================================================= -->
+<section id="tools">
+<h2><span class="n">◆</span> Tools</h2>
+<ul>
+  <li>A 3D printer with a bed of at least 253 mm (for the body), and a 0.4 mm nozzle or smaller.</li>
+  <li>Soldering iron (for the heat-set inserts and the wiring), solder, heat-shrink.</li>
+  <li>Multimeter (essential: polarity, 5 V setting, current limit, finding motor coils).</li>
+  <li>Small screwdrivers, including an insulated one for the trimmers.</li>
+  <li>A file or rotary tool for the motor shaft flats (unless your motors already have them).</li>
+  <li>Wire strippers, side cutters, crimp tool for the connectors.</li>
+  <li>A computer with USB to load the firmware (PlatformIO).</li>
+</ul>
+</section>
+
+<!-- ================================================================= -->
+<section id="coupons">
+<h2><span class="n">1</span> Print the test pieces</h2>
+<p>Small test pieces ("coupons") check that your printer and material produce the fits the design needs. They cost a few grams and save reprinting the body.</p>
+<div class="tablewrap"><table>
+  <tr><th>Coupon</th><th>What it checks</th></tr>
+  <tr><td><code>coupon_knob_fit</code></td><td>The knob socket grips the toy's knob</td></tr>
+  <tr><td><code>coupon_gear_mesh</code></td><td>A pinion and a knob gear mesh smoothly at the right distance</td></tr>
+  <tr><td><code>coupon_fits</code></td><td>Holes and pins of the main clearances</td></tr>
+  <tr><td><code>coupon_motor_pocket</code></td><td>A motor slides into its pocket and is held</td></tr>
+  <tr><td><code>coupon_snap</code></td><td>The gear cover's legs and slots</td></tr>
+  <tr><td><code>coupon_bezel</code></td><td>The touchscreen fits its opening</td></tr>
+  <tr><td><code>coupon_jack</code>, <code>coupon_switch</code></td><td>Your jack and switch fit their holes</td></tr>
+  <tr><td><code>coupon_thread</code></td><td>The clamp thread turns freely (print it before the clamp frames)</td></tr>
+</table></div>
+<p>All parts and coupons are generated as STL files by the design's build script (see <a href="#files">Design files</a>).</p>
+</section>
+
+<!-- ================================================================= -->
+<section id="print">
+<h2><span class="n">2</span> Print the parts</h2>
+<p><b>All parts:</b> PLA or ABS (no flexible filament), 3–4 perimeters, 25–40 % infill. The gears: 0.2 mm layers or finer, slow outer walls, seam on a tooth root. The STL files are already turned to their printing orientation.</p>
+<div class="note"><b>PLA or ABS?</b>The design's thread clearances follow the material set in <code>hardware/cad/config.scad</code> (<code>print_material</code>, currently "ABS"). If you print the clamps in PLA, set it to "PLA" and generate the files again.</div>
+<div class="grid">
+  <figure class="cad"><img src="img/cad-part_main_body.png" alt="The main body in its printing orientation, deck down."><figcaption><b>Body.</b> Deck down. Supports under the back part of each side rail (it starts 4.5 mm above the bed). Needs a 253 mm bed.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_base_plate.png" alt="The base plate, flat."><figcaption><b>Base plate.</b> Flat, countersinks on the bed side. No supports.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_knob_gear.png" alt="The knob gear, teeth down."><figcaption><b>Knob gear × 2.</b> Tooth face down, no supports.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_motor_pinion.png" alt="The motor pinion, teeth down."><figcaption><b>Pinion × 2.</b> Teeth down, no supports.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_gear_cover.png" alt="The gear cover standing on its legs."><figcaption><b>Gear cover × 2.</b> Upright on its three legs, supports from the bed under the rim and inside (both hidden).</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_pinion_cap.png" alt="The pinion cap on its spigot."><figcaption><b>Cap × 2.</b> Standing on its spigot, with a brim. Remove any "elephant's foot" from the spigot.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_clamp_frame.png" alt="The clamp frame lying on its front face."><figcaption><b>Clamp frame × 2.</b> On its front face, no supports. 4+ perimeters, 40 %+ infill. Run the screw through once to clear the thread.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_clamp_screw.png" alt="The clamp screw standing on its knob."><figcaption><b>Clamp screw × 2.</b> Standing on the knob. 100 % infill or 5 perimeters.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_pressure_foot.png" alt="The pressure foot."><figcaption><b>Foot × 2.</b> Contact face down.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-part_name_label_racing.png" alt="The name label, backing down."><figcaption><b>Name label.</b> Backing down. <b>Change filament at 1.2 mm</b> (after layer 6 at 0.2 mm) for coloured letters. Enable thin walls (Arachne).</figcaption></figure>
+</div>
+<figure class="cad narrow"><img src="img/cad-label_options.png" alt="Six lettering options for the name label."><figcaption>The label comes in six lettering styles; Racing Sans One is the one on the reference machine.</figcaption></figure>
+</section>
+
+<!-- ================================================================= -->
+<section id="motors">
+<h2><span class="n">3</span> Prepare the motors</h2>
+<figure class="sheet"><img src="img/stepper_motor.png" alt="Dimensioned drawing of the stepper motor."><figcaption>The reference motor, as measured.</figcaption></figure>
+<h3>Grind a flat on each shaft</h3>
+<p>Each pinion is keyed to a flat on its motor shaft and clamped by an M3 screw. <b>Flat: 0.5 mm deep (4.5 mm across the flat), on the top 12 mm of the shaft.</b> A file or a rotary tool works; protect the motor from filings with tape. Many salvaged motors already have a flat: check it is at least 12 mm long.</p>
+<h3>Find the coil pairs</h3>
+<ol class="steps">
+  <li>With the motor unplugged, measure the resistance between pairs of its four wires. <b>Don't trust the wire colours.</b></li>
+  <li>Two wires of the same coil read a few ohms. Wires of different coils read open. You find two pairs: coil A and coil B.</li>
+  <li>Check: short one pair together. The shaft becomes noticeably harder to turn.</li>
+  <li>Label the pairs. Coil A goes to the driver's 1A/1B, coil B to 2A/2B.</li>
+</ol>
+</section>
+
+<!-- ================================================================= -->
+<section id="boards">
+<h2><span class="n">4</span> Prepare the electronics</h2>
+<h3>Set the 5 V regulator first</h3>
+<ol class="steps">
+  <li>Connect only the LM2596's IN+ and IN− to the 12 V supply. Nothing on its output.</li>
+  <li>Switch on and measure OUT+ to OUT−. Turn the multi-turn trimmer slowly until the meter reads <b>5.00 V</b> (± 0.05).</li>
+  <li>Switch off and on again: the reading must come back the same.</li>
+  <li>Only then wire the output (step 8).</li>
+</ol>
+<h3>Driver boards: half steps</h3>
+<p>On each A4988: <b>MS1 to 3.3 V, MS2 and MS3 to ground</b> (half step, fixed by wiring). RESET is linked to SLEEP, and both go to 3.3 V. Put the 10 kΩ STEP and DIR pull-downs (R6–R9) and the 100 µF capacitor (C1/C2) across VMOT and ground right at each driver. A small perfboard with female headers for the two drivers and the expander keeps everything pluggable.</p>
+<h3>Expander</h3>
+<p>Tie A0, A1 and A2 to ground (address 0x20). Fit C3 (100 nF) across its supply and the 10 kΩ RESET pull-up (R4). Look at the module for existing I²C pull-up resistors: the total on each line must not drop below 1.1 kΩ, so leave R1/R2 out if the module already has 2.2 kΩ or less.</p>
+</section>
+
+<!-- ================================================================= -->
+<section id="cyd">
+<h2><span class="n">5</span> Mount the touchscreen</h2>
+<p>Steps 5 to 7 are done with the body upside down.</p>
+<figure class="cad"><img src="img/cad-detail_cyd.png" alt="The touchscreen sitting in the deck, flush with the top."></figure>
+<ol class="steps">
+  <li>Press four short M3 heat-set inserts into the touchscreen mounts with the soldering iron, from below.</li>
+  <li>Put the board in tilted, <b>card-slot edge first</b>, into the 1.2 mm groove in the front wall, then lower it onto the mounts.</li>
+  <li>Fix it with four M3 × 4 screws. The screen ends up flush with the deck, and the light sensor sits under its 3 mm hole.</li>
+</ol>
+</section>
+
+<!-- ================================================================= -->
+<section id="front">
+<h2><span class="n">6</span> Switch, jack and name label</h2>
+<figure class="cad"><img src="img/cad-detail_power.png" alt="The front wall with the switch, the jack, the label and the card slot."></figure>
+<ol class="steps">
+  <li>Fit the <b>switch</b> on the left and the <b>jack</b> on the right of the front wall (60 mm apart). Tighten their nuts.</li>
+  <li>Solder their wires now (see step 8): it is easier before the motors are in.</li>
+  <li>Glue the <b>name label</b> flat with thin double-sided tape or gel superglue: centred on the body (not on the card slot, which is 4.9 mm off centre), "3000" between the switch and the jack, its top edge at least 1 mm below the card's finger recess.</li>
+</ol>
+</section>
+
+<!-- ================================================================= -->
+<section id="mountmotors">
+<h2><span class="n">7</span> Motors</h2>
+<ol class="steps">
+  <li>Push each motor into its pocket (the ribs hold it): face against the deck, the round boss in its bore, <b>cable toward the front</b>.</li>
+  <li>Turn the body over and screw each motor down with four countersunk M3 × 6 screws from the top of the deck. The heads sit flush. Do this now: the pinions cover the screws later.</li>
+  <li>Lead each motor cable through the port in its pocket wall into the centre section, and tie it to the bar there so a pull can't unplug it.</li>
+</ol>
+<figure class="cad narrow"><img src="img/cad-view_bottom.png" alt="The underside: the motors in their pockets and the base plate."><figcaption>From below, base plate fitted.</figcaption></figure>
+</section>
+
+<!-- ================================================================= -->
+<section id="wiring">
+<h2><span class="n">8</span> Wiring</h2>
+<div class="danger"><b>Never connect or disconnect a motor while the power is on.</b>The driver can be destroyed instantly.</div>
+<figure class="sheet"><a href="img/wiring_diagram.png"><img src="img/wiring_diagram.png" alt="The full wiring diagram: power from the jack through the fuse and switch, the 5 V regulator to the touchscreen board, the I2C cable to the expander, the expander to both drivers, and the motors."></a><figcaption>The wiring diagram (tap to open it full size). Colours: dark red 12 V, red 5 V, pink 3.3 V, blue I²C, green STEP, purple DIR, orange ENABLE.</figcaption></figure>
+<h3>The connections, in plain words</h3>
+<h4>Power</h4>
+<ul>
+  <li>Jack <b>+</b> → fuse F1 (T2A) → switch S1 → <b>TB1</b>, the switched 12 V strip.</li>
+  <li>From TB1: each driver's <b>VMOT</b> (with its 100 µF capacitor) and the LM2596's <b>IN+</b>.</li>
+  <li>LM2596 <b>OUT+</b> (5.0 V) → diode D1 (<b>band toward the touchscreen</b>) → touchscreen connector <b>P1-1 VIN</b>.</li>
+  <li>The touchscreen's own 3.3 V, on <b>CN1-1</b>, feeds <b>TB3</b>. TB3 feeds the expander's VCC and both drivers' VDD, SLEEP and RESET.</li>
+  <li><b>Ground: a star at TB2.</b> One wire each from the jack's −, the LM2596's IN− and OUT−, each driver's two GND pins, and the touchscreen's P1-4. The expander's ground comes through its I²C cable.</li>
+</ul>
+<h4>Signals</h4>
+<ul>
+  <li><b>I²C:</b> touchscreen <b>P3</b> → expander: P3-1 (IO21) = SDA, P3-2 (IO22) = SCL, P3-4 = GND. Keep it under 30 cm, twisted with ground. Pull-ups R1/R2 to 3.3 V.</li>
+  <li><b>Expander → drivers:</b> GPA0 → A2 STEP, GPA1 → A3 STEP, GPA2 → A2 DIR, GPA3 → A3 DIR, GPA4 → A2 ENABLE, GPA5 → A3 ENABLE. ENABLE pull-ups R3/R5 (4.7 kΩ) to 3.3 V keep the drivers off until the firmware is running.</li>
+  <li><b>Motors:</b> coil A → 1A/1B, coil B → 2A/2B on each driver, through the JST connectors.</li>
+  <li>The touchscreen board is used only through its connectors P1, P3 and CN1. <b>Nothing is soldered to it.</b></li>
+</ul>
+<h3>Where it goes</h3>
+<figure class="sheet"><img src="img/layout.png" alt="Plan of the centre section: the drivers at the ends by the cable ports, the switch, expander and 3.3 V strip on the left, the 12 V and ground strips and fuse in the centre, the regulator at the back, the diode and jack on the right."><figcaption>Suggested layout in the 142 × 56 mm centre section (seen from above, touchscreen removed). Power wires low on the base plate, logic wires high; where they cross, at right angles.</figcaption></figure>
+<h3>Before closing up</h3>
+<ul class="check">
+  <li>The supply's plug: centre positive, measured with the meter.</li>
+  <li>The regulator reads 5.0 V with nothing connected.</li>
+  <li>The diode's band points toward the touchscreen.</li>
+  <li>Every ground goes to the TB2 star.</li>
+  <li>Motor leads tied at the cable ports, clear of the regulator and the driver heat sinks.</li>
+  <li>Motors still unplugged.</li>
+</ul>
+<p>Fix the electronics to the base plate (screws, stand-offs or cable ties into the pilot-hole grid) and close it with four countersunk M3 × 10 screws.</p>
+</section>
+
+<!-- ================================================================= -->
+<section id="powerup">
+<h2><span class="n">9</span> First power-up and firmware</h2>
+<p>Go step by step and stop at the first one that fails. Motors stay unplugged until the current limit is set.</p>
+<ol class="steps">
+  <li><b>Polarity.</b> Measure the adapter's plug: the centre reads +12 V against the sleeve.</li>
+  <li><b>Power.</b> Switch on. The touchscreen board's VIN (P1-1) reads about 4.6–4.7 V (5.0 V less the diode). 5.0 V means D1 is bridged; 0 V means it is the wrong way round.</li>
+  <li><b>Firmware.</b> Connect the board by USB and load the firmware with PlatformIO:
+<pre><code>pio run -e cyd -t upload --upload-port /dev/ttyUSB0
+~/.platformio/penv/bin/python firmware/devtool.py boot</code></pre>
+    The log ends with <code>ready:</code>. Loading the firmware replaces the board's original software; to keep a copy, read it out first with <code>esptool --port /dev/ttyUSB0 read-flash 0 0x400000 cyd-original.bin</code>.</li>
+  <li><b>The expander.</b> In the serial console (<code>pio device monitor</code>), type <code>i2cdiag</code>. It reports each line's pull-up and rise time, finds the chip at 0x20, and tests reading it at 100–400 kHz. If it only works at 100 kHz, an I²C pull-up is too weak: fix it, or use the firmware build <code>cyd-i2c100</code>.</li>
+  <li><b>Safe states.</b> With nothing written to the expander, both drivers' ENABLE reads at least 2.5 V (off).</li>
+  <li><b>Current limit</b>, each driver, motor unplugged, power on: read the current-sense resistor on the board (R050, R068 or R100), choose about 70 % of the motor's rated current (at most about 1 A without a heat sink), and turn the trimmer until VREF = 8 × current × RCS. Example: 0.7 A on an R068 board is 0.38 V, measured from the trimmer's metal top to ground.
+    <div class="tablewrap"><table style="min-width:0;max-width:420px"><tr><th>Marking</th><th>VREF per amp</th></tr><tr><td>R050</td><td>0.40 V</td></tr><tr><td>R068</td><td>0.544 V</td></tr><tr><td>R100</td><td>0.80 V</td></tr></table></div></li>
+  <li><b>Switch off</b>, wait for the capacitors to drain, plug the motors in.</li>
+  <li><b>Machine profile.</b> On the touchscreen: Settings, Machine, <b>V3 hardware (A4988 via MCP23017)</b>. The serial log reports <code>Motion initialized (driver: A4988 via MCP23017)</code>; if the expander can't be found or set up, the screen reports a motion fault instead.</li>
+  <li><b>First moves</b>, with the mechanism off the toy: Manual Control, hold an arrow briefly. Both motors turn, smoothly. After a few minutes, the driver chips are warm but you can keep a finger on them; if not, lower VREF.</li>
+</ol>
+<p>The complete checklist, with what each measurement should read, is in <code>hardware/electrical/v3/README.md</code>, section 10.</p>
+</section>
+
+<!-- ================================================================= -->
+<section id="gears">
+<h2><span class="n">10</span> Gears and covers</h2>
+<figure class="cad"><img src="img/cad-detail_gear_left.png" alt="A pinion meshing with a knob gear, cover removed."></figure>
+<div class="warn"><b>Herringbone gears go on together.</b>Their V-shaped teeth can't be slid into mesh one at a time. Put the pinion and the knob gear on as a meshed pair, and take them off the same way.</div>
+<ol class="steps">
+  <li>Press an M3 heat-set insert into each pinion's hub.</li>
+  <li>Hold a pinion and a knob gear meshed, and lower them together: the pinion onto the motor shaft with its insert over the flat, the knob gear into its bore in the deck.</li>
+  <li>Set the pinion just clear of the deck (about 0.6 mm) and tighten the clamping screw onto the flat.</li>
+  <li>Fit each <b>cover</b>: hold it about 1.5 mm toward the toy side with its three legs over the three slots, lower it, slide it toward you until it stops (the hooks are now under the deck), then press the round <b>cap</b> in. The cap locks the cover.</li>
+</ol>
+<figure class="cad"><img src="img/cad-assembly_open.png" alt="The complete assembly with the covers off, showing both gear pairs."><figcaption>Both gear pairs in place, covers off.</figcaption></figure>
+<p>To take a cover off: pull the cap out, slide the cover toward the toy, lift it.</p>
+</section>
+
+<!-- ================================================================= -->
+<section id="clamps">
+<h2><span class="n">11</span> Clamps and the toy</h2>
+<div class="two">
+  <figure class="cad"><img src="img/cad-clamp_exploded.png" alt="A clamp pulled apart: screw, frame, foot."></figure>
+  <figure class="cad"><img src="img/cad-clamp_section.png" alt="Cross-section of a clamp on the toy and the body's rail."><figcaption>Section through a fitted clamp: the jaw under the toy, the foot on its front, the key in the body's rail.</figcaption></figure>
+</div>
+<ol class="steps">
+  <li>Screw each clamp screw down through its frame; the first time, run it right through and back once or twice.</li>
+  <li>Hold the knob and screw the foot onto the screw's tip, clockwise seen from above, about 2½ turns (a left-hand thread: it stays on when the clamp is loosened).</li>
+  <li>Turn the screws back until the feet stop under the frames.</li>
+  <li>Fit Sketch-O-Tron to the toy and clamp it, as described in the user manual, section 4 (<a href="../manual/index.html#fitting">Fitting it to the Etch A Sketch</a>): lower it straight onto the knobs, push a clamp on from each side, tighten firm but not hard.</li>
+</ol>
+<figure class="cad"><img src="img/cad-clamp_installed.png" alt="The device on the toy with both clamps fitted."></figure>
+</section>
+
+<!-- ================================================================= -->
+<section id="calibrate">
+<h2><span class="n">12</span> Calibrate and test</h2>
+<p>The user manual, section 10 (<a href="../manual/index.html#calibration">Setting up a machine</a>), walks through it:</p>
+<ol class="steps">
+  <li><b>Directions:</b> right moves right, down moves down. Flip an axis in Settings, Machine; if left/right moves up/down, the motors are on the opposite knobs: set the axis swap.</li>
+  <li><b>Origin and area:</b> set the origin in the top-left corner, find the bottom-right corner, enter the drawing area and travel limits.</li>
+  <li><b>Machine tests</b> with <code>firmware/machine_test.py</code>: the aspect test makes circles round, the repeat test shows slack, the speed test finds the fastest clean speed. Results are recorded in <code>docs/measurements/machine_tests.tsv</code>.</li>
+  <li>Mark the machine calibrated, shake the screen, and draw.</li>
+</ol>
+</section>
+
+<!-- ================================================================= -->
+<section id="dimensions">
+<h2><span class="n">◆</span> Dimensions</h2>
+<figure class="sheet"><a href="img/drawing_top.png"><img src="img/drawing_top.png" alt="Dimensioned top view."></a><figcaption>Top view.</figcaption></figure>
+<div class="two">
+  <figure class="sheet"><a href="img/drawing_front.png"><img src="img/drawing_front.png" alt="Dimensioned front view."></a><figcaption>Front view.</figcaption></figure>
+  <figure class="sheet"><a href="img/drawing_side.png"><img src="img/drawing_side.png" alt="Dimensioned side view."></a><figcaption>Side view.</figcaption></figure>
+</div>
+<p>The toy it fits: the classic Etch A Sketch No. 33700, about 29 mm thick, knobs 189.5 mm apart.</p>
+</section>
+
+<section id="files">
+<h2><span class="n">◆</span> Design files</h2>
+<div class="tablewrap"><table>
+  <tr><th>What</th><th>Where</th><th>How to regenerate</th></tr>
+  <tr><td>3D model (OpenSCAD)</td><td><code>hardware/cad/</code> (<code>main.scad</code>, <code>config.scad</code>, <code>modules/</code>)</td><td>Open <code>main.scad</code> and set <code>part</code></td></tr>
+  <tr><td>STL files of every part and coupon</td><td><code>hardware/cad/exports/concept-stl/</code></td><td><code>python3 hardware/cad/build.py parts</code></td></tr>
+  <tr><td>Renders and dimensioned drawings</td><td><code>hardware/cad/exports/previews/</code>, <code>drawings/</code></td><td><code>python3 hardware/cad/build.py views</code> / <code>drawings</code></td></tr>
+  <tr><td>Print guide, assembly notes, clamp design</td><td><code>hardware/cad/documentation/</code></td><td>—</td></tr>
+  <tr><td>Wiring diagram, layout, wire list</td><td><code>hardware/electrical/v3/</code> (<code>connections.md</code>: every wire W01–W74 with colours)</td><td><code>python3 hardware/electrical/v3/wiring.py build</code></td></tr>
+  <tr><td>Firmware</td><td><code>firmware/</code>, <code>core/</code>, <code>ui/</code></td><td><code>pio run</code></td></tr>
+  <tr><td>This guide's pictures and animations</td><td><code>docs/build/img/</code></td><td><code>python3 docs/build/build_guide.py --animate</code></td></tr>
+</table></div>
+<p>OpenSCAD 2021.01 or newer with the Manifold back end. The STL folder is not stored in the repository: generate it.</p>
+</section>
+
+<section id="open">
+<h2><span class="n">◆</span> Open points</h2>
+<p>These values in the design are placeholders or assumptions. Check them against your own parts before printing the body:</p>
+<ul>
+  <li>The motor's mounting-hole pattern (31 mm square assumed) and thread depth (4 mm), its rated current and coil resistance.</li>
+  <li>The heat-set insert sizes, the switch and jack nut sizes.</li>
+  <li>The touchscreen's exact height (the screen is meant to sit flush), the light sensor's position.</li>
+  <li>The expander and regulator module sizes, and whether the expander module has pull-up resistors.</li>
+  <li>The switch's DC rating (at least 2 A at 12 V).</li>
+</ul>
+<p>Some older notes in <code>hardware/cad/documentation/</code> still describe snap-on gear covers. The covers now slide and lock with the cap (revision 4), as described here.</p>
+<footer>Sketch-O-Tron build guide. Every picture is generated from the design files (<code>docs/build/build_guide.py</code>). Etch A Sketch is a trademark of its owner; Sketch-O-Tron is an independent project.</footer>
+</section>
+</main>
+</div>
+</body>
+</html>
