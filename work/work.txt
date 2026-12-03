@@ -60,3 +60,4 @@ WORK-000055 | completed | Machine tests: aspect ratio, repeatability and speed p
 WORK-000056 | completed | HTML user manual with screenshots, served from the memory card at /manual/ | completed/WORK-000056-html-user-manual-with-screenshots-served.md | SOT-NET-005 | VER-000058
 WORK-000057 | completed | Build guide with bill of materials, salvage notes, renders, wiring and assembly animations | completed/WORK-000057-build-guide-with-bill-of-materials-salva.md | SOT-MECH-009 | VER-000059
 WORK-000058 | completed | CAD previews in the owner's colours: red body, clamps, gears and label backing, silver gear covers, black letters | completed/WORK-000058-cad-previews-in-the-owner-s-colours-red.md | SOT-MECH-006 | VER-000060
+WORK-000060 | completed | Board flashed with 75130d6 (cyd-i2c100): hold-to-move arrows, machine-test patterns, /manual/ | completed/WORK-000060-board-flashed-with-75130d6-cyd-i2c100-ho.md | SOT-ELEC-015 | VER-000061

@@ -481,7 +481,15 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   area of 588 × 446 units at 4 half-steps per unit, `calibrated` set.
   Backlash and millimetres per unit are not measured.
 * Step 14, first drawing: a 35 mm circle as a drawing job ran continuously.
-  A drawing from the simple mode is next.
+  The owner ran a further drawing on 2026-12-03 and stopped it before the flash.
+* 2026-12-03 (REQ-CHAT-20261203-011): backed up (whole flash, 460800 baud;
+  921600 failed with corrupt data) and flashed with master 75130d6, build
+  `cyd-i2c100`: the arrows move while held, the machine-test patterns,
+  `/manual/`. It boots (LittleFS mounted, card found, "Motion initialized
+  (driver: A4988 via MCP23017)", ready); the stored machine settings were
+  kept (`swap_xy`, `invert_x`, 588 × 446, `calibrated`). The boot log shows
+  two `i2cWrite(): ... ESP_ERR_INVALID_STATE` lines before the banner; the
+  expander initializes after them.
 * Steps 13 and 15 have not been run.
 
 | # | Step | How | Expected |

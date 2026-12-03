@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000060",
+ "runs": [
+  {
+   "at": "2026-12-03T23:57:57.192850+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000060",
+   "request": "2026-12-03-i-stopped-my-drawing-it-s-safe-req-chat-20261203-011.md",
+   "request_id": "REQ-CHAT-20261203-011",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261203T185748-1105412"
+   ],
+   "evidence": [
+    "VER-000061"
+   ],
+   "head": "75130d6a69b6a854153df2ff24ccd00bf0fe15ea",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}
