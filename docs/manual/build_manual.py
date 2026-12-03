@@ -8,15 +8,20 @@ come from three places, all generated, so they follow the software:
     mode by touch, the virtual Etch A Sketch);
   * the browser interface: the browser test `tests/web/e2e.mjs` with a
     screenshot folder (needs Node and Chrome);
-  * the device itself: the CAD previews in hardware/cad/exports/previews/
-    (rendered by hardware/cad/build.py), scaled down.
+  * the device itself: rendered with OpenSCAD from hardware/cad/main.scad, with
+    the cameras of the CAD previews (hardware/cad/build.py) but in the owner's
+    colours (look = "owner" in hardware/cad/config.scad: red body, clamps and
+    gears, silver gear covers, black letters on red), then scaled down. The
+    previews themselves and the build guide keep a colour per printed part.
 
     python3 docs/manual/build_manual.py                     rebuild docs/manual/img/
+    python3 docs/manual/build_manual.py --cad-only          only the pictures of the device
     python3 docs/manual/build_manual.py --copy-to /media/me/CARD
                                                             also copy the manual to a memory card
                                                             (as the folder "manual" in its root)
 
-Needs a desktop build (default build/debug) and Pillow.
+Needs a desktop build (default build/debug), Pillow and OpenSCAD ($OPENSCAD,
+the PATH or an AppImage on the Desktop, as for hardware/cad/build.py).
 """
 import argparse
 import os
@@ -29,7 +34,7 @@ from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-PREVIEWS = os.path.join(REPO, "hardware/cad/exports/previews")
+CADDIR = os.path.join(REPO, "hardware/cad")
 
 # Touchscreen screenshots used by the manual (name in the screenshot folder, without .png).
 SCREENS = [
@@ -48,7 +53,7 @@ SCREENS = [
 ]
 # Browser screenshots.
 WEB = ["web-dashboard", "web-artwork", "web-converter-path", "web-drawing", "web-manual", "web-settings"]
-# CAD previews: name -> width in the manual's folder.
+# Views of the device (names of hardware/cad/build.py VIEWS) -> width in the manual's folder.
 CAD = {"assembly": 900, "install": 900, "clamp_installed": 900, "clamp_exploded": 700, "clamp_section": 700,
        "detail_power": 900, "detail_cyd": 700, "detail_gear_left": 700, "exploded": 900}
 
@@ -82,27 +87,46 @@ def save_png(src, dst, width=None, palette=False, crop=False):
     im.save(dst, optimize=True)
 
 
+def render_cad(out_dir):
+    """Renders CAD's views into out_dir in the owner's colours (config.scad look = "owner")."""
+    sys.path.insert(0, CADDIR)
+    import build as cad
+    cad.OPENSCAD = cad.find_openscad()
+    cad.EXTRA = ["-D", 'look="owner"']
+    for n in CAD:
+        part, camera, ortho, fit = cad.VIEWS[n]
+        ok, text = cad.png("main.scad", os.path.join(out_dir, n + ".png"), {"part": part}, camera, ortho, fit=fit)
+        if not ok:
+            sys.exit(f"OpenSCAD failed on {n}:\n{text[-600:]}")
+        print("  rendered", n)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--build", default="build/debug")
     ap.add_argument("--no-web", action="store_true", help="keep the browser screenshots that are there")
+    ap.add_argument("--cad-only", action="store_true", help="only the pictures of the device (OpenSCAD)")
     ap.add_argument("--copy-to", help="a memory card's folder: the manual is copied to <folder>/manual")
     args = ap.parse_args()
     sim = os.path.join(REPO, args.build, "sketch-o-tron-sim")
     img = os.path.join(HERE, "img")
     os.makedirs(img, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=os.path.join(REPO, "tmp") if os.path.isdir(os.path.join(REPO, "tmp")) else None) as work:
-        shots = os.path.join(work, "shots")
-        run([sim, "screenshots", "--out", shots], stdout=subprocess.DEVNULL)
-        for n in SCREENS:
-            save_png(os.path.join(shots, n + ".png"), os.path.join(img, n + ".png"))
-        if not args.no_web:
-            web = os.path.join(work, "web")
-            run(["node", "tests/web/e2e.mjs", sim, web], stdout=subprocess.DEVNULL)
-            for n in WEB:
-                save_png(os.path.join(web, n + ".png"), os.path.join(img, n + ".png"), width=1000, palette=True)
-    for n, w in CAD.items():
-        save_png(os.path.join(PREVIEWS, n + ".png"), os.path.join(img, "cad-" + n + ".png"), width=w, palette=True, crop=True)
+        if not args.cad_only:
+            shots = os.path.join(work, "shots")
+            run([sim, "screenshots", "--out", shots], stdout=subprocess.DEVNULL)
+            for n in SCREENS:
+                save_png(os.path.join(shots, n + ".png"), os.path.join(img, n + ".png"))
+            if not args.no_web:
+                web = os.path.join(work, "web")
+                run(["node", "tests/web/e2e.mjs", sim, web], stdout=subprocess.DEVNULL)
+                for n in WEB:
+                    save_png(os.path.join(web, n + ".png"), os.path.join(img, n + ".png"), width=1000, palette=True)
+        cad = os.path.join(work, "cad")
+        os.makedirs(cad)
+        render_cad(cad)
+        for n, w in CAD.items():
+            save_png(os.path.join(cad, n + ".png"), os.path.join(img, "cad-" + n + ".png"), width=w, palette=True, crop=True)
     total = sum(os.path.getsize(os.path.join(img, f)) for f in os.listdir(img))
     print(f"{len(os.listdir(img))} pictures, {total / 1024:.0f} KB in {os.path.relpath(img, REPO)}")
     if args.copy_to:

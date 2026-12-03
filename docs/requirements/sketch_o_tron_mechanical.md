@@ -159,6 +159,16 @@ printable parts with their plastic volume and file hash
 longer exist are removed, so that a superseded part is not printed by
 mistake (REQ-CHAT-20261127-001).
 
+The previews have two looks (REQ-CHAT-20261203-007), set by `look` in
+`hardware/cad/config.scad`: "parts" gives every printed part a colour of its
+own, so the parts can be told apart (the CAD previews and the build guide);
+"owner" shows the device in the owner's colours, with the main body, the
+clamps and the gears in the toy's red, the gear covers and pinion caps silver,
+and the name label with black letters on the same red (the user manual's
+pictures). The section views, which cut through parts that touch, keep a
+colour per part in both looks. Colours are preview settings only; they change
+no exported part.
+
 *Verification:* `python3 hardware/cad/build.py all` (renders every part and
 view; fails on any OpenSCAD error or warning; `check` and `parts` compare the
 printed parts with their recorded hashes).

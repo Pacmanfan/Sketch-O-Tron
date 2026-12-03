@@ -45,9 +45,9 @@ module sect(on) {
 // e > 0 pulls the parts apart the way they are assembled: screw upward, foot downward (it is screwed on); out moves the whole clamp away from the toy.
 // cut: show it cut through the screw axis.
 module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
-    color(c_frame) sect(cut) at_clamp(s) translate([out, 0, 0]) frame_at(state);
-    color(c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 34]) screw_at(state);
-    color(c_foot) sect(cut) at_clamp(s) translate([out, 0, -e * 16]) foot_at(state);
+    color($section ? p_frame : c_frame) sect(cut) at_clamp(s) translate([out, 0, 0]) frame_at(state);
+    color($section ? p_screw : c_screw) sect(cut) at_clamp(s) translate([out, 0, e * 34]) screw_at(state);
+    color($section ? p_foot : c_foot) sect(cut) at_clamp(s) translate([out, 0, -e * 16]) foot_at(state);
 }
 
 // The attachment alone (everything that is lifted on and off the toy).
@@ -79,7 +79,8 @@ module assembly(e = 0, ref = true, what = "all", lift = 0, covers = true, clamps
 // onto the screw's head and standing on the toy, the jaw's pad under the toy inside
 // its ridge, and the body's side rail under the frame's shoulder. The red arrows are the two clamping forces.
 module clamp_section(state = "clamped") {
-    color(c_body) sect(true) main_body();
+    $section = true;                                     // a colour per part (config.scad)
+    color(p_body) sect(true) main_body();
     clamp_unit(state, 0, true);
     color("#e8a39c") sect(true) etch_reference(1);
     color("#e03131") translate([clamp_x, clamp_y - 0.5, 0]) {
@@ -97,10 +98,11 @@ module sect_rail(on) {
     else children();
 }
 module clamp_key_section(state = "clamped") {
-    color(c_body) sect_rail(true) main_body();
-    color(c_frame) sect_rail(true) at_clamp() frame_at(state);
-    color(c_screw) sect_rail(true) at_clamp() screw_at(state);
-    color(c_foot) sect_rail(true) at_clamp() foot_at(state);
+    $section = true;                                     // a colour per part (config.scad)
+    color(p_body) sect_rail(true) main_body();
+    color(p_frame) sect_rail(true) at_clamp() frame_at(state);
+    color(p_screw) sect_rail(true) at_clamp() screw_at(state);
+    color(p_foot) sect_rail(true) at_clamp() foot_at(state);
     color("#e8a39c") sect_rail(true) etch_reference(1);
 }
 

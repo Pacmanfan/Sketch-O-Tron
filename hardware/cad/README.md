@@ -46,7 +46,14 @@ python3 hardware/cad/build.py parts      # exports/concept-stl/CONCEPT_<part>.st
 python3 hardware/cad/build.py views      # exports/previews/*.png
 python3 hardware/cad/build.py drawings   # exports/drawings/*.svg, *.png
 python3 hardware/cad/build.py check -D z_knob=59 -D z_pinion=29   # any config value can be overridden
+python3 hardware/cad/build.py views -D 'look="owner"'               # the owner's colours instead of a colour per part
 ```
+
+The previews give every printed part a colour of its own (`look = "parts"`
+in `config.scad`). The owner's colours (`look = "owner"`: red body, clamps
+and gears, silver gear covers and pinion caps, black letters on red) are used
+for the user manual's pictures (`docs/manual/build_manual.py --cad-only`).
+Colours change no exported part.
 
 It needs OpenSCAD 2021.01 or newer (developed with the 2025.11 development
 build and its Manifold back end); it is found through `$OPENSCAD`, the

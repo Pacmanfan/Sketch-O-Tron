@@ -73,7 +73,7 @@ module body_cuts() {
 }
 
 module main_body() {
-    color(c_body) difference() { body_solid(); body_cuts(); }
+    color($section ? p_body : c_body) difference() { body_solid(); body_cuts(); }
 }
 
 main_body();

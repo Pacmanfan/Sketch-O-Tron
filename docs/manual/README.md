@@ -13,12 +13,17 @@ The pictures in `img/` are generated:
 ```bash
 python3 docs/manual/build_manual.py              # touchscreen + browser screenshots, CAD previews
 python3 docs/manual/build_manual.py --no-web     # without the browser test (no Node/Chrome)
+python3 docs/manual/build_manual.py --cad-only   # only the pictures of the device (OpenSCAD)
 ```
 
 They come from `sketch-o-tron-sim screenshots`, the browser test
-(`tests/web/e2e.mjs`) and `hardware/cad/exports/previews/` (rendered by
-`hardware/cad/build.py`). Rebuild them when a screen or the device changes;
-the text in `index.html` is written by hand and is changed with them.
+(`tests/web/e2e.mjs`) and OpenSCAD: the pictures of the device use the
+cameras of the CAD previews (`hardware/cad/build.py`) but the owner's colours
+(`look = "owner"` in `hardware/cad/config.scad`: red body, clamps and gears,
+silver gear covers, black letters on red), while the previews and the build
+guide keep a colour per printed part. Rebuild them when a screen or the
+device changes; the text in `index.html` is written by hand and is changed
+with them.
 
 ## On the device
 

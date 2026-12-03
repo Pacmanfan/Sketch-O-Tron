@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261203-007",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T18:36:05-05:00",
+  "created_utc": "2026-12-03T23:36:05+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "ok, I'm looking at the user manual now. I see the renderings - make the main body of the sketch-o-tron to be red - the same color as the etch a sketch. Make the clamps, and gears read as well. Make the gear covers silver. The logo should be black letters on the same read background. Change all this and re-render and then show the doc page and build pages again",
+  "file": "requests/inbox/2026-12-03-ok-i-m-looking-at-the-user-man-req-chat-20261203-007.md",
+  "attachments": [],
+  "context": "Render colours of the CAD previews (hardware/cad/config.scad colour parameters); re-render previews, manual and build-guide pictures and animations; republish the two published pages.",
+  "text_sha256": "45523a4b99561fafe1bebc57a72364757b4d195377759e5f7d9a9f47f8d128a5",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Make ",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the clamps, and gears read as well."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Make ",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make the gear covers silver."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 4,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000058"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T23:47:22.727327+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000058",
+        "at": "2026-12-03T23:47:17.253519+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261203T184704-1022469"
+        ]
+      }
+    ]
+  }
+}

@@ -461,14 +461,31 @@ key_y1      = rail_notch / 2 - key_y_clr;               // [C] rear face of the 
 function ride_lift(s) = max(0, min(jaw_pad_h, s + eas_ridge_in + eas_ridge_w - pad_x0) - jaw_pad_gap);   // [C] how far the toy (and the body on it) stand raised when the frame is s mm short of home
 s_down      = pad_x0 - eas_ridge_in - eas_ridge_w + jaw_pad_gap;   // [C] the toy is down on the jaw for the last s_down of the frame's travel
 
-// Colours of the previews
-c_frame   = "#5b7fa6";   // [D]
-c_screw   = "#d9534f";   // [D]
-c_foot    = "#3f9d6b";   // [D]
-c_body    = "#6f8fb3";   // [D]
-c_cover   = "#4f6f94";   // [D]
-c_gear    = "#f2a33a";   // [D]
-c_pinion  = "#ffd166";   // [D]
-c_base    = "#d6dee7";   // [D]
-c_label_back = "#f4ead5"; // [D] preview only: the owner chooses the two filaments
-c_label_text = "#c8102e"; // [D]
+// Colours of the previews (preview only: the owner chooses the filaments). Two looks
+// (REQ-CHAT-20261203-007):
+//   "parts" - each printed part in a colour of its own, so the parts can be told apart:
+//             the CAD previews (exports/previews/) and the build guide;
+//   "owner" - the device in the owner's colours: the body, clamps and gears in the toy's
+//             red, the gear covers and pinion caps silver, the name label black letters
+//             on the same red: the user manual (docs/manual/build_manual.py).
+look      = "parts";     // [D] "parts" or "owner"  (build.py views -D 'look="owner"')
+// The parts look; the section views (clamp_section, clamp_key) use it in both looks,
+// because they cut through the body and the three clamp parts, which all touch, and
+// one colour would merge them (hardware/cad/documentation/clamp_system.md describes them so).
+p_frame   = "#5b7fa6";   // [D] blue-grey
+p_screw   = "#d9534f";   // [D] red
+p_foot    = "#3f9d6b";   // [D] green
+p_body    = "#6f8fb3";   // [D] light blue
+$section  = false;       // [D] true inside a section view
+c_red     = "#d42a20";   // [D] the toy's red (components/etch_reference.scad)
+owner_look = look == "owner";                           // [C]
+c_frame   = owner_look ? c_red : p_frame;               // [C]
+c_screw   = owner_look ? c_red : p_screw;               // [C]
+c_foot    = owner_look ? c_red : p_foot;                // [C]
+c_body    = owner_look ? c_red : p_body;                // [C]
+c_cover   = owner_look ? "#c3c7cc" : "#4f6f94";         // [D] silver in the owner's look
+c_gear    = owner_look ? c_red : "#f2a33a";             // [D]
+c_pinion  = owner_look ? c_red : "#ffd166";             // [D]
+c_base    = "#d6dee7";                                  // [D]
+c_label_back = owner_look ? c_red : "#f4ead5";          // [D]
+c_label_text = owner_look ? "#141414" : "#c8102e";      // [D] black in the owner's look

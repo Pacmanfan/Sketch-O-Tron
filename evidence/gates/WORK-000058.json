@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000058",
+ "runs": [
+  {
+   "at": "2026-12-03T23:47:17.253519+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000058",
+   "request": "2026-12-03-ok-i-m-looking-at-the-user-man-req-chat-20261203-007.md",
+   "request_id": "REQ-CHAT-20261203-007",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261203T184704-1022469"
+   ],
+   "evidence": [
+    "VER-000060"
+   ],
+   "head": "b48a560e859c1643357ad92a2f8e52382ea07a0a",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

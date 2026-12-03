@@ -139,7 +139,7 @@ module riser_thread(z0, z1) {
     translate([0, 0, z1 - li]) cylinder(d1 = d - 2 * li, d2 = d, h = li + 0.01);
 }
 module clamp_frame() {
-    color(c_frame) difference() {
+    color($section ? p_frame : c_frame) difference() {
         union() {
             rotate([90, 0, 0]) {                            // the outline's y is Z; extruded along the toy's side from frame_y0 to frame_y1
                 chamfer_slab(-frame_y1, (-frame_y1 - frame_y0) / 2 + 0.01, frame_edge, true) frame2d();
@@ -164,7 +164,7 @@ module knob2d() {
     }
 }
 module clamp_screw() {
-    color(c_screw) union() {
+    color($section ? p_screw : c_screw) union() {
         intersection() {                                                                                  // head: left-hand thread, domed end
             foot_thread(0, head_len);
             translate([0, 0, head_dome_r]) sphere(r = head_dome_r, $fa = 2);
@@ -188,7 +188,7 @@ module clamp_screw() {
 // ---- pressure foot: origin on the axis, at its contact face (exactly as printed from 464bdf8; frozen)
 module pressure_foot() {
     f = foot_floor;
-    color(c_foot) difference() {
+    color($section ? p_foot : c_foot) difference() {
         union() {
             cylinder(d1 = foot_d - 2.4, d2 = foot_d, h = 1.2);                     // rounded-off contact edge
             zcyl(foot_d, 1.19, foot_h - 0.6);

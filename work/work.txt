@@ -59,3 +59,4 @@ WORK-000054 | completed | Manual control: the arrows move while held and stop on
 WORK-000055 | completed | Machine tests: aspect ratio, repeatability and speed patterns on the device, a recording runner | completed/WORK-000055-machine-tests-aspect-ratio-repeatability.md | SOT-MOT-009 | VER-000057
 WORK-000056 | completed | HTML user manual with screenshots, served from the memory card at /manual/ | completed/WORK-000056-html-user-manual-with-screenshots-served.md | SOT-NET-005 | VER-000058
 WORK-000057 | completed | Build guide with bill of materials, salvage notes, renders, wiring and assembly animations | completed/WORK-000057-build-guide-with-bill-of-materials-salva.md | SOT-MECH-009 | VER-000059
+WORK-000058 | completed | CAD previews in the owner's colours: red body, clamps, gears and label backing, silver gear covers, black letters | completed/WORK-000058-cad-previews-in-the-owner-s-colours-red.md | SOT-MECH-006 | VER-000060
