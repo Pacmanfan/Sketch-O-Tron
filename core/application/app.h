@@ -188,6 +188,13 @@ public:
     // ---- manual control ----------------------------------------------------------------
     // Relative move in drawing units at speedPercent (5..100) of the maximum.
     Status jog(double dxUnits, double dyUnits, int speedPercent, const std::string& controller);
+    // Move while a button is held: one move in direction (dirX, dirY), each -1..1,
+    // to the travel limit (with an origin) or the largest jog distance (without
+    // one), at speedPercent. OutOfRange when already at the limit that way.
+    // stopManual() on release decelerates it, so no step is lost.
+    Status jogToward(int dirX, int dirY, int speedPercent, const std::string& controller);
+    // Ends a manual movement with the configured deceleration. Never affects a drawing.
+    void stopManual();
     Status goToOrigin(const std::string& controller);
     Status setOrigin(const std::string& controller);
     Status clearOrigin(const std::string& controller);

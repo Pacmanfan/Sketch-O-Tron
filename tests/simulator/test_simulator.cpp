@@ -169,17 +169,19 @@ TEST(sim_standalone_workflow_by_touch_only) {
     // Manual positioning: jog, then set the origin.
     sim.click(kPreparePosition.x, kPreparePosition.y);
     CHECK(sim.ui().current() == Screen::Manual);
-    sim.click(kManualRight.x, kManualRight.y);
+    // The arrows move while held and stop when released.
+    sim.hold(kManualRight.x, kManualRight.y, 500);
     sim.step(1500);
-    sim.click(kManualDown.x, kManualDown.y);
+    sim.hold(kManualDown.x, kManualDown.y, 500);
     sim.step(1500);
-    const MachineProfile& m = app.settings().machine;
-    CHECK_EQ(app.position().physicalX(), static_cast<int32_t>(10 * m.stepsPerUnitX));   // medium step = 10 units
-    CHECK_EQ(app.position().physicalY(), static_cast<int32_t>(10 * m.stepsPerUnitY));
+    CHECK(!app.motion().moving());
+    const int32_t heldX = app.position().physicalX(), heldY = app.position().physicalY();
+    CHECK(heldX > 0);
+    CHECK(heldY > 0);
     CHECK(!app.position().valid());
     sim.click(kManualSetOrigin.x, kManualSetOrigin.y);
     CHECK(app.position().valid());
-    CHECK_EQ(app.position().physicalX(), static_cast<int32_t>(10 * m.stepsPerUnitX));   // counters untouched
+    CHECK_EQ(app.position().physicalX(), heldX);                 // counters untouched
     sim.click(kManualPrepare.x, kManualPrepare.y);
     CHECK(sim.ui().current() == Screen::Prepare);
     sim.click(kPrepareReady.x, kPrepareReady.y);
@@ -212,6 +214,56 @@ TEST(sim_standalone_workflow_by_touch_only) {
     held = app.simDriver().stepCount();
     sim.step(2000);
     CHECK_EQ(app.simDriver().stepCount(), held);
+    removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_manual_arrows_move_while_held_and_stop_on_release) {
+    Simulator sim(headless("manual-hold"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(300);
+    sim.click(kMainManual.x, kMainManual.y);
+    REQUIRE(sim.ui().current() == Screen::Manual);
+    const MachineProfile& m = app.settings().machine;
+    // Held for 1.2 s: one continuous movement, never idle in between.
+    sim.press(kManualRight.x, kManualRight.y);
+    bool idleWhileHeld = false;
+    for (int t = 0; t < 1200; t += 20) {
+        sim.step(20);
+        if (t > 100 && !app.motion().moving()) idleWhileHeld = true;
+    }
+    CHECK(!idleWhileHeld);
+    const int32_t atRelease = app.position().physicalX();
+    sim.release(kManualRight.x, kManualRight.y);
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(20);
+    CHECK(!app.motion().moving());
+    const int32_t stopped = app.position().physicalX();
+    CHECK(atRelease > static_cast<int32_t>(30 * m.stepsPerUnitX));          // farther than any old increment step in 1.2 s
+    CHECK(stopped >= atRelease);
+    CHECK(stopped - atRelease < static_cast<int32_t>(30 * m.stepsPerUnitX));  // it decelerates; it does not run on
+    CHECK_EQ(app.position().physicalY(), 0);
+    sim.step(1000);
+    CHECK_EQ(app.position().physicalX(), stopped);
+    // With an origin, a held arrow stops at the travel limit even while still held.
+    sim.click(kManualSetOrigin.x, kManualSetOrigin.y);
+    REQUIRE(app.position().valid());
+    Settings s = app.settings();
+    s.machine.travelMaxX = 40;
+    REQUIRE_OK(app.updateSettings(s));
+    sim.press(kManualRight.x, kManualRight.y);
+    for (int t = 0; t < 3000; t += 20) sim.step(20);
+    CHECK(!app.motion().moving());
+    CHECK_NEAR(app.position().logicalX(), 40, 0.5);
+    sim.release(kManualRight.x, kManualRight.y);
+    // Pressing toward the limit again moves nothing; the other way works.
+    const uint64_t steps = app.motion().stepsExecuted();
+    sim.hold(kManualRight.x, kManualRight.y, 400);
+    sim.step(300);
+    CHECK_EQ(app.motion().stepsExecuted(), steps);
+    sim.hold(kManualDown.x, kManualDown.y, 400);
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(20);
+    CHECK(app.position().logicalY() > 0);
+    CHECK(app.position().valid());                               // a released hold never costs the position
     removeHostTree(sim.options().dataDir);
 }
 

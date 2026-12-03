@@ -346,17 +346,21 @@ void Ui::buildPrepare() {
 void Ui::buildManual() {
     header("Manual Control", true);
     lv_obj_t* c = content();
-    static const double steps[3] = {1, 10, 50};
-    auto jog = [this](int dx, int dy) {
-        double d = steps[clampT(jogStep_, 0, 2)];
-        report(app_.jog(dx * d, dy * d, jogSpeed_, kTouchController));
+    // Direction pad: the stylus moves while an arrow is held and stops when it is released.
+    // Logical Y grows downwards, like the image.
+    auto arrow = [this, c](const char* symbol, int x, int y, int dx, int dy) {
+        lv_obj_t* b = button(c, symbol, x, y, 48, 50, nullptr);
+        onEvent(b, LV_EVENT_PRESSED, [this, b, dx, dy] { holdStart(b, dx, dy, true); });
+        // Still held, but the press found the machine busy (the last move still slowing down): try again.
+        onEvent(b, LV_EVENT_LONG_PRESSED_REPEAT, [this, b, dx, dy] { if (!holdButton_) holdStart(b, dx, dy, false); });
+        onEvent(b, LV_EVENT_RELEASED, [this] { holdEnd(); });
+        onEvent(b, LV_EVENT_PRESS_LOST, [this] { holdEnd(); });
     };
-    // Direction pad. Logical Y grows downwards, like the image.
-    button(c, LV_SYMBOL_UP, 58, 4, 48, 50, [jog] { jog(0, -1); });
-    button(c, LV_SYMBOL_LEFT, 6, 58, 48, 50, [jog] { jog(-1, 0); });
+    arrow(LV_SYMBOL_UP, 58, 4, 0, -1);
+    arrow(LV_SYMBOL_LEFT, 6, 58, -1, 0);
     button(c, LV_SYMBOL_STOP, 58, 58, 48, 50, [this] { app_.stopDrawing(); }, 2);
-    button(c, LV_SYMBOL_RIGHT, 110, 58, 48, 50, [jog] { jog(1, 0); });
-    button(c, LV_SYMBOL_DOWN, 58, 112, 48, 50, [jog] { jog(0, 1); });
+    arrow(LV_SYMBOL_RIGHT, 110, 58, 1, 0);
+    arrow(LV_SYMBOL_DOWN, 58, 112, 0, 1);
 
     const int x = 164, w = 152;
     live_[0] = label(c, "", x, 2, 74, &lv_font_montserrat_16);
@@ -369,33 +373,38 @@ void Ui::buildManual() {
     label(c, lim, x, 56, w, &lv_font_montserrat_12, kMuted);
     live_[4] = label(c, "", x, 72, w, &lv_font_montserrat_12, kMuted);
 
-    const char* names[3] = {"Fine", "Medium", "Coarse"};
-    for (int i = 0; i < 3; i++) {
-        static const int bx[3] = {162, 206, 266}, bw[3] = {42, 58, 50};
-        lv_obj_t* b = button(c, names[i], bx[i], 96, bw[i], 30, [this, i] {
-            jogStep_ = i;
-            rebuild();
-        }, i == jogStep_ ? 1 : 0);
-        lv_obj_set_style_text_font(b, &lv_font_montserrat_12, 0);
-    }
-    button(c, LV_SYMBOL_MINUS, 164, 132, 38, 30, [this] {
+    button(c, LV_SYMBOL_MINUS, 164, 96, 38, 30, [this] {
         jogSpeed_ = clampT(jogSpeed_ - 20, 20, 100);
         rebuild();
     });
     char sp[24];
     snprintf(sp, sizeof(sp), "Speed %d%%", jogSpeed_);
-    lv_obj_t* spl = label(c, sp, 204, 139, 72, &lv_font_montserrat_12);
+    lv_obj_t* spl = label(c, sp, 204, 103, 72, &lv_font_montserrat_12);
     lv_obj_set_style_text_align(spl, LV_TEXT_ALIGN_CENTER, 0);
-    button(c, LV_SYMBOL_PLUS, 278, 132, 38, 30, [this] {
+    button(c, LV_SYMBOL_PLUS, 278, 96, 38, 30, [this] {
         jogSpeed_ = clampT(jogSpeed_ + 20, 20, 100);
         rebuild();
     });
+    label(c, "Hold an arrow to move.", 164, 136, 152, &lv_font_montserrat_12, kMuted);
 
     button(c, "Set Origin", 6, 172, 100, 38, [this] { report(app_.setOrigin(kTouchController)); }, 1);
     button(c, "Clear Origin", 110, 172, 100, 38, [this] {
         confirm("Clear origin?", "The logical origin is removed. Motor counters are not changed.", "Clear", [this] { report(app_.clearOrigin(kTouchController)); });
     });
     button(c, "Prepare " LV_SYMBOL_RIGHT, 214, 172, 100, 38, [this] { go(Screen::Prepare); });
+}
+
+void Ui::holdStart(lv_obj_t* button, int dx, int dy, bool reportErrors) {
+    if (app_.motion().moving()) return;   // the previous move is still slowing down; the repeat event retries
+    Status st = app_.jogToward(dx, dy, jogSpeed_, kTouchController);
+    if (st.ok()) holdButton_ = button;
+    else if (reportErrors) report(st);
+}
+
+void Ui::holdEnd() {
+    if (!holdButton_) return;
+    holdButton_ = nullptr;
+    app_.stopManual();
 }
 
 // ---- drawing execution -----------------------------------------------------------------------------------

@@ -238,6 +238,52 @@ TEST(app_jog_respects_travel_limits_once_an_origin_exists) {
     CHECK_CODE(r.app->jog(1, 0, 0, kTouch), ErrorCode::InvalidArgument);
 }
 
+TEST(app_jog_toward_runs_to_the_limit_and_stop_manual_decelerates) {
+    AppRig r;
+    const MachineProfile& m = r.app->settings().machine;
+    CHECK_CODE(r.app->jogToward(0, 0, 50, kTouch), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.app->jogToward(2, 0, 50, kTouch), ErrorCode::InvalidArgument);
+    // Without an origin: a long move that stopManual() ends with a decelerated stop.
+    REQUIRE_OK(r.app->jogToward(1, 0, 50, kTouch));
+    r.run(500);
+    CHECK(r.app->motion().moving());
+    r.app->stopManual();
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 5000));
+    const int32_t x = r.app->position().physicalX();
+    CHECK(x > 0);
+    CHECK(x < static_cast<int32_t>(200 * m.stepsPerUnitX));
+    CHECK_EQ(r.app->position().physicalY(), 0);
+    CHECK_EQ(r.app->simDriver().stepCount(), static_cast<uint64_t>(x));   // every step accounted for
+    // With an origin: to the travel limit exactly, then nothing further that way.
+    REQUIRE_OK(r.originHere());
+    REQUIRE_OK(r.app->jogToward(0, 1, 100, kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 60000));
+    CHECK_NEAR(r.app->position().logicalY(), m.travelMaxY, 1e-9);
+    CHECK_CODE(r.app->jogToward(0, 1, 100, kTouch), ErrorCode::OutOfRange);
+    CHECK_CODE(r.app->jogToward(-1, 0, 100, kTouch), ErrorCode::OutOfRange);   // X is at its minimum (the origin)
+    r.run(50);
+    CHECK(!r.app->motion().moving());
+    REQUIRE_OK(r.app->jogToward(0, -1, 100, kTouch));
+    r.run(300);
+    r.app->stopManual();
+    REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 5000));
+    CHECK(r.app->position().valid());
+    CHECK(r.app->position().logicalY() > 0);
+    CHECK(r.app->position().logicalY() < m.travelMaxY);
+}
+
+TEST(app_stop_manual_never_stops_a_drawing) {
+    AppRig r;
+    REQUIRE_OK(readyRig(r, "Logo", nullptr));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    r.run(500);
+    REQUIRE(r.app->jobState() == JobState::Running);
+    r.app->stopManual();
+    r.run(500);
+    CHECK(r.app->jobState() == JobState::Running);
+    CHECK_CODE(r.app->jogToward(1, 0, 50, kTouch), ErrorCode::InvalidState);   // no manual movement during a drawing
+}
+
 TEST(app_jog_with_swapped_axes_moves_the_other_motor) {
     // Motor X turns the vertical knob, motor Y the horizontal one reversed (the owner's V3 assembly).
     AppRig r;

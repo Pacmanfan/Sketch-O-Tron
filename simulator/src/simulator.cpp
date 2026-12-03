@@ -320,6 +320,18 @@ void Simulator::hold(int x, int y, uint32_t ms) {
     step(80);
 }
 
+void Simulator::press(int x, int y) {
+    if (!cydHeadless_) return;
+    cydHeadless_->setTouch(true, x, y);
+    step(20);
+}
+
+void Simulator::release(int x, int y) {
+    if (!cydHeadless_) return;
+    cydHeadless_->setTouch(false, x, y);
+    step(20);
+}
+
 bool Simulator::screenshot(const std::string& hostPath) {
     if (!cydHeadless_) return false;
     lv_obj_invalidate(lv_display_get_screen_active(cydDisplay_));

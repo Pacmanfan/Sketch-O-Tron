@@ -330,6 +330,7 @@ void Ui::build() {
         lv_obj_delete(modal_);
         modal_ = nullptr;
     }
+    holdEnd();   // a held arrow is about to be deleted: its release would never arrive
     lv_obj_clean(root_);
     handlers_.clear();
     images_.clear();
@@ -399,6 +400,8 @@ void Ui::tick() {
     } else if (pendingRebuild_) {
         build();
     }
+    // A held manual arrow stops as soon as it is no longer pressed, even if its release event was lost.
+    if (holdButton_ && (current_ != Screen::Manual || !lv_obj_has_state(holdButton_, LV_STATE_PRESSED))) holdEnd();
 
     calibrationTick();
 

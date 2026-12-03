@@ -1,0 +1,38 @@
+{
+ "work": "WORK-000054",
+ "runs": [
+  {
+   "at": "2026-12-03T05:45:19.828632+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000054",
+   "request": "2026-12-03-for-manual-control-i-want-the--req-chat-20261203-003.md",
+   "request_id": "REQ-CHAT-20261203-003",
+   "request_fingerprint": "2b25690bb6998c1aa111cff4807d07ef1d30c8d91ade97513587e6bccc66f28c",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "simulator/include/sim/simulator.h",
+    "simulator/src/simulator.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_work.cpp"
+   ],
+   "test_runs": [
+    "20261203T004329-64529"
+   ],
+   "evidence": [
+    "VER-000056"
+   ],
+   "head": "ab285061ddf99026fb103157236c6c580f04db3b",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261203-003",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "HIGH",
+  "created": "2026-12-03T00:40:12-05:00",
+  "created_utc": "2026-12-03T05:40:12+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "for manual control, I want the motion to continue as the user holds the button down. No pulsing. remove the fine/med/course. The user can use the speed control",
+  "file": "requests/inbox/2026-12-03-for-manual-control-i-want-the--req-chat-20261203-003.md",
+  "attachments": [],
+  "context": "Touchscreen Manual Control screen (full mode): the arrows jog fixed increments (Fine 1, Medium 10, Coarse 50 units), so holding them gives stop-and-go motion. Wanted: move while held, stop on release, speed control only.",
+  "text_sha256": "efd46f32027170775918cdcdbfc9669d413d04f157cee97f2a9df47e19e1149d",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want, user can",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "for manual control, I want the motion to continue as the user holds the button down."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "user can",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The user can use the speed control"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000054"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T05:45:20.007482+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000054",
+        "at": "2026-12-03T05:45:19.828632+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "2b25690bb6998c1aa111cff4807d07ef1d30c8d91ade97513587e6bccc66f28c",
+        "test_runs": [
+          "20261203T004329-64529"
+        ]
+      }
+    ]
+  }
+}

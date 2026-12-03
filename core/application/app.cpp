@@ -827,6 +827,35 @@ Status Application::jog(double dxUnits, double dyUnits, int speedPercent, const 
     return st;
 }
 
+Status Application::jogToward(int dirX, int dirY, int speedPercent, const std::string& controller) {
+    if (dirX < -1 || dirX > 1 || dirY < -1 || dirY > 1 || (dirX == 0 && dirY == 0))
+        return makeError(ErrorCode::InvalidArgument, "Invalid jog direction");
+    const double kMax = 2000;   // jog()'s largest distance
+    double dx = dirX * kMax, dy = dirY * kMax;
+    if (position_.valid()) {
+        // To the limit on each axis that moves; nothing if that axis is already there.
+        const MachineProfile& m = settings_.get().machine;
+        const double eps = 0.5 / std::min(m.stepsPerUnitX, m.stepsPerUnitY);
+        const double lx = position_.logicalX(), ly = position_.logicalY();
+        dx = dirX > 0 ? m.travelMaxX - lx : dirX < 0 ? m.travelMinX - lx : 0;
+        dy = dirY > 0 ? m.travelMaxY - ly : dirY < 0 ? m.travelMinY - ly : 0;
+        if (dx * dirX <= eps) dx = 0;
+        if (dy * dirY <= eps) dy = 0;
+        if (dx == 0 && dy == 0) return makeError(ErrorCode::OutOfRange, "At the travel limit");
+        dx = clampT(dx, -kMax, kMax);
+        dy = clampT(dy, -kMax, kMax);
+    }
+    return jog(dx, dy, speedPercent, controller);
+}
+
+void Application::stopManual() {
+    if (job_.active()) return;
+    if (motion_.moving()) {
+        motion_.stop();
+        revision_++;
+    }
+}
+
 Status Application::goToOrigin(const std::string& controller) {
     Status st = checkControl(controller);
     if (!st.ok()) return st;

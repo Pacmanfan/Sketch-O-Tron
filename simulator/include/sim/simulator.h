@@ -87,6 +87,9 @@ public:
     void click(int x, int y);
     // Presses at (x, y) for `ms` of device time, then releases (long press, hold to repeat).
     void hold(int x, int y, uint32_t ms);
+    // A touch that stays down while the caller steps the simulation, until release().
+    void press(int x, int y);
+    void release(int x, int y);
     bool screenshot(const std::string& hostPath);
     bool workbenchScreenshot(const std::string& hostPath);
 

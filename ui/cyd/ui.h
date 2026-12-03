@@ -111,6 +111,10 @@ private:
     void buildParams();
     void buildPrepare();
     void buildManual();
+    // Manual arrows: the stylus moves while an arrow is held (Application::jogToward)
+    // and decelerates to a stop when it is released (stopManual).
+    void holdStart(lv_obj_t* button, int dx, int dy, bool reportErrors);
+    void holdEnd();
     void buildDrawing();
     void buildJobs();
     void buildImport();
@@ -174,7 +178,7 @@ private:
     int browserFilter_ = 0;
     int browserPage_ = 0;
     int previewMode_ = 1;               // 0 before, 1 after, 2 path
-    int jogStep_ = 1;                   // 0 fine, 1 medium, 2 coarse
+    lv_obj_t* holdButton_ = nullptr;    // the manual arrow held down while its move runs
     int jogSpeed_ = 60;
     int settingsCategory_ = 0;
     int wizardStep_ = 0;
