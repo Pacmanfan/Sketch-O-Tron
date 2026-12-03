@@ -107,7 +107,7 @@ Opening the serial port resets the board.
 | Image regression | `build/debug/sot_image_regression` | nine images × nine profiles against stored references |
 | Browser | `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim [screenshot-dir]` | the real web UI in headless Chrome against a headless simulator |
 | Electrical | `python3 hardware/electrical/v3/wiring.py check` (and `wiring.py`, `v2/wiring.py`) | the V3 wiring rules, the agreement with the firmware's pin and bus definitions, generated files current, a self-test; V1 and V2 preserved |
-| Device | `firmware/devtool.py bench`, `firmware/mcp_check.py`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`); `mcp_check.py` runs the V3 pulse-train timing (`--model` without the chip) |
+| Device | `firmware/devtool.py bench`, `firmware/mcp_check.py`, `firmware/machine_test.py`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`); `mcp_check.py` runs the V3 pulse-train timing (`--model` without the chip); `machine_test.py` draws the aspect, repeatability and speed tests, asks for the verdicts and appends them to `docs/measurements/machine_tests.tsv` (`--http URL` runs it against a simulator started with `--wifi --port`) |
 
 ```bash
 ctest --test-dir build/debug --output-on-failure      # the four binaries

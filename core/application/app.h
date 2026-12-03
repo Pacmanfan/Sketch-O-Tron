@@ -17,6 +17,7 @@
 #include "configuration/settings.h"
 #include "diagnostics/logger.h"
 #include "drawing/planner.h"
+#include "drawing/test_patterns.h"
 #include "hal/hal.h"
 #include "image/convert.h"
 #include "jobs/job.h"
@@ -166,6 +167,11 @@ public:
     bool jobRemovableByKiosk(const std::string& id) const;
     // Loads a stored job as the current job (state Prepared).
     Status loadJob(const std::string& id);
+    // Machine tests (SOT-MOT-009): stores the test pattern for the current
+    // drawing area (within the travel limits) as the job "test-<name>", for
+    // speed "test-speed-<slot+1>", replacing an earlier one, and returns its
+    // id. It draws at the Fastest quality, so the default speed is its cruise.
+    Status createTestJob(TestPattern pattern, const TestPatternOptions& options, std::string* idOut);
     Status deleteJob(const std::string& id);
     Status clearJob();
     // Everything needed to start: stored and valid job, valid machine

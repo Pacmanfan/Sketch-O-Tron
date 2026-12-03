@@ -147,7 +147,7 @@ segment -> `400` ("Invalid path"); more than 5 segments or none -> `404`. A non-
 not a JSON object of at most 16384 bytes -> `400`.
 
 Wrong-method behaviour is not uniform. `405` is returned for `/device`, `/status`, `/artworks`,
-`/artworks/{id}`, `/workspace`, `GET /workspace/{anything}`, `/jobs`, `/jobs/import`, `/jobs/{id}`,
+`/artworks/{id}`, `/workspace`, `GET /workspace/{anything}`, `/jobs`, `/jobs/import`, `/jobs/pattern`, `/jobs/{id}`,
 `/job`, `/settings`, `/profiles`, `/diagnostics`, `/history`. All other route/method mismatches
 return `404`. For `/artworks/{id}/...` and `/jobs/{id}/...` the id is looked up first, so an
 unknown id returns `404` whatever the method.
@@ -357,6 +357,7 @@ Job summary object: `id`, `name`, `artwork_id`, `created`, `width`, `height`, `p
 | GET | `/jobs/{id}/path.bin` | | `200` binary path | `404`; `400 corrupt`; `415`; `422` |
 | GET | `/jobs/{id}/file` | | `200 application/octet-stream`, the job file (starts with `SOTJ`) | `404` |
 | POST | `/jobs/import` | Body: a job file as exported by `/file` | `201` job summary. A stored job with the same id is replaced. The imported job is not linked to a local artwork (`job_id` of artworks is set only for jobs saved on the device) | `400 corrupt` (not a `SOTJ` file: "Not a Sketch-O-Tron job file"; checksum mismatch; malformed or trailing path data); `409 invalid_state` a drawing is in progress; `413`; `415` unknown format version or coordinate system; `422` a point outside the job's drawing area; `507` |
+| POST | `/jobs/pattern` | `{"pattern": "aspect"\|"repeat"\|"speed"}` plus optional `step` (aspect: ratio step between circles, 0.005..0.2, default 0.05), `rounds` (repeat: 1..10, default 3), `slot` and `slots` (speed: the shape, 0..slots-1, of a row of 1..8, default 0 of 5), `size` (circle diameter, star radius or square side in units; default from the area) | `201` job summary. Machine tests (SOT-MOT-009, `core/drawing/test_patterns.h`): stores the pattern for the current drawing area within the travel limits as the job `test-aspect`, `test-repeat` or `test-speed-<slot+1>`, replacing an earlier one; it starts and ends at the origin with the same corner mark and draws at the Fastest quality, so the default speed is its cruise speed. Load and start it like any job. No control needed | `400` unknown pattern, wrong type, option out of range; `409 invalid_state` drawing in progress or invalid machine settings; `409 busy` processing; `422` drawing area too small for the pattern; `507` |
 | POST | `/jobs/{id}/validate` | none | `200 {"valid": bool}` plus `code` and `message` when invalid. Checks checksum, every point and the current machine's travel limits | `404` |
 | POST | `/jobs/{id}/load` | none | `200` job doc; the job becomes the current job (state `prepared`) | `404`; `409 busy` processing; `409 invalid_state` drawing in progress; `400 corrupt`; `415`; `422` |
 | DELETE | `/jobs/{id}` | | `200 {"ok":true}` | `404`; `409 invalid_state` the job is being drawn |

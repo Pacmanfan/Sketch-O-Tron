@@ -238,6 +238,39 @@ TEST(app_jog_respects_travel_limits_once_an_origin_exists) {
     CHECK_CODE(r.app->jog(1, 0, 0, kTouch), ErrorCode::InvalidArgument);
 }
 
+TEST(app_test_pattern_jobs_draw_and_end_at_the_origin) {
+    AppRig r;
+    REQUIRE_OK(r.originHere());
+    const int32_t ox = r.app->position().physicalX(), oy = r.app->position().physicalY();
+    struct Case { TestPattern p; int slot; const char* id; };
+    for (const Case& c : {Case{TestPattern::Aspect, 0, "test-aspect"}, Case{TestPattern::Repeat, 0, "test-repeat"},
+                          Case{TestPattern::Speed, 0, "test-speed-1"}, Case{TestPattern::Speed, 4, "test-speed-5"}}) {
+        TestPatternOptions o;
+        o.slot = c.slot;
+        std::string id;
+        REQUIRE_OK(r.app->createTestJob(c.p, o, &id));
+        CHECK_EQ(id, std::string(c.id));
+        REQUIRE_OK(r.app->loadJob(id));
+        CHECK(r.app->currentJob().settings.quality() == Quality::Fastest);   // the default speed is the cruise
+        REQUIRE_OK(r.app->startDrawing(kTouch));
+        REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+        CHECK(r.app->jobState() == JobState::Completed);
+        CHECK(r.app->atOrigin());
+        CHECK_EQ(r.app->position().physicalX(), ox);                // back on the corner mark, step for step
+        CHECK_EQ(r.app->position().physicalY(), oy);
+    }
+    // Creating one again replaces it.
+    const size_t jobs = r.app->library().jobs().size();
+    std::string id;
+    REQUIRE_OK(r.app->createTestJob(TestPattern::Aspect, TestPatternOptions(), &id));
+    CHECK_EQ(r.app->library().jobs().size(), jobs);
+    // It is refused while a drawing runs.
+    REQUIRE_OK(r.app->loadJob("test-repeat"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    CHECK_CODE(r.app->createTestJob(TestPattern::Aspect, TestPatternOptions(), &id), ErrorCode::InvalidState);
+    r.app->stopDrawing();
+}
+
 TEST(app_jog_toward_runs_to_the_limit_and_stop_manual_decelerates) {
     AppRig r;
     const MachineProfile& m = r.app->settings().machine;

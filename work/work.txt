@@ -56,3 +56,4 @@ WORK-000051 | completed | Remove the duplicate ADR-000209 row from the decision 
 WORK-000052 | completed | Machine setting swap_xy: the X motor drives the drawing's vertical axis (owner's V3 assembly) | completed/WORK-000052-machine-setting-swap-xy-the-x-motor-driv.md | SOT-POS-001 | VER-000054
 WORK-000053 | completed | Record the V3 motor runs and the calibration of the owner's machine | completed/WORK-000053-record-the-v3-motor-runs-and-the-calibra.md | SOT-MOT-006, SOT-MOT-008 | VER-000055
 WORK-000054 | completed | Manual control: the arrows move while held and stop on release; no increments | completed/WORK-000054-manual-control-the-arrows-move-while-hel.md | SOT-UI-005 | VER-000056
+WORK-000055 | completed | Machine tests: aspect ratio, repeatability and speed patterns on the device, a recording runner | completed/WORK-000055-machine-tests-aspect-ratio-repeatability.md | SOT-MOT-009 | VER-000057

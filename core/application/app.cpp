@@ -536,6 +536,56 @@ Status Application::saveJob(const std::string& name, std::string* jobIdOut, JobS
     return Status::Ok();
 }
 
+Status Application::createTestJob(TestPattern pattern, const TestPatternOptions& options, std::string* idOut) {
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    const MachineProfile& m = settings_.get().machine;
+    Status st = m.validate();
+    if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
+    const int w = std::min(m.drawWidth, m.travelMaxX), h = std::min(m.drawHeight, m.travelMaxY);
+    std::vector<IPt> pts;   // a few hundred points (test_patterns.h)
+    st = makeTestPattern(pattern, options, w, h, pts);
+    if (!st.ok()) return st;
+
+    JobHeader header;
+    header.id = std::string("test-") + testPatternName(pattern);
+    header.name = testPatternTitle(pattern);
+    if (pattern == TestPattern::Speed) {
+        header.id += "-" + std::to_string(options.slot + 1);
+        header.name += " " + std::to_string(options.slot + 1);
+    }
+    header.created = p_.clock->unixTime();
+    header.settings.name = "Machine test";
+    header.settings.set(Param::Quality, static_cast<int>(Quality::Fastest));
+    header.width = w;
+    header.height = h;
+    const PathStats stats = measurePath(pts);
+    header.pathLength = stats.length;
+    header.directionChanges = stats.directionChanges;
+    header.estimatedSeconds = estimateDrawingTime(pts, settings_.get().motion.kinematics(qualitySpeedFactor(Quality::Fastest)));
+    header.pointCount = static_cast<uint32_t>(pts.size());
+    header.movements = header.pointCount - 1;
+    header.validated = true;
+    PathStore path;
+    path.begin(nullptr, std::string(), static_cast<size_t>(-1), 0);
+    for (const IPt& q : pts) path.add(q);
+    st = path.finish();
+    if (!st.ok()) return st;
+    if (library_.findJob(header.id)) {
+        if (jobHeader_.id == header.id) {
+            st = clearJob();
+            if (!st.ok()) return st;
+        }
+        st = library_.removeJob(header.id);
+        if (!st.ok()) return st;
+    }
+    st = library_.saveJobFromPath(header, path, &m);
+    if (!st.ok()) return st;
+    revision_++;
+    if (idOut) *idOut = header.id;
+    return Status::Ok();
+}
+
 Status Application::loadJob(const std::string& id) {
     if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
     if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");

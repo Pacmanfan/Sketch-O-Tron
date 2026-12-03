@@ -308,6 +308,46 @@ A first guess of the corner (574 × 442, less a 4-unit margin) stopped short
 of both edges; the owner drove the stylus to the real edges, and the trace at
 588 × 446 replaced it.
 
+### Machine tests: aspect ratio, repeatability, speed (SOT-MOT-009)
+
+A circle drawn as a job on 2026-12-03 came out oval: the scale is not the same
+on both axes, although both are set to 4 half-steps per unit. Three test
+drawings measure this by eye, without a ruler. The device generates them for
+the current drawing area (`POST /jobs/pattern`). Each starts and ends at the
+origin with the same corner mark, so lost steps show as a doubled mark.
+
+| Test | What is drawn | What to look for | What it gives |
+|---|---|---|---|
+| `aspect` | five circles side by side, height/width 0.90, 0.95, **1.00**, 1.05, 1.10 (the default step, 0.05); the middle one, with a tick below it, is the current setting | the roundest circle | Y steps per unit × that circle's ratio. The script can apply it, rescale the Y travel and drawing height so they cover the same distance, and set the origin again where it was. Then repeat with half the step |
+| `repeat` | an eight-spoke star, each spoke out and back, 3 rounds | single spokes and a sharp centre; one corner mark | doubled spokes show backlash or slip |
+| `speed` | a square with its circle, one per speed, left to right (default 60, 90, 120, 180, 240 units/s) | a closed, clean shape; one corner mark after each | the highest speed that draws cleanly. The ladder stops at the first doubled mark, because the counted position no longer matches the stylus |
+
+How to run them (the board on USB; opening the port restarts it, so the
+origin is set again at the top-left corner first):
+
+```bash
+~/.platformio/penv/bin/python firmware/machine_test.py                     # all three
+~/.platformio/penv/bin/python firmware/machine_test.py --tests aspect --step 0.025
+~/.platformio/penv/bin/python firmware/machine_test.py --tests speed --speeds 90,120,150,180
+```
+
+Every run is appended to `docs/measurements/machine_tests.tsv`. That is one
+line per drawing with tab-separated columns:
+* `time`, `link`, `build` (the repository commit the runner ran from), `test`
+  and `params`;
+* `machine` and `motion`: the settings the drawing ran with;
+* `result`: the device's own report, including the step counters, `lost`,
+  `late_max_us` and `lag_max_us` on the board (the last two are maxima since
+  start-up);
+* `verdict`: the owner's answers, plus any correction applied.
+
+Speeds are units per second at the Fastest quality, so the default speed is
+the cruise speed. Results go into this document with the date and the line of
+the record they come from.
+
+**No machine test has been run on the board yet.** The runner was checked
+against the simulator (REQ-CHAT-20261203-004).
+
 ### Measured at the A4988 inputs (logic analyzer): not yet
 
 This needs step 10 of `hardware/electrical/v3/README.md` section 10.

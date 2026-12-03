@@ -484,6 +484,32 @@ ApiResponse Api::jobs(const ApiRequest& req, const std::vector<std::string>& seg
         if (st.ok()) app_.touchRevision();
         return st.ok() ? okJson(jobSummaryJson(s), 201) : error(st);
     }
+    if (seg[1] == "pattern" && seg.size() == 2) {   // machine tests (SOT-MOT-009)
+        if (req.method != "POST") return badMethod();
+        Json body;
+        ApiResponse err;
+        if (!parseBody(req, body, err)) return err;
+        TestPattern pattern;
+        if (!body.get("pattern").isString() || !testPatternFromName(body.get("pattern").asString(""), pattern))
+            return error(ErrorCode::InvalidArgument, "pattern must be \"aspect\", \"repeat\" or \"speed\"");
+        TestPatternOptions o;
+        if (body.has("step")) {
+            if (!body.get("step").isNumber()) return error(ErrorCode::InvalidArgument, "step must be a number");
+            o.step = body.get("step").asDouble();
+        }
+        struct IntField { const char* key; int* value; };
+        for (const IntField& f : {IntField{"rounds", &o.rounds}, IntField{"slot", &o.slot}, IntField{"slots", &o.slots}, IntField{"size", &o.size}}) {
+            if (!body.has(f.key)) continue;
+            const Json& v = body.get(f.key);
+            if (!v.isNumber() || v.asDouble() != std::floor(v.asDouble()) || std::fabs(v.asDouble()) > 1e6)
+                return error(ErrorCode::InvalidArgument, std::string(f.key) + " must be a whole number");
+            *f.value = static_cast<int>(v.asDouble());
+        }
+        std::string id;
+        Status st = app_.createTestJob(pattern, o, &id);
+        if (!st.ok()) return error(st);
+        return okJson(jobSummaryJson(*lib.findJob(id)), 201);
+    }
     const std::string& id = seg[1];
     const JobSummary* s = lib.findJob(id);
     if (!s) return error(ErrorCode::NotFound, "No such job");

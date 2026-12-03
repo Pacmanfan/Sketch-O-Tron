@@ -211,6 +211,29 @@ TEST(api_conversion_preview_and_job_creation) {
     CHECK_EQ(a.call("GET", "/jobs/job-9999").status, 404);
 }
 
+TEST(api_test_pattern_endpoint_creates_a_valid_job) {
+    ApiRig a;
+    int status = 0;
+    Json j = a.json("POST", "/jobs/pattern", "{\"pattern\":\"aspect\",\"step\":0.04}", "", &status);
+    CHECK_EQ(status, 201);
+    CHECK_EQ(j.get("id").asString(""), std::string("test-aspect"));
+    CHECK(a.json("POST", "/jobs/test-aspect/validate").get("valid").asBool(false));
+    j = a.json("POST", "/jobs/pattern", "{\"pattern\":\"speed\",\"slot\":2,\"slots\":4}", "", &status);
+    CHECK_EQ(status, 201);
+    CHECK_EQ(j.get("id").asString(""), std::string("test-speed-3"));
+    CHECK_EQ(a.json("POST", "/jobs/pattern", "{\"pattern\":\"repeat\",\"rounds\":2}", "", &status).get("id").asString(""), std::string("test-repeat"));
+    CHECK_EQ(status, 201);
+    CHECK_EQ(a.call("POST", "/jobs/test-repeat/load").status, 200);
+    // Refusals: unknown pattern, wrong types, options out of range, wrong method.
+    CHECK_EQ(a.call("POST", "/jobs/pattern", "{\"pattern\":\"circle\"}").status, 400);
+    CHECK_EQ(a.call("POST", "/jobs/pattern", "{}").status, 400);
+    CHECK_EQ(a.call("POST", "/jobs/pattern", "{\"pattern\":\"speed\",\"slot\":1.5}").status, 400);
+    CHECK_EQ(a.call("POST", "/jobs/pattern", "{\"pattern\":\"aspect\",\"step\":\"x\"}").status, 400);
+    CHECK_EQ(a.call("POST", "/jobs/pattern", "{\"pattern\":\"repeat\",\"rounds\":50}").status, 400);
+    CHECK_EQ(a.call("POST", "/jobs/pattern", "{\"pattern\":\"repeat\",\"size\":5000}").status, 422);
+    CHECK_EQ(a.call("GET", "/jobs/pattern").status, 405);
+}
+
 TEST(api_motion_requires_a_control_session) {
     ApiRig a;
     // No session, or a session without control: refused.
