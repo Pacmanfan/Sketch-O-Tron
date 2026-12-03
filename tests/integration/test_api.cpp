@@ -211,6 +211,42 @@ TEST(api_conversion_preview_and_job_creation) {
     CHECK_EQ(a.call("GET", "/jobs/job-9999").status, 404);
 }
 
+TEST(api_user_manual_is_served_from_the_storage_when_present) {
+    ApiRig a;
+    ApiResponse r;
+    CHECK(!a.api.userManual("/api/v1/status", r));                  // not the manual's
+    CHECK(!a.api.userManual("/manualx", r));
+    CHECK(!a.json("GET", "/device").get("manual").asBool(true));     // not copied yet
+    REQUIRE(a.api.userManual("/manual/", r));
+    CHECK_EQ(r.status, 404);
+    CHECK(r.body.find("memory card") != std::string::npos);
+    // The manual folder copied to the storage.
+    MemFileSystem& fs = *a.rig.fs;
+    fs.makeDir("/manual");
+    fs.makeDir("/manual/img");
+    REQUIRE_OK(fs.writeFile("/manual/index.html", "<h1>Manual</h1>", 15));
+    REQUIRE_OK(fs.writeFile("/manual/img/main.png", "\x89PNG", 4));
+    REQUIRE_OK(fs.writeFile("/manual/notes.exe", "MZ", 2));
+    CHECK(a.json("GET", "/device").get("manual").asBool(false));
+    REQUIRE(a.api.userManual("/manual", r));                         // the folder without its slash: redirected
+    CHECK(r.body.find("url=/manual/") != std::string::npos);
+    REQUIRE(a.api.userManual("/manual/", r));
+    r.materialize();
+    CHECK_EQ(r.status, 200);
+    CHECK_EQ(r.contentType, std::string("text/html; charset=utf-8"));
+    CHECK_EQ(r.body, std::string("<h1>Manual</h1>"));
+    REQUIRE(a.api.userManual("/manual/img/main.png", r));
+    r.materialize();
+    CHECK_EQ(r.contentType, std::string("image/png"));
+    CHECK_EQ(r.body.size(), static_cast<size_t>(4));
+    // Nothing outside the folder, no unknown types, no hidden or odd names.
+    for (const char* bad : {"/manual/../cfg/settings", "/manual/notes.exe", "/manual/.hidden.html", "/manual/img//main.png",
+                            "/manual/a/b/c/d/e.png", "/manual/sp ace.png", "/manual/img/missing.png"}) {
+        REQUIRE(a.api.userManual(bad, r));
+        CHECK_EQ(r.status, 404);
+    }
+}
+
 TEST(api_test_pattern_endpoint_creates_a_valid_job) {
     ApiRig a;
     int status = 0;

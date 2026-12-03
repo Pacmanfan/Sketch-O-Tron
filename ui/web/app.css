@@ -17,6 +17,7 @@ button.danger{background:var(--err)}
 button.small{padding:5px 9px;min-height:30px;font-size:13px}
 .pill{font-size:12px;padding:3px 9px;border-radius:10px;background:var(--hi);color:var(--muted)}
 .pill.ok{color:var(--ok)}.pill.off{color:var(--err)}.pill.warn{color:var(--warn)}
+a.pill{text-decoration:none}a.pill:hover{color:var(--ok)}
 .card{background:var(--panel);border-radius:8px;padding:12px;margin-bottom:12px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}

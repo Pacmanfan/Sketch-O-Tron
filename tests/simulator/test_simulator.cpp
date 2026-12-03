@@ -531,6 +531,34 @@ TEST(net_websocket_status_disconnect_and_reconnect_while_drawing) {
     removeHostTree(sim.options().dataDir);
 }
 
+TEST(net_user_manual_is_served_over_http_from_the_card) {
+    SimOptions o = headless("net-manual", 0);
+    o.cardDir = scratchDir("net-manual-card");
+    Simulator sim(o);
+    REQUIRE_OK(sim.start());
+    REQUIRE_OK(sim.app().setNetworkEnabled(true));
+    sim.step(50);
+    CHECK_EQ(statusOf(httpRequest(sim, "GET", "/manual/")), 404);              // not copied yet: a page that says so
+    // The manual folder copied to the card's root, as the owner would.
+    REQUIRE(makeHostDirs(o.cardDir + "/manual/img"));
+    REQUIRE(writeHostFile(o.cardDir + "/manual/index.html", "<h1>Sketch-O-Tron manual</h1>"));
+    REQUIRE(writeHostFile(o.cardDir + "/manual/img/a.png", std::string("\x89PNG\r\n", 6)));
+    std::string r = httpRequest(sim, "GET", "/manual/");
+    CHECK_EQ(statusOf(r), 200);
+    CHECK(r.find("text/html") != std::string::npos);
+    CHECK(bodyOf(r) == "<h1>Sketch-O-Tron manual</h1>");
+    r = httpRequest(sim, "GET", "/manual/img/a.png");
+    CHECK_EQ(statusOf(r), 200);
+    CHECK(r.find("image/png") != std::string::npos);
+    CHECK_EQ(statusOf(httpRequest(sim, "GET", "/manual/../cfg/settings")), 404);
+    CHECK_EQ(statusOf(httpRequest(sim, "GET", "/")), 200);                         // the browser interface is unchanged
+    Json device;
+    REQUIRE(Json::parse(bodyOf(httpRequest(sim, "GET", "/api/v1/device")), device));
+    CHECK(device.get("manual").asBool(false));
+    removeHostTree(sim.options().dataDir);
+    removeHostTree(o.cardDir);
+}
+
 TEST(net_conflicting_browser_commands_over_http) {
     Simulator sim(headless("net5", 0));
     REQUIRE_OK(sim.start());

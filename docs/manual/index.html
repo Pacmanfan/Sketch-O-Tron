@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch-O-Tron User Manual</title>
+<meta name="description" content="How to fit, set up and use Sketch-O-Tron, the automatic drawing machine for the Etch A Sketch.">
+<style>
+:root{
+  --bg:#fbfaf7; --paper:#ffffff; --ink:#1d1f22; --muted:#5d636b; --line:#e4e1da;
+  --accent:#e8900c; --accent-ink:#8a4f00; --accent-soft:#fff3df;
+  --ok:#2f8a57; --ok-soft:#e7f5ec; --warn:#b4560a; --warn-soft:#fdeee2; --err:#b3261e; --err-soft:#fbe9e7;
+  --screen:#17191c; --code:#f3f1ec;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#141518; --paper:#1b1d21; --ink:#e9e7e3; --muted:#a3a8ae; --line:#2e3137;
+    --accent:#f5a524; --accent-ink:#ffcf7a; --accent-soft:#2c2416;
+    --ok:#5cc48a; --ok-soft:#16261d; --warn:#f0a15c; --warn-soft:#2c1f14; --err:#ff8a80; --err-soft:#2d1716; --code:#24272c; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent-ink)}
+img{max-width:100%;height:auto}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:.85em;line-height:1.45}
+pre code{background:none;padding:0}
+.layout{display:grid;grid-template-columns:1fr;max-width:1240px;margin:0 auto}
+@media (min-width:1000px){.layout{grid-template-columns:270px 1fr}}
+/* contents */
+nav.toc{padding:18px 16px;border-bottom:1px solid var(--line)}
+@media (min-width:1000px){nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;border-bottom:0;border-right:1px solid var(--line)}}
+nav.toc .brand{font-weight:800;font-size:1.15rem;color:var(--accent-ink);letter-spacing:.01em}
+nav.toc .brand small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
+nav.toc ol{list-style:none;padding:0;margin:14px 0 0;counter-reset:toc}
+nav.toc li{counter-increment:toc;margin:2px 0}
+nav.toc li a{display:block;padding:4px 8px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:.92rem}
+nav.toc li a::before{content:counter(toc) ". ";color:var(--muted)}
+nav.toc li a:hover{background:var(--accent-soft)}
+@media (max-width:999px){nav.toc ol{display:flex;flex-wrap:wrap;gap:6px}nav.toc li{margin:0}nav.toc li a{font-size:.8rem;background:var(--code);padding:3px 9px}}
+main{padding:0 20px 60px;min-width:0}
+@media (min-width:700px){main{padding:0 44px 80px}}
+/* cover */
+.cover{padding:36px 0 18px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.cover h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:0 0 6px}
+.cover h1 span{color:var(--accent)}
+.cover .sub{font-size:1.15rem;color:var(--muted);margin:0 0 18px}
+.cover .meta{font-size:.85rem;color:var(--muted)}
+.hero{background:#fffde9;border-radius:14px;padding:6px;margin:18px 0 0;border:1px solid var(--line)}
+section{padding-top:28px}
+h2{font-size:1.7rem;margin:22px 0 10px;padding-top:10px;border-top:3px solid var(--accent);display:flex;gap:.5em;align-items:baseline}
+h2 .n{color:var(--accent);font-weight:800}
+h3{font-size:1.2rem;margin:26px 0 8px}
+h4{font-size:1rem;margin:18px 0 6px}
+p,li{max-width:74ch}
+.lead{font-size:1.07rem}
+/* callouts */
+.note,.tip,.warn,.danger{border-left:5px solid;border-radius:8px;padding:10px 14px;margin:14px 0;max-width:80ch}
+.note{border-color:var(--accent);background:var(--accent-soft)}
+.tip{border-color:var(--ok);background:var(--ok-soft)}
+.warn{border-color:var(--warn);background:var(--warn-soft)}
+.danger{border-color:var(--err);background:var(--err-soft)}
+.note b:first-child,.tip b:first-child,.warn b:first-child,.danger b:first-child{display:block;margin-bottom:2px}
+/* steps */
+ol.steps{list-style:none;counter-reset:step;padding:0;margin:14px 0}
+ol.steps>li{counter-increment:step;position:relative;padding:0 0 14px 46px;max-width:80ch}
+ol.steps>li::before{content:counter(step);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#1a1205;font-weight:800;display:grid;place-items:center}
+/* figures */
+figure{margin:16px 0}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:6px;max-width:70ch}
+.cad img{background:#fffde9;border-radius:10px;border:1px solid var(--line)}
+.cad.narrow img{max-width:340px}
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px 16px;margin:16px 0}
+.screens figure{margin:0}
+.screen img,img.screen{display:block;width:100%;max-width:340px;border-radius:10px;border:7px solid var(--screen);box-shadow:0 2px 10px rgba(0,0,0,.18);background:var(--screen)}
+.web img{border-radius:8px;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.two{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+@media (min-width:860px){.two{grid-template-columns:340px 1fr}}
+/* tables */
+table{border-collapse:collapse;margin:12px 0;font-size:.93rem;width:100%;max-width:900px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.tablewrap{overflow-x:auto}
+.kbd{display:inline-block;background:var(--accent);color:#1a1205;border-radius:5px;padding:0 .45em;font-weight:700;font-size:.9em;white-space:nowrap}
+.btn2{display:inline-block;background:var(--code);border:1px solid var(--line);border-radius:5px;padding:0 .45em;font-weight:600;font-size:.9em;white-space:nowrap}
+.top{font-size:.8rem;text-align:right;max-width:900px}
+.top a{text-decoration:none;color:var(--muted)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:var(--muted);font-size:.85rem}
+@media print{
+  nav.toc,.top{display:none}
+  .layout{display:block}
+  body{background:#fff;color:#000;font-size:11pt}
+  main{padding:0}
+  h2{break-before:page}
+  figure,table,ol.steps>li{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">Sketch-O-Tron 3000<small>User manual</small></div>
+  <ol>
+    <li><a href="#welcome">Welcome</a></li>
+    <li><a href="#safety">Safety and care</a></li>
+    <li><a href="#tour">Getting to know it</a></li>
+    <li><a href="#fitting">Fitting it to the Etch A Sketch</a></li>
+    <li><a href="#setup">Switching on and first setup</a></li>
+    <li><a href="#simple">Your first drawing</a></li>
+    <li><a href="#phone">A picture from your phone</a></li>
+    <li><a href="#full">Full mode</a></li>
+    <li><a href="#browser">The browser interface</a></li>
+    <li><a href="#calibration">Setting up a machine</a></li>
+    <li><a href="#card">The memory card</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#specs">Specifications</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="cover" id="top">
+  <h1>Sketch-O-<span>Tron</span> 3000</h1>
+  <p class="sub">The automatic drawing machine for the Etch A Sketch. User manual.</p>
+  <p class="meta">Software 1.0.0, V3 electronics. December 2026. Screens in this manual are taken from the device's own software.</p>
+  <figure class="hero cad"><img src="img/cad-assembly.png" alt="Sketch-O-Tron fitted to an Etch A Sketch: the body with its touchscreen sits along the bottom edge of the toy, a domed gear cover over each knob and a clamp on each side."></figure>
+</header>
+
+<!-- ===================================================================== -->
+<section id="welcome">
+<h2><span class="n">1</span> Welcome</h2>
+<p class="lead">Sketch-O-Tron turns any picture into a drawing on a classic Etch A Sketch. It sits on the toy and turns the two white knobs for you, exactly the way a very patient person would: left knob for left and right, right knob for up and down.</p>
+<h3>How it works</h3>
+<ul>
+  <li><b>You choose a picture</b> on the touchscreen: one of the built-in samples, or your own, sent from a phone.</li>
+  <li><b>It plans one continuous line.</b> The stylus inside an Etch A Sketch can never lift, so every drawing is a single line from start to finish. The picture you see on the screen before you start is that exact line.</li>
+  <li><b>Two stepper motors turn the knobs</b> through printed gears, under the control of the touchscreen computer.</li>
+  <li><b>Shake to erase</b>, as always. Sketch-O-Tron cannot see the toy's screen, so it asks you whether you have erased it.</li>
+</ul>
+<h3>What you need</h3>
+<ul>
+  <li>Sketch-O-Tron, with its two clamps.</li>
+  <li>A classic Etch A Sketch (the standard red model, No. 33700). Other sizes will not fit the clamps and gears.</li>
+  <li>A 12 V DC power adapter, centre positive, at least 2 A.</li>
+  <li>Optional: a microSD memory card (FAT, up to 32 GB tested) for more pictures and drawings, and a phone or computer to send your own pictures.</li>
+</ul>
+<h3>Two ways to use it</h3>
+<div class="tablewrap"><table>
+  <tr><th>Simple mode</th><td>Three big steps: <b>Picture, Style, Draw</b>. No settings to worry about. Sketch-O-Tron starts in this mode.</td></tr>
+  <tr><th>Full mode</th><td>Every tool: the picture library, all the drawing algorithms and their settings, saved drawings, manual control, calibration and diagnostics. Behind the gear at the top right.</td></tr>
+  <tr><th>Browser</th><td>The same as full mode from a phone or computer, over Sketch-O-Tron's own Wi-Fi network. Optional.</td></tr>
+</table></div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="safety">
+<h2><span class="n">2</span> Safety and care</h2>
+<div class="danger"><b>Never plug or unplug a motor while the power is on.</b> The motor drivers can be destroyed instantly. Switch off and wait a few seconds first.</div>
+<div class="warn"><b>Use the right power adapter.</b> 12 V DC, centre positive (the symbol on the adapter shows + in the middle), at least 2 A. Reversed polarity damages the electronics.</div>
+<ul>
+  <li><b>The power switch is the real stop.</b> The Stop buttons on the screen and in the browser stop the drawing in software. If anything ever goes wrong, switch off.</li>
+  <li><b>Keep fingers and hair away from the gears</b> while it draws, and keep the gear covers on.</li>
+  <li><b>Keep the toy still</b> while it draws. A knock moves the stylus but not the count Sketch-O-Tron keeps.</li>
+  <li><b>Don't force the knobs by hand</b> while a drawing runs. When it is idle the motors are released and the knobs turn freely.</li>
+  <li><b>Clamps: firm, not tight.</b> Tighten until the toy no longer shifts, not until the knob stops. Turning back, stop when the foot meets the frame.</li>
+  <li><b>Memory card:</b> put it in or take it out only with the power off.</li>
+  <li><b>Wi-Fi is an open network</b> (no password). Anyone nearby can connect while it is on. It is off unless you turn it on.</li>
+  <li>The printed parts are plastic: keep them away from heat (a car in summer, a radiator) and solvents.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="tour">
+<h2><span class="n">3</span> Getting to know Sketch-O-Tron</h2>
+<figure class="cad"><img src="img/cad-exploded.png" alt="Exploded view: the body with the touchscreen in the middle of its deck, a motor under each end, the knob gears and pinions above, the domed gear covers and caps, the clamps on either side and the base plate below."><figcaption>All the parts, pulled apart. The electronics sit in the centre section under the touchscreen, closed by the base plate underneath.</figcaption></figure>
+<div class="tablewrap"><table>
+  <tr><th>Part</th><th>What it does</th></tr>
+  <tr><td><b>Touchscreen</b></td><td>In the middle of the deck. Everything is controlled from here. It dims after a while; touch it to wake it.</td></tr>
+  <tr><td><b>Power switch</b></td><td>Front wall, left (red). Push on, push off. It switches everything, motors included.</td></tr>
+  <tr><td><b>Power jack</b></td><td>Front wall, right. For the 12 V adapter.</td></tr>
+  <tr><td><b>Memory card slot</b></td><td>Front wall, centre, above the name label, with a finger recess. Contacts face down.</td></tr>
+  <tr><td><b>Knob gears</b></td><td>Fit over the Etch A Sketch knobs and turn them. Each is driven by a smaller gear on its motor.</td></tr>
+  <tr><td><b>Gear covers</b></td><td>The domed covers over the gears. A round cap in the middle locks each one.</td></tr>
+  <tr><td><b>Clamps</b></td><td>One each side. They hold the toy against the body, with no tools.</td></tr>
+</table></div>
+<div class="two">
+  <figure class="cad"><img src="img/cad-detail_power.png" alt="The front wall: the red power switch on the left, the round power jack on the right, the Sketch-O-Tron 3000 name label between them, and the memory card opening above."><figcaption>The front wall: switch, name label, power jack, and the card slot above.</figcaption></figure>
+  <figure class="cad"><img src="img/cad-detail_gear_left.png" alt="A knob gear with the small motor gear meshing in front of it, cover removed."><figcaption>Under a cover: the knob gear (49 teeth) and the motor's gear (39 teeth). The covers stay on in normal use.</figcaption></figure>
+</div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="fitting">
+<h2><span class="n">4</span> Fitting it to the Etch A Sketch</h2>
+<p>Sketch-O-Tron sits along the bottom edge of the toy, on the same table, with a knob gear over each knob. The two clamps hold the toy in place. It takes about a minute.</p>
+<figure class="cad"><img src="img/cad-install.png" alt="Sketch-O-Tron being lowered straight down onto the toy's knobs, arrows pointing down over each knob gear, with the clamps off to the side."><figcaption>Lower it straight down onto the knobs, then push a clamp on from each side.</figcaption></figure>
+<h3>Before the first time: the clamps</h3>
+<ol class="steps">
+  <li>Each clamp has three pieces: the C-shaped <b>frame</b>, the <b>screw</b> with its round knob, and the small round <b>foot</b>.</li>
+  <li>Screw the screw down through the frame. The first time, run it right through and back once or twice so it turns smoothly.</li>
+  <li>Hold the knob and screw the foot onto the screw's tip: <b>clockwise, seen from above</b>, about 2½ turns. (That little thread is left-handed, so the foot stays on when you loosen the clamp.)</li>
+  <li>Turn the screw back until the foot stops under the frame.</li>
+</ol>
+<figure class="cad narrow"><img src="img/cad-clamp_exploded.png" alt="One clamp pulled apart: the screw with its grooved knob at the top, the C-shaped frame below it and the round foot between them."><figcaption>A clamp: screw, frame and foot. Both clamps are the same.</figcaption></figure>
+<h3>Fitting</h3>
+<ol class="steps">
+  <li>Lay the Etch A Sketch flat on the table, screen up, with its knobs towards you.</li>
+  <li>Check that both gear covers and their caps are on. They hold the knob gears in place.</li>
+  <li>Hold Sketch-O-Tron above the toy's bottom edge with the knob gears over the knobs, and <b>lower it straight down</b> until it stands on the table. If a gear does not slide onto its knob, turn that knob a little and try again.</li>
+  <li>Push a clamp on from each side: the lower jaw goes under the toy, and the square key on the frame slides into the U-shaped slot on Sketch-O-Tron's side rail. Push until the frame touches the rail. The toy lifts slightly as the jaw passes the ridge underneath; that is normal.</li>
+  <li>Turn each clamp's knob clockwise until the foot holds the toy down. <b>Firm, not tight</b>: stop when the toy no longer shifts.</li>
+  <li>Check: lift Sketch-O-Tron gently at a clamp and push it along the toy's side. It should hardly move.</li>
+</ol>
+<figure class="cad"><img src="img/cad-clamp_installed.png" alt="Sketch-O-Tron on the toy with both clamps in place, seen from behind."><figcaption>Fitted: a clamp on each side holds the toy.</figcaption></figure>
+<h3>Taking it off</h3>
+<ol class="steps">
+  <li>Switch off.</li>
+  <li>Turn both clamp knobs back until the feet stop.</li>
+  <li>Pull the clamps off sideways, then lift Sketch-O-Tron straight up.</li>
+</ol>
+<div class="tip"><b>Tip</b>After fitting, the position of the stylus is unknown to Sketch-O-Tron. Before the first drawing you will show it the start point (section 6).</div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="setup">
+<h2><span class="n">5</span> Switching on and first setup</h2>
+<ol class="steps">
+  <li>Plug the 12 V adapter into the jack, then press the power switch. The screen lights up after a few seconds.</li>
+  <li>The very first time, a short setup guide runs (eight pages). Follow it with <span class="kbd">Next</span>.</li>
+</ol>
+<div class="screens">
+  <figure class="screen"><img src="img/wizard-1.png" alt="Setup page 1 of 8: Welcome"><figcaption><b>1 Welcome.</b> What Sketch-O-Tron is.</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-2.png" alt="Setup page 2: the device: software, hardware, storage"><figcaption><b>2 Device.</b> Software version and storage.</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-3.png" alt="Setup page 3: machine profile choice"><figcaption><b>3 Machine profile.</b> Choose <b>V3 hardware (A4988 via MCP23017)</b> for the real machine. <i>Demonstration</i> simulates the motors, to try everything without moving anything.</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-4.png" alt="Setup page 4: Wi-Fi optional"><figcaption><b>4 Wi-Fi (optional).</b> Leave it off unless you want to use a phone or the browser now.</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-5.png" alt="Setup page 5: storage check"><figcaption><b>5 Storage check.</b> Internal storage and the memory card are checked.</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-6.png" alt="Setup page 6: calibration status"><figcaption><b>6 Calibration.</b> Whether the machine has been calibrated (section 10).</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-7.png" alt="Setup page 7: test drawing"><figcaption><b>7 Test drawing.</b> Prepares a sample drawing to show the steps. Nothing moves.</figcaption></figure>
+  <figure class="screen"><img src="img/wizard-8.png" alt="Setup page 8: all set"><figcaption><b>8 All set.</b> <span class="kbd">Finish</span> opens the simple mode.</figcaption></figure>
+</div>
+<p>You can run the setup again any time: full mode, <b>Settings, System, Setup wizard</b>.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="simple">
+<h2><span class="n">6</span> Your first drawing (simple mode)</h2>
+<p>The strip at the top shows where you are: <b>1 Picture · 2 Style · 3 Draw</b>. <b>Back</b> is always at the bottom left, and the next step at the bottom right, in amber.</p>
+
+<h3>Step 1: Picture</h3>
+<div class="two">
+  <figure class="screen"><img src="img/kiosk-1-picture.png" alt="Simple mode step 1: a picture with arrows either side, From phone and Next: Style buttons"></figure>
+  <div>
+    <ul>
+      <li><b>◀ ▶</b>, or a tap on the picture, show the other pictures.</li>
+      <li><span class="kbd">Next: Style</span> takes the picture shown.</li>
+      <li><span class="btn2">From phone</span> adds your own picture (section 7).</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Step 2: Style</h3>
+<div class="two">
+  <figure class="screen"><img src="img/kiosk-2-style.png" alt="Simple mode step 2: the picture drawn as a path, with Contrast and Lines controls, a Detail control and Next: Draw"></figure>
+  <div>
+    <ul>
+      <li><b>Tap the picture</b> to see it in the next <i>look</i>. The dots below the picture show which of the eight looks you are on.</li>
+      <li>The buttons on the right adjust that look: tap one to step through its choices.</li>
+      <li><b>Detail</b> at the bottom: Low, Normal or High. More detail means a longer drawing.</li>
+      <li>What you see is the real line the stylus will follow. While it is being worked out, a bar runs under it.</li>
+      <li><span class="kbd">Next: Draw</span> when you like it.</li>
+    </ul>
+  </div>
+</div>
+<h4>The eight looks</h4>
+<div class="screens">
+  <figure class="screen"><img src="img/kiosk-look-8.png" alt="Look: Photo"><figcaption><b>Photo</b>: fine lines with dots, like a photograph.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-1.png" alt="Look: Pattern"><figcaption><b>Pattern</b>: lines with a regular pattern.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-2.png" alt="Look: Halftone"><figcaption><b>Halftone</b>: rows of dots, like a newspaper.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-3.png" alt="Look: One line"><figcaption><b>One line</b>: one line wandering through the picture.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-4.png" alt="Look: Crosshatch"><figcaption><b>Crosshatch</b>: crossed lines for the shadows.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-5.png" alt="Look: Line art"><figcaption><b>Line art</b>: only the outlines.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-6.png" alt="Look: Sketch"><figcaption><b>Sketch</b>: loose, hand-drawn strokes.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-look-7.png" alt="Look: Outline plus shading"><figcaption><b>Outline + shading</b>: outlines with hatched shading.</figcaption></figure>
+</div>
+
+<h3>Step 3: Draw</h3>
+<p>Two things have to be true before Sketch-O-Tron starts: it knows where the stylus is (the <b>start point</b>), and the toy's screen is clean (<b>erased</b>).</p>
+<div class="screens">
+  <figure class="screen"><img src="img/kiosk-3-draw-start-point.png" alt="Step 3 with the start point not yet set"><figcaption>The start point is not set yet: tap <b>1 Start point</b>.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-3b-start-point.png" alt="Start point screen with four arrows, a stop button and Start here"><figcaption>Move the stylus to the <b>top-left corner</b> of the toy's screen with the arrows, then <span class="kbd">Start here</span>.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-3-draw-erase.png" alt="Step 3 with the start point set and Erase screen Not yet"><figcaption>Shake the toy until the screen is clean, then tap <b>2 Erase screen</b>.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-3-draw-ready.png" alt="Step 3 ready: both done, Start drawing enabled, time estimate"><figcaption>Both done: <span class="kbd">Start drawing</span>. The time it will take is shown.</figcaption></figure>
+</div>
+<ol class="steps">
+  <li><b>Start point.</b> If it says <i>Set it</i>, tap it. Use the arrows to move the stylus to the top-left corner of the toy's screen. Tap an arrow to move a little, hold it to keep going; the red square stops. Then tap <span class="kbd">Start here</span>. After a drawing it says <i>Return</i>: tap it and the stylus goes back to the start (this draws a line, so erase afterwards).</li>
+  <li><b>Erase screen.</b> Hold the toy flat on the table and shake it until the screen is clean, then tap <b>2</b> so it says <i>Done</i>. If the stylus moves again, you are asked again.</li>
+  <li><b>Start drawing.</b></li>
+</ol>
+<div class="note"><b>Too big for the drawing area?</b>The drawing is bigger than the area this machine is set up for. Whoever looks after the machine can check its drawing area in full mode (section 10).</div>
+
+<h3>While it draws</h3>
+<div class="screens">
+  <figure class="screen"><img src="img/kiosk-4-drawing.png" alt="Drawing screen with percentage, time left, Pause and Stop"><figcaption>Progress and the time left. <span class="kbd">Pause</span> holds the stylus where it is.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-4-drawing-paused.png" alt="Drawing paused, with Resume and Stop"><figcaption>Paused: <span class="kbd">Resume</span> carries on. <span class="btn2">Stop</span> ends the drawing for good (it asks first).</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-5-finished.png" alt="Drawing finished, 100 percent, New picture and Draw again"><figcaption>Finished. <span class="kbd">Draw again</span> draws it once more (start point and erasing first); <span class="btn2">New picture</span> goes back to step 1.</figcaption></figure>
+</div>
+<ul>
+  <li>Keep the toy still. Bigger, more detailed drawings can take half an hour or more.</li>
+  <li>The screen may dim; the drawing goes on. Touch the screen to wake it.</li>
+  <li><b>If the power goes off</b> during a drawing, it is not continued when the power comes back: the stylus position is no longer certain. Erase, set the start point and start again.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="phone">
+<h2><span class="n">7</span> A picture from your phone</h2>
+<div class="screens">
+  <figure class="screen"><img src="img/kiosk-6-phone-waiting.png" alt="Send a picture from your phone: join the Wi-Fi network Sketch-O-Tron and open the address shown"><figcaption>The network name and the address to open.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-6-phone-received.png" alt="Picture received"><figcaption>Picture received: <span class="kbd">Continue</span>.</figcaption></figure>
+</div>
+<ol class="steps">
+  <li>In step 1, tap <span class="btn2">From phone</span>. Sketch-O-Tron switches on its own Wi-Fi network, called <b>Sketch-O-Tron</b>. It has no password and no internet.</li>
+  <li>On your phone, join that network, then open the address shown on the screen in the browser (normally <code>http://192.168.4.1/</code>).</li>
+  <li>Choose a picture (PNG, JPEG or BMP) and upload it. Large photos are made smaller automatically.</li>
+  <li><i>Picture received</i> appears. Tap <span class="kbd">Continue</span>: the Wi-Fi switches off and the picture opens in Style.</li>
+</ol>
+<p><span class="btn2">Cancel</span> also switches the Wi-Fi off. Your phone may warn that the network has no internet; stay connected anyway.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="full">
+<h2><span class="n">8</span> Full mode</h2>
+<div class="two">
+  <figure class="screen"><img src="img/kiosk-7-unlock-confirm.png" alt="Open full mode? Cancel or Open"></figure>
+  <div>
+    <p><b>Hold the gear</b> at the top right of the simple mode for 2 seconds, then tap <span class="btn2">Open</span>. A short tap does nothing, so children can't wander in by accident.</p>
+    <p>To go back, tap <b>Simple mode</b> at the top of full mode's main screen. To choose which mode Sketch-O-Tron starts in: <b>Settings, System, Start in simple mode</b>.</p>
+  </div>
+</div>
+
+<h3>Main screen</h3>
+<div class="screens">
+  <figure class="screen"><img src="img/main-empty.png" alt="Full mode main screen with no artwork selected"><figcaption>Nothing selected yet.</figcaption></figure>
+  <figure class="screen"><img src="img/main-ready.png" alt="Main screen with a drawing ready and Start Drawing enabled"><figcaption>A drawing ready to start.</figcaption></figure>
+</div>
+<p>The top shows the selected picture, the state of the drawing job, whether the position is valid, and free storage. The five buttons: <b>Artwork</b> (the library), <b>Import</b> (Wi-Fi uploads), <b>Manual</b> (move the stylus), <b>Job</b> (saved drawings) and <b>Settings</b>.</p>
+
+<h3>From picture to drawing</h3>
+<div class="screens">
+  <figure class="screen"><img src="img/browser.png" alt="Artwork library with All, Recent, Favourites and Drawn filters"><figcaption><b>Artwork.</b> The library, with filters. Tap a picture to open it.</figcaption></figure>
+  <figure class="screen"><img src="img/detail.png" alt="Artwork detail with Edit Conversion and Prepare Drawing"><figcaption><b>Detail.</b> <span class="kbd">Prepare Drawing</span> with the saved settings, or <b>Edit Conversion</b>.</figcaption></figure>
+  <figure class="screen"><img src="img/convert-after.png" alt="Convert screen showing the processed picture, profile, algorithm and drawing style"><figcaption><b>Convert.</b> Choose a profile, an algorithm and a drawing style. Before / After / Path show the stages.</figcaption></figure>
+  <figure class="screen"><img src="img/convert-path.png" alt="Convert screen showing the drawing path"><figcaption>The <b>Path</b>: the one continuous line that will be drawn.</figcaption></figure>
+  <figure class="screen"><img src="img/params.png" alt="Adjust screen with Connections, Quality, Brightness and Contrast"><figcaption><b>Adjust.</b> Every setting, seven pages. <span class="kbd">Apply</span> recalculates; <b>Save Profile</b> keeps your own preset.</figcaption></figure>
+  <figure class="screen"><img src="img/prepare-unsaved.png" alt="Prepare Drawing: statistics, estimated time, Save Job"><figcaption><b>Prepare Drawing.</b> Size, number of movements and the estimated time. <b>Save Job</b> first.</figcaption></figure>
+  <figure class="screen"><img src="img/prepare-ready.png" alt="Prepare Drawing ready with Start"><figcaption><b>Position</b> moves the stylus, <b>Set Origin</b> marks the start point, then <span class="kbd">Ready to Draw</span> becomes <span class="kbd">Start</span>.</figcaption></figure>
+</div>
+<p><b>Quality</b> (in Adjust) chooses between detail and speed: <i>Maximum quality</i> draws slowest and most precisely, <i>Fastest drawing</i> the quickest.</p>
+
+<h3>Manual control</h3>
+<div class="two">
+  <figure class="screen"><img src="img/manual-origin-set.png" alt="Manual Control: four arrows around a stop button, position, speed, Set Origin, Clear Origin and Prepare"></figure>
+  <div>
+    <ul>
+      <li><b>Hold an arrow</b> and the stylus moves smoothly until you let go. Use <b>Speed</b> (− / +) for big or careful moves.</li>
+      <li>The red square stops any movement.</li>
+      <li><span class="kbd">Set Origin</span> makes the stylus position the drawing's top-left corner (the start point). <b>Clear Origin</b> removes it.</li>
+      <li>On the right: the position in drawing units, the motor step counts, whether the origin is set, and the travel limits. Once an origin is set, the stylus will not move beyond the limits.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Drawing</h3>
+<div class="screens">
+  <figure class="screen"><img src="img/drawing-running.png" alt="Drawing screen with progress, elapsed and remaining time, coordinates and speed"><figcaption>Progress, elapsed and remaining time, position and speed.</figcaption></figure>
+  <figure class="screen"><img src="img/drawing-paused.png" alt="Drawing paused"><figcaption>Paused.</figcaption></figure>
+  <figure class="screen"><img src="img/drawing-completed.png" alt="Drawing completed"><figcaption>Completed.</figcaption></figure>
+</div>
+
+<h3>Saved drawings and import</h3>
+<div class="screens">
+  <figure class="screen"><img src="img/jobs.png" alt="Saved jobs list"><figcaption><b>Job.</b> Saved drawings, ready to draw again without recalculating.</figcaption></figure>
+  <figure class="screen"><img src="img/import.png" alt="Import screen: turn Wi-Fi on to add images from a phone or computer"><figcaption><b>Import.</b> Turn the Wi-Fi on to add pictures from a phone or computer.</figcaption></figure>
+</div>
+
+<h3>Settings</h3>
+<figure class="screen"><img class="screen" src="img/settings.png" alt="Settings menu: Machine, Motors and Motion, Drawing, Display, Wi-Fi and Network, Storage, Power, System"></figure>
+<div class="tablewrap"><table>
+  <tr><th>Category</th><th>What is in it</th></tr>
+  <tr><td><b>Machine</b></td><td>The machine profile (V3 hardware, Demonstration, not configured), drawing width and height, travel limits, axis directions, steps per unit, and whether the machine is calibrated. See section 10.</td></tr>
+  <tr><td><b>Motors &amp; Motion</b></td><td>Maximum and default speed, acceleration and deceleration, movement smoothing (how much corners are rounded at speed), and whether the motors hold when idle (released by default, so the knobs turn freely).</td></tr>
+  <tr><td><b>Drawing</b></td><td>The default conversion profile, algorithm and style, quality and path optimization for new pictures.</td></tr>
+  <tr><td><b>Display</b></td><td>Brightness, screen timeout, theme, and <b>touch calibration</b> (page 2) if taps land in the wrong place.</td></tr>
+  <tr><td><b>Wi-Fi &amp; Network</b></td><td>The access point on or off, and its name.</td></tr>
+  <tr><td><b>Storage</b></td><td>Space used, number of pictures and drawings (up to 64 each), temporary files.</td></tr>
+  <tr><td><b>Power</b></td><td>Battery information. This build has no battery hardware, so it shows <i>unavailable</i>.</td></tr>
+  <tr><td><b>System</b></td><td>Software version, diagnostics, the setup wizard, start-up mode, restart and factory reset.</td></tr>
+</table></div>
+<div class="screens">
+  <figure class="screen"><img src="img/settings-machine.png" alt="Machine settings page 1"><figcaption>Machine, page 1.</figcaption></figure>
+  <figure class="screen"><img src="img/settings-motion.png" alt="Motors and motion page 1"><figcaption>Motors &amp; Motion, page 1.</figcaption></figure>
+  <figure class="screen"><img src="img/settings-display.png" alt="Display settings"><figcaption>Display.</figcaption></figure>
+  <figure class="screen"><img src="img/settings-network.png" alt="Wi-Fi and network settings"><figcaption>Wi-Fi &amp; Network.</figcaption></figure>
+</div>
+
+<h3>Diagnostics and touch calibration</h3>
+<div class="screens">
+  <figure class="screen"><img src="img/diagnostics.png" alt="Diagnostics: firmware, memory, storage, Wi-Fi"><figcaption><b>Diagnostics</b> (Settings, System): software, memory, storage, Wi-Fi, motors and the log.</figcaption></figure>
+  <figure class="screen"><img src="img/touch-calibration-target.png" alt="Touch calibration: press and hold the centre of the cross"><figcaption><b>Touch calibration</b>: press and hold the centre of each of four crosses.</figcaption></figure>
+</div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="browser">
+<h2><span class="n">9</span> The browser interface</h2>
+<p>Everything in full mode can also be done from a phone, tablet or computer.</p>
+<ol class="steps">
+  <li>Turn the Wi-Fi on: full mode, <b>Import, Turn Wi-Fi On</b>, or <b>Settings, Wi-Fi &amp; Network</b>.</li>
+  <li>Join the network <b>Sketch-O-Tron</b> (no password) and open <code>http://192.168.4.1/</code>.</li>
+  <li>To move the machine from the browser, tap <span class="btn2">Take control</span>. Only one person controls the machine at a time; the touchscreen can always take control back.</li>
+</ol>
+<figure class="web"><img src="img/web-dashboard.png" alt="Browser dashboard: device, current artwork, current job, storage and network"><figcaption>The dashboard. The tabs across the top: Dashboard, Artwork, Converter, Drawing, Manual (manual control), Settings, Diagnostics. When this manual is on the memory card, a <b>User manual</b> link appears at the top.</figcaption></figure>
+<div class="screens">
+  <figure class="web"><img src="img/web-artwork.png" alt="Browser: artwork library and upload"><figcaption><b>Artwork</b>: upload and manage pictures.</figcaption></figure>
+  <figure class="web"><img src="img/web-converter-path.png" alt="Browser: converter with the drawing path"><figcaption><b>Converter</b>: every setting, with a live preview.</figcaption></figure>
+  <figure class="web"><img src="img/web-drawing.png" alt="Browser: drawing jobs"><figcaption><b>Drawing</b>: saved jobs, start, pause and stop; import a job file.</figcaption></figure>
+  <figure class="web"><img src="img/web-manual.png" alt="Browser: manual control"><figcaption><b>Manual</b>: move the stylus and set the origin.</figcaption></figure>
+  <figure class="web"><img src="img/web-settings.png" alt="Browser: settings"><figcaption><b>Settings</b>.</figcaption></figure>
+</div>
+<p>A drawing carries on if the browser disconnects or the Wi-Fi is switched off. <b>Stop</b> always works, from anyone.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="calibration">
+<h2><span class="n">10</span> Setting up a machine</h2>
+<p>This is for whoever builds or looks after the machine. It is done once; the settings are kept on the device (a factory reset clears them).</p>
+<h3>1. Machine profile</h3>
+<p><b>Settings, Machine, Machine profile</b>: <b>V3 hardware (A4988 via MCP23017)</b>. The motors are then available; if the electronics are not found, the screen says so.</p>
+<h3>2. Directions</h3>
+<p>In <b>Manual</b>, hold the right arrow briefly: the stylus must move <b>right</b>. Hold the down arrow: it must move <b>down</b>.</p>
+<ul>
+  <li>If one goes the wrong way: <b>Settings, Machine, X axis direction</b> (or Y): <span class="btn2">Flip</span>.</li>
+  <li>If <b>left/right moves the stylus up/down</b>, the motors are on the opposite knobs from the standard build. Set the axis swap (it is not on the touchscreen, because it never changes once the machine is built). With the board on USB, in its serial console:
+    <pre><code>api PUT /settings {"machine":{"swap_xy":true}}</code></pre>
+    or from a computer on its Wi-Fi:
+    <pre><code>curl -X PUT -H "X-SOT-Session: me" -H "Content-Type: application/json" -d '{"machine":{"swap_xy":true}}' http://192.168.4.1/api/v1/settings</code></pre>
+    Then check the directions again and flip X or Y as needed.</li>
+</ul>
+<h3>3. Origin and drawing area</h3>
+<ol class="steps">
+  <li>With the arrows, drive the stylus into the <b>top-left corner</b> of the toy's screen and tap <span class="kbd">Set Origin</span>.</li>
+  <li>Drive it to the <b>bottom-right corner</b>, as far as it goes without straining. Read the position (X and Y, in units) on the right of the Manual screen.</li>
+  <li>In <b>Settings, Machine</b>, set the <b>drawing width and height</b> and the <b>X and Y travel limits</b> to those values. If the limits stop you before you reach the corner, raise them first.</li>
+  <li>Back at the origin, check the area: draw a rectangle (or run the tests below). The lines should run close to the screen's edges without pushing on them.</li>
+</ol>
+<h3>4. Scale</h3>
+<p>One drawing unit is a fixed number of motor half-steps: <b>steps per unit</b>, set for X and Y separately. With the standard gears, 4 half-steps is about a quarter of a millimetre. Both axes should give the same distance per unit, or circles come out as ovals. The aspect test below sets this without a ruler.</p>
+<h3>5. Machine tests</h3>
+<p>Three test drawings show how well the machine draws. They start and end at the origin with the same small corner mark, so if any steps are lost on the way, the mark comes out doubled. They are run from a computer connected by USB (the script restarts the board, so you set the origin first):</p>
+<pre><code>~/.platformio/penv/bin/python firmware/machine_test.py</code></pre>
+<div class="tablewrap"><table>
+  <tr><th>Test</th><th>What it draws</th><th>What you look for</th></tr>
+  <tr><td><b>Aspect</b></td><td>Five circles in a row, each slightly taller or flatter than the last. The middle one (with a tick under it) is the current setting.</td><td>Which looks roundest. The script then corrects the Y scale for you, and you run it again with a finer step.</td></tr>
+  <tr><td><b>Repeat</b></td><td>An eight-spoke star, each spoke drawn out and back three times.</td><td>Single, crisp spokes and a sharp centre. Doubled spokes mean slack in the mechanism.</td></tr>
+  <tr><td><b>Speed</b></td><td>The same square-with-a-circle at increasing speeds, left to right.</td><td>Which shapes close neatly. The fastest clean one is the speed to use.</td></tr>
+</table></div>
+<p>Every run, with your answers, is recorded in <code>docs/measurements/machine_tests.tsv</code>.</p>
+<p>When directions, area and scale are right, mark the machine as calibrated (Settings, Machine shows <i>Axis calibration</i>; the simple mode then shows time estimates). Like the axis swap, this is set once, from the serial console:</p>
+<pre><code>api PUT /settings {"machine":{"calibrated":true}}</code></pre>
+<h3>6. Motion</h3>
+<p><b>Settings, Motors &amp; Motion</b>: the default speed (90 units/s) is a safe start. Raise it only after the speed test shows clean shapes at the higher speed.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="card">
+<h2><span class="n">11</span> The memory card</h2>
+<ul>
+  <li>A microSD card in the front slot holds your pictures and drawings. Without a card, the internal storage (about 1.9 MB) is used.</li>
+  <li>Use a FAT-formatted card. Sketch-O-Tron never formats a card; a new card gets four sample pictures.</li>
+  <li><b>Insert or remove the card only with the power off.</b> The card is checked at start-up.</li>
+  <li>Settings stay in the internal storage, so they are kept when you change cards.</li>
+</ul>
+<h3>This manual on the card</h3>
+<p>Copy the folder <code>manual</code> (this page and its <code>img</code> folder) to the root of the memory card. Then, with Wi-Fi on, the manual opens at <code>http://192.168.4.1/manual/</code>, and the browser interface shows a <b>User manual</b> link. From a copy of the project, <code>python3 docs/manual/build_manual.py --copy-to /path/to/card</code> does the copying.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="trouble">
+<h2><span class="n">12</span> Troubleshooting</h2>
+<div class="tablewrap"><table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>The screen stays dark</td><td>Check the adapter is plugged in and the switch is on. Touch the screen: it may only be dimmed.</td></tr>
+  <tr><td>Taps land in the wrong place</td><td>Settings, Display, page 2: touch calibration.</td></tr>
+  <tr><td><i>Start drawing</i> stays grey</td><td>Set the start point and confirm the screen is erased (step 3). The screen says what is missing.</td></tr>
+  <tr><td>The drawing is shifted or runs off the screen</td><td>The start point was not the top-left corner, or the toy moved. Erase, set the start point again.</td></tr>
+  <tr><td>Circles look like ovals</td><td>The X and Y scales differ: run the aspect test (section 10).</td></tr>
+  <tr><td>Lines are doubled where the stylus turns back</td><td>Slack in the toy or the gears. Check the clamps are firm and the gear covers are on; run the repeat test.</td></tr>
+  <tr><td>The motors buzz but the stylus does not move, or the drawing drifts</td><td>Too fast or not enough motor current: lower the speed (Settings, Motors &amp; Motion). Whoever built it can check the drivers' current setting.</td></tr>
+  <tr><td><i>Motion fault</i> on the screen</td><td>The electronics stopped answering. Switch off, check the cables inside, switch on. The position is lost: set the start point again.</td></tr>
+  <tr><td>A drawing did not continue after a power cut</td><td>That is on purpose: the stylus position is uncertain. Erase, set the start point and start again.</td></tr>
+  <tr><td><i>Too big for the drawing area</i></td><td>The machine's drawing area is smaller than the drawing (section 10).</td></tr>
+  <tr><td>The phone cannot open the page</td><td>Stay connected to the Sketch-O-Tron network even if the phone says there is no internet; type the address exactly, with <code>http://</code>.</td></tr>
+  <tr><td>Storage full</td><td>Delete pictures or drawings in full mode, or put in a memory card.</td></tr>
+</table></div>
+</section>
+
+<!-- ===================================================================== -->
+<section id="specs">
+<h2><span class="n">13</span> Specifications</h2>
+<div class="tablewrap"><table>
+  <tr><th>Toy</th><td>Classic Etch A Sketch (No. 33700)</td></tr>
+  <tr><th>Drawing area</th><td>Set per machine. The reference machine: 588 × 446 units, about 150 × 114 mm</td></tr>
+  <tr><th>Resolution</th><td>1 unit = 4 motor half-steps (about 0.25 mm)</td></tr>
+  <tr><th>Speed</th><td>Default 90 units/s (about 23 mm/s); maximum set per machine</td></tr>
+  <tr><th>Drive</th><td>Two stepper motors, herringbone gears 39 : 49, half-step drivers</td></tr>
+  <tr><th>Controller</th><td>ESP32 touchscreen board (2.8 inch, 320 × 240, resistive touch)</td></tr>
+  <tr><th>Storage</th><td>About 1.9 MB internal; microSD (FAT) optional. Up to 64 pictures and 64 drawings</td></tr>
+  <tr><th>Pictures</th><td>PNG, JPEG, BMP</td></tr>
+  <tr><th>Wi-Fi</th><td>Own access point, open network <b>Sketch-O-Tron</b>, address 192.168.4.1, off by default</td></tr>
+  <tr><th>Power</th><td>12 V DC, centre positive, at least 2 A</td></tr>
+</table></div>
+<footer>Sketch-O-Tron user manual. The pictures of the screens come from the device's software (<code>docs/manual/build_manual.py</code> rebuilds them); the pictures of the device come from its 3D model. Etch A Sketch is a trademark of its owner; Sketch-O-Tron is an independent project.</footer>
+</section>
+</main>
+</div>
+</body>
+</html>

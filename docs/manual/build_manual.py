@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Sketch-O-Tron — rebuilds the pictures of the user manual (docs/manual/img/).
+
+The manual itself (docs/manual/index.html) is written by hand. Its pictures
+come from three places, all generated, so they follow the software:
+
+  * the touchscreen: `sketch-o-tron-sim screenshots` (every screen, the simple
+    mode by touch, the virtual Etch A Sketch);
+  * the browser interface: the browser test `tests/web/e2e.mjs` with a
+    screenshot folder (needs Node and Chrome);
+  * the device itself: the CAD previews in hardware/cad/exports/previews/
+    (rendered by hardware/cad/build.py), scaled down.
+
+    python3 docs/manual/build_manual.py                     rebuild docs/manual/img/
+    python3 docs/manual/build_manual.py --copy-to /media/me/CARD
+                                                            also copy the manual to a memory card
+                                                            (as the folder "manual" in its root)
+
+Needs a desktop build (default build/debug) and Pillow.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image, ImageChops
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+PREVIEWS = os.path.join(REPO, "hardware/cad/exports/previews")
+
+# Touchscreen screenshots used by the manual (name in the screenshot folder, without .png).
+SCREENS = [
+    "wizard-1", "wizard-2", "wizard-3", "wizard-4", "wizard-5", "wizard-6", "wizard-7", "wizard-8",
+    "kiosk-1-picture", "kiosk-1-picture-next", "kiosk-2-style", "kiosk-2-style-control",
+    "kiosk-3-draw-start-point", "kiosk-3b-start-point", "kiosk-3-draw-erase", "kiosk-3-draw-ready",
+    "kiosk-4-drawing", "kiosk-4-drawing-paused", "kiosk-5-finished",
+    "kiosk-6-phone-waiting", "kiosk-6-phone-received", "kiosk-7-unlock-confirm", "kiosk-7-full-mode-main",
+    "kiosk-look-1", "kiosk-look-2", "kiosk-look-3", "kiosk-look-4", "kiosk-look-5", "kiosk-look-6", "kiosk-look-7", "kiosk-look-8",
+    "main-empty", "main-ready", "browser", "detail", "convert-after", "convert-path", "params",
+    "prepare-unsaved", "prepare-ready", "manual-no-origin", "manual-origin-set",
+    "drawing-running", "drawing-paused", "drawing-completed", "jobs", "import",
+    "settings", "settings-machine", "settings-machine-2", "settings-machine-3", "settings-motion", "settings-motion-2",
+    "settings-drawing", "settings-display", "settings-network", "settings-storage", "settings-power", "settings-system",
+    "diagnostics", "touch-calibration-target", "workbench-drawing", "workbench-completed",
+]
+# Browser screenshots.
+WEB = ["web-dashboard", "web-artwork", "web-converter-path", "web-drawing", "web-manual", "web-settings"]
+# CAD previews: name -> width in the manual's folder.
+CAD = {"assembly": 900, "install": 900, "clamp_installed": 900, "clamp_exploded": 700, "clamp_section": 700,
+       "detail_power": 900, "detail_cyd": 700, "detail_gear_left": 700, "exploded": 900}
+
+
+def run(cmd, **kw):
+    print("+", " ".join(cmd))
+    subprocess.run(cmd, check=True, cwd=REPO, **kw)
+
+
+def crop_to_content(im, pad=24):
+    """Cuts the empty background around a CAD render (its colour is the corner pixel's)."""
+    rgb = im.convert("RGB")
+    bg = Image.new("RGB", rgb.size, rgb.getpixel((0, 0)))
+    box = ImageChops.difference(rgb, bg).convert("L").point(lambda v: 255 if v > 12 else 0).getbbox()
+    if not box:
+        return im
+    l, t, r, b = box
+    return im.crop((max(0, l - pad), max(0, t - pad), min(im.size[0], r + pad), min(im.size[1], b + pad)))
+
+
+def save_png(src, dst, width=None, palette=False, crop=False):
+    im = Image.open(src)
+    if crop:
+        im = crop_to_content(im)
+    if width and im.size[0] > width:
+        im = im.resize((width, round(im.size[1] * width / im.size[0])), Image.LANCZOS)
+    if im.mode not in ("RGB", "L", "P"):
+        im = im.convert("RGB")
+    if palette and im.mode == "RGB":   # screenshots and renders: 256 colours look the same at a fraction of the size
+        im = im.quantize(colors=256, method=Image.MEDIANCUT, dither=Image.NONE)
+    im.save(dst, optimize=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--build", default="build/debug")
+    ap.add_argument("--no-web", action="store_true", help="keep the browser screenshots that are there")
+    ap.add_argument("--copy-to", help="a memory card's folder: the manual is copied to <folder>/manual")
+    args = ap.parse_args()
+    sim = os.path.join(REPO, args.build, "sketch-o-tron-sim")
+    img = os.path.join(HERE, "img")
+    os.makedirs(img, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=os.path.join(REPO, "tmp") if os.path.isdir(os.path.join(REPO, "tmp")) else None) as work:
+        shots = os.path.join(work, "shots")
+        run([sim, "screenshots", "--out", shots], stdout=subprocess.DEVNULL)
+        for n in SCREENS:
+            save_png(os.path.join(shots, n + ".png"), os.path.join(img, n + ".png"))
+        if not args.no_web:
+            web = os.path.join(work, "web")
+            run(["node", "tests/web/e2e.mjs", sim, web], stdout=subprocess.DEVNULL)
+            for n in WEB:
+                save_png(os.path.join(web, n + ".png"), os.path.join(img, n + ".png"), width=1000, palette=True)
+    for n, w in CAD.items():
+        save_png(os.path.join(PREVIEWS, n + ".png"), os.path.join(img, "cad-" + n + ".png"), width=w, palette=True, crop=True)
+    total = sum(os.path.getsize(os.path.join(img, f)) for f in os.listdir(img))
+    print(f"{len(os.listdir(img))} pictures, {total / 1024:.0f} KB in {os.path.relpath(img, REPO)}")
+    if args.copy_to:
+        dst = os.path.join(args.copy_to, "manual")
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(HERE, dst, ignore=shutil.ignore_patterns("*.py", "__pycache__", "README.md"))
+        print("copied to", dst)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

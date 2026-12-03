@@ -14,6 +14,7 @@ router, so the routes, bodies and status codes below are identical on both.
 | Fallback | Poll `GET /api/v1/status` (the bundled UI polls every 1.5 s when the socket is down) |
 | Device | Open Wi-Fi access point, default SSID `Sketch-O-Tron`, `http://192.168.4.1` (port 80) |
 | Simulator | `http://127.0.0.1:<port>` (loopback only, default port 8080, `--port N`) |
+| User manual | `GET /manual/...` (outside the API): the files of `docs/manual` when that folder has been copied as `manual` to the root of the content storage (the memory card, else the internal store; the simulator: `--card DIR`, else the data folder). Only `GET`; `/manual` redirects to `/manual/`, a folder serves its `index.html`; names of `[A-Za-z0-9._-]`, at most three folders deep, no name starting with a dot; HTML, CSS, JS, SVG, PNG, JPEG, GIF, WebP, MP4, WebM, JSON and text only. Anything else, or a missing file, is `404` (plain text; for the index an HTML page saying how to copy the manual). `GET /api/v1/device` reports `manual: true` when `manual/index.html` is there |
 
 The access point is off by default (`network.ap_enabled` is `false`) and is switched on from the
 touchscreen or with `PUT /settings`. The device accepts at most 4 Wi-Fi stations. The simulator
@@ -172,6 +173,7 @@ job document (5.6), "position doc" the position document (5.7).
 | `hardware` | string | Hardware profile, e.g. `"Desktop simulator"` |
 | `limits` | object | `max_upload_bytes`, `max_source_dim`, `max_source_pixels`, `max_working_width`, `max_normalized_dim`, `max_path_points`, `max_mark_points`, `max_job_bytes`, `max_artworks`, `max_jobs` (section 7) |
 | `formats` | array | `["png","jpeg","bmp"]` |
+| `manual` | bool | The user manual is on the content storage and served at `/manual/` (section 1) |
 
 ### 5.2 System status
 

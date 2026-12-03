@@ -201,6 +201,77 @@ ApiResponse Api::handle(const ApiRequest& req) {
     SOT_GUARD_END(return error(ErrorCode::OutOfMemory, "Not enough memory to serve this request"))
 }
 
+namespace {
+// Types of the files the user manual may contain; anything else is not served.
+const char* manualMime(const std::string& name) {
+    const size_t dot = name.rfind('.');
+    if (dot == std::string::npos) return nullptr;
+    std::string ext = name.substr(dot + 1);
+    for (char& c : ext)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
+    if (ext == "html" || ext == "htm") return "text/html; charset=utf-8";
+    if (ext == "css") return "text/css; charset=utf-8";
+    if (ext == "js") return "application/javascript; charset=utf-8";
+    if (ext == "svg") return "image/svg+xml";
+    if (ext == "png") return "image/png";
+    if (ext == "jpg" || ext == "jpeg") return "image/jpeg";
+    if (ext == "gif") return "image/gif";
+    if (ext == "webp") return "image/webp";
+    if (ext == "mp4") return "video/mp4";
+    if (ext == "webm") return "video/webm";
+    if (ext == "json") return "application/json";
+    if (ext == "txt") return "text/plain; charset=utf-8";
+    return nullptr;
+}
+
+ApiResponse textPage(int status, const char* type, const std::string& text) {
+    ApiResponse r;
+    r.status = status;
+    r.contentType = type;
+    r.body = text;
+    return r;
+}
+}  // namespace
+
+bool Api::userManualPresent() {
+    IFileSystem* fs = app_.platform().contentFs();
+    return fs && fs->exists("/manual/index.html");
+}
+
+bool Api::userManual(const std::string& urlPath, ApiResponse& out) {
+    if (urlPath != "/manual" && urlPath.compare(0, 8, "/manual/") != 0) return false;
+    if (urlPath == "/manual") {   // relative links in the manual need the trailing slash
+        out = textPage(200, "text/html; charset=utf-8", "<!doctype html><meta http-equiv=\"refresh\" content=\"0; url=/manual/\"><a href=\"/manual/\">User manual</a>");
+        return true;
+    }
+    std::string rel = urlPath.substr(8);
+    if (rel.empty() || rel.back() == '/') rel += "index.html";
+    bool ok = rel.size() <= 120;
+    int parts = 0;
+    size_t start = 0;
+    while (ok && start <= rel.size()) {
+        const size_t slash = rel.find('/', start);
+        const std::string part = rel.substr(start, slash == std::string::npos ? std::string::npos : slash - start);
+        ok = !part.empty() && part[0] != '.' && ++parts <= 4;
+        for (char c : part)
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_')) ok = false;
+        if (slash == std::string::npos) break;
+        start = slash + 1;
+    }
+    const char* mime = ok ? manualMime(rel) : nullptr;
+    IFileSystem* fs = app_.platform().contentFs();
+    std::unique_ptr<IReadStream> in = mime && fs ? fs->openRead("/manual/" + rel) : nullptr;
+    if (!in) {
+        out = rel == "index.html" ? textPage(404, "text/html; charset=utf-8",
+                                             "<!doctype html><title>User manual</title><p>The user manual is not on this device. "
+                                             "Copy the <code>manual</code> folder to the root of the memory card.</p>")
+                                  : textPage(404, "text/plain; charset=utf-8", "Not found");
+        return true;
+    }
+    out = streamed(std::move(in), mime);
+    return true;
+}
+
 ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& seg) {
     const std::string& top = seg[0];
     const bool get = req.method == "GET";
@@ -218,6 +289,7 @@ ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& se
         lim.set("max_artworks", static_cast<unsigned long long>(kMaxArtworks)).set("max_jobs", static_cast<unsigned long long>(kMaxJobs));
         j.set("limits", lim);
         j.set("formats", Json::array().push("png").push("jpeg").push("bmp"));
+        j.set("manual", userManualPresent());
         return okJson(j);
     }
     if (top == "status" && seg.size() == 1) {

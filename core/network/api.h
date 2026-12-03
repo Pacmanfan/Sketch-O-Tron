@@ -55,6 +55,14 @@ public:
     // The status document, also pushed over the WebSocket when it changes.
     Json statusJson();
     Json diagnosticsJson();
+    // The user manual (docs/manual), served when its folder has been copied to
+    // "/manual/" on the content storage (the memory card's root, or the
+    // internal store). True when `urlPath` is "/manual" or below it; `out` is
+    // then the file (streamed) or a 404 page. Only GET; names of
+    // [A-Za-z0-9._-] in at most three folders, no dot-dot.
+    bool userManual(const std::string& urlPath, ApiResponse& out);
+    // Is the manual there (its index.html)?
+    bool userManualPresent();
 
     static int httpStatusFor(ErrorCode code);
     static ApiResponse error(const Status& st);

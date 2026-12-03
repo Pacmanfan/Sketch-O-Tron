@@ -406,6 +406,8 @@ $('nav').onclick = (ev) => { if (ev.target.dataset.view) show(ev.target.dataset.
 
 run(async () => {
   state.device = await api('GET', '/device');
+  // The user manual is on the memory card when its folder was copied there.
+  $('userManual').classList.toggle('hidden', !state.device.manual);
   await loadSchema();
   connect();
   poll();

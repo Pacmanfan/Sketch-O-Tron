@@ -135,6 +135,16 @@ void onRequest(AsyncWebServerRequest* request) {
         request->send(405, "text/plain", "Method not allowed");
         return;
     }
+    // The user manual, when its folder is on the memory card (Api::userManual).
+    if (url == "/manual" || url.startsWith("/manual/")) {
+        ApiResponse r;
+        {
+            std::lock_guard<std::mutex> lock(*g_lock);
+            g_api->userManual(url.c_str(), r);
+        }
+        sendApi(request, r);
+        return;
+    }
     // Static files come only from the fixed table compiled into the firmware.
     const String path = url == "/" ? String("/index.html") : url;
     for (const WebAsset& a : kWebAssets) {

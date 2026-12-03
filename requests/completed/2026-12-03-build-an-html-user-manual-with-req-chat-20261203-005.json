@@ -1,0 +1,120 @@
+{
+  "request_id": "REQ-CHAT-20261203-005",
+  "source": "chat",
+  "type": "DOCUMENTATION",
+  "priority": "HIGH",
+  "created": "2026-12-03T00:41:43-05:00",
+  "created_utc": "2026-12-03T05:41:43+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "build an HTML user manual with screenshots, a walkthough, cover aspects of mounting the device to the etch a sketch - the physical use. The software easy kiosk mode, all screens, etc.",
+  "file": "requests/inbox/2026-12-03-build-an-html-user-manual-with-req-chat-20261203-005.md",
+  "attachments": [],
+  "context": "Owner, 2026-12-03, end of the V3 calibration session (machine powered off for the night).",
+  "text_sha256": "af81e14dd4061cfc44d7b9e629accd0e42fc6399b9513c7eaa497f83da35673f",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "DOCUMENTATION",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as documentation: manual, screenshots",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "manual",
+        "strength": "strong",
+        "note": "",
+        "sentence": "build an HTML user manual with screenshots, a walkthough, cover aspects of mounting the device to the etch a sketch - the physical use."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "screenshots",
+        "strength": "strong",
+        "note": "",
+        "sentence": "build an HTML user manual with screenshots, a walkthough, cover aspects of mounting the device to the etch a sketch - the physical use."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-03T05:42:16.195121+00:00",
+      "text": "see if we can load that on the sdcard and show it / screenshots of it from within the app via wifi",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000056"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T06:08:15.298275+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000056",
+        "at": "2026-12-03T06:08:15.125329+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "abe6cde2920abadbc71030465c54ea917d71d12f3f32a994061d77e9c2d6b47a",
+        "test_runs": [
+          "20261203T010728-187703"
+        ]
+      }
+    ]
+  }
+}

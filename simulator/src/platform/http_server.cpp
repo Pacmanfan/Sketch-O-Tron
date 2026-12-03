@@ -308,7 +308,13 @@ bool HttpServer::handleHttp(Conn& c) {
         r.materialize();   // a desktop can afford a streamed body in memory
         respond(c, r.status, r.contentType, r.body);
     } else if (req.method == "GET") {
-        serveFile(c, req.path);
+        ApiResponse r;
+        if (api_.userManual(req.path, r)) {   // the manual folder in the data directory
+            r.materialize();
+            respond(c, r.status, r.contentType, r.body);
+        } else {
+            serveFile(c, req.path);
+        }
     } else {
         respond(c, 405, "text/plain", "Method not allowed");
     }
