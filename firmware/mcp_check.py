@@ -61,7 +61,7 @@ def wait_result(mark, timeout):
     end = time.time() + timeout
     while True:
         text = dev.raw[mark:].decode("utf-8", "replace")
-        for ln in text.split("\n"):
+        for ln in text.split("\n")[:-1]:   # complete lines only: the long result line can arrive in pieces
             ln = ln.strip()
             if ln.startswith("mcptest {"):
                 try:

@@ -4,8 +4,10 @@
 // the tests, the simulator's bus report and the device's "model" timing
 // mode. It is not the chip.
 //   * Registers, BANK = 0 addressing, the power-on values, and the address
-//     pointer: it increments after each data byte unless IOCON.SEQOP is set
-//     (byte mode), and wraps at 0x16. A write to GPIO goes to OLAT.
+//     pointer: it increments after each data byte and wraps at 0x16, unless
+//     IOCON.SEQOP is set (byte mode). Byte mode with BANK = 0 toggles it
+//     between the A and B register of a pair (DS20001952C, section 3.2.1), so
+//     [OLATA, a, b, c] writes OLATA, OLATB, OLATA. A write to GPIO goes to OLAT.
 //   * Pins: an output drives its OLAT bit. An input (IODIR = 1) sits at the
 //     level the board's resistors give it: ENABLE_X/Y pulled up (drivers
 //     off), STEP and DIR pulled down, the spare pins (GPA6, GPA7, GPB0-GPB3,
@@ -64,6 +66,9 @@ public:
     void failAfter(int64_t n) { failAfter_ = n; }
     // Behave as if IOCON.SEQOP had no effect (auto-increment always): proves initialize()'s byte-mode check.
     void setIgnoreSeqop(bool on) { ignoreSeqop_ = on; }
+    // Behave as the V3 design first assumed, wrongly: in byte mode the pointer stays on one register
+    // (REQ-CHAT-20261202-004). Proves the same check refuses that chip too.
+    void setFixedPointer(bool on) { fixedPointer_ = on; }
     void powerOnReset();
 
     // ---- inspection
@@ -80,12 +85,13 @@ private:
     bool begin(uint8_t address, uint32_t durationUs);
     void spend(uint32_t us);
     void stampPins(uint64_t at);
+    uint8_t nextPointer(uint8_t p) const;
 
     uint8_t address_;
     I2cTimingModel timing_;
     uint8_t regs_[mcp::kRegisterCount] = {};
     uint8_t pointer_ = 0;
-    bool present_ = true, stuck_ = false, ignoreSeqop_ = false;
+    bool present_ = true, stuck_ = false, ignoreSeqop_ = false, fixedPointer_ = false;
     int64_t failAfter_ = -1;
     std::string lastError_;
     VirtualMicroClock* clock_ = nullptr;

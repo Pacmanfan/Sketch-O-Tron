@@ -43,6 +43,14 @@ void McpRegisterModel::stampPins(uint64_t at) {
     if (recording_ && changes_.size() < maxChanges_) changes_.push_back(PinChange{at, a, b});
 }
 
+// The address pointer after one data byte: sequential mode increments and wraps; byte mode with BANK = 0
+// toggles between the A/B pair, the A register being the even address (DS20001952C, 3.2.1 and table 3-5).
+uint8_t McpRegisterModel::nextPointer(uint8_t p) const {
+    if (ignoreSeqop_ || !(regs_[mcp::IOCON] & mcp::IOCON_SEQOP)) return static_cast<uint8_t>((p + 1) % mcp::kRegisterCount);
+    if (fixedPointer_) return p;
+    return static_cast<uint8_t>(p ^ 1);
+}
+
 void McpRegisterModel::spend(uint32_t us) {
     busUs_ += us;
     if (clock_)
@@ -96,7 +104,7 @@ bool McpRegisterModel::write(uint8_t address, const uint8_t* bytes, size_t count
         // End of wire byte k = i + 2 (the address is byte 1, the register byte 2), after START.
         const uint64_t at = t0 + I2cTimingModel::ceilDiv((1 + 9 * (i + 2)) * 1000000ull, timing_.sclHz);
         stampPins(at);
-        if (ignoreSeqop_ || !(regs_[mcp::IOCON] & mcp::IOCON_SEQOP)) pointer_ = static_cast<uint8_t>((pointer_ + 1) % mcp::kRegisterCount);
+        pointer_ = nextPointer(pointer_);
     }
     spend(duration);
     return true;
@@ -110,7 +118,7 @@ bool McpRegisterModel::readRegister(uint8_t address, uint8_t reg, uint8_t* out, 
         if (pointer_ == mcp::GPIOA) v = pinsA();
         if (pointer_ == mcp::GPIOB) v = pinsB();
         out[i] = v;
-        if (ignoreSeqop_ || !(regs_[mcp::IOCON] & mcp::IOCON_SEQOP)) pointer_ = static_cast<uint8_t>((pointer_ + 1) % mcp::kRegisterCount);
+        pointer_ = nextPointer(pointer_);
     }
     spend(timing_.readUs(count));
     return true;

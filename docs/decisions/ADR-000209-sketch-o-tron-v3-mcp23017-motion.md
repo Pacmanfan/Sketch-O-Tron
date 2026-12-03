@@ -1,6 +1,6 @@
 # ADR-000209: Sketch-O-Tron V3: every STEP and DIR from the MCP23017, driven by an MCP23017 motion-output backend behind the existing stepper contract
 
-**Status:** ACCEPTED; amended by ADR-000210 (MS1–MS3 wired on the drivers for half step; GPA6, GPA7, GPB0–GPB3 spare)
+**Status:** ACCEPTED; amended by ADR-000210 (MS1–MS3 wired on the drivers for half step; GPA6, GPA7, GPB0–GPB3 spare); decision 2 corrected 2026-12-02 (the step write, REQ-CHAT-20261202-004: see "Correction")
 **Date:** 2026-11-29
 **Type:** architecture (hardware, firmware)
 **Requirements:**
@@ -56,19 +56,23 @@ driver. That interface is the narrowest place to replace the output.
    * `v3/wiring.py` is the single source. Its check reads the firmware's pin
      and bus definitions and fails on any disagreement.
 2. **Register strategy (core/hal/mcp23017.*).**
-   * IOCON = SEQOP (byte mode, BANK 0) is set deliberately, so the address
-     pointer never increments.
+   * IOCON = SEQOP (byte mode, BANK 0) is set deliberately. The address
+     pointer then does not increment: it toggles between the A and B
+     register of a pair (DS20001952C, section 3.2.1).
    * OLAT shadows are authoritative.
-   * A step is one transaction, [OLATA, rise, fall]. Both STEP bits move in
-     the same byte when simultaneous. The high time is one byte on the bus
-     (22.5 µs at 400 kHz), so no later write can shorten a pulse.
+   * A step is one transaction, [GPIOA, rise, OLATB value, fall]. A GPIO
+     write goes to the output latch, so this writes OLATA, OLATB (unchanged)
+     and OLATA. Both STEP bits move in the same byte when simultaneous. The
+     high time is two bytes on the bus (45 µs at 400 kHz), so no later write
+     can shorten a pulse.
    * A DIR change is its own write, only when it changes, placed before its
      pulse.
    * Initialization runs in this order:
      1. probe the chip;
      2. write IOCON;
      3. write the safe latches;
-     4. check byte mode on the chip;
+     4. check the pointer on the chip: a three-byte read from OLATA, then a
+        step-shaped write that changes only DIR_X;
      5. set IODIR;
      6. read every configured register back.
 3. **A backend, not a second engine (core/motion/mcp_stepper.*,
@@ -111,7 +115,7 @@ driver. That interface is the narrowest place to replace the output.
 ## Alternatives rejected
 
 * **A STEP pulse as two writes (rise, then fall).** It costs 145 µs instead
-  of 95 µs of bus time. The high time would also depend on scheduling
+  of 118 µs of bus time. The high time would also depend on scheduling
   between the writes. Kept only as a manual instrumentation option
   (`setStepOutputs`).
 * **Bit-level GPIO calls through a library.** They cost a read-modify-write
@@ -158,3 +162,43 @@ it") fits V3. A follow-up note on that request records this.
   for its IO21 and I2C-scan items. Its V1 STEP/DIR target is withdrawn. A
   follow-up note records this.
 * No printed part changes.
+
+## Correction (2026-12-02, REQ-CHAT-20261202-004)
+
+The first version of decision 2 assumed that byte mode keeps the pointer on
+one register, and wrote a step as [OLATA, rise, fall]. The datasheet says
+otherwise: "A special mode (Byte mode with IOCON.BANK = 0) causes the address
+pointer to toggle between associated A/B register pairs" (DS20001952C,
+section 3.2.1). The fall byte would have gone to OLATB. Initialization step 4
+caught this on the owner's chip and refused motion ("byte mode did not hold").
+The register model the tests used had the same wrong assumption.
+
+What changed:
+
+* **The step write is [GPIOA, rise, OLATB value, fall].**
+  * In byte mode the pointer runs GPIOA → GPIOB → GPIOA, which writes OLATA,
+    OLATB (rewritten with its shadow) and OLATA.
+  * A chip reset by a power dip is back in sequential mode. There it runs
+    GPIOA → GPIOB → OLATA: the same latches, and never IODIR. The pins stay
+    inputs, and the resistors keep the drivers off until the 20 ms alive
+    check finds the reset.
+  * A step starting at OLATA would have rolled over into IODIRA in
+    sequential mode, making port A outputs with ENABLE low. The integration
+    test `mcp_motion_chip_reset_during_motion_is_detected` found this.
+* **The cost:** one byte more per step. The high time is two bytes: 45 µs at
+  400 kHz, 180 µs at 100 kHz. A pulse write is 47 SCL periods instead of 38.
+* **Initialization step 4** first reads three bytes from OLATA (expected:
+  OLATA, OLATB, OLATA; no side effects). It then makes the step-shaped write
+  with DIR_X.
+* **BANK = 1 was not chosen.** BANK = 1 keeps the pointer on one register
+  but moves every register address. After a CYD restart the chip could still
+  be in either bank, and a write meant for IOCON could land on OLATA.
+* **The register model** now toggles the A/B pointer in byte mode. Two fault
+  modes now prove that initialization refuses a chip whose pointer behaves
+  otherwise: `setIgnoreSeqop` (increments) and `setFixedPointer` (stays put,
+  the old assumption).
+
+The owner's board runs the bus at 100 kHz for now (PlatformIO environment
+`cyd-i2c100`): its SDA edge is too slow for 400 kHz (`i2cdiag`,
+REQ-CHAT-20261202-003). The design default stays 400 kHz. The measurements
+at 100 kHz are in `docs/PERFORMANCE.md`.

@@ -63,6 +63,7 @@ pio run                                   # build (environment "cyd": ILI9341 pa
 pio run -t upload --upload-port /dev/ttyUSB0
 pio device monitor                        # 115200 baud
 pio run -e cyd-st7789                     # ST7789 panel variant (builds; not verified on hardware)
+pio run -e cyd-i2c100                     # as "cyd" with the V3 motor bus at 100 kHz (the owner's board while its SDA edge is slow)
 ```
 
 There is no filesystem upload step: the browser files are embedded by

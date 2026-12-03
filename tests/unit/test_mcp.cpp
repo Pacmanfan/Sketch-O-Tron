@@ -89,15 +89,41 @@ TEST(mcp_v3_allocation_keeps_all_motion_signals_on_port_a) {
     CHECK_EQ(kStepDivision, 2);               // half step
     CHECK_EQ(mcp::OLATA, 0x14);               // BANK = 0 addresses (datasheet table 3-1)
     CHECK_EQ(mcp::IOCON, 0x0A);
-    CHECK_EQ(mcp::kIoconValue, 0x20);         // SEQOP: byte mode, no auto-increment
+    CHECK_EQ(mcp::kIoconValue, 0x20);         // SEQOP: byte mode; with BANK 0 the pointer toggles A/B
+}
+
+// DS20001952C 3.2.1: byte mode with BANK = 0 toggles the pointer between the
+// A/B pair; sequential mode increments and rolls over to 0x00.
+TEST(mcp_model_pointer_toggles_in_byte_mode_and_increments_otherwise) {
+    McpRegisterModel m;
+    const uint8_t seq[4] = {mcp::OLATA, 0x11, 0x22, 0x33};   // sequential (power-on): OLATA, OLATB, IODIRA
+    REQUIRE(m.write(mcp::kAddress, seq, 4));
+    CHECK_EQ(m.reg(mcp::OLATA), 0x11);
+    CHECK_EQ(m.reg(mcp::OLATB), 0x22);
+    CHECK_EQ(m.reg(mcp::IODIRA), 0x33);
+    const uint8_t iocon[2] = {mcp::IOCON, mcp::kIoconValue};
+    REQUIRE(m.write(mcp::kAddress, iocon, 2));
+    const uint8_t toggle[4] = {mcp::OLATA, 0x44, 0x55, 0x66};  // byte mode: OLATA, OLATB, OLATA
+    REQUIRE(m.write(mcp::kAddress, toggle, 4));
+    CHECK_EQ(m.reg(mcp::OLATA), 0x66);
+    CHECK_EQ(m.reg(mcp::OLATB), 0x55);
+    CHECK_EQ(m.reg(mcp::IODIRA), 0x33);
+    uint8_t r[3] = {};
+    REQUIRE(m.readRegister(mcp::kAddress, mcp::OLATB, r, 3));  // starting at the B register works too
+    CHECK_EQ(r[0], 0x55);
+    CHECK_EQ(r[1], 0x66);
+    CHECK_EQ(r[2], 0x55);
 }
 
 TEST(mcp_timing_model_matches_the_bus_arithmetic) {
     I2cTimingModel m;
     m.overheadUs = 0;
     CHECK_EQ(m.writeUs(3), 73u);              // 3 bytes: 27 clocks + START/STOP = 29 x 2.5 us
-    CHECK_EQ(m.pulseUs(), 95u);               // address, OLATA, rise, fall: 38 clocks
-    CHECK_EQ(m.pulseHighUs(), 23u);           // one data byte (22.5 us)
+    CHECK_EQ(m.pulseUs(), 118u);              // address, OLATA, rise, OLATB, fall: 47 clocks (117.5 us)
+    CHECK_EQ(m.pulseHighUs(), 45u);           // two data bytes (OLATB, fall)
+    m.sclHz = 100000;                         // the owner's board while V3 is brought up (cyd-i2c100)
+    CHECK_EQ(m.pulseUs(), 470u);
+    CHECK_EQ(m.pulseHighUs(), 180u);
 }
 
 // ---- initialization and safe states ---------------------------------------
@@ -145,10 +171,30 @@ TEST(mcp_init_reports_a_missing_chip_and_a_stuck_bus) {
 
 TEST(mcp_init_refuses_a_chip_without_byte_mode) {
     Bench b;
-    b.model.setIgnoreSeqop(true);             // the second data byte would land in OLATB
+    b.model.setIgnoreSeqop(true);             // the pointer increments: a step's fall byte would land in IODIRA
     CHECK(!b.init().ok());
     CHECK(b.out.fault() == McpFault::ByteModeFailed);
     CHECK_EQ(b.model.reg(mcp::IODIRA), mcp::kPorIodir);   // pins never became outputs
+    CHECK_EQ(b.model.reg(mcp::OLATB), 0x00);              // refused by the read, before any multi-byte write
+}
+
+TEST(mcp_init_refuses_a_chip_whose_pointer_stays_put) {
+    Bench b;
+    b.model.setFixedPointer(true);            // the V3 design's first assumption; the real chip toggles
+    CHECK(!b.init().ok());
+    CHECK(b.out.fault() == McpFault::ByteModeFailed);
+    CHECK(b.out.faultMessage().find("toggle") != std::string::npos);
+    CHECK_EQ(b.model.reg(mcp::IODIRA), mcp::kPorIodir);
+}
+
+TEST(mcp_init_works_again_after_a_cyd_restart) {
+    Bench b;
+    REQUIRE_OK(b.init());
+    REQUIRE(b.out.setDirections(true, true));
+    McpMotionOutput again{b.model};           // the CYD restarts; the expander keeps its registers
+    REQUIRE_OK(again.initialize());
+    CHECK_EQ(b.model.reg(mcp::OLATA), ENABLE_X | ENABLE_Y);
+    CHECK_EQ(b.model.reg(mcp::OLATB), 0x00);
 }
 
 // ---- motion-critical writes ---------------------------------------------------
@@ -165,9 +211,42 @@ TEST(mcp_pulse_is_one_transaction_and_moves_both_steps_together) {
     REQUIRE(ch.size() == 2u);                 // rise and fall, both axes at once
     CHECK_EQ(ch[0].pinsA & (STEP_X | STEP_Y), STEP_X | STEP_Y);
     CHECK_EQ(ch[1].pinsA & (STEP_X | STEP_Y), 0);
-    CHECK(ch[1].timeUs - ch[0].timeUs >= 1);  // A4988: STEP high >= 1 us; modeled 22.5 us
-    CHECK_EQ(ch[1].timeUs - ch[0].timeUs, 23ull);
+    CHECK(ch[1].timeUs - ch[0].timeUs >= 1);  // A4988: STEP high >= 1 us; modeled 45 us (two bytes)
+    CHECK_EQ(ch[1].timeUs - ch[0].timeUs, 45ull);
     CHECK_EQ(b.out.shadowA(), b.model.reg(mcp::OLATA));
+}
+
+// A power dip resets the chip to sequential mode with its pins as inputs. The
+// steps already queued must not make any pin an output again (the resistors
+// hold the drivers off until the executor's check finds the reset).
+TEST(mcp_pulse_after_a_chip_reset_never_makes_a_pin_an_output) {
+    Bench b;
+    REQUIRE_OK(b.init());
+    REQUIRE(b.out.setDriverEnabled(true, true));
+    REQUIRE(b.out.setDirections(true, false));
+    b.model.powerOnReset();
+    REQUIRE(b.out.pulse(true, true));
+    REQUIRE(b.out.pulse(true, false));
+    CHECK_EQ(b.model.reg(mcp::IODIRA), mcp::kPorIodir);
+    CHECK_EQ(b.model.reg(mcp::IODIRB), mcp::kPorIodir);
+    CHECK_EQ(b.model.reg(mcp::IPOLA), 0x00);
+    CHECK(b.model.pinsA() & ENABLE_X);        // drivers off through the pull-ups
+    CHECK(b.model.pinsA() & ENABLE_Y);
+    CHECK(!b.out.checkAlive());
+    CHECK(b.out.fault() == McpFault::ResetDetected);
+}
+
+TEST(mcp_pulse_rewrites_olatb_unchanged) {
+    Bench b;
+    REQUIRE_OK(b.init());
+    REQUIRE(b.out.setAuxOutput(true));
+    REQUIRE(b.out.setDriverEnabled(true, true));
+    b.mark();
+    REQUIRE(b.out.pulse(true, false));
+    CHECK_EQ(b.model.reg(mcp::OLATB), AUX_OUTPUT);
+    CHECK_EQ(b.out.shadowB(), AUX_OUTPUT);
+    for (const auto& c : b.model.changes()) CHECK_EQ(c.pinsB, AUX_OUTPUT);   // port B never moved
+    CHECK_EQ(b.model.reg(mcp::OLATA) & STEP_X, 0);
 }
 
 TEST(mcp_single_axis_pulse_leaves_the_other_outputs_alone) {

@@ -622,7 +622,7 @@ def build_schematic():
         pin(d, mx1, y, "R", name, 12 if nc else 0, nc=nc)
     for i, s in enumerate(["Expander A4: the I/O and motion-signal interface", "GPA0 STEP_X, GPA1 STEP_Y, GPA2 DIR_X, GPA3 DIR_Y: one OLATA write moves both STEPs",
                            "GPA4/5 ENABLE_X/Y · GPA6, GPA7, GPB0-GPB3 spare outputs, held low", "GPB4 X_LIMIT, GPB5 Y_LIMIT, GPB6 AUX_INPUT, GPB7 AUX_OUTPUT: reserved, not fitted",
-                           "IOCON = SEQOP (byte mode): a pulse is one write [OLATA, rise, fall]", "A0-A2 to GND: 0x20 · C3 100 nF at the module · R4 10k RESET pull-up",
+                           "IOCON = SEQOP (byte mode, A/B toggle): a pulse is one write [GPIOA, rise, B, fall]", "A0-A2 to GND: 0x20 · C3 100 nF at the module · R4 10k RESET pull-up",
                            "R1, R2 2.2k for 400 kHz: total with the module's pull-ups >= 1.1k"]):
         d.text(770, 846 + 15 * i, s, 10, fill="#a37a00" if i == 6 else "#5a6675", weight="bold" if i == 0 else "normal", italic=i == 6)
     d.text(770, 960, "Safe without software: R3/R5 hold ENABLE high (drivers off), R6-R9 hold STEP/DIR low", 10.5, weight="bold", fill="#2b8a3e")
@@ -947,9 +947,9 @@ def connections_md():
     L += ["", "## B. A4: MCP23017 (I/O and motion-signal interface)", "", f"{c['part']}. {c['note']}", "",
           f"* **Address 0x{i2c_address():02X}** (A0 = A1 = A2 = GND); the firmware uses 0x{fw_addr:02X} (`core/hal/mcp23017.h` `mcp::kAddress`).",
           f"* **Bus**: IO{bus['sda']} SDA, IO{bus['scl']} SCL at {bus['hz'] // 1000} kHz (`board.h` `SOT_MOTOR_*`); 400 kHz is allowed at 3.3 V, the 1.7 MHz mode is not used.",
-          "* **IOCON = 0x20 (SEQOP)**: byte mode, no address auto-increment; BANK stays 0 (register addresses of table 3-1). A step pulse is one write [OLATA, rise, fall]: the high time is one byte on the bus (22.5 us at 400 kHz).",
+          "* **IOCON = 0x20 (SEQOP)**: byte mode; BANK stays 0 (register addresses of table 3-1), so the address pointer toggles between the A and B register of a pair (datasheet 3.2.1). A step pulse is one write [GPIOA, rise, OLATB value, fall]: OLATA, OLATB unchanged, OLATA (a GPIO write goes to the latch; after a chip reset to sequential mode the same latches, never IODIR). The high time is two bytes on the bus (45 us at 400 kHz, 180 us at 100 kHz; REQ-CHAT-20261202-004).",
           "* **OLATA/OLATB** are the authoritative outputs, written from shadow copies; no GPIO read-modify-write.",
-          "* **Start-up**: probe, IOCON, the safe latches (both ENABLE high, STEP, DIR and the spare outputs low), a byte-mode check on the chip, then IODIR, then a read-back of every configured register. Only then can a driver be enabled.",
+          "* **Start-up**: probe, IOCON, the safe latches (both ENABLE high, STEP, DIR and the spare outputs low), a check of the A/B pointer on the chip (a read, then a step-shaped DIR-only write), then IODIR, then a read-back of every configured register. Only then can a driver be enabled.",
           "* **Ownership**: port A belongs to the motion executor (GPA6/GPA7 are spare and stay low); a non-motion caller can set only AUX_OUTPUT (GPB7).",
           f"* **Step size**: wired at each driver, MS1 to VDD and MS2/MS3 to GND (logic): half step (1/{FW_STEP_DIVISION[0]}, `kStepDivision`). GPA6, GPA7 and GPB0-GPB3, which drove MS1-MS3 before REQ-CHAT-20261129-005, are spare outputs held low.",
           "* **Decoupling** C3 100 nF at the module; **RESET** R4 10 kOhm; **INTA/INTB** not wired (inputs reserved, polled when fitted).",

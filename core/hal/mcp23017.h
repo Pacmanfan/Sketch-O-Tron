@@ -14,19 +14,27 @@
 //   * McpMotionOutput, the register-level output with shadow latches.
 //
 // Register strategy (hardware/electrical/v3/README.md section 5):
-//   * IOCON = SEQOP (0x20): byte mode, so the address pointer never
-//     increments. Every data byte of one transaction goes to the same
-//     register; nothing relies on auto-increment.
+//   * IOCON = SEQOP (0x20): byte mode with BANK = 0. The address pointer does
+//     not increment; it toggles between the A and B register of a pair
+//     (DS20001952C, section 3.2.1): after OLATA comes OLATB, then OLATA again.
+//     Nothing relies on auto-increment. (The V3 design first assumed the
+//     pointer stays put; the real chip refused that at initialize(),
+//     REQ-CHAT-20261202-004.)
 //   * OLATA/OLATB are the authoritative outputs, written from shadow copies;
 //     there is no read-modify-write of GPIO.
 //   * All four motion signals are on port A, so one OLATA byte changes both
 //     STEP outputs. A step pulse is ONE transaction:
-//     [address, OLATA, rise, fall]. The high time is one byte on the bus
-//     (9 SCL periods, 22.5 us at 400 kHz), so no later write can cut a pulse
-//     short.
+//     [address, GPIOA, rise, OLATB value, fall]. A GPIO write goes to the
+//     output latch, so the pointer's GPIOA -> GPIOB -> GPIOA writes OLATA,
+//     OLATB (rewritten with its shadow, unchanged), OLATA. A chip reset back
+//     to sequential mode runs GPIOA -> GPIOB -> OLATA instead: the same
+//     latches, never IODIR. The high time is two bytes on the bus (18 SCL
+//     periods: 45 us at 400 kHz, 180 us at 100 kHz), so no later write can
+//     cut a pulse short.
 //   * initialize() writes the safe latches (drivers off, STEP and DIR low)
-//     BEFORE the pins become outputs. It checks byte mode on the chip itself
-//     (with the drivers off) and reads every configured register back.
+//     BEFORE the pins become outputs. It checks the pointer on the chip itself
+//     (a read, then a step-shaped write with the drivers off) and reads every
+//     configured register back.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -50,7 +58,7 @@ constexpr uint8_t kRegisterCount = 0x16;
 // IOCON bits.
 constexpr uint8_t IOCON_BANK = 0x80, IOCON_MIRROR = 0x40, IOCON_SEQOP = 0x20, IOCON_DISSLW = 0x10;
 constexpr uint8_t IOCON_HAEN = 0x08, IOCON_ODR = 0x04, IOCON_INTPOL = 0x02;
-// What the firmware writes: BANK 0, MIRROR 0, SEQOP 1 (byte mode), DISSLW 0
+// What the firmware writes: BANK 0, MIRROR 0, SEQOP 1 (byte mode: the pointer toggles A/B), DISSLW 0
 // (SDA slew control on), HAEN 0 (only on the MCP23S17), ODR 0, INTPOL 0.
 constexpr uint8_t kIoconValue = IOCON_SEQOP;
 // Power-on values (datasheet): IODIR = 0xFF (inputs), every other register 0.
@@ -103,8 +111,8 @@ struct I2cTimingModel {
     uint32_t writeUs(size_t bytes) const { return ceilDiv((bytes * 9 + 2) * 1000000ull, sclHz) + overheadUs; }
     // A register read of `data` bytes: address+W, register, repeated START, address+R, data.
     uint32_t readUs(size_t data) const { return ceilDiv(((3 + data) * 9 + 3) * 1000000ull, sclHz) + overheadUs; }
-    uint32_t pulseUs() const { return writeUs(4); }              // address, OLATA, rise, fall
-    uint32_t pulseHighUs() const { return ceilDiv(9 * 1000000ull, sclHz); }   // one data byte
+    uint32_t pulseUs() const { return writeUs(5); }              // address, GPIOA, rise, OLATB value, fall
+    uint32_t pulseHighUs() const { return ceilDiv(18 * 1000000ull, sclHz); }  // two data bytes (OLATB, fall)
     uint32_t directionUs() const { return writeUs(3); }          // address, OLATA, value
     double maxPulsesPerSecond() const { return 1e6 / pulseUs(); }
 };
@@ -135,7 +143,8 @@ public:
     // ---- initialization and configuration
     // Probes the chip and writes IOCON. Then writes OLATA/OLATB with both
     // drivers off (ENABLE high), STEP, DIR and the spare outputs low, then
-    // checks byte mode with a DIR-only write. Only then does it make the pins
+    // checks the A/B pointer toggle with a read and a step-shaped DIR-only
+    // write. Only then does it make the pins
     // outputs (IODIR), and it reads every configured register back. Any
     // failure leaves the chip's pins as inputs, where the board's resistors
     // hold the drivers off.
@@ -145,7 +154,7 @@ public:
     // ---- motion-critical (the motion executor; serialized by the output's lock)
     // Writes OLATA only when a DIR bit changes; STEP bits are low in that write.
     bool setDirections(bool xPositive, bool yPositive);
-    // One transaction, both edges: OLATA <- shadow | steps, then OLATA <- shadow.
+    // One transaction, both edges, from GPIOA: OLATA <- shadow | steps, OLATB <- its shadow, OLATA <- shadow.
     bool pulse(bool x, bool y);
     // A single OLATA write with the STEP bits as given (instrumentation).
     bool setStepOutputs(bool xHigh, bool yHigh);
@@ -181,6 +190,7 @@ private:
     bool writeRegLocked(uint8_t reg, uint8_t value);
     bool writeBytesLocked(const uint8_t* bytes, size_t n);
     bool readRegLocked(uint8_t reg, uint8_t& value);
+    bool readRegsLocked(uint8_t reg, uint8_t* values, size_t n);
     void failLocked(McpFault f, const std::string& message);
 
     II2cBus& bus_;

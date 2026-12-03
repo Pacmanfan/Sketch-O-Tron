@@ -122,7 +122,7 @@ differs.
 | `SOT_PANEL` | `1` | resistive board: `1` = ILI9341, `2` = ST7789 (environment `cyd-st7789`) |
 | `SOT_CAP_PANEL` | `2` | capacitive board: `1` = ILI9341, `2` = ST7789 |
 | `SOT_MOTOR_BUS` | `1` | V3: the MCP23017 motor bus on IO21/IO22 (resistive board; the backlight is then IO27 only). `0`: no motor output, and both backlight pins driven |
-| `SOT_MOTOR_I2C_HZ` | `400000` | motor bus clock |
+| `SOT_MOTOR_I2C_HZ` | `400000` | motor bus clock. The environment `cyd-i2c100` builds with `100000` for a bus whose edges are too slow for 400 kHz (`i2cdiag` shows `max_hz` and each line's rise time) |
 | `SOT_CAP_PANEL_BGR`, `SOT_CAP_PANEL_INVERT` | `0` | capacitive board: colour order and inversion |
 | `SOT_CAP_TOUCH_INVERT_X`, `SOT_CAP_TOUCH_INVERT_Y` | `0` | capacitive board: flip a touch axis (panel-native portrait frame) |
 | `SOT_DISPLAY_ROTATION` | `270` | landscape orientation: `270` suits the Sketch-O-Tron case (USB end right, microSD edge toward the user); `90` turns the picture by 180°. The built-in touch directions follow automatically; a stored touch calibration made in the other orientation must be redone (`touchcal reset`) |

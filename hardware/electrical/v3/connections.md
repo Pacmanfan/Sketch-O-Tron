@@ -39,9 +39,9 @@ MCP23017 breakout. Breakout boards differ: some have pull-ups on SDA/SCL and RES
 
 * **Address 0x20** (A0 = A1 = A2 = GND); the firmware uses 0x20 (`core/hal/mcp23017.h` `mcp::kAddress`).
 * **Bus**: IO21 SDA, IO22 SCL at 400 kHz (`board.h` `SOT_MOTOR_*`); 400 kHz is allowed at 3.3 V, the 1.7 MHz mode is not used.
-* **IOCON = 0x20 (SEQOP)**: byte mode, no address auto-increment; BANK stays 0 (register addresses of table 3-1). A step pulse is one write [OLATA, rise, fall]: the high time is one byte on the bus (22.5 us at 400 kHz).
+* **IOCON = 0x20 (SEQOP)**: byte mode; BANK stays 0 (register addresses of table 3-1), so the address pointer toggles between the A and B register of a pair (datasheet 3.2.1). A step pulse is one write [GPIOA, rise, OLATB value, fall]: OLATA, OLATB unchanged, OLATA (a GPIO write goes to the latch; after a chip reset to sequential mode the same latches, never IODIR). The high time is two bytes on the bus (45 us at 400 kHz, 180 us at 100 kHz; REQ-CHAT-20261202-004).
 * **OLATA/OLATB** are the authoritative outputs, written from shadow copies; no GPIO read-modify-write.
-* **Start-up**: probe, IOCON, the safe latches (both ENABLE high, STEP, DIR and the spare outputs low), a byte-mode check on the chip, then IODIR, then a read-back of every configured register. Only then can a driver be enabled.
+* **Start-up**: probe, IOCON, the safe latches (both ENABLE high, STEP, DIR and the spare outputs low), a check of the A/B pointer on the chip (a read, then a step-shaped DIR-only write), then IODIR, then a read-back of every configured register. Only then can a driver be enabled.
 * **Ownership**: port A belongs to the motion executor (GPA6/GPA7 are spare and stay low); a non-motion caller can set only AUX_OUTPUT (GPB7).
 * **Step size**: wired at each driver, MS1 to VDD and MS2/MS3 to GND (logic): half step (1/2, `kStepDivision`). GPA6, GPA7 and GPB0-GPB3, which drove MS1-MS3 before REQ-CHAT-20261129-005, are spare outputs held low.
 * **Decoupling** C3 100 nF at the module; **RESET** R4 10 kOhm; **INTA/INTB** not wired (inputs reserved, polled when fitted).

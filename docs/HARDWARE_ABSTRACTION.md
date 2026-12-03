@@ -90,12 +90,15 @@ In V3 the CYD drives the motors only through the MCP23017
 decision):
 
 * `McpMotionOutput` (`core/hal/mcp23017.*`) is the register-level output.
-  * IOCON = SEQOP (byte mode) is set deliberately, and OLAT shadows are
+  * IOCON = SEQOP (byte mode; with BANK 0 the pointer toggles between the A/B
+    register pair) is set deliberately, and OLAT shadows are
     authoritative.
-  * A step is **one** I2C write, [OLATA, rise, fall], with both STEP bits in
+  * A step is **one** I2C write, [GPIOA, rise, OLATB value, fall] (OLATA,
+    OLATB unchanged, OLATA; never IODIR, even on a chip reset to sequential
+    mode), with both STEP bits in
     the same byte when simultaneous.
   * DIR is its own write, before its pulse.
-  * Start-up writes the safe latches, checks byte mode on the chip, sets
+  * Start-up writes the safe latches, checks the A/B pointer on the chip, sets
     IODIR, then reads everything back.
   * Its peripheral calls (`setAuxOutput`, `readInputs`) cannot touch a
     motion-owned bit.

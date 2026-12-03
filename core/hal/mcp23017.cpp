@@ -34,6 +34,11 @@ bool McpMotionOutput::readRegLocked(uint8_t reg, uint8_t& value) {
     return bus_.readRegister(address_, reg, &value, 1);
 }
 
+bool McpMotionOutput::readRegsLocked(uint8_t reg, uint8_t* values, size_t n) {
+    transactions_++;
+    return bus_.readRegister(address_, reg, values, n);
+}
+
 void McpMotionOutput::failLocked(McpFault f, const std::string& message) {
     ready_ = false;
     fault_ = f;
@@ -64,11 +69,27 @@ Status McpMotionOutput::initialize() {
     olatB_ = 0;
     if (!writeRegLocked(mcp::OLATA, olatA_) || !writeRegLocked(mcp::OLATB, olatB_))
         return bail(McpFault::InitFailed, "MCP23017: writing the output latches failed (" + bus_.lastError() + ")");
-    // 4. Check byte mode on the chip: two data bytes to OLATA in one
-    //    transaction (DIR_X toggled, so nothing that steps or enables). With
-    //    auto-increment the second byte would land in OLATB.
-    const uint8_t probe[3] = {mcp::OLATA, static_cast<uint8_t>(olatA_ | DIR_X), olatA_};
-    if (!writeBytesLocked(probe, 3)) return bail(McpFault::InitFailed, "MCP23017: byte-mode check failed (" + bus_.lastError() + ")");
+    // 4. Check the address pointer on the chip. A step write relies on it: in
+    //    byte mode with BANK = 0 it toggles between OLATA and OLATB
+    //    (DS20001952C, 3.2.1), so a step is [OLATA, rise, OLATB, fall].
+    //    a) Read only, nothing changes: three bytes from OLATA must be OLATA,
+    //       OLATB, OLATA. An incrementing pointer gives IODIRA third (0xFF, or
+    //       0x00 after a CYD restart; never the latch's ENABLE bits); a pointer
+    //       that stays put gives OLATA twice (OLATB holds 0x00 here).
+    uint8_t seq[3] = {};
+    if (!readRegsLocked(mcp::OLATA, seq, 3)) return bail(McpFault::InitFailed, "MCP23017: reading the latches failed (" + bus_.lastError() + ")");
+    if (seq[0] != olatA_ || seq[1] != olatB_ || seq[2] != olatA_) {
+        char msg[200];
+        snprintf(msg, sizeof msg,
+                 "MCP23017: the address pointer does not toggle between OLATA and OLATB (read 0x%02X 0x%02X 0x%02X, expected 0x%02X 0x%02X 0x%02X); "
+                 "step pulses would be unsafe",
+                 seq[0], seq[1], seq[2], olatA_, olatB_, olatA_);
+        return bail(McpFault::ByteModeFailed, msg);
+    }
+    //    b) The step write's own shape (see pulse()), with DIR_X instead of a STEP
+    //       bit (nothing steps or enables): both latches must read back unchanged.
+    const uint8_t probe[4] = {mcp::GPIOA, static_cast<uint8_t>(olatA_ | DIR_X), olatB_, olatA_};
+    if (!writeBytesLocked(probe, 4)) return bail(McpFault::InitFailed, "MCP23017: byte-mode check failed (" + bus_.lastError() + ")");
     uint8_t ra = 0, rb = 0;
     if (!readRegLocked(mcp::OLATA, ra) || !readRegLocked(mcp::OLATB, rb))
         return bail(McpFault::InitFailed, "MCP23017: reading the latches back failed (" + bus_.lastError() + ")");
@@ -122,8 +143,13 @@ bool McpMotionOutput::pulse(bool x, bool y) {
     const uint8_t steps = static_cast<uint8_t>((x ? STEP_X : 0) | (y ? STEP_Y : 0));
     if (!steps) return true;
     const uint8_t base = static_cast<uint8_t>(olatA_ & ~(STEP_X | STEP_Y));
-    const uint8_t buf[3] = {mcp::OLATA, static_cast<uint8_t>(base | steps), base};   // rise, then fall: byte mode
-    if (!writeBytesLocked(buf, 3)) {
+    // Rise, OLATB unchanged, fall, starting at GPIOA (a GPIO write goes to the output latch). Byte mode
+    // with BANK = 0 toggles the pointer GPIOA -> GPIOB -> GPIOA: OLATA, OLATB, OLATA. A chip that lost
+    // its configuration (a reset puts it back in sequential mode) runs GPIOA -> GPIOB -> OLATA: the same
+    // latches, and never IODIR, so its pins stay inputs and the resistors keep the drivers off until the
+    // executor's check finds the reset. Starting at OLATA would roll over into IODIRA there.
+    const uint8_t buf[4] = {mcp::GPIOA, static_cast<uint8_t>(base | steps), olatB_, base};
+    if (!writeBytesLocked(buf, 4)) {
         failLocked(McpFault::WriteFailed, "MCP23017: step write failed (" + bus_.lastError() + ")");
         return false;
     }

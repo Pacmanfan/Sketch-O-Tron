@@ -283,6 +283,9 @@ IStepperDriver* mcpMotorBegin() {
     if (!SOT_MOTOR_BUS || !cydBoard().motorBus) return nullptr;
     if (!started) {
         bus.begin();
+        // The bus speed is a build setting (400 kHz by default; the "cyd-i2c100" build runs 100 kHz).
+        Serial.printf("motor bus: MCP23017 on IO%d (SDA) / IO%d (SCL) at %u kHz\n", SOT_MOTOR_SDA, SOT_MOTOR_SCL,
+                      static_cast<unsigned>(SOT_MOTOR_I2C_HZ / 1000));
         alarmTimer = timerBegin(1000000);    // 1 MHz: microsecond alarms
         timerAttachInterrupt(alarmTimer, &onAlarm);
         xTaskCreatePinnedToCore(stepLoop, "sot-step", 4096, nullptr, 5, &stepTask, 1);

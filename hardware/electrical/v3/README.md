@@ -182,25 +182,35 @@ the verification of the LM2596 + 1N5819 arrangement; it applies unchanged.
 
 ## 5. Register-write strategy
 
-* **IOCON = 0x20 (SEQOP = 1).** Byte mode: the address pointer does not
-  increment, so every data byte of a transaction goes to the register named
-  first. BANK stays 0, so the register addresses are those of datasheet
-  table 3-1 (OLATA 0x14, IODIRA 0x00, IOCON 0x0A). Nothing depends on
-  auto-increment.
+* **IOCON = 0x20 (SEQOP = 1).** Byte mode with BANK = 0: the address pointer
+  does not increment. It toggles between the A and B register of a pair
+  (datasheet DS20001952C, 3.2.1): after OLATA comes OLATB, then OLATA again.
+  BANK stays 0, so the register addresses are those of datasheet table 3-5
+  (OLATA 0x14, GPIOA 0x12, IODIRA 0x00, IOCON 0x0A). Nothing depends on
+  auto-increment. The first design assumed the pointer stays on one
+  register; the chip refused that at start-up (REQ-CHAT-20261202-004,
+  ADR-000209 "Correction").
 * **OLATA/OLATB are the authoritative outputs.** The firmware keeps shadow
   copies and writes whole latches from them. It never reads GPIO to modify
   a bit.
-* **A step pulse is one transaction:** `START, 0x40 (0x20 + W), 0x14 (OLATA),
-  shadow | STEP bits, shadow, STOP`.
-  * Simultaneous X and Y steps are the same two bytes with both STEP bits
+* **A step pulse is one transaction:** `START, 0x40 (0x20 + W), 0x12 (GPIOA),
+  shadow A | STEP bits, shadow B, shadow A, STOP`.
+  * A GPIO write goes to the output latch, so the pointer's GPIOA → GPIOB →
+    GPIOA writes OLATA (rise), OLATB (unchanged) and OLATA (fall).
+  * A chip reset back to sequential mode (a power dip) runs GPIOA → GPIOB →
+    OLATA instead: the same latches, never IODIR. Its pins stay inputs and
+    R3/R5 keep the drivers off until the 20 ms alive check finds the reset.
+    A step starting at OLATA would roll over into IODIRA there.
+  * Simultaneous X and Y steps are the same bytes with both STEP bits
     set.
   * A single-axis step sets only its bit; every other output keeps its
     shadow value.
-  * The high time is one data byte on the bus, 9 SCL periods: 22.5 µs at
-    400 kHz (the A4988 needs 1 µs). A later write can never cut a pulse
-    short, because the fall is part of the same transaction.
+  * The high time is two data bytes on the bus, 18 SCL periods: 45 µs at
+    400 kHz, 180 µs at 100 kHz (the A4988 needs 1 µs). A later write can
+    never cut a pulse short, because the fall is part of the same
+    transaction.
   * The low time until the next pulse is at least the next transaction's
-    first two bytes (45 µs).
+    first three bytes (67.5 µs at 400 kHz).
 * **DIR** is written in its own transaction (`0x14, shadow with the new DIR
   bits`), only when it changes. It is scheduled 200 µs before the pulse it
   belongs to and executed in order after the previous pulse, so a reversal
@@ -212,10 +222,13 @@ the verification of the LM2596 + 1N5819 arrangement; it applies unchanged.
   2. IOCON = SEQOP;
   3. OLATA/OLATB with both drivers off, STEP, DIR and the spare outputs low
      (the step size is wired, not written);
-  4. a byte-mode check on the chip itself: two data bytes to OLATA in one
-     transaction, toggling only DIR_X while the pins are still inputs, then
-     OLATA/OLATB read back (a chip that auto-incremented would have written
-     OLATB);
+  4. a check of the pointer on the chip itself, while the pins are still
+     inputs:
+     * a three-byte read from OLATA must give OLATA, OLATB, OLATA. An
+       incrementing pointer gives IODIRA third; one that stays put gives
+       OLATA twice. The read changes nothing.
+     * then a step-shaped write [GPIOA, shadow A | DIR_X, shadow B, shadow A]
+       that toggles only DIR_X, and OLATA/OLATB read back;
   5. IPOL, GPINTEN and GPPU cleared;
   6. IODIRA = 0x00 and IODIRB = 0x70 (only now do pins become outputs, driving
      the safe latches);
@@ -273,27 +286,31 @@ each number was obtained are in `docs/PERFORMANCE.md`, "V3 motion output".
 
 | Transaction | Bytes (incl. address) | SCL periods (8 + ACK per byte, START, STOP) | Bus time |
 |---|---|---|---|
-| step pulse [OLATA, rise, fall] | 4 | 38 | 95 µs |
+| step pulse [GPIOA, rise, OLATB value, fall] | 5 | 47 | 117.5 µs |
 | direction or enable write | 3 | 29 | 72.5 µs |
 | one-register read (alive check) | 2 + 2 | 39 | 97.5 µs |
 
-* **STEP high:** 22.5 µs (one byte).
-* **Theoretical maximum:** 10,526 pulse writes/s on a saturated bus with no
+* **STEP high:** 45 µs (two bytes).
+* **Theoretical maximum:** 8,511 pulse writes/s on a saturated bus with no
   software overhead. With the model's 30 µs of software per transaction it
-  is 8,000/s.
+  is 6,757/s.
+* **At 100 kHz** (the `cyd-i2c100` build) every time is four times longer: a
+  pulse write is 470 µs and STEP is high for 180 µs. Measured on the owner's
+  board: about 1,470 writes/s at most, and on time up to 1,000 writes/s
+  (`docs/PERFORMANCE.md`).
   * Simultaneous X/Y steps share a write.
   * Independent X and Y edges at different times need one write each.
-* **Bus utilization at the owner's test rates**, with 125 µs per write
-  (95 µs of bus + 30 µs modeled overhead):
+* **Bus utilization at the owner's test rates**, with 148 µs per write
+  (117.5 µs of bus + 30 µs modeled overhead, 400 kHz):
 
 | Rate per axis | X and Y together (1 write) | X and Y independent (2 writes) |
 |---:|---:|---:|
-| 250 steps/s | 3.1 % | 6.3 % |
-| 500 | 6.3 % | 12.5 % |
-| 1,000 | 12.5 % | 25 % |
-| 1,500 | 18.8 % | 37.5 % |
-| 2,000 | 25 % | 50 % |
-| 3,000 | 37.5 % | 75 % |
+| 250 steps/s | 3.7 % | 7.4 % |
+| 500 | 7.4 % | 14.8 % |
+| 1,000 | 14.8 % | 29.6 % |
+| 1,500 | 22.2 % | 44.4 % |
+| 2,000 | 29.6 % | 59.2 % |
+| 3,000 | 44.4 % | 88.8 % |
 
 The real limit is set by the software time per transaction (the Arduino
 `Wire` on ESP-IDF 5, FreeRTOS) and by interrupt load, which only a
@@ -417,11 +434,11 @@ confirmation again (SOT-PROD-004, unchanged).
 ## 10. Power-up and hardware test checklist
 
 Stop at the first step that fails. Leave the motors unplugged until step 9.
-**Status, 2026-12-02** (REQ-CHAT-20261202-001/-002/-003; the owner built the V3 wiring):
+**Status, 2026-12-02** (REQ-CHAT-20261202-001 to -004; the owner built the V3 wiring):
 
 * Step 6: the V3 firmware is flashed and boots (`devtool.py boot`, the
   backlight on). The voltages were not measured here.
-* Step 7 **fails**. `i2cscan` found nothing at first: `i2cdiag` reported that
+* Step 7 **passes at 100 kHz only**. `i2cscan` found nothing at first: `i2cdiag` reported that
   SDA (IO21) had no pull-up at the CYD, while SCL (IO22) had one. The expander
   is powered and its RESET is high (the owner measured both).
   * After the owner fitted the SDA pull-up, `i2cscan` finds 0x20 and the
@@ -431,11 +448,23 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
     0x20 (short read)".
   * `i2cdiag` measures SDA rising in 800 ns and SCL in 100 ns. SDA's pull-up is
     about eight times weaker than SCL's: its resistor is not 2.2 kΩ (22 kΩ is
-    a likely mix-up), or it is not at the line.
+    a likely mix-up), or it is not at the line. The owner believes it is
+    2.2 kΩ and chose to run the bus at 100 kHz: the board runs the
+    `cyd-i2c100` build (`pio run -e cyd-i2c100`). Back to `cyd` once
+    `i2cdiag` shows `max_hz` 400000.
+  * At 100 kHz the driver's start-up check then found the step-write error
+    of ADR-000209 (the A/B pointer toggle). With the corrected write it
+    initializes: "Motion initialized (driver: A4988 via MCP23017)", ENABLE
+    driven high.
 * Step 8 **fails**. With the CYD powered and nothing written to the
   expander, the owner measured ENABLE low (driver on) on one driver, so the
-  motors held. Expected: high, through R3 / R5.
-* Steps 9–15 have not been run.
+  motors held. Expected: high, through R3 / R5. Not re-measured since; the
+  firmware now drives ENABLE high once it has initialized, but not before.
+* Step 10, CYD side only: `firmware/mcp_check.py` at 100 kHz with the drivers
+  disabled. No lost steps; on time up to 1,000 writes/s; the bus saturates
+  at about 1,470 writes/s (`docs/PERFORMANCE.md`). The logic-analyzer part
+  is not done.
+* Steps 9 and 11–15 have not been run.
 
 | # | Step | How | Expected |
 |---|---|---|---|
@@ -446,7 +475,7 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
 | 8 | Safe states (CYD first, then motor power first) | drivers' logic wired, motors unplugged. Power the CYD with the 12 V off, then the other order. Measure before choosing the V3 profile | ENABLE ≥ 2.5 V (off), STEP and DIR about 0 V, MS about 0 V, in both orders |
 | 8a | MCP23017 reset | short the expander's RESET to GND for a moment while `mcp` shows it ready | the drivers stay off (ENABLE high); with the V3 profile active, a motion fault and an invalid position |
 | 9 | Current limits | V1 README section 2.1; then power off and plug the motors in | VREF = 8 × I × RCS |
-| 10 | Waveforms | logic analyzer on STEP_X, STEP_Y, DIR_X, DIR_Y at the A4988 inputs. `mcptest <rate> 5 xy` and `... alt` at 250, 500, 1,000, 1,500, 2,000, 3,000 (`firmware/mcp_check.py`) | STEP high ≈ 22.5 µs (≥ 1 µs), low ≥ 1 µs; DIR changes only between pulses; the intervals and jitter recorded |
+| 10 | Waveforms | logic analyzer on STEP_X, STEP_Y, DIR_X, DIR_Y at the A4988 inputs. `mcptest <rate> 5 xy` and `... alt` at 250, 500, 1,000, 1,500, 2,000, 3,000 (`firmware/mcp_check.py`) | STEP high ≈ 45 µs at 400 kHz, 180 µs at 100 kHz (≥ 1 µs), low ≥ 1 µs; DIR changes only between pulses; the intervals and jitter recorded |
 | 11 | Driver enable | choose "V3 hardware (A4988 via MCP23017)" (Settings, Machine), jog slowly | ENABLE low only while moving (unless hold-when-idle); the right direction (else swap one coil pair or set invert in the profile) |
 | 12 | Independent and simultaneous motion, reversals | jogs on X, Y and diagonals; a small square | both motors smooth; nothing skips |
 | 13 | Sustained motion at the validated rates | a long move at each rate that passed step 10, Wi-Fi on and off | no lost steps (the stylus returns to the start mark) |
@@ -484,9 +513,10 @@ limit only with a measured one.
    * The rate limit is provisional.
 2. **Software overhead per transaction:** the model assumes 30 µs. The real
    figure (Wire on ESP-IDF 5) decides the achievable rate.
-3. **Byte mode** is taken from the datasheet. The firmware refuses to run
-   motion if the chip does not hold it, but the waveform has to be seen
-   once on the analyzer.
+3. **The A/B pointer toggle** is taken from the datasheet (3.2.1) and was
+   confirmed on the owner's chip: its start-up check refused the first
+   design's write, and the corrected one passes. The waveform has still to
+   be seen once on the analyzer.
 4. **IO21 free on the owner's board:** expected, since the backlight is
    IO27, but not yet checked (step 7).
 5. **Module details:**

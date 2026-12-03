@@ -112,9 +112,17 @@ kept as they were:
 
 How the step pulses that go through the MCP23017 behave
 (REQ-CHAT-20261129-002, ADR-000209, SOT-MOT-008). The kinds of result are
-kept apart. **Only theoretical and simulated results exist so far.** The board
-was not connected for this change and the V3 hardware is not built, so
-nothing below is a measurement on hardware.
+kept apart: theoretical, simulated, measured on the CYD (device timestamps),
+and measured at the A4988 inputs. The device-timestamped results exist since
+2026-12-02, on the owner's board with its bus at 100 kHz. There are no
+logic-analyzer or motor measurements yet.
+
+**Correction, 2026-12-02 (REQ-CHAT-20261202-004).** A step write is now
+[GPIOA, rise, OLATB value, fall], one byte longer than the first design's
+[OLATA, rise, fall]. In byte mode with BANK = 0 the MCP23017's address pointer
+toggles between OLATA and OLATB (datasheet DS20001952C, 3.2.1); ADR-000209,
+"Correction", has the details. The figures below are for the corrected write,
+and the simulation was rerun.
 
 ### Theoretical (bus arithmetic)
 
@@ -123,28 +131,31 @@ plus ACK), plus one period each for START and STOP.
 
 | Transaction | Bytes incl. address | Periods | Bus time |
 |---|---|---|---|
-| Step pulse, one write [OLATA, rise, fall] | 4 | 38 | 95 µs |
+| Step pulse, one write [GPIOA, rise, OLATB value, fall] | 5 | 47 | 117.5 µs |
 | Direction or enable write | 3 | 29 | 72.5 µs |
 | One-register read (the 20 ms alive check) | 4 (with repeated START) | 39 | 97.5 µs |
 
-* **STEP high:** one byte, 22.5 µs. The A4988 needs 1 µs.
-* **Theoretical maximum:** 10,526 pulse writes per second on a saturated
-  bus with no software time.
-* **With the model's 30 µs of software per transaction:** 125 µs per write,
-  8,000 writes/s.
+* **STEP high:** two bytes, 45 µs. The A4988 needs 1 µs.
+* **Theoretical maximum:** 8,511 pulse writes per second on a saturated bus
+  with no software time.
+* **With the model's 30 µs of software per transaction:** 148 µs per write,
+  6,757 writes/s.
+* **At 100 kHz (the owner's board for now):** SCL period 10 µs. A pulse
+  write is 470 µs of bus time and STEP is high for 180 µs: at most 2,128
+  writes/s with no software time.
 * Simultaneous X and Y steps share one write. Independent edges need one
   write each.
 
-Bus utilization at the owner's test rates (125 µs per write):
+Bus utilization at the owner's test rates (400 kHz, 148 µs per write):
 
 | Rate per axis | Together (1 write per step) | Independent (2 writes) |
 |---:|---:|---:|
-| 250 steps/s | 3.1 % | 6.3 % |
-| 500 | 6.3 % | 12.5 % |
-| 1,000 | 12.5 % | 25 % |
-| 1,500 | 18.8 % | 37.5 % |
-| 2,000 | 25 % | 50 % |
-| 3,000 | 37.5 % | 75 % |
+| 250 steps/s | 3.7 % | 7.4 % |
+| 500 | 7.4 % | 14.8 % |
+| 1,000 | 14.8 % | 29.6 % |
+| 1,500 | 22.2 % | 44.4 % |
+| 2,000 | 29.6 % | 59.2 % |
+| 3,000 | 44.4 % | 88.8 % |
 
 ### Simulated (firmware simulation on the modeled bus)
 
@@ -156,22 +167,22 @@ How these results were produced:
 * The model's transactions take the modeled time on a virtual clock.
 * The command was
   `build/debug/sketch-o-tron-sim motionbus --out DIR --speed S --rate R [--overhead US]`,
-  run on 2026-11-29.
+  run on 2026-12-02 with the corrected step write (400 kHz).
 * Each run covers every look at its start values on the four samples: 32
   drawings, planned with the device's resource limits.
 
 | Drawing speed | Step-event limit | Peak rate (100 ms) | Peak bus | Worst lateness | Lost steps | Over budget (peak bus > 50 %) |
 |---|---|---:|---:|---:|---:|---:|
-| 90 units/s (the default, 360 steps/s) | 1,000 | 360 /s | 4.7 % | 125 µs | 0 | 0 of 32 |
-| 120 units/s (the maximum, 480 steps/s) | 1,000 | 480 /s | 6.2 % | 125 µs | 0 | 0 of 32 |
-| 250 units/s (1,000 steps/s) | 1,000 | 1,000 /s | 12.7 % | 125 µs | 0 | 0 of 32 |
-| 500 units/s | 3,000 | 1,870 /s | 23.5 % | 125 µs | 0 | 0 of 32 |
-| 750 units/s | 3,000 | 1,890 /s | 23.7 % | 125 µs | 0 | 0 of 32 |
-| 500 units/s, 100 µs overhead | 3,000 | 1,880 /s | 36.8 % | 195 µs | 0 | 0 of 32 |
+| 90 units/s (the default, 360 steps/s) | 1,000 | 360 /s | 5.5 % | 148 µs | 0 | 0 of 32 |
+| 120 units/s (the maximum, 480 steps/s) | 1,000 | 480 /s | 7.3 % | 148 µs | 0 | 0 of 32 |
+| 250 units/s (1,000 steps/s) | 1,000 | 1,000 /s | 15.0 % | 148 µs | 0 | 0 of 32 |
+| 500 units/s | 3,000 | 1,880 /s | 27.9 % | 148 µs | 0 | 0 of 32 |
+| 750 units/s | 3,000 | 1,880 /s | 27.9 % | 148 µs | 0 | 0 of 32 |
+| 500 units/s, 100 µs overhead | 3,000 | 1,870 /s | 40.9 % | 218 µs | 0 | 0 of 32 |
 
 * Above about 1,900 steps/s the planner's acceleration limits on these
   paths, not the bus, keep the rate down.
-* The worst lateness is the time of one write: 125 µs, or 195 µs with
+* The worst lateness is the time of one write: 148 µs, or 218 µs with
   100 µs of overhead. It occurs when a write is still running at the next
   deadline. Before a fix made during this work
   (DIR writes now scheduled ahead of their pulse, and lag repaid even for
@@ -181,7 +192,9 @@ The unit and integration tests (`mcp_*`, `executor_*`, `mcp_motion_*`)
 check on the same model that:
 
 * every edge reaches the pins once;
-* a pulse is high for 22.5 µs;
+* a pulse is high for 45 µs (two bytes at 400 kHz);
+* the step write never reaches IODIR, even on a chip reset back to
+  sequential mode;
 * DIR changes only between pulses, with setup and hold;
 * ENABLE goes low before the first edge and high after the last;
 * the spacing never falls below the planned interval minus 10 % after a
@@ -189,7 +202,7 @@ check on the same model that:
 * a whole drawing job through `Application` ends with the pin count equal to
   the engine's position.
 
-### Measured on the CYD (device timestamps): not yet
+### Measured on the CYD (device timestamps), 100 kHz, 2026-12-02
 
 `mcptest <rate> <seconds> xy|alt [model]` (console) and
 `firmware/mcp_check.py` take timestamps on the CYD before and after each
@@ -210,7 +223,37 @@ conditions:
 * Wi-Fi on.
 
 With `--model` they measure the scheduling on a board without the chip.
-**Not run yet**: the board was not connected.
+
+**Run on 2026-12-02** on the owner's board (REQ-CHAT-20261202-004):
+
+* **Setup:**
+  * firmware environment `cyd-i2c100`, the motor bus at 100 kHz, the
+    corrected step write;
+  * the real MCP23017;
+  * the drivers disabled (ENABLE high), the 12 V off, no motors.
+* **Command:** `firmware/mcp_check.py`, 3 s per run, 48 runs. 45 results were
+  read. The other 3 (display condition, xy 250 and 500, alt 250) were lost:
+  the screen and tap commands sent during a run clear the serial input. The
+  data is `tmp/mcp_check_100k_20261202.tsv` (not committed).
+
+Results:
+
+* **Up to 1,000 writes/s, on time in every condition:**
+  * xy at 250, 500 and 1,000 events/s; alt at 250 and 500 per axis;
+  * idle, display and touch, Wi-Fi off, Wi-Fi on;
+  * the mean interval equals the requested one;
+  * worst lateness 540 µs;
+  * interval standard deviation at most 31 µs, peak to peak at most 841 µs;
+  * bus busy at most 76 %.
+* **Above that, the bus saturates:**
+  * about 1,470 writes/s at most (681 µs per write: 470 µs of bus time plus
+    about 150 µs in the ESP-IDF driver);
+  * the executor then stretches the timeline (lag up to 9 s at 3,000 events/s
+    alt) instead of dropping steps.
+* **No step was lost** and no fault occurred in any of the 45 runs.
+* **Transaction time:** mean 619–798 µs per transaction, worst 1,255 µs.
+
+These are CYD timestamps around each transaction, not edges at the A4988.
 
 ### Measured at the A4988 inputs (logic analyzer) and with motors: not yet
 
@@ -221,13 +264,18 @@ Nothing has been measured.
 
 **Provisional: 1,000 step events per second**
 (`McpStepperDriver::Config::maxStepRate`), which the motion engine never
-exceeds. It comes from the model: 12.5 % of the bus, 25 % if both axes
-stepped independently. The default drawing speed asks for at most 480.
+exceeds. It comes from the model: 14.8 % of the bus at 400 kHz, 29.6 % if
+both axes stepped independently. The default drawing speed asks for at most
+480. On the owner's board at 100 kHz the measured bus load at that limit is
+about 70 %.
 
-* **Maximum tested rate:** none on hardware.
-* **Recommended continuous rate:** not established.
-* **Maximum tested simultaneous X/Y rate:** none on hardware.
-* **Worst measured jitter:** none measured.
+* **Maximum tested rate:** 1,000 events/s with both axes in each write, at
+  100 kHz on the CYD (device timestamps, no motors).
+* **Recommended continuous rate:** not established (motors not run).
+* **Maximum tested independent X/Y rate:** 500 per axis (1,000 writes/s) at
+  100 kHz.
+* **Worst measured jitter at those rates:** interval standard deviation
+  31 µs, lateness 540 µs (Wi-Fi on). These are device timestamps.
 
 The limit is replaced only by a measured one: the highest rate with no lost
 pulse and bounded jitter under Wi-Fi and display load, less a margin.

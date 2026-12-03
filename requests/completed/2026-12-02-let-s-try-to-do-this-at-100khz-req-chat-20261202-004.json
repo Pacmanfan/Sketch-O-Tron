@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261202-004",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-02T21:12:38-05:00",
+  "created_utc": "2026-12-03T02:12:38+00:00",
+  "id_date": "2026-12-02",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "let's try to do this at 100KHz. I'm fairly sure I used 2.2k Ohm resistors",
+  "file": "requests/inbox/2026-12-02-let-s-try-to-do-this-at-100khz-req-chat-20261202-004.md",
+  "attachments": [],
+  "context": "Follow-up to REQ-CHAT-20261202-003: on the owner's board MCP23017 register reads work at 100 and 200 kHz and fail at 300/400 kHz (i2cdiag: SDA rise 800 ns, SCL 100 ns). The owner chooses to run the V3 motor bus at 100 kHz to start the motor tests. The owner spec and ADR-000209 keep 400 kHz as the design default; add a 100 kHz firmware build for this board, flash it, check the driver initializes and run the pulse-train check with the drivers disabled.",
+  "text_sha256": "7ad9dc4570b8ed056616281a869c1d9de9213263e03491c67431ee17e8b5eeea",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000050"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T02:36:55.213577+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000050",
+        "at": "2026-12-03T02:36:47.033961+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "da1abbd1e72db724f15971e865aff6970ed682b58305b247aa9f2a2c02c44860",
+        "test_runs": [
+          "20261202T213516-3081609"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+ "work": "WORK-000050",
+ "runs": [
+  {
+   "at": "2026-12-03T02:36:47.033961+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000050",
+   "request": "2026-12-02-let-s-try-to-do-this-at-100khz-req-chat-20261202-004.md",
+   "request_id": "REQ-CHAT-20261202-004",
+   "request_fingerprint": "da1abbd1e72db724f15971e865aff6970ed682b58305b247aa9f2a2c02c44860",
+   "request_code_paths": [
+    "core/hal/mcp23017.cpp",
+    "core/hal/mcp23017.h",
+    "core/hal/mcp23017_model.cpp",
+    "core/hal/mcp23017_model.h",
+    "firmware/mcp_check.py",
+    "firmware/src/esp_mcp.cpp",
+    "platformio.ini",
+    "tests/unit/test_mcp.cpp"
+   ],
+   "test_runs": [
+    "20261202T213516-3081609"
+   ],
+   "evidence": [
+    "VER-000052"
+   ],
+   "head": "a01a585989657064c679817331b92005526942a4",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}
