@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000051",
+ "runs": [
+  {
+   "at": "2026-12-03T02:37:25.062357+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000051",
+   "request": "2026-12-02-docs-decisions-decisions-txt-l-req-auto-20261202-001.md",
+   "request_id": "REQ-AUTO-20261202-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261202T213718-3095151"
+   ],
+   "evidence": [
+    "VER-000053"
+   ],
+   "head": "db5feed60c59e7c3cb96eb2e8f33281be10f68a6",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

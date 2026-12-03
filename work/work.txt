@@ -52,3 +52,4 @@ WORK-000047 | completed | Flash e6e064d to the CYD; V3 profile selected; first b
 WORK-000048 | completed | On-board motor-bus diagnostic (i2cdiag) for the V3 bring-up | completed/WORK-000048-on-board-motor-bus-diagnostic-i2cdiag-fo.md | SOT-ELEC-016, SOT-ELEC-017 | VER-000050
 WORK-000049 | completed | MCP23017 register reads fail after the pull-up fix: i2cdiag transaction test | completed/WORK-000049-mcp23017-register-reads-fail-after-the-p.md | SOT-ELEC-016, SOT-ELEC-017 | VER-000051
 WORK-000050 | completed | V3 motor bus at 100 kHz on the owner's board (cyd-i2c100 build) | completed/WORK-000050-v3-motor-bus-at-100-khz-on-the-owner-s-b.md | SOT-ELEC-016, SOT-ELEC-017 | VER-000052
+WORK-000051 | completed | Remove the duplicate ADR-000209 row from the decision manifest | completed/WORK-000051-remove-the-duplicate-adr-000209-row-from.md | SOT-MOT-004 | VER-000053
