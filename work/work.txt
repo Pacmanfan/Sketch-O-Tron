@@ -50,3 +50,4 @@ WORK-000045 | completed | Name label: Sketch-O-Tron 3000 in 1950s lettering on a
 WORK-000046 | completed | Name label: owner chose Racing Sans One | completed/WORK-000046-name-label-owner-chose-racing-sans-one.md | SOT-MECH-008 | VER-000048
 WORK-000047 | completed | Flash e6e064d to the CYD; V3 profile selected; first bus check on the built hardware | completed/WORK-000047-flash-e6e064d-to-the-cyd-v3-profile-sele.md | SOT-ELEC-015, SOT-ELEC-016, SOT-ELEC-017 | VER-000049
 WORK-000048 | completed | On-board motor-bus diagnostic (i2cdiag) for the V3 bring-up | completed/WORK-000048-on-board-motor-bus-diagnostic-i2cdiag-fo.md | SOT-ELEC-016, SOT-ELEC-017 | VER-000050
+WORK-000049 | completed | MCP23017 register reads fail after the pull-up fix: i2cdiag transaction test | completed/WORK-000049-mcp23017-register-reads-fail-after-the-p.md | SOT-ELEC-016, SOT-ELEC-017 | VER-000051

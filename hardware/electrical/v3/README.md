@@ -417,13 +417,21 @@ confirmation again (SOT-PROD-004, unchanged).
 ## 10. Power-up and hardware test checklist
 
 Stop at the first step that fails. Leave the motors unplugged until step 9.
-**Status, 2026-12-02** (REQ-CHAT-20261202-001/-002; the owner built the V3 wiring):
+**Status, 2026-12-02** (REQ-CHAT-20261202-001/-002/-003; the owner built the V3 wiring):
 
 * Step 6: the V3 firmware is flashed and boots (`devtool.py boot`, the
   backlight on). The voltages were not measured here.
-* Step 7 **fails**. `i2cscan` finds nothing. `i2cdiag` reports that SDA (IO21)
-  has no pull-up at the CYD, while SCL (IO22) has one. The expander is powered
-  and its RESET is high (the owner measured both).
+* Step 7 **fails**. `i2cscan` found nothing at first: `i2cdiag` reported that
+  SDA (IO21) had no pull-up at the CYD, while SCL (IO22) had one. The expander
+  is powered and its RESET is high (the owner measured both).
+  * After the owner fitted the SDA pull-up, `i2cscan` finds 0x20 and the
+    chip's registers read (IODIRA 0xFF) at 100 and 200 kHz.
+  * At 300 and 400 kHz every transaction fails (ESP-IDF
+    `ESP_ERR_INVALID_STATE`), so the driver reports "MCP23017 not found at
+    0x20 (short read)".
+  * `i2cdiag` measures SDA rising in 800 ns and SCL in 100 ns. SDA's pull-up is
+    about eight times weaker than SCL's: its resistor is not 2.2 kΩ (22 kΩ is
+    a likely mix-up), or it is not at the line.
 * Step 8 **fails**. With the CYD powered and nothing written to the
   expander, the owner measured ENABLE low (driver on) on one driver, so the
   motors held. Expected: high, through R3 / R5.
@@ -434,7 +442,7 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
 | 1–4 | Polarity, switch, 12 V distribution, LM2596 at 5.0 V | V1 README section 7, steps 1–4 | as there |
 | 5 | Common ground | continuity from TB2 to every GND pin, C1/C2 −, P1-4, P3-4, A4 GND and A0–A2, R6–R9 ground ends | below 1 Ω |
 | 6 | CYD power, V3 firmware | D1 → P1-1 VIN; flash the V3 firmware; `devtool.py boot` | P1-1 about 4.6–4.7 V; boots; the backlight on (IO27); CN1-1 3.3 V |
-| 7 | IO21 free, bus alive | before wiring P3: unpowered, P3-1 to GND and to 3.3 V not low-ohm; then wire P3 → A4 and run `i2cscan` | `i2cscan 0x20`; no stuck bus. If not: `i2cdiag` shows each line's pull-up (`pulled_up`, `no_pull_up`, `held_low`), scans at 100 kHz and with SDA/SCL exchanged, and names the likely fault |
+| 7 | IO21 free, bus alive | before wiring P3: unpowered, P3-1 to GND and to 3.3 V not low-ohm; then wire P3 → A4 and run `i2cscan` | `i2cscan 0x20`; no stuck bus; `i2cdiag` `max_hz` 400000 and both `rise_ns` at most about 250. If not: `i2cdiag` shows each line's pull-up (`pulled_up`, `no_pull_up`, `held_low`) and rise time, the address probe (also with SDA/SCL exchanged; ESP-IDF probes at 100 kHz whatever the bus speed, so `i2cscan` alone does not prove 400 kHz), register reads at 100–400 kHz, and names the likely fault |
 | 8 | Safe states (CYD first, then motor power first) | drivers' logic wired, motors unplugged. Power the CYD with the 12 V off, then the other order. Measure before choosing the V3 profile | ENABLE ≥ 2.5 V (off), STEP and DIR about 0 V, MS about 0 V, in both orders |
 | 8a | MCP23017 reset | short the expander's RESET to GND for a moment while `mcp` shows it ready | the drivers stay off (ENABLE high); with the V3 profile active, a motion fault and an invalid position |
 | 9 | Current limits | V1 README section 2.1; then power off and plug the motors in | VREF = 8 × I × RCS |
@@ -455,8 +463,9 @@ limit only with a measured one.
   0x20".
 * **Console:**
   * `i2cscan`;
-  * `i2cdiag` (bring-up: each line's pull-up, scans at 400 kHz, at 100 kHz
-    and with SDA/SCL exchanged, a verdict);
+  * `i2cdiag` (bring-up: each line's pull-up and rise time, the address
+    probe, also with SDA/SCL exchanged, register reads at 100, 200, 300 and
+    400 kHz, a verdict);
   * `mcp` (state and counters);
   * `mcptest <rate> <seconds> [x|y|xy|alt] [model]` (the drivers stay
     disabled).

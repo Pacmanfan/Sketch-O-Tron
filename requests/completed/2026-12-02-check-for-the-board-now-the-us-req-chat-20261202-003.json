@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261202-003",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "HIGH",
+  "created": "2026-12-02T20:14:16-05:00",
+  "created_utc": "2026-12-03T01:14:16+00:00",
+  "id_date": "2026-12-02",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "check for the board now, the usb is powered. I installed the 2 x 2.2K resistors to the sda and scl. I have the sketch-o-tron separated from the etch a sketch, so we are fine to run motor tests. Let me know, and I will turn on the 12V power",
+  "file": "requests/inbox/2026-12-02-check-for-the-board-now-the-us-req-chat-20261202-003.md",
+  "attachments": [],
+  "context": "After the SDA pull-up was fitted, i2cdiag shows both lines pulled up and 0x20 answering the address probe, but every MCP23017 register read (write pointer, repeated start, read 1) fails in i2c_master_transmit_receive with ESP_ERR_INVALID_STATE, at boot and after a bus restart, so the V3 driver never initializes. Extend i2cdiag with register transactions at 100 and 400 kHz to find where the read fails, then fix firmware or report the wiring fault, before motor tests on 12 V.",
+  "text_sha256": "d01431e566cfa81ba41085a3aed25e667c9abbb3d018dd3434071ff031b4730e",
+  "classification": {
+    "proposed_type": "INVESTIGATION",
+    "proposed_source": "override",
+    "normalized_type": "INVESTIGATION",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000049"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-03T01:23:19.836241+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000049",
+        "at": "2026-12-03T01:23:17.009942+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "a9f66ae25c09d0f5d4779f4163af858bf3931db7fd6c702cb621235bd6908d64",
+        "test_runs": [
+          "20261202T202243-2731599"
+        ]
+      }
+    ]
+  }
+}

@@ -2,8 +2,11 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include <esp_cpu.h>
 #include <esp_timer.h>
+#include <soc/gpio_reg.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -290,14 +293,27 @@ IStepperDriver* mcpMotorBegin() {
 
 // --- i2cdiag: where the motor bus fails, seen from the CYD (V3 bring-up) ---
 //
-// Each line is read against the ESP32's own weak pull-down, then its weak
-// pull-up (about 45 kOhm each). A line that reads high against the pull-down
-// has an external pull-up (R1 / R2 at the expander). One that reads low against
-// the pull-up is held low: a short, a load on the pin (IO21 still wired to a
-// backlight transistor), or a device holding it. One that follows both has
-// nothing pulling it: the resistor or its 3.3 V is missing, or the wire does
-// not reach the expander's line. Then the bus is scanned at 400 kHz, at 100 kHz,
-// and at 100 kHz with SDA and SCL exchanged. The bus is left as begin() sets it.
+// 1. Each line is read against the ESP32's own weak pull-down, then its weak
+//    pull-up (about 45 kOhm each). A line that reads high against the pull-down
+//    has an external pull-up (R1 / R2 at the expander). One that reads low
+//    against the pull-up is held low: a short, a load on the pin (IO21 still
+//    wired to a backlight transistor), or a device holding it. One that follows
+//    both has nothing pulling it: the resistor or its 3.3 V is missing, or the
+//    wire does not reach the expander's line.
+// 2. Each line's rise: the ESP32 holds it low, lets go, and times how long the
+//    external pull-up takes to bring it to a logic high (median of 7, minus
+//    the time the same read takes when the pin drives itself high). 400 kHz
+//    needs about 250 ns or less: 2.2 kOhm charges up to about 150 pF in that
+//    time. A much slower edge means a weaker pull-up than fitted on paper, or a
+//    long or heavily loaded wire.
+// 3. The address probe, also with SDA and SCL exchanged. The ESP-IDF probe
+//    clocks at 100 kHz whatever the bus speed (i2c_master.c,
+//    i2c_master_probe), so a chip found here says nothing about 400 kHz.
+// 4. Register transactions at 100, 200, 300 and 400 kHz, all reads (nothing
+//    changes on the chip): a register-pointer write ending in STOP, a plain
+//    read, and the driver's own read (pointer write, repeated START, read).
+//    IODIRA reads 0xFF from power-on until the driver initializes the chip.
+// The bus is left as begin() sets it.
 namespace {
 
 struct LineLevels {
@@ -322,6 +338,42 @@ const char* lineState(const LineLevels& l) {
     return "unstable";
 }
 
+// Nanoseconds from setting the pin's output bit to reading it high: released
+// (open drain, only the external pull-up lifts the line) or driven (push-pull,
+// the read path's own delay). -1: still low after 50 us. Interrupts are off for
+// each sample (at most 50 us). IO21 and IO22 are in the low GPIO bank.
+int32_t timeToHigh(int pin, bool driven) {
+    static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+    const uint32_t mask = 1u << pin;
+    const uint32_t mhz = getCpuFrequencyMhz();
+    const uint32_t limit = 50 * mhz;
+    int32_t samples[7];
+    pinMode(pin, driven ? OUTPUT : OUTPUT_OPEN_DRAIN);
+    for (int32_t& ns : samples) {
+        REG_WRITE(GPIO_OUT_W1TC_REG, mask);
+        delayMicroseconds(20);
+        portENTER_CRITICAL(&mux);
+        const uint32_t t0 = esp_cpu_get_cycle_count();
+        REG_WRITE(GPIO_OUT_W1TS_REG, mask);
+        uint32_t dt = 0;
+        while (!(REG_READ(GPIO_IN_REG) & mask) && (dt = esp_cpu_get_cycle_count() - t0) < limit) {
+        }
+        dt = esp_cpu_get_cycle_count() - t0;
+        portEXIT_CRITICAL(&mux);
+        ns = dt >= limit ? -1 : static_cast<int32_t>(dt * 1000 / mhz);
+    }
+    pinMode(pin, INPUT);
+    std::sort(samples, samples + 7);
+    return samples[0] < 0 ? -1 : samples[3];
+}
+
+int32_t riseNs(int pin) {
+    const int32_t released = timeToHigh(pin, false);
+    if (released < 0) return -1;
+    const int32_t own = timeToHigh(pin, true);
+    return std::max<int32_t>(0, released - std::max<int32_t>(0, own));
+}
+
 std::string scanAt(int sda, int scl, uint32_t hz) {
     Wire.end();
     if (!Wire.begin(sda, scl, hz)) return "bus_error";
@@ -338,39 +390,110 @@ std::string scanAt(int sda, int scl, uint32_t hz) {
     return found.empty() ? "none" : found.substr(1);
 }
 
+struct TxResult {
+    uint32_t hz = 0;
+    int write = -1;      // Wire.endTransmission(): 0 ok, 2 address NACK, 3 data NACK, 4 other error, 5 timeout
+    int plain = -1;      // the byte read, or -1
+    int rsWrite = -1;    // Wire.endTransmission(false) of the repeated-START read
+    int rs = -1;         // the byte read with the repeated START, or -1
+    bool ok() const { return write == 0 && plain >= 0 && rsWrite == 0 && rs >= 0; }
+};
+
+TxResult txTest(uint32_t hz) {
+    TxResult r;
+    r.hz = hz;
+    Wire.end();
+    if (!Wire.begin(SOT_MOTOR_SDA, SOT_MOTOR_SCL, hz)) return r;
+    Wire.setTimeOut(5);   // as the driver
+    Wire.beginTransmission(mcp::kAddress);
+    Wire.write(mcp::IODIRA);
+    r.write = Wire.endTransmission(true);
+    if (Wire.requestFrom(static_cast<uint16_t>(mcp::kAddress), static_cast<size_t>(1), true) == 1) r.plain = Wire.read();
+    Wire.beginTransmission(mcp::kAddress);
+    Wire.write(mcp::IODIRA);
+    r.rsWrite = Wire.endTransmission(false);
+    if (Wire.requestFrom(static_cast<uint16_t>(mcp::kAddress), static_cast<size_t>(1), true) == 1) r.rs = Wire.read();
+    return r;
+}
+
+std::string txJson(const TxResult& t) {
+    auto byte = [](int v) {
+        char b[12];
+        if (v < 0) return std::string("fail");
+        snprintf(b, sizeof b, "0x%02X", static_cast<unsigned>(v & 0xFF));
+        return std::string(b);
+    };
+    char buf[128];
+    snprintf(buf, sizeof buf, "{\"hz\":%u,\"write\":%d,\"read\":\"%s\",\"rs_write\":%d,\"rs_read\":\"%s\"}", static_cast<unsigned>(t.hz), t.write,
+             byte(t.plain).c_str(), t.rsWrite, byte(t.rs).c_str());
+    return buf;
+}
+
+constexpr int32_t kFastRiseNs = 250;   // about the slowest edge 400 kHz tolerates (see above)
+
 void i2cDiag() {
-    std::string s400, s100, swapped;
+    std::string scan, swapped;
     LineLevels sda{}, scl{};
+    int32_t sdaRise = -1, sclRise = -1;
+    constexpr uint32_t kSpeeds[] = {100000, 200000, 300000, 400000};
+    TxResult tx[4];
     {
         std::lock_guard<std::mutex> lock(out.lock());   // the executor never runs mid-check
-        s400 = scanAt(SOT_MOTOR_SDA, SOT_MOTOR_SCL, SOT_MOTOR_I2C_HZ);
         Wire.end();
         sda = readLine(SOT_MOTOR_SDA);
         scl = readLine(SOT_MOTOR_SCL);
-        s100 = scanAt(SOT_MOTOR_SDA, SOT_MOTOR_SCL, 100000);
-        swapped = scanAt(SOT_MOTOR_SCL, SOT_MOTOR_SDA, 100000);
+        sdaRise = riseNs(SOT_MOTOR_SDA);
+        sclRise = riseNs(SOT_MOTOR_SCL);
+        scan = scanAt(SOT_MOTOR_SDA, SOT_MOTOR_SCL, SOT_MOTOR_I2C_HZ);
+        swapped = scanAt(SOT_MOTOR_SCL, SOT_MOTOR_SDA, SOT_MOTOR_I2C_HZ);
+        for (size_t i = 0; i < 4; i++) tx[i] = txTest(kSpeeds[i]);
         Wire.end();
         bus.begin();
     }
     const char* ss = lineState(sda);
     const char* cs = lineState(scl);
+    const bool found = scan != "none" && scan != "bus_error";
+    uint32_t maxHz = 0;
+    for (const TxResult& t : tx)
+        if (t.ok()) maxHz = t.hz;
+    const bool slowSda = sdaRise < 0 || sdaRise > kFastRiseNs;
+    const bool slowScl = sclRise < 0 || sclRise > kFastRiseNs;
     std::string verdict;
-    if (s400 != "none" && s400 != "bus_error") verdict = "the bus works at 400 kHz: found " + s400;
-    else if (s100 != "none" && s100 != "bus_error") verdict = "answers at 100 kHz only: the pull-ups are too weak or missing (R1, R2: 2.2 kOhm to 3.3 V)";
-    else if (swapped != "none" && swapped != "bus_error") verdict = "SDA and SCL are exchanged: swap the two wires (IO21 goes to SDA, IO22 to SCL)";
-    else if (!strcmp(ss, "held_low") || !strcmp(cs, "held_low"))
+    char buf[200];
+    if (found && maxHz >= SOT_MOTOR_I2C_HZ) {
+        verdict = "the bus works at " + std::to_string(SOT_MOTOR_I2C_HZ / 1000) + " kHz: found " + scan + ", registers read";
+    } else if (found && maxHz > 0) {
+        if (slowSda || slowScl) {
+            snprintf(buf, sizeof buf, "registers read up to %u kHz only; %s too slowly (SDA %d ns, SCL %d ns; 400 kHz needs about %d ns): ",
+                     static_cast<unsigned>(maxHz / 1000), slowSda && slowScl ? "both lines rise" : slowSda ? "SDA rises" : "SCL rises",
+                     static_cast<int>(sdaRise), static_cast<int>(sclRise), static_cast<int>(kFastRiseNs));
+            verdict = std::string(buf) + "the pull-up is weaker than 2.2 kOhm (2.2 kOhm is red-red-red, 22 kOhm red-red-orange) or the wire is long or loaded";
+        } else {
+            snprintf(buf, sizeof buf, "registers read up to %u kHz only although both edges are fast (SDA %d ns, SCL %d ns): noise or a glitch on the lines",
+                     static_cast<unsigned>(maxHz / 1000), static_cast<int>(sdaRise), static_cast<int>(sclRise));
+            verdict = buf;
+        }
+    } else if (found) {
+        verdict = "the address is acknowledged but register transactions fail at every speed: check the chip's SDA/SCL pins (13/12), VSS (10), RESET (18) and A0-A2 (15-17, to GND)";
+    } else if (swapped != "none" && swapped != "bus_error") {
+        verdict = "SDA and SCL are exchanged: swap the two wires (IO21 goes to SDA, IO22 to SCL)";
+    } else if (!strcmp(ss, "held_low") || !strcmp(cs, "held_low")) {
         verdict = std::string(!strcmp(ss, "held_low") ? "SDA (IO21)" : "SCL (IO22)") +
                   " is held low: a short to GND, a wrong wire, or a load on the pin (IO21 must be free of the backlight)";
-    else if (!strcmp(ss, "no_pull_up") || !strcmp(cs, "no_pull_up"))
+    } else if (!strcmp(ss, "no_pull_up") || !strcmp(cs, "no_pull_up")) {
         verdict = std::string(!strcmp(ss, "no_pull_up") && !strcmp(cs, "no_pull_up") ? "SDA and SCL have"
                               : !strcmp(ss, "no_pull_up")                             ? "SDA has"
                                                                                       : "SCL has") +
                   " no pull-up at the CYD: R1/R2 or their 3.3 V are missing, or the wire does not reach the expander";
-    else verdict = "both lines are pulled up but nothing answers: check that they reach the chip's SDA (DIP pin 13) and SCL (pin 12), and its VSS (pin 10)";
-    Serial.printf("i2cdiag {\"sda\":{\"pin\":%d,\"pulldown\":%d,\"pullup\":%d,\"state\":\"%s\"},\"scl\":{\"pin\":%d,\"pulldown\":%d,\"pullup\":%d,\"state\":\"%s\"},"
-                  "\"scan_400k\":\"%s\",\"scan_100k\":\"%s\",\"scan_swapped_100k\":\"%s\",\"verdict\":\"%s\"}\n",
-                  SOT_MOTOR_SDA, sda.pullDown, sda.pullUp, ss, SOT_MOTOR_SCL, scl.pullDown, scl.pullUp, cs, s400.c_str(), s100.c_str(), swapped.c_str(),
-                  verdict.c_str());
+    } else {
+        verdict = "both lines are pulled up but nothing answers: check that they reach the chip's SDA (DIP pin 13) and SCL (pin 12), and its VSS (pin 10)";
+    }
+    Serial.printf("i2cdiag {\"sda\":{\"pin\":%d,\"pulldown\":%d,\"pullup\":%d,\"state\":\"%s\",\"rise_ns\":%d},"
+                  "\"scl\":{\"pin\":%d,\"pulldown\":%d,\"pullup\":%d,\"state\":\"%s\",\"rise_ns\":%d},"
+                  "\"scan\":\"%s\",\"scan_swapped\":\"%s\",\"tx\":[%s,%s,%s,%s],\"max_hz\":%u,\"verdict\":\"%s\"}\n",
+                  SOT_MOTOR_SDA, sda.pullDown, sda.pullUp, ss, static_cast<int>(sdaRise), SOT_MOTOR_SCL, scl.pullDown, scl.pullUp, cs,
+                  static_cast<int>(sclRise), scan.c_str(), swapped.c_str(), txJson(tx[0]).c_str(), txJson(tx[1]).c_str(), txJson(tx[2]).c_str(),
+                  txJson(tx[3]).c_str(), static_cast<unsigned>(maxHz), verdict.c_str());
 }
 
 }  // namespace

@@ -1,0 +1,29 @@
+{
+ "work": "WORK-000049",
+ "runs": [
+  {
+   "at": "2026-12-03T01:23:17.009942+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000049",
+   "request": "2026-12-02-check-for-the-board-now-the-us-req-chat-20261202-003.md",
+   "request_id": "REQ-CHAT-20261202-003",
+   "request_fingerprint": "a9f66ae25c09d0f5d4779f4163af858bf3931db7fd6c702cb621235bd6908d64",
+   "request_code_paths": [
+    "firmware/src/esp_mcp.cpp",
+    "firmware/src/esp_mcp.h"
+   ],
+   "test_runs": [
+    "20261202T202243-2731599"
+   ],
+   "evidence": [
+    "VER-000051"
+   ],
+   "head": "0cb73c8d2e832cf823c93c36d6f2736f0a067618",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}
