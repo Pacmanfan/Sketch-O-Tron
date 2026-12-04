@@ -295,6 +295,9 @@ document (REQ-CHAT-20261203-006): `docs/build/index.html`.
 * **One source of facts.** The guide repeats facts from the design
   documents (`hardware/cad/documentation/`, `hardware/electrical/`) and is
   updated with them; where they disagree, the design files win.
+* **Published.** The guide is published with the user manual on GitHub
+  Pages, unchanged, at https://pacmanfan.github.io/Sketch-O-Tron/build/
+  (`.github/workflows/pages.yml`, REQ-CHAT-20261203-008).
 
 *Verification:* `python3 docs/build/build_guide.py --animate` regenerates
 every picture; the page is checked by rendering it (desktop and phone

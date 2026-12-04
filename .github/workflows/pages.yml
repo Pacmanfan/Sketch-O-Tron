@@ -1,0 +1,50 @@
+# Publishes the user manual and the build guide on GitHub Pages
+# (https://pacmanfan.github.io/Sketch-O-Tron/), see docs/site/README.md:
+#   /          docs/site/index.html (landing page)
+#   /manual/   docs/manual/  (without its build script and README)
+#   /build/    docs/build/   (without its build script and README)
+# Runs when one of them changes on master, or by hand (Actions > Pages > Run workflow).
+# Needs Settings > Pages > Source: "GitHub Actions" (once).
+name: Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "docs/manual/**"
+      - "docs/build/**"
+      - "docs/site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp docs/site/index.html _site/
+          rsync -a --exclude '*.py' --exclude 'README.md' --exclude '__pycache__' docs/manual/ _site/manual/
+          rsync -a --exclude '*.py' --exclude 'README.md' --exclude '__pycache__' docs/build/ _site/build/
+          touch _site/.nojekyll
+          find _site -type f | sort
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

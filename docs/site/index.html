@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch-O-Tron 3000</title>
+<meta name="description" content="Sketch-O-Tron turns an ordinary Etch A Sketch into a drawing robot. User manual and build guide.">
+<style>
+:root{
+  --bg:#fbfaf7; --paper:#ffffff; --ink:#1d1f22; --muted:#5d636b; --line:#e4e1da;
+  --red:#d42a20; --red-ink:#a3180f; --red-soft:#fbe9e7;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#141518; --paper:#1b1d21; --ink:#e9e7e3; --muted:#a3a8ae; --line:#2e3137;
+    --red:#ff6a5c; --red-ink:#ff9b90; --red-soft:#2d1716; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--red-ink)}
+main{max-width:980px;margin:0 auto;padding:40px 16px 56px}
+header h1{font-size:clamp(2.1rem,6vw,3.2rem);line-height:1.05;margin:0 0 10px;letter-spacing:-.01em}
+header h1 span{color:var(--red)}
+header p{font-size:1.15rem;color:var(--muted);margin:0;max-width:62ch}
+.hero{margin:28px 0 8px;background:#fffde9;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.hero img{max-width:100%;max-height:420px;width:auto;height:auto;display:block;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:28px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--red);border-radius:12px;padding:20px 22px 22px;transition:transform .12s ease,box-shadow .12s ease}
+.card:hover,.card:focus-visible{transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,0,0,.10)}
+.card h2{margin:0 0 6px;font-size:1.4rem}
+.card p{margin:0 0 12px;color:var(--muted)}
+.card .go{font-weight:700;color:var(--red-ink)}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Sketch-O-Tron <span>3000</span></h1>
+  <p>Turns an ordinary Etch A Sketch into a drawing robot. A 3D-printed attachment sits over the toy's two knobs, two stepper motors turn them, and a small touchscreen turns a photo into one continuous line and draws it. Nothing on the toy is modified.</p>
+</header>
+
+<div class="hero"><img src="manual/img/cad-assembly.png" width="900" alt="Sketch-O-Tron on an Etch A Sketch: a red body across the top of the toy with the touchscreen in the middle and a silver gear cover over each knob (CAD rendering)."></div>
+
+<div class="cards">
+  <a class="card" href="manual/">
+    <h2>User manual</h2>
+    <p>Fit it to the toy, set it up, draw a picture in three simple steps or send one from your phone. Every screen explained, plus calibration and troubleshooting.</p>
+    <span class="go">Read the manual →</span>
+  </a>
+  <a class="card" href="build/">
+    <h2>Build guide</h2>
+    <p>Bill of materials, parts you can salvage from an old 3D printer, printing, wiring and assembly, step by step with pictures and animations.</p>
+    <span class="go">Read the build guide →</span>
+  </a>
+</div>
+
+<footer>
+  Design files, firmware and source: <a href="https://github.com/Pacmanfan/Sketch-O-Tron">github.com/Pacmanfan/Sketch-O-Tron</a>.
+  Etch A Sketch is a trademark of its owner; Sketch-O-Tron is an independent project, not affiliated with it.
+</footer>
+</main>
+</body>
+</html>

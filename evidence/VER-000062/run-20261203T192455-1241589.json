@@ -1,0 +1,522 @@
+{
+ "run_id": "20261203T192455-1241589",
+ "runner_version": 2,
+ "started_at": "2026-12-04T00:29:28.905061+00:00",
+ "wall_seconds": 273.3,
+ "tier": "t2",
+ "scope": "all",
+ "changes_from": "request 2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.md",
+ "changed": [
+  ".github/workflows/pages.yml",
+  "README.md",
+  "docs/README.md",
+  "docs/requirements/sketch_o_tron.md",
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "docs/site/README.md",
+  "docs/site/index.html",
+  "requests/inbox/2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.json",
+  "requests/inbox/2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.md",
+  "requests/processing/2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.json",
+  "requests/processing/2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.md",
+  "work/active/WORK-000059-user-manual-and-build-guide-on-github-pa.md",
+  "work/work.txt"
+ ],
+ "unmapped": [
+  ".github/workflows/pages.yml"
+ ],
+ "head": "a9200c648e5dea07521304a383f5352340a7387a",
+ "describe": "a9200c6",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 5,
+  "diff_sha256": "a0cced55bb54c91e0c1e15029986ea9528de0c190c6d12dc5122aea38b96b285",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.md",
+ "request_fingerprint": "396daa1e42a81fb175649a035f907ab3351d1688182245747efb0cbaf31324bb",
+ "request_code_paths": [
+  ".github/workflows/pages.yml"
+ ],
+ "allow_stale": false,
+ "classification": "FAIL",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06579928891733289,
+   "wall": 0.06579928891733289,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.4715509230736643,
+   "wall": 0.4715509230736643,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11878222809173167,
+   "wall": 0.11878222809173167,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.17178808595053852,
+   "wall": 0.17178808595053852,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "scripts",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "FAIL"
+   ],
+   "seconds": 234.054559443146,
+   "wall": 234.054559443146,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "exit 1"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 -m unittest discover -s scripts/tests",
+   "status": "FAIL"
+  },
+  {
+   "suite": "audit_py",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T000446-2629762 (2026-11-24T05:08:30)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 -m unittest discover -s tools/audit_system/tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_unit",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261203T005313-113579 (2026-12-03T05:54:17)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "sot_unit_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_integration",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261203T010558-179425 (2026-12-03T06:07:01)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "sot_integration_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261203T010558-179425 (2026-12-03T06:07:01)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_image_regression",
+   "group": "regression",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261203T005313-113579 (2026-12-03T05:54:17)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "sot_image_regression",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 28.664761790074408,
+   "wall": 28.664761790074408,
+   "cases": 17,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical",
+   "group": "wiring",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06808379804715514,
+   "wall": 0.06808379804715514,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 hardware/electrical/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v2",
+   "group": "wiring_v2",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.12132497411221266,
+   "wall": 0.12132497411221266,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 hardware/electrical/v2/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v3",
+   "group": "wiring_v3",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11822683201171458,
+   "wall": 0.11822683201171458,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 hardware/electrical/v3/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 10.573359468951821,
+   "wall": 10.573359468951821,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.47,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/006/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/008/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "scripts/unit",
+   "status": "FAIL",
+   "seconds": 234.05,
+   "rc": 1,
+   "detail": "exit 1",
+   "log": "/home/dev/Sketch-O-Tron/build/debug/test-results/runs/20261203T192455-1241589/001-scripts_unit.log",
+   "cases": []
+  },
+  {
+   "label": "audit_py/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T000446-2629762 (2026-11-24T05:08:30)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_unit/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261203T005313-113579 (2026-12-03T05:54:17)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_integration/integration",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261203T010558-179425 (2026-12-03T06:07:01)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261203T010558-179425 (2026-12-03T06:07:01)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_image_regression/regression",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261203T005313-113579 (2026-12-03T05:54:17)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 28.66,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/009/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_electrical/wiring",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/007/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v2/wiring_v2",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v3/wiring_v3",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 10.57,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/55-1241589/010/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

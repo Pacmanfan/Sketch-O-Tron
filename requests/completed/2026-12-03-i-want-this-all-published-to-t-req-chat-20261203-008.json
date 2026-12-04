@@ -1,0 +1,111 @@
+{
+  "request_id": "REQ-CHAT-20261203-008",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T18:47:54-05:00",
+  "created_utc": "2026-12-03T23:47:54+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I want this all published to the git pages too. I want people to be able to see the users manual and the assembly guide on the git pages",
+  "file": "requests/inbox/2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.md",
+  "attachments": [],
+  "context": "Publish docs/manual (user manual) and docs/build (build/assembly guide) on GitHub Pages for the public repository github.com/Pacmanfan/Sketch-O-Tron, with a landing page.",
+  "text_sha256": "e13c5b8f35043fef3a3e781f322d2dda7925ef0552a79e60d041c5d85a7b7c38",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want, be able to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want this all published to the git pages too."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want people to be able to see the users manual and the assembly guide on the git pages"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "be able to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want people to be able to see the users manual and the assembly guide on the git pages"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 3,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 5,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000059"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-04T04:03:23.936655+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gate_waiver": "Owner waived (2026-12-03, chat): the only failures are scripts/unit test_workers.Identity test_no_machine_specific_paths and test_no_vendor_identity_outside_the_documented_exception, pre-existing, from the git-ignored local auto_ci_cd/ folder; every other suite passes (run 20261203T192455-1241589, VER-000062)"
+  }
+}

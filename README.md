@@ -12,7 +12,7 @@ shows that path, and drives the motors. Nothing on the toy is modified.
 |---|---|---|---|
 | ![main screen](docs/images/cyd/main-ready.png) | ![planned path](docs/images/cyd/convert-path.png) | ![browser](docs/images/web/web-converter-path.png) | ![clamp](hardware/cad/exports/previews/clamp_section.png) |
 
-More screenshots and CAD renderings: `docs/GALLERY.md`.
+More screenshots and CAD renderings: `docs/GALLERY.md`. **Read online:** the [user manual](https://pacmanfan.github.io/Sketch-O-Tron/manual/) and the [build guide](https://pacmanfan.github.io/Sketch-O-Tron/build/) (GitHub Pages, `docs/site/README.md`).
 
 * **Software (V1, complete):** touchscreen interface (starts in a simple Picture → Style → Draw mode, `docs/KIOSK.md`;
   full mode behind the gear), image conversion, path planning, drawing jobs, motion control, an optional browser interface

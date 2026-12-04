@@ -1,0 +1,31 @@
+{
+ "work": "WORK-000059",
+ "runs": [
+  {
+   "at": "2026-12-04T04:02:21.111958+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000059",
+   "request": "2026-12-03-i-want-this-all-published-to-t-req-chat-20261203-008.md",
+   "request_id": "REQ-CHAT-20261203-008",
+   "request_fingerprint": "396daa1e42a81fb175649a035f907ab3351d1688182245747efb0cbaf31324bb",
+   "request_code_paths": [
+    ".github/workflows/pages.yml"
+   ],
+   "test_runs": [],
+   "evidence": [
+    "VER-000062"
+   ],
+   "head": "a9200c648e5dea07521304a383f5352340a7387a",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [
+    "test run 20261203T192455-1241589: FAIL (tier t2, all scope) \u2014 a linked run failed",
+    "no linked test run that passed and includes tier t2 (python3 scripts/run_tests.py --tier t2 --request <file>)"
+   ],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 12
+  }
+ ]
+}
