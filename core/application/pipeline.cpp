@@ -16,7 +16,9 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     trace("frame");
     {
         GrayImage working;   // released before the memory-hungry path stage
-        st = prepareWorkingImage(*in.source, in.settings, static_cast<double>(in.drawWidth) / in.drawHeight, in.limits, working);
+        const int m = std::max(in.margin, 0);   // the picture's shape: the area inside the margin
+        st = prepareWorkingImage(*in.source, in.settings, static_cast<double>(std::max(in.drawWidth - 2 * m, 1)) / std::max(in.drawHeight - 2 * m, 1),
+                                 in.limits, working);
         if (in.releaseSource) in.releaseSource->clear();
         if (!st.ok()) return st;
         trace("convert");
@@ -38,6 +40,7 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     PlanOptions opt;
     opt.drawWidth = in.drawWidth;
     opt.drawHeight = in.drawHeight;
+    opt.margin = in.margin;
     opt.connect = in.settings.connect();
     opt.quality = in.settings.quality();
     opt.simplifyTenths = in.settings.get(Param::Simplify);

@@ -36,7 +36,7 @@ struct Application::ProcessResult {
     GrayImage source;
     ConversionSettings settings;
     bool withPath = false;
-    int drawWidth = 0, drawHeight = 0;
+    int drawWidth = 0, drawHeight = 0, margin = 0;
     ResourceLimits limits;
     Kinematics kinematics;
     IClock* clock = nullptr;
@@ -293,6 +293,7 @@ Status Application::startProcessing(bool withPath) {
     job->withPath = withPath;
     job->drawWidth = m.drawWidth;
     job->drawHeight = m.drawHeight;
+    job->margin = m.margin;
     job->limits = p_.limits;
     ws_.note.clear();
     const int wantedWidth = workingWidthForDetail(ws_.settings.get(Param::Detail));
@@ -321,9 +322,9 @@ Status Application::startProcessing(bool withPath) {
     if (mem.available) {
         job->limits.workMemory = [](void* ctx) -> size_t {
             Application* self = static_cast<Application*>(ctx);
-            const MemoryInfo m = self->p_.system->memory();
-            const size_t spare = m.freeHeap > kHeapReserve ? m.freeHeap - kHeapReserve : 0;
-            return std::max<size_t>(std::min<size_t>(spare, m.largestBlock), kMinWorkMemory);
+            const MemoryInfo mi = self->p_.system->memory();
+            const size_t spare = mi.freeHeap > kHeapReserve ? mi.freeHeap - kHeapReserve : 0;
+            return std::max<size_t>(std::min<size_t>(spare, mi.largestBlock), kMinWorkMemory);
         };
         job->limits.workMemoryCtx = this;
     }
@@ -368,6 +369,7 @@ void Application::runProcessing() {
     in.withPath = r.withPath;
     in.drawWidth = r.drawWidth;
     in.drawHeight = r.drawHeight;
+    in.margin = r.margin;
     in.limits = r.limits;
     in.kinematics = r.kinematics;
     in.clock = r.clock;
@@ -979,7 +981,7 @@ Status Application::checkControl(const std::string& controller) {
 Status Application::updateSettings(const Settings& s) {
     const Settings& cur = settings_.get();
     const MachineProfile &a = s.machine, &b = cur.machine;
-    const bool machineChanged = a.name != b.name || a.driver != b.driver || a.drawWidth != b.drawWidth || a.drawHeight != b.drawHeight ||
+    const bool machineChanged = a.name != b.name || a.driver != b.driver || a.drawWidth != b.drawWidth || a.drawHeight != b.drawHeight || a.margin != b.margin ||
                                 a.travelMinX != b.travelMinX || a.travelMaxX != b.travelMaxX || a.travelMinY != b.travelMinY ||
                                 a.travelMaxY != b.travelMaxY || !a.sameFrame(b) || a.calibrated != b.calibrated;
     const bool motionChanged = s.motion.maxSpeed != cur.motion.maxSpeed || s.motion.defaultSpeed != cur.motion.defaultSpeed ||

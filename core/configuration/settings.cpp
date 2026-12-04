@@ -1,5 +1,6 @@
 #include "configuration/settings.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "common/util.h"
@@ -45,6 +46,8 @@ Status MachineProfile::validate() const {
     if (!isValidName(name)) return bad("Machine profile name is invalid");
     if (driver != "none" && driver != "simulated" && driver != kMcpDriver) return bad("Unknown motor driver '" + driver + "'");
     if (drawWidth < 50 || drawWidth > 20000 || drawHeight < 50 || drawHeight > 20000) return bad("Drawing size must be 50..20000 units");
+    if (margin < 0 || 2 * margin > std::min(drawWidth, drawHeight) - 50)
+        return bad("Margin must be 0.." + std::to_string(std::max((std::min(drawWidth, drawHeight) - 50) / 2, 0)) + " units");
     if (travelMinX > 0 || travelMinY > 0) return bad("Travel limits must include the origin");
     if (travelMaxX <= travelMinX || travelMaxY <= travelMinY) return bad("Travel limits are empty");
     if (travelMinX < -20000 || travelMinY < -20000 || travelMaxX > 20000 || travelMaxY > 20000) return bad("Travel limits must be within +-20000 units");
@@ -92,7 +95,7 @@ Json Settings::toJson() const {
     j.set("system", Json::object().set("first_run_done", system.firstRunDone).set("kiosk", system.kiosk));
     Json m = Json::object();
     m.set("name", machine.name).set("driver", machine.driver);
-    m.set("draw_width", machine.drawWidth).set("draw_height", machine.drawHeight);
+    m.set("draw_width", machine.drawWidth).set("draw_height", machine.drawHeight).set("margin", machine.margin);
     m.set("travel_min_x", machine.travelMinX).set("travel_max_x", machine.travelMaxX);
     m.set("travel_min_y", machine.travelMinY).set("travel_max_y", machine.travelMaxY);
     m.set("invert_x", machine.invertX).set("invert_y", machine.invertY);
@@ -133,6 +136,7 @@ Status Settings::fromJson(const Json& j, Settings& out) {
     bool ok = readBool(sys, "first_run_done", s.system.firstRunDone, st) && readBool(sys, "kiosk", s.system.kiosk, st) &&
               readStr(m, "name", s.machine.name, st) && readStr(m, "driver", s.machine.driver, st) &&
               readInt(m, "draw_width", s.machine.drawWidth, st) && readInt(m, "draw_height", s.machine.drawHeight, st) &&
+              readInt(m, "margin", s.machine.margin, st) &&     // absent in files written before it: 0
               readInt(m, "travel_min_x", s.machine.travelMinX, st) && readInt(m, "travel_max_x", s.machine.travelMaxX, st) &&
               readInt(m, "travel_min_y", s.machine.travelMinY, st) && readInt(m, "travel_max_y", s.machine.travelMaxY, st) &&
               readBool(m, "invert_x", s.machine.invertX, st) && readBool(m, "invert_y", s.machine.invertY, st) &&

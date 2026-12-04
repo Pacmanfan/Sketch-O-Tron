@@ -451,6 +451,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <li>Drive it to the <b>bottom-right corner</b>, as far as it goes without straining. Read the position (X and Y, in units) on the right of the Manual screen.</li>
   <li>In <b>Settings, Machine</b>, set the <b>drawing width and height</b> and the <b>X and Y travel limits</b> to those values. If the limits stop you before you reach the corner, raise them first.</li>
   <li>Back at the origin, check the area: draw a rectangle (or run the tests below). The lines should run close to the screen's edges without pushing on them.</li>
+  <li>Keep pictures off the edges with a <b>margin</b>, in units on each side (about 4 units per millimetre with the standard gears; 20 is about 5 mm). Pictures are then drawn inside it; only the line from the start corner into the picture crosses it. Like the axis swap it is set once, through the console or the browser:
+    <pre><code>api PUT /settings {"machine":{"margin":20}}</code></pre></li>
 </ol>
 <h3>4. Scale</h3>
 <p>One drawing unit is a fixed number of motor half-steps: <b>steps per unit</b>, set for X and Y separately. With the standard gears, 4 half-steps is about a quarter of a millimetre. Both axes should give the same distance per unit, or circles come out as ovals. The aspect test below sets this without a ruler.</p>

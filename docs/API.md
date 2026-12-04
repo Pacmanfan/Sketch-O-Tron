@@ -445,6 +445,7 @@ invalid nothing changes.
 | `machine` | `name` | string | Valid name (1..40 bytes) |
 | | `driver` | string | `none`, `simulated` or `mcp23017` (V3: A4988 drivers through the MCP23017; motion is unavailable on a platform without it) |
 | | `draw_width`, `draw_height` | int | 50..20000 |
+| | `margin` | int | Drawing units kept clear at each edge of the drawing area: a converted picture is placed inside it, and only the path's first movement (from the origin, the area's top-left corner) crosses it. 0..(min(`draw_width`, `draw_height`) - 50) / 2; default 0, and a stored file without the key loads with 0. Jobs keep declaring the whole drawing area. Not shown on the touchscreen |
 | | `travel_min_x`, `travel_min_y` | int | -20000..0 |
 | | `travel_max_x`, `travel_max_y` | int | Greater than the minimum, up to 20000 |
 | | `invert_x`, `invert_y` | bool | |

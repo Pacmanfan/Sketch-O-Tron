@@ -204,7 +204,10 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         return makeError(ErrorCode::InvalidArgument, "Invalid drawing dimensions");
     const float maxX = static_cast<float>(workWidth), maxY = static_cast<float>(workHeight);
     const float tol = static_cast<float>(opt.simplifyTenths / 10.0 * qualityToleranceFactor(opt.quality));
-    const double sx = static_cast<double>(opt.drawWidth) / workWidth, sy = static_cast<double>(opt.drawHeight) / workHeight;
+    // The picture fills the area inside the margin; the path still starts at the
+    // origin, the area's corner, and its first movement crosses the margin.
+    const int m = clampT(opt.margin, 0, std::max((std::min(opt.drawWidth, opt.drawHeight) - 2) / 2, 0));
+    const double sx = static_cast<double>(opt.drawWidth - 2 * m) / workWidth, sy = static_cast<double>(opt.drawHeight - 2 * m) / workHeight;
     Rng rng(opt.seed * 2654435761u + 99u);
 
     // The single continuous line is quantized as it is built (working pixels
@@ -212,10 +215,11 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
     // strokes still to be joined are held in memory.
     PathWriter writer(sink, opt, kinematics);
     auto emit = [&](const Pt& p) {
-        writer.add(IPt(clampT(static_cast<int>(std::lround(p.x * sx)), 0, opt.drawWidth),
-                       clampT(static_cast<int>(std::lround(p.y * sy)), 0, opt.drawHeight)));
+        writer.add(IPt(clampT(m + static_cast<int>(std::lround(p.x * sx)), m, opt.drawWidth - m),
+                       clampT(m + static_cast<int>(std::lround(p.y * sy)), m, opt.drawHeight - m)));
     };
-    emit(Pt(0, 0));                // the stylus starts at the logical origin
+    writer.add(IPt(0, 0));         // the stylus starts at the logical origin
+    if (m > 0) emit(Pt(0, 0));     // ... and enters the picture's area at its corner
     Pt cursor(0, 0);
     double connectorPx = 0;
     uint32_t strokeCount = 0;

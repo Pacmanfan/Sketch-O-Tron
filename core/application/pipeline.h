@@ -21,6 +21,7 @@ struct PipelineInput {
     bool withPath = true;                   // false: stop after the conversion
     int drawWidth = 560;                    // drawing size, drawing units
     int drawHeight = 400;
+    int margin = 0;                         // drawing units kept clear at each edge (PlanOptions::margin)
     ResourceLimits limits = ResourceLimits::desktop();
     Kinematics kinematics;                  // for the drawing-time estimate (drawing units)
     IClock* clock = nullptr;                // optional: measures the stages

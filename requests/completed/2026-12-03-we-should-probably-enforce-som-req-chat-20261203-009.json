@@ -1,0 +1,106 @@
+{
+  "request_id": "REQ-CHAT-20261203-009",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T18:53:52-05:00",
+  "created_utc": "2026-12-03T23:53:52+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "We should probably enforce some sort of inset/margin to the drawing area. Maybe by 5mm on each side. Do that",
+  "file": "requests/inbox/2026-12-03-we-should-probably-enforce-som-req-chat-20261203-009.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "89d5f6e28eaf00d230693c0e9e9de2a6995a0f06fcf92c0773f03d613990c812",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py",
+    "history": [
+      {
+        "at": "2026-12-03T19:26:34-05:00",
+        "from": "INVESTIGATION",
+        "to": "FEATURE",
+        "validation": "PASS",
+        "reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+        "proposed": "FEATURE"
+      }
+    ]
+  },
+  "links": {
+    "work": [
+      "WORK-000063"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-04T04:28:12.473641+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000063",
+        "at": "2026-12-04T04:28:12.083865+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "b385ca9e1f05eadfa037768c0723f4103411d3443995eea8bbfea0e4b5005bcd",
+        "test_runs": [
+          "20261203T232617-3116826"
+        ]
+      }
+    ]
+  }
+}

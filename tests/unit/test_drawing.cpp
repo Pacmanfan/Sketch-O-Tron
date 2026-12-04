@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstring>
 
 #include "drawing/planner.h"
@@ -14,9 +15,10 @@ using namespace sot_test;
 namespace {
 const ResourceLimits kLimits = ResourceLimits::desktop();
 
-Status pipeline(const GrayImage& src, const ConversionSettings& s, std::vector<IPt>& path, PathStats& stats, int W = 560, int H = 400) {
+Status pipeline(const GrayImage& src, const ConversionSettings& s, std::vector<IPt>& path, PathStats& stats, int W = 560, int H = 400,
+                int margin = 0) {
     GrayImage working;
-    Status st = prepareWorkingImage(src, s, static_cast<double>(W) / H, kLimits, working);
+    Status st = prepareWorkingImage(src, s, static_cast<double>(W - 2 * margin) / (H - 2 * margin), kLimits, working);
     if (!st.ok()) return st;
     Converted c;
     st = convertImage(working, s, kLimits, c);
@@ -27,6 +29,7 @@ Status pipeline(const GrayImage& src, const ConversionSettings& s, std::vector<I
     PlanOptions opt;
     opt.drawWidth = W;
     opt.drawHeight = H;
+    opt.margin = margin;
     opt.connect = s.connect();
     opt.quality = s.quality();
     opt.simplifyTenths = s.get(Param::Simplify);
@@ -51,6 +54,37 @@ TEST(drawing_every_builtin_profile_produces_one_connected_path) {
         CHECK_EQ(stats.movements, static_cast<uint32_t>(path.size() - 1));
         CHECK(stats.length > 0);
     }
+}
+
+TEST(drawing_margin_keeps_the_picture_inside_it_and_starts_at_the_origin) {
+    GrayImage src = photoImage(240, 172);
+    const int W = 588, H = 446, M = 20;
+    for (const auto& profile : builtinProfiles()) {
+        std::vector<IPt> path;
+        PathStats stats;
+        Status st = pipeline(src, profile, path, stats, W, H, M);
+        if (!st.ok()) {
+            sot_test::fail(__FILE__, __LINE__, profile.name + ": " + st.message);
+            continue;
+        }
+        REQUIRE(path.size() >= 3);
+        CHECK(path.front() == IPt(0, 0));                         // the origin, the area's corner
+        // the first movement crosses the margin (toward (M, M); a collinear next point may absorb that corner)
+        int minX = W, minY = H, maxX = 0, maxY = 0;
+        for (size_t i = 1; i < path.size(); i++) {
+            const int x = path[i].x, y = path[i].y;
+            minX = std::min(minX, x); maxX = std::max(maxX, x);
+            minY = std::min(minY, y); maxY = std::max(maxY, y);
+        }
+        CHECK(minX >= M && minY >= M && maxX <= W - M && maxY <= H - M);
+        CHECK(maxX - minX > (W - 2 * M) / 2);                      // the picture still fills the inner area
+    }
+    // Without a margin the path is the one it always was.
+    std::vector<IPt> a, b;
+    PathStats sa, sb;
+    REQUIRE_OK(pipeline(src, builtinProfiles().front(), a, sa));
+    REQUIRE_OK(pipeline(src, builtinProfiles().front(), b, sb, 560, 400, 0));
+    CHECK(a == b);
 }
 
 TEST(drawing_path_generation_is_reproducible) {

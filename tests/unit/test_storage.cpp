@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "configuration/settings.h"
 #include "fixtures.h"
 #include "platform/posix_fs.h"
@@ -354,6 +356,31 @@ TEST(config_axis_swap_defaults_off_round_trips_and_old_files_load) {
     bad.set("machine", badM);
     Settings out;
     CHECK_CODE(Settings::fromJson(bad, out), ErrorCode::InvalidArgument);
+}
+
+TEST(config_margin_defaults_to_zero_round_trips_and_is_validated) {
+    Settings s;
+    CHECK_EQ(s.machine.margin, 0);
+    s.machine.margin = 20;
+    REQUIRE_OK(s.validate());
+    Settings back;
+    REQUIRE_OK(Settings::fromJson(s.toJson(), back));
+    CHECK_EQ(back.machine.margin, 20);
+    CHECK(back.machine.sameFrame(Settings().machine));            // not part of the coordinate frame
+    // A file written before the key existed loads with no margin, without a version change.
+    Json old = Settings().toJson();
+    Json m = Json::object();
+    m.set("draw_width", 588);
+    old.set("machine", m);
+    Settings fromOld;
+    REQUIRE_OK(Settings::fromJson(old, fromOld));
+    CHECK_EQ(fromOld.machine.margin, 0);
+    // Negative, or too large to leave a drawing area of 50 units, is refused.
+    Settings badS;
+    badS.machine.margin = -1;
+    CHECK_CODE(badS.validate(), ErrorCode::InvalidArgument);
+    badS.machine.margin = (std::min(badS.machine.drawWidth, badS.machine.drawHeight) - 50) / 2 + 1;
+    CHECK_CODE(badS.validate(), ErrorCode::InvalidArgument);
 }
 
 TEST(storage_managed_job_list_persists_and_never_names_a_missing_job) {

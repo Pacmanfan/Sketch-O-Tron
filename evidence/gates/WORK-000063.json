@@ -1,0 +1,39 @@
+{
+ "work": "WORK-000063",
+ "runs": [
+  {
+   "at": "2026-12-04T04:28:12.083865+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000063",
+   "request": "2026-12-03-we-should-probably-enforce-som-req-chat-20261203-009.md",
+   "request_id": "REQ-CHAT-20261203-009",
+   "request_fingerprint": "b385ca9e1f05eadfa037768c0723f4103411d3443995eea8bbfea0e4b5005bcd",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/pipeline.cpp",
+    "core/application/pipeline.h",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/drawing/planner.cpp",
+    "core/drawing/planner.h",
+    "tests/integration/test_app.cpp",
+    "tests/unit/test_drawing.cpp",
+    "tests/unit/test_storage.cpp"
+   ],
+   "test_runs": [
+    "20261203T232617-3116826"
+   ],
+   "evidence": [
+    "VER-000065"
+   ],
+   "head": "c8064b4f3c7e53b9dbaf6a1542ea8e5fd449f5fb",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

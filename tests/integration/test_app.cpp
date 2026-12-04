@@ -207,6 +207,32 @@ TEST(app_no_drawing_with_invalid_position_or_unvalidated_job) {
     CHECK(!r.app->startBlocker().ok());
 }
 
+TEST(app_machine_margin_places_the_converted_picture_inside_it) {
+    AppRig r;
+    std::string art = r.addArtwork();
+    Settings s = r.app->settings();
+    s.machine.margin = 20;
+    REQUIRE_OK(r.app->updateSettings(s));
+    REQUIRE_OK(r.app->selectArtwork(art));
+    REQUIRE_OK(r.app->applyProfile("Logo"));
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE_OK(r.app->processingStatus());
+    const Workspace& ws = r.app->workspace();
+    REQUIRE(ws.hasPath);
+    std::vector<IPt> planned;
+    REQUIRE_OK(ws.path.toVector(planned));
+    REQUIRE(planned.size() >= 3);
+    CHECK(planned.front() == IPt(0, 0));
+    const int W = s.machine.drawWidth, H = s.machine.drawHeight;
+    for (size_t i = 1; i < planned.size(); i++)
+        CHECK(planned[i].x >= 20 && planned[i].y >= 20 && planned[i].x <= W - 20 && planned[i].y <= H - 20);
+    // The job still declares the whole drawing area: it fits the same travel limits.
+    std::string jobId;
+    REQUIRE_OK(r.app->saveJob("Margin", &jobId));
+    const auto* job = r.app->library().findJob(jobId);
+    REQUIRE(job != nullptr);
+}
+
 TEST(app_job_larger_than_travel_limits_is_refused) {
     AppRig r;
     std::string art = r.addArtwork();

@@ -20,6 +20,7 @@ namespace sot {
 struct PlanOptions {
     int drawWidth = 560;          // drawing size in drawing units
     int drawHeight = 400;
+    int margin = 0;               // drawing units kept clear at each edge: the picture fills the area inside it
     Connect connect = Connect::Shortest;
     Quality quality = Quality::Balanced;
     int simplifyTenths = 5;       // tolerance in 0.1 working pixels (before the quality factor)
