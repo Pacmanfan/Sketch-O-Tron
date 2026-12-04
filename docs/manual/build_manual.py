@@ -40,7 +40,7 @@ CADDIR = os.path.join(REPO, "hardware/cad")
 SCREENS = [
     "wizard-1", "wizard-2", "wizard-3", "wizard-4", "wizard-5", "wizard-6", "wizard-7", "wizard-8",
     "kiosk-1-picture", "kiosk-1-picture-next", "kiosk-2-style", "kiosk-2-style-control",
-    "kiosk-3-draw-start-point", "kiosk-3b-start-point", "kiosk-3-draw-erase", "kiosk-3-draw-ready",
+    "kiosk-3-draw-start-point", "kiosk-3b-start-point", "kiosk-3c-go-to-start", "kiosk-3-draw-erase", "kiosk-3-draw-ready",
     "kiosk-4-drawing", "kiosk-4-drawing-paused", "kiosk-5-finished",
     "kiosk-6-phone-waiting", "kiosk-6-phone-received", "kiosk-7-unlock-confirm", "kiosk-7-full-mode-main",
     "kiosk-look-1", "kiosk-look-2", "kiosk-look-3", "kiosk-look-4", "kiosk-look-5", "kiosk-look-6", "kiosk-look-7", "kiosk-look-8",

@@ -1,0 +1,312 @@
+{
+ "run_id": "20261203T233158-3157372",
+ "runner_version": 2,
+ "started_at": "2026-12-04T04:32:59.794602+00:00",
+ "wall_seconds": 61.2,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.md",
+ "changed": [
+  "docs/KIOSK.md",
+  "docs/manual/build_manual.py",
+  "docs/manual/img/kiosk-3c-go-to-start.png",
+  "docs/manual/img/manual-no-origin.png",
+  "docs/manual/img/manual-origin-set.png",
+  "docs/manual/index.html",
+  "docs/requirements/sketch_o_tron.md",
+  "requests/inbox/2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.json",
+  "requests/inbox/2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.md",
+  "requests/processing/2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.json",
+  "requests/processing/2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.md",
+  "simulator/src/tools.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "ui/cyd/ui_kiosk.cpp",
+  "ui/cyd/ui_work.cpp",
+  "work/active/WORK-000064-go-to-origin-a-button-on-the-manual-scre.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "649206e19cd0f6e465cd4db517b831afa53820ca",
+ "describe": "649206e",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 11,
+  "diff_sha256": "8c3748c186c44394a0aca1e82a2d0b6716e032ab5160e8423acb08a2fc40a284",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.md",
+ "request_fingerprint": "749c61b0cafe7ef308b9588a1f269ba6878b41c615b3842fd1642f7000557c62",
+ "request_code_paths": [
+  "simulator/src/tools.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "ui/cyd/ui_kiosk.cpp",
+  "ui/cyd/ui_work.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11670804093591869,
+   "wall": 0.11670804093591869,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.6698147680144757,
+   "wall": 0.6698147680144757,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11632002098485827,
+   "wall": 0.11632002098485827,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21674122288823128,
+   "wall": 0.21674122288823128,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 11.214614157099277,
+   "wall": 11.214614157099277,
+   "cases": 28,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source simulator/src/tools.cpp (+3)"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 28.42490465613082,
+   "wall": 28.42490465613082,
+   "cases": 17,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source simulator/src/tools.cpp (+2)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 21.535143645945936,
+   "wall": 21.535143645945936,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source ui/cyd/ui_kiosk.cpp (+1)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.67,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "PASS",
+   "seconds": 11.21,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/001/output.log",
+   "cases": [
+    "PASS 0.033 sim_touchscreen_shows_main_screen_without_wifi",
+    "PASS 0.022 sim_first_run_shows_the_setup_wizard_and_finishes_without_wifi",
+    "PASS 0.151 sim_standalone_workflow_by_touch_only",
+    "PASS 0.038 sim_manual_go_to_origin_returns_to_the_origin",
+    "PASS 0.052 sim_manual_arrows_move_while_held_and_stop_on_release",
+    "PASS 0.050 sim_restart_keeps_data_and_invalidates_position",
+    "PASS 0.101 sim_virtual_surface_shows_connecting_lines_and_can_be_erased",
+    "PASS 5.997 sim_every_screen_renders",
+    "PASS 0.133 sim_screens_are_not_blank",
+    "PASS 0.197 sim_display_dims_after_timeout_while_drawing_continues",
+    "PASS 0.022 net_server_serves_api_and_refuses_when_wifi_is_off",
+    "PASS 0.028 net_upload_over_http_and_oversized_body_is_refused_early",
+    "PASS 0.017 net_static_files_cannot_escape_the_web_root",
+    "PASS 0.101 net_websocket_status_disconnect_and_reconnect_while_drawing",
+    "PASS 0.022 net_user_manual_is_served_over_http_from_the_card",
+    "PASS 0.032 net_conflicting_browser_commands_over_http",
+    "PASS 0.042 tool_pipeline_and_batch_conversion",
+    "PASS 0.072 sim_touch_calibration_is_tried_out_before_it_is_stored",
+    "PASS 0.041 sim_memory_card_option_puts_artwork_and_jobs_on_the_card",
+    "PASS 0.073 sim_kiosk_starts_at_power_on_and_full_mode_is_optional",
+    "PASS 3.016 sim_kiosk_workflow_by_touch_only",
+    "PASS 0.351 sim_kiosk_tapping_the_picture_cycles_the_looks",
+    "PASS 0.080 sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off",
+    "PASS 0.154 sim_kiosk_unlock_and_lock",
+    "PASS 0.051 sim_kiosk_start_point_goes_back_to_the_start",
+    "PASS 0.166 sim_kiosk_touch_targets_are_large_and_do_not_overlap",
+    "PASS 0.122 sim_kiosk_travel_limits_and_an_interrupted_drawing",
+    "PASS 0.016 sim_kiosk_geometry_check_finds_small_targets"
+   ]
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 28.42,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/006/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 21.54,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/58-3157372/007/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

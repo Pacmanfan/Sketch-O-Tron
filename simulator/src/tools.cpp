@@ -205,6 +205,11 @@ int kioskSession(const std::string& outDir, const std::string& dataDir, std::vec
     sim.click(81, 214);                         // Resume
     for (int i = 0; i < 4000 && app.drawingActive(); i++) sim.step(500);
     shot("kiosk-5-finished");
+    sim.ui().goNow(Screen::KioskStart);         // the start point with the stylus elsewhere: Go to start
+    settle();
+    shot("kiosk-3c-go-to-start");
+    sim.ui().goNow(Screen::KioskDrawing);       // back to Finished
+    settle();
     sim.click(81, 213);                         // New picture
     shot("kiosk-1-picture-again");
     // Upload from a phone: the browser's POST /artworks ends in Application::importArtwork.

@@ -385,7 +385,8 @@ void Ui::buildManual() {
         jogSpeed_ = clampT(jogSpeed_ + 20, 20, 100);
         rebuild();
     });
-    label(c, "Hold an arrow to move.", 164, 136, 152, &lv_font_montserrat_12, kMuted);
+    // Back to the origin (the core refuses it, with a message, without an origin or while moving).
+    button(c, LV_SYMBOL_HOME " Go to Origin", 164, 132, 152, 34, [this] { report(app_.goToOrigin(kTouchController)); });
 
     button(c, "Set Origin", 6, 172, 100, 38, [this] { report(app_.setOrigin(kTouchController)); }, 1);
     button(c, "Clear Origin", 110, 172, 100, 38, [this] {

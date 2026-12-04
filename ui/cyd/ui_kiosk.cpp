@@ -535,7 +535,7 @@ void Ui::buildKioskDraw() {
             go(Screen::KioskStart);
         });
     } else if (!atStart) {
-        kioskTile(c, kColX, kRow1, kColW, kRowH, "1  Start point", "Return", kWarn, [this] {
+        kioskTile(c, kColX, kRow1, kColW, kRowH, "1  Start point", "Go to start", kWarn, [this] {
             kioskErased_ = false;
             report(app_.goToOrigin(kTouchController));
             rebuild();
@@ -613,20 +613,27 @@ void Ui::buildKioskStart() {
     pad(LV_SYMBOL_DOWN, 66, 132, 60, 0, 1);
     kioskButton(c, LV_SYMBOL_STOP, 66, 82, 60, 46, [this] { app_.stopDrawing(); }, 2, &lv_font_montserrat_20);
     live_[0] = textBlock(c, "Move the dot to the top-left corner.", kColX, 50, kColW, 52, &lv_font_montserrat_14, kText);
-    // The toy's screen with the start point: the drawing's top-left corner (Y grows downwards).
-    lv_obj_t* toy = lv_obj_create(c);
-    flat(toy, kScreen);
-    lv_obj_set_style_radius(toy, 4, 0);
-    lv_obj_set_style_border_width(toy, 4, 0);
-    lv_obj_set_style_border_color(toy, col(kError), 0);
-    lv_obj_set_pos(toy, kColX, 106);
-    lv_obj_set_size(toy, kColW, 62);
-    lv_obj_t* dot = lv_obj_create(toy);
-    flat(dot, 0x202225);
-    lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_pos(dot, 4, 4);
-    lv_obj_set_size(dot, 8, 8);
-    label(toy, "start here", 18, 2, 0, &lv_font_montserrat_12, 0x55595F);
+    if (app_.position().valid() && !app_.atOrigin()) {
+        // A start point is set and the stylus is elsewhere: one tap takes it back (this draws a line).
+        kioskButton(c, LV_SYMBOL_HOME " Go to start", kColX, 110, kColW, 46, [this] {
+            report(app_.goToOrigin(kTouchController));
+        }, 0, &lv_font_montserrat_14);
+    } else {
+        // The toy's screen with the start point: the drawing's top-left corner (Y grows downwards).
+        lv_obj_t* toy = lv_obj_create(c);
+        flat(toy, kScreen);
+        lv_obj_set_style_radius(toy, 4, 0);
+        lv_obj_set_style_border_width(toy, 4, 0);
+        lv_obj_set_style_border_color(toy, col(kError), 0);
+        lv_obj_set_pos(toy, kColX, 106);
+        lv_obj_set_size(toy, kColW, 62);
+        lv_obj_t* dot = lv_obj_create(toy);
+        flat(dot, 0x202225);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_pos(dot, 4, 4);
+        lv_obj_set_size(dot, 8, 8);
+        label(toy, "start here", 18, 2, 0, &lv_font_montserrat_12, 0x55595F);
+    }
     label(c, "Hold to keep going.", kColX, 172, kColW, &lv_font_montserrat_12, kMuted);
     kioskButton(c, LV_SYMBOL_LEFT " Cancel", 4, kBarY, kPrimW, kBtnH, [this] { go(Screen::KioskDraw); }, 0, &lv_font_montserrat_16);
     kioskButton(c, "Start here " LV_SYMBOL_OK, kPrimX, kBarY, kPrimW, kPrimH, [this] {

@@ -63,8 +63,10 @@ anything else.
    top-left corner of the toy's screen with the arrows, then tap **Start
    here**.
    * Tap an arrow to move a little, hold it to keep going.
-   * After a drawing it says "Return": tap it and the stylus goes back to
-     the start, which draws a line.
+   * After a drawing it says "Go to start": tap it and the stylus goes back
+     to the start, which draws a line. The start point screen shows the same
+     **Go to start** button whenever a start point is set and the stylus is
+     elsewhere.
 
    ![Start point](images/kiosk/kiosk-3b-start-point.png)
 2. **Erase screen.** Shake the toy until the screen is clean, then tap 2 so

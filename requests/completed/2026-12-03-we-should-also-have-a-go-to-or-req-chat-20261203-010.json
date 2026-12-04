@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261203-010",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T18:53:52-05:00",
+  "created_utc": "2026-12-03T23:53:52+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "We should also have a \"Go to origin\" feature in the manual mode - and in the simplified mode.",
+  "file": "requests/inbox/2026-12-03-we-should-also-have-a-go-to-or-req-chat-20261203-010.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "9f38e186d53e197353a5e83755ebff16e4f7b687c92e240d5083c74bcace3003",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: feature",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "feature",
+        "strength": "strong",
+        "note": "",
+        "sentence": "We should also have a \"Go to origin\" feature in the manual mode - and in the simplified mode."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000064"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-04T04:33:28.497770+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000064",
+        "at": "2026-12-04T04:33:28.181194+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "749c61b0cafe7ef308b9588a1f269ba6878b41c615b3842fd1642f7000557c62",
+        "test_runs": [
+          "20261203T233158-3157372"
+        ]
+      }
+    ]
+  }
+}

@@ -287,11 +287,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <div class="screens">
   <figure class="screen"><img src="img/kiosk-3-draw-start-point.png" alt="Step 3 with the start point not yet set"><figcaption>The start point is not set yet: tap <b>1 Start point</b>.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-3b-start-point.png" alt="Start point screen with four arrows, a stop button and Start here"><figcaption>Move the stylus to the <b>top-left corner</b> of the toy's screen with the arrows, then <span class="kbd">Start here</span>.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-3c-go-to-start.png" alt="Start point screen with a Go to start button in place of the drawing of the toy"><figcaption>With a start point set and the stylus elsewhere, <span class="kbd">Go to start</span> takes it back.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-3-draw-erase.png" alt="Step 3 with the start point set and Erase screen Not yet"><figcaption>Shake the toy until the screen is clean, then tap <b>2 Erase screen</b>.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-3-draw-ready.png" alt="Step 3 ready: both done, Start drawing enabled, time estimate"><figcaption>Both done: <span class="kbd">Start drawing</span>. The time it will take is shown.</figcaption></figure>
 </div>
 <ol class="steps">
-  <li><b>Start point.</b> If it says <i>Set it</i>, tap it. Use the arrows to move the stylus to the top-left corner of the toy's screen. Tap an arrow to move a little, hold it to keep going; the red square stops. Then tap <span class="kbd">Start here</span>. After a drawing it says <i>Return</i>: tap it and the stylus goes back to the start (this draws a line, so erase afterwards).</li>
+  <li><b>Start point.</b> If it says <i>Set it</i>, tap it. Use the arrows to move the stylus to the top-left corner of the toy's screen. Tap an arrow to move a little, hold it to keep going; the red square stops. Then tap <span class="kbd">Start here</span>. After a drawing it says <i>Go to start</i>: tap it and the stylus goes back to the start (this draws a line, so erase afterwards). The start point screen has the same <span class="kbd">Go to start</span> button whenever a start point is set and the stylus is somewhere else.</li>
   <li><b>Erase screen.</b> Hold the toy flat on the table and shake it until the screen is clean, then tap <b>2</b> so it says <i>Done</i>. If the stylus moves again, you are asked again.</li>
   <li><b>Start drawing.</b></li>
 </ol>
@@ -358,12 +359,13 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 
 <h3>Manual control</h3>
 <div class="two">
-  <figure class="screen"><img src="img/manual-origin-set.png" alt="Manual Control: four arrows around a stop button, position, speed, Set Origin, Clear Origin and Prepare"></figure>
+  <figure class="screen"><img src="img/manual-origin-set.png" alt="Manual Control: four arrows around a stop button, position, speed, Go to Origin, Set Origin, Clear Origin and Prepare"></figure>
   <div>
     <ul>
       <li><b>Hold an arrow</b> and the stylus moves smoothly until you let go. Use <b>Speed</b> (− / +) for big or careful moves.</li>
       <li>The red square stops any movement.</li>
       <li><span class="kbd">Set Origin</span> makes the stylus position the drawing's top-left corner (the start point). <b>Clear Origin</b> removes it.</li>
+      <li><span class="kbd">Go to Origin</span> drives the stylus straight back to the origin (it draws that line). Without an origin it says so and nothing moves.</li>
       <li>On the right: the position in drawing units, the motor step counts, whether the origin is set, and the travel limits. Once an origin is set, the stylus will not move beyond the limits.</li>
     </ul>
   </div>

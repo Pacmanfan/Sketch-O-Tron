@@ -38,7 +38,7 @@ struct Tap { int x, y; };
 const Tap kMainArtwork{35, 150}, kMainManual{159, 150}, kMainSettings{283, 150}, kMainStart{160, 203};
 const Tap kBrowserFirst{55, 102}, kDetailPrepare{240, 174}, kBack{20, 13};
 const Tap kPrepareSave{250, 189}, kPreparePosition{49, 222}, kPrepareReady{250, 222};
-const Tap kManualRight{134, 109}, kManualDown{82, 163}, kManualSetOrigin{56, 217}, kManualPrepare{264, 217};
+const Tap kManualRight{134, 109}, kManualDown{82, 163}, kManualSetOrigin{56, 217}, kManualPrepare{264, 217}, kManualGoToOrigin{240, 175};
 const Tap kDrawingPause{80, 210}, kDrawingStop{240, 210}, kConfirmOk{225, 168};
 
 size_t distinctColours(const uint16_t* px, size_t n) {
@@ -215,6 +215,31 @@ TEST(sim_standalone_workflow_by_touch_only) {
     sim.step(2000);
     CHECK_EQ(app.simDriver().stepCount(), held);
     removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_manual_go_to_origin_returns_to_the_origin) {
+    Simulator sim(headless("manual-home"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(300);
+    sim.click(kMainManual.x, kMainManual.y);
+    REQUIRE(sim.ui().current() == Screen::Manual);
+    sim.click(kManualGoToOrigin.x, kManualGoToOrigin.y);              // no origin yet: nothing moves
+    sim.step(300);
+    CHECK(!app.motion().moving());
+    CHECK_EQ(app.position().physicalX(), 0);
+    sim.click(kManualSetOrigin.x, kManualSetOrigin.y);
+    REQUIRE(app.position().valid());
+    sim.hold(kManualRight.x, kManualRight.y, 500);
+    sim.hold(kManualDown.x, kManualDown.y, 500);
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(50);
+    REQUIRE(!app.atOrigin());
+    sim.click(kManualGoToOrigin.x, kManualGoToOrigin.y);
+    for (int i = 0; i < 200 && app.motion().moving(); i++) sim.step(50);
+    sim.step(200);
+    CHECK(app.atOrigin());
+    CHECK_NEAR(app.position().logicalX(), 0, 0.01);
+    CHECK_NEAR(app.position().logicalY(), 0, 0.01);
 }
 
 TEST(sim_manual_arrows_move_while_held_and_stop_on_release) {
@@ -738,7 +763,7 @@ SimOptions kioskOptions(const std::string& name, int port = -1, bool background 
 // Touch targets of the simple mode (screen coordinates, docs/ux/KIOSK_UX_AUDIT_SPEC.md).
 const Tap kKPrev{34, 108}, kKNext{286, 108}, kKPicture{160, 99}, kKLeft{81, 213}, kKRight{239, 214};
 const Tap kKPreview{100, 100}, kKControl1{258, 73}, kKControl2{258, 123}, kKDetail{116, 213}, kKStyleBack{35, 213};
-const Tap kKStartPoint{258, 73}, kKErase{258, 123};
+const Tap kKStartPoint{258, 73}, kKErase{258, 123}, kKGoToStart{258, 133};
 const Tap kKUp{96, 55}, kKJogRight{159, 105}, kKJogDown{96, 155};
 const Tap kKGear{292, 20}, kKConfirmOk{239, 174}, kKConfirmCancel{81, 175}, kKSimpleMode{173, 13};
 
@@ -1124,6 +1149,26 @@ TEST(sim_kiosk_unlock_and_lock) {
     CHECK(sim.ui().current() == Screen::KioskDrawing);
     CHECK(app.jobState() == JobState::Running);
     app.stopDrawing();
+    removeHostTree(sim.options().dataDir);
+}
+
+TEST(sim_kiosk_start_point_goes_back_to_the_start) {
+    Simulator sim(kioskOptions("kiosk_go_to_start", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    REQUIRE_OK(app.setOrigin(kTouchController));
+    REQUIRE_OK(app.jog(60, 40, 100, kTouchController));
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(100);
+    REQUIRE(app.position().valid() && !app.atOrigin());
+    sim.ui().goNow(Screen::KioskStart);
+    sim.step(200);
+    checkGeometry(sim, "start-point-go-to-start");
+    sim.click(kKGoToStart.x, kKGoToStart.y);
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(100);
+    sim.step(300);
+    CHECK(app.atOrigin());
+    CHECK(sim.ui().current() == Screen::KioskStart);                    // still there: Start here confirms it
     removeHostTree(sim.options().dataDir);
 }
 

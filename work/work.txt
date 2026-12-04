@@ -65,3 +65,4 @@ WORK-000060 | completed | Board flashed with 75130d6 (cyd-i2c100): hold-to-move 
 WORK-000061 | completed | Identity checks skip the git-ignored local auto_ci_cd/ folder | completed/WORK-000061-identity-checks-skip-the-git-ignored-loc.md | WORKER-012 | VER-000063
 WORK-000062 | completed | Main body revision 3 concept: atomic-age outside, same interfaces, heat-set inserts for the base plate | completed/WORK-000062-main-body-revision-3-concept-atomic-age.md | SOT-MECH-006 | VER-000064
 WORK-000063 | completed | Drawing margin: pictures placed inside a margin of the drawing area (machine setting margin) | completed/WORK-000063-drawing-margin-pictures-placed-inside-a.md | SOT-DRAW-002, SOT-POS-001 | VER-000065
+WORK-000064 | completed | Go to origin: a button on the manual screen and on the simple mode's start-point screen | completed/WORK-000064-go-to-origin-a-button-on-the-manual-scre.md | SOT-UI-005, SOT-UI-013 | VER-000066
