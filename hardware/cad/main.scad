@@ -23,6 +23,7 @@ use <lib/util.scad>
 use <lib/report.scad>
 use <assemblies/complete_assembly.scad>
 use <modules/main_bridge.scad>
+use <modules/main_body_r3.scad>
 use <modules/transmission.scad>
 use <modules/electronics_compartment.scad>
 use <modules/access_panels.scad>
@@ -69,6 +70,11 @@ else if (part == "clamp_key") clamp_key_section("clamped");
 else if (part == "clamp_key_released") clamp_key_section("released");
 else if (part == "clamp_print") clamp_print_layout();
 else if (part == "body_underside") main_body();
+// --- main body revision 3: concept (REQ-CHAT-20261203-013) ------------------
+else if (part == "r3_assembly") { $body_rev = 3; assembly(0, show_reference); }
+else if (part == "r3_exploded") { $body_rev = 3; assembly(1, show_reference); }
+else if (part == "r3_body") main_body_r3();
+else if (part == "r3_body_underside") main_body_r3();
 // --- printable parts, each in its printing orientation --------------------
 else if (part == "main_body") flipped(deck_top) main_body();
 else if (part == "base_plate") base_plate();

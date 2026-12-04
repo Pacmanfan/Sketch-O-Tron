@@ -461,6 +461,26 @@ key_y1      = rail_notch / 2 - key_y_clr;               // [C] rear face of the 
 function ride_lift(s) = max(0, min(jaw_pad_h, s + eas_ridge_in + eas_ridge_w - pad_x0) - jaw_pad_gap);   // [C] how far the toy (and the body on it) stand raised when the frame is s mm short of home
 s_down      = pad_x0 - eas_ridge_in - eas_ridge_w + jaw_pad_gap;   // [C] the toy is down on the jaw for the last s_down of the frame's travel
 
+// Main body revision 3: CONCEPT (REQ-CHAT-20261203-013, modules/main_body_r3.scad). The outside of the next body
+// (atomic-age: smooth curves, rounded edges); every interface with another part stays as in revision 2.
+$body_rev     = 2;       // [D] the body the assembly shows: 2 (printed, frozen) or 3 (concept; the r3_ views set it)
+r3_nose       = 12.0;    // [D] the new front face is this far in front of the old one (the hood's depth)
+r3_hood_h     = 14.0;    // [D] height of the hood's elliptical roll from the front face to the deck (the label stays on the flat below)
+r3_corner     = [48, 16];// [D] the front corners in plan: an ellipse [along X, along Y] at the belt line, sweeping the front into the sides
+r3_flare      = 3.0;     // [D] the sides bulge this far at the belt line (flush with the gear covers at the deck)
+r3_belt       = 18.0;    // [D] height of the belt line
+r3_top_r      = 1.0;     // [D] roll of the sides' top edge (under the gear covers' rim)
+r3_bottom_r   = 3.0;     // [D] roll of the bottom edges at the sides and the rear
+r3_bottom_f   = 6.0;     // [D] roll of the front's bottom edge (the nose tucks under)
+r3_spear      = [38, 31, 2.4, 1.3];   // [D] the side spear (a rounded bead): height at the rear, at its front tip, bead radius, how far it stands out
+r3_louvres    = [11, 17, 23, 3.2];    // [D] the speed-line louvres in the motor pockets' sides: three heights, slot width
+r3_wall       = 2.4;     // [D] wall of the shell; = wall, so the jack and switch see the same panel thickness
+r3_floor      = 2.0;     // [D] floor closing the hollow nose below
+r3_post_d     = 9.0;     // [D] base plate posts (heat-set inserts)
+r3_insert_len = 5.7;     // [P] M3 heat-set insert length (M3 x 5.7 is common; check the insert's data); hole insert_hole_d
+r3_body_clear_d = 16.0;  // [D] clearance in the inner wall for the jack's and switch's bodies
+r3_sd_scoop   = [26, 9]; // [D] the microSD scoop in the hood [width, height]
+
 // Colours of the previews (preview only: the owner chooses the filaments). Two looks
 // (REQ-CHAT-20261203-007):
 //   "parts" - each printed part in a colour of its own, so the parts can be told apart:

@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261203-013",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T23:09:35-05:00",
+  "created_utc": "2026-12-04T04:09:35+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "alright, we're going to design a next version main case- it should have the same critical dimensions as it does currently to fit all other touching pieces. The main case needs to be more like the gears covers. Imagine 1950's atomic age cars and asthetic. smooth curves, rounded edges, no 90 degree angles in sight. Also - the main case needs to have inserts in the backplate connection redesign the case and present an intial rendering",
+  "file": "requests/inbox/2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "b90b579670fbe3c5da625befebc4efb78d0b96ec318d94f5f41f4863444eb1be",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000062"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-04T04:23:48.158826+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000062",
+        "at": "2026-12-04T04:23:42.981502+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261203T232324-3097144"
+        ]
+      }
+    ]
+  }
+}

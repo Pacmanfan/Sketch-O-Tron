@@ -1,0 +1,176 @@
+{
+ "run_id": "20261203T232324-3097144",
+ "runner_version": 2,
+ "started_at": "2026-12-04T04:23:25.238968+00:00",
+ "wall_seconds": 0.8,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.md",
+ "changed": [
+  "docs/requirements/requirements.txt",
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad/README.md",
+  "hardware/cad/assemblies/complete_assembly.scad",
+  "hardware/cad/build.py",
+  "hardware/cad/config.scad",
+  "hardware/cad/documentation/clearance_report.md",
+  "hardware/cad/documentation/design_notes.md",
+  "hardware/cad/exports/previews/r3_assembly.png",
+  "hardware/cad/exports/previews/r3_body.png",
+  "hardware/cad/exports/previews/r3_body_side.png",
+  "hardware/cad/exports/previews/r3_body_underside.png",
+  "hardware/cad/exports/previews/r3_exploded.png",
+  "hardware/cad/exports/previews/r3_front.png",
+  "hardware/cad/main.scad",
+  "hardware/cad/modules/main_body_r3.scad",
+  "requests/inbox/2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.json",
+  "requests/inbox/2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.md",
+  "requests/processing/2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.json",
+  "requests/processing/2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.md",
+  "work/active/WORK-000062-main-body-revision-3-concept-atomic-age.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "ad809940e5387f1ff13cb8bc87bdea4563347cc8",
+ "describe": "ad80994",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 10,
+  "diff_sha256": "3b9c8e5eae231f502e8f9ece3e6d33c3fbe5fcc7ed3a4166b3248ef2d65998ae",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-03-alright-we-re-going-to-design--req-chat-20261203-013.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11700061406008899,
+   "wall": 0.11700061406008899,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.7704411039594561,
+   "wall": 0.7704411039594561,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11522162705659866,
+   "wall": 0.11522162705659866,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21946301916614175,
+   "wall": 0.21946301916614175,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/24-3097144/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.77,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/24-3097144/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/24-3097144/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/24-3097144/002/output.log",
+   "cases": []
+  }
+ ]
+}

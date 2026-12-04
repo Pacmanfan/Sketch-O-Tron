@@ -55,6 +55,12 @@ and gears, silver gear covers and pinion caps, black letters on red) are used
 for the user manual's pictures (`docs/manual/build_manual.py --cad-only`).
 Colours change no exported part.
 
+**Main body revision 3 (concept, REQ-CHAT-20261203-013):** `modules/main_body_r3.scad`,
+parameters `r3_*` in `config.scad`; an atomic-age outside with every interface of the
+printed body kept and the base plate on heat-set inserts. The views `r3_*` show it in the
+owner's colours (`main.scad` parts `r3_assembly`, `r3_exploded`, `r3_body`); the printed
+revision 2 stays the frozen body until the owner approves it.
+
 It needs OpenSCAD 2021.01 or newer (developed with the 2025.11 development
 build and its Manifold back end); it is found through `$OPENSCAD`, the
 `PATH`, or an AppImage on the Desktop. Interactive use: open `main.scad`

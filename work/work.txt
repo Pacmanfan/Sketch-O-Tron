@@ -63,3 +63,4 @@ WORK-000058 | completed | CAD previews in the owner's colours: red body, clamps,
 WORK-000059 | active | User manual and build guide on GitHub Pages, with a landing page | active/WORK-000059-user-manual-and-build-guide-on-github-pa.md | SOT-NET-005, SOT-MECH-009 | VER-000062
 WORK-000060 | completed | Board flashed with 75130d6 (cyd-i2c100): hold-to-move arrows, machine-test patterns, /manual/ | completed/WORK-000060-board-flashed-with-75130d6-cyd-i2c100-ho.md | SOT-ELEC-015 | VER-000061
 WORK-000061 | completed | Identity checks skip the git-ignored local auto_ci_cd/ folder | completed/WORK-000061-identity-checks-skip-the-git-ignored-loc.md | WORKER-012 | VER-000063
+WORK-000062 | completed | Main body revision 3 concept: atomic-age outside, same interfaces, heat-set inserts for the base plate | completed/WORK-000062-main-body-revision-3-concept-atomic-age.md | SOT-MECH-006 | VER-000064

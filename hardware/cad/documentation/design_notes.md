@@ -426,3 +426,6 @@ battery space.
 5. Drivers and regulator; then real mounting positions and ventilation.
 6. Bed size: the main body is 252 mm wide with its ears (earlier notes said 246 or 247: wrong, they left out the rim of the ears).
 7. The clamps: see "How the specification was read", "Not known", the weakest regions and the departures listed in `clamp_system.md`.
+8. The main body revision 3 concept (SOT-MECH-010, REQ-CHAT-20261203-013): the
+   overall direction, the microSD access (the card is about 10 mm behind the
+   hood's scoop), the spear and louvres. Adopting it means printing the body again.

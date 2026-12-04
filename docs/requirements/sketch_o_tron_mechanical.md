@@ -302,3 +302,32 @@ document (REQ-CHAT-20261203-006): `docs/build/index.html`.
 *Verification:* `python3 docs/build/build_guide.py --animate` regenerates
 every picture; the page is checked by rendering it (desktop and phone
 widths); `scripts/doc_integrity.py`.
+
+## SOT-MECH-010 — Main body revision 3 (concept)
+
+The next main body (REQ-CHAT-20261203-013) follows the gear covers and 1950s
+"atomic age" cars: smooth curves, rounded edges, no square corner on its
+outside. It is modelled beside the printed revision 2
+(`hardware/cad/modules/main_body_r3.scad`, parameters `r3_*` in
+`config.scad`) and stays a concept until the owner approves it; revision 2
+remains the frozen, printed body.
+
+* **Same interfaces.** Every surface another part touches is the one of
+  revision 2: the deck plane with the motor bores and screws, the knob gear
+  journals, the cover seats and their slots and the screen opening; the
+  centre cavity (the base plate's fit), the CYD bosses and seat, the motor
+  pockets; the clamp rails, front shoes, side guides and ears; the jack's
+  and switch's X, height and panel thickness; the name label.
+* **Outside.** The shell is the hull of horizontal slices: a front face
+  `r3_nose` forward of the old one joined to the deck by an elliptical
+  hood, elliptical front corners, sides that bulge at the belt line and
+  meet the gear covers flush at the deck, rolled bottom and rear edges, a
+  rounded bead (spear) along each side and horizontal louvres in the motor
+  bays. The nose is hollow, with a floor; the old front wall stays inside.
+* **Base plate fixing.** The base plate's screws go into M3 heat-set inserts
+  in the posts (hole `insert_hole_d`, `r3_insert_len` long).
+* **Reprint.** Adopting it replaces the main body only.
+
+*Verification:* `python3 hardware/cad/build.py views` renders the concept
+in the owner's colours (`exports/previews/r3_*.png`); `build.py check`
+passes with it in the model (the printed parts unchanged).

@@ -92,6 +92,15 @@ VIEWS = {
     "clamp_exploded_back": ("clamp_exploded", "0,0,45,70,0,135,400", False, True),
     "clamp_exploded_below": ("clamp_exploded", "0,0,45,125,0,215,400", False, True),
 }
+# The main body revision 3 concept (REQ-CHAT-20261203-013), in the owner's colours: name -> (part, camera, ortho, fit).
+R3_VIEWS = {
+    "r3_assembly": ("r3_assembly", "0,0,20,60,0,25,600", False, True),
+    "r3_front": ("r3_assembly", "0,-40,25,80,0,345,560", False, True),
+    "r3_exploded": ("r3_exploded", "0,0,20,68,0,25,800", False, True),
+    "r3_body": ("r3_body", "0,-20,20,55,0,25,520", False, True),
+    "r3_body_side": ("r3_body", "0,-30,20,75,0,80,420", False, True),
+    "r3_body_underside": ("r3_body_underside", "0,-30,10,235,0,20,520", False, True),
+}
 # every printable part on its own, as it goes on the printer (build.py views writes part_<name>.png)
 PART_CAMERA = "0,0,0,55,0,30,300"
 
@@ -411,6 +420,12 @@ def cmd_views():
     jobs = list(VIEWS.items()) + [(f"part_{n}", (n, PART_CAMERA, False, True)) for n, _, _ in PARTS]
     for name, (part, camera, ortho, fit) in jobs:
         ok, text = png("main.scad", out_dir / f"{name}.png", {"part": part}, camera, ortho, fit=fit)
+        print(f"{'ok  ' if ok else 'FAIL'} {name}")
+        if not ok:
+            print(text[-600:])
+            ok_all = False
+    for name, (part, camera, ortho, fit) in R3_VIEWS.items():
+        ok, text = png("main.scad", out_dir / f"{name}.png", {"part": part, "look": "owner"}, camera, ortho, fit=fit)
         print(f"{'ok  ' if ok else 'FAIL'} {name}")
         if not ok:
             print(text[-600:])

@@ -9,6 +9,7 @@
 include <../config.scad>
 use <../lib/util.scad>
 use <../modules/main_bridge.scad>
+use <../modules/main_body_r3.scad>
 use <../modules/motor_mount.scad>
 use <../modules/transmission.scad>
 use <../modules/electronics_compartment.scad>
@@ -52,15 +53,17 @@ module clamp_unit(state = "clamped", e = 0, cut = false, s = 1, out = 0) {
 
 // The attachment alone (everything that is lifted on and off the toy).
 module attachment(e = 0, ref = true, covers = true, sides = [-1, 1], clamps = "clamped") {
-    main_body();
-    translate([0, -e * 20, 0]) name_label_mounted();     // glued to the front wall (REQ-CHAT-20261201-001)
+    r3 = $body_rev == 3;                                 // the revision 3 concept: its front face is r3_nose further forward
+    nose = r3 ? -r3_nose : 0;
+    if (r3) main_body_r3(); else main_body();
+    translate([0, nose - e * 20, 0]) name_label_mounted();     // glued to the front wall (REQ-CHAT-20261201-001)
     translate([0, 0, -e * 30]) base_plate();
     for (s = sides) drive_side(s, e, ref, covers);
     for (s = sides) clamp_unit(clamps, e, false, s, e * 70);
     if (ref) {
         translate([0, cyd_y, z_pcb - e * 18]) rotate(cyd_flip ? 180 : 0) cyd_reference();
-        translate([jack_x, y_front - e * 25, jack_z]) rotate(-90) barrel_jack_reference(wall);
-        translate([switch_x, y_front - e * 25, switch_z]) rotate([90, 0, 0]) switch_reference();
+        translate([jack_x, y_front + nose - e * 25, jack_z]) rotate(-90) barrel_jack_reference(wall);
+        translate([switch_x, y_front + nose - e * 25, switch_z]) rotate([90, 0, 0]) switch_reference();
     }
 }
 
