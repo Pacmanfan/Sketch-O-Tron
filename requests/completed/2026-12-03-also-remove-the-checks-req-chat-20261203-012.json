@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261203-012",
+  "source": "chat",
+  "type": "PROCESS-CHANGE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T23:05:25-05:00",
+  "created_utc": "2026-12-04T04:05:25+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "also - remove the checks",
+  "file": "requests/inbox/2026-12-03-also-remove-the-checks-req-chat-20261203-012.md",
+  "attachments": [],
+  "context": "The two scripts/unit checks test_workers.Identity test_no_vendor_identity_outside_the_documented_exception and test_no_machine_specific_paths fail on the git-ignored local auto_ci_cd/ folder. Asked which, the owner chose: keep both checks but skip auto_ci_cd/ (2026-12-03).",
+  "text_sha256": "523b0fd4a92e3d63200a12d5f2c2fe0c21ded196c4ef4bf9ea2bf7f9c5031a74",
+  "classification": {
+    "proposed_type": "PROCESS-CHANGE",
+    "proposed_source": "override",
+    "normalized_type": "PROCESS-CHANGE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "PROCESS-CHANGE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override PROCESS-CHANGE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000061"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-04T04:14:39.107435+00:00",
+    "by": "agent-dev-20261201222232-192f06",
+    "gates": [
+      {
+        "work": "WORK-000061",
+        "at": "2026-12-04T04:14:28.470648+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "9e32a5eb25b8f3d00c484b2736c295a7d974ef54ff905fd299a8968ffb06a304",
+        "test_runs": [
+          "20261203T230935-2771844"
+        ]
+      }
+    ]
+  }
+}

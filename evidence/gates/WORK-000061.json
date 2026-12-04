@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000061",
+ "runs": [
+  {
+   "at": "2026-12-04T04:14:28.470648+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000061",
+   "request": "2026-12-03-also-remove-the-checks-req-chat-20261203-012.md",
+   "request_id": "REQ-CHAT-20261203-012",
+   "request_fingerprint": "9e32a5eb25b8f3d00c484b2736c295a7d974ef54ff905fd299a8968ffb06a304",
+   "request_code_paths": [
+    "scripts/tests/test_workers.py"
+   ],
+   "test_runs": [
+    "20261203T230935-2771844"
+   ],
+   "evidence": [
+    "VER-000063"
+   ],
+   "head": "a4b72c12f54fa37cc886c11591ad699730ed4679",
+   "agent_id": "agent-dev-20261201222232-192f06",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

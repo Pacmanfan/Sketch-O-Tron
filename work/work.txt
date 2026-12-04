@@ -62,3 +62,4 @@ WORK-000057 | completed | Build guide with bill of materials, salvage notes, ren
 WORK-000058 | completed | CAD previews in the owner's colours: red body, clamps, gears and label backing, silver gear covers, black letters | completed/WORK-000058-cad-previews-in-the-owner-s-colours-red.md | SOT-MECH-006 | VER-000060
 WORK-000059 | active | User manual and build guide on GitHub Pages, with a landing page | active/WORK-000059-user-manual-and-build-guide-on-github-pa.md | SOT-NET-005, SOT-MECH-009 | VER-000062
 WORK-000060 | completed | Board flashed with 75130d6 (cyd-i2c100): hold-to-move arrows, machine-test patterns, /manual/ | completed/WORK-000060-board-flashed-with-75130d6-cyd-i2c100-ho.md | SOT-ELEC-015 | VER-000061
+WORK-000061 | completed | Identity checks skip the git-ignored local auto_ci_cd/ folder | completed/WORK-000061-identity-checks-skip-the-git-ignored-loc.md | WORKER-012 | VER-000063

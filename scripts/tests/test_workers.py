@@ -451,11 +451,15 @@ class Identity(unittest.TestCase):
     # project settings directory is that product's own file layout.
     PROJECT_CONFIG = ("devsys.json", "." + "cl" + "aude/")
     SKIP = {".git", "tmp", "build", "__pycache__", "node_modules"}
+    # A git-ignored local copy of development-system files with its own
+    # runtime state, not part of the repository (ADR-000211).
+    LOCAL_TOP = ("auto_ci_cd",)
 
     def files(self):
         for p in sorted(FRAMEWORK.rglob("*")):
             rel = p.relative_to(FRAMEWORK)
-            if p.is_file() and not (set(rel.parts) & self.SKIP) and rel.parts[:2] != (".audit", "runs") \
+            if p.is_file() and not (set(rel.parts) & self.SKIP) and rel.parts[0] not in self.LOCAL_TOP \
+                    and rel.parts[:2] != (".audit", "runs") \
                     and rel.parts[:3] not in ((".agent", "state", "runtime"), (".agent", "state", "claims")):
                 if not rel.as_posix().startswith(self.RECORD_DIRS + self.PROJECT_CONFIG):
                     yield rel.as_posix(), p

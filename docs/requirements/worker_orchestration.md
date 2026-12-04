@@ -174,6 +174,10 @@ speaking the JSON-lines protocol of `scripts/workers/agent.py`).
   records) states what ran on which machine with which paths. Both are
   outside this rule and the machine-path rule; neither is installed with
   the framework.
+- **Local copies are not the system (ADR-000211):** the owner's git-ignored
+  `auto_ci_cd/` folder, a local copy of development-system files with its
+  own runtime state, is outside the vendor-name and machine-path rules and
+  their checks (REQ-CHAT-20261203-012).
 
 ## WORKER-013 — Relative to the containing project
 
