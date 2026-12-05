@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-AUTO-20261205-002",
+  "source": "automation",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-05T18:35:04-05:00",
+  "created_utc": "2026-12-05T23:35:04+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "scripts/tests/test_agent_coordination.py WebPanel test_the_event_stream_sends_a_snapshot_and_again_when_a_message_arrives fails with 'TimeoutError: timed out' at line 558 (2 of 3 runs alone at load 7.5; also in the REQ-017 t2 run). The test raises the stream's interval to 60 s and then sends 'settle' without announcing it; when the server has already begun its 60 s wait, no snapshot arrives within the 20 s read timeout. Announce the settle message too, so the test no longer depends on which wait is running.",
+  "file": "requests/inbox/2026-12-05-scripts-tests-test-agent-coord-req-auto-20261205-002.md",
+  "attachments": [],
+  "context": "Kestrel: found while clearing the scripts/unit failures that block WORK-000080, WORK-000094 and WORK-000095; web_panel.py sends a snapshot only when it changed, so an extra announcement cannot produce a second settle snapshot.",
+  "text_sha256": "d1d189e1402af02c6c489b641bcc864b7c10dfd2dd158e83edd430951734c734",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: fails",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "strong",
+        "note": "",
+        "sentence": "scripts/tests/test_agent_coordination.py WebPanel test_the_event_stream_sends_a_snapshot_and_again_when_a_message_arrives fails with 'TimeoutError: timed out' at line 558 (2 of 3 runs alone at load 7."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000097"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T23:40:35.816939+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000097",
+        "at": "2026-12-05T23:40:35.586545+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "f8c2d1d3c7623a9bb1f8498a39872bf5b4ee36b4adcf899b11ffef7a94773587",
+        "test_runs": [
+          "20261205T183630-1662408"
+        ]
+      }
+    ]
+  }
+}

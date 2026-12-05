@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000097",
+ "runs": [
+  {
+   "at": "2026-12-05T23:40:35.586545+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000097",
+   "request": "2026-12-05-scripts-tests-test-agent-coord-req-auto-20261205-002.md",
+   "request_id": "REQ-AUTO-20261205-002",
+   "request_fingerprint": "f8c2d1d3c7623a9bb1f8498a39872bf5b4ee36b4adcf899b11ffef7a94773587",
+   "request_code_paths": [
+    "scripts/tests/test_agent_coordination.py"
+   ],
+   "test_runs": [
+    "20261205T183630-1662408"
+   ],
+   "evidence": [
+    "VER-000101"
+   ],
+   "head": "a04ca89f8b1c4b93cb8d3bcdbe7a1c3aa4d94061",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}
