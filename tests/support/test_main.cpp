@@ -33,13 +33,17 @@ extern "C" void __real_free(void* p);
 #endif
 
 namespace {
-std::atomic<size_t> g_live{0}, g_peak{0}, g_cap{0}, g_refused{0};
+std::atomic<size_t> g_live{0}, g_peak{0}, g_cap{0}, g_refused{0}, g_largest{0};
 const size_t kHeader = 16;   // keeps max_align_t alignment; holds the charged size
 inline size_t charged(size_t n) { return ((n + 7) & ~static_cast<size_t>(7)) + 8; }
 
 void notePeak(size_t live) {
     size_t peak = g_peak.load(std::memory_order_relaxed);
     while (live > peak && !g_peak.compare_exchange_weak(peak, live, std::memory_order_relaxed)) {}
+}
+void noteBlock(size_t n) {
+    size_t largest = g_largest.load(std::memory_order_relaxed);
+    while (n > largest && !g_largest.compare_exchange_weak(largest, n, std::memory_order_relaxed)) {}
 }
 // True when `extra` more bytes would pass the cap (the allocation is refused).
 bool overCap(size_t extra) {
@@ -64,6 +68,7 @@ void* trackedAlloc(size_t n, bool nothrow) {
     }
     *static_cast<size_t*>(raw) = c;
     notePeak(g_live.fetch_add(c, std::memory_order_relaxed) + c);
+    noteBlock(n);
     return static_cast<char*>(raw) + kHeader;
 }
 void trackedFree(void* p) noexcept {
@@ -86,6 +91,7 @@ void* trackedRealloc(void* p, size_t n) noexcept {
     void* moved = SOT_RAW_REALLOC(raw, n + kHeader);
     if (!moved) return nullptr;
     *static_cast<size_t*>(moved) = c;
+    noteBlock(n);
     if (c >= old)
         notePeak(g_live.fetch_add(c - old, std::memory_order_relaxed) + (c - old));
     else
@@ -120,7 +126,11 @@ void operator delete[](void* p, const std::nothrow_t&) noexcept { trackedFree(p)
 namespace sot_test {
 size_t heapLive() { return g_live.load(); }
 size_t heapPeak() { return g_peak.load(); }
-void heapResetPeak() { g_peak.store(g_live.load()); }
+void heapResetPeak() {
+    g_peak.store(g_live.load());
+    g_largest.store(0);
+}
+size_t heapLargestBlock() { return g_largest.load(); }
 void heapSetCap(size_t bytes) { g_cap.store(bytes); g_refused.store(0); }
 size_t heapFailures() { return g_refused.load(); }
 bool heapCountsMalloc() { return SOT_TEST_WRAP_MALLOC != 0; }

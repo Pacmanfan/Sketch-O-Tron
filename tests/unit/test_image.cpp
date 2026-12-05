@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "alloc_track.h"
+#include "common/util.h"
 #include "fixtures.h"
 #include "image/convert.h"
 #include "image/decode.h"
@@ -462,4 +463,244 @@ TEST(image_decode_memory_at_the_device_limits_is_counted_and_bounded) {
         CHECK(used <= c.bound);
         if (heapCountsMalloc()) CHECK(used >= out.size());   // at least the decoded picture itself
     }
+}
+
+namespace {
+// ---- files for the decode budget (REQ-CHAT-20261205-018 step 2.3) --------------
+// PNG variants stb_image_write cannot make (interlaced, 16-bit, palette,
+// tRNS, 1-bit), written here: filter 0 rows, compressed with
+// stbi_zlib_compress, CRCs from core/common/util.
+void put32(std::string& o, uint32_t v) {
+    for (int s = 24; s >= 0; s -= 8) o += static_cast<char>((v >> s) & 255);
+}
+void pngChunk(std::string& o, const char* type, const std::string& data) {
+    put32(o, static_cast<uint32_t>(data.size()));
+    std::string body = std::string(type, 4) + data;
+    o += body;
+    put32(o, crc32(body.data(), body.size()));
+}
+std::string makePng(int w, int h, int depth, int color, bool interlace, bool trns = false) {
+    const int channels = color == 0 ? 1 : color == 2 ? 3 : color == 3 ? 1 : color == 4 ? 2 : 4;
+    const unsigned maxv = depth == 16 ? 65535u : (1u << depth) - 1u;
+    auto sample = [&](int x, int y, int c) -> unsigned { return (static_cast<unsigned>(x * 7 + y * 13 + c * 29) * 2654435761u >> 8) % (maxv + 1); };
+    std::string raw;
+    auto rows = [&](int x0, int y0, int dx, int dy) {
+        for (int y = y0; y < h; y += dy) {
+            raw += '\0';
+            unsigned acc = 0;
+            int bits = 0;
+            for (int x = x0; x < w; x += dx)
+                for (int c = 0; c < channels; c++) {
+                    const unsigned v = sample(x, y, c);
+                    if (depth == 16) {
+                        raw += static_cast<char>(v >> 8);
+                        raw += static_cast<char>(v & 255);
+                    } else if (depth == 8) {
+                        raw += static_cast<char>(v);
+                    } else {
+                        acc = (acc << depth) | v;
+                        bits += depth;
+                        if (bits == 8) {
+                            raw += static_cast<char>(acc);
+                            acc = 0;
+                            bits = 0;
+                        }
+                    }
+                }
+            if (bits) raw += static_cast<char>(acc << (8 - bits));
+        }
+    };
+    if (interlace) {
+        static const int xo[7] = {0, 4, 0, 2, 0, 1, 0}, yo[7] = {0, 0, 4, 0, 2, 0, 1}, xs[7] = {8, 8, 4, 4, 2, 2, 1}, ys[7] = {8, 8, 8, 4, 4, 2, 2};
+        for (int p = 0; p < 7; p++)
+            if (xo[p] < w && yo[p] < h) rows(xo[p], yo[p], xs[p], ys[p]);
+    } else {
+        rows(0, 0, 1, 1);
+    }
+    int zlen = 0;
+    unsigned char* z = stbi_zlib_compress(reinterpret_cast<unsigned char*>(&raw[0]), static_cast<int>(raw.size()), &zlen, 8);
+    std::string out("\x89PNG\r\n\x1a\n", 8), ihdr;
+    put32(ihdr, static_cast<uint32_t>(w));
+    put32(ihdr, static_cast<uint32_t>(h));
+    ihdr += static_cast<char>(depth);
+    ihdr += static_cast<char>(color);
+    ihdr += std::string(2, '\0');
+    ihdr += static_cast<char>(interlace ? 1 : 0);
+    pngChunk(out, "IHDR", ihdr);
+    if (color == 3) {
+        std::string plte;
+        for (unsigned i = 0; i <= maxv; i++) plte += std::string{static_cast<char>(i * 3), static_cast<char>(255 - i), static_cast<char>(i * 7)};
+        pngChunk(out, "PLTE", plte);
+    }
+    if (trns) pngChunk(out, "tRNS", color == 3 ? std::string(4, '\x80') : color == 0 ? std::string("\0\x05", 2) : std::string("\0\x05\0\x06\0\x07", 6));
+    // Split over chunks of 4 KB, as encoders do, so the decoder's IDAT buffer grows.
+    for (int off = 0; off < zlen; off += 4096)
+        pngChunk(out, "IDAT", std::string(reinterpret_cast<char*>(z) + off, static_cast<size_t>(std::min(4096, zlen - off))));
+    free(z);
+    pngChunk(out, "IEND", "");
+    return out;
+}
+std::string colorBmp(int w, int h, int comp) {
+    std::string out;
+    const std::vector<uint8_t> px = colorPixels(w, h, comp);
+    stbi_write_bmp_to_func(appendBytes, &out, w, h, comp, px.data());
+    return out;
+}
+// A progressive JPEG with EXIF orientation 6 (turned on decode): 48x32,
+// synthetic, made with Pillow 12.1 (stb_image_write writes baseline only):
+//   img = Image.new("RGB", (48, 32)); px[x, y] = ((x*5)&255, (y*7)&255, ((x+y)*3)&255)
+//   exif = Image.Exif(); exif[0x0112] = 6
+//   img.save(f, "JPEG", quality=60, progressive=True, exif=exif.tobytes())
+const uint8_t kProgressiveJpeg[] = {
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    0xff, 0xe1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01,
+    0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xdb, 0x00, 0x43,
+    0x00, 0x0d, 0x09, 0x0a, 0x0b, 0x0a, 0x08, 0x0d, 0x0b, 0x0a, 0x0b, 0x0e, 0x0e, 0x0d, 0x0f, 0x13, 0x20, 0x15, 0x13, 0x12,
+    0x12, 0x13, 0x27, 0x1c, 0x1e, 0x17, 0x20, 0x2e, 0x29, 0x31, 0x30, 0x2e, 0x29, 0x2d, 0x2c, 0x33, 0x3a, 0x4a, 0x3e, 0x33,
+    0x36, 0x46, 0x37, 0x2c, 0x2d, 0x40, 0x57, 0x41, 0x46, 0x4c, 0x4e, 0x52, 0x53, 0x52, 0x32, 0x3e, 0x5a, 0x61, 0x5a, 0x50,
+    0x60, 0x4a, 0x51, 0x52, 0x4f, 0xff, 0xdb, 0x00, 0x43, 0x01, 0x0e, 0x0e, 0x0e, 0x13, 0x11, 0x13, 0x26, 0x15, 0x15, 0x26,
+    0x4f, 0x35, 0x2d, 0x35, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f,
+    0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f,
+    0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0x4f, 0xff, 0xc2, 0x00, 0x11, 0x08, 0x00,
+    0x20, 0x00, 0x30, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0xff, 0xc4, 0x00, 0x16, 0x00, 0x01, 0x01,
+    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x04, 0x06, 0xff, 0xc4, 0x00,
+    0x17, 0x01, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x04,
+    0x01, 0x06, 0xff, 0xda, 0x00, 0x0c, 0x03, 0x01, 0x00, 0x02, 0x10, 0x03, 0x10, 0x00, 0x00, 0x01, 0xcf, 0x2b, 0x2e, 0x10,
+    0x56, 0x57, 0x50, 0x2b, 0x2b, 0xaa, 0x35, 0x65, 0x9b, 0x9c, 0x05, 0x65, 0x75, 0x82, 0xb2, 0xba, 0xbf, 0xff, 0xc4, 0x00,
+    0x16, 0x10, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+    0x02, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x01, 0x05, 0x02, 0x52, 0x29, 0x14, 0x8a, 0x45, 0x22, 0x91, 0x48, 0xa4,
+    0x52, 0x29, 0x14, 0x8a, 0x45, 0x22, 0x91, 0x48, 0xa4, 0x52, 0x29, 0x14, 0x8a, 0x45, 0x22, 0x91, 0x48, 0xa4, 0xff, 0xc4,
+    0x00, 0x16, 0x11, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x02, 0x03, 0xff, 0xda, 0x00, 0x08, 0x01, 0x03, 0x01, 0x01, 0x3f, 0x01, 0x4a, 0x09, 0x41, 0x28, 0x25, 0x04, 0xa0, 0x94,
+    0x3f, 0xff, 0xc4, 0x00, 0x15, 0x11, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x01, 0x00, 0xff, 0xda, 0x00, 0x08, 0x01, 0x02, 0x01, 0x01, 0x3f, 0x01, 0x18, 0x61, 0x86, 0x18, 0x6f, 0xff,
+    0xc4, 0x00, 0x14, 0x10, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x40, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x06, 0x3f, 0x02, 0x47, 0xff, 0xc4, 0x00, 0x14, 0x10, 0x01, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01,
+    0x00, 0x01, 0x3f, 0x21, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0xff, 0xda, 0x00, 0x0c, 0x03, 0x01, 0x00, 0x02, 0x00,
+    0x03, 0x00, 0x00, 0x00, 0x10, 0xaa, 0xba, 0xe9, 0xa2, 0x8f, 0xff, 0xc4, 0x00, 0x14, 0x11, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0xff, 0xda, 0x00, 0x08, 0x01, 0x03, 0x01, 0x01,
+    0x3f, 0x10, 0x40, 0x01, 0xff, 0xc4, 0x00, 0x14, 0x11, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0xff, 0xda, 0x00, 0x08, 0x01, 0x02, 0x01, 0x01, 0x3f, 0x10, 0x40, 0x01, 0xff, 0xc4,
+    0x00, 0x15, 0x10, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x61, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x01, 0x3f, 0x10, 0x82, 0x08, 0x20, 0x82, 0x08, 0x20, 0x82, 0x08, 0x20,
+    0x82, 0x08, 0x20, 0x82, 0x08, 0x20, 0x82, 0x08, 0x20, 0xff, 0xd9,
+};
+
+std::vector<DecodeCase> budgetCases() {
+    std::vector<DecodeCase> c = deviceDecodeCases();
+    c.push_back({"interlaced grey PNG 160x160", makePng(160, 160, 8, 0, true), 0});
+    c.push_back({"interlaced RGB PNG 160x120", makePng(160, 120, 8, 2, true), 0});
+    c.push_back({"16-bit RGB PNG 120x90", makePng(120, 90, 16, 2, false), 0});
+    c.push_back({"16-bit grey PNG 100x100", makePng(100, 100, 16, 0, false), 0});
+    c.push_back({"palette PNG 160x160", makePng(160, 160, 8, 3, false), 0});
+    c.push_back({"palette PNG 160x160 with tRNS", makePng(160, 160, 8, 3, false, true), 0});
+    c.push_back({"grey PNG 160x160 with tRNS", makePng(160, 160, 8, 0, false, true), 0});
+    c.push_back({"RGB PNG 120x120 with tRNS", makePng(120, 120, 8, 2, false, true), 0});
+    c.push_back({"1-bit grey PNG 160x160", makePng(160, 160, 1, 0, false), 0});
+    c.push_back({"grey+alpha PNG 160x160", makePng(160, 160, 8, 4, false), 0});
+    c.push_back({"interlaced RGBA PNG 100x100", makePng(100, 100, 8, 6, true), 0});
+    c.push_back({"progressive JPEG 48x32, EXIF 6", std::string(reinterpret_cast<const char*>(kProgressiveJpeg), sizeof kProgressiveJpeg), 0});
+    c.push_back({"24-bit BMP 160x120", colorBmp(160, 120, 3), 0});
+    c.push_back({"32-bit BMP 120x120", colorBmp(120, 120, 4), 0});
+    return c;
+}
+
+struct FakeHeap {
+    size_t freeBytes = 0, largest = 0;
+    bool known = true;
+    static bool read(void* ctx, size_t& f, size_t& l) {
+        const FakeHeap* h = static_cast<const FakeHeap*>(ctx);
+        f = h->freeBytes;
+        l = h->largest;
+        return h->known;
+    }
+};
+}  // namespace
+
+// The estimate replays stb_image's allocations from the header; it must never
+// be below what a decode really takes (malloc counted), nor far above it.
+TEST(image_decode_memory_estimate_covers_what_the_decode_takes) {
+    const ResourceLimits dev = ResourceLimits::embedded();
+    for (const DecodeCase& c : budgetCases()) {
+        const uint8_t* d = reinterpret_cast<const uint8_t*>(c.file.data());
+        const DecodeMemory est = estimateDecodeMemory(d, c.file.size());
+        GrayImage out;
+        ImageInfo info;
+        size_t used = 0, largest = 0;
+        Status st;
+        {
+            HeapBudget budget(4u * 1024u * 1024u);
+            st = decodeImage(d, c.file.size(), dev, out, &info);
+            used = budget.used();
+            largest = heapLargestBlock();
+        }
+        if (getenv("SOT_MEMLAB"))
+            printf("LAB estimate %-36s peak %7zu B, estimate %7zu B (%+5.1f %%); largest %6zu B, estimate %6zu B\n", c.name, used, est.peakBytes,
+                   used ? 100.0 * (static_cast<double>(est.peakBytes) - static_cast<double>(used)) / static_cast<double>(used) : 0.0, largest,
+                   est.largestBlock);
+        if (!st.ok()) fail(__FILE__, __LINE__, std::string(c.name) + ": " + st.message);
+        if (!heapCountsMalloc()) continue;
+        if (est.peakBytes < used) fail(__FILE__, __LINE__, std::string(c.name) + ": estimate " + std::to_string(est.peakBytes) + " < " + std::to_string(used));
+        CHECK(est.peakBytes <= used + used / 4 + 1024);   // not far above (realloc counted as old + new)
+        CHECK(est.largestBlock >= largest);
+        CHECK(est.largestBlock <= largest * 2 + 64);
+    }
+    CHECK_EQ(estimateDecodeMemory(nullptr, 0).peakBytes, 0u);
+    const std::string junk = "\x89PNG\r\n\x1a\n" + std::string(40, 'x');
+    CHECK_EQ(estimateDecodeMemory(reinterpret_cast<const uint8_t*>(junk.data()), junk.size()).peakBytes, 0u);
+}
+
+// With the heap known (the device), a decode that does not fit is refused
+// before stb_image allocates anything, with the figures; one that fits runs.
+TEST(image_decode_is_refused_before_allocating_when_the_heap_is_short) {
+    const std::string file = colorPng(160, 160, 3, colorPixels(160, 160, 3));   // about 155 KB to decode
+    const uint8_t* d = reinterpret_cast<const uint8_t*>(file.data());
+    const DecodeMemory need = estimateDecodeMemory(d, file.size());
+    REQUIRE(need.peakBytes > 150u * 1024u);
+    FakeHeap heap;
+    ResourceLimits lim = ResourceLimits::embedded();
+    lim.heapNow = &FakeHeap::read;
+    lim.heapNowCtx = &heap;
+    REQUIRE(lim.decodeReserveBytes > 0u);
+    struct Try {
+        size_t freeBytes, largest;
+        bool known, fits;
+    };
+    const Try tries[] = {
+        {need.peakBytes + lim.decodeReserveBytes, need.largestBlock, true, true},          // just enough
+        {need.peakBytes + lim.decodeReserveBytes - 1, need.largestBlock, true, false},     // a byte short of the reserve
+        {4u * 1024u * 1024u, need.largestBlock - 1, true, false},                          // free, but no block large enough
+        {100u * 1024u, 90u * 1024u, true, false},                                          // as with the access point on
+        {0, 0, false, true},                                                               // heap unknown: not checked
+    };
+    for (const Try& t : tries) {
+        heap.freeBytes = t.freeBytes;
+        heap.largest = t.largest;
+        heap.known = t.known;
+        GrayImage out;
+        Status st;
+        size_t used = 0;
+        {
+            HeapBudget budget(4u * 1024u * 1024u);
+            st = decodeImage(d, file.size(), lim, out);
+            used = budget.used();
+        }
+        CHECK_EQ(st.ok(), t.fits);
+        if (t.fits) {
+            CHECK_EQ(out.width(), 160);
+            continue;
+        }
+        CHECK(st.code == ErrorCode::OutOfMemory);
+        CHECK(st.message.find("needs about") != std::string::npos);
+        CHECK(st.message.find(std::to_string((need.peakBytes + 1023) / 1024) + " KB") != std::string::npos);
+        if (heapCountsMalloc()) CHECK(used < 1024u);   // refused before stb_image allocated anything
+    }
+    // A picture small enough decodes with what is free with the access point on.
+    heap.freeBytes = 100u * 1024u;
+    heap.largest = 90u * 1024u;
+    heap.known = true;
+    GrayImage small;
+    const std::string grey = encodePng(photoImage(160, 114));
+    CHECK_OK(decodeImage(reinterpret_cast<const uint8_t*>(grey.data()), grey.size(), lim, small));
 }

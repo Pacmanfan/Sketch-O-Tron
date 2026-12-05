@@ -42,6 +42,14 @@ struct ResourceLimits {
     // Points of one SVG shape held while it is read (drawing/svg.h); a larger
     // shape is refused with the reason.
     size_t maxSvgShapePoints;
+    // The heap now, asked before an image is decoded so that a decode that
+    // cannot fit is refused before it allocates anything (image/decode.h):
+    // fills the free bytes and the largest block that can be allocated and
+    // returns true. Unset (desktop, tests): not checked.
+    bool (*heapNow)(void* ctx, size_t& freeBytes, size_t& largestBlock) = nullptr;
+    void* heapNowCtx = nullptr;
+    // Heap left to the other tasks (network, display) while a picture is decoded.
+    size_t decodeReserveBytes = 0;
     bool compactPreviews;      // send previews with reduced bit depth (little RAM)
     // Below this much free heap a conversion is run at a reduced size
     // (0 = never). The reduction is reported to the user.

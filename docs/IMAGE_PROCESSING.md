@@ -86,7 +86,8 @@ such an artwork with the algorithm `vector` is described in section 6.
 
 Decoding:
 
-- The image is decoded to 8-bit gray plus alpha (two bytes per pixel). The gray value is the one stb_image computes:
+- The image is decoded to 8-bit gray, one byte per pixel, or to gray plus alpha (two bytes per pixel) when the file has
+  an alpha channel. The gray value is the one stb_image computes:
   `(77 R + 150 G + 29 B) >> 8`, an integer form of the Rec. 601 weights. `lumaOf()` in `decode.h`
   (`(299 R + 587 G + 114 B + 500) / 1000`) is the reference formula; the decoder does not call it, and the two differ
   by at most one level.
@@ -94,6 +95,24 @@ Decoding:
 - For JPEG the EXIF orientation tag (0x0112, values 1..8) is read from the APP1 segment and applied (mirror and/or
   quarter turns), so the result is upright. A missing or invalid tag counts as 1. PNG and BMP are never rotated.
 - A decoder failure is `Corrupt`; a failed allocation is `OutOfMemory`.
+- The header is read with the reader of the format the signature names (`stbi__png_info`, `stbi__jpeg_info`,
+  `stbi__bmp_info`). `stbi_info_from_memory` would try JPEG first and allocate the JPEG decoder's state (about 18 KB)
+  for every file.
+- **Decode budget** (REQ-CHAT-20261205-018 step 2.3). `estimateDecodeMemory()` replays from the header alone what
+  stb_image 2.30 allocates and frees, in order, for this file: for a PNG the IDAT buffer (grown by doubling from the
+  first chunk or 4 KB), the zlib output (a first guess, doubled while an interlaced file needs more; a reallocation
+  counts old and new), the picture, the interlace passes, two lines of filter workspace, the palette expansion and the
+  conversion to the channels asked for (and from 16 to 8 bits); for a JPEG the decoder's state, every component's
+  samples padded to whole MCUs (plus 2 bytes per sample of coefficients when progressive), the line buffers and the
+  output; for a BMP the picture at 3 or 4 channels and its reduction. Then the grey picture beside stb's result and
+  an EXIF quarter turn. Each block is charged 16 bytes of heap bookkeeping. The result is the peak held at once and
+  the largest single block. On the host it is at most 0.7 % above the counted peak of a real decode for 22 kinds of
+  file (`image_decode_memory_estimate_covers_what_the_decode_takes`).
+- When the limits can tell the heap (`ResourceLimits::heapNow`; the firmware reads `MALLOC_CAP_8BIT`), `decodeImage`
+  refuses the file before stb_image allocates anything if the peak plus `decodeReserveBytes` (8 KB on the device,
+  left to the network and the display) is more than the free heap, or the largest block is larger than the largest
+  free block: `OutOfMemory` "Not enough memory to decode this picture now: it needs about N KB, F KB are free
+  (largest block L KB)". On a desktop `heapNow` is not set and nothing is checked.
 - The containers of the C++ standard library report an exhausted heap by throwing `std::bad_alloc`. The points where
   work is started (image import, background processing, API requests, touchscreen events) catch it (`core/common/guard.h`) and return
   `OutOfMemory`, so an oversized request does not reset the device.

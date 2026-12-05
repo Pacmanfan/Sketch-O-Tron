@@ -477,6 +477,15 @@ Every algorithm and style at its densest settings on the four built-in
 samples (work memory 12 KB): worst **89,944 B at 160 px** and **58,272 B at
 112 px** (halftone + connected), the working images included.
 
+The decode budget's estimate (`estimateDecodeMemory`, step 2.3) is at most
+0.7 % above these peaks, and above the peaks of interlaced, 16-bit, palette,
+tRNS, 1-bit, grey+alpha and progressive JPEG files (22 kinds; `SOT_MEMLAB=1
+build/debug/sot_unit_tests image_decode_memory_estimate`). Interlaced PNGs
+need more than plain ones: 90,272 B for a grey 160×160 (51,704 B plain),
+202,832 B for an RGB 160×120. Since step 2.3 a PNG or BMP is probed without
+the JPEG decoder's state (18,568 B on the host), which `stbi_info` used to
+allocate for every file.
+
 ### With a memory card (2026-11-25)
 
 Measured on the development board with a 32 GB SDHC card (FAT) in the slot,

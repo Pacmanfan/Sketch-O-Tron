@@ -59,6 +59,9 @@ ResourceLimits ResourceLimits::embedded() {
     // With the Wi-Fi access point running about 70 KB less heap is free.
     l.lowMemoryThreshold = 110u * 1024u;
     l.lowMemoryWorkingWidth = 112;
+    // A decode is refused unless this much heap stays free beside it (the
+    // firmware sets heapNow; REQ-CHAT-20261205-018 step 2.3).
+    l.decodeReserveBytes = 8u * 1024u;
     return l;
 }
 

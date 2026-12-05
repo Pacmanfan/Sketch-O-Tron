@@ -133,6 +133,262 @@ Status applyOrientation(GrayImage& img, int orientation) {
 }
 }  // namespace
 
+namespace {
+// The header of a file whose format the signature has told: dimensions and
+// channels. stbi_info_from_memory would try every format, JPEG first, and
+// allocate the JPEG decoder's state (about 18 KB) for a PNG or a BMP too.
+bool headerInfo(const uint8_t* data, size_t len, ImageFormat format, int& w, int& h, int& comp) {
+    stbi__context s;
+    stbi__start_mem(&s, data, static_cast<int>(len));
+    switch (format) {
+        case ImageFormat::Png: return stbi__png_info(&s, &w, &h, &comp) != 0;
+        case ImageFormat::Jpeg: return stbi__jpeg_info(&s, &w, &h, &comp) != 0;
+        case ImageFormat::Bmp: return stbi__bmp_info(&s, &w, &h, &comp) != 0;
+        default: return false;
+    }
+}
+}  // namespace
+
+namespace {
+// ---- what a decode needs (REQ-CHAT-20261205-018 step 2.3) -------------------
+// Replays stb_image 2.30's allocations for this file, in the order it makes
+// and frees them, from the header alone. Keep it in step with
+// third_party/stb/stb_image.h when stb is updated: the unit test
+// image_decode_memory_estimate_covers_what_the_decode_takes compares it with
+// the counted heap of real decodes.
+struct HeapReplay {
+    static constexpr size_t kBlockOverhead = 16;   // the device heap's bookkeeping per block, rounded up
+    size_t live = 0, peak = 0, largest = 0;
+    void add(size_t n) {
+        live += n + kBlockOverhead;
+        if (live > peak) peak = live;
+        if (n > largest) largest = n;
+    }
+    void sub(size_t n) { live -= n + kBlockOverhead; }
+    // realloc: the new block is made before the old one is given back.
+    void grow(size_t from, size_t to) {
+        add(to);
+        if (from) sub(from);
+    }
+};
+
+uint32_t be32(const uint8_t* p) { return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]); }
+uint32_t le32(const uint8_t* p) { return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24); }
+unsigned be16(const uint8_t* p) { return (unsigned(p[0]) << 8) | unsigned(p[1]); }
+unsigned le16(const uint8_t* p) { return unsigned(p[0]) | (unsigned(p[1]) << 8); }
+
+// stbi__parse_png_file (SCAN_load), stbi__create_png_image(_raw),
+// stbi__expand_png_palette, then stbi__do_png's conversion to `want`
+// channels and stbi__convert_16_to_8. Returns the bytes of the result.
+bool replayPng(const uint8_t* d, size_t len, int want, HeapReplay& m, size_t& result) {
+    if (len < 33 || be32(d + 8) != 13 || memcmp(d + 12, "IHDR", 4) != 0) return false;
+    const size_t w = be32(d + 16), h = be32(d + 20);
+    const int depth = d[24], color = d[25], interlace = d[28];
+    if (!w || !h || (depth != 1 && depth != 2 && depth != 4 && depth != 8 && depth != 16)) return false;
+    int palN = color == 3 ? 3 : 0;
+    bool hasTrans = false;
+    size_t idataLimit = 0, ioff = 0;
+    for (size_t pos = 8; pos + 12 <= len;) {
+        const size_t clen = be32(d + pos);
+        const uint8_t* type = d + pos + 4;
+        if (clen > len - pos - 12) break;
+        if (memcmp(type, "tRNS", 4) == 0) {
+            if (palN) palN = 4;
+            else hasTrans = true;
+        } else if (memcmp(type, "IDAT", 4) == 0) {
+            if (ioff + clen > idataLimit) {   // grown by doubling from max(chunk, 4096)
+                size_t next = idataLimit ? idataLimit : (clen > 4096 ? clen : 4096);
+                while (ioff + clen > next) next *= 2;
+                m.grow(idataLimit, next);
+                idataLimit = next;
+            }
+            ioff += clen;
+        } else if (memcmp(type, "IEND", 4) == 0) {
+            break;
+        }
+        pos += 12 + clen;
+    }
+    if (!idataLimit) return false;
+    const size_t imgN = palN ? 1 : static_cast<size_t>(((color & 2) ? 3 : 1) + ((color & 4) ? 1 : 0));
+    const size_t bytes = depth == 16 ? 2 : 1;
+    auto rowBytes = [&](size_t x) { return (imgN * x * static_cast<size_t>(depth) + 7) / 8; };
+    // zlib output: a first guess, doubled while the data is longer.
+    size_t expanded = 0;
+    if (interlace) {
+        static const int xorig[7] = {0, 4, 0, 2, 0, 1, 0}, yorig[7] = {0, 0, 4, 0, 2, 0, 1};
+        static const int xspc[7] = {8, 8, 4, 4, 2, 2, 1}, yspc[7] = {8, 8, 8, 4, 4, 2, 2};
+        for (int p = 0; p < 7; p++) {
+            const size_t x = (w - xorig[p] + xspc[p] - 1) / xspc[p], y = (h - yorig[p] + yspc[p] - 1) / yspc[p];
+            if (x && y) expanded += (rowBytes(x) + 1) * y;
+        }
+    } else {
+        expanded = (rowBytes(w) + 1) * h;
+    }
+    size_t zout = ((w * static_cast<size_t>(depth) + 7) / 8) * h * imgN + h;
+    m.add(zout);
+    while (zout < expanded) {
+        m.grow(zout, zout * 2);
+        zout *= 2;
+    }
+    m.sub(idataLimit);
+    size_t outN = ((static_cast<size_t>(want) == imgN + 1 && want != 3 && !palN) || hasTrans) ? imgN + 1 : imgN;
+    size_t out = w * h * outN * bytes;
+    m.add(out);
+    if (interlace) {   // each pass decoded on its own, then copied into the final picture
+        static const int xorig[7] = {0, 4, 0, 2, 0, 1, 0}, yorig[7] = {0, 0, 4, 0, 2, 0, 1};
+        static const int xspc[7] = {8, 8, 4, 4, 2, 2, 1}, yspc[7] = {8, 8, 8, 4, 4, 2, 2};
+        for (int p = 0; p < 7; p++) {
+            const size_t x = (w - xorig[p] + xspc[p] - 1) / xspc[p], y = (h - yorig[p] + yspc[p] - 1) / yspc[p];
+            if (!x || !y) continue;
+            m.add(x * y * outN * bytes);
+            m.add(rowBytes(x) * 2);
+            m.sub(rowBytes(x) * 2);
+            m.sub(x * y * outN * bytes);
+        }
+    } else {
+        m.add(rowBytes(w) * 2);   // two lines of filter workspace
+        m.sub(rowBytes(w) * 2);
+    }
+    if (palN) {   // the palette indices become colours (want < 3: palN channels)
+        m.add(w * h * static_cast<size_t>(palN));
+        m.sub(out);
+        outN = static_cast<size_t>(palN);
+        out = w * h * outN;
+    }
+    m.sub(zout);
+    if (static_cast<size_t>(want) != outN) {
+        m.add(w * h * static_cast<size_t>(want) * bytes);
+        m.sub(out);
+        out = w * h * static_cast<size_t>(want) * bytes;
+    }
+    if (bytes == 2) {
+        m.add(w * h * static_cast<size_t>(want));
+        m.sub(out);
+        out = w * h * static_cast<size_t>(want);
+    }
+    result = out;
+    return true;
+}
+
+// stbi__jpeg_load: the decoder's state, every component's samples (and its
+// coefficients when progressive), then one line buffer per component and
+// the output.
+bool replayJpeg(const uint8_t* d, size_t len, int want, HeapReplay& m, size_t& result) {
+    for (size_t i = 2; i + 4 <= len;) {
+        if (d[i] != 0xFF) return false;
+        const uint8_t marker = d[i + 1];
+        if (marker == 0xFF) {   // fill byte
+            i++;
+            continue;
+        }
+        if (marker == 0xD9 || marker == 0xDA) return false;   // no frame header before the image data
+        const size_t seg = be16(d + i + 2);
+        if (seg < 2 || i + 2 + seg > len) return false;
+        if (marker == 0xC0 || marker == 0xC1 || marker == 0xC2) {
+            if (seg < 8) return false;
+            const uint8_t* f = d + i + 4;
+            const size_t h = be16(f + 1), w = be16(f + 3), nf = f[5];
+            if (!w || !h || !nf || seg < 8 + 3 * nf) return false;
+            size_t hmax = 1, vmax = 1;
+            for (size_t c = 0; c < nf; c++) {
+                const size_t hc = f[6 + 3 * c + 1] >> 4, vc = f[6 + 3 * c + 1] & 15;
+                if (!hc || !vc) return false;
+                hmax = hc > hmax ? hc : hmax;
+                vmax = vc > vmax ? vc : vmax;
+            }
+            if (nf > 4) return false;   // stb reads at most 4 components
+            const size_t mcux = (w + hmax * 8 - 1) / (hmax * 8), mcuy = (h + vmax * 8 - 1) / (vmax * 8);
+            size_t held[8];
+            size_t blocks = 0;
+            m.add(sizeof(stbi__jpeg));
+            for (size_t c = 0; c < nf; c++) {
+                const size_t hc = f[6 + 3 * c + 1] >> 4, vc = f[6 + 3 * c + 1] & 15;
+                const size_t w2 = mcux * hc * 8, h2 = mcuy * vc * 8;
+                held[blocks++] = w2 * h2 + 15;                            // samples
+                if (marker == 0xC2) held[blocks++] = w2 * h2 * 2 + 15;   // coefficients of a progressive file
+            }
+            for (size_t b = 0; b < blocks; b++) m.add(held[b]);
+            for (size_t c = 0; c < nf; c++) m.add(w + 3);   // at most one line buffer per component
+            const size_t out = static_cast<size_t>(want) * w * h + 1;
+            m.add(out);
+            for (size_t c = 0; c < nf; c++) m.sub(w + 3);
+            for (size_t b = 0; b < blocks; b++) m.sub(held[b]);
+            m.sub(sizeof(stbi__jpeg));
+            result = out;
+            return true;
+        }
+        i += 2 + seg;
+    }
+    return false;
+}
+
+// stbi__bmp_load: the picture at 3 or 4 channels, then reduced to `want`.
+bool replayBmp(const uint8_t* d, size_t len, int want, HeapReplay& m, size_t& result) {
+    if (len < 30) return false;
+    const uint32_t hsz = le32(d + 14);
+    size_t w = 0, h = 0;
+    unsigned bpp = 0;
+    if (hsz == 12) {
+        w = le16(d + 18);
+        h = le16(d + 20);
+        bpp = le16(d + 24);
+    } else {
+        const int32_t hh = static_cast<int32_t>(le32(d + 22));
+        w = le32(d + 18);
+        h = static_cast<size_t>(hh < 0 ? -static_cast<int64_t>(hh) : hh);
+        bpp = le16(d + 28);
+    }
+    if (!w || !h || !bpp) return false;
+    // 3 channels, 4 when the header can carry an alpha mask (stb: ma ? 4 : 3).
+    const size_t target = (bpp == 24 || (bpp < 16 && hsz <= 40)) ? 3 : 4;
+    m.add(w * h * target);
+    size_t out = w * h * target;
+    if (static_cast<size_t>(want) != target) {
+        m.add(w * h * static_cast<size_t>(want));
+        m.sub(out);
+        out = w * h * static_cast<size_t>(want);
+    }
+    result = out;
+    return true;
+}
+}  // namespace
+
+DecodeMemory estimateDecodeMemory(const uint8_t* data, size_t len) {
+    DecodeMemory need;
+    int w = 0, h = 0, fileComp = 0;
+    const ImageFormat format = data && len ? detectImageFormat(data, len) : ImageFormat::Unknown;
+    if (format == ImageFormat::Unknown || !headerInfo(data, len, format, w, h, fileComp) || w <= 0 || h <= 0) return need;
+    const int want = (fileComp == 2 || fileComp == 4) ? 2 : 1;   // as decodeImage asks for it
+    HeapReplay m;
+    size_t px = 0;
+    bool ok = false;
+    switch (format) {
+        case ImageFormat::Png: ok = replayPng(data, len, want, m, px); break;
+        case ImageFormat::Jpeg:
+            m.add(sizeof(stbi__jpeg));   // the header probes' and stbi__jpeg_test's decoder state, given back at once
+            m.sub(sizeof(stbi__jpeg));
+            ok = replayJpeg(data, len, want, m, px);
+            break;
+        case ImageFormat::Bmp: ok = replayBmp(data, len, want, m, px); break;
+        default: break;
+    }
+    if (!ok) return need;
+    // decodeImage: the grey picture beside stb's result, then an orientation turn.
+    const size_t pixels = static_cast<size_t>(w) * static_cast<size_t>(h);
+    m.add(pixels);
+    m.sub(px);
+    if (format == ImageFormat::Jpeg) {
+        static const int turns[9] = {0, 0, 0, 2, 2, 3, 1, 1, 3};
+        if (turns[jpegOrientation(data, len)]) {
+            m.add(pixels);
+            m.sub(pixels);
+        }
+    }
+    need.peakBytes = m.peak;
+    need.largestBlock = m.largest;
+    return need;
+}
+
 Status probeImage(const uint8_t* data, size_t len, const ResourceLimits& limits, ImageInfo& info) {
     if (!data || len == 0) return makeError(ErrorCode::InvalidArgument, "The image file is empty");
     if (len > limits.maxUploadBytes)
@@ -142,7 +398,7 @@ Status probeImage(const uint8_t* data, size_t len, const ResourceLimits& limits,
     if (info.format == ImageFormat::Unknown)
         return makeError(ErrorCode::Unsupported, "Unsupported image format. Use PNG, JPEG or BMP");
     int w = 0, h = 0, comp = 0;
-    if (!stbi_info_from_memory(data, static_cast<int>(len), &w, &h, &comp) || w <= 0 || h <= 0)
+    if (!headerInfo(data, len, info.format, w, h, comp) || w <= 0 || h <= 0)
         return makeError(ErrorCode::Corrupt, "The image file is damaged or incomplete");
     info.width = w;
     info.height = h;
@@ -166,8 +422,18 @@ Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits
     // the file has an alpha channel: the decode buffer is the device's
     // largest allocation while importing.
     int fileComp = 0;
-    (void)stbi_info_from_memory(data, static_cast<int>(len), &w, &h, &fileComp);
+    (void)headerInfo(data, len, info.format, w, h, fileComp);
     const int want = (fileComp == 2 || fileComp == 4) ? 2 : 1;
+    // Refused before anything is allocated when the decode cannot fit now.
+    size_t freeBytes = 0, largestFree = 0;
+    if (limits.heapNow && limits.heapNow(limits.heapNowCtx, freeBytes, largestFree)) {
+        const DecodeMemory need = estimateDecodeMemory(data, len);
+        if (need.peakBytes && (need.peakBytes + limits.decodeReserveBytes > freeBytes || need.largestBlock > largestFree))
+            return makeError(ErrorCode::OutOfMemory, "Not enough memory to decode this picture now: it needs about " +
+                                                         std::to_string((need.peakBytes + 1023) / 1024) + " KB, " +
+                                                         std::to_string(freeBytes / 1024) + " KB are free (largest block " +
+                                                         std::to_string(largestFree / 1024) + " KB)");
+    }
     tAllocFailed = false;
     stbi_uc* px = stbi_load_from_memory(data, static_cast<int>(len), &w, &h, &comp, want);
     if (!px && tAllocFailed) return makeError(ErrorCode::OutOfMemory, "Not enough memory to decode the image");

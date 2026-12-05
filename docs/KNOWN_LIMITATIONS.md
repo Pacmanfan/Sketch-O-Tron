@@ -97,6 +97,13 @@ Measured figures are in `docs/PERFORMANCE.md`.
   stores; the browser interface reduces larger pictures, as JPEG, before
   uploading. Until 2026-12-05 the limit was 320 × 240, which the device
   could not decode with Wi-Fi on ("not enough memory").
+* A picture whose decode would not fit in the heap at that moment is refused
+  before decoding, with what it needs and what is free (REQ-CHAT-20261205-018
+  step 2.3): a 160 × 160 RGB PNG needs about 155 KB, an RGBA one about
+  206 KB, an interlaced RGB one about 200 KB, a progressive JPEG about
+  160 KB; the JPEG the browser sends about 70–85 KB. The estimate is checked
+  against real decodes on the host only; the 8 KB left free beside a decode
+  has not yet been measured on the board.
 * An SVG upload is sent as it is and is held to the same 64 KB (the body
   arrives in memory); the gallery's line drawings are up to about 370 KB and
   reach the device on the memory card instead. Streamed uploads would lift

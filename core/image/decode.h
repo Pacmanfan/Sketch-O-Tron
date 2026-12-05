@@ -26,8 +26,24 @@ ImageFormat detectImageFormat(const uint8_t* data, size_t len);
 // size, signature, readable header, dimensions. Explains every rejection.
 Status probeImage(const uint8_t* data, size_t len, const ResourceLimits& limits, ImageInfo& info);
 
+// Heap a decode of this file needs (REQ-CHAT-20261205-018 step 2.3): stb_image's
+// buffers in the order it allocates and frees them, the decoded picture and
+// an orientation turn, from the file's header alone (nothing is decoded).
+// `peakBytes` is the most held at once, `largestBlock` the largest single
+// allocation; both 0 when the header cannot be read. The file itself is not
+// included: it is in memory already.
+struct DecodeMemory {
+    size_t peakBytes = 0;
+    size_t largestBlock = 0;
+};
+DecodeMemory estimateDecodeMemory(const uint8_t* data, size_t len);
+
 // Decodes to grayscale (Rec. 601 weights, alpha composited over white) and
-// applies the EXIF orientation, so the result is upright.
+// applies the EXIF orientation, so the result is upright. When the limits
+// can tell the heap (ResourceLimits::heapNow), a file whose decode does not
+// fit (estimateDecodeMemory plus decodeReserveBytes against the free heap,
+// its largest block against the largest free block) is refused with
+// OutOfMemory before anything is allocated.
 Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits, GrayImage& out,
                    ImageInfo* infoOut = nullptr);
 

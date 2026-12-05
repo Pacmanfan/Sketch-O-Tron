@@ -49,6 +49,15 @@ Api* api = nullptr;
 Ui* ui = nullptr;
 bool storageOk = false;
 
+// The heap as malloc sees it (MALLOC_CAP_8BIT), asked before a picture is
+// decoded: a decode that cannot fit is refused before it allocates
+// (ResourceLimits::heapNow, core/image/decode.h, REQ-CHAT-20261205-018 step 2.3).
+bool heapNow(void*, size_t& freeBytes, size_t& largestBlock) {
+    freeBytes = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+    largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    return true;
+}
+
 void logSink(const LogEntry& e, void*) {
     Serial.printf("[%8.3f] %-5s %-8s %s\n", static_cast<double>(e.timeMs) / 1000.0, logLevelName(e.level), e.tag.c_str(), e.message.c_str());
 }
@@ -248,6 +257,7 @@ void setup() {
     p.tasks = &taskRunner;
     p.display = &panel;
     p.limits = ResourceLimits::embedded();
+    p.limits.heapNow = heapNow;
     p.simHistory = 0;   // no path history on the device: nothing draws it
     // V3: the A4988 drivers through the MCP23017 on IO21/IO22, used by the
     // "V3 hardware" machine profile (nullptr on a board without the motor bus).

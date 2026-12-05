@@ -23,6 +23,9 @@ bool heapCountsMalloc();
 
 size_t heapLive();                 // bytes in use now
 size_t heapPeak();                 // highest heapLive() since the last reset
+// Largest single block requested (bytes asked for, without the charge) since
+// the last heapResetPeak() (or HeapBudget).
+size_t heapLargestBlock();
 void heapResetPeak();              // peak := live
 // Allocations fail while live bytes would exceed `bytes` (0 = no cap).
 void heapSetCap(size_t bytes);
