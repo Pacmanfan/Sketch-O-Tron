@@ -1,0 +1,665 @@
+# Memory and Processing Pipeline Audit — Phase 1 Baseline
+
+**Request:** REQ-CHAT-20261205-018 ("Master development prompt: resource-efficient
+processing, bounded memory and incremental drawing architecture"). This file
+delivers only **Phase 1, Forensic Audit and Baseline**. Phases 2–7 wait for
+the owner's go-ahead and for board time.
+**Work:** WORK-000080. **Evidence:** VER-000082 (the test run, the host
+measurement harness and its output).
+**Requirements touched:** none changed. The baseline relates to SOT-STO-003
+(resource limits) and SOT-PERF-001 (performance is measured).
+**Code basis:** commit `673fa25`, read in a clean worktree. All `file:line`
+references point to that commit.
+**Date:** 2026-12-05.
+
+> **Status of this document.** It is an audit and a plan, not a requirement.
+> It does not change any behaviour or limit. Where it recommends a change,
+> that change needs its own request, work record and (for architecture) ADR.
+
+### Reading this report
+
+Every finding carries one of four labels:
+
+| Label | Meaning |
+|---|---|
+| **Verified (code)** | Read in the code at the cited line. |
+| **Verified (host)** | Measured on the development PC with the device's limits (`ResourceLimits::embedded()`), by this audit or by an existing test. Host figures count the bytes requested. Pointers and container headers are twice the device's size on a 64-bit host, and the ESP32 heap adds a few bytes per block (its block header and the canaries of light heap poisoning), which the host figures leave out. |
+| **Verified (board, recorded)** | Measured on the real board in an earlier request. The source is cited. This audit did not use the board (see "Constraints"). |
+| **Reported (REQ-016)** | Measured by the agent working on REQ-CHAT-20261205-016 on its SVG code before it was committed (as `c9e093d`), and passed to this audit. Not re-measured here. |
+| **Suspected** | Follows from the code or from indirect evidence, but has not been measured. Each one names the measurement that would settle it. |
+
+No memory figure in this report was invented. A figure that does not exist
+yet is listed under "Pending hardware measurements" (§6.5), with the command
+that will produce it.
+
+**Constraints of this audit.**
+
+* The board was not opened, flashed or read. The owner was using the
+  machine, and REQ-CHAT-20261205-016 will flash it later.
+* While this audit was made, REQ-CHAT-20261205-016's SVG work was in
+  progress in the main worktree. It was committed afterwards as `c9e093d`.
+  That work adds:
+  * an SVG reader that streams the file (`core/drawing/svg.*`);
+  * an `Algorithm::Vector` with a "lines" look;
+  * SVG artworks in the library;
+  * streamed originals.
+
+  This audit is based on `673fa25`, which comes before that commit. The SVG
+  work is mentioned only where it changes a recommendation.
+
+---
+
+## 1. Summary
+
+### 1.1 The ten most important findings
+
+| # | Finding | Label |
+|---|---|---|
+| F1 | **The heap budget is small and is spent mostly outside the pipeline.** <ul><li>Static RAM is 82,676 B, including the LVGL pool (28 KB) and the 2 KB step ring.</li><li>The last recorded `ready:` line shows 124,564 B free, largest block 69,620 B, on a build with the 16 KB loop stack (VER-000081).</li><li>The Wi-Fi access point takes about 70 KB.</li><li>A mounted memory card takes 24–26 KB.</li><li>The lowest free heap recorded during the dense sweep is 8.7–14.2 KB with Wi-Fi on (`docs/PERFORMANCE.md`).</li></ul> | Verified (build output; board, recorded) |
+| F2 | **Image decoding is the largest single peak, and it is not budgeted.** On the host, at the device's limits, `decodeImage` needs, above the encoded file: <ul><li>36.9 KB for a 160×114 grey PNG;</li><li>82.8 KB for a 160×160 baseline JPEG;</li><li>159.6 KB for a 160×160 progressive JPEG;</li><li>154.7 KB for a 160×160 RGB PNG (largest block 76,960 B);</li><li>206.2 KB for a 160×160 RGBA PNG (largest block 102,560 B).</li></ul> The last three cannot fit on the device at all, and the JPEG case barely fits with Wi-Fi on. The code checks only the file size and the pixel count, not the decoder's working memory (`core/image/decode.cpp:136-196`). | Verified (host); consistent with incidents H and I (§5) |
+| F3 | **An upload is held twice in RAM before it is decoded.** `onBody` allocates one block of the full body size (`firmware/src/web_server.cpp:50`). `onRequest` copies that block into `req.body` before freeing it (`web_server.cpp:132-133`). The peak is therefore 2 × N in two contiguous blocks, and N stays live during the decode. Note: SOT-STO-003 says "the upload buffer is released before the decode". That is true of the first copy only. | Verified (code) |
+| F4 | **The pipeline already streams its largest outputs.** <ul><li>Strokes spill to `/tmp/strokes-<n>.scratch` beyond 2 KB.</li><li>The planned path spills to `/tmp/path.scratch` beyond 8 KB.</li><li>Jobs are validated, previewed, executed and downloaded as streams.</li><li>Working structures are sized from the free heap.</li></ul> What is **not** incremental: the working canvas, the mask, the edge and outline copies, and the decoder. Each is one full W×H image. With the dense settings the pipeline's peak on the host is 36–91 KB at 160 px and 27–58 KB at 112 px (§6.1). | Verified (code, host) |
+| F5 | **Several stages hold three to five full images at once.** At 160×114 one image is 18,240 B. The worst cases: <ul><li>contour + sketch or outline + shading keeps tone, mask, the edge mask `em` and the tracing copy `work` together (`core/drawing/styles.cpp:640-650, 498-503`);</li><li>halftone keeps 25.7 KB of `dots` through stroke generation and planning even for the raster style, which never reads them (`core/image/convert.cpp:242`; `core/application/pipeline.cpp:77-110`).</li></ul> | Verified (code, host) |
+| F6 | **The heap measurably fragments.** <ul><li>After 16 PNG decodes at start-up: free 124,664 B, largest block 47,092 B (VER-000080).</li><li>After the access point has been on once, free heap stays at about 91 KB instead of 127 KB, so every later conversion runs at 112 px (`docs/PERFORMANCE.md`, simple-mode section).</li></ul> Sources in the code: <ul><li>a 12 KB task stack created and freed for every conversion;</li><li>24–26 KB of card driver mounted and unmounted around each conversion;</li><li>`std::string`/`std::vector` growth by doubling;</li><li>a `std::deque` in the motion queue;</li><li>a JSON tree rebuilt four times a second (§7).</li></ul> | Verified (board, recorded; code). The cause of the 91 KB is suspected. |
+| F7 | **The test suite's memory checks cannot see the image buffers.** `tests/support/alloc_track.h` replaces `operator new` only. `GrayImage` pixels (`malloc`, `core/image/image.cpp:88`) and stb_image (`malloc`) are not counted. So `memory_every_style_at_its_densest_converts_within_the_device_heap` (56 KiB cap) leaves out the largest blocks. The harness of this audit counts both (§6.1). | Verified (code, host) |
+| F8 | **Stack high-water marks are measured only for the loop task.** <ul><li>Loop task: 3,888 B of 16,384 never used at the lowest, during PNG imports at start.</li><li>`sot-process` (12 KB), `sot-motion` (4 KB), `sot-step` (4 KB) and `async_tcp` (16 KB): never measured, and the firmware has no command that reports them.</li></ul> The framework is built with `CONFIG_FREERTOS_USE_TRACE_FACILITY=y`, so all tasks can be listed at run time. | Verified (code, sdkconfig; board, recorded) |
+| F9 | **Feeding the motor depends on the low-priority loop task.** <ul><li>The motion queue (32 blocks, `core/motion/motion_engine.h:51`) is refilled only from `Application::tick()` in the Arduino loop task (`core/application/app.cpp:1197`), at priority 1, under `appLock`.</li><li>An HTTP request holds `appLock` for its whole handling (`web_server.cpp:138-141`), and an upload decodes inside it.</li><li>The look-ahead always plans to come to rest at the end of the queue (`motion_engine.cpp:123`), so a queue that runs dry slows the stylus down rather than losing steps, but the drawing stalls.</li><li>The queue is a `std::deque`: it allocates chunks in `enqueue()` on the loop task (`motion_engine.cpp:100`) and frees them in `advance()` on the motion task (`:233`).</li></ul> | Verified (code). The stall is suspected; it needs a queue-depth measurement. |
+| F10 | **The app partition is nearly full: about 40 KB are left with the SVG work.** <ul><li>At `673fa25`: `firmware.bin` is 2,009,616 B in the 2,097,152 B factory partition (`firmware/partitions.csv`), 95.8 % full, 87,536 B left. Env `cyd-i2c100`. The same figure was measured independently by REQ-016 in its own clean worktree.</li><li>With REQ-016's SVG support (measured by REQ-016 just before it was committed as `c9e093d`): 2,056,512 B, 98.1 % full, **40,640 B left**; static RAM 82,740 B (+64 B).</li></ul> Phases 2–7 and REQ-017's port of the PC vectorizer must fit in about 40 KB, or the plan must first make room. Options: trim code, or take space for a larger app partition from LittleFS, which holds the conversion's scratch files and the settings. A new partition table erases the internal LittleFS store: a destructive migration, which needs the owner and an ADR. | Verified (build) at `673fa25`; Reported (REQ-016) with SVG |
+
+### 1.2 What the request assumes and the code does not have
+
+| Request item | State in the code |
+|---|---|
+| Target "ESP32-2432S032C, ST7789" | **Conflict** (§2.1). The code targets the resistive ESP32-2432S028R with an ILI9341 panel. GT911 capacitive boards (such as the 032C) get display and touch, but **no motor output**. |
+| 9. Atkinson dithering | **Does not exist.** Algorithms: Threshold, Floyd-Steinberg, Bayer, Halftone, Stipple, Contour, Grayscale (`core/image/settings.h:18`). REQ-016 adds Vector. |
+| 8.3 Connected-component labelling | **Does not exist.** Outlines are traced by an 8-connected walk over a full mask (`styles.cpp:245-320`). |
+| 13. MicroSD as working storage | **Deliberately not used.** Scratch files are always on the internal LittleFS (`app.cpp:23-26, 403-406`), because a mounted card costs 24–26 KB of heap (incident E). Only artwork, jobs and history live on the card. |
+| 7. A machine-independent Drawing IR | **Partly exists.** <ul><li>The job file is a versioned, CRC-checked, delta/varint-encoded, streamed path (`core/jobs/job.h:1-20`): the *ordered machine path*, at about 2 bytes per movement.</li><li>The pre-ordering geometry is the `StrokeStore` record format: uncompressed `float` points, 8 B each (`core/drawing/stroke_store.h:11-14`; `Pt` in `core/drawing/geometry.h:14-16`). It has no version, no checksum and no completion flag.</li></ul> |
+| 10.1 A fixed-capacity command queue | **Exists**, with two stages: `MotionEngine` (32 blocks, bounded, but a `std::deque`), then `StepExecutor` (a 256-event fixed ring, backlog limit 64). |
+| 3.1 Memory diagnostics | **Partly exists.** <ul><li>free / min / largest (8-bit) through the API and the console;</li><li>the loop-stack high-water mark;</li><li>per-stage heap lines at Debug level (`app.cpp:495-499`).</li></ul> Missing: other tasks' stacks, allocation failures, peaks per stage, internal RAM versus the 32-bit region. |
+| 14. Checkpointing and resumable processing | **Does not exist.** <ul><li>A conversion is all-or-nothing.</li><li>Writes are atomic (`.tmp` plus rename, `core/storage/filesystem.h:109-126`).</li><li>Physical drawings are never resumed, by rule (SOT-PROD-004; `app.cpp:156-165`).</li></ul> |
+| 15. A complexity estimator | **Partly exists.** <ul><li>Raster sets count their points before planning and refuse an oversized drawing (`core/drawing/planner.cpp:505-510`).</li><li>The drawing time is estimated in the same pass.</li><li>Stippling reports its reductions.</li></ul> Missing: an estimate before the stroke stage for the other styles. |
+
+### 1.3 Recommended order
+
+The plan is in §12. The order:
+
+1. **Phase 2:** the flash budget (about 40 KB left after REQ-016) and measurement and diagnostics first, then the two cheap memory fixes (upload copy, decode budget).
+2. **Phase 3:** a row-streamed image path: ingest → canvas → mask without full intermediate copies, and a streamed upload to a file (this also lifts REQ-016's 64 KB SVG limit).
+3. **Phases 4–5:** together with REQ-CHAT-20261205-017. A versioned stroke IR with integer coordinates, then metadata-based ordering. The motion side needs only small changes.
+4. **Phase 6:** checkpoints only at the stroke-file and path-file boundaries.
+5. **Phase 7:** acceptance on the board.
+
+Two decisions belong to the owner first (§13): the target board and the flash partition.
+
+---
+
+## 2. Target hardware and memory as built
+
+### 2.1 Target board conflict (recorded, not resolved here)
+
+**What the request says.** "Target Hardware: ESP32-2432S032C (ESP32-WROOM-32, 4 MB Flash, no PSRAM). Display: ST7789, 240 × 320". Constraint 23.14: "All changes must be compatible with the actual ESP32-2432S032C target."
+
+**What the code and records say.**
+
+* `AGENTS.md` (Deployment): the deliverable is the firmware for the **ESP32-2432S028R**.
+* `platformio.ini`:
+  * the default environment `cyd` is the resistive board with an ILI9341 panel (`SOT_PANEL=1`);
+  * `cyd-st7789` is an ST7789 variant of the *resistive* board, marked "not verified on hardware";
+  * `cyd-i2c100` is "the owner's board while V3 is brought up". It is the environment built for this audit and recorded in the latest flash records.
+* `firmware/include/board.h:1-20` and `docs/CYD_CONFIGURATION.md:1-23`:
+  * one image supports both variants, detected at start-up;
+  * resistive: ESP32-2432S028R, XPT2046;
+  * capacitive: GT911 boards, "e.g. the ESP32-2432S032C", with an ST7789 panel assumed because its registers read back 0.
+* The development board (MAC …39:1f:60) is resistive with an ILI9341-type panel. A capacitive board was flashed once, by mistake.
+* **The V3 motor bus does not exist on the capacitive variant.** The MCP23017 is on IO21/IO22, and on GT911 boards IO21 is the touch interrupt: "The capacitive variant (IO21 = touch interrupt) never gets the bus" (`board.h:38-47`; `mcpMotorBegin()` returns `nullptr` when `!cydBoard().motorBus`, `firmware/src/esp_mcp.cpp:283`).
+
+**What it means for memory.** Both boards use the same ESP32 module class: 4 MB flash, no PSRAM, and the same partition table and heap. Measured on the development board: no PSRAM, about 237 KB of heap before the application (`docs/CYD_CONFIGURATION.md:29-31`). This audit's memory findings therefore apply to both boards. The motion findings (F9, §4.6) apply only where the motor bus exists, which today is the 028R.
+
+**What it means for the request.** The two documents disagree about the target. Following AGENTS.md ("If requirements, architecture, tests, or code conflict"), the conflict is recorded here and in the work record, and the target is **not** changed. Options for the owner are in §13.
+
+### 2.2 Memory capabilities of the build (verified, build of `673fa25`, `cyd-i2c100`)
+
+| Item | Value | Source |
+|---|---|---|
+| Static data + bss (DRAM) | 25,556 + 57,120 = **82,676 B** | `xtensa-esp32-elf-size -A firmware.elf`; PlatformIO "RAM: 82676" |
+| Largest static objects | <ul><li>LVGL pool `work_mem_int` 28,672 B</li><li>`port_IntStack` 4,192 B</li><li>`g_cnxMgr` (Wi-Fi) 4,040 B</li><li>`exec` (StepExecutor and its 256-event ring) 2,280 B</li><li>crc32 table 1,024 B</li></ul> | `xtensa-esp32-elf-nm -S --size-sort` |
+| LVGL pool | 28 KB static; recorded peak 13,884 B (simple mode) and 14,784 B (full mode) | `ui/cyd/lv_conf.h:17`; `docs/PERFORMANCE.md` |
+| Display draw buffer | 320 × 15 × 2 = **9,600 B**, DMA-capable heap, single buffer, partial mode | `firmware/src/cyd_display.cpp:23, 304-306` |
+| PSRAM | The precompiled Arduino libraries are built with `CONFIG_SPIRAM=y, CONFIG_SPIRAM_USE_MALLOC=y`, so support is compiled in. The board has none, so every allocation is internal. The code makes no PSRAM assumption. | `framework-arduinoespressif32-libs/esp32/sdkconfig`; CYD_CONFIGURATION.md:31 |
+| Heap figures: two bases | <ul><li>Boot and 60 s lines: `ESP.getFreeHeap()` / `getMaxAllocHeap()`, which include a 32-bit-only (IRAM) region.</li><li>API and console `heap`: `heap_caps_*(MALLOC_CAP_8BIT)`, what `malloc` can actually use.</li></ul> The two are not comparable. | `firmware/src/main.cpp:215, 272-274, 300-305`; `esp_platform.cpp:288-296`; `docs/PERFORMANCE.md:416-418` |
+| Flash, app partition | `firmware.bin` 2,009,616 B of 2,097,152 B (**95.8 %**, 87,536 B left). With REQ-016's SVG support (`c9e093d`): 2,056,512 B (**98.1 %**, 40,640 B left; reported by REQ-016) | `firmware/partitions.csv`; build output; REQ-016 (`pio run -e cyd-i2c100`, 2026-12-05) |
+| Flash, LittleFS | 0x1F0000 = 2,031,616 B (scratch files, settings; artwork and jobs when no card is present) | `partitions.csv`; CYD_CONFIGURATION.md |
+| Task watchdog | 5 s | sdkconfig `CONFIG_ESP_TASK_WDT_TIMEOUT_S=5` |
+| Wi-Fi buffers | static RX 8, dynamic RX 32, dynamic TX 32 (about 1.6 KB each when in use) | sdkconfig |
+| Heap poisoning | light (canary per block) | sdkconfig `CONFIG_HEAP_POISONING_LIGHT=y` |
+| Stack overflow check | canary | sdkconfig |
+| FreeRTOS trace facility / run-time stats | on: `uxTaskGetSystemState()` can report every task's stack high-water mark | sdkconfig |
+| FAT long file names | buffer on the **calling task's stack** (`CONFIG_FATFS_LFN_STACK=y`, 255 characters, about 512 B) | sdkconfig |
+| LittleFS cache | 512 B, lookahead 128 | sdkconfig |
+
+### 2.3 Resident heap consumers (outside a conversion)
+
+| Consumer | Size | Label | Source |
+|---|---|---|---|
+| Wi-Fi access point running | about 70 KB | Verified (board, recorded) | PERFORMANCE.md (178 → 108 KB free) |
+| Memory card mounted | 24–26 KB (SPI driver, FAT, and buffers for up to `SOT_SD_MAX_FILES` 4 open files; the split between them is not measured) | Verified (board, recorded) | mounted at `esp_platform.cpp:170`; incident E |
+| Loop-task stack (heap-allocated at start) | 16,384 B (was 8 KB) | Verified (code) | `main.cpp:34-35` |
+| `async_tcp` task stack | 16,384 B | Verified (build flag) | `platformio.ini` `CONFIG_ASYNC_TCP_STACK_SIZE` |
+| `sot-motion`, `sot-step` stacks | 4,096 B each | Verified (code) | `main.cpp:271`; `esp_mcp.cpp:291` |
+| `Application` object | 3,096 B (sizeof on the target), plus the members below | Verified (target compiler) | |
+| `Library`: artworks | `ArtworkMeta` 360 B × up to 64 = 23,040 B in **one** vector block, plus name strings over 15 characters | Verified (target sizeof; code) | `core/storage/library.h:32, 180` |
+| `Library`: jobs | `JobSummary` 168 B × up to 64 = 10,752 B | Verified (target sizeof) | `library.h:33, 181` |
+| `Library`: history | `HistoryEntry` 96 B × 30 | Verified | `library.h:34` |
+| `Library`: thumbnail cache | one 64×48 = 3,072 B | Verified (code) | `library.cpp:354-372` |
+| Logger ring | 48 × `LogEntry` (72 B) plus tag and message strings up to 160 characters | Verified (code) | `app.cpp:59`; `logger.cpp:7-27` |
+| UI preview | `GrayImage` 168 × 120 = **20,160 B**, kept while the full-mode Convert screen exists | Verified (code) | `ui/cyd/ui.h:200`; `ui_work.cpp:52-79` |
+| UI thumbnails | one `GrayImage` (3,072 B) plus a descriptor per card on the shown page | Verified (code) | `ui.cpp:490, 587`; `ui_work.cpp:419` |
+| Workspace after a conversion | tone and mask (2 × 18,240 B at 160 px), `dots`, and the path (≤ 8 KB in memory, else on file) | Verified (code) | `app.h:91-105`; `app.cpp:520-552` |
+| Gallery index | 16 B per picture (≤ 256) plus categories | Verified (code comment) | `core/storage/gallery.h:21-25` |
+| Motion queue | ≤ 32 `Block`s in a `std::deque` (allocated in chunks) | Verified (code) | `motion_engine.h:51, 111` |
+
+---
+
+## 3. The pipeline as it is (request items 1–22)
+
+The order of a conversion is `startProcessing` (loop or HTTP task) →
+`runProcessing` on the `sot-process` task → `runConversionPipeline` (frame →
+convert → strokes → plan) → `finishProcessing` in `tick()`. Here W×H is the
+working image: 160×114 at 160 px (Wi-Fi off), 112×80 at 112 px (low memory).
+
+| # | Item | Implementation (file:line) | Memory | Incremental today? |
+|---|---|---|---|---|
+| 1 | Upload reception | <ul><li>ESPAsyncWebServer `onBody` mallocs `sizeof(Body) + total` once (`web_server.cpp:47-59`), limit `maxBodyFor` = 64 KB for `/artworks` (`core/network/api.cpp:181-187`).</li><li>`onRequest` copies the body into `req.body` and frees the block (`web_server.cpp:129-135`).</li><li>`Api::handle` runs under `appLock` (`:138-141`) → `importArtwork` (`app.cpp:192`) → `Library::importImage` (`library.cpp:323`).</li></ul> | 2 × N transient; N during the decode | No. The whole body is held in RAM. |
+| 2 | Image file storage | `Library::storeImage` (`library.cpp:280-321`), on the content store (the card if present): <ul><li>`.gray` (SOTG: 8 B header + w·h + CRC), written in pieces without a copy (`library.cpp:19-25`);</li><li>`.thumb` 64×48;</li><li>`.orig` (the upload, optional);</li><li>`.meta` (sealed JSON).</li></ul> Atomic `.tmp` plus rename. | w·h for the stored image, 3 KB thumbnail | Writes are streamed; reads go straight into the pixel buffer (`library.cpp:28-60`). |
+| 3 | Decoding | stb_image 2.30 from memory, PNG/JPEG/BMP; 1 channel, or 2 when there is alpha; the result is copied into a `GrayImage`; EXIF orientation is applied with a rotated copy (`decode.cpp:159-196, 112-133`). OOM is detected through the allocator hooks (`decode.cpp:10-25`). | See F2 and §6.1: 37–206 KB above the file | No. stb decodes the whole image. |
+| 4 | Normalization and scaling | <ul><li>`fitWithin` (area averaging) only above 160 px (`library.cpp:285-290`; `image.cpp:187-199`).</li><li>At conversion, `frameImage` resamples crop, rotation and scale straight from the stored artwork into the W×H canvas, with no intermediate image (`convert.cpp:30-113`).</li></ul> | 1 × W×H (plus the source until it is framed, then freed: `pipeline.cpp:74`) | Row loop, but it needs random access to the source and writes a full canvas. |
+| 5 | Grayscale | <ul><li>Luma during the decode (stb), alpha composited over white (`decode.cpp:164-189`).</li><li>Brightness, contrast, gamma and invert by a 256-entry LUT, in place (`convert.cpp:115-133`).</li></ul> | constant | Per pixel. |
+| 6 | Thresholding | `thresholdImage` (`convert.cpp:142-148`) | full mask (W×H) | Per pixel; the output is a full image. |
+| 7 | Ordered dithering | `bayerDither` 2/4/8 matrix indexed by *global* coordinates (`convert.cpp:184-208`) | full mask | Per pixel; already tile-safe. |
+| 8 | Error diffusion | `floydSteinberg`: serpentine, **two rolling integer error rows** of W+2 (`convert.cpp:150-182`) | full mask + 2 × (W+2) × 4 B | Rows already (the request's 6.3 rolling-buffer design); the output is a full image. |
+| 9 | Atkinson | **does not exist** | — | — |
+| 10 | Stippling | Rejection sampling at random positions over the whole image. The occupancy grid is dense or a compact hash. The point count is capped by the work budget (`work·¾/20`) and a reduction is reported (`convert.cpp:263-365, 466-482`). | full mask + `dots` (12 B per dot on the target) + grid | No. Random access over the whole image. |
+| 11 | Halftoning | Cells of `spacing`; mean darkness per cell; a disc per dot drawn into the mask plus `dots`; pattern "lines" (`convert.cpp:210-261`) | full mask + `dots` (25.7 KB at the densest setting, 160 px) | Cell rows (bounded neighbourhood); the output is a full image. |
+| 12 | Crosshatching | A *style*: per layer and per line, samples the tone bilinearly along the line, collects `segs`, writes them to a `StrokeStore` (`styles.cpp:523-570`) | per line only | Yes, line by line. Needs random access to the tone. |
+| 13 | Edge detection | `detectEdges`: optional box blur on a full **copy** (in place, two row buffers), Sobel with **three rolling rows** of magnitude and direction, non-maximum suppression (`convert.cpp:367-438`) | blurred copy (when blur > 0) + full mask + 6 × W | Rows (rolling); the input and output are full images. |
+| 14 | Contour extraction | `traceOutlines` plus `traceChains`: <ul><li>copies the mask (`work = mask`, `styles.cpp:500`) or builds a boundary image (`:503-508`);</li><li>walks 8-connected chains destructively;</li><li>splits chains at `strokeCap` (64–4096 points) (`styles.cpp:245-320, 494-521`).</li></ul> | + 1 × W×H; one stroke of up to 32 KB | No. The walk follows chains across arbitrary rows. |
+| 15 | Path generation | `generateStrokes` (`styles.cpp:611-731`): <ul><li>raster = a *generator* (one scan line at a time, never stored, `styles.cpp:22-77`);</li><li>connected = a banded nearest-neighbour tour (bands of `work/16` marks);</li><li>outline, crosshatch and sketch go to a `StrokeStore` (2 KB in RAM, then a scratch file).</li></ul> | bounded by the work budget | Mostly yes. |
+| 16 | Path optimization | <ul><li>RDP simplification per stroke (`styles.cpp:328-356`);</li><li>greedy nearest-end order over a 24 B `StrokeInfo` index, in batches of `work/2/24` (`planner.cpp:566-604`);</li><li>joins routed over ink by A* on a ≤ 48×36 grid (`planner.cpp:108-276`, 7–26 KB);</li><li>a pre-pass reads every stored stroke once to mark the ink (`planner.cpp:474-489`);</li><li>2-opt in a window for the connected tour;</li><li>collinear merge in `PathWriter`.</li></ul> | bounded | Batches **without** lookahead across batch or band boundaries (see §9). |
+| 17 | Motion planning | `MotionEngine` trapezoid look-ahead over ≤ 32 queued blocks (`motion_engine.cpp:111-134`); the time estimate in a 96-point window (`planner.h:92-105`) | constant | Yes. |
+| 18 | Stepper commands | `MotionEngine::advance` (`motion_engine.cpp:152-235`) → `IStepperDriver::stepTimed` → `McpStepperDriver` → `StepExecutor` ring of 256 events (`core/motion/step_executor.h:69,120`) → task `sot-step` (core 1, priority 5, hardware-timer alarm) writes the MCP23017 over I2C (`esp_mcp.cpp:120-140`) | fixed | Yes, bounded at both stages. |
+| 19 | Drawing execution | <ul><li>`startDrawing` validates the whole job file as a stream, then opens a `JobPathReader` (256 B buffer) (`app.cpp:780-841`).</li><li>`feedMotion` in `tick()` tops up the queue (`app.cpp:843-866, 1197`).</li></ul> | constant | Yes. Depends on the loop task (F9). |
+| 20 | Preview generation | <ul><li>UI: fixed 168×120 `preview_`; "before"/"after" are resized from tone or mask into a temporary; "path" is drawn from the path store or the job stream (`ui_work.cpp:52-79`).</li><li>API: BMP strings at 1, 4 or 8 bpp (`api.cpp:414-421, 478`); `path.bin` streamed (`api.cpp:480-484`).</li></ul> | 20 KB resident + 20 KB transient (+ up to 25.6 KB when the stored artwork is shown) | Path previews stream; image previews do not. Previews use the full conversion (no separate preview pipeline, §12). |
+| 21 | Cancellation and restart | <ul><li>`Progress::cancel`, checked per row, every 1024 stipple attempts, per stroke and per band; `breathe()` gives up a tick every 250 ms for the watchdog (`core/image/image.h:54-71`; `esp_platform.cpp:344-352`).</li><li>On cancel or failure the result and the scratch files are dropped (`app.cpp:512-532`).</li><li>`/tmp` is emptied at start (`library.cpp:127`).</li><li>An interrupted drawing is never resumed: run marker → interrupted, position invalid (`app.cpp:156-165`).</li></ul> | — | A conversion restarts from the beginning. |
+| 22 | SD card and temporary storage | <ul><li>`SdCardFileSystem` is mounted on demand and unmounted by `relax()` before each conversion and after 3 s idle (`esp_platform.cpp:162-280`).</li><li>Scratch files are always on internal LittleFS `/tmp` (`app.cpp:23-26`).</li><li>Atomic writes and sealed files; `removeTempFiles` at start.</li><li>Every `writeFile`/`appendFile` first asks `totalBytes() - usedBytes()` (`esp_platform.cpp:62, 76`).</li></ul> | card 24–26 KB while mounted | Writes: 2 KB chunks with open, append and close each time (`path_store.cpp:76-88`; `stroke_store.cpp:28-41`). |
+
+---
+
+## 4. Memory allocation inventory
+
+### 4.1 Full-image buffers (one W×H byte block each; 18,240 B at 160×114, 8,960 B at 112×80)
+
+| Buffer | Created | Lifetime | Label |
+|---|---|---|---|
+| stb_image output (w·h·channels) + zlib or JPEG work buffers | `decode.cpp:172` | inside `decodeImage` | Verified (code, host) |
+| decoded `GrayImage` | `decode.cpp:175-183` (copy of the stb output) | until stored | Verified (code) |
+| rotated copy for EXIF orientation | `decode.cpp:127-130` | inside `decodeImage` | Verified (code) |
+| reduced copy (`fitWithin`, only above 160 px) | `library.cpp:287` | inside `storeImage` | Verified (code) |
+| conversion source (stored artwork, ≤ 160×160) | `app.cpp:401` | until framed (`pipeline.cpp:74`) | Verified (code) |
+| working canvas = `Converted::tone` | `convert.cpp:91-92`, moved at `convert.cpp:452` | until the next conversion (the "before" preview) | Verified (code) |
+| mask = `Converted::mask` | each algorithm | until the next conversion (the "after" preview) | Verified (code) |
+| blurred copy (EdgeBlur > 0) | `convert.cpp:375` | inside `detectEdges` | Verified (code) |
+| `em` (edge mask for Sketch / Outline + shading) | `styles.cpp:641-647` | inside `edgeSet` | Verified (code) |
+| tracing copy `work` | `styles.cpp:500` or `:503` | inside `traceOutlines` | Verified (code) |
+| copy in `convertImage(const GrayImage&)` | `convert.cpp:442` (tools; the device uses the move form) | inside the call | Verified (code) |
+| UI `preview_` 168×120, plus a resize temporary, plus the stored artwork (up to 25.6 KB) when nothing is converted yet | `ui_work.cpp:54, 66-73` | `preview_` resident | Verified (code) |
+| API preview BMP (`encodePreviewBmp`, 1/4/8 bpp of the tone or mask) | `image.cpp:269-310`; `api.cpp:414-421, 478` | until sent | Verified (code) |
+
+**Most full images held at once** (verified by code; host peaks in §6.1):
+
+* contour + sketch, or outline + shading: tone + mask + `em` + `work` = 4 × W×H (+1 when EdgeBlur > 0);
+* decode of an upload: file (N) + stb buffers + output + copy (+ rotation).
+
+### 4.2 Containers that grow, and their bounds
+
+| Container | Bound | Growth | Label |
+|---|---|---|---|
+| `Converted::dots` (halftone, stipple) | halftone: cells (`reserve` once, `convert.cpp:242`); stipple: `work·¾/20` and ≤ `maxMarkPoints` 20,000 (`convert.cpp:475`) | one `reserve` | Verified |
+| `PathStore::buf_` | `pathMemoryBytes` 8,192, then a 2 KB write buffer | **doubling `std::string`**: capacity reaches 15,360 B before it spills (host: largest block 15,361 B, §6.1) | Verified (code, host) |
+| `StrokeStore::buf_` | `strokeMemoryBytes` 2,048, then the write buffer | doubling `std::string` (about 2× the allowance transiently) | Verified (code); size suspected |
+| stroke in `traceChains` | `strokeCap` = `work/96`, clamped to 64–4096 points (8 B each) | `push_back` | Verified (code) |
+| `crosshatch` `segs` per line | the segments of one line | `push_back` | Verified (code) |
+| planner `batch` (`StrokeInfo`, 24 B) | `orderBatch` = `work/2/24` | `push_back` up to the batch size | Verified (code) |
+| InkGrid `open_` (A*) | `2·cells + 64` (≤ 3,520 × 4 B) | `push_back` (heap) | Verified (code) |
+| RDP `keep` + `stack` | per stroke | per call | Verified (code) |
+| `Library::artworks_` / `jobs_` | 64 / 64 | doubling `std::vector` of 360 B / 168 B elements: the 33rd artwork reallocates 11.5 KB → 23 KB contiguous | Verified (target sizeof, code) |
+| Gallery index | 256 pictures × 16 B | at `open()` | Verified (comment) |
+| API list bodies | `reserve(16 + n·320)`, written as text | one block | Verified (code, `api.cpp:24-36`) |
+| `statusJson()` | about 1.6 KB as text; built as a **`Json` tree** every 250 ms while a browser is connected | many small blocks each time | Verified (code, `api.cpp:879`; `web_server.cpp:213-231`) |
+| `Logger` ring | 48 entries | fixed ring; strings reallocated | Verified |
+| `Ui::handlers_`, `images_`, `dscs_` | per screen build | cleared on rebuild | Suspected (not traced in full) |
+
+### 4.3 Unnecessary copies and data kept too long
+
+1. **Upload body**: `Body` → `req.body` (`web_server.cpp:132`). Peak 2 × N. *Verified (code).*
+2. **stb output → `GrayImage`** (`decode.cpp:175-183`). The 1-channel case could take over stb's buffer (it is `malloc`'d, as `GrayImage` is). *Verified (code).*
+3. **The mask copied for tracing** (`styles.cpp:500`, `em = c.mask` at `:643`, then `traceOutlines` copies again): up to two copies of the mask, beyond the mask itself. *Verified (code).*
+4. **`dots` kept through strokes and planning** for styles that never read them (halftone + raster: host +25 KB during the plan stage, §6.1). *Verified (code, host).*
+5. **Tone and mask kept after the path is ready**, for the Before/After previews. After a large conversion with Wi-Fi on: 64 KB free, largest block 30 KB (PERFORMANCE.md, memory table). *Verified (board, recorded).* This is a design choice: the previews need them.
+6. **Status push**: the tree, then `dump()` to a string, then a copy into a `std::vector<uint8_t>` shared buffer (`web_server.cpp:218-221`). *Verified (code).*
+7. **Thumbnail cache**: `loadThumb` copies twice, into `thumb_` and into the caller's image (`library.cpp:357-369`). Small (3 KB). *Verified (code).*
+8. **Two reads of the stroke file** when joins are routed: once to mark the ink, once to draw (`planner.cpp:474-489`). This costs I/O, not RAM. *Verified (code).*
+
+### 4.4 Possible leaks
+
+* No leak was found in the core. Ownership is RAII throughout (`GrayImage`, `unique_ptr`, `shared_ptr<StrokeStore>`, stores removing their scratch files in `clear()`/the destructor).
+* `new Application/Api/Ui` in `setup()` are never freed; they are meant to live as long as the device.
+* **Suspected:** the heap does not come back after Wi-Fi is switched off: 91 KB versus 127 KB, with the card mounted (`docs/PERFORMANCE.md`, simple-mode section). The cause could be retention in the Wi-Fi/lwIP driver, fragmentation, or the card. To settle it, record `cmd heap` (free *and* largest) before Wi-Fi on, after Wi-Fi off, and after `sd` unmount, over three cycles.
+
+### 4.5 Stack-heavy frames
+
+| Frame | Stack | Task | Label |
+|---|---|---|---|
+| stb_image PNG (`stbi__zbuf` on the stack, `third_party/stb/stb_image.h:4522-4586`) plus palette | about 7.9 KB; the whole import path used about 11.8 KB | loop (start-up, before gallery format 2) or `async_tcp` (upload) | Verified (board, recorded: WORK-000079, VER-000081) |
+| FAT long file name buffer | about 512 B per FS call | every task touching the card | Verified (sdkconfig) |
+| `api.cpp:959` buffer | 1,024 B | `async_tcp` / loop | Verified (code) |
+| `job.cpp:218` buffer | 512 B | caller | Verified (code) |
+| initializer-list tables of looks and presets | overflowed the 8 KB loop stack (incident F, fixed) | loop | Verified (board, recorded) |
+| the pipeline's own frames (styles, planner, A*) | unknown | `sot-process` (12 KB) | **Pending measurement** |
+
+### 4.6 Tasks
+
+| Task | Stack | Priority | Core | High-water recorded? | Source |
+|---|---|---|---|---|---|
+| loopTask (LVGL, UI, `tick()`, `start()`, serial console, card `poll`) | 16,384 | 1 | 1 | yes: 12,032 never used at ready; 3,888 at its lowest (16 PNG imports at start) | `main.cpp:34-35, 272-274`; VER-000080/81 |
+| sot-motion (1 ms, `MotionEngine::advance`) | 4,096 | 3 | 1 | **no** | `main.cpp:56-65, 271` |
+| sot-step (V3 step output, hardware-timer alarm, spins ≤ 250 µs) | 4,096 | 5 | 1 | **no** | `esp_mcp.cpp:110-140, 291` |
+| sot-process (one per conversion, created and deleted each time) | 12,288 | 1 | 0 | **no** | `esp_platform.cpp:337-365` |
+| sot-mcptest (console test only) | 4,096 | 2 | 0 | no | `esp_mcp.cpp:576` |
+| async_tcp (HTTP/WebSocket; runs `Api::handle` under `appLock`) | 16,384 | 10 (library default, per the comment) | 0 | **no** | `platformio.ini` build flags |
+| ESP-IDF system tasks (Wi-Fi, tcpip 4,096, esp_timer 8,192, event 2,048, ipc 2,048, idle 1,024 ×2) | as listed | system | — | no | sdkconfig |
+
+Note: `sot-process` and the Wi-Fi/lwIP tasks share core 0. The motion and step tasks run on core 1 with the loop task.
+
+### 4.7 Filesystem buffers
+
+* **LittleFS:** cache 512 B, lookahead 128, read and write 128.
+* **FAT (card):** SPI driver, FAT and file buffers for up to `SOT_SD_MAX_FILES` 4 open files: 24–26 KB measured while mounted. How that splits is suspected, not measured; lowering `SOT_SD_MAX_FILES` is a cheap experiment for Phase 2. SPI at 20 MHz (`board.h:127-131`).
+* **Job reading:** `JobPathReader` 256 B (`job.h:103`).
+* **Stroke store reader:** 64 B skip buffer (`stroke_store.cpp:99`).
+* **Path and stroke writes:** 2 KB chunks.
+* `ArduinoFileSystem::readFile` refuses a file above 4 KB when the largest block is smaller than the file plus 2 KB (`esp_platform.cpp:49`). It is the only allocation in the code checked against the *largest block* before it is made.
+
+### 4.8 Queues
+
+| Queue | Bound | Label |
+|---|---|---|
+| `MotionEngine` | 32 blocks; `enqueue` returns Busy when full (`motion_engine.cpp:66`); a `std::deque` (allocates in chunks on `push_back`, frees on `pop_front` in the motion task) | Verified (code) |
+| `StepExecutor` | 256 events, fixed array; backlog limit 64 (`step_executor.h:69, 120`; `mcp_stepper.h:13-16`) | Verified (code) |
+| WebSocket send queue | `WS_MAX_QUEUED_MESSAGES=4`, ≤ 2 clients, status sent only to idle clients (`platformio.ini`; `web_server.cpp:26-28, 213-231`) | Verified (code) |
+| HTTP requests in flight | **no explicit limit.** Each body is one `malloc` of up to 64 KB, so two simultaneous uploads need 2 × 64 KB. When `malloc` fails the request is answered 507 (`web_server.cpp:51, 109-116`). Bounded only by allocation failure. | Verified (code); the effect is suspected |
+| AsyncTCP event queue | library default (not set in `platformio.ini`) | Suspected bounded |
+| Access point stations | 4 (`esp_platform.cpp:308`) | Verified |
+| Scratch files | path: half of free storage minus 32 KB (`app.cpp:427-434`); strokes: only the filesystem's own "full" check (`len + 8192`, `esp_platform.cpp:62, 76`). The densest stroke file measured on the host is 145 KB (IMAGE_PROCESSING.md). | Verified (code) |
+
+No in-RAM queue in the committed code can grow without a bound.
+
+---
+
+## 5. Known failure points (history)
+
+All of the following are recorded in the repository. The letters match the
+evidence summary in the work record. Two recorded figures disagree with
+their own logs; they are flagged.
+
+| | Date / request | Symptom (verbatim where recorded) | Recorded cause | Fix | Source |
+|---|---|---|---|---|---|
+| A | 2026-11-23/24, REQ-CHAT-20261123-001 (6eb54da) | "every conversion failing for lack of memory, the browser's profile list failing with Wi-Fi on, and the parameter list screen exhausting LVGL's pool" | — | pipeline, API responses and list screens changed | `docs/PERFORMANCE.md:503-507` |
+| B | 2026-11-24, REQ-CHAT-20261124-007 (8d7dd94, WORK-000007, VER-000009) | "hitting a max of 4000 point" | the path was a vector on the heap | `PathStore` writes to a scratch file | `evidence/device/long-path-scratch-storage-2026-11-24.txt` |
+| C | 2026-11-24/25, REQ-CHAT-20261124-009 (dcbce51, WORK-000010, VER-000013) | `ERROR out_of_memory: Not enough memory for this conversion; lower the detail level or the density`; 23 of 42 failed before the fix | one vector per stroke; points held several times over | `StrokeStore`, banded tour, batched order, compact stipple grid, work memory = free − 20 KB | `evidence/device/dense-conversions-memory-2026-11-24.txt:13-48`. **Discrepancy:** the docs say the heap fell "to 1 KB"; this log's lowest is 7,284 B. The 1,548 B figure is incident E's. |
+| D | same work, uncommitted build | the connected-path tour "ran long enough to trip the 5 s task watchdog and restarted the device" | long computation without yielding | `breathe()` every 250 ms | `docs/PERFORMANCE.md:645-648` (no serial log) |
+| E | 2026-11-25, REQ-CHAT-20261125-003 (3a0ace0, WORK-000015, VER-000018) | `ERROR out_of_memory`, min free 1,548 B, card always mounted with Wi-Fi on | the card costs 24–26 KB | card mounted on demand; scratch files internal | `evidence/device/memory-card-2026-11-25.txt:71-89`. **Discrepancy:** the docs say "15 of 51"; the log lists 17. |
+| F | 2026-11-28, REQ-CHAT-20261128-004 (ce1413b) | `Stack canary watchpoint triggered (loopTask)` | initializer-list tables on the 8 KB loop stack | tables built one entry at a time | `docs/PERFORMANCE.md:92-98` |
+| G | 2026-12-04/05, REQ-CHAT-20261205-005 (7fa9040) | `The step queue to the MCP23017 overflowed` | the step task was held up by Wi-Fi and AsyncTCP | backlog limit 64, `stepRoom()`, AsyncTCP pinned to core 0 | VER-000072, VER-000073; WORK-000070, WORK-000071 |
+| H | same request | "Not enough memory to receive this request"; min free 1,332 B, largest 25,588 B, Wi-Fi on | WebSocket statuses queued for a phone that stopped reading (about 51 KB); uploads held twice; PNG up to 192 KB decoded at 2 B per pixel (about 154 KB) | WS queue 4 and 2 sockets; upload ≤ 64 KB and 160×160; decode at 1 B per pixel; JPEG reduced in the browser | `requests/completed/2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md:41` (device log quoted there; WORK-000070) |
+| I | 2026-12-05, REQ-CHAT-20261205-015 (5e05399, VER-000080) | `Starter picture … was not added: … Not enough memory to decode the image`; `507 … Not enough memory to serve this request` (GET /artworks with 28 artworks) | a 160×160 PNG decode needs several large blocks; the list built as one JSON tree | gallery format 2 (raw `.gray`, no decode); lists written as text; decode OOM reported as such | `evidence/VER-000080/*.log`; ADR-000212 |
+| J | 2026-12-05, REQ-CHAT-20261205-014 (673fa25, VER-000081) | `Guru Meditation Error: Core 1 panic'ed (LoadProhibited)`, `rst:0x8 (TG1WDT_SYS_RESET)` boot loop | stb PNG decode at start used about 11.8 KB of the 8 KB loop stack and corrupted the heap | 16 KB loop stack | `evidence/VER-000081/board-boot-loop-ed9de0f-serial.log` |
+
+**What the incidents have in common:**
+
+* **Decoding** (H, I, J). The decoder has no budget and needs both stack and contiguous blocks.
+* **Whole collections in memory** (B, C, I-list). These have mostly been fixed by streaming.
+* **Wi-Fi as a second heap consumer that is not budgeted** (C, E, H).
+* **Stacks sized by trial** (F, J).
+
+---
+
+## 6. Measurements (baseline)
+
+### 6.1 Host, at the device's limits (this audit; Verified (host))
+
+**Method.**
+
+* A harness (kept with the evidence, VER-000082) links the unchanged `libsot_core.a` of `673fa25`.
+* It wraps `malloc/free/realloc/calloc` at link time and routes `operator new/delete` through them, so **image buffers and stb_image are counted**, unlike the test suite (F7).
+* It reports the peak of requested bytes above the starting point, and the largest single block.
+* Sources: the four built-in samples, 240×172 reduced to 160×115, as in `tests/unit/test_memory.cpp`. Every compatible algorithm × style at the densest settings, with `ResourceLimits::embedded()` (work memory 24 KB, unless stated).
+
+**Decode (`decodeImage`, device limits), peak above the encoded file:**
+
+| File | Size | Peak | Largest block | Kept |
+|---|---:|---:|---:|---:|
+| 160×114 grey PNG | 3–12 KB | 36,914 B | 18,568 B | 18,240 B |
+| 160×114 baseline JPEG | 3–7 KB | 67,737 B | 20,495 B | 18,240 B |
+| 160×160 grey PNG | 16 KB | 51,680 B | 25,760 B | 25,600 B |
+| 160×160 baseline JPEG (q95) | 13 KB | 82,777 B | 25,615 B | 25,600 B |
+| 160×160 progressive JPEG | 8 KB | 159,622 B | 51,215 B | 25,600 B |
+| 160×160 RGB PNG | 30 KB | 154,720 B | 76,960 B | 25,600 B |
+| 160×160 RGBA PNG | 30 KB | 206,240 B | 102,560 B | 25,600 B |
+| 160×160 RGB PNG / BMP of noise | 77 KB | refused before decoding (above 64 KB) | — | — |
+
+**Reading the decode table.**
+
+* An upload adds the file itself, twice for a moment (F3).
+* The device has 124.5 KB free at ready (boot-line basis, Wi-Fi off), and the API recorded 87–108 KB with the access point on.
+* An RGB or RGBA PNG at the allowed 160×160, or a progressive JPEG, **cannot be decoded on the device in any state**.
+* A baseline JPEG decodes only while the access point leaves enough contiguous heap. The browser normally sends one, but the API also accepts PNG.
+* This matches incidents H and I.
+
+**Pipeline, densest settings, 68 runs per setting (all succeed):**
+
+| Setting | Peak (min–max), mean | Worst case | Largest block |
+|---|---|---|---|
+| 160 px, work 24 KB (Wi-Fi off, as the defaults) | 36.6–91.4 KB, mean 65.7 KB | halftone + connected 91.4 KB; halftone + raster 88.0 KB; contour + sketch 86.2 KB | 18,240 B (the image); 25,740 B (halftone `dots`) |
+| 112 px, work 12 KB (as with Wi-Fi on) | 27.4–58.2 KB, mean 38.5 KB | halftone + connected 58.2 KB | 15,361 B (`PathStore` string grown by doubling) |
+
+* **Live heap at the start of each stage** (example: Rings, 160 px). In KiB, where tone + mask make up 35 KiB:
+  * `frame 17 → convert 17 → strokes 35 → plan 35–36 → done 37–43`;
+  * halftone: `strokes 60` (the `dots`).
+* **Cross-check with the board.** The movement counts equal the board's dense sweep. For example, Rings floyd + raster: 23,639 points on the host; 23,638 movements on the board (`docs/PERFORMANCE.md`, dense sweep). The host runs the same algorithms.
+* `SOT_MEMLAB=1 build/debug/sot_unit_tests memory_lab` (operator new only, 64-bit) gives a stage peak of at most 53 KB (halftone + connected) and does not include the images. Its output is kept with the evidence.
+
+### 6.2 Board, recorded (Verified (board, recorded))
+
+| Situation | Free / largest / min | Basis | Source |
+|---|---|---|---|
+| Before the application (ed9de0f) | 238,664 / 110,580 | boot line | VER-000081 log :47 |
+| `ready:` 138e5cd (8 KB loop stack) | 148,304 free | boot line | VER-000077 |
+| `ready:` dev build of the 16 KB stack (≈ 673fa25) | 124,564 / 69,620 / 115,180; loop stack 12,032 of 16,384 never used | boot line | VER-000081 `board-boot-16k-loop-stack.log:28` |
+| `ready:` after 16 PNG starter imports (dev build) | 124,664 / **47,092** / 68,896; loop stack 3,888 never used | boot line | VER-000080 `board-boot-per-id-seeding.log:45` |
+| After start, Wi-Fi off / access point on | 178 KB / 110 KB; 108 KB / 94 KB | 8-bit | PERFORMANCE.md memory table (6eb54da) |
+| While drawing, Wi-Fi off | 146 KB / 94 KB | 8-bit | idem |
+| After a large conversion, Wi-Fi on (results held) | 64 KB / 30 KB | 8-bit | idem |
+| Lowest during the dense sweep, Wi-Fi on / off | 14.2 KB / 17.2 KB (no card); 8.7 KB / 16.8 KB (card on demand) | 8-bit | idem |
+| Lowest in simple mode, Wi-Fi on | 11.8 KB (8.6 KB in the One-line stipple stage) | 8-bit | PERFORMANCE.md simple-mode section |
+| Free heap after the access point has been on once (card mounted) | 91 KB (below the 110 KB threshold, so 112 px until restart) | 8-bit | idem |
+| LVGL pool peak | 13,884 of 26.6 KB (simple mode); 14,784 (full mode) | — | idem |
+
+No board figure exists yet for the committed `673fa25` (the REQ-CHAT-20261205-012 flash record is still open).
+
+### 6.3 Stack usage
+
+* Only the loop task's high-water mark is recorded (above).
+* All other task stacks: **pending** (§6.5). Today the firmware has no way to report them.
+
+### 6.4 Processing time, recorded on the board (`docs/PERFORMANCE.md`)
+
+| Workload | 160 px (Wi-Fi off) | 112 px (Wi-Fi on) |
+|---|---|---|
+| Built-in profiles, convert / path (dcbce51) | 449–609 ms / 22–3,991 ms | 262–359 ms / 22–1,689 ms |
+| Simple-mode looks, tap to preview (Sphere) | 0.9–2.7 s | 0.7–1.4 s |
+| Dense sweep, longest single conversion | 13.4 s (contour + sketch) | 9.1 s |
+| Long paths (8d7dd94): path 1.1–4.1 s; save as job 1.3–3.0 s | up to 23,638 movements, 48,404 B | |
+| PNG starter import at start (dev build) | about 0.8–1.1 s each | |
+
+Upload throughput, decode throughput, drawing-plan loading time and time to
+the first motor command have **not been measured** on the board.
+
+### 6.5 Pending hardware measurements (to run when the board is available, after the coordinated flash of REQ-016)
+
+All of these use `firmware/devtool.py` on `/dev/ttyUSB0`.
+
+| What | Command | Notes |
+|---|---|---|
+| Boot baseline of the committed build | `python3 firmware/devtool.py boot` | `ready:` line: free, largest, min, loop stack never used |
+| 8-bit heap and LVGL pool, idle | `python3 firmware/devtool.py cmd heap`; `… cmd lvmem`; `… cmd diag` | Run once with Wi-Fi off, once on, once after off again (F6, §4.4) |
+| Profile benchmark, both Wi-Fi states | `python3 firmware/devtool.py bench` | Prints time and min heap per profile |
+| Worst case per algorithm × style | `python3 firmware/devtool.py dense nowifi` and `… dense wifi` | Keep the full serial log: the `pipeline` Debug lines (`app.cpp:495-499`) give free and largest block **at the start of each stage** |
+| Repeated-conversion drift (leak and fragmentation) | `python3 firmware/devtool.py bench` three times without a reset, then `… cmd heap` | Compare free and **largest** between rounds |
+| Upload decode on the board | With the access point on, from the host: `curl --data-binary @photo160x160_q95.jpg -H 'Content-Type: application/octet-stream' 'http://192.168.4.1/api/v1/artworks?name=t'`, then `devtool.py cmd heap` | Also the progressive JPEG and the RGB PNG of §6.1, expected to fail with "Not enough memory to decode" |
+| Stack high-water of `sot-process`, `sot-motion`, `sot-step`, `async_tcp` | **No command exists.** Phase 2, step 2.1 adds one (`uxTaskGetSystemState`) | The trace facility is enabled in the build |
+| Lowest motion-queue depth while an upload is handled during a drawing (F9) | **No command exists.** Phase 2, step 2.1 | |
+
+---
+
+## 7. Fragmentation sources
+
+Each source is verified in the code. Its effect on the board is a suspicion
+until the drift measurement of §6.5 is made, except where noted.
+
+1. **One task per conversion.** `xTaskCreatePinnedToCore(…, 12288, …)` allocates a 12 KB stack and a TCB, and `vTaskDelete(nullptr)` frees them later in the idle task (`esp_platform.cpp:337-365`). It needs a contiguous 12 KB block each time.
+2. **Card mount and unmount.** 24–26 KB are allocated and freed around every conversion (`relax()`, `app.cpp:406`) and after 3 s idle (`main.cpp:290`).
+3. **The decoder.** Several large blocks at once, and stb's PNG `idata` grows by `realloc` doubling (`stb_image.h:5083`). This is the recorded case: free 124,664 B, largest 47,092 B after 16 imports (VER-000080).
+4. **Doubling strings and vectors**: the `PathStore` and `StrokeStore` buffers (§4.2), `Library::artworks_` (up to 23 KB contiguous), stroke vectors in tracing.
+5. **The upload pair** of blocks of N (≤ 64 KB) (F3).
+6. **The motion `std::deque`**: chunks allocated on the loop task and freed on the motion task, under the engine's mutex (F9).
+7. **The status JSON tree** rebuilt every 250 ms while a browser is connected; logger strings; the Wi-Fi driver's dynamic buffers.
+8. **Wi-Fi start and stop.** Recorded: 91 KB free afterwards instead of 127 KB (cause unknown, §4.4).
+
+LVGL uses its own static pool (28 KB), so the UI's allocations do not
+fragment the system heap. `lvmem` reports that pool's own fragmentation
+(1 % recorded).
+
+---
+
+## 8. Characteristics of the existing algorithms
+
+The request (§6) asks each algorithm to declare these properties. This is
+the baseline declaration. "Full image" means one W×H byte buffer.
+
+| Algorithm / style | Input | Working buffers | Unit | Neighbourhood | Cross-row dependency | Tiles / rows possible | Must persist |
+|---|---|---|---|---|---|---|---|
+| Threshold | tone | none | pixel | none | none | yes, any order | no |
+| Bayer | tone | none (matrix ≤ 64 B static) | pixel | none | global coordinates only (`convert.cpp:202`) | yes; tiles keep the pattern if they keep global coordinates | no |
+| Floyd-Steinberg | tone | 2 × (W+2) int | row, serpentine | right, below-left, below, below-right | yes: the error row (sequential, top to bottom) | rows yes, tiles no (the order matters) | no |
+| Atkinson (requested) | — | would need 3 error rows (6/8 of the error to 6 neighbours over 2 rows) | row | 2 rows below | yes | rows | no |
+| Halftone | tone | `dots` (12 B each) | cell row (`spacing` rows) | a cell (≤ 64×64) | per cell row | cell rows yes; the phase is global | `dots` only if a dot style needs them |
+| Stipple | tone | `dots` + occupancy grid (dense or hash) | random sample | spacing radius | **global** (rejection sampling over the whole image, a seeded random sequence) | **no** without changing the output; a band version needs a different algorithm (for example blue-noise or Poisson-disc in bands with a carry-over border) | the points, when there are many |
+| Contour (Sobel + NMS) | tone (+ blurred copy) | 6 × W rolling | row | 3×3 (+3×3 blur per pass) | 1 row above and below, per blur pass | rows yes (rolling); the blur needs `passes` extra rows | no |
+| Grayscale | tone | none | — | — | — | — | — |
+| Raster style | mask or tone | none (generator) | scan line | `spacing` rows | none | yes | no |
+| Connected style | mask pixels or `dots` | per band: order (2 or 4 B per mark) + bucket grid | band of rows | nearest neighbour | band to band through the cursor only | bands already | the tour, per band |
+| Outline | mask (copied) | stroke ≤ `strokeCap` | chain | 8-connected | **unbounded** (a chain may cross every row) | not as it is; a row-based tracer with active-chain state is needed | strokes (already `StrokeStore`) |
+| Crosshatch | tone | one line's segments | hatch line | bilinear 2×2 | none | yes (line by line; random access to the tone) | strokes (already) |
+| Sketch / Outline + shading | tone (+ mask) | `em` + `work` + stroke stores | chain / line | as above | as above | as above | strokes (already) |
+| Planner | stroke stores | `StrokeInfo` batch, InkGrid ≤ 26 KB, A* ≤ 14 KB | stroke | nearest end in the batch | batch to batch via the cursor | batches already (no lookahead across them) | path (already `PathStore`) |
+
+---
+
+## 9. Opportunities for incremental processing
+
+Ordered by memory gained per unit of risk:
+
+1. **Upload straight to a file** (5.1).
+   * Today: two blocks of N, and the file still in RAM during the decode.
+   * With a streamed write to a `.part` file on the content store, renamed when complete, RAM drops to the chunk size.
+   * This also lifts REQ-016's 64 KB limit on SVG uploads, because the SVG reader already streams.
+   * Constraint: ESPAsyncWebServer calls `onBody` on the `async_tcp` task. Writing to the card there needs the card lock and a mount (24–26 KB), so the write buffer must be small and the card mounted for the upload's duration.
+2. **Decode budget before decoding** (cheap).
+   * Today only the file size and pixel count are checked.
+   * Compute stb's need from the header (format, channels, interlace or progressive, dimensions).
+   * Compare it with `heap_caps_get_largest_free_block` and the free heap, and refuse clearly *before* allocating.
+   * This removes the OOM-in-the-middle path (incidents H, I, J).
+3. **Row-streamed decode for JPEG and PNG** (5.2). stb_image cannot stream. Options:
+   * a scanline JPEG decoder (for example TJpgDec, which is in ESP-IDF's ROM on the ESP32, `esp_rom_tjpgd`) with a block-row output;
+   * a streaming PNG decoder (for example PNGdec, or a row callback over zlib);
+   * either one decodes into a row ring that is resampled straight into the 160 px stored image.
+   * This needs an evaluation and a dependency decision (ADR). The request says "investigate alternatives before replacing it".
+4. **Fuse framing, adjustment and the algorithms on rows** for Threshold, Bayer, Floyd-Steinberg, Halftone and Contour.
+   * The canvas would be produced row by row from the stored image (random access to the stored image only).
+   * The mask would be written out row by row.
+   * The gain is one W×H buffer (tone), but the "before" preview and the tone-driven styles (crosshatch, raster over tone, the stipple sampling) still need the tone. In practice the bigger win is items 5 and 6.
+5. **Release what a style does not use.**
+   * Free `dots` when the style is not dot-based.
+   * Move the mask into `traceOutlines` instead of copying it, when the preview can be rebuilt (or a 1-bit packed mask is kept for the preview).
+   * Gain: up to 25 KB and 18 KB. Low risk, and testable with the image regression suite (outputs must be bit-identical).
+6. **Pack the masks at 1 bit per pixel.** A mask is 0/255. 1 bpp turns 18,240 B into 2,280 B. It affects every reader of `mask` (styles, previews, the API BMP is already 1 bpp for black and white).
+7. **Row-based outline tracing with active-chain state** (8.2).
+   * Replaces the destructive walk over a full copy. It is a different algorithm: the chain order changes, so the stroke order and the planner's result change, and the references must be reviewed.
+   * Overlaps with REQ-017's centre-line tracing.
+8. **Integer stroke IR.** `StrokeStore` keeps `float` points (8 B). Working-pixel coordinates fit in `int16` at ¼ or ⅛ pixel (4 B), and delta varints (as the job format uses) would bring them to about 2–3 B.
+   * Halves the scratch file and the reads, and lets the batch index carry more strokes.
+   * It is the natural "Drawing IR" of §7 of the request, with version, CRC and a completion flag added.
+9. **Stippling in bands** would change the output; it needs a deliberate new variant with comparison images, not a silent replacement.
+
+---
+
+## 10. Gaps against the request, summarized
+
+| Request section | Exists | Missing |
+|---|---|---|
+| 3 Resource management | <ul><li>`ResourceLimits` (`image.h:15-52`) with `workBudget()` = min(free − 20 KB, largest block), floor 6 KB (`app.cpp:437-445`);</li><li>the low-memory width;</li><li>reductions reported.</li></ul> | <ul><li>reservations;</li><li>buffer pools;</li><li>allocation-failure counters;</li><li>a per-stage peak on the device;</li><li>the decoder budget.</li></ul> |
+| 4 Incremental processing interface | Progress and cancel, `breathe()`, generators | a common `processNextChunk`-style interface; resumable state |
+| 5 Ingestion | size and pixel limits; 1 B per pixel decode | streamed upload; streamed decode; a decode budget |
+| 6 Conversion | rolling FS and Sobel buffers; global-coordinate Bayer | Atkinson; 1-bit masks; release of unused data |
+| 7 Drawing IR | job format (ordered path) | versioned, checksummed pre-order stroke IR |
+| 8 Path extraction | stroke spill, split chains | RLE runs; row tracer; connected components |
+| 9 Optimization | batched greedy, ink routing, banded tour | lookahead across batches and bands; metadata-only global order; travel comparison report |
+| 10 Motion | bounded two-stage queue; backpressure into the planner (`stepRoom`) | feeding independent of the loop task; a fixed ring instead of a deque |
+| 11 Scheduler | `breathe()` every 250 ms | chunk budgets measured on the board |
+| 12 Preview vs final | (the same pipeline serves both) | a cheap preview path |
+| 13 Workspace | `/tmp` on LittleFS, atomic writes, cleanup at start | a workspace abstraction; card scratch (by design not, see §1.2) |
+| 14 Checkpoints | — | all |
+| 15 Complexity estimate | raster point count; time estimate | estimate before strokes for the other styles |
+| 16 Pathological input | magic, size and dimension checks; overflow-safe `size_t` products; stb limit 16384 | <ul><li>decode-memory check;</li><li>a pathological-image suite (checkerboard, noise, thousands of dots);</li><li>the SVG checks are REQ-016's.</li></ul> |
+| 19 Diagnostics | `heap`, `lvmem`, `diag`, the stage trace | task stacks; failure counters; per-stage peak |
+| 20 Tests | `test_memory.cpp` (operator new only), image regression (stored references), dense sweep tool | malloc-inclusive accounting (F7); pathological images; lifecycle (repeat, cancel, card removal) |
+
+---
+
+## 11. Risks of the proposed changes
+
+1. **Flash space** (F10). After REQ-016 the app partition has about **40,640 B** left (reported by REQ-016: 2,056,512 of 2,097,152 B). That is likely too little for all of phases 2–7 *and* REQ-017's vectorizer port. A streaming JPEG decoder alone would be a noticeable part of it, unless the ROM TJpgDec is used. **Mitigation:**
+   * record `firmware.bin` in every step's evidence, with a budget per phase;
+   * decide early (step 2.0 in §12) whether to make room. Options: trimming (for example LVGL fonts and widgets not used, `-Os` for the cold parts, removing the `sot-mcptest` console test from release builds) or a larger app partition.
+   * A partition change is a destructive migration of LittleFS (settings, the scratch files, and artwork when there is no card). It needs the owner, an ADR, and a migration that saves and restores the settings.
+2. **Output drift.** The image regression suite fixes today's outputs. Changes to tracing, stippling, banding or the stroke IR's precision change drawings. **Mitigation:** each step names whether it must be bit-identical (5, 6, 8 at ⅛ px) or is a deliberate change with reviewed references (7, 9; AGENTS.md "Real Test Data").
+3. **Motor timing.** Moving the feeding of the motion queue off the loop task touches the motion context (SOT-HAL-002, "steps come from one place"). Feeding must stay outside `advance()`. **Mitigation:** a separate feeder task or a larger fixed ring, with the V3 step tests and the board's timing check (`docs/PERFORMANCE.md`, V3 motion output).
+4. **Card contention.** Streaming uploads to the card keeps it mounted (24–26 KB) while the access point is on, which is the combination of incident E. **Mitigation:** upload into internal LittleFS `/tmp`, then copy, or forbid a conversion during an upload.
+5. **New decoders** are a dependency and security decision (file parsing). They need an ADR and fuzz-style tests on malformed files.
+6. **The measurement gap.** Without device stack and stage figures, chunk sizes would be guesses. Phase 2 must come first.
+7. **Concurrent work.** REQ-016 (SVG) and REQ-017 (vectorizer port) touch the same files (`pipeline`, `styles`, `planner`, `library`, `api`). The phases must be sequenced against them (§12.2).
+8. **Target ambiguity.** If the target becomes the 032C, the motor bus needs a new pin plan (hardware) before any of the motion work can be validated.
+
+---
+
+## 12. Recommended implementation sequence (phases 2–7)
+
+Each step is one reviewable change, with its own work record, tests and evidence. Steps marked **(board)** need board time.
+
+### Phase 2 — Measurement and resource foundation
+
+| Step | Change | Size | Verify |
+|---|---|---|---|
+| 2.0 | **Flash budget first.** Measure `firmware.bin` on the current master, which includes REQ-016 (`c9e093d`) (reported: 2,056,512 B, 40,640 B left). Give every phase and REQ-017 a byte budget, and decide (owner, §13 item 2) between trimming and a larger app partition *before* any code-heavy step (3.4–3.5, 4.2, REQ-017). If the partition is chosen, it is its own request and ADR, with a settings migration, and it goes before phase 3. | small (measure, decide) | `pio run -e cyd-i2c100` size in the evidence |
+| 2.1 | **Diagnostics.** <ul><li>A console `tasks` command: every task's stack high-water mark through `uxTaskGetSystemState`.</li><li>`heap` extended with internal versus 8-bit figures.</li><li>`sot-process` reports its own high-water mark before it ends.</li><li>The pipeline stage trace extended with the *minimum* free and the largest block during the stage (`heap_caps_get_minimum_free_size` reset per stage via `heap_caps_monitor_local_minimum_free_size_start` in IDF 5).</li><li>A counter of allocation failures (`heap_caps_register_failed_alloc_callback`).</li><li>The motion queue's lowest depth during a run.</li><li>The same figures in `GET /diagnostics`.</li></ul> | small; firmware + `api.cpp` | **(board)** the §6.5 measurements; record a new baseline in `docs/PERFORMANCE.md` |
+| 2.2 | **Malloc-inclusive host accounting.** Count `malloc` in the test runner (wrap or replace), so the densest-style test caps the images too. Make the harness of VER-000082 a registered tool or a test. | small; tests only | t2 |
+| 2.3 | **Decode budget.** Estimate stb's need from the header and refuse when free or largest is short, before allocating. | small; `decode.cpp` | unit tests with the §6.1 files; **(board)** the upload test |
+| 2.4 | **Upload held once.** Move the body into the request instead of copying (for example `std::string` with a custom buffer, or hand `Body*` to the API as a span). | small; `web_server.cpp`, `api.h` | t2; **(board)** heap during an upload |
+| 2.5 | **Workspace abstraction.** Name and own the `/tmp` files (scratch path, strokes, upload `.part`), with cleanup and a storage-full check. Extract it from `app.cpp` and `library.cpp`; no behaviour change. | medium | t2 |
+
+### Phase 3 — Incremental image processing
+
+| Step | Change | Size | Verify |
+|---|---|---|---|
+| 3.1 | Free `dots` when the style is not dot-based; move the mask into tracing where the preview allows it | small | image regression **bit-identical**; host harness peaks |
+| 3.2 | 1-bit masks (a `BitImage` beside `GrayImage`) for every algorithm that produces 0/255 | medium | bit-identical paths; previews unchanged |
+| 3.3 | Streamed upload to a `.part` file, then the decode from the file (stb's callback reader still needs the full image, but the file is no longer in RAM). Lifts REQ-016's 64 KB SVG limit. | medium; `web_server.cpp`, `api`, `library` | t2; **(board)** upload with Wi-Fi on |
+| 3.4 | Decoder evaluation (TJpgDec in ROM, PNGdec): memory, speed, quality against stb, on the §6.1 files; **ADR** | investigation | report + ADR |
+| 3.5 | Row-streamed decode into the stored image, if 3.4 is accepted | medium–large | decode equivalence within ±1 level; **(board)** |
+| 3.6 | Atkinson dithering (new algorithm; rows; three error rows) | small–medium | new reference images; SOT-IMG-003 extended |
+| 3.7 | Fused row pipeline for Threshold, Bayer, FS, Halftone, Contour, only if 2.1 shows the tone buffer still matters | medium | bit-identical |
+
+### Phases 4–5 — Drawing IR, path generation and ordering (coordinate with REQ-CHAT-20261205-017)
+
+REQ-017 ports the PC vectorizer (centre-line tracing, hatching, least-paper
+routing) to the firmware. It produces strokes and orders them, which is
+exactly the work of phases 4–5. **Recommendation:** define the stroke IR (4.1)
+first, and make REQ-017's port its first producer. Do not build a second
+tracer and a second ordering beside it.
+
+| Step | Change | Size | Verify |
+|---|---|---|---|
+| 4.1 | **Stroke IR v1**: integer (¼ or ⅛ px) delta-varint records, version, header with dimensions, CRC and a completion record; `StrokeStore` writes it. **ADR** (a format) | medium | round trip; scratch size halved (host); paths identical at ⅛ px or reviewed |
+| 4.2 | Row-based outline tracer with bounded active-chain state (or REQ-017's centre-line tracer on the same interface) | large | reviewed references; pathological images (checkerboard, thousands of dots) |
+| 4.3 | RLE runs for threshold-like masks (logos, text), only where 2.1 shows it pays | medium | identical strokes |
+| 5.1 | Ordering on metadata only: endpoints and bounding boxes in a compact index, a global coarse order (grid or space-filling curve), local greedy with lookahead across batch and band seams | medium–large | travel length against today (`connectorLength`), on the regression images |
+| 5.2 | Motion feed independent of the loop task: a feeder in its own task (or the motion task reading a fixed ring filled from the job file), and `std::deque` replaced by a fixed array | medium; motion context (SOT-HAL-002) | V3 step tests; **(board)** queue depth with an upload during a drawing |
+
+### Phase 6 — Resumability and fault tolerance
+
+| Step | Change | Size | Verify |
+|---|---|---|---|
+| 6.1 | Checkpoints at the stroke-file and path-file boundaries: a completed IR file plus its settings hash lets a conversion restart at planning. No checkpoints inside stages. | medium | power-cut tests with `MemFileSystem::failWriteAfter` |
+| 6.2 | Upload `.part` recovery (resume or discard) | small | interrupted-upload tests |
+| 6.3 | Physical recovery stays as it is: never resume, position invalid (SOT-PROD-004). Only the *plan* is recoverable. | none | existing tests |
+
+### Phase 7 — Acceptance
+
+* Pathological-image suite (§20.2 of the request) in `tests/image_regression/` (synthetic, generated by `make_images.py`).
+* Repeated-conversion drift test: **(board)** `bench` × N.
+* Lifecycle tests: cancel at every stage, card removed, storage full.
+* **(board)** the full §6.5 set again, compared with this baseline.
+* Documentation updated.
+
+### 12.2 Order against the requests in progress
+
+* REQ-CHAT-20261205-016 (SVG) is committed (`c9e093d`) and will flash the board in one coordinated trip. Phase 2's new baseline (step 2.1) should be measured on that build, so that it includes the SVG code size and the streamed SVG reader.
+* REQ-CHAT-20261205-017 is best done *inside* phases 4–5, on the stroke IR of step 4.1.
+* Both depend on step 2.0: with about 40 KB of application flash left after REQ-016, the vectorizer port and the code-heavy steps cannot all fit unless room is made first.
+
+---
+
+## 13. Decisions needed from the owner
+
+1. **Target board.**
+   * (A) The deliverable stays the ESP32-2432S028R (AGENTS.md, the current board, the V3 motor bus); the request's "ESP32-2432S032C, ST7789" is read as the same ESP32 module class. This changes nothing.
+   * (B) The target becomes the 032C. Then the V3 motor bus needs other pins (IO21 is the GT911 interrupt there), and that is a hardware decision with its own request and ADR before phases 5–7.
+   * The memory work is the same in both cases.
+2. **Flash space.** About 40,640 B remain after REQ-016 (reported by REQ-016). Allow a partition-table change, taking space for the app partition from LittleFS? It erases the internal store. Otherwise every later phase and REQ-017 must stay within those 40 KB, after whatever trimming is possible.
+3. **Go-ahead for Phase 2**, and board time for the §6.5 measurements.
+4. **Allowed output changes.** May stippling, outline tracing and ordering change their drawings (with reviewed references), or must every step be bit-identical?
+5. **New dependencies.** May a streaming JPEG or PNG decoder be added (step 3.4, with an ADR)?
+
+---
+
+## 14. Reproducing this baseline
+
+* Host harness: source and output with VER-000082 (`heap_baseline.cpp`). Build:
+  ```bash
+  g++ -std=c++17 -O1 -I core -I simulator/include -I third_party heap_baseline.cpp \
+      build/debug/libsot_core.a build/debug/libsot_desktop.a build/debug/libsot_core.a \
+      -Wl,--wrap=malloc,--wrap=free,--wrap=realloc,--wrap=calloc -lpthread
+  ```
+  Run with `<scratch dir> [image files]`. `SOT_LOW=1 SOT_WORK=12288` gives the Wi-Fi-on limits.
+* Operator-new peaks: `SOT_MEMLAB=1 build/debug/sot_unit_tests memory_lab`.
+* Static memory: `pio run -e cyd-i2c100`, then `xtensa-esp32-elf-size -A build/pio/cyd-i2c100/firmware.elf` and `xtensa-esp32-elf-nm -S --size-sort -C …`.
+* Target structure sizes: `target_sizeof.cpp` (VER-000082), compiled with `xtensa-esp32-elf-g++ -std=gnu++17 -I core -S`. Static memory and the largest objects are in `firmware-size.txt` (VER-000082). The ESP32 figures quoted are ArtworkMeta 360, JobSummary 168, ConversionSettings 200, StrokeInfo 24, Dot 12, LogEntry 72, Workspace 552, Application 3,096, `std::string` 24.
+* Board: §6.5.
+
+---
+
+## 15. Documentation discrepancies found (not changed here)
+
+These belong to the documents' owners. Several of the documents are being
+edited by REQ-CHAT-20261205-016 right now, so this audit did not touch them.
+Line numbers are at `673fa25`.
+
+| Document | Says | Measured or current |
+|---|---|---|
+| `docs/IMAGE_PROCESSING.md:503`, `docs/CYD_CONFIGURATION.md:223-224` | about 157 KB free with Wi-Fi off, 87 KB with the access point | `docs/PERFORMANCE.md` memory table: 178 / 108 KB (8-bit basis, 6eb54da). The two documents may use different heap bases, and neither says which. |
+| `docs/API.md:343-348` | the low-memory note reads "128 px wide, at most 5000 movements" | `ResourceLimits::embedded()`: 112 px (`lowMemoryWorkingWidth`), no 5000-point limit (`core/image/image.cpp:30-59`) |
+| `docs/KNOWN_LIMITATIONS.md:105` | the firmware uses 1.71 MB of the 2 MB partition | 2,009,616 B at `673fa25`; 2,056,512 B with REQ-016 (reported) |
+| `docs/PERFORMANCE.md:466-468` (incident C) | the free heap fell "to 1 KB" | lowest in that log: 7,284 B (`evidence/device/dense-conversions-memory-2026-11-24.txt:47`) |
+| `docs/PERFORMANCE.md:449`, `docs/CYD_CONFIGURATION.md:170` (incident E) | "15 of the first 51" failed | the log lists 17 failures (`evidence/device/memory-card-2026-11-25.txt:71-72`) |
+| `core/storage/filesystem.h:1-4` (comment) | a microSD implementation "can be added later" | `SdCardFileSystem` exists (`firmware/src/esp_platform.cpp:162-280`) |

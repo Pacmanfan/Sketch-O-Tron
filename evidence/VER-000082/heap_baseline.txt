@@ -1,0 +1,80 @@
+DECODE scratch/portrait160.png        3197 bytes 160x114 png   -> ok   peak  36914 B above the file, largest block  18568 B, result kept  18240 B
+DECODE scratch/portrait160.jpg        2858 bytes 160x114 jpeg  -> ok   peak  67737 B above the file, largest block  20495 B, result kept  18240 B
+DECODE scratch/photo160.png          11632 bytes 160x114 png   -> ok   peak  36914 B above the file, largest block  18568 B, result kept  18240 B
+DECODE scratch/photo160.jpg           7317 bytes 160x114 jpeg  -> ok   peak  67737 B above the file, largest block  20495 B, result kept  18240 B
+DECODE scratch/photo160x160_rgb.png  29614 bytes 160x160 png   -> ok   peak 154720 B above the file, largest block  76960 B, result kept  25600 B
+DECODE scratch/photo160x160_q95.jpg  12924 bytes 160x160 jpeg  -> ok   peak  82777 B above the file, largest block  25615 B, result kept  25600 B
+DECODE scratch/photo160x160_prog.jpg   8191 bytes 160x160 jpeg  -> ok   peak 159622 B above the file, largest block  51215 B, result kept  25600 B
+DECODE scratch/photo160x160_rgba.png  30501 bytes 160x160 png   -> ok   peak 206240 B above the file, largest block 102560 B, result kept  25600 B
+DECODE scratch/photo160x160_gray.png  16198 bytes 160x160 png   -> ok   peak  51680 B above the file, largest block  25760 B, result kept  25600 B
+DECODE scratch/noise160x160_rgb.png  77085 bytes   0x0   unknown -> FAIL peak    117 B above the file, largest block     75 B, result kept     42 B
+DECODE scratch/noise160x160.bmp      76854 bytes   0x0   unknown -> FAIL peak    117 B above the file, largest block     75 B, result kept     42 B
+PIPE artwork        alg       style         result  points   peak_B  largest blocks | live KiB at stage start
+PIPE Sphere         threshold raster        ok        7704    61047    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sphere         threshold connected     ok        2550    51873    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:43
+PIPE Sphere         threshold outline       ok         178    62194    18240     13 | frame:17 convert:17 strokes:35 plan:35 done:36
+PIPE Sphere         floyd     raster        ok       13196    60839    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sphere         floyd     connected     ok        4242    63387    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Sphere         bayer     raster        ok       13393    60919    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sphere         bayer     connected     ok        3623    55256    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:43
+PIPE Sphere         halftone  raster        ok       17393    87219    25740     10 | frame:17 convert:17 strokes:60 plan:60 done:62
+PIPE Sphere         halftone  connected     ok        6405    91337    25740     15 | frame:17 convert:17 strokes:60 plan:61 done:62
+PIPE Sphere         stipple   connected     ok         922    55755    18240     15 | frame:17 convert:17 strokes:46 plan:46 done:48
+PIPE Sphere         contour   outline       ok         559    65049    18240     17 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sphere         contour   sketch        ok        4277    83289    18240     21 | frame:17 convert:17 strokes:35 plan:38 done:37
+PIPE Sphere         contour   outline_shade ok        1005    83289    18240     19 | frame:17 convert:17 strokes:35 plan:36 done:39
+PIPE Sphere         grayscale raster        ok       19854    44071    18240      8 | frame:17 convert:17 strokes:17 plan:18 done:19
+PIPE Sphere         grayscale crosshatch    ok         516    36640    18240     15 | frame:17 convert:17 strokes:17 plan:18 done:19
+PIPE Sphere         grayscale sketch        ok        4277    65049    18240     20 | frame:17 convert:17 strokes:17 plan:20 done:20
+PIPE Sphere         grayscale outline_shade ok        1005    65049    18240     18 | frame:17 convert:17 strokes:17 plan:18 done:21
+PIPE Mountains      threshold raster        ok       13527    62271    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Mountains      threshold connected     ok        5458    63237    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Mountains      threshold outline       ok         100    61178    18240     13 | frame:17 convert:17 strokes:35 plan:35 done:36
+PIPE Mountains      floyd     raster        ok       21835    60935    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Mountains      floyd     connected     ok        7238    63365    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Mountains      bayer     raster        ok       22221    61679    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Mountains      bayer     connected     ok        6027    63437    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Mountains      halftone  raster        ok       26725    87811    25740     10 | frame:17 convert:17 strokes:60 plan:60 done:62
+PIPE Mountains      halftone  connected     ok        9875    91343    25740     15 | frame:17 convert:17 strokes:60 plan:61 done:62
+PIPE Mountains      stipple   connected     ok         916    55755    18240     15 | frame:17 convert:17 strokes:46 plan:46 done:48
+PIPE Mountains      contour   outline       ok         629    67638    18240     18 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Mountains      contour   sketch        ok        4128    85878    18240     16 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Mountains      contour   outline_shade ok        1159    85878    18240     16 | frame:17 convert:17 strokes:35 plan:36 done:39
+PIPE Mountains      grayscale raster        ok       30531    44071    18240      8 | frame:17 convert:17 strokes:17 plan:18 done:19
+PIPE Mountains      grayscale crosshatch    ok         572    36640    18240     14 | frame:17 convert:17 strokes:17 plan:18 done:19
+PIPE Mountains      grayscale sketch        ok        4128    67638    18240     15 | frame:17 convert:17 strokes:17 plan:18 done:20
+PIPE Mountains      grayscale outline_shade ok        1159    67638    18240     15 | frame:17 convert:17 strokes:17 plan:18 done:21
+PIPE Rings          threshold raster        ok       19428    61559    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Rings          threshold connected     ok        7289    63411    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Rings          threshold outline       ok        1551    66237    18240     18 | frame:17 convert:17 strokes:35 plan:35 done:39
+PIPE Rings          floyd     raster        ok       23639    61623    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Rings          floyd     connected     ok        7492    63443    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Rings          bayer     raster        ok       23877    61871    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Rings          bayer     connected     ok        7586    63425    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Rings          halftone  raster        ok       32374    87971    25740     10 | frame:17 convert:17 strokes:60 plan:60 done:62
+PIPE Rings          halftone  connected     ok       11328    91295    25740     15 | frame:17 convert:17 strokes:60 plan:61 done:62
+PIPE Rings          stipple   connected     ok         919    55755    18240     15 | frame:17 convert:17 strokes:46 plan:46 done:48
+PIPE Rings          contour   outline       ok        2117    67926    18240     17 | frame:17 convert:17 strokes:35 plan:35 done:43
+PIPE Rings          contour   sketch        ok       13771    86166    18240     18 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Rings          contour   outline_shade ok        3372    86166    18240     23 | frame:17 convert:17 strokes:35 plan:36 done:43
+PIPE Rings          grayscale raster        ok       32667    44015    18240      8 | frame:17 convert:17 strokes:17 plan:18 done:19
+PIPE Rings          grayscale crosshatch    ok        1251    36640    18240     19 | frame:17 convert:17 strokes:17 plan:18 done:21
+PIPE Rings          grayscale sketch        ok       13771    67926    18240     17 | frame:17 convert:17 strokes:17 plan:18 done:20
+PIPE Rings          grayscale outline_shade ok        3372    67926    18240     22 | frame:17 convert:17 strokes:17 plan:18 done:25
+PIPE Sketch-O-Tron  threshold raster        ok       13364    61975    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sketch-O-Tron  threshold connected     ok        4877    63425    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Sketch-O-Tron  threshold outline       ok         193    63057    18240     18 | frame:17 convert:17 strokes:35 plan:35 done:36
+PIPE Sketch-O-Tron  floyd     raster        ok       16366    61951    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sketch-O-Tron  floyd     connected     ok        5428    63419    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Sketch-O-Tron  bayer     raster        ok       18542    61991    18240      9 | frame:17 convert:17 strokes:35 plan:35 done:37
+PIPE Sketch-O-Tron  bayer     connected     ok        5974    63413    18240     14 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Sketch-O-Tron  halftone  raster        ok       24529    87779    25740     10 | frame:17 convert:17 strokes:60 plan:60 done:62
+PIPE Sketch-O-Tron  halftone  connected     ok        9425    91371    25740     15 | frame:17 convert:17 strokes:60 plan:61 done:62
+PIPE Sketch-O-Tron  stipple   connected     ok         914    55755    18240     15 | frame:17 convert:17 strokes:46 plan:46 done:48
+PIPE Sketch-O-Tron  contour   outline       ok         278    64587    18240     18 | frame:17 convert:17 strokes:35 plan:35 done:36
+PIPE Sketch-O-Tron  contour   sketch        ok        6104    82827    18240     20 | frame:17 convert:17 strokes:35 plan:36 done:37
+PIPE Sketch-O-Tron  contour   outline_shade ok        3429    82827    18240     20 | frame:17 convert:17 strokes:35 plan:36 done:43
+PIPE Sketch-O-Tron  grayscale raster        ok       22153    43767    18240      8 | frame:17 convert:17 strokes:17 plan:18 done:19
+PIPE Sketch-O-Tron  grayscale crosshatch    ok        3585    39526    18240     15 | frame:17 convert:17 strokes:17 plan:18 done:25
+PIPE Sketch-O-Tron  grayscale sketch        ok        6104    64587    18240     19 | frame:17 convert:17 strokes:17 plan:18 done:20
+PIPE Sketch-O-Tron  grayscale outline_shade ok        3429    64587    18240     19 | frame:17 convert:17 strokes:17 plan:18 done:25

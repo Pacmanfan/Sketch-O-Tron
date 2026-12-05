@@ -1,0 +1,56 @@
+# Firmware 673fa25, env cyd-i2c100 (pio run -e cyd-i2c100 in a clean worktree at 673fa25), measured 2026-12-05
+
+RAM:   [===       ]  25.2% (used 82676 bytes from 327680 bytes)
+Flash: [=====     ]  46.4% (used 1944066 bytes from 4194304 bytes)
+
+firmware.bin bytes: 2009616; app partition factory 0x200000 = 2097152 bytes (firmware/partitions.csv); left: 87536
+
+## xtensa-esp32-elf-size -A firmware.elf (allocated sections)
+.rtc.text                     0   1074528256
+.rtc.dummy                    0   1073217536
+.rtc.force_fast               0   1073217536
+.rtc_noinit                   0   1342177792
+.rtc.force_slow              32   1342177792
+.rtc_fast_reserved           16   1073225712
+.rtc_slow_reserved           24   1342185448
+.iram0.vectors             1028   1074266112
+.iram0.text               92487   1074267140
+.dram0.data               25556   1073470304
+.dram0.bss                57120   1073495864
+.flash.appdesc              256   1061158944
+.flash.rodata            359988   1061159200
+.flash.tdata                  1   1061584340
+.flash.rodata_noload      26325   1061584340
+.flash.text             1465007   1074593824
+.iram0.text_end               1   1074359627
+.iram0.data                   0   1074359628
+.iram0.bss                    0   1074359628
+.dram0.heap_start             0   1073552984
+Total                  31891617
+
+## 25 largest static objects in internal DRAM (xtensa-esp32-elf-nm -S --size-sort -C; address 0x3ff..., types b/B/d/D)
+3ffd18dc 00000138 B __sf
+3ffcdf00 00000140 b route_list
+3ffcd6d4 00000140 b sockets
+3ffcf268 00000158 B s_ni
+3ffcdb34 000001b0 b loop_netif
+3ffcd814 000001c0 b socket_ipv6_multicast_memberships
+3ffce0f0 000001e0 B destination_cache
+3ffc3f78 000001e0 B lv_global
+3ffbe47c 000001e4 D g_wifi_osi_funcs
+3ffcd170 000001f4 b pxReadyTasksLists
+3ffd1198 00000220 B g_pm
+3ffd0f54 00000224 B s_dp
+3ffceabc 0000024c b s_reg_dump$0
+3ffceff4 00000250 B gChmCxt
+3ffcc9b4 00000280 b pins
+3ffd0c60 000002c8 B g_ic
+3ffce6a4 0000033c B gWpaSm
+3ffbefc0 000003cc D TxRxCxt
+3ffcb358 00000400 b sot::crc32(void const*, unsigned int, unsigned long)::table
+3ffcc580 00000428 b bus
+3ffcf564 0000054c B s_wifi_nvs
+3ffcb920 000008e8 b (anonymous namespace)::exec
+3ffcfbf0 00000fc8 B g_cnxMgr
+3ffbfe40 00001060 D port_IntStack
+3ffc4158 00007000 b work_mem_int$0
