@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261204-003",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-04T22:59:33-05:00",
+  "created_utc": "2026-12-05T03:59:33+00:00",
+  "id_date": "2026-12-04",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "try to get that web pages pushed to github again and published. I switched pages on already. that's the errors I'm seeing: deploy Error: No artifacts named \"github-pages\" were found for this workflow run. Ensure artifacts are uploaded with actions/upload-artifact@v4 or later.",
+  "file": "requests/inbox/2026-12-04-try-to-get-that-web-pages-push-req-chat-20261204-003.md",
+  "attachments": [],
+  "context": "GitHub Pages workflow .github/workflows/pages.yml (REQ-CHAT-20261203-008): Pages is now enabled; run 47475958854 (beb721b) uploaded the github-pages artifact (3993039 bytes) with actions/upload-pages-artifact@v3 but actions/deploy-pages@v4 failed to find it. Update the Pages actions to their current majors (deploy-pages v5, upload-pages-artifact v5, configure-pages v6), push and confirm the site is live.",
+  "text_sha256": "89928d0cdf98665c77cd7029d032b921fbcd947744ea684652315b5ee328bda7",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000067"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "20099e81b020cf84a1e37dfc4fbbfda738668234",
+      "at": "2026-12-05T04:02:11.301964+00:00",
+      "paths": [
+        ".github/workflows/pages.yml",
+        "docs/site/README.md"
+      ]
+    }
+  ],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T04:06:18.711899+00:00",
+    "by": "agent-dev-20261204225933-f28013",
+    "gates": [
+      {
+        "work": "WORK-000067",
+        "at": "2026-12-05T04:06:13.387016+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "6580fae380a7330fe4a1039d0f3b69421a8ec42248ce52eb2625798356d721ba",
+        "test_runs": [
+          "20261204T230029-577460"
+        ]
+      }
+    ]
+  }
+}

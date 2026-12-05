@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000067",
+ "runs": [
+  {
+   "at": "2026-12-05T04:06:13.387016+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000067",
+   "request": "2026-12-04-try-to-get-that-web-pages-push-req-chat-20261204-003.md",
+   "request_id": "REQ-CHAT-20261204-003",
+   "request_fingerprint": "6580fae380a7330fe4a1039d0f3b69421a8ec42248ce52eb2625798356d721ba",
+   "request_code_paths": [
+    ".github/workflows/pages.yml"
+   ],
+   "test_runs": [
+    "20261204T230029-577460"
+   ],
+   "evidence": [
+    "VER-000069"
+   ],
+   "head": "20099e81b020cf84a1e37dfc4fbbfda738668234",
+   "agent_id": "agent-dev-20261204225933-f28013",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

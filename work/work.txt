@@ -68,3 +68,4 @@ WORK-000063 | completed | Drawing margin: pictures placed inside a margin of the
 WORK-000064 | completed | Go to origin: a button on the manual screen and on the simple mode's start-point screen | completed/WORK-000064-go-to-origin-a-button-on-the-manual-scre.md | SOT-UI-005, SOT-UI-013 | VER-000066
 WORK-000065 | completed | Knob gear socket 4 mm deeper and grip ribs tighter (0.15 mm) | completed/WORK-000065-knob-gear-socket-4-mm-deeper-and-grip-ri.md | SOT-MECH-001 | VER-000067
 WORK-000066 | completed | Flash 95c4d37 and push; the bad drawing traced to the knob gears slipping | completed/WORK-000066-flash-95c4d37-and-push-the-bad-drawing-t.md | SOT-ELEC-015 | VER-000068
+WORK-000067 | completed | GitHub Pages deploy: current majors of the Pages actions | completed/WORK-000067-github-pages-deploy-current-majors-of-th.md | SOT-NET-005, SOT-MECH-009 | VER-000069
