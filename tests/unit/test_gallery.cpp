@@ -198,3 +198,29 @@ TEST(gallery_holds_little_and_reads_records_when_asked) {
     fs.setAvailable(false);
     CHECK(!g.page(0, 0, 6, page).ok());
 }
+
+TEST(gallery_line_drawings_are_flagged_and_read_as_streams) {
+    MemFileSystem fs;
+    std::string text = "#sot-gallery\t2\t2\nC\tanimals\tAnimals\n";
+    text += "P\tcat\tanimals\tCat\teasy\t14.5\tlines,photo\traster\t160x120\tstarter,svg,later\td\ts\tl\n";   // a flag a later version adds is ignored
+    text += picture("dog", "animals");
+    writeIndex(fs, text);
+    const std::string svg = lineDrawingSvg();
+    REQUIRE_OK(fs.writeFile("/gallery/cat.svg", svg.data(), svg.size()));
+    Gallery g(fs);
+    REQUIRE_OK(g.open());
+    CHECK(g.problems().empty());
+    GalleryPicture cat, dog;
+    REQUIRE_OK(g.find("cat", cat));
+    CHECK(cat.svg);
+    CHECK(cat.starter);
+    REQUIRE(!cat.looks.empty());
+    CHECK_EQ(cat.looks.front(), std::string("lines"));
+    REQUIRE_OK(g.find("dog", dog));
+    CHECK(!dog.svg);
+    std::unique_ptr<IReadStream> in = g.openSvg("cat");
+    REQUIRE(in != nullptr);
+    CHECK(readAll(*in) == svg);
+    CHECK(g.openSvg("dog") == nullptr);        // it has none
+    CHECK(g.openSvg("../cat") == nullptr);     // never outside the gallery
+}

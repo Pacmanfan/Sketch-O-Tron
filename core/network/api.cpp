@@ -74,6 +74,7 @@ Json artworkJson(const ArtworkMeta& m) {
     Json j = Json::object();
     j.set("id", m.id).set("name", m.name).set("created", static_cast<long long>(m.created));
     j.set("favorite", m.favorite).set("has_original", !m.originalFormat.empty()).set("original_format", m.originalFormat);
+    j.set("vector", m.isVector());
     j.set("width", m.width).set("height", m.height).set("processed", m.processed);
     j.set("algorithm", algorithmKey(m.settings.algorithm())).set("style", styleKey(m.settings.style()));
     j.set("profile", m.settings.name).set("job_id", m.jobId);
@@ -94,6 +95,9 @@ const char* mimeFor(const std::string& format) {
     if (format == "png") return "image/png";
     if (format == "jpeg") return "image/jpeg";
     if (format == "bmp") return "image/bmp";
+    // An SVG ("svg") is a document that can carry scripts: served from the
+    // device's own address as image/svg+xml, opening it would run them there.
+    // As a download (octet-stream, never sniffed) it is only ever saved.
     return "application/octet-stream";
 }
 }  // namespace
@@ -421,9 +425,11 @@ ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>&
             return st.ok() ? binary(encodePreviewBmp(img, app_.limits().compactPreviews), "image/bmp") : error(st);
         }
         if (seg[2] == "original") {
-            std::string data;
-            Status st = lib.loadOriginal(id, data);
-            return st.ok() ? binary(data, mimeFor(m->originalFormat)) : error(st);
+            // Streamed: an SVG drawing is larger than any body held in memory.
+            if (m->originalFormat.empty()) return error(ErrorCode::NotFound, "The original image was not kept");
+            std::unique_ptr<IReadStream> in = lib.openOriginal(id);
+            if (!in) return error(ErrorCode::IoError, "The original could not be read");
+            return streamed(std::move(in), mimeFor(m->originalFormat));
         }
     }
     if (seg.size() == 3 && req.method == "POST" && seg[2] == "duplicate") {

@@ -117,7 +117,9 @@ What the board allows (audit, 2026-12-05):
 * **Stored previews of every conversion:** the Style screen already draws
   the real path of each look on the device.
 * **An SVG renderer on the device** and **a second drawing engine for
-  vector art:** no room, and the prompt forbids it.
+  vector art:** no room, and the prompt forbids it. *(The first part is superseded
+  by ADR-000213: at the owner's request the device reads an SVG's lines as strokes
+  for the one planner; it still renders no fills and has no second engine.)*
 
 ## Revisions
 
@@ -130,6 +132,11 @@ What the board allows (audit, 2026-12-05):
   bundle later reach the library at the next start; the library keeps the
   `gallery:<id>` link when it loads (it was dropped on load, so choosing a
   starter again made a second copy).
+* 2026-12-05 (REQ-CHAT-20261205-016, ADR-000213): the owner's 24 pictures also
+  have line drawings made on a PC (`tools/vectorize/`). The bundle may hold
+  `<id>.svg`, flagged `svg` in the picture's record (format 2 is kept: earlier
+  firmware ignores the flag), and recommends the **Lines** look first. A copy of such
+  a picture keeps the drawing, and copies made before get it at the next start.
 
 ## Consequences
 

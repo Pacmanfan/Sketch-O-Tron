@@ -10,6 +10,11 @@ From examples/gallery/catalog.json it writes a bundle folder:
                      row by row, CRC-32 of all of it before, little-endian): the
                      device reads it straight into memory and decodes nothing
     <id>.t.gray      its thumbnail, at most 64 x 48, the same format
+    <id>.svg         its line drawing, when examples/gallery/svg/<id>.svg exists (made on
+                     a PC by tools/vectorize/vectorize.py, REQ-CHAT-20261205-016): the
+                     picture is flagged "svg", the "lines" look that draws it is
+                     recommended first, and its minutes are the drawing's (from
+                     examples/gallery/svg/measures.tsv, which records how accurate it is)
     PROVENANCE.md    where every picture comes from (copied from examples/gallery/)
 
 Format 2 (REQ-CHAT-20261205-015). Format 1 had PNG files; decoding one of 160 x 160
@@ -33,7 +38,7 @@ index.tsv (UTF-8, tab-separated, one record per line):
     #sot-gallery <TAB> 2 <TAB> <pictures>
     C <TAB> key <TAB> label
     P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
-      <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter)
+      <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter,svg)
       <TAB> description <TAB> source <TAB> licence
 
 Vector pictures (SVG) are rasterized here with librsvg; the device sees only grey pixels.
@@ -59,6 +64,7 @@ from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CATALOG = os.path.join(ROOT, "examples", "gallery", "catalog.json")
+SVG_DIR = os.path.join(ROOT, "examples", "gallery", "svg")   # line drawings (tools/vectorize)
 STORED = 160                  # ResourceLimits::embedded().maxNormalizedDim
 THUMB = (64, 48)              # the library's thumbnail size
 REF = 480                     # analysis reference, long side
@@ -182,6 +188,15 @@ def main():
         sizes[p["id"]] = stored.size
 
     rows = analyze(args.lab, args.out, args.analysis, [p["id"] for p in pictures])
+    # The line drawings and their measures (tools/vectorize/vectorize.py).
+    measures = {}
+    mpath = os.path.join(SVG_DIR, "measures.tsv")
+    if os.path.isfile(mpath):
+        lines = open(mpath).read().strip().split("\n")
+        head = lines[0].split("\t")
+        for line in lines[1:]:
+            r = dict(zip(head, line.split("\t")))
+            measures[r["id"]] = r
     report = ["# Gallery analysis", "",
               "Every look at its start choices, drawn by the device's pipeline on the owner's machine",
               "(559 x 388 units, margin 20), rendered as the stylus line and scored against the picture",
@@ -205,7 +220,20 @@ def main():
         first = by_key[rec[0]]
         minutes = float(first["minutes"])
         w, h = sizes[p["id"]]
-        flags = "starter" if p.get("starter") else ""
+        flags = ["starter"] if p.get("starter") else []
+        svg = os.path.join(SVG_DIR, p["id"] + ".svg")
+        if os.path.isfile(svg):
+            if p["id"] not in measures:
+                raise SystemExit(f"{p['id']}: {svg} has no measures in {mpath}: run tools/vectorize/vectorize.py --ids {p['id']}")
+            m = measures[p["id"]]
+            shutil.copy(svg, os.path.join(args.out, p["id"] + ".svg"))
+            flags.append("svg")
+            rec = ["lines"] + rec[:2]
+            minutes = float(m["minutes"])
+            report.append(f"| {p['name']} | lines (SVG, recommended; accuracy {float(m['accuracy']):.1f}, precision {float(m['precision']):.3f}, "
+                          f"recall {float(m['recall']):.3f}, off by {float(m['chamfer_mm']):.2f} mm) | - | {float(m['structure']):.3f} | "
+                          f"{float(m['tone']):.3f} | - | - | {minutes:.1f} | {m['movements']} |")
+        flags = ",".join(flags)
         index.append("\t".join(["P", p["id"], ",".join(p["categories"]), clean(p["name"]), difficulty(by_key), f"{minutes:.1f}",
                                 ",".join(rec), p["kind"], f"{w}x{h}", flags, clean(p["description"]), clean(p["source"]), clean(p["license"])]))
         for r in looks:

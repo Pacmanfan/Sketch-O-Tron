@@ -17,9 +17,22 @@ int choiceIndex(const LookControl& c, int value) {
 }
 }  // namespace
 
-TEST(looks_are_the_eight_owner_approved_looks_in_order) {
+TEST(looks_are_the_eight_owner_approved_looks_in_order_then_lines) {
     const auto& all = looks();
-    REQUIRE(all.size() == 8);
+    REQUIRE(all.size() == 9);
+    // The ninth draws a picture's own SVG lines (REQ-CHAT-20261205-016):
+    // only for pictures that have them, with nothing to choose.
+    const Look& lines = all[8];
+    CHECK_EQ(std::string(lines.key), std::string("lines"));
+    CHECK_EQ(std::string(lines.label), std::string("Lines"));
+    CHECK(lines.base.algorithm() == Algorithm::Vector && lines.base.style() == Style::Outline);
+    CHECK(lines.vectorOnly);
+    CHECK_EQ(lines.controlCount(), 0);
+    CHECK(lines.availableFor(true) && !lines.availableFor(false));
+    CHECK_EQ(lookIndex("lines"), 8);
+    CHECK_EQ(lookIndex("photo"), 0);
+    CHECK_EQ(lookIndex("nothing"), -1);
+    for (size_t i = 0; i < 8; i++) CHECK(!all[i].vectorOnly && all[i].availableFor(false) && all[i].availableFor(true));
     const char* labels[8] = {"Photo", "Pattern", "Halftone", "One line", "Crosshatch", "Line art", "Sketch", "Outline + shading"};
     const Algorithm algs[8] = {Algorithm::FloydSteinberg, Algorithm::Bayer, Algorithm::Halftone, Algorithm::Stipple,
                                Algorithm::Grayscale, Algorithm::Contour, Algorithm::Contour, Algorithm::Grayscale};
@@ -27,7 +40,7 @@ TEST(looks_are_the_eight_owner_approved_looks_in_order) {
                              Style::Crosshatch, Style::Outline, Style::Sketch, Style::OutlineShade};
     std::set<std::pair<int, int>> pairs;
     std::set<std::string> keys;
-    for (size_t i = 0; i < all.size(); i++) {
+    for (size_t i = 0; i < 8; i++) {
         CHECK_EQ(std::string(all[i].label), std::string(labels[i]));
         CHECK(all[i].base.algorithm() == algs[i]);
         CHECK(all[i].base.style() == styles[i]);
@@ -35,6 +48,8 @@ TEST(looks_are_the_eight_owner_approved_looks_in_order) {
         pairs.insert({static_cast<int>(all[i].base.algorithm()), static_cast<int>(all[i].base.style())});
         keys.insert(all[i].key);
     }
+    pairs.insert({static_cast<int>(lines.base.algorithm()), static_cast<int>(lines.base.style())});
+    keys.insert(lines.key);
     CHECK_EQ(pairs.size(), all.size());   // each look is its own algorithm/style pair: findLook is unambiguous
     CHECK_EQ(keys.size(), all.size());
 }
@@ -42,6 +57,10 @@ TEST(looks_are_the_eight_owner_approved_looks_in_order) {
 TEST(looks_controls_use_existing_parameters_within_their_ranges) {
     const ParamInfo* table = paramTable();
     for (const Look& l : looks()) {
+        if (l.vectorOnly) {   // an SVG is drawn as it is: no control would change it
+            CHECK_EQ(l.controlCount(), 0);
+            continue;
+        }
         // Detail first, on every look; then one or two of the look's own.
         CHECK(l.controls[0].label != nullptr && l.controls[0].param == Param::Detail);
         CHECK(l.controlCount() >= 2 && l.controlCount() <= kLookControls);
@@ -85,6 +104,7 @@ TEST(looks_start_at_their_presets_and_detail_stays_within_the_device) {
     // Detail: Low 3, Normal 4, High 5 (start); 5 is the widest the device converts.
     const int deviceMax = ResourceLimits::embedded().maxWorkingWidth;
     for (const Look& l : looks()) {
+        if (l.vectorOnly) continue;   // no detail: nothing is converted
         const LookControl& d = l.controls[0];
         REQUIRE(d.count == 3);
         CHECK_EQ(d.choices[0].value, 3);
@@ -113,7 +133,7 @@ TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
         int choice[kLookControls];
         lookStartChoices(l, choice);
         // every combination of choices
-        const int n0 = l.controls[0].count, n1 = l.controls[1].label ? l.controls[1].count : 1, n2 = l.controls[2].label ? l.controls[2].count : 1;
+        const int n0 = l.controls[0].label ? l.controls[0].count : 1, n1 = l.controls[1].label ? l.controls[1].count : 1, n2 = l.controls[2].label ? l.controls[2].count : 1;
         for (int a = 0; a < n0; a++)
             for (int b = 0; b < n1; b++)
                 for (int c = 0; c < n2; c++) {
@@ -125,7 +145,7 @@ TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
                         CHECK_EQ(s.get(p), current.get(p));
                     int back[kLookControls];
                     CHECK_EQ(findLook(s, back), static_cast<int>(i));
-                    CHECK_EQ(back[0], a);
+                    if (l.controls[0].label) CHECK_EQ(back[0], a);
                     if (l.controls[1].label) CHECK_EQ(back[1], b);
                     if (l.controls[2].label) CHECK_EQ(back[2], c);
                 }
@@ -165,6 +185,14 @@ TEST(looks_every_look_and_extreme_plans_a_path_at_the_device_limits) {
                 in.source = &source;
                 in.settings = applyLook(l, ConversionSettings(), ch);
                 in.limits = ResourceLimits::embedded();
+                // The lines look draws the picture's SVG; without one it is refused.
+                StringReadStream svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 115'><path d='M10 10 L150 105 M10 105 L150 10'/>"
+                                     "<circle cx='80' cy='57' r='40'/></svg>");
+                if (l.vectorOnly) {
+                    PipelineOutput none;
+                    CHECK_CODE(runConversionPipeline(in, none), ErrorCode::InvalidArgument);
+                    in.vectorSource = &svg;
+                }
                 PipelineOutput out;
                 REQUIRE_OK(runConversionPipeline(in, out));
                 CHECK(out.stats.movements > 0);

@@ -1224,11 +1224,6 @@ const ArtworkMeta* copyOf(Application& app, const std::string& galleryId) {
         if (a.parentId == "gallery:" + galleryId) return &a;
     return nullptr;
 }
-int lookIndex(const char* key) {
-    for (size_t i = 0; i < looks().size(); i++)
-        if (std::string(looks()[i].key) == key) return static_cast<int>(i);
-    return -1;
-}
 }  // namespace
 
 TEST(app_gallery_starters_become_the_default_pictures_once) {
@@ -1381,4 +1376,128 @@ TEST(app_gallery_picture_is_used_through_a_copy_and_the_bundle_never_changes) {
     CHECK(r.app->useGalleryPicture("zz").code == ErrorCode::NotFound);
     CHECK(r.app->useGalleryPicture("../art").code == ErrorCode::NotFound);
     CHECK_EQ(r.app->library().artworks().size(), now);
+}
+
+// ---- SVG line drawings (REQ-CHAT-20261205-016) -------------------------------------
+
+namespace {
+// The planned path stays inside the margin (keep the stylus off the edges).
+void checkInsideMargin(AppRig& r, int margin, size_t minPoints) {
+    const Workspace& ws = r.app->workspace();
+    REQUIRE(ws.hasPath);
+    std::vector<IPt> planned;
+    REQUIRE_OK(ws.path.toVector(planned));
+    CHECK(planned.size() >= minPoints);
+    const int W = r.app->settings().machine.drawWidth, H = r.app->settings().machine.drawHeight;
+    for (size_t i = 1; i < planned.size(); i++)
+        CHECK(planned[i].x >= margin && planned[i].y >= margin && planned[i].x <= W - margin && planned[i].y <= H - margin);
+}
+}  // namespace
+
+TEST(app_gallery_picture_with_lines_is_drawn_from_its_svg_inside_the_margin) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    addGalleryLines(*storage, "a1");
+    addGalleryLines(*storage, "a2", "lines,halftone", false);   // flagged, but its file is missing
+    AppRig r(storage);
+    Settings s = r.app->settings();
+    s.machine.margin = 20;
+    REQUIRE_OK(r.app->updateSettings(s));
+    ArtworkMeta m;
+    REQUIRE_OK(r.app->useGalleryPicture("a1", &m));
+    CHECK(m.isVector());
+    int choice[kLookControls];
+    CHECK_EQ(findLook(m.settings, choice), lookIndex("lines"));   // its recommended look
+    std::unique_ptr<IReadStream> in = r.app->library().openOriginal(m.id);
+    REQUIRE(in != nullptr);
+    CHECK(readAll(*in) == lineDrawingSvg());                      // the bundle's drawing, whole
+    in.reset();
+    REQUIRE_OK(r.app->selectArtwork(m.id));
+    CHECK(r.app->workspace().settings.algorithm() == Algorithm::Vector);
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE_OK(r.app->processingStatus());
+    checkInsideMargin(r, 20, 40);                                 // frame, diagonal and circle
+    // Without its file the picture is still added, as a picture: the lines
+    // look is skipped for the next one it recommends.
+    ArtworkMeta m2;
+    REQUIRE_OK(r.app->useGalleryPicture("a2", &m2));
+    CHECK(!m2.isVector());
+    CHECK_EQ(findLook(m2.settings, choice), lookIndex("halftone"));
+}
+
+TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    std::string a0id;
+    {
+        AppRig r(storage);
+        const ArtworkMeta* a0 = copyOf(*r.app, "a0");
+        REQUIRE(a0 != nullptr);
+        CHECK(!a0->isVector());
+        a0id = a0->id;
+    }
+    addGalleryLines(*storage, "a0");                               // a newer gallery copied to the card
+    int choice[kLookControls];
+    {
+        AppRig r(storage);
+        const ArtworkMeta* a0 = copyOf(*r.app, "a0");
+        REQUIRE(a0 != nullptr);
+        CHECK_EQ(a0->id, a0id);                                    // the same artwork, not a new copy
+        CHECK(a0->isVector());
+        CHECK_EQ(findLook(a0->settings, choice), lookIndex("lines"));
+        CHECK(!copyOf(*r.app, "a3")->isVector());                  // its picture has no line drawing
+        // The owner picks another look for it.
+        REQUIRE_OK(r.app->selectArtwork(a0id));
+        int start[kLookControls];
+        const Look& photo = looks()[static_cast<size_t>(lookIndex("photo"))];
+        lookStartChoices(photo, start);
+        REQUIRE_OK(r.app->setWorkingSettings(applyLook(photo, r.app->workspace().settings, start)));
+        REQUIRE_OK(r.app->saveConversion());
+    }
+    {
+        AppRig r(storage);                                         // a restart keeps that choice
+        const ArtworkMeta* a0 = copyOf(*r.app, "a0");
+        REQUIRE(a0 != nullptr);
+        CHECK(a0->isVector());
+        CHECK_EQ(findLook(a0->settings, choice), lookIndex("photo"));
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(2));
+    }
+}
+
+TEST(app_lines_look_is_refused_for_a_picture_without_svg) {
+    AppRig r;
+    const std::string art = r.addArtwork();
+    REQUIRE_OK(r.app->selectArtwork(art));
+    ConversionSettings s = r.app->workspace().settings;
+    s.set(Param::Algorithm, static_cast<int>(Algorithm::Vector));
+    s.set(Param::Style, static_cast<int>(compatibleStyle(Algorithm::Vector, s.style())));
+    REQUIRE_OK(r.app->setWorkingSettings(s));
+    CHECK_CODE(r.app->startProcessing(true), ErrorCode::InvalidArgument);
+    CHECK(!r.app->processing());
+    CHECK(!r.app->workspace().hasPath);
+}
+
+TEST(app_svg_upload_is_drawn_as_its_lines) {
+    AppRig r;
+    Settings s = r.app->settings();
+    s.machine.margin = 20;
+    REQUIRE_OK(r.app->updateSettings(s));
+    const std::string svg = lineDrawingSvg();
+    ArtworkMeta m;
+    REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(svg.data()), svg.size(), "Drawing", m));
+    CHECK(m.isVector());
+    CHECK(m.processed);
+    int choice[kLookControls];
+    CHECK_EQ(findLook(m.settings, choice), lookIndex("lines"));
+    REQUIRE_OK(r.app->selectArtwork(m.id));
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE_OK(r.app->processingStatus());
+    checkInsideMargin(r, 20, 40);
+    // Any other look draws its picture like any picture's.
+    const Look& line = looks()[static_cast<size_t>(lookIndex("line_art"))];
+    lookStartChoices(line, choice);
+    REQUIRE_OK(r.app->setWorkingSettings(applyLook(line, r.app->workspace().settings, choice)));
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE_OK(r.app->processingStatus());
+    checkInsideMargin(r, 20, 3);
 }

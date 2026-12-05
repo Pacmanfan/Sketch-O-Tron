@@ -25,6 +25,13 @@
 //          outline + shading. It is what makes the drawing recognizable.
 //   score  100 x (0.5 structure + 0.5 tone); ssim and ink are reported only.
 //
+// Finer, at one pixel per drawing unit (REQ-CHAT-20261205-016), against the
+// original at full resolution: precision and recall of the ink within 0.5 mm
+// (2 units: half the stylus line and a step), and chamfer_mm, the mean distance
+// from the drawing's ink to the picture's and from the picture's to the
+// drawing's, averaged: how far, in millimetres on the toy, a line is from
+// where it belongs.
+//
 // The weights were chosen by comparing the rankings with the rendered sheets
 // (sheet command) on line drawings, engravings and smooth tones; they are a
 // measurement aid, not a model of perception.
@@ -38,6 +45,12 @@
 //   sot-art-lab analyze --bundle DIR --refs DIR --ids a,b,...
 //                                               the gallery builder's analysis: every look
 //                                               of every bundled picture, as TSV on stdout
+//                                               (--renders DIR: each drawing as DIR/<id>-<look>.png)
+//   sot-art-lab score-svg --jobs FILE           SVG line drawings (REQ-CHAT-20261205-016), drawn
+//                                               through the same pipeline as the device and
+//                                               scored against their originals: FILE has one
+//                                               job per line, <svg> TAB <original> [TAB <png>];
+//                                               TSV on stdout
 //   --pictures-from DIR --ids a,b,...           with baseline/tune/sheet: use bundled
 //                                               pictures (DIR/<id>.gray, else DIR/<id>.png)
 //                                               instead of the samples
@@ -60,6 +73,7 @@
 #include "application/pipeline.h"
 #include "configuration/settings.h"
 #include "drawing/planner.h"
+#include "drawing/svg.h"
 #include "image/convert.h"
 #include "image/decode.h"
 #include "image/image.h"
@@ -411,13 +425,47 @@ Plane reference(const Picture& pic, const ConversionSettings& s, int cw, int ch)
     return resample(darknessOf(framed), cw, ch);
 }
 
+// The picture whole and centred in a W x H frame (one pixel per drawing
+// unit), as the darkest of each unit's 4 x 4 sub-pixels: how an SVG is
+// framed, and every look at its start choices (no crop, no rotation, scale
+// 100 %). It is the reference of the fine measures. frameImage is limited to
+// the working width (at most 280 pixels), and even at one pixel per unit an
+// average loses the lines thinner than a quarter of a millimetre (the fine
+// strokes of an engraving): they are lines all the same, drawn or missed.
+Plane fineReference(const GrayImage& img, int W, int H) {
+    constexpr int kSub = 4;
+    const Plane d = darknessOf(img);
+    const double f = std::min(static_cast<double>(W * kSub) / img.width(), static_cast<double>(H * kSub) / img.height());
+    const int dw = std::max(1, std::min(W * kSub, static_cast<int>(std::lround(img.width() * f))));
+    const int dh = std::max(1, std::min(H * kSub, static_cast<int>(std::lround(img.height() * f))));
+    const Plane part = resample(d, dw, dh);
+    Plane out;
+    out.make(W, H);
+    const int ox = (W * kSub - dw) / 2, oy = (H * kSub - dh) / 2;
+    for (int y = 0; y < dh; y++)
+        for (int x = 0; x < dw; x++) {
+            float& cell = out.at((ox + x) / kSub, (oy + y) / kSub);
+            cell = std::max(cell, part.at(x, y));
+        }
+    return out;
+}
+
+bool framedWhole(const ConversionSettings& s) {
+    return s.get(Param::CropX) == 0 && s.get(Param::CropY) == 0 && s.get(Param::CropW) == 100 && s.get(Param::CropH) == 100 &&
+           (s.get(Param::Rotation) & 3) == 0 && s.get(Param::Scale) == 100;
+}
+
 struct Result {
     bool ok = false;
     std::string error;
     double ssim = 0, tone = 0, edges = 0, structure = 0, score = 0, minutes = 0;
-    size_t points = 0;
-    Plane drawn;   // inner area, 1 px per unit (for sheets)
+    double precision = 0, recall = 0, chamferMm = 0, lengthM = 0;
+    size_t points = 0, strokes = 0;
+    Plane drawn;     // inner area, 1 px per unit (for sheets)
+    Plane drawnHi;   // inner area, 2 px per unit (renders)
 };
+
+void measure(const std::vector<IPt>& path, const Plane& ref, const Plane& refFine, bool tones, bool edges, bool keepDrawing, Result& r);
 
 int compareH() { return static_cast<int>(std::lround(static_cast<double>(kCompareW) * (kDrawH - 2 * kMargin) / (kDrawW - 2 * kMargin))); }
 
@@ -439,15 +487,58 @@ Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawin
         return r;
     }
     r.points = out.path.size();
+    r.strokes = out.stats.strokes;
+    r.lengthM = out.stats.length * 0.256 / 1000.0;
     r.minutes = out.estimatedSeconds / 60.0;
-    const Plane inner = innerArea(renderStylus(out.path));
-    const int cw = kCompareW, ch = compareH();
-    const Plane drawn = resample(inner, cw, ch);
-    const Plane ref = reference(pic, s, cw, ch);
-    if (ref.v.empty()) {
+    const int iw = kDrawW - 2 * kMargin, ih = kDrawH - 2 * kMargin;
+    const Plane ref = reference(pic, s, kCompareW, compareH());
+    const Plane refFine = framedWhole(s) ? fineReference(pic.original, iw, ih) : reference(pic, s, iw, ih);
+    if (ref.v.empty() || refFine.v.empty()) {
         r.error = "framing failed";
         return r;
     }
+    const bool outlines = s.style() == Style::Outline || s.style() == Style::Sketch;
+    measure(out.path, ref, refFine, !outlines, outlines || s.style() == Style::OutlineShade, keepDrawing, r);
+    return r;
+}
+
+// Fine measures (see the top): precision and recall within 0.5 mm, chamfer_mm.
+void fineMetrics(const Plane& inner, const Plane& refFine, Result& r) {
+    const Plane drawn = resample(inner, refFine.w, refFine.h);
+    std::vector<char> di(drawn.v.size()), ri(refFine.v.size());
+    size_t nd = 0, nr = 0;
+    for (size_t i = 0; i < di.size(); i++) {
+        di[i] = drawn.v[i] >= 0.3f;
+        ri[i] = refFine.v[i] >= 0.5f;
+        nd += di[i];
+        nr += ri[i];
+    }
+    if (nd == 0 || nr == 0) return;
+    const std::vector<float> toRef = distanceTo(ri, refFine.w, refFine.h), toDrawn = distanceTo(di, drawn.w, drawn.h);
+    const double tol = 2.0;   // drawing units: 0.5 mm, half the stylus line (0.2 mm) and a step to spare
+    double hitD = 0, hitR = 0, sumD = 0, sumR = 0;
+    for (size_t i = 0; i < di.size(); i++) {
+        if (di[i]) {
+            hitD += toRef[i] <= tol;
+            sumD += toRef[i];
+        }
+        if (ri[i]) {
+            hitR += toDrawn[i] <= tol;
+            sumR += toDrawn[i];
+        }
+    }
+    r.precision = hitD / static_cast<double>(nd);
+    r.recall = hitR / static_cast<double>(nr);
+    r.chamferMm = 0.256 * (sumD / static_cast<double>(nd) + sumR / static_cast<double>(nr)) / 2;
+}
+
+// Every measure of a planned path against the framed picture: `tones` compares
+// the drawing's structure with the picture's tones, `edges` with its edges
+// (the better of the two counts when both are set).
+void measure(const std::vector<IPt>& path, const Plane& ref, const Plane& refFine, bool tones, bool edges, bool keepDrawing, Result& r) {
+    const Plane inner = innerArea(renderStylus(path));
+    const int cw = kCompareW, ch = compareH();
+    const Plane drawn = resample(inner, cw, ch);
     const Plane d1 = blur(drawn, 1.5), r1 = blur(ref, 1.5);
     const std::vector<char> mask = inkMask(d1, r1);
     r.ssim = ssim(d1, r1, mask);
@@ -468,13 +559,72 @@ Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawin
     // with the picture's edges, tones (raster, dithers, stippling, hatching)
     // with its tones, outline + shading with whichever matches better. The
     // tone term then counts what an outline drawing leaves out.
-    const bool outlines = s.style() == Style::Outline || s.style() == Style::Sketch;
-    const double toneCorr = outlines ? 0.0 : bandCorrelation(drawn, ref);
-    const double edgeCorr = (outlines || s.style() == Style::OutlineShade) ? bandCorrelation(drawn, edgeMap(ref)) : 0.0;
+    const double toneCorr = tones ? bandCorrelation(drawn, ref) : 0.0;
+    const double edgeCorr = edges ? bandCorrelation(drawn, edgeMap(ref)) : 0.0;
     r.structure = std::max(0.0, std::max(toneCorr, edgeCorr));
     r.score = 100.0 * (0.5 * r.structure + 0.5 * r.tone);
-    if (keepDrawing) r.drawn = resample(inner, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin);
+    fineMetrics(inner, refFine, r);
+    if (keepDrawing) {
+        r.drawn = resample(inner, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin);
+        r.drawnHi = inner;
+    }
     r.ok = true;
+}
+
+// An SVG line drawing drawn as the device draws it (the vector branch of the
+// pipeline, the embedded limits, the owner's machine), measured against its
+// original, framed whole as the drawing is.
+Result evaluateSvg(const std::string& svgPath, const std::string& originalPath, bool keepDrawing) {
+    Result r;
+    std::string text, data;
+    if (!readHostFile(svgPath, text)) {
+        r.error = "missing " + svgPath;
+        return r;
+    }
+    GrayImage original;
+    Status st = readHostFile(originalPath, data) ? (originalPath.size() > 5 && originalPath.compare(originalPath.size() - 5, 5, ".gray") == 0
+                                                        ? decodeGray(data, original)
+                                                        : decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), ResourceLimits::desktop(), original))
+                                                  : makeError(ErrorCode::NotFound, "missing " + originalPath);
+    if (!st.ok()) {
+        r.error = st.message;
+        return r;
+    }
+    GrayImage stored;
+    if (!fitWithin(original, ResourceLimits::embedded().maxNormalizedDim, stored).ok()) {
+        r.error = "resize failed";
+        return r;
+    }
+    Settings machine;
+    const ConversionSettings s;
+    StringReadStream svg(text);
+    PipelineInput in;
+    in.source = &stored;
+    in.vectorSource = &svg;
+    in.settings = s;
+    in.drawWidth = kDrawW;
+    in.drawHeight = kDrawH;
+    in.margin = kMargin;
+    in.limits = ResourceLimits::embedded();
+    in.kinematics = machine.motion.kinematics(qualitySpeedFactor(s.quality()));
+    PipelineOutput out;
+    st = runConversionPipeline(in, out);
+    if (!st.ok()) {
+        r.error = st.message;
+        return r;
+    }
+    r.points = out.path.size();
+    r.strokes = out.stats.strokes;
+    r.lengthM = out.stats.length * 0.256 / 1000.0;
+    r.minutes = out.estimatedSeconds / 60.0;
+    const double aspect = static_cast<double>(kDrawW - 2 * kMargin) / (kDrawH - 2 * kMargin);
+    GrayImage framed;
+    if (!frameImage(original, ConversionSettings(), aspect, ResourceLimits::desktop(), framed).ok()) {
+        r.error = "framing failed";
+        return r;
+    }
+    measure(out.path, resample(darknessOf(framed), kCompareW, compareH()), fineReference(original, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin), true, true,
+            keepDrawing, r);
     return r;
 }
 
@@ -685,21 +835,74 @@ int main(int argc, char** argv) {
         }
         const std::vector<Picture> pics = pictures({});
         if (pics.size() != gIds.size()) return 1;
-        const std::vector<Look>& all = looks();
+        std::vector<Look> all;   // the looks that draw a raster picture
+        for (const Look& l : looks())
+            if (!l.vectorOnly) all.push_back(l);
+        const std::string renders = argStr(argc, argv, "--renders", "");
+        if (!renders.empty()) makeHostDirs(renders);
         std::vector<Result> rs(pics.size() * all.size());
-        parallelFor(rs.size(), [&](size_t i) { rs[i] = evaluate(pics[i / all.size()], startSettings(all[i % all.size()]), false); });
-        printf("id\tlook\tok\tscore\tssim\ttone\tedges\tstructure\tminutes\tmovements\terror\n");
+        parallelFor(rs.size(), [&](size_t i) {
+            rs[i] = evaluate(pics[i / all.size()], startSettings(all[i % all.size()]), !renders.empty());
+            if (!renders.empty() && rs[i].ok) {
+                savePlane(rs[i].drawnHi, renders + "/" + pics[i / all.size()].name + "-" + all[i % all.size()].key + ".png");
+                rs[i].drawn = rs[i].drawnHi = Plane();
+            }
+        });
+        printf("id\tlook\tok\tscore\tssim\ttone\tedges\tstructure\tminutes\tmovements\tprecision\trecall\tchamfer_mm\tlength_m\terror\n");
         for (size_t i = 0; i < rs.size(); i++) {
             const Result& r = rs[i];
-            printf("%s\t%s\t%d\t%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.2f\t%zu\t%s\n", pics[i / all.size()].name.c_str(), all[i % all.size()].key, r.ok ? 1 : 0,
-                   r.score, r.ssim, r.tone, r.edges, r.structure, r.minutes, r.points, r.error.c_str());
+            printf("%s\t%s\t%d\t%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.2f\t%zu\t%.4f\t%.4f\t%.3f\t%.2f\t%s\n", pics[i / all.size()].name.c_str(),
+                   all[i % all.size()].key, r.ok ? 1 : 0, r.score, r.ssim, r.tone, r.edges, r.structure, r.minutes, r.points, r.precision, r.recall,
+                   r.chamferMm, r.lengthM, r.error.c_str());
+        }
+        return 0;
+    }
+    if (cmd == "score-svg") {
+        const std::string jobsPath = argStr(argc, argv, "--jobs", "");
+        std::string jobsText;
+        if (jobsPath.empty() || !readHostFile(jobsPath, jobsText)) {
+            fprintf(stderr, "score-svg needs --jobs FILE (<svg> TAB <original> [TAB <png>] per line)\n");
+            return 2;
+        }
+        std::vector<std::vector<std::string>> jobs;
+        for (size_t at = 0; at < jobsText.size();) {
+            size_t end = jobsText.find('\n', at);
+            if (end == std::string::npos) end = jobsText.size();
+            const std::string line = jobsText.substr(at, end - at);
+            at = end + 1;
+            if (line.empty()) continue;
+            std::vector<std::string> f;
+            for (size_t p = 0;;) {
+                const size_t t = line.find('\t', p);
+                f.push_back(line.substr(p, t == std::string::npos ? std::string::npos : t - p));
+                if (t == std::string::npos) break;
+                p = t + 1;
+            }
+            if (f.size() >= 2) jobs.push_back(f);
+        }
+        std::vector<Result> rs(jobs.size());
+        parallelFor(rs.size(), [&](size_t i) {
+            const bool png = jobs[i].size() >= 3 && !jobs[i][2].empty();
+            rs[i] = evaluateSvg(jobs[i][0], jobs[i][1], png);
+            if (png && rs[i].ok) savePlane(rs[i].drawnHi, jobs[i][2]);
+            rs[i].drawn = rs[i].drawnHi = Plane();
+        });
+        printf("svg\tok\tscore\tssim\ttone\tedges\tstructure\tprecision\trecall\tchamfer_mm\tminutes\tmovements\tlength_m\tstrokes\terror\n");
+        for (size_t i = 0; i < rs.size(); i++) {
+            const Result& r = rs[i];
+            printf("%s\t%d\t%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.3f\t%.2f\t%zu\t%.2f\t%zu\t%s\n", jobs[i][0].c_str(), r.ok ? 1 : 0, r.score, r.ssim,
+                   r.tone, r.edges, r.structure, r.precision, r.recall, r.chamferMm, r.minutes, r.points, r.lengthM, r.strokes, r.error.c_str());
         }
         return 0;
     }
     makeHostDirs(gOut);
     const std::vector<Picture> pics = pictures(argList(argc, argv, "--pictures"));
     const std::vector<std::string> onlyLooks = argList(argc, argv, "--looks");
-    auto wanted = [&](const Look& l) { return onlyLooks.empty() || std::find(onlyLooks.begin(), onlyLooks.end(), l.key) != onlyLooks.end(); };
+    // The pictures here are raster: the "lines" look draws an SVG's own lines
+    // (score-svg measures those).
+    auto wanted = [&](const Look& l) {
+        return !l.vectorOnly && (onlyLooks.empty() || std::find(onlyLooks.begin(), onlyLooks.end(), l.key) != onlyLooks.end());
+    };
     printf("%-14s %-22s %6s %6s %6s %6s %7s %7s\n", "look", "picture", "score", "ssim", "tone", "edges", "min", "maxmin");
 
     if (cmd == "baseline" || cmd == "sheet") {

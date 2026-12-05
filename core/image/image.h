@@ -39,6 +39,9 @@ struct ResourceLimits {
     // scratch file on storage (jobs/path_store.h).
     size_t pathMemoryBytes;
     size_t maxJobBytes;        // largest job file accepted as an import (it arrives in memory)
+    // Points of one SVG shape held while it is read (drawing/svg.h); a larger
+    // shape is refused with the reason.
+    size_t maxSvgShapePoints;
     bool compactPreviews;      // send previews with reduced bit depth (little RAM)
     // Below this much free heap a conversion is run at a reduced size
     // (0 = never). The reduction is reported to the user.

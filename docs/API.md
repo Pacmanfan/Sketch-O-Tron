@@ -192,7 +192,8 @@ Artwork object:
 | `name` | string | 1..40 bytes |
 | `created` | int | Unix seconds |
 | `favorite` | bool | |
-| `has_original`, `original_format` | bool, string | `"png"`, `"jpeg"`, `"bmp"` or `""` when the original file was not kept |
+| `has_original`, `original_format` | bool, string | `"png"`, `"jpeg"`, `"bmp"`, `"svg"` or `""` when the original file was not kept |
+| `vector` | bool | The artwork is an SVG line drawing: its original is the SVG (always kept), the algorithm `vector` draws its lines, and its stored image is those lines one pixel wide |
 | `width`, `height` | int | Size of the stored (normalized grayscale) image |
 | `processed` | bool | Conversion settings were saved with it |
 | `algorithm`, `style` | string | Keys of the saved settings |
@@ -203,14 +204,14 @@ Artwork object:
 | Method | Path | Request | Success | Errors |
 |---|---|---|---|---|
 | GET | `/artworks` | Query `filter` = `all` (default), `recent` (newest 8), `favorites`, `drawn` | `200 {"artworks":[...]}`, newest first | `400` unknown filter |
-| POST | `/artworks` | Body: the PNG, JPEG or BMP file. Query `name` (default `Upload`; sanitized) | `201` artwork object | `400 invalid_argument` empty body; `400 corrupt` damaged file; `413` file or pixel dimensions over the limits; `415` unknown format; `507` library full (64), storage full or out of memory |
+| POST | `/artworks` | Body: the PNG, JPEG, BMP or SVG file (an SVG is recognised by its content; it is saved with the `vector` algorithm as its conversion). Query `name` (default `Upload`; sanitized) | `201` artwork object | `400 invalid_argument` empty body; `400 corrupt` damaged file or malformed SVG; `400 invalid_argument` an SVG without lines to draw or without a size (`viewBox`, or `width` and `height`); `413` file or pixel dimensions over the limits (the file limit, `max_upload_bytes`, applies to an SVG too: 64 KB on the device); `415` unknown format; `507` library full (64), storage full or out of memory |
 | GET | `/artworks/{id}` | | `200` artwork object plus `settings` (conversion settings object, 5.4) | `404` |
 | PATCH | `/artworks/{id}` | `{"name": string, "favorite": bool}`, both optional | `200` artwork object | `400` wrong type or invalid name (nothing is changed); `404` |
 | DELETE | `/artworks/{id}` | | `200 {"ok":true}`; saved jobs are kept | `404`; `409 busy` the artwork is being processed |
 | GET | `/artworks/{id}/image` | | `200 image/bmp` stored image | `404`; `400 corrupt`; `507` |
 | GET | `/artworks/{id}/thumb` | | `200 image/bmp`, 64x48 | as above |
-| GET | `/artworks/{id}/original` | | `200` the uploaded file, `image/png`, `image/jpeg` or `image/bmp` | `404` unknown id or original not kept |
-| POST | `/artworks/{id}/duplicate` | `{"name": string}` optional (default `"<name> copy"`) | `201` artwork object of the copy (no original, same saved settings) | `400` invalid name; `404`; `507` |
+| GET | `/artworks/{id}/original` | | `200` the uploaded file, streamed: `image/png`, `image/jpeg` or `image/bmp`; an SVG as `application/octet-stream`, so a browser never runs script it may carry from the device's address | `404` unknown id or original not kept |
+| POST | `/artworks/{id}/duplicate` | `{"name": string}` optional (default `"<name> copy"`) | `201` artwork object of the copy (same saved settings; no original, except an SVG artwork's copy, which has its own copy of the SVG) | `400` invalid name; `404`; `507` |
 
 Names: 1..40 bytes, no control characters, `/` or `\`, no leading or trailing space. `PATCH`
 validates both fields before changing anything. The original file is stored only when enough free
@@ -290,6 +291,7 @@ Algorithms (value, key) and the styles that can draw them:
 | 4 | `stipple` | `connected` |
 | 5 | `contour` | `outline`, `sketch`, `outline_shade` |
 | 6 | `grayscale` | `raster`, `crosshatch`, `sketch`, `outline_shade` |
+| 7 | `vector` | `outline` (the SVG's own lines; only for an artwork with `vector` true, otherwise processing fails with `400 invalid_argument`) |
 
 Style values: 0 `raster`, 1 `connected`, 2 `outline`, 3 `crosshatch`, 4 `sketch`,
 5 `outline_shade`. An incompatible pair is rejected with `400`.

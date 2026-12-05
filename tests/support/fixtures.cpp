@@ -94,6 +94,47 @@ std::vector<std::string> writeTestGallery(IFileSystem& fs) {
     return ids;
 }
 
+std::string lineDrawingSvg() {
+    return "<?xml version=\"1.0\"?>\n"
+           "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 120\" data-sot-order=\"as-written\">\n"
+           "<path d=\"M10 10 H150 V110 H10 Z\"/>\n"
+           "<path d=\"M10 10 L150 110\"/>\n"
+           "<circle cx=\"80\" cy=\"60\" r=\"30\"/>\n"
+           "</svg>\n";
+}
+
+void addGalleryLines(MemFileSystem& fs, const std::string& id, const std::string& looks, bool withFile) {
+    std::string* index = fs.raw("/gallery/index.tsv");
+    if (!index) return;
+    const size_t rec = index->find("P\t" + id + "\t");
+    if (rec == std::string::npos) return;
+    const size_t end = index->find('\n', rec);
+    std::vector<std::string> f;
+    for (size_t at = rec; at <= end;) {
+        size_t tab = index->find('\t', at);
+        if (tab == std::string::npos || tab > end) tab = end;
+        f.push_back(index->substr(at, tab - at));
+        at = tab + 1;
+    }
+    if (f.size() < 13) return;
+    f[6] = looks;                                       // "P" is field 0: the looks are field 6, the flags field 9
+    f[9] = f[9].empty() ? "svg" : f[9] + ",svg";
+    std::string line;
+    for (size_t i = 0; i < f.size(); i++) line += (i ? "\t" : "") + f[i];
+    index->replace(rec, end - rec, line);
+    if (withFile) {
+        const std::string svg = lineDrawingSvg();
+        (void)fs.writeFile("/gallery/" + id + ".svg", svg.data(), svg.size());
+    }
+}
+
+std::string readAll(IReadStream& in) {
+    std::string out;
+    uint8_t buf[512];
+    for (size_t n; (n = in.read(buf, sizeof buf)) > 0;) out.append(reinterpret_cast<const char*>(buf), n);
+    return out;
+}
+
 AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork, IStepperDriver* hardware) : fs(storage ? storage : std::make_shared<MemFileSystem>()) {
     clock.setUnixTime(1700000000);
     Platform p;

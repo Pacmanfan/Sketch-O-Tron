@@ -1417,3 +1417,41 @@ TEST(sim_kiosk_geometry_check_finds_small_targets) {
     CHECK(!geometryProblems(sim, "main").empty());
     removeHostTree(sim.options().dataDir);
 }
+
+TEST(sim_kiosk_an_svg_picture_also_cycles_to_its_lines) {
+    // REQ-CHAT-20261205-016: a picture with its own SVG lines starts at the Lines look,
+    // and tapping cycles the eight looks and Lines; a raster picture never offers Lines
+    // (sim_kiosk_tapping_the_picture_cycles_the_looks).
+    Simulator sim(kioskOptions("kiosk_lines"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    const std::string svg = lineDrawingSvg();
+    ArtworkMeta m;
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(svg.data()), svg.size(), "Lines", m));
+    sim.step(100);
+    const auto list = app.library().filtered(ArtworkFilter::All);
+    size_t at = 0;
+    while (at < list.size() && list[at]->id != m.id) at++;
+    REQUIRE(at < list.size());
+    for (size_t i = 0; i < at; i++) sim.click(kKNext.x, kKNext.y);
+    sim.click(kKRight.x, kKRight.y);                                     // Next: Style
+    REQUIRE(app.workspace().artworkId == m.id);
+    settle(sim);
+    const int lines = lookIndex("lines");
+    CHECK_EQ(currentLook(sim), lines);                                   // its own lines first
+    CHECK(app.workspace().hasPath);
+    CHECK(previewIsThePath(sim));
+    for (int i = 1; i <= 9; i++) {                                       // the eight looks, then its lines again
+        sim.click(kKPreview.x, kKPreview.y);
+        settle(sim);
+        CHECK_EQ(currentLook(sim), (lines + i) % 9);
+        // The other looks convert its picture, which is its lines one pixel wide: a look
+        // that fills dark areas (Crosshatch) finds nothing and says so.
+        CHECK(app.workspace().hasPath || !app.processingStatus().ok());
+        if (app.workspace().hasPath) CHECK(previewIsThePath(sim));
+    }
+    CHECK(app.workspace().hasPath);                                      // its lines again
+    CHECK(previewIsThePath(sim));
+    checkGeometry(sim, "style");
+    removeHostTree(sim.options().dataDir);
+}

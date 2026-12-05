@@ -76,6 +76,7 @@ TEST(memory_lab_prints_peaks_when_asked) {
         for (int a = 0; a < static_cast<int>(Algorithm::Count); a++)
             for (int st = 0; st < static_cast<int>(Style::Count); st++) {
                 if (!isCompatible(static_cast<Algorithm>(a), static_cast<Style>(st))) continue;
+                if (static_cast<Algorithm>(a) == Algorithm::Vector) continue;   // no picture to convert (measured with an SVG below)
                 PosixFileSystem fs(scratchDir("memlab"));
                 (void)fs.makeDir("/tmp");
                 PipelineInput in;
@@ -125,12 +126,43 @@ GrayImage sampleImage(const SampleArtwork& art) {
 // A full conversion with the device's limits, working memory `work` bytes,
 // under a hard cap on the C++ heap. Returns the status; a bad_alloc that
 // escapes is reported as OutOfMemory.
+// A dense SVG line drawing, for the "lines" look (Algorithm::Vector): a
+// spiral of 12,000 points in pieces of 400 and 400 small circles, drawn as
+// written (as tools/vectorize writes them) or ordered by the planner.
+std::string denseSvg(bool asWritten) {
+    std::string s = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 700'";
+    if (asWritten) s += " data-sot-order='as-written'";
+    s += ">";
+    const int n = 12000;
+    char buf[64];
+    for (int i = 0; i < n - 1; i += 399) {
+        s += "<path d='M";
+        for (int k = i; k <= std::min(i + 399, n - 1); k++) {
+            const double t = k * 0.02, r = 5 + k * 0.028;
+            snprintf(buf, sizeof buf, "%s%.1f %.1f", k == i ? "" : " L", 500 + r * std::cos(t), 350 + r * 0.68 * std::sin(t));
+            s += buf;
+        }
+        s += "'/>";
+    }
+    for (int c = 0; c < 400; c++) {
+        snprintf(buf, sizeof buf, "<circle cx='%d' cy='%d' r='6'/>", 20 + (c % 40) * 24, 20 + (c / 40) * 66);
+        s += buf;
+    }
+    return s + "</svg>";
+}
+
 Status deviceConversion(const GrayImage& source, const ConversionSettings& settings, size_t work, size_t capBytes, bool lowWidth,
                         IFileSystem& fs, PathStore& path, PathStats* stats = nullptr, size_t* peak = nullptr) {
     PipelineInput in;
     GrayImage src = source;
     in.source = &src;
     in.settings = settings;
+    // On the device the SVG is read from the memory card: its text is not on the heap.
+    std::unique_ptr<StringReadStream> svg;
+    if (settings.algorithm() == Algorithm::Vector) {
+        svg.reset(new StringReadStream(denseSvg(lowWidth)));
+        in.vectorSource = svg.get();
+    }
     in.limits = ResourceLimits::embedded();
     in.limits.workMemoryBytes = work;
     if (lowWidth) in.limits.maxWorkingWidth = in.limits.lowMemoryWorkingWidth;
@@ -183,7 +215,7 @@ TEST(memory_every_style_at_its_densest_converts_within_the_device_heap) {
                 }
             }
     }
-    CHECK_EQ(runs, 4 * 17 * 2);
+    CHECK_EQ(runs, 4 * 18 * 2);   // 18 compatible algorithm x style pairs (the last: SVG lines, as an outline)
     CHECK(worst < 56 * 1024);
     std::vector<FileInfo> left;
     (void)fs.list("/tmp", left);

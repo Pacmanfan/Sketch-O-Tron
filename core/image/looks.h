@@ -3,7 +3,9 @@
 //
 // A look is data, not code: an existing algorithm + drawing style with preset
 // values, plus up to three friendly controls that each set one existing
-// parameter to one of two or three fixed values. Applying a look produces an
+// parameter to one of two or three fixed values. The last look, "Lines",
+// draws a picture's own SVG lines (REQ-CHAT-20261205-016): it is offered only
+// for pictures that have them, and has no controls. Applying a look produces an
 // ordinary ConversionSettings value, which the one conversion pipeline
 // processes exactly as it processes the full interface's settings. Nothing
 // here converts images or plans paths.
@@ -34,11 +36,17 @@ struct Look {
     const char* label;             // shown on the touchscreen ("Photo")
     ConversionSettings base;       // algorithm, style and preset values
     LookControl controls[kLookControls];
+    bool vectorOnly = false;       // only for a picture with SVG lines (ArtworkMeta::isVector)
     int controlCount() const;
+    // Whether the look can draw a picture that has (or has not) SVG lines.
+    bool availableFor(bool vector) const { return vector || !vectorOnly; }
 };
 
-// The looks of the simple mode, in the order a tap cycles through them.
+// The looks of the simple mode, in the order a tap cycles through them: the
+// eight owner-approved looks, then "lines".
 const std::vector<Look>& looks();
+// The index of the look with this key, or -1.
+int lookIndex(const char* key);
 
 // Settings for a look: its base values, the picture's own framing and image
 // adjustments kept from `current` (crop, rotation, scale, brightness, invert),

@@ -5,12 +5,16 @@
 #include <cstring>
 
 #include "common/util.h"
+#include "drawing/svg.h"
 #include "image/decode.h"
 
 namespace sot {
 
 namespace {
 const uint64_t kReserveBytes = 48 * 1024;                    // kept free for jobs and settings
+// An SVG is copied in pieces of this size: on the device every piece opens
+// and closes the file again, and the gallery's drawings are up to ~400 KB.
+const size_t kCopyChunk = 4096;
 
 std::string artPath(const std::string& id, const char* ext) { return "/art/" + id + ext; }
 
@@ -277,7 +281,7 @@ std::string Library::newJobId() { return newId("job", "job"); }
 
 Status Library::writeMeta(const ArtworkMeta& m) { return writeSealed(fs_, artPath(m.id, ".meta"), m.toJson().dump()); }
 
-Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen) {
+Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen, IReadStream* originalStream) {
     if (artworks_.size() >= kMaxArtworks) return makeError(ErrorCode::StorageFull, "The library is full (" + std::to_string(kMaxArtworks) + " artworks). Delete some artwork first");
     // Reduce to the stored size only when needed (no copy otherwise).
     GrayImage reduced;
@@ -300,7 +304,17 @@ Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_
     // Data files first, metadata last: an artwork exists once its .meta does.
     st = writeGrayFile(fs_, artPath(meta.id, ".gray"), *norm);
     if (st.ok()) st = writeGrayFile(fs_, artPath(meta.id, ".thumb"), thumb);
-    if (st.ok() && original && originalLen) {
+    if (st.ok() && meta.isVector()) {
+        // An SVG artwork is drawn from its SVG: it is kept, or the artwork is not stored.
+        if (originalStream) {
+            st = copyToFile(fs_, *originalStream, artPath(meta.id, ".orig"), kReserveBytes, kCopyChunk);
+        } else if (original && originalLen) {
+            st = fs_.usedBytes() + originalLen + kReserveBytes <= total ? atomicWrite(fs_, artPath(meta.id, ".orig"), original, originalLen)
+                                                                       : makeError(ErrorCode::StorageFull, "Not enough free storage for this artwork");
+        } else {
+            st = makeError(ErrorCode::InvalidArgument, "An SVG artwork needs its SVG");
+        }
+    } else if (st.ok() && original && originalLen) {
         // The original is optional: keep it only when comfortable space remains.
         if (fs_.usedBytes() + originalLen + kReserveBytes * 2 <= total && atomicWrite(fs_, artPath(meta.id, ".orig"), original, originalLen).ok()) {
             // format already set by the caller
@@ -321,6 +335,24 @@ Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_
 }
 
 Status Library::importImage(const uint8_t* data, size_t len, const std::string& name, int64_t now, ArtworkMeta& out) {
+    if (looksLikeSvg(data, len)) {
+        // Read once: checked, and its lines drawn as its picture at the stored size.
+        GrayImage img;
+        SvgReadStats stats;
+        MemoryReadStream in(data, len);
+        Status st = renderSvg(in, limits_.maxNormalizedDim, limits_.maxSvgShapePoints, img, &stats);
+        if (!st.ok()) return st;
+        ArtworkMeta m;
+        m.name = sanitizeName(name);
+        m.created = now;
+        m.originalFormat = "svg";
+        st = storeImage(img, m, data, len);
+        if (!st.ok()) return st;
+        log_.logf(LogLevel::Info, "storage", "Imported '%s' (SVG, %u lines, %u points) as %s", m.name.c_str(), static_cast<unsigned>(stats.strokes),
+                  static_cast<unsigned>(stats.points), m.id.c_str());
+        out = m;
+        return Status::Ok();
+    }
     GrayImage img;
     ImageInfo info;
     Status st = decodeImage(data, len, limits_, img, &info);
@@ -344,6 +376,41 @@ Status Library::addImage(const GrayImage& img, const std::string& name, int64_t 
     Status st = storeImage(img, m, nullptr, 0);
     if (st.ok()) out = m;
     return st;
+}
+
+Status Library::addVectorImage(const GrayImage& img, IReadStream& svg, const std::string& name, int64_t now, ArtworkMeta& out) {
+    if (img.empty()) return makeError(ErrorCode::InvalidArgument, "Empty image");
+    ArtworkMeta m;
+    m.name = sanitizeName(name);
+    m.created = now;
+    m.originalFormat = "svg";
+    Status st = storeImage(img, m, nullptr, 0, &svg);
+    if (st.ok()) out = m;
+    return st;
+}
+
+Status Library::attachSvg(const std::string& id, IReadStream& svg) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (m->isVector()) return Status::Ok();
+    if (!m->originalFormat.empty()) return makeError(ErrorCode::InvalidState, "The artwork has an original image of its own");
+    Status st = copyToFile(fs_, svg, artPath(id, ".orig"), kReserveBytes, kCopyChunk);
+    if (!st.ok()) return st;
+    ArtworkMeta next = *m;
+    next.originalFormat = "svg";
+    st = writeMeta(next);
+    if (!st.ok()) {
+        fs_.remove(artPath(id, ".orig"));
+        return st;
+    }
+    *m = next;
+    return Status::Ok();
+}
+
+std::unique_ptr<IReadStream> Library::openOriginal(const std::string& id) {
+    const ArtworkMeta* m = find(id);
+    if (!m || m->originalFormat.empty()) return nullptr;
+    return fs_.openRead(artPath(id, ".orig"));
 }
 
 Status Library::loadImage(const std::string& id, GrayImage& out) {
@@ -422,7 +489,14 @@ Status Library::duplicate(const std::string& id, const std::string& name, int64_
     m.processed = settings ? true : src->processed;
     m.settings = settings ? *settings : src->settings;
     m.parentId = id;
-    st = storeImage(img, m, nullptr, 0);
+    if (src->isVector()) {   // the copy is drawn from the same SVG: it gets its own
+        std::unique_ptr<IReadStream> svg = openOriginal(id);
+        if (!svg) return makeError(ErrorCode::IoError, "The SVG of the artwork could not be read");
+        m.originalFormat = "svg";
+        st = storeImage(img, m, nullptr, 0, svg.get());
+    } else {
+        st = storeImage(img, m, nullptr, 0);
+    }
     if (st.ok()) out = m;
     return st;
 }

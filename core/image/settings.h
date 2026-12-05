@@ -15,7 +15,10 @@
 namespace sot {
 
 // Image-conversion algorithms: what marks are derived from the image.
-enum class Algorithm { Threshold = 0, FloydSteinberg, Bayer, Halftone, Stipple, Contour, Grayscale, Count };
+// Vector: no marks are derived; the artwork's own SVG lines are drawn
+// (REQ-CHAT-20261205-016). It needs an artwork that has them, and only the
+// "core" and "plan" parameters apply to it.
+enum class Algorithm { Threshold = 0, FloydSteinberg, Bayer, Halftone, Stipple, Contour, Grayscale, Vector, Count };
 // Drawing styles: how marks become stylus movement.
 enum class Style { Raster = 0, Connected, Outline, Crosshatch, Sketch, OutlineShade, Count };
 // How separate strokes are joined (the stylus cannot lift, section 8).

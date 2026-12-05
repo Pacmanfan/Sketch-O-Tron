@@ -110,11 +110,19 @@ void Ui::buildConvert() {
     });
     label(c, "Algorithm", x, 46, w, &lv_font_montserrat_12, kMuted);
     button(c, algorithmLabel(ws.settings.algorithm()), x, 60, w, 28, [this] {
+        // "SVG lines" only for a picture that has them (an SVG artwork).
+        const ArtworkMeta* art = app_.library().find(app_.workspace().artworkId);
+        const bool vector = art && art->isVector();
         std::vector<std::string> names;
-        for (int a = 0; a < static_cast<int>(Algorithm::Count); a++) names.push_back(algorithmLabel(static_cast<Algorithm>(a)));
-        menu("Algorithm", names, [this](int pick) {
+        std::vector<int> ids;
+        for (int a = 0; a < static_cast<int>(Algorithm::Count); a++) {
+            if (static_cast<Algorithm>(a) == Algorithm::Vector && !vector) continue;
+            names.push_back(algorithmLabel(static_cast<Algorithm>(a)));
+            ids.push_back(a);
+        }
+        menu("Algorithm", names, [this, ids](int pick) {
             ConversionSettings s = app_.workspace().settings;
-            s.set(Param::Algorithm, pick);
+            s.set(Param::Algorithm, ids[static_cast<size_t>(pick)]);
             // Keep the pair valid: fall back to a style that can draw this algorithm.
             s.set(Param::Style, static_cast<int>(compatibleStyle(s.algorithm(), s.style())));
             s.name = "Custom";

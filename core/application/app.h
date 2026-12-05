@@ -259,6 +259,7 @@ private:
     void feedMotion();
     Status requireIdleMotion() const;
     ConversionSettings defaultConversion() const;
+    ConversionSettings linesConversion() const;   // the "lines" look at its start
     Status galleryCopy(const std::string& galleryId, ArtworkMeta& out);
     void seedArtwork();
 

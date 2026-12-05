@@ -122,9 +122,16 @@ $('artGrid').onclick = run(async (ev) => {
   loadArtwork();
 });
 // Images larger than the device can decode are reduced here before the
-// upload; the device still validates whatever it receives.
+// upload; the device still validates whatever it receives. An SVG line
+// drawing is sent as it is: the device draws its lines, so a picture of it
+// would lose them.
+const isSvg = (file) => file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
 async function fitForDevice(file) {
   const lim = state.device.limits;
+  if (isSvg(file)) {
+    if (file.size > lim.max_upload_bytes) throw new Error('This SVG is ' + bytes(file.size) + '; this device accepts at most ' + bytes(lim.max_upload_bytes) + ' in one upload. Copy larger drawings to the memory card\'s gallery instead.');
+    return file;
+  }
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, lim.max_source_dim / Math.max(bmp.width, bmp.height), Math.sqrt(lim.max_source_pixels / (bmp.width * bmp.height)));
   if (scale >= 1 && file.size <= lim.max_upload_bytes) return file;
@@ -166,6 +173,7 @@ async function loadSchema() {
   $('algorithm').innerHTML = state.schema.algorithms.map((a, i) => '<option value="' + i + '">' + esc(a.label) + '</option>').join('');
 }
 function applies(p, alg, style) {
+  if (alg === 'vector') return p.group === 'plan';   // SVG lines are drawn as they are: only the planning applies
   if (!/^(alg|style):/.test(p.group)) return p.group !== 'core';
   return p.group.split(';').some((cl) => {
     const [kind, list] = cl.split(':');
@@ -179,6 +187,9 @@ function renderParams(ws) {
   $('style').innerHTML = sc.styles.map((st, i) => ok.includes(st.key) ? '<option value="' + i + '">' + esc(st.label) + '</option>' : '').join('');
   $('style').value = s.style;
   $('algorithm').value = s.algorithm;
+  // "SVG lines" only for a picture that has them.
+  const art = (state.art || []).find((x) => x.id === ws.artwork_id);
+  for (const o of $('algorithm').options) if (sc.algorithms[+o.value].key === 'vector') o.disabled = !(art && art.vector);
   $('profile').value = state.profiles.some((p) => p.name === s.name) ? s.name : 'Custom';
   const style = sc.styles[s.style].key;
   $('params').innerHTML = sc.params.filter((p) => applies(p, alg, style)).map((p) => {

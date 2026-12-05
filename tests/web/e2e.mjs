@@ -161,6 +161,20 @@ async function main() {
   await shot('web-settings');
   await js("document.querySelector('[data-view=diagnostics]').click()");
   check(await until("/Firmware version/.test(document.getElementById('diag').textContent)", 'diagnostics load'), 'diagnostics page');
+
+  // 10. an SVG line drawing is sent as it is and drawn as its lines (REQ-CHAT-20261205-016)
+  const svg = join(work, 'lines.svg');
+  writeFileSync(svg, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><path d="M10 10 H150 V110 H10 Z"/><circle cx="80" cy="60" r="30"/></svg>');
+  await js("document.querySelector('[data-view=artwork]').click()");
+  const doc2 = await cdp('DOM.getDocument');
+  const node2 = await cdp('DOM.querySelector', {nodeId: doc2.result.root.nodeId, selector: '#upload'});
+  await cdp('DOM.setFileInputFiles', {nodeId: node2.result.nodeId, files: [svg]});
+  await until("document.getElementById('uploadInfo').textContent.startsWith('Uploaded')", 'SVG upload finishes');
+  const drawn = (await api('GET', '/artworks')).artworks.find((a) => a.name === 'lines');
+  check(drawn && drawn.vector && drawn.original_format === 'svg', 'an SVG upload is kept as its lines');
+  await js("document.querySelector('[data-view=converter]').click()");
+  await until("document.getElementById('convTitle').textContent === 'lines'", 'converter shows the SVG');
+  check(await js("document.getElementById('algorithm').selectedOptions[0].textContent") === 'SVG lines', 'the SVG is drawn as its lines');
   ws.close();
 }
 

@@ -108,6 +108,7 @@ Status Gallery::parsePicture(const std::string& line, const std::vector<GalleryC
     p.height = static_cast<int>(h);
     for (const auto& flag : list(f[9]))
         if (flag == "starter") p.starter = true;
+        else if (flag == "svg") p.svg = true;
     p.description = f[10];
     p.source = f[11];
     p.licence = f[12];
@@ -368,6 +369,13 @@ Status Gallery::loadPicture(const std::string& id, const ResourceLimits& limits,
 Status Gallery::loadThumb(const std::string& id, GrayImage& out) const {
     if (!validId(id)) return makeError(ErrorCode::InvalidArgument, "Not a gallery picture id");
     return loadGray(dir_ + "/" + id + ".t.gray", "The gallery's thumbnail of " + id, kGalleryThumbW, kGalleryThumbH, out);
+}
+
+std::unique_ptr<IReadStream> Gallery::openSvg(const std::string& id) const {
+    if (!validId(id)) return nullptr;
+    const std::string path = dir_ + "/" + id + ".svg";
+    if (!fs_.exists(path)) return nullptr;
+    return fs_.openRead(path);
 }
 
 }  // namespace sot

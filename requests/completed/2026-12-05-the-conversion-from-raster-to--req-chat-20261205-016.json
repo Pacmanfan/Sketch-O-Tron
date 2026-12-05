@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261205-016",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T12:59:29-05:00",
+  "created_utc": "2026-12-05T17:59:29+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The conversion from raster to line is not working very well. We need to support SVG images, and have a set of default SVG images. I would prefer to keep all the images that I provided (the 24) and convert them to SVG, upload them to the card so they are ready. I think we can do a better job pre-converting the images to SVG on this computer. Go ahead and do that. I want to see a side by side comparision of the original artwork and the SVG conversion. Iterate through this and measure error to ensure the conversion process is accurate. Do some web research to see best methods",
+  "file": "requests/inbox/2026-12-05-the-conversion-from-raster-to--req-chat-20261205-016.md",
+  "attachments": [],
+  "context": "Owner, chat, 2026-12-05, after REQ-CHAT-20261205-015 (all 24 owner pictures as gallery starters, gallery format 2). The device converts rasters to a stylus path with eight looks (core/image, core/application/pipeline); ADR-000212 rejected an SVG renderer on the device. The owner's 24 pictures are examples/artwork/*.jpg, catalogued in examples/gallery/catalog.json.",
+  "text_sha256": "83a49d9162cfa14f3e02a45aee796f6d8157a319d125227c4e3ce719deb03552",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want, need to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "We need to support SVG images, and have a set of default SVG images."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want to see a side by side comparision of the original artwork and the SVG conversion."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 4,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-05T18:40:06.927776+00:00",
+      "text": "It would also be great if wecould incorporate this new optimized algorithm into the sketch-o-tron firmware once you're done.",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000081"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T19:06:18.058420+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000081",
+        "at": "2026-12-05T19:06:11.912607+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "51b4319e4bbdebb33c4c0504259457f30ceef5b0265e68428c45150aff6a982f",
+        "test_runs": [
+          "20261205T140242-602967",
+          "20261205T140502-611469"
+        ]
+      }
+    ]
+  }
+}

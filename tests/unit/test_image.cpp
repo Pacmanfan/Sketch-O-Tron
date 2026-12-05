@@ -307,6 +307,10 @@ TEST(image_conversion_is_reproducible_for_every_algorithm) {
         s.set(Param::Algorithm, a);
         s.set(Param::Style, static_cast<int>(compatibleStyle(static_cast<Algorithm>(a), Style::Raster)));
         Converted c1, c2;
+        if (static_cast<Algorithm>(a) == Algorithm::Vector) {   // SVG lines are drawn, not converted from a picture
+            CHECK_CODE(convertImage(working, s, kLimits, c1), ErrorCode::InvalidArgument);
+            continue;
+        }
         REQUIRE_OK(convertImage(working, s, kLimits, c1));
         REQUIRE_OK(convertImage(working, s, kLimits, c2));
         CHECK(c1.preview() == c2.preview());

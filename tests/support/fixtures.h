@@ -26,6 +26,17 @@ std::string scratchDir(const std::string& name);
 // "calibration" with c0. Returns the picture ids in index order.
 std::vector<std::string> writeTestGallery(sot::IFileSystem& fs);
 
+// A small line drawing as tools/vectorize writes it: 160 x 120 user units, its
+// shapes in drawing order (data-sot-order="as-written"): a frame, a diagonal
+// and a circle.
+std::string lineDrawingSvg();
+// Gives picture `id` of writeTestGallery its line drawing, as
+// tools/gallery/build_gallery.py does: the "svg" flag, `looks` as its
+// recommended looks and, unless withFile is false, <id>.svg.
+void addGalleryLines(sot::MemFileSystem& fs, const std::string& id, const std::string& looks = "lines,photo", bool withFile = true);
+// Everything a stream gives.
+std::string readAll(sot::IReadStream& in);
+
 struct TestNetwork : sot::INetworkLink {
     bool active = false;
     bool failStart = false;

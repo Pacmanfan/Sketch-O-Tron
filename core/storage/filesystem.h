@@ -39,6 +39,20 @@ private:
     size_t pos_ = 0;
 };
 
+// Read stream over bytes the caller keeps alive (no copy: an upload body).
+class MemoryReadStream : public IReadStream {
+public:
+    MemoryReadStream(const uint8_t* data, size_t len) : data_(data), len_(len) {}
+    size_t read(uint8_t* buf, size_t n) override;
+    uint64_t size() const override { return len_; }
+    bool seek(uint64_t pos) override;
+
+private:
+    const uint8_t* data_;
+    size_t len_;
+    size_t pos_ = 0;
+};
+
 // Paths are absolute within the store, '/'-separated, e.g. "/art/a0001.meta".
 class IFileSystem {
 public:
@@ -62,6 +76,12 @@ public:
     // buffers) may give them back. The next operation takes them again.
     virtual void relax() {}
 };
+
+// Copies a stream into a file in pieces of `chunk` bytes, through
+// `path`.tmp renamed at the end (removed when anything fails): the copy is
+// never in memory as a whole. Fails with StorageFull when the copy would
+// leave less than `reserve` bytes free.
+Status copyToFile(IFileSystem& fs, IReadStream& in, const std::string& path, uint64_t reserve = 0, size_t chunk = 2048);
 
 // In-memory filesystem with a capacity limit and fault injection. Used by
 // the unit tests and available as a volatile store.

@@ -19,6 +19,7 @@ ResourceLimits ResourceLimits::desktop() {
     l.maxMarkPoints = 400000;
     l.pathMemoryBytes = 64u * 1024u * 1024u;   // a desktop keeps the path in memory
     l.maxJobBytes = 2u * 1024u * 1024u;
+    l.maxSvgShapePoints = 1000000;
     l.compactPreviews = false;
     l.lowMemoryThreshold = 0;
     l.lowMemoryWorkingWidth = 0;
@@ -51,6 +52,9 @@ ResourceLimits ResourceLimits::embedded() {
     // scratch file. Measured: docs/PERFORMANCE.md.
     l.pathMemoryBytes = 8192;
     l.maxJobBytes = 48u * 1024u;
+    // 8 KB of points (16 KB while the vector grows); the gallery's SVGs keep
+    // every shape under 500 points (tools/vectorize).
+    l.maxSvgShapePoints = 1024;
     l.compactPreviews = true;
     // With the Wi-Fi access point running about 70 KB less heap is free.
     l.lowMemoryThreshold = 110u * 1024u;

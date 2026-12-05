@@ -16,6 +16,15 @@ namespace sot {
 
 struct PipelineInput {
     const GrayImage* source = nullptr;      // normalized artwork
+    // Optional: an SVG line drawing (drawing/svg.h, REQ-CHAT-20261205-016).
+    // Its shapes are drawn as they are, fitted into the area inside the
+    // margin (centred, proportions kept, anything outside its frame cut
+    // off): no conversion; the settings' framing, adjustments and style do
+    // not apply, connect, quality, simplify and seed do. `source` is still
+    // needed: the stored picture of the drawing, the "before" view. The
+    // application gives it for Algorithm::Vector (the "lines" look), which
+    // is refused without it.
+    IReadStream* vectorSource = nullptr;
     GrayImage* releaseSource = nullptr;     // optional: the same image, freed as soon as it has been framed
     ConversionSettings settings;
     bool withPath = true;                   // false: stop after the conversion

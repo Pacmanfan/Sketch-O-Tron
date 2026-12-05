@@ -43,7 +43,7 @@ struct ArtworkMeta {
     std::string name;
     int64_t created = 0;
     bool favorite = false;
-    std::string originalFormat;      // "png" | "jpeg" | "bmp" | "" (no original stored)
+    std::string originalFormat;      // "png" | "jpeg" | "bmp" | "svg" | "" (no original stored)
     int width = 0;                   // normalized image size
     int height = 0;
     bool processed = false;          // conversion settings were saved for it
@@ -52,6 +52,13 @@ struct ArtworkMeta {
     uint32_t drawnCount = 0;
     int64_t lastDrawn = 0;
     std::string parentId;            // artwork this is a version/duplicate of
+
+    // An SVG artwork (REQ-CHAT-20261205-016): its original is an SVG line
+    // drawing, which the "lines" look (Algorithm::Vector) draws as it is; its
+    // image is a picture of it (a gallery picture's own, or the lines drawn
+    // by renderSvg), for the previews and every other look. An SVG original
+    // is never dropped to save space: without it the artwork is refused.
+    bool isVector() const { return originalFormat == "svg"; }
 
     Json toJson() const;
     static Status fromJson(const Json& j, ArtworkMeta& out);
@@ -101,10 +108,19 @@ public:
     std::vector<const ArtworkMeta*> filtered(ArtworkFilter f) const;   // newest first
     const ArtworkMeta* find(const std::string& id) const;
 
-    // Validates, decodes, normalizes and stores an image file.
+    // Validates, decodes, normalizes and stores an image file; an SVG
+    // (looksLikeSvg) is read once to check it and to draw its picture.
     Status importImage(const uint8_t* data, size_t len, const std::string& name, int64_t now, ArtworkMeta& out);
     // Stores an already decoded image (bundled samples).
     Status addImage(const GrayImage& img, const std::string& name, int64_t now, ArtworkMeta& out);
+    // Stores an image with the SVG drawing made of it (a gallery picture),
+    // the SVG copied from `svg` in small pieces.
+    Status addVectorImage(const GrayImage& img, IReadStream& svg, const std::string& name, int64_t now, ArtworkMeta& out);
+    // Gives an artwork that has no original the SVG drawing made of its picture
+    // (a gallery copy made before the gallery had it).
+    Status attachSvg(const std::string& id, IReadStream& svg);
+    // The original file as a stream (an SVG is read as it is drawn, never whole).
+    std::unique_ptr<IReadStream> openOriginal(const std::string& id);
     Status loadImage(const std::string& id, GrayImage& out);
     Status loadThumb(const std::string& id, GrayImage& out);
     Status loadOriginal(const std::string& id, std::string& data);
@@ -161,7 +177,10 @@ public:
 
 private:
     Status writeMeta(const ArtworkMeta& m);
-    Status storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen);
+    // The original comes from memory (`original`) or a stream; an SVG one
+    // (meta.originalFormat "svg") is required, any other kept only when there
+    // is room for it.
+    Status storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen, IReadStream* originalStream = nullptr);
     Status indexJob(const std::string& id, JobSummary& out);
     Status adoptJob(const std::string& id, const std::string& artworkId, bool linkArtwork, JobSummary* out);
     std::string newId(const char* prefix, const char* counterKey);

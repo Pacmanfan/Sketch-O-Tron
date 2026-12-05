@@ -37,6 +37,7 @@ uint64_t logTime(void* ctx) { return static_cast<IClock*>(ctx)->nowMs(); }
 struct Application::ProcessResult {
     // in
     GrayImage source;
+    std::unique_ptr<IReadStream> vector;   // the artwork's SVG, for the "lines" look (Algorithm::Vector)
     ConversionSettings settings;
     bool withPath = false;
     int drawWidth = 0, drawHeight = 0, margin = 0;
@@ -203,6 +204,14 @@ Status Application::importArtwork(const uint8_t* data, size_t len, const std::st
         revision_++;
         return st;
     }
+    if (out.isVector()) {   // an SVG is drawn as its lines unless another look is chosen
+        Status s2 = library_.saveConversion(out.id, linesConversion());
+        if (s2.ok()) {
+            if (const ArtworkMeta* m = library_.find(out.id)) out = *m;
+        } else {
+            log_.log(LogLevel::Warn, "app", "The SVG's look was not stored: " + s2.message);
+        }
+    }
     revision_++;
     return st;
 }
@@ -285,7 +294,38 @@ void Application::seedArtwork() {
                 out += done[i] + "\n";
         if (out != text) fs.writeFile(kGalleryStarters, out.data(), out.size());
         if (fs.exists(kGallerySeededFlag)) fs.remove(kGallerySeededFlag);
+        // Copies made before their gallery picture had its line drawing get it
+        // now, once (a copy that has it, or an original of its own, is left
+        // alone), and are drawn with it: the "lines" look becomes their
+        // conversion; the other looks stay a tap away (REQ-CHAT-20261205-016).
+        std::vector<std::pair<std::string, std::string>> plain;   // artwork id, gallery id
+        for (const auto& a : library_.artworks())
+            if (a.parentId.compare(0, 8, "gallery:") == 0 && a.originalFormat.empty()) plain.emplace_back(a.id, a.parentId.substr(8));
+        for (const auto& c : plain) {
+            GalleryPicture pic;
+            if (!gallery_.find(c.second, pic).ok() || !pic.svg) continue;
+            std::unique_ptr<IReadStream> svg = gallery_.openSvg(pic.id);
+            if (!svg) continue;
+            Status s2 = library_.attachSvg(c.first, *svg);
+            svg.reset();
+            if (!s2.ok()) {
+                log_.log(LogLevel::Warn, "gallery", "The line drawing of " + pic.id + " was not added to " + c.first + ": " + s2.message);
+                if (s2.code == ErrorCode::StorageFull) break;
+                continue;
+            }
+            s2 = library_.saveConversion(c.first, linesConversion());
+            log_.log(s2.ok() ? LogLevel::Info : LogLevel::Warn, "gallery",
+                     "Added the line drawing of '" + pic.name + "' to " + c.first + (s2.ok() ? "" : " (its look was not changed: " + s2.message + ")"));
+        }
     }
+}
+
+ConversionSettings Application::linesConversion() const {
+    const int i = lookIndex("lines");
+    if (i < 0) return defaultConversion();
+    int choice[kLookControls];
+    lookStartChoices(looks()[static_cast<size_t>(i)], choice);
+    return applyLook(looks()[static_cast<size_t>(i)], defaultConversion(), choice);
 }
 
 ConversionSettings Application::defaultConversion() const {
@@ -308,7 +348,11 @@ Status Application::galleryCopy(const std::string& galleryId, ArtworkMeta& out) 
     SOT_GUARD_BEGIN
     GrayImage img;   // the stored picture as it is: no decoding
     st = gallery_.loadPicture(pic.id, p_.limits, img);
-    if (st.ok()) st = library_.addImage(img, pic.name, p_.clock->unixTime(), out);
+    // With its line drawing when it has one (copied in small pieces);
+    // without, if that cannot be opened, rather than not at all.
+    std::unique_ptr<IReadStream> svg = st.ok() && pic.svg ? gallery_.openSvg(pic.id) : nullptr;
+    if (st.ok() && pic.svg && !svg) log_.log(LogLevel::Warn, "gallery", "The line drawing of " + pic.id + " is missing; the picture is added without it");
+    if (st.ok()) st = svg ? library_.addVectorImage(img, *svg, pic.name, p_.clock->unixTime(), out) : library_.addImage(img, pic.name, p_.clock->unixTime(), out);
     SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to use this picture"))
     if (!st.ok()) return st;
     log_.log(LogLevel::Info, "gallery", "Added '" + pic.name + "' from the gallery as " + out.id);
@@ -319,6 +363,7 @@ Status Application::galleryCopy(const std::string& galleryId, ArtworkMeta& out) 
         size_t i = 0;
         while (i < looks().size() && key != looks()[i].key) i++;
         if (i == looks().size()) continue;   // a look this firmware does not have
+        if (!looks()[i].availableFor(out.isVector())) continue;
         int choice[kLookControls];
         lookStartChoices(looks()[i], choice);
         const ConversionSettings s = applyLook(looks()[i], defaultConversion(), choice);
@@ -400,6 +445,15 @@ Status Application::startProcessing(bool withPath) {
     std::unique_ptr<ProcessResult> job(new ProcessResult());
     st = library_.loadImage(ws_.artworkId, job->source);
     if (!st.ok()) return st;
+    if (ws_.settings.algorithm() == Algorithm::Vector) {
+        // The SVG is read as the drawing is planned. Its open stream keeps a
+        // memory card mounted until then (relax() below leaves it): an SVG
+        // conversion has no working image, so the card's buffers fit.
+        const ArtworkMeta* am = library_.find(ws_.artworkId);
+        if (!am || !am->isVector()) return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
+        job->vector = library_.openOriginal(ws_.artworkId);
+        if (!job->vector) return makeError(ErrorCode::IoError, "The SVG of the picture could not be read");
+    }
     // Nothing more is read from the artwork store until the result is saved:
     // a memory card can give its buffers back to the conversion. Scratch
     // files are always on the internal store for the same reason.
@@ -480,6 +534,7 @@ void Application::runProcessing() {
     PipelineInput in;
     in.source = &r.source;
     in.releaseSource = &r.source;
+    in.vectorSource = r.vector.get();
     in.settings = r.settings;
     in.withPath = r.withPath;
     in.drawWidth = r.drawWidth;
@@ -503,6 +558,7 @@ void Application::runProcessing() {
     r.status = runConversionPipeline(in, out);
     SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
     r.source.clear();
+    r.vector.reset();   // closed: the memory card may rest again
     if (r.status.ok() && r.withPath) r.status = r.path.finish();
     if (!r.status.ok()) r.path.clear();
     if (r.status.ok()) {

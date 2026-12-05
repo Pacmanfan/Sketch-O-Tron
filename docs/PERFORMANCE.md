@@ -18,6 +18,16 @@ times against the board), and anything involving real motors.
 
 ## Firmware size
 
+SVG line drawings (REQ-CHAT-20261205-016) were measured on 2026-12-05 with
+`pio run -e cyd-i2c100` (the board's build) on the change and on its parent
+commit 673fa25 in a separate worktree:
+
+| Item | Value |
+|---|---|
+| Firmware image (`firmware.bin`) with SVG line drawings | 2,056,512 bytes, 98.1 % of the 2,097,152-byte application partition (40,640 bytes left) |
+| The same at the parent commit | 2,009,616 bytes: the SVG reader, the Lines look and SVG artworks add 46,896 bytes |
+| Static RAM reported by `pio run` | 82,740 bytes (25.3 % of 327,680) |
+
 V3's MCP23017 motor output (REQ-CHAT-20261129-002) was measured on
 2026-11-29 with `pio run -e cyd` on its build:
 

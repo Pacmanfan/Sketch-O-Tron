@@ -6,6 +6,9 @@
 //   /gallery/<id>.gray     the picture at the stored size (<= 160 px), in the
 //                          library's stored image format (readGrayFile)
 //   /gallery/<id>.t.gray   its thumbnail, at most 64 x 48, the same format
+//   /gallery/<id>.svg      for a picture flagged "svg": the line drawing made
+//                          of it on a PC (tools/vectorize, REQ-CHAT-20261205-016),
+//                          drawn by the "lines" look; read as it is drawn
 // The device decodes nothing: decoding a PNG of 160 x 160 needs several large
 // blocks at once and failed on the board (REQ-CHAT-20261205-015); format 1 had
 // PNG files and is refused.
@@ -13,9 +16,11 @@
 //   #sot-gallery <TAB> 2 <TAB> <pictures>
 //   C <TAB> key <TAB> label
 //   P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
-//     <TAB> looks(a,b,c) <TAB> kind <TAB> WxH <TAB> flags(starter) <TAB> description <TAB> source <TAB> licence
-// Records of an unknown type and fields after the last are ignored (later
-// versions may add them); a record that cannot be read is skipped and named
+//     <TAB> looks(a,b,c) <TAB> kind <TAB> WxH <TAB> flags(starter,svg) <TAB> description <TAB> source <TAB> licence
+// Records of an unknown type, unknown flags and looks, and fields after the
+// last are ignored (later versions may add them: the "svg" flag and the
+// "lines" look were added within format 2, and older firmware simply offers
+// the picture without its lines); a record that cannot be read is skipped and named
 // in problems().
 //
 // Memory: open() reads the index once, keeping the categories and, per
@@ -25,6 +30,7 @@
 // as it was copied.
 #pragma once
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -61,6 +67,7 @@ struct GalleryPicture {
     std::string kind;                   // raster | vector | generated
     int width = 0, height = 0;          // the stored picture
     bool starter = false;               // added to the library once when the gallery is first found
+    bool svg = false;                   // has its line drawing, <id>.svg
     std::string description, source, licence;
 };
 
@@ -86,6 +93,8 @@ public:
     // The picture (at most limits.maxNormalizedDim on each side) and its thumbnail.
     Status loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
     Status loadThumb(const std::string& id, GrayImage& out) const;
+    // The picture's line drawing (nullptr when it has none or it cannot be opened).
+    std::unique_ptr<IReadStream> openSvg(const std::string& id) const;
 
     // One picture record (the line without its newline), against the known categories.
     static Status parsePicture(const std::string& line, const std::vector<GalleryCategory>& categories, GalleryPicture& out,

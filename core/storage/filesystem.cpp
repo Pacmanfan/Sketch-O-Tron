@@ -1,5 +1,6 @@
 #include "storage/filesystem.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,6 +28,40 @@ bool StringReadStream::seek(uint64_t pos) {
     if (pos > data_.size()) return false;
     pos_ = static_cast<size_t>(pos);
     return true;
+}
+
+size_t MemoryReadStream::read(uint8_t* buf, size_t n) {
+    size_t left = len_ - pos_;
+    if (n > left) n = left;
+    if (n) memcpy(buf, data_ + pos_, n);
+    pos_ += n;
+    return n;
+}
+
+bool MemoryReadStream::seek(uint64_t pos) {
+    if (pos > len_) return false;
+    pos_ = static_cast<size_t>(pos);
+    return true;
+}
+
+Status copyToFile(IFileSystem& fs, IReadStream& in, const std::string& path, uint64_t reserve, size_t chunk) {
+    const uint64_t total = fs.totalBytes(), used = fs.usedBytes();
+    if (used + in.size() + reserve > total) return makeError(ErrorCode::StorageFull, "Not enough free storage to keep the file");
+    const std::string tmp = path + ".tmp";
+    std::vector<uint8_t> buf(std::max<size_t>(chunk, 64));
+    Status st = fs.writeFile(tmp, "", 0);
+    uint64_t copied = 0;
+    while (st.ok()) {
+        const size_t n = in.read(buf.data(), buf.size());
+        if (n == 0) break;
+        st = fs.appendFile(tmp, buf.data(), n);
+        copied += n;
+    }
+    if (st.ok() && copied != in.size()) st = makeError(ErrorCode::IoError, "The file could not be read whole: " + path);
+    if (st.ok() && fs.fileSize(tmp) != static_cast<int64_t>(copied)) st = makeError(ErrorCode::IoError, "Short write: " + path);
+    if (st.ok()) st = fs.rename(tmp, path);
+    if (!st.ok()) fs.remove(tmp);
+    return st;
 }
 
 int MemFileSystem::find(const std::string& path) const {

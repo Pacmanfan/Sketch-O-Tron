@@ -97,12 +97,26 @@ Measured figures are in `docs/PERFORMANCE.md`.
   stores; the browser interface reduces larger pictures, as JPEG, before
   uploading. Until 2026-12-05 the limit was 320 × 240, which the device
   could not decode with Wi-Fi on ("not enough memory").
+* An SVG upload is sent as it is and is held to the same 64 KB (the body
+  arrives in memory); the gallery's line drawings are up to about 370 KB and
+  reach the device on the memory card instead. Streamed uploads would lift
+  this (REQ-CHAT-20261205-018).
+* SVG line drawings (the **Lines** look) are drawn as lines only: fills,
+  stroke widths, text and embedded images are not drawn, and `<use>` is not
+  followed. On an uploaded SVG the other looks convert its stored picture,
+  which is its lines one pixel wide, so a look that fills dark areas
+  (Crosshatch, for example) may find nothing to draw.
+* The first start after a gallery with line drawings is copied to the card
+  writes each starter copy's drawing to the card (3.5 MB for the 24, once).
 * Previews sent to the browser use 16 grey levels (pure black/white previews
   use 1 bit).
 * With Wi-Fi on, free memory is low after a large conversion; a request that
   does not fit is answered with "not enough memory" (HTTP 507) and can be
   repeated.
-* The application partition is 2 MB and the firmware uses 1.71 MB of it.
+* The application partition is 2 MB and the firmware uses 2,056,512 bytes
+  of it (2026-12-05): about 40 KB are left, so a large addition to the
+  firmware needs room made first (a larger application partition takes it
+  from the internal store; `docs/PERFORMANCE.md`).
 
 ## Software limitations
 

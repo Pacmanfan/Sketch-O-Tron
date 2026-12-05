@@ -1,0 +1,70 @@
+{
+ "work": "WORK-000081",
+ "runs": [
+  {
+   "at": "2026-12-05T19:06:11.912607+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000081",
+   "request": "2026-12-05-the-conversion-from-raster-to--req-chat-20261205-016.md",
+   "request_id": "REQ-CHAT-20261205-016",
+   "request_fingerprint": "51b4319e4bbdebb33c4c0504259457f30ceef5b0265e68428c45150aff6a982f",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/application/pipeline.cpp",
+    "core/application/pipeline.h",
+    "core/drawing/svg.cpp",
+    "core/drawing/svg.h",
+    "core/image/convert.cpp",
+    "core/image/image.cpp",
+    "core/image/image.h",
+    "core/image/looks.cpp",
+    "core/image/looks.h",
+    "core/image/settings.cpp",
+    "core/image/settings.h",
+    "core/network/api.cpp",
+    "core/storage/filesystem.cpp",
+    "core/storage/filesystem.h",
+    "core/storage/gallery.cpp",
+    "core/storage/gallery.h",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_drawing.cpp",
+    "tests/unit/test_gallery.cpp",
+    "tests/unit/test_image.cpp",
+    "tests/unit/test_looks.cpp",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_storage.cpp",
+    "tests/unit/test_svg.cpp",
+    "tests/web/e2e.mjs",
+    "tools/art_lab/art_lab.cpp",
+    "tools/gallery/build_gallery.py",
+    "tools/vectorize/vectorize.py",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_work.cpp",
+    "ui/web/app.js",
+    "ui/web/index.html"
+   ],
+   "test_runs": [
+    "20261205T140242-602967",
+    "20261205T140502-611469"
+   ],
+   "evidence": [
+    "VER-000083"
+   ],
+   "head": "673fa254124b79019280130760541d71b31039c3",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 15
+  }
+ ]
+}

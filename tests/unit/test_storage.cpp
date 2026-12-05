@@ -576,3 +576,133 @@ TEST(storage_last_thumbnail_is_served_without_asking_the_store) {
     REQUIRE_OK(r.lib.remove(b));
     CHECK(!r.lib.loadThumb(b, other).ok());           // a deleted artwork is not served from the cache
 }
+
+// ---- SVG artworks (REQ-CHAT-20261205-016) ------------------------------------------
+
+TEST(storage_svg_artwork_keeps_its_drawing_and_every_copy_has_its_own) {
+    LibRig r;
+    const std::string svg = lineDrawingSvg();
+    ArtworkMeta m;
+    REQUIRE_OK(r.lib.importImage(reinterpret_cast<const uint8_t*>(svg.data()), svg.size(), "Lines", 100, m));
+    CHECK(m.isVector());
+    CHECK_EQ(m.originalFormat, std::string("svg"));
+    // Its picture is its lines, in its proportions (160 x 120).
+    GrayImage img;
+    REQUIRE_OK(r.lib.loadImage(m.id, img));
+    CHECK_EQ(img.width() * 3, img.height() * 4);
+    int dark = 0;
+    for (int y = 0; y < img.height(); y++)
+        for (int x = 0; x < img.width(); x++) dark += img.at(x, y) < 128;
+    CHECK(dark > img.width());
+    std::unique_ptr<IReadStream> in = r.lib.openOriginal(m.id);
+    REQUIRE(in != nullptr);
+    CHECK(readAll(*in) == svg);
+    in.reset();
+    // A restart reads it back as an SVG artwork.
+    {
+        Library again(r.fs, r.log, ResourceLimits::desktop());
+        REQUIRE_OK(again.init());
+        REQUIRE(again.find(m.id) != nullptr);
+        CHECK(again.find(m.id)->isVector());
+    }
+    // A copy is drawn from its own SVG: removing the first leaves it whole.
+    ArtworkMeta copy;
+    REQUIRE_OK(r.lib.duplicate(m.id, "", 200, nullptr, copy));
+    CHECK(copy.isVector());
+    REQUIRE_OK(r.lib.remove(m.id));
+    CHECK(!r.fs.exists("/art/" + m.id + ".orig"));
+    in = r.lib.openOriginal(copy.id);
+    REQUIRE(in != nullptr);
+    CHECK(readAll(*in) == svg);
+    in.reset();
+    REQUIRE_OK(r.lib.remove(copy.id));
+    CHECK(!r.fs.exists("/art/" + copy.id + ".orig"));
+}
+
+TEST(storage_svg_without_lines_or_broken_is_refused_and_leaves_nothing) {
+    LibRig r;
+    ArtworkMeta m;
+    const std::string text = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><text x=\"1\" y=\"5\">hi</text></svg>";
+    CHECK_CODE(r.lib.importImage(reinterpret_cast<const uint8_t*>(text.data()), text.size(), "Text", 100, m), ErrorCode::InvalidArgument);
+    const std::string cut = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path d=\"M0 0 L5 5\"";
+    CHECK(!r.lib.importImage(reinterpret_cast<const uint8_t*>(cut.data()), cut.size(), "Cut", 100, m).ok());
+    CHECK(r.lib.artworks().empty());
+    std::vector<FileInfo> files;
+    (void)r.fs.list("/art", files);
+    CHECK(files.empty());
+}
+
+TEST(storage_svg_is_attached_only_to_a_picture_without_an_original) {
+    LibRig r;
+    ArtworkMeta plain;   // a gallery copy made before the gallery had its line drawing
+    REQUIRE_OK(r.lib.addImage(photoImage(160, 120), "Gallery copy", 100, plain));
+    CHECK(plain.originalFormat.empty());
+    const std::string svg = lineDrawingSvg();
+    StringReadStream s1(svg);
+    REQUIRE_OK(r.lib.attachSvg(plain.id, s1));
+    REQUIRE(r.lib.find(plain.id) != nullptr);
+    CHECK(r.lib.find(plain.id)->isVector());
+    StringReadStream s2("<svg/>");
+    REQUIRE_OK(r.lib.attachSvg(plain.id, s2));      // it has one: nothing changes
+    std::unique_ptr<IReadStream> in = r.lib.openOriginal(plain.id);
+    REQUIRE(in != nullptr);
+    CHECK(readAll(*in) == svg);
+    in.reset();
+    const std::string photo = r.add("Photo");        // an upload keeps its own original
+    REQUIRE(r.lib.find(photo) != nullptr);
+    CHECK_EQ(r.lib.find(photo)->originalFormat, std::string("png"));
+    StringReadStream s3(svg);
+    CHECK_CODE(r.lib.attachSvg(photo, s3), ErrorCode::InvalidState);
+    StringReadStream s4(svg);
+    CHECK_CODE(r.lib.attachSvg("nothing", s4), ErrorCode::NotFound);
+    Library again(r.fs, r.log, ResourceLimits::desktop());
+    REQUIRE_OK(again.init());
+    CHECK(again.find(plain.id)->isVector());
+    CHECK(!again.find(photo)->isVector());
+}
+
+TEST(storage_svg_needs_room_and_a_full_store_keeps_nothing) {
+    LibRig r(256 * 1024);
+    std::string big = lineDrawingSvg();
+    big.insert(big.rfind("</svg>"), "<!--" + std::string(400 * 1024, 'x') + "-->");
+    StringReadStream s(big);
+    ArtworkMeta m;
+    CHECK_CODE(r.lib.addVectorImage(photoImage(160, 120), s, "Big", 100, m), ErrorCode::StorageFull);
+    CHECK(r.lib.artworks().empty());
+    std::vector<FileInfo> files;
+    (void)r.fs.list("/art", files);
+    CHECK(files.empty());
+}
+
+TEST(storage_copy_to_file_streams_in_pieces_and_checks_the_length) {
+    MemFileSystem fs(64 * 1024);
+    std::string data(5000, '\0');
+    for (size_t i = 0; i < data.size(); i++) data[i] = static_cast<char>(i * 7);
+    MemoryReadStream in(reinterpret_cast<const uint8_t*>(data.data()), data.size());
+    REQUIRE_OK(copyToFile(fs, in, "/f", 0, 100));
+    std::string back;
+    REQUIRE_OK(fs.readFile("/f", back, 1 << 20));
+    CHECK(back == data);
+    CHECK(!fs.exists("/f.tmp"));
+    // A stream that ends before its stated size: nothing is kept.
+    struct ShortStream : IReadStream {
+        size_t given = 0;
+        size_t read(uint8_t* buf, size_t n) override {
+            n = std::min(n, static_cast<size_t>(3000 - given));
+            std::fill(buf, buf + n, 'a');
+            given += n;
+            return n;
+        }
+        uint64_t size() const override { return 5000; }
+        bool seek(uint64_t) override { return false; }
+    } cut;
+    CHECK_CODE(copyToFile(fs, cut, "/g", 0, 100), ErrorCode::IoError);
+    CHECK(!fs.exists("/g"));
+    CHECK(!fs.exists("/g.tmp"));
+    // More than the store holds: refused before anything is written.
+    std::string huge(100 * 1024, 'x');
+    MemoryReadStream h(reinterpret_cast<const uint8_t*>(huge.data()), huge.size());
+    CHECK_CODE(copyToFile(fs, h, "/h"), ErrorCode::StorageFull);
+    CHECK(!fs.exists("/h"));
+    CHECK(!fs.exists("/h.tmp"));
+}

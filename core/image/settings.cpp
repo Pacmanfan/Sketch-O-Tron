@@ -7,8 +7,8 @@
 namespace sot {
 
 namespace {
-const char* kAlgKeys[] = {"threshold", "floyd", "bayer", "halftone", "stipple", "contour", "grayscale"};
-const char* kAlgLabels[] = {"Threshold", "Floyd-Steinberg", "Bayer dither", "Halftone", "Stippling", "Contour", "Grayscale"};
+const char* kAlgKeys[] = {"threshold", "floyd", "bayer", "halftone", "stipple", "contour", "grayscale", "vector"};
+const char* kAlgLabels[] = {"Threshold", "Floyd-Steinberg", "Bayer dither", "Halftone", "Stippling", "Contour", "Grayscale", "SVG lines"};
 const char* kStyleKeys[] = {"raster", "connected", "outline", "crosshatch", "sketch", "outline_shade"};
 const char* kStyleLabels[] = {"Raster", "Connected path", "Outline", "Crosshatch", "Sketch", "Outline + shading"};
 
@@ -16,8 +16,8 @@ const char* kStyleLabels[] = {"Raster", "Connected path", "Outline", "Crosshatch
     {Param::id, key, label, mn, mx, def, group, choices, unit}
 
 const ParamInfo kParams[] = {
-    P(Algorithm, "algorithm", "Algorithm", 0, 6, 1, "core",
-      "Threshold|Floyd-Steinberg|Bayer dither|Halftone|Stippling|Contour|Grayscale", ""),
+    P(Algorithm, "algorithm", "Algorithm", 0, 7, 1, "core",
+      "Threshold|Floyd-Steinberg|Bayer dither|Halftone|Stippling|Contour|Grayscale|SVG lines", ""),
     P(Style, "style", "Drawing style", 0, 5, 0, "core",
       "Raster|Connected path|Outline|Crosshatch|Sketch|Outline + shading", ""),
     P(Connect, "connect", "Connections", 0, 1, 0, "plan", "Shortest|Artistic", ""),
@@ -101,9 +101,9 @@ const ParamInfo* findParam(const std::string& key) {
     return nullptr;
 }
 
-const char* algorithmKey(Algorithm a) { return kAlgKeys[clampT(static_cast<int>(a), 0, 6)]; }
+const char* algorithmKey(Algorithm a) { return kAlgKeys[clampT(static_cast<int>(a), 0, 7)]; }
 const char* styleKey(Style s) { return kStyleKeys[clampT(static_cast<int>(s), 0, 5)]; }
-const char* algorithmLabel(Algorithm a) { return kAlgLabels[clampT(static_cast<int>(a), 0, 6)]; }
+const char* algorithmLabel(Algorithm a) { return kAlgLabels[clampT(static_cast<int>(a), 0, 7)]; }
 const char* styleLabel(Style s) { return kStyleLabels[clampT(static_cast<int>(s), 0, 5)]; }
 
 bool isCompatible(Algorithm a, Style s) {
@@ -114,8 +114,8 @@ bool isCompatible(Algorithm a, Style s) {
         case Style::Connected:    // one path through the marks
             return a == Algorithm::Stipple || a == Algorithm::Halftone || a == Algorithm::FloydSteinberg ||
                    a == Algorithm::Bayer || a == Algorithm::Threshold;
-        case Style::Outline:      // boundaries of a binary image, or detected edges
-            return a == Algorithm::Contour || a == Algorithm::Threshold;
+        case Style::Outline:      // boundaries of a binary image, detected edges, or an SVG's lines
+            return a == Algorithm::Contour || a == Algorithm::Threshold || a == Algorithm::Vector;
         case Style::Crosshatch:   // needs tone
             return a == Algorithm::Grayscale;
         case Style::Sketch:
@@ -136,6 +136,9 @@ Style compatibleStyle(Algorithm a, Style preferred) {
 
 bool paramApplies(const ParamInfo& p, Algorithm a, Style s) {
     const char* g = p.group;
+    // An SVG is drawn as its lines, whole: no framing, adjustment, algorithm
+    // or style parameter changes it.
+    if (a == Algorithm::Vector) return strcmp(g, "core") == 0 || strcmp(g, "plan") == 0;
     if (strncmp(g, "alg:", 4) != 0 && strncmp(g, "style:", 6) != 0) return true;
     // one or two ';'-separated clauses
     const char* c = g;

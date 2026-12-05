@@ -75,6 +75,15 @@ Checks, in this order (`probeImage`), all before any pixel is decoded:
 
 The format is taken from the file signature only, never from a file name.
 
+**SVG line drawings** (REQ-CHAT-20261205-016, ADR-000213). A file whose first 1 KB is an SVG document
+(`looksLikeSvg`: after an optional BOM, whitespace, an XML declaration, comments and a DOCTYPE, the root element is
+`<svg>`) is not decoded as an image. It is read once by `core/drawing/svg.cpp` to check it and to draw its stored
+picture: its lines one pixel wide, black on white, at most `maxNormalizedDim` on the long side with the SVG's
+proportions (`renderSvg`). The SVG itself is kept as the artwork's original (`original_format` `"svg"`), and here the
+original is required: without room for it the import fails. A document that is not SVG or is malformed is `Corrupt`; one
+without a frame (no `viewBox`, `width` or `height`) or without lines to draw is `InvalidArgument`. The conversion of
+such an artwork with the algorithm `vector` is described in section 6.
+
 Decoding:
 
 - The image is decoded to 8-bit gray plus alpha (two bytes per pixel). The gray value is the one stb_image computes:
@@ -154,9 +163,32 @@ one, otherwise the tone.
 | Stippling (`stipple`) | mask + dots | `stipple_density`, `stipple_spacing`, `stipple_distribution`, `seed`, `threshold` (even mode only) |
 | Contour (`contour`) | mask of thin edges | `edge_threshold`, `edge_blur` |
 | Grayscale (`grayscale`) | nothing extra (tone only) | none |
+| SVG lines (`vector`) | nothing: the strokes come from the artwork's SVG (below) | none (the planning parameters apply) |
 
 All algorithms are deterministic: the same working image and settings give the same bytes. Only stippling uses random
 numbers; it draws them from a xorshift generator seeded with `seed`.
+
+**SVG lines** (`vector`, drawn by the Outline style; the simple mode's **Lines** look). Only an artwork whose original
+is an SVG can use it; for any other, processing fails with `InvalidArgument` ("This picture has no lines of its own
+(SVG): choose another look"), and `convertImage` refuses it in the same way. No image is converted. The pipeline streams the
+SVG once (`readSvg`), building no document tree and holding one shape's points at a time, at most `maxSvgShapePoints` (1024 on
+the device; a longer shape is `TooLarge`):
+
+* drawn: `<path>` (every command, absolute and relative; curves and arcs flattened to a quarter of a drawing unit),
+  `<line>`, `<polyline>`, `<polygon>`, `<rect>` (with rounded corners), `<circle>`, `<ellipse>`, with `transform` on
+  any element (matrix, translate, scale, rotate, skewX, skewY), nesting at most 32 deep;
+* not drawn: fills, stroke widths and colours, text, images, `<use>`, `<defs>`, `<clipPath>`, `<mask>`, `<symbol>`,
+  `<pattern>`, `<marker>`, `<style>`, `<script>`, metadata, and anything with `display:none` or `visibility:hidden`.
+
+The SVG's frame (its `viewBox`, else `0 0 width height`) is fitted whole and centred into the area inside the margin,
+proportions kept, at one working pixel per drawing unit; parts outside the frame are cut off (Liang–Barsky per segment).
+Every shape becomes one or more strokes in the stroke store (spilled to scratch storage like any conversion's, section 8),
+and planning, the margin, joins, the path and the job are those of every other conversion. When the root carries
+`data-sot-order="as-written"` (the drawings made by `tools/vectorize/vectorize.py`), the strokes are drawn in document
+order and direction, joined end to start, so the route planned on the PC is kept; otherwise the planner orders them. An SVG
+with no line inside its frame is `InvalidArgument` ("The SVG has no lines to draw"). The "before" preview is the stored
+picture framed whole. Every other algorithm converts an SVG artwork's stored picture like any picture, so a look that
+fills dark areas may find nothing to draw in its one-pixel lines.
 
 **Threshold.** A pixel is a mark when `tone < threshold`.
 
@@ -211,6 +243,8 @@ Which style can draw which algorithm's output is fixed by `isCompatible()`:
 | Crosshatch (`crosshatch`) | - | - | - | - | - | - | yes |
 | Sketch (`sketch`) | - | - | - | - | - | yes | yes |
 | Outline + shading (`outline_shade`) | - | - | - | - | - | yes | yes |
+
+SVG lines (`vector`) is drawn by Outline only: its strokes go straight to planning.
 
 An incompatible pair is rejected when settings are loaded (`InvalidArgument`) and again by `generateStrokes()`
 (`Unsupported`).

@@ -6,9 +6,9 @@ and patterns, an **Algorithm Showcase** whose pictures show what each look
 does, and **Calibration & Test** charts for checking a machine. It is browsed
 in the simple mode (`docs/KIOSK.md`, step 1 Picture, **Gallery**).
 
-Requirements SOT-GAL-001..006 (`docs/requirements/sketch_o_tron.md`), design
-ADR-000212, request REQ-CHAT-20261205-008 (the owner's prompt:
-`docs/ART_GALLERY_PROMPT.md`).
+Requirements SOT-GAL-001..007 (`docs/requirements/sketch_o_tron.md`), design
+ADR-000212 and ADR-000213 (line drawings), requests REQ-CHAT-20261205-008 (the owner's prompt:
+`docs/ART_GALLERY_PROMPT.md`) and REQ-CHAT-20261205-016.
 
 ![Subjects](images/kiosk/kiosk-8-gallery-subjects.png) ![Pictures](images/kiosk/kiosk-8-gallery-pictures.png) ![One picture](images/kiosk/kiosk-8-gallery-picture.png)
 
@@ -20,7 +20,7 @@ the vector pictures) and needs the desktop build for its analysis
 (`build/debug/sot-art-lab`, `docs/BUILD_AND_TEST.md`):
 
 ```bash
-python3 tools/gallery/build_gallery.py                                  # -> build/gallery (about 400 KB), build/gallery-analysis
+python3 tools/gallery/build_gallery.py                                  # -> build/gallery (about 4.4 MB), build/gallery-analysis
 python3 tools/gallery/build_gallery.py --copy-to /media/$USER/CARD      # and copy it to CARD/gallery
 ```
 
@@ -37,7 +37,8 @@ way: `sketch-o-tron-sim --card DIR` with the folder in `DIR/gallery`.
 * **Next: Style** imports a copy of the picture into the library through the
   normal import (the copy is linked to its source: `gallery:<id>`), saves its
   best look as its conversion and opens the Style screen at that look. All
-  eight looks are still a tap away. Nothing moves before **Start drawing**.
+  eight looks are still a tap away, and **Lines** for a picture that has a
+  line drawing. Nothing moves before **Start drawing**.
 * Choosing the same picture again uses the same copy; a deleted copy is made
   again when it is chosen. The copy is an ordinary picture from then on.
 * **Default pictures.** At every start, the gallery's *starter* pictures
@@ -49,6 +50,20 @@ way: `sketch-o-tron-sim --card DIR` with the folder in `DIR/gallery`.
   starters instead of the four generated samples; a gallery without
   starters leaves the samples. A factory reset forgets which starters were
   added (`/cfg/gallery-starters`).
+
+**Line drawings.** Each of the owner's 24 pictures also has a line drawing,
+made on a computer by `tools/vectorize/vectorize.py` (`tools/vectorize/README.md`):
+centre lines for thin ink, outlines and hatching for broad ink, and lines
+with hatched tones for shading, routed as one continuous line that crosses as
+little paper as possible. Each drawing was searched for and measured through the
+device's own pipeline against the original: on average 94.6 accuracy, with at
+least 96 % of each drawn line within 0.5 mm of the picture's ink and at least
+95 % of the ink within 0.5 mm of a line (`examples/gallery/svg/measures.tsv`;
+the side-by-side page is `build/vectorize/compare/index.html`). The copy of
+such a picture keeps its drawing, and its first look is **Lines**, which draws
+it as it is; the other looks convert the picture as before. A copy added before
+its picture had a drawing gets it once, at the next start, with Lines as its look.
+A look chosen for it later is kept.
 
 **Adding pictures needs no new firmware.** Put the picture in
 `examples/artwork/` (or anywhere the catalog can name), add it to
@@ -71,8 +86,11 @@ picture comes from.
   spirograph, the café-wall illusion and the six calibration charts (lines,
   circles, checkerboard, grey steps, resolution wedges, alignment marks).
   `examples/gallery/make_art.py` writes them; the builder rasterizes them at
-  the stored size. On the device they are pictures like any other: there is
-  no SVG renderer and no second drawing engine.
+  the stored size. On the device they are pictures like any other.
+* **Line drawings** of the owner's pictures (`examples/gallery/svg/<id>.svg`,
+  above), drawn by the device as they are (ADR-000213): the device reads their
+  lines as strokes for its one planner; it renders no fills and has no second
+  drawing engine.
 * **Generated pictures** (`examples/gallery/generated/*.png`): a shaded
   sphere, clouds and a brick wall, and two of the regression images (a
   smooth portrait and a logo).
@@ -96,7 +114,8 @@ picture:
   comparison.
 
 The three best looks are recommended, best first (a showcase picture: its
-own looks, best first). The difficulty adds two measurements that do not
+own looks, best first). A picture with a line drawing recommends **Lines**
+first, then its two best looks, and its minutes are the drawing's. The difficulty adds two measurements that do not
 depend on that choice, each 0–2 points:
 
 | Measurement | 0 | 1 | 2 |
@@ -115,6 +134,7 @@ the first recommended look. Every score is in
 | `index.tsv` | the index, UTF-8 text, tab-separated, one record per line |
 | `<id>.gray` | the picture: 8-bit grey, 160 pixels on the long side (the device's stored size), in the stored image format |
 | `<id>.t.gray` | its thumbnail, at most 64 × 48, the same format |
+| `<id>.svg` | its line drawing, when it has one (flag `svg`): read by the device as a stream, never whole (the largest is about 370 KB) |
 | `PROVENANCE.md` | copied from `examples/gallery/` |
 
 The stored image format is the one the library keeps its pictures in
@@ -132,12 +152,14 @@ refused with a request to build and copy it again.
 #sot-gallery <TAB> 2 <TAB> <number of pictures>
 C <TAB> key <TAB> label
 P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
-  <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter)
+  <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter,svg)
   <TAB> description <TAB> source <TAB> licence
 ```
 
 Lines starting with `#` after the first are comments; records of another
-type and fields after the last are ignored (a later format may add them). The
+type, fields after the last and flags it does not know are ignored (a later
+version may add them: the flag `svg` is ignored by firmware older than the line
+drawings, which then shows those pictures as before). The
 device (`core/storage/gallery.*`) reads the index once and keeps only the
 categories (at most 16) and 16 bytes per picture (at most 256); it reads a
 page of records, a picture or a thumbnail when it is shown. A record it

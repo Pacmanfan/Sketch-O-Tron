@@ -453,3 +453,23 @@ TEST(api_url_decoding) {
     CHECK_EQ(Api::httpStatusFor(ErrorCode::OutOfRange), 422);
     CHECK_EQ(Api::httpStatusFor(ErrorCode::Forbidden), 403);
 }
+
+TEST(api_svg_upload_is_a_vector_artwork_and_its_original_is_never_served_as_svg) {
+    ApiRig a;
+    const std::string svg = lineDrawingSvg();
+    int status = 0;
+    Json j = a.json("POST", "/artworks?name=Lines", svg, "", &status);
+    CHECK(status == 200 || status == 201);
+    CHECK(j.get("vector").asBool(false));
+    CHECK_EQ(j.get("original_format").asString(""), std::string("svg"));
+    const std::string id = j.get("id").asString("");
+    REQUIRE(!id.empty());
+    // Served as plain bytes, so a browser never runs what an SVG may carry
+    // from the device's address.
+    ApiResponse o = a.call("GET", "/artworks/" + id + "/original");
+    CHECK_EQ(o.status, 200);
+    CHECK_EQ(o.contentType, std::string("application/octet-stream"));
+    CHECK(o.body == svg);
+    Json p = a.json("GET", "/artworks/" + a.upload());
+    CHECK(!p.get("vector").asBool(true));
+}

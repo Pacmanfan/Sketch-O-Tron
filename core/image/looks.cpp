@@ -1,6 +1,7 @@
 #include "image/looks.h"
 
 #include <cstdlib>
+#include <cstring>
 #include <initializer_list>
 #include <utility>
 
@@ -60,7 +61,7 @@ const std::vector<Look>& looks() {
     // device's loop task overflowed when this first ran inside a screen.
     static const std::vector<Look> all = [] {
         std::vector<Look> v;
-        v.reserve(8);
+        v.reserve(9);
         v.push_back(make("photo", "Photo", fromPreset("Photograph"),
              control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1),
              control("Lines", Param::RasterSpacing, {{"Wide", 4}, {"Normal", 3}, {"Fine", 2}}, 1)));
@@ -89,9 +90,20 @@ const std::vector<Look>& looks() {
         v.push_back(make("outline_shade", "Outline + shading", fromPreset("Crosshatched Sketch"),
              control("Outline", Param::OutlineDensity, {{"Few", 50}, {"Normal", 70}, {"Many", 90}}, 1),
              control("Shading", Param::ShadingDensity, {{"Light", 30}, {"Normal", 50}, {"Dark", 70}}, 1)));
+        // The picture's own lines, drawn as they are: nothing to choose.
+        Look lines{"lines", "Lines", fromValues({{Param::Algorithm, int(Algorithm::Vector)}, {Param::Style, int(Style::Outline)}}), {}};
+        lines.vectorOnly = true;
+        v.push_back(lines);
         return v;
     }();
     return all;
+}
+
+int lookIndex(const char* key) {
+    const auto& all = looks();
+    for (size_t i = 0; i < all.size(); i++)
+        if (strcmp(all[i].key, key) == 0) return static_cast<int>(i);
+    return -1;
 }
 
 void lookStartChoices(const Look& look, int choice[kLookControls]) {

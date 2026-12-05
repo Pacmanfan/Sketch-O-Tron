@@ -61,6 +61,7 @@ anything else.
 | Line art | only the outlines |
 | Sketch | loose, hand-drawn strokes |
 | Outline + shading | outlines with hatched shading |
+| Lines | the picture's own line drawing, made on a computer, drawn as it is (only for a picture that has one, such as the owner's gallery pictures or an uploaded SVG; no buttons to adjust) |
 
 * The buttons on the right change that look: tap to step through their
   choices.

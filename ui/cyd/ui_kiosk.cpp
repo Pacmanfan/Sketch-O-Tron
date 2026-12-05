@@ -13,6 +13,7 @@
 // Layout (screen coordinates): a 28 px stage strip; the unlock gear's 48 x 46
 // touch area at the top right; every other target at least 46 px tall and
 // 4 px from its neighbours; primary actions 154 x 48 at the bottom right.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -563,13 +564,21 @@ void Ui::buildKioskStyle() {
         look = findLook(ws.settings, choice);
     }
     const bool busy = app_.processing() || kioskWantLook_ >= 0;
-    const int count = static_cast<int>(looks().size());
+    // The looks this picture can have: "lines" only when it has SVG lines.
+    const ArtworkMeta* art = app_.library().find(ws.artworkId);
+    const bool vector = art && art->isVector();
+    std::vector<int> avail;
+    for (size_t i = 0; i < looks().size(); i++)
+        if (looks()[i].availableFor(vector)) avail.push_back(static_cast<int>(i));
+    const int count = static_cast<int>(avail.size());
 
     // The preview is the control: a tap shows the next look.
-    lv_obj_t* pv = button(c, "", kPrevX, kPrevY, kPrevW, kPrevH, [this, count] {
+    lv_obj_t* pv = button(c, "", kPrevX, kPrevY, kPrevW, kPrevH, [this, avail] {
         int ch[kLookControls];
         const int cur = kioskWantLook_ >= 0 ? kioskWantLook_ : findLook(app_.workspace().settings, ch);
-        const int next = (cur + 1) % count;   // a setting made in full mode (-1) starts at the first look
+        // A setting made in full mode (-1) starts at the first look.
+        const auto at = std::find(avail.begin(), avail.end(), cur);
+        const int next = at == avail.end() ? avail.front() : avail[static_cast<size_t>(at - avail.begin() + 1) % avail.size()];
         lookStartChoices(looks()[static_cast<size_t>(next)], ch);
         kioskSetLook(next, ch);
     }, 3);
@@ -596,7 +605,7 @@ void Ui::buildKioskStyle() {
     } else {
         for (int i = 0; i < count; i++) {   // where this look is in the cycle
             lv_obj_t* dot = lv_obj_create(c);
-            flat(dot, i == look ? kAccent : 0x4A4F57);
+            flat(dot, avail[static_cast<size_t>(i)] == look ? kAccent : 0x4A4F57);
             lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
             lv_obj_set_pos(dot, kPrevX + kPrevW / 2 - count * 7 + i * 14 + 4, 175);
             lv_obj_set_size(dot, 7, 7);
@@ -624,7 +633,9 @@ void Ui::buildKioskStyle() {
             kioskTile(c, kColX, slot == 1 ? kRow1 : kRow2, kColW, kRowH, ctl.label, ctl.choices[choice[slot]].label, 0, cycle(look, slot));
         }
         const LookControl& detail = l.controls[0];
-        kioskTile(c, 74, kBarY, 84, kBtnH, detail.label, detail.choices[choice[0]].label, 0, cycle(look, 0));
+        if (detail.label) kioskTile(c, 74, kBarY, 84, kBtnH, detail.label, detail.choices[choice[0]].label, 0, cycle(look, 0));
+        if (l.controlCount() == 0)   // the picture's own lines: drawn as they are
+            textBlock(c, "The picture's own lines, made on a computer. Nothing to adjust.", kColX, kRow1, kColW, 90, &lv_font_montserrat_12, kMuted);
     } else {
         textBlock(c, "Made in full mode. Tap the picture to choose a look.", kColX, kRow1, kColW, 90, &lv_font_montserrat_12, kMuted);
     }
