@@ -16,6 +16,8 @@ An Etch A Sketch stylus cannot lift. Every movement draws.
   picture's area at its corner (with a margin, a short diagonal across the margin), walks along the area's border (the
   margin's line, never the screen's edge) to the border point nearest the first stroke, and only then goes in, so no
   line crosses the picture on the way to its start (REQ-CHAT-20261205-009).
+- Inside the drawing, a join that would cross open paper goes along ink (lines drawn before or still to come) and the
+  border when that is clearly less visible (REQ-CHAT-20261205-010; planning step 5).
 
 ## 2. Pipeline
 
@@ -276,8 +278,10 @@ in floating point.
 1. The path starts with `(0,0)` and, with a margin `m`, the area's corner `(m,m)`.
 2. An unordered set is ordered greedily: the next stroke is the one whose nearer end is closest to the current
    position; it is reversed when its far end is the nearer one. Ordered and generated sets are taken as they come.
-   Sets are never mixed. While nothing has been drawn yet, the first stroke is instead the one with the best **way
-   in**: the end with the lowest `distance to the nearest border point + walk along the border / 10` (a pixel of line
+   Sets are never mixed. With Shortest joins the measure is the join's *seen cost* (below, step 5) rather than its
+   length: a stroke reachable over ink comes before a nearer one across open paper (a candidate no nearer than the
+   best so far is not measured, since the seen cost is never below the length). While nothing has been drawn yet,
+   the first stroke is instead the one with the best **way in**: the end with the lowest `distance to the nearest border point + walk along the border / 10` (a pixel of line
    going in weighs as much as ten along the edge).
 3. Each stroke is simplified with Ramer-Douglas-Peucker. The tolerance in working pixels is
    `simplify / 10 * quality tolerance factor`.
@@ -286,9 +290,24 @@ in floating point.
    the canvas border from the corner to the border point nearest the stroke's start (clockwise: top, right, bottom,
    left; or anticlockwise when that is shorter; of equally near border points the one the shorter walk reaches) and
    joins the stroke from there.
-5. The stroke is joined to the current position. *Shortest*: a straight line. *Artistic*: joins of at least 6 pixels
-   become a quadratic curve bulging 10..22 % of their length to a random side (seeded from `seed`), in
-   `clamp(length / 4, 2, 24)` segments, clamped to the canvas. Shorter joins stay straight.
+5. The stroke is joined to the current position. *Shortest*: a straight line, or a route that avoids open paper
+   (below). *Artistic*: joins of at least 6 pixels become a quadratic curve bulging 10..22 % of their length to a
+   random side (seeded from `seed`), in `clamp(length / 4, 2, 24)` segments, clamped to the canvas. Shorter joins stay
+   straight.
+
+   **Routing (movement planner, REQ-CHAT-20261205-010).** The planner keeps a grid over the canvas of at most
+   48 x 36 cells (cell = `max(ceil(W / 48), ceil(H / 36))` pixels) that marks where ink is: before the first point,
+   every stroke of the stored and in-memory sets (ink still to come; generated raster sets are not known in advance),
+   then every segment as it is drawn, joins included. Each inked cell keeps one point of a line in it. The border
+   cells count as ink (the margin's line). The *seen cost* of a segment is its length with every part over a blank
+   cell counted 5 times (sampled every quarter cell). A join longer than 1.5 cells that crosses more than about a cell
+   of blank paper is searched on the grid (A*, 8 neighbours, the same costs); the route passes through each cell's
+   ink point, or its border point, or its centre. It replaces the straight join only when its seen cost is at most
+   60 % of the straight line's and it is at most 4 times as long. The first join (the way in) is not routed.
+   `PlanOptions::routeJoins` (default on) switches routing off; Artistic joins are never routed, and neither is a
+   drawing made only of generated sets (raster scan lines, the connected path), whose joins are scan-line steps or the
+   tour's own edges. Memory: 7 KB for the grid, 12 KB while searching, 26 KB at most (the search gives up past
+   2 x cells open entries).
 6. Points are scaled to drawing units (`m + x * (drawWidth - 2m) / W`, `m + y * (drawHeight - 2m) / H`), rounded,
    clamped to `[m, drawWidth - m] x [m, drawHeight - m]`; a point equal to its predecessor is dropped. The canvas
    border is therefore the margin's line.
@@ -309,7 +328,8 @@ for the actual run.
 **Statistics** (`PathStats`): points, movements (points - 1), total length in drawing units, connector length,
 direction changes (every vertex that is not a straight continuation), stroke count and bounding box. The connector
 length is the sum of the straight distances between the end of one stroke and the start of the next (including the
-walk along the border and the line in to the first stroke; not the diagonal across the margin), measured in working pixels and multiplied by the mean of the two scale factors. For
+walk along the border and the line in to the first stroke; not the diagonal across the margin; a routed join by its
+own length), measured in working pixels and multiplied by the mean of the two scale factors. For
 Artistic joins it is the chord, not the curve, so it understates slightly. For the Connected path it only counts the
 tour edges between the 48-point pieces and is not meaningful.
 
@@ -522,8 +542,13 @@ the threshold, nothing to draw).
   Raster and connected path profiles stay at 0..2 %.
 - **No travel along existing lines.** The planner never routes a join along a line that is already drawn, and never
   retraces a stroke to get somewhere.
-- **Ordering is greedy and per set.** Only unordered sets are reordered, by a nearest-end heuristic; hatch lines and
-  layers are drawn in generation order. Outlines and shading are never interleaved.
+- **Ordering is greedy and per set.** Only unordered sets are reordered, by a nearest-end heuristic (the seen cost
+  with Shortest joins); hatch lines and layers are drawn in generation order. Outlines and shading are never
+  interleaved.
+- **Routed joins are coarse.** The router's cells are 3 to 5 pixels (about 2 mm on the device). A route passes
+  through one point of the line in each cell, so it can run beside a line, not exactly on it, and it may round a
+  corner across a blank cell. Ink of generated raster sets is not known in advance. Routing costs drawing time: in
+  the regression suite +3 to +29 % on crosshatched pictures.
 - **Raster shows every scan line.** Each scan line is drawn across the whole canvas, including white areas and the
   framing margins; tone is carried only by the teeth. The length is therefore nearly independent of image content.
 - **Outlines are open chains.** A closed contour is not closed again, and every branch point splits the contour into

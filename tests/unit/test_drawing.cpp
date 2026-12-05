@@ -147,6 +147,53 @@ TEST(drawing_the_way_in_walks_the_border_to_the_stroke_nearest_it) {
     for (size_t i = 1; i < path.size(); i++) CHECK(path[i].x >= 20 && path[i].y >= 20 && path[i].x <= 120 && path[i].y <= 120);
 }
 
+TEST(drawing_joins_go_along_ink_instead_of_across_open_paper) {
+    // REQ-CHAT-20261205-010: a join that would cross open paper follows lines
+    // drawn before (or still to come, which will draw over it) when that is
+    // clearly less visible. Here: a bracket drawn first, its right side last;
+    // the straight join from the end of the left side to the start of the
+    // right one would cross the open middle.
+    StrokeSet set;
+    set.ordered = true;
+    set.strokes = {{Pt(80, 20), Pt(20, 20), Pt(20, 40)}, {Pt(80, 40), Pt(80, 20)}};
+    PlanOptions opt;
+    opt.drawWidth = 100;
+    opt.drawHeight = 100;
+    opt.simplifyTenths = 0;
+    std::vector<IPt> routed, straight;
+    PathStats rs, ss;
+    std::vector<StrokeSet> sets = {set};
+    REQUIRE_OK(planPath(sets, 100, 100, opt, routed, rs));
+    opt.routeJoins = false;
+    sets = {set};
+    REQUIRE_OK(planPath(sets, 100, 100, opt, straight, ss));
+    auto onTheBracket = [](const IPt& p) {
+        return p.y == 0 || std::abs(p.x - 20) <= 1 || std::abs(p.x - 80) <= 1 || std::abs(p.y - 20) <= 1;   // or the way in
+    };
+    bool crossesStraight = false;
+    for (size_t i = 1; i < straight.size(); i++)
+        crossesStraight = crossesStraight || (straight[i - 1] == IPt(20, 40) && straight[i] == IPt(80, 40));
+    CHECK(crossesStraight);                                      // without routing: across the middle
+    for (const IPt& p : routed) CHECK(onTheBracket(p));          // with it: back along the bracket
+    for (size_t i = 1; i < routed.size(); i++) {
+        const IPt mid((routed[i - 1].x + routed[i].x) / 2, (routed[i - 1].y + routed[i].y) / 2);
+        CHECK(onTheBracket(mid));                                // no segment cuts across
+    }
+    CHECK(routed.back() == IPt(80, 20));
+    CHECK(rs.connectorLength > ss.connectorLength);              // the route is longer, and counted as a join
+    CHECK(rs.length < 2.0 * ss.length);
+    CHECK_OK(validatePathBounds(routed, 100, 100));
+    // Joins over ink, short joins and the Artistic mode stay as they were.
+    opt.routeJoins = true;
+    opt.connect = Connect::Artistic;
+    std::vector<IPt> artistic;
+    sets = {set};
+    REQUIRE_OK(planPath(sets, 100, 100, opt, artistic, rs));
+    bool curved = false;
+    for (const IPt& p : artistic) curved = curved || (p.y > 40 && p.x > 25 && p.x < 75) || (p.y < 38 && p.y > 22 && p.x > 25 && p.x < 75);
+    CHECK(curved);                                               // its own curve, not a route
+}
+
 TEST(drawing_path_generation_is_reproducible) {
     GrayImage src = photoImage(200, 150);
     for (const char* name : {"Landscape", "Halftone Portrait", "Crosshatched Sketch"}) {
@@ -371,6 +418,7 @@ TEST(drawing_artistic_connections_add_curved_joins) {
         opt.drawWidth = 100;
         opt.drawHeight = 100;
         opt.connect = mode;
+        opt.routeJoins = false;   // against the straight join, not a route along the border
         return planPath(sets, 100, 100, opt, path, stats);
     };
     PathStats direct, artistic;

@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261205-010",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T11:21:25-05:00",
+  "created_utc": "2026-12-05T16:21:25+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "adding to this - I think some sort of 'movement planner' that would help avoid drawing across an image would be needed. This would prefer to draw across edges when moving from one point to another in a drawing",
+  "file": "requests/inbox/2026-12-05-adding-to-this-i-think-some-so-req-chat-20261205-010.md",
+  "attachments": [],
+  "context": "Follow-up to REQ-CHAT-20261205-009 (the way in along the border, committed b99669f). Applies to the joins between strokes inside a drawing: core/drawing/planner.cpp joins strokes with a straight line (Connect::Shortest) or a curve (Artistic). Interpretation: a join that would cross open paper is routed along lines already drawn and along the area's border (the margin's line) when that is less visible.",
+  "text_sha256": "753e1ae8b64247dd5eaf7a04a79e9467859e8fcd3fe8ea7d66faf81df3584c84",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: adding",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "adding",
+        "strength": "strong",
+        "note": "",
+        "sentence": "adding to this - I think some sort of 'movement planner' that would help avoid drawing across an image would be needed."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000074"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T16:36:34.458251+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000074",
+        "at": "2026-12-05T16:36:27.582863+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "320af32ac503e781fde87e38237dd2280465b6652e1357810313c29cbb582622",
+        "test_runs": [
+          "20261205T113537-108236"
+        ]
+      }
+    ]
+  }
+}

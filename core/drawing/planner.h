@@ -24,6 +24,10 @@ struct PlanOptions {
     int drawHeight = 400;
     int margin = 0;               // drawing units kept clear at each edge: the picture fills the area inside it
     Connect connect = Connect::Shortest;
+    // With Shortest: a join that would cross open paper goes along ink (drawn
+    // or still to come) and the border when that is clearly less visible
+    // (REQ-CHAT-20261205-010). Off: straight joins (tests, comparisons).
+    bool routeJoins = true;
     Quality quality = Quality::Balanced;
     int simplifyTenths = 5;       // tolerance in 0.1 working pixels (before the quality factor)
     size_t maxPoints = 400000;
