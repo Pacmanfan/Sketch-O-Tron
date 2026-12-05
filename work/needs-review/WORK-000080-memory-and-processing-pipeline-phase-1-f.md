@@ -1,11 +1,12 @@
 # WORK-000080: Memory and processing pipeline: Phase 1 forensic audit and baseline (no architectural change)
 
 **Test-Run:** 20261205T135635-554372
+**Test-Run:** 20261205T183746-1677888
 **Status:** needs-review
 **Type:** audit
 **Request:** requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md
 **Requirements:** SOT-STO-003, SOT-PERF-001
-**Evidence:** VER-000082
+**Evidence:** VER-000082, VER-000102
 
 ## Scope
 
@@ -123,3 +124,5 @@ REQ-CHAT-20261205-018 -> SOT-STO-003, SOT-PERF-001 -> WORK-000080 -> VER-000082 
 - 2026-12-05T19:10:28.283562+00:00 active -> needs-review by agent-dev-20261205134800-fc89ad: Phase 1 audit delivered (docs/audits/memory-pipeline-audit.md, VER-000082); phases 2-7 await the owner's decisions (target board, flash budget, go-ahead) and board time
 - 2026-12-05T19:43:55.384364+00:00 needs-review -> active by agent-dev-20261205143528-44238c: Owner answered the audit's section 13 decisions (follow-up 2026-12-05T19:23): board stays ESP32-2432S028R (cyd-i2c100), other recommendations accepted, make room for REQ-017. Phase 1 is closed here; Phase 2 steps get their own work records.
 - 2026-12-05T19:45:38.987474+00:00 active -> needs-review by agent-dev-20261205143528-44238c: Phase 1 delivered and its questions answered by the owner (see Resolution). It cannot pass the completion gate: its linked baseline run 20261205T135635-554372 (also linked from VER-000082) is FAIL only on pre-existing scripts/unit failures (README.md 97 > 80 lines; WebPanel flake). Closing it needs the owner's recorded waiver (--waive-gate); Phase 2 continues under new work records.
+- 2026-12-05T23:42:09.615879+00:00 needs-review -> active by agent-dev-20261205143528-44238c: Coordinator asked to complete Phase 1 without a waiver now that the README test is fixed (a04ca89): new t2 evidence on the current HEAD
+- 2026-12-05T23:42:22.710951+00:00 active -> needs-review by agent-dev-20261205143528-44238c: Re-verified on HEAD a04ca89 without a waiver: VER-000102, t2 run 20261205T183746-1677888 PASS (scripts/unit PASS; the WebPanel case of run 20261205T183110-1561712 is FLAKY, passed alone 3/3). Gate (evidence/gates/WORK-000080.json) still FAILs on one item only: the Phase 1 baseline run 20261205T135635-554372 (FAIL), linked from committed VER-000082 and this record's header; the gate fails on any linked FAIL run and has no supersede mechanism. Closing needs a decision I cannot take: the owner's recorded waiver, or an explicit decision to amend VER-000082's Test-Run link.

@@ -24,6 +24,32 @@
     "no linked test run was scoped to the request (--request): cannot prove it ran on the request's current code"
    ],
    "passes": 12
+  },
+  {
+   "at": "2026-12-05T23:42:12.882713+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000080",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261205T183746-1677888"
+   ],
+   "evidence": [
+    "VER-000082",
+    "VER-000102"
+   ],
+   "head": "f6e6d899e8143275d205e83b7a6c6ba404ff0cfc",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [
+    "test run 20261205T135635-554372: FAIL (tier t2, all scope) \u2014 a linked run failed"
+   ],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 15
   }
  ]
 }
