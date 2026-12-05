@@ -1,0 +1,196 @@
+{
+ "run_id": "20261205T125626-376658",
+ "runner_version": 2,
+ "started_at": "2026-12-05T17:56:42.551251+00:00",
+ "wall_seconds": 16.1,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.md",
+ "changed": [
+  "docs/ARCHITECTURE.md",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/src/main.cpp",
+  "requests/inbox/2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.json",
+  "requests/inbox/2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.md",
+  "requests/processing/2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.json",
+  "requests/processing/2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.md",
+  "work/active/WORK-000079-boot-loop-with-the-gallery-on-the-card-t.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "5e05399a7b44bc4842d19b89235fb33ac848772e",
+ "describe": "5e05399",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 4,
+  "diff_sha256": "1015bfcc2ff36341528dd941f5fe73e34b59f43caaf8d40ab9f073f5e53ca190",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.md",
+ "request_fingerprint": "00e6e1bf8ede24d6d1bb565cc2c4c90e4987870b732f7e284a239f5915271e9e",
+ "request_code_paths": [
+  "firmware/src/main.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1156442160718143,
+   "wall": 0.1156442160718143,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.5660905099939555,
+   "wall": 0.5660905099939555,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11445224098861217,
+   "wall": 0.11445224098861217,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21592219010926783,
+   "wall": 0.21592219010926783,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 15.560927217826247,
+   "wall": 15.560927217826247,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source firmware/src/main.cpp"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/626-376658/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.57,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/626-376658/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/626-376658/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/626-376658/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 15.56,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/626-376658/005/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

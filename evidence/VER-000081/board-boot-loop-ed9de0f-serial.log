@@ -1,0 +1,643 @@
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.249] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1767) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1775) esp_core_dump_elf: Elf write init failed!
+E (1780) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.249] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1767) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1775) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1766) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1775) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1766) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1774) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.249] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+ets Jul 29 2019 12:21:46
+
+rst:0x8 (TG1WDT_SYS_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (956) esp_core_dump_flash: No cor�VW�partition found!
+E (956) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.249] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+ets Jul 29 2019 12:21:46
+
+rst:0x8 (TG1WDT_SYS_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (956) esp_core_dump_flash: No cor�VW�partition found!
+E (956) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1508) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1517) esp_core_dump_elf: Elf write init failed!
+E (1521) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1766) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1775) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+ets Jul 29 2019 12:21:46
+
+rst:0x8 (TG1WDT_SYS_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (956) esp_core_dump_flash: No cor�VW�partition found!
+E (956) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1508) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1517) esp_core_dump_elf: Elf write init failed!
+E (1521) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.249] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1766) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1775) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+ets Jul 29 2019 12:21:46
+
+rst:0x8 (TG1WDT_SYS_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (956) esp_core_dump_flash: No cor�VW�partition found!
+E (956) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.334] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1508) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1516) esp_core_dump_elf: Elf write init failed!
+E (1521) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1766) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1774) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.248] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x4008e3cc  PS      : 0x00060c33  A0      : 0x80092994  A1      : 0x3ffaf350  
+A2      : 0x0000e87c  A3      : 0xffffffff  A4      : 0x00060c20  A5      : 0x00000000  
+A6      : 0x00060c23  A7      : 0x0000abab  A8      : 0x8008e3b4  A9      : 0x3ffaf340  
+A10     : 0x00000003  A11     : 0x00000054  A12     : 0x00060c20  A13     : 0x3f441acc  
+A14     : 0x00060c23  A15     : 0x0000abab  SAR     : 0x00000013  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x0000e87c  LBEG    : 0x4012b219  LEND    : 0x4012b228  LCOUNT  : 0x00000000  
+
+
+Backtrace: 0x4008e3c9:0x3ffaf350 0x40092991:0x3ffaf370 0x40092b35:0x3ffaf390 0x40082a9d:0x3ffaf3b0 0x40082ab9:0x3ffaf3e0 0x40082781:0x3ffaf400 0x400827ad:0x3ffaf420 0x40093fb9:0x3ffaf440 0x40128af7:0x3ffaf460 0x4012a47b:0x3ffaf480 0x4012af13:0x3ffaf4e0 0x4012be66:0x3ffb1390 0x4014dd13:0x3ffb1680 0x4010c47c:0x3ffb1890 0x4010cb2d:0x3ffb1ba0 0x40110d94:0x3ffb1dc0 0x4016b8e6:0x3ffb1f00 0x40177272:0x3ffb2130 0x4008e299:0x3ffb2150
+
+
+
+
+ELF file SHA256: 9d060c1c7
+
+E (1766) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+E (1775) esp_core_dump_elf: Elf write init failed!
+E (1779) esp_core_dump_common: Core dump write failed with error=-1
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (803) esp_core_dump_flash: No cor�VW�partition found!
+E (803) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 4 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.813] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.249] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.335] info  gallery  Gallery: 39 pictures in 10 categories
+ets Jul 29 2019 12:21:46
+
+rst:0x8 (TG1WDT_SYS_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (956) esp_core_dump_flash: No cor�VW�partition found!
+E (956) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 238664, largest block 110580
+

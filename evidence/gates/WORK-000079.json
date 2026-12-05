@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000079",
+ "runs": [
+  {
+   "at": "2026-12-05T17:57:13.089856+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000079",
+   "request": "2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.md",
+   "request_id": "REQ-CHAT-20261205-014",
+   "request_fingerprint": "00e6e1bf8ede24d6d1bb565cc2c4c90e4987870b732f7e284a239f5915271e9e",
+   "request_code_paths": [
+    "firmware/src/main.cpp"
+   ],
+   "test_runs": [
+    "20261205T125626-376658"
+   ],
+   "evidence": [
+    "VER-000081"
+   ],
+   "head": "5e05399a7b44bc4842d19b89235fb33ac848772e",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

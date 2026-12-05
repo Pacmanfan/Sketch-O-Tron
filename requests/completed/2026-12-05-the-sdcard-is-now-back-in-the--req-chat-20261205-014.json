@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261205-014",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-05T12:24:02-05:00",
+  "created_utc": "2026-12-05T17:24:02+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "the sdcard is now back in the device. The device now seems to be stuck in a boot loop. Screen is flashing / my guess is that it's a memory exhaustion issue",
+  "file": "requests/inbox/2026-12-05-the-sdcard-is-now-back-in-the--req-chat-20261205-014.md",
+  "attachments": [],
+  "context": "After the gallery bundle was copied to the card, firmware ed9de0f reboots in a loop: serial shows 'Gallery: 39 pictures in 10 categories', then rst TG1WDT_SYS_RESET and 'Guru Meditation Error: Core 1 panic'ed (LoadProhibited)' in multi_heap_malloc from stbi PNG decode <- decodeImage <- Library::importImage <- Application::galleryCopy <- seedArtwork <- start <- setup (loopTask). The loop task has the Arduino default 8 KB stack; the backtrace spans 11.8 KB of it.",
+  "text_sha256": "ca3d110fa9bc3bc1a8ea87a64a945c79d8ae4bd5a5d0ab40a2a4646e769fe23e",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000079"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T17:57:13.284169+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000079",
+        "at": "2026-12-05T17:57:13.089856+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "00e6e1bf8ede24d6d1bb565cc2c4c90e4987870b732f7e284a239f5915271e9e",
+        "test_runs": [
+          "20261205T125626-376658"
+        ]
+      }
+    ]
+  }
+}

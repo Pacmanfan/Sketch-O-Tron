@@ -77,7 +77,7 @@ the simulator, the command-line tools and the regression suite all call it.
 
 | Context | Runs | Device | Simulator | Tests |
 |---|---|---|---|---|
-| Main loop | LVGL, UI, `Application::tick()` | Arduino loop task | main thread | the test |
+| Main loop | LVGL, UI, `Application::tick()`, and `Application::start()` (the library, the gallery's starters) | Arduino loop task, 16 KB stack (`SET_LOOP_TASK_STACK_SIZE` in `firmware/src/main.cpp`; the default 8 KB overflowed while an image was decoded at start, REQ-CHAT-20261205-014; the boot line prints what was never used) | main thread | the test |
 | Motion | `Application::motionTick()` → `MotionEngine::advance()` — the only place steps are generated | dedicated FreeRTOS task, 1 ms period, higher priority | main loop, 1 ms slices (times the simulation speed) | the test, in simulated time |
 | Step output (V3) | `StepExecutor::service()`: plays the steps `advance()` produced, at their deadlines, as MCP23017 writes | task `sot-step`, core 1, priority 5, woken by a hardware-timer alarm | not used (simulated motors); `motionbus` tool on a virtual clock | the test, on a virtual clock |
 | Processing | `runConversionPipeline()` | FreeRTOS task created per conversion, low priority | worker thread | inline |

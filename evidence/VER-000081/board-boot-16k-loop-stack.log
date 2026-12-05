@@ -1,0 +1,29 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (804) esp_core_dump_flash: No cor�VW�partition found!
+E (804) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 230436, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 5 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.812] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   1.770] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   1.854] info  gallery  Gallery: 39 pictures in 10 categories
+[   1.879] info  motion   Motion initialized (driver: A4988 via MCP23017)
+[   1.882] info  app      Ready: 12 artwork(s), 10 job(s)
+ready: free heap 124564, largest block 69620, min free 115180, loop stack never used 12032 of 16384
+

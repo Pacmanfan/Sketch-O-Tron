@@ -1,7 +1,14 @@
 // Sketch-O-Tron firmware — ESP32-2432S028R (CYD) entry point.
 //
 // Execution contexts:
-//   loop task      LVGL, the touchscreen UI and Application::tick()
+//   loop task      LVGL, the touchscreen UI and Application::tick(); setup() and
+//                  Application::start() too. 16 KB of stack (kLoopStackBytes),
+//                  not the Arduino default 8 KB: with the default, decoding the
+//                  gallery's PNG starters at start (stb_image keeps its zlib
+//                  tables on the stack, about 8 KB) overflowed it and the board
+//                  reset at every boot (REQ-CHAT-20261205-014). The gallery is
+//                  no longer decoded (format 2, REQ-CHAT-20261205-015), but any
+//                  image decoded on this task needs that room
 //   motion task    Application::motionTick(): the only place steps are made
 //   sot-step       V3: plays the motion task's steps out through the MCP23017 at
 //                  their deadlines (esp_mcp.cpp; core 1, above the motion task)
@@ -21,6 +28,11 @@
 #include "web_server.h"
 
 using namespace sot;
+
+// The loop task's stack (see the top of this file). The ready line reports how
+// much of it was never used; measure before changing it.
+constexpr size_t kLoopStackBytes = 16 * 1024;
+SET_LOOP_TASK_STACK_SIZE(kLoopStackBytes);
 
 namespace {
 LittleFsFileSystem fileSystem;
@@ -257,7 +269,9 @@ void setup() {
     if (!cydBoard().capacitive) ui->setTouchCalibrator(&touchCalibrator);   // a capacitive panel needs none
     ui->begin(display);
     xTaskCreatePinnedToCore(motionTask, "sot-motion", 4096, nullptr, 3, nullptr, 1);
-    Serial.printf("ready: free heap %u, largest block %u, min free %u\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap(), ESP.getMinFreeHeap());
+    Serial.printf("ready: free heap %u, largest block %u, min free %u, loop stack never used %u of %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
+                  static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
+                  static_cast<unsigned>(kLoopStackBytes));
 }
 
 void loop() {
@@ -285,7 +299,9 @@ if (touchLog) {
     }
     if (millis() - lastReport > 60000) {
         lastReport = millis();
-        Serial.printf("heap free %u, largest %u, min %u\n", ESP.getFreeHeap(), ESP.getMaxAllocHeap(), ESP.getMinFreeHeap());
+        Serial.printf("heap free %u, largest %u, min %u, loop stack never used %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
+                      static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()),
+                      static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     }
     delay(5);
 }
