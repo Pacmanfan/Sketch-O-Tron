@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000096",
+ "runs": [
+  {
+   "at": "2026-12-05T23:28:48.775345+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000096",
+   "request": "2026-12-05-the-root-readme-md-is-97-lines-req-auto-20261205-001.md",
+   "request_id": "REQ-AUTO-20261205-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261205T182820-1543020"
+   ],
+   "evidence": [
+    "VER-000098"
+   ],
+   "head": "351156e1fccff3f8509afefc85a44c1dccf6e5c1",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

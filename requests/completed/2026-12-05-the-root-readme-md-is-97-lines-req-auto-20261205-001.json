@@ -1,0 +1,129 @@
+{
+  "request_id": "REQ-AUTO-20261205-001",
+  "source": "automation",
+  "type": "DOCUMENTATION",
+  "priority": "NORMAL",
+  "created": "2026-12-05T18:26:59-05:00",
+  "created_utc": "2026-12-05T23:26:59+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The root README.md is 97 lines, over the 80-line limit its test checks (scripts/tests/test_root_readme.py test_it_exists_and_is_short, failing since c208062/ed9de0f). The failure blocks the completion gate of WORK-000080, WORK-000094 and WORK-000095. Bring the README within the limit by re-wrapping it, keeping every statement, link, picture and command.",
+  "file": "requests/inbox/2026-12-05-the-root-readme-md-is-97-lines-req-auto-20261205-001.md",
+  "attachments": [],
+  "context": "Kestrel: the owner was offered a waiver or a README fix and has not asked for a waiver; re-wrapping keeps the rendered content the same.",
+  "text_sha256": "da767dc860d9bbc36feb77e30943c3488637cce3a55f5b5f6a0ce1796681233b",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "BUG",
+    "final_type": "DOCUMENTATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override DOCUMENTATION accepted (text alone suggests BUG: request statement is framed as bug: failing, failure)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failing",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "The root README.md is 97 lines, over the 80-line limit its test checks (scripts/tests/test_root_readme.py test_it_exists_and_is_short, failing since c208062/ed9de0f)."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "README",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The root README.md is 97 lines, over the 80-line limit its test checks (scripts/tests/test_root_readme.py test_it_exists_and_is_short, failing since c208062/ed9de0f)."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failure",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The failure blocks the completion gate of WORK-000080, WORK-000094 and WORK-000095."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "README",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Bring the README within the limit by re-wrapping it, keeping every statement, link, picture and command."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 2,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 1,
+        "body": 0
+      }
+    },
+    "evidence_total": 5,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000096"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T23:28:57.136288+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000096",
+        "at": "2026-12-05T23:28:48.775345+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261205T182820-1543020"
+        ]
+      }
+    ]
+  }
+}
