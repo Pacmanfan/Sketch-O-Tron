@@ -6,7 +6,7 @@
 **Type:** FEATURE
 **Priority:** NORMAL
 **Created:** 2026-12-05T13:46:57-05:00
-**Status:** processing
+**Status:** needs-review
 **Attachments:** - none
 
 ## Original User Statement
