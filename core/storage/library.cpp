@@ -407,6 +407,20 @@ Status Library::attachSvg(const std::string& id, IReadStream& svg) {
     return Status::Ok();
 }
 
+Status Library::dropOriginal(const std::string& id) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (m->originalFormat.empty()) return Status::Ok();
+    if (m->isVector()) return makeError(ErrorCode::InvalidState, "An SVG artwork is drawn from its original");
+    ArtworkMeta next = *m;
+    next.originalFormat.clear();
+    Status st = writeMeta(next);   // the record first: a file left behind is only space
+    if (!st.ok()) return st;
+    *m = next;
+    if (fs_.exists(artPath(id, ".orig"))) fs_.remove(artPath(id, ".orig"));
+    return Status::Ok();
+}
+
 std::unique_ptr<IReadStream> Library::openOriginal(const std::string& id) {
     const ArtworkMeta* m = find(id);
     if (!m || m->originalFormat.empty()) return nullptr;

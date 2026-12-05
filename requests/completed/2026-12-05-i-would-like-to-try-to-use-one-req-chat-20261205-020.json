@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261205-020",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-05T14:32:32-05:00",
+  "created_utc": "2026-12-05T19:32:32+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I would like to try to use one of the better line drawings now - Do I need to copy them over? I do not see them on the device yet",
+  "file": "requests/inbox/2026-12-05-i-would-like-to-try-to-use-one-req-chat-20261205-020.md",
+  "attachments": [],
+  "context": "Found by the agent on the board, 2026-12-05, right after flashing 8240941 (firmware of c9e093d) and copying the gallery with the 24 line drawings to the card. Boot log tmp/boot-8240941.log; artwork list over serial: art-0006..art-0028 (the owner's 22 pictures other than Stone Bridge, uploaded earlier as PNG, original_format png, no gallery link) stay without their line drawings; only the newly added starter Stone Bridge (art-0030) has one. The start-time upgrade of REQ-CHAT-20261205-016 (core/application/app.cpp) only covers copies with parent gallery:<id> and no original. The owner asked to try the line drawings on the device and does not see them.",
+  "text_sha256": "687e921c1b3f840055baae2e2d5fbb02751964d1811ac979eeb36c90e96ace12",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "FEATURE",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests FEATURE: request statement is framed as feature: need to, would like)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "would like",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I would like to try to use one of the better line drawings now - Do I need to copy them over?"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I would like to try to use one of the better line drawings now - Do I need to copy them over?"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000083"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T19:40:56.589229+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000083",
+        "at": "2026-12-05T19:40:51.892051+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "6c38c5548de6e6f5819c4c1a6ffcd6663da74d346d52b1f439ae8df54ec4d41f",
+        "test_runs": [
+          "20261205T143910-713955"
+        ]
+      }
+    ]
+  }
+}

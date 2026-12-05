@@ -261,6 +261,8 @@ private:
     ConversionSettings defaultConversion() const;
     ConversionSettings linesConversion() const;   // the "lines" look at its start
     Status galleryCopy(const std::string& galleryId, ArtworkMeta& out);
+    void linkSeededGalleryPictures();
+    bool sameStoredPicture(const std::string& artworkId, const std::string& galleryId);
     void seedArtwork();
 
     Platform p_;

@@ -661,6 +661,29 @@ TEST(storage_svg_is_attached_only_to_a_picture_without_an_original) {
     CHECK(!again.find(photo)->isVector());
 }
 
+// A picture seeded from the gallery's own PNG gives that original up for its
+// line drawing; an SVG artwork never gives up its own (REQ-CHAT-20261205-020).
+TEST(storage_drop_original_forgets_a_raster_original_but_never_an_svg) {
+    LibRig r;
+    const std::string photo = r.add("Seeded");
+    REQUIRE(r.lib.openOriginal(photo) != nullptr);
+    REQUIRE_OK(r.lib.dropOriginal(photo));
+    CHECK(r.lib.find(photo)->originalFormat.empty());
+    CHECK(r.lib.openOriginal(photo) == nullptr);
+    CHECK(!r.fs.exists("/art/" + photo + ".orig"));
+    REQUIRE_OK(r.lib.dropOriginal(photo));            // nothing left to drop
+    const std::string svg = lineDrawingSvg();
+    StringReadStream in(svg);
+    REQUIRE_OK(r.lib.attachSvg(photo, in));           // and it can now take its line drawing
+    CHECK(r.lib.find(photo)->isVector());
+    CHECK_CODE(r.lib.dropOriginal(photo), ErrorCode::InvalidState);
+    CHECK(r.lib.find(photo)->isVector());
+    CHECK_CODE(r.lib.dropOriginal("nothing"), ErrorCode::NotFound);
+    Library again(r.fs, r.log, ResourceLimits::desktop());
+    REQUIRE_OK(again.init());
+    CHECK(again.find(photo)->isVector());
+}
+
 TEST(storage_svg_needs_room_and_a_full_store_keeps_nothing) {
     LibRig r(256 * 1024);
     std::string big = lineDrawingSvg();

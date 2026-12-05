@@ -63,7 +63,12 @@ the side-by-side page is `build/vectorize/compare/index.html`). The copy of
 such a picture keeps its drawing, and its first look is **Lines**, which draws
 it as it is; the other looks convert the picture as before. A copy added before
 its picture had a drawing gets it once, at the next start, with Lines as its look.
-A look chosen for it later is kept.
+A look chosen for it later is kept. The same goes for a picture that an older
+firmware seeded from the gallery's own files without linking it (the owner's
+pictures first put on the board as PNGs): at a start it is recognised by its
+name, size and picture, linked to its gallery picture and given the drawing; it
+gives up that PNG, which the gallery holds (REQ-CHAT-20261205-020). A picture of
+your own that only shares a name is left alone.
 
 **Adding pictures needs no new firmware.** Put the picture in
 `examples/artwork/` (or anywhere the catalog can name), add it to

@@ -119,6 +119,10 @@ public:
     // Gives an artwork that has no original the SVG drawing made of its picture
     // (a gallery copy made before the gallery had it).
     Status attachSvg(const std::string& id, IReadStream& svg);
+    // Forgets an artwork's raster original, the file and its format (a
+    // picture the gallery seeded from its own files: the gallery keeps it).
+    // An SVG original, which the artwork is drawn from, is never dropped.
+    Status dropOriginal(const std::string& id);
     // The original file as a stream (an SVG is read as it is drawn, never whole).
     std::unique_ptr<IReadStream> openOriginal(const std::string& id);
     Status loadImage(const std::string& id, GrayImage& out);

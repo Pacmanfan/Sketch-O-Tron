@@ -1464,6 +1464,65 @@ TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start)
     }
 }
 
+// The owner's pictures that an older firmware seeded from the gallery's own
+// PNG files, imported without a link to their gallery picture: recognised by
+// name, size and picture, linked, and drawn from their line drawing. A picture
+// of the owner's own that only shares the name, or only the picture, is left
+// alone (REQ-CHAT-20261205-020).
+TEST(app_pictures_seeded_from_the_gallery_files_get_their_line_drawing) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    const std::string same = encodePng(photoImage(160, 120));   // what the old gallery held: its stored picture as PNG
+    const std::string other = encodePng(discImage(160, 120));
+    std::string seeded, ownSameName, ownSamePicture, plain;
+    {
+        AppRig r(storage);
+        ArtworkMeta m;
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(same.data()), same.size(), "Picture 1", m));
+        seeded = m.id;
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(other.data()), other.size(), "Picture 2", m));
+        ownSameName = m.id;
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(same.data()), same.size(), "My picture", m));
+        ownSamePicture = m.id;
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(same.data()), same.size(), "Picture 4", m));
+        plain = m.id;                                              // its gallery picture has no line drawing
+        CHECK_EQ(r.app->library().find(seeded)->originalFormat, std::string("png"));
+    }
+    for (const char* id : {"a1", "a2"}) addGalleryLines(*storage, id);   // the newer gallery copied to the card
+    int choice[kLookControls];
+    {
+        AppRig r(storage);
+        const ArtworkMeta* a1 = copyOf(*r.app, "a1");
+        REQUIRE(a1 != nullptr);
+        CHECK_EQ(a1->id, seeded);                                  // the seeded picture itself, not a new copy
+        CHECK(a1->isVector());
+        CHECK_EQ(findLook(a1->settings, choice), lookIndex("lines"));
+        std::unique_ptr<IReadStream> svg = r.app->library().openOriginal(seeded);
+        REQUIRE(svg != nullptr);
+        CHECK_EQ(readAll(*svg), lineDrawingSvg());                 // its PNG gave way to the line drawing
+        for (const std::string& id : {ownSameName, ownSamePicture, plain}) {
+            const ArtworkMeta* m = r.app->library().find(id);
+            REQUIRE(m != nullptr);
+            CHECK(m->parentId.empty());
+            CHECK_EQ(m->originalFormat, std::string("png"));       // untouched, its own original kept
+        }
+        CHECK(copyOf(*r.app, "a2") == nullptr);
+        Settings st = r.app->settings();
+        st.machine.margin = 20;
+        REQUIRE_OK(r.app->updateSettings(st));
+        REQUIRE_OK(r.app->selectArtwork(seeded));                  // and it is drawn from its lines
+        CHECK(r.app->workspace().settings.algorithm() == Algorithm::Vector);
+        REQUIRE_OK(r.app->startProcessing(true));
+        REQUIRE_OK(r.app->processingStatus());
+        checkInsideMargin(r, 20, 40);
+    }
+    {
+        AppRig r(storage);                                         // once: a restart changes nothing more
+        CHECK_EQ(copyOf(*r.app, "a1")->id, seeded);
+        CHECK_EQ(r.app->library().find(ownSamePicture)->originalFormat, std::string("png"));
+    }
+}
+
 TEST(app_lines_look_is_refused_for_a_picture_without_svg) {
     AppRig r;
     const std::string art = r.addArtwork();

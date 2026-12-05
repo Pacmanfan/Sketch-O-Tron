@@ -298,6 +298,7 @@ void Application::seedArtwork() {
         // now, once (a copy that has it, or an original of its own, is left
         // alone), and are drawn with it: the "lines" look becomes their
         // conversion; the other looks stay a tap away (REQ-CHAT-20261205-016).
+        linkSeededGalleryPictures();
         std::vector<std::pair<std::string, std::string>> plain;   // artwork id, gallery id
         for (const auto& a : library_.artworks())
             if (a.parentId.compare(0, 8, "gallery:") == 0 && a.originalFormat.empty()) plain.emplace_back(a.id, a.parentId.substr(8));
@@ -318,6 +319,61 @@ void Application::seedArtwork() {
                      "Added the line drawing of '" + pic.name + "' to " + c.first + (s2.ok() ? "" : " (its look was not changed: " + s2.message + ")"));
         }
     }
+}
+
+// An older firmware seeded the gallery's pictures from its own files (the
+// owner's pictures, each imported with a PNG of its stored picture) without
+// linking them to the gallery. Such a picture is recognised by the same name,
+// the same size and the same stored picture, and linked as the copy it is; it
+// loses that raster original, which the gallery holds, and so gets the line
+// drawing at the next step like any copy made before it had one
+// (REQ-CHAT-20261205-020). A picture of the owner's own that only shares a
+// name is left alone.
+void Application::linkSeededGalleryPictures() {
+    struct Candidate {
+        std::string id, name;
+        int width, height;
+    };
+    std::vector<Candidate> candidates;
+    for (const auto& a : library_.artworks())
+        if (a.parentId.empty() && !a.originalFormat.empty() && !a.isVector()) candidates.push_back({a.id, a.name, a.width, a.height});
+    std::vector<GalleryPicture> page;
+    for (size_t first = 0; !candidates.empty() && first < gallery_.size(); first += 16) {
+        if (!gallery_.page(-1, first, 16, page).ok()) return;
+        for (const auto& pic : page) {
+            if (!pic.svg) continue;
+            for (auto c = candidates.begin(); c != candidates.end(); ++c) {
+                if (c->name != pic.name || c->width != pic.width || c->height != pic.height || !sameStoredPicture(c->id, pic.id)) continue;
+                Status st = library_.setParent(c->id, "gallery:" + pic.id);
+                if (st.ok()) st = library_.dropOriginal(c->id);
+                if (st.ok()) log_.log(LogLevel::Info, "gallery", "'" + pic.name + "' (" + c->id + ") is the gallery's " + pic.id + ": linked to it");
+                else log_.log(LogLevel::Warn, "gallery", "'" + pic.name + "' (" + c->id + ") was not linked to the gallery: " + st.message);
+                candidates.erase(c);
+                break;
+            }
+        }
+    }
+}
+
+// The same picture: both stored images of the same size, on average at most
+// four grey levels apart (the gallery's stored picture against the device's
+// decoding of the PNG that was made of it: the same pixels, give or take the
+// decoder). Two images of 160 x 160 at most, briefly.
+bool Application::sameStoredPicture(const std::string& artworkId, const std::string& galleryId) {
+    bool same = false;
+    SOT_GUARD_BEGIN
+    GrayImage mine, theirs;
+    if (library_.loadImage(artworkId, mine).ok() && gallery_.loadPicture(galleryId, p_.limits, theirs).ok() && mine.width() == theirs.width() &&
+        mine.height() == theirs.height() && !mine.empty()) {
+        uint64_t diff = 0;
+        const size_t n = static_cast<size_t>(mine.width()) * static_cast<size_t>(mine.height());
+        const uint8_t* a = mine.data();
+        const uint8_t* b = theirs.data();
+        for (size_t i = 0; i < n; i++) diff += static_cast<uint64_t>(a[i] > b[i] ? a[i] - b[i] : b[i] - a[i]);
+        same = diff <= 4 * n;
+    }
+    SOT_GUARD_END(same = false)
+    return same;
 }
 
 ConversionSettings Application::linesConversion() const {
