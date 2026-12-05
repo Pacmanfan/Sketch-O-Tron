@@ -42,22 +42,27 @@ What the board allows (audit, 2026-12-05):
 1. **Bundle.** The gallery is a folder `/gallery/` on the content storage
    (the memory card), built on a PC by `tools/gallery/build_gallery.py` from
    `examples/gallery/catalog.json` and copied to the card like the manual:
-   * `index.tsv`: a versioned text index (`#sot-gallery 1`), one line per
+   * `index.tsv`: a versioned text index (`#sot-gallery 2`), one line per
      category and per picture: id, categories, name, difficulty, estimated
      minutes, recommended looks, kind (raster/vector/generated), size,
      source and licence, description;
-   * `<id>.png`: the picture at the stored size (160 pixels on the long
-     side, 8-bit grey), small enough for the device's normal import;
-   * `<id>.t.png`: its 64 × 48 thumbnail.
-   The firmware gains no picture and no new decoder.
+   * `<id>.gray`: the picture at the stored size (160 pixels on the long
+     side, 8-bit grey) in the library's stored image format, which the
+     device reads straight into memory;
+   * `<id>.t.gray`: its 64 × 48 thumbnail, the same format.
+   The firmware gains no picture and no new decoder. Pictures are added or
+   changed on the card alone, never by new firmware. (Format 1 had PNG
+   files: decoding one of 160 × 160 needs several large blocks at once, and
+   on the board a starter failed for want of memory after a dozen others;
+   see Revisions.)
 2. **Reading it.** `core/storage/gallery.*` (`Gallery`) scans the index
    once and keeps only the categories and each picture's byte offset;
    a page of pictures is parsed from the file when shown, and thumbnails are
-   decoded one at a time. Bad lines are skipped and reported. The gallery
+   read one at a time. Bad lines are skipped and reported. The gallery
    never writes to `/gallery/`.
-3. **Using a picture** (`Application::useGalleryPicture`) imports a copy of
-   its PNG through the normal import (`Library::importImage`: validation,
-   decoding, the limits), names it, links it (`parentId = gallery:<id>`) and
+3. **Using a picture** (`Application::useGalleryPicture`) adds a copy of
+   it to the library (`Library::addImage`: the stored size, the thumbnail,
+   the room on the card), names it, links it (`parentId = gallery:<id>`) and
    selects it; choosing the same picture again selects the existing copy.
    The copy is ordinary user artwork from then on, so conversion, previews,
    jobs, drawing and start/stop are unchanged, and nothing a user does can
@@ -88,13 +93,15 @@ What the board allows (audit, 2026-12-05):
    the Draw screen. Without a bundle the screen says where the gallery comes
    from. The gallery screens are not rebuilt on every application change,
    because they read the card.
-8. **Default pictures.** When a bundle is present, the pictures flagged
-   `starter` are added to the library once (`/cfg/seeded-gallery`; removed by
-   a factory reset), so the owner's pictures are the defaults; a store that
-   finds a gallery on its first start gets the starters instead of the four
-   generated samples, which stay the defaults of a device without one. A
-   starter that fails for a passing reason (a read error, no memory) is tried
-   again at the next start.
+8. **Default pictures.** At every start with a bundle, each picture flagged
+   `starter` that was not added before is added to the library; the ids
+   added are listed in `/cfg/gallery-starters` (removed by a factory reset),
+   so the owner's pictures are the defaults and a newer bundle's new
+   starters arrive with the card. A store that finds a gallery on its first
+   start gets the starters instead of the four generated samples, which stay
+   the defaults of a device without one. A deleted starter is not added
+   again; one that could not be added is not listed and is tried again at
+   the next start.
 
 ## Rejected
 
@@ -112,10 +119,23 @@ What the board allows (audit, 2026-12-05):
 * **An SVG renderer on the device** and **a second drawing engine for
   vector art:** no room, and the prompt forbids it.
 
+## Revisions
+
+* 2026-12-05 (REQ-CHAT-20261205-015): bundle format 2. The pictures and
+  thumbnails are stored-format grey files instead of PNG, read without
+  decoding (25.6 KB for the largest picture instead of the decoder's
+  several blocks); format 1 is refused with a request to build and copy
+  the gallery again. Starters are tracked per id (`/cfg/gallery-starters`
+  replaces the single `/cfg/seeded-gallery` mark), so starters added to a
+  bundle later reach the library at the next start; the library keeps the
+  `gallery:<id>` link when it loads (it was dropped on load, so choosing a
+  starter again made a second copy).
+
 ## Consequences
 
 * The gallery needs a memory card. Copying the bundle to the card is a PC
   step, as for the manual.
-* A picture's copy costs about 20–40 KB of the card per picture used.
+* A picture's copy costs about 20–40 KB of the card per picture used; the
+  bundle itself about 25 KB per picture (907 KB for 39).
 * The builder needs Python with Pillow and librsvg (GObject introspection);
   the device and the tests need neither.

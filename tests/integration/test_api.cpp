@@ -151,6 +151,33 @@ TEST(api_artwork_management) {
     CHECK_EQ(a.json("GET", "/artworks").get("artworks").size(), count);
 }
 
+// The lists are written one entry at a time (a tree of 28 artworks did not fit
+// on the board, REQ-CHAT-20261205-015): a full library lists every artwork,
+// each as its own document without the conversion settings.
+TEST(api_lists_every_artwork_of_a_full_library) {
+    ApiRig a;
+    Library& lib = a.rig.app->library();
+    for (size_t i = lib.artworks().size(); i < kMaxArtworks; i++) {
+        ArtworkMeta m;
+        REQUIRE_OK(lib.addImage(photoImage(32, 24), "Picture " + std::to_string(i), 1000 + static_cast<int64_t>(i), m));
+    }
+    const std::string text = a.call("GET", "/artworks").body;
+    CHECK_EQ(text.compare(0, 14, "{\"artworks\":[{"), 0);
+    Json list = a.json("GET", "/artworks");
+    REQUIRE(list.get("artworks").size() == kMaxArtworks);
+    for (size_t i = 0; i < kMaxArtworks; i++) {
+        const std::string entry = list.get("artworks").at(i).dump();
+        const std::string one = a.json("GET", "/artworks/" + list.get("artworks").at(i).get("id").asString("")).dump();
+        CHECK_EQ(one.compare(0, entry.size() - 1, entry, 0, entry.size() - 1), 0);
+        CHECK_EQ(one.compare(entry.size() - 1, 12, ",\"settings\":"), 0);
+    }
+    CHECK_EQ(a.json("GET", "/artworks?filter=favorites").get("artworks").size(), static_cast<size_t>(0));
+    CHECK_EQ(a.call("GET", "/artworks?filter=favorites").body, std::string("{\"artworks\":[]}"));
+    Json jobs = a.json("GET", "/jobs");
+    CHECK(jobs.get("jobs").type() == Json::Type::Array);
+    CHECK_EQ(jobs.get("jobs").size(), lib.jobs().size());
+}
+
 TEST(api_conversion_preview_and_job_creation) {
     ApiRig a;
     std::string id = a.upload();

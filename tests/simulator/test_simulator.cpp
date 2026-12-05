@@ -1380,7 +1380,7 @@ TEST(sim_kiosk_gallery_by_touch_categories_pictures_and_on_to_style) {
     sim.click(kKGalleryBack.x, kKGalleryBack.y);
     CHECK(sim.ui().current() == Screen::KioskPicture);
     // A picture whose file is missing says so and cannot be chosen.
-    REQUIRE(removeHostTree(o.cardDir + "/gallery/a2.png"));
+    REQUIRE(removeHostTree(o.cardDir + "/gallery/a2.gray"));
     sim.click(kKGallery.x, kKGallery.y);
     sim.click(kKCategory[0].x, kKCategory[0].y);
     sim.click(kKTile[2].x, kKTile[2].y);

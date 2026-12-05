@@ -1,6 +1,28 @@
 #include "image/decode.h"
 
+#include <cstdlib>
 #include <cstring>
+
+// stb_image's allocations go through these, so that a decode that fails for
+// want of memory is reported as that and not as a damaged file (stb reports
+// both as a null result). Per thread: the touchscreen, the web server and the
+// conversion task may decode at the same time.
+namespace {
+thread_local bool tAllocFailed = false;
+void* stbMalloc(size_t n) {
+    void* p = std::malloc(n);
+    if (!p && n) tAllocFailed = true;
+    return p;
+}
+void* stbRealloc(void* p, size_t n) {
+    void* q = std::realloc(p, n);
+    if (!q && n) tAllocFailed = true;
+    return q;
+}
+}  // namespace
+#define STBI_MALLOC(n) stbMalloc(n)
+#define STBI_REALLOC(p, n) stbRealloc(p, n)
+#define STBI_FREE(p) std::free(p)
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_STATIC
@@ -146,8 +168,10 @@ Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits
     int fileComp = 0;
     (void)stbi_info_from_memory(data, static_cast<int>(len), &w, &h, &fileComp);
     const int want = (fileComp == 2 || fileComp == 4) ? 2 : 1;
+    tAllocFailed = false;
     stbi_uc* px = stbi_load_from_memory(data, static_cast<int>(len), &w, &h, &comp, want);
-    if (!px) return makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged file or not enough memory)");
+    if (!px && tAllocFailed) return makeError(ErrorCode::OutOfMemory, "Not enough memory to decode the image");
+    if (!px) return makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged or unsupported file)");
     GrayImage img;
     if (!img.create(w, h)) {
         stbi_image_free(px);

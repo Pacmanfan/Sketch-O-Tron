@@ -467,7 +467,7 @@ void Ui::buildKioskGallery() {
         images_.emplace_back(new GrayImage());
         dscs_.emplace_back(new lv_image_dsc_t());
         GrayImage& thumb = *images_.back();
-        if (g.loadThumb(id, app_.limits(), thumb).ok() && !thumb.empty()) {   // at most 64 x 48, shown as it is
+        if (g.loadThumb(id, thumb).ok() && !thumb.empty()) {   // at most 64 x 48, shown as it is
             lv_obj_t* im = grayImage(cell, &thumb, dscs_.back().get(), 4 + (64 - thumb.width()) / 2, 8 + (48 - thumb.height()) / 2, 100);
             lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
         }

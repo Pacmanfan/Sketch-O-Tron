@@ -20,8 +20,8 @@ sot::GrayImage filledImage(int w, int h, uint8_t v);
 // Scratch directory unique to this process, removed by the caller if wanted.
 std::string scratchDir(const std::string& name);
 
-// A small built-in gallery under /gallery of `fs` (the format of
-// tools/gallery/build_gallery.py): category "animals" with 8 pictures
+// A small built-in gallery under /gallery of `fs` (format 2 of
+// tools/gallery/build_gallery.py: stored-format pictures): category "animals" with 8 pictures
 // (a0..a6 and c0; a0 and a3 are starters, a0 recommends crosshatch) and
 // "calibration" with c0. Returns the picture ids in index order.
 std::vector<std::string> writeTestGallery(sot::IFileSystem& fs);

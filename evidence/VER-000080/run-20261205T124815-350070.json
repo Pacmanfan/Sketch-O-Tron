@@ -1,0 +1,652 @@
+{
+ "run_id": "20261205T124815-350070",
+ "runner_version": 2,
+ "started_at": "2026-12-05T17:49:18.692169+00:00",
+ "wall_seconds": 63.1,
+ "tier": "t2",
+ "scope": "all",
+ "changes_from": "request 2026-12-05-where-are-all-the-other-images-req-chat-20261205-015.md",
+ "changed": [
+  "core/application/app.cpp",
+  "core/image/decode.cpp",
+  "core/network/api.cpp",
+  "core/storage/gallery.cpp",
+  "core/storage/gallery.h",
+  "core/storage/library.cpp",
+  "core/storage/library.h",
+  "docs/ART_GALLERY.md",
+  "docs/KIOSK.md",
+  "docs/decisions/ADR-000212-built-in-art-gallery-on-the-card.md",
+  "docs/manual/index.html",
+  "docs/requirements/sketch_o_tron.md",
+  "examples/gallery/catalog.json",
+  "requests/inbox/2026-12-05-where-are-all-the-other-images-req-chat-20261205-015.json",
+  "requests/inbox/2026-12-05-where-are-all-the-other-images-req-chat-20261205-015.md",
+  "requests/processing/2026-12-05-where-are-all-the-other-images-req-chat-20261205-015.json",
+  "requests/processing/2026-12-05-where-are-all-the-other-images-req-chat-20261205-015.md",
+  "tests/integration/test_api.cpp",
+  "tests/integration/test_app.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/support/fixtures.cpp",
+  "tests/support/fixtures.h",
+  "tests/unit/test_gallery.cpp",
+  "tools/art_lab/art_lab.cpp",
+  "tools/gallery/build_gallery.py",
+  "work/active/WORK-000078-all-the-owner-s-pictures-on-the-picture.md",
+  "work/work.txt"
+ ],
+ "unmapped": [
+  "tools/art_lab/art_lab.cpp",
+  "tools/gallery/build_gallery.py"
+ ],
+ "head": "8e16fb71d656cbe928db595c467b53e204484cda",
+ "describe": "8e16fb7",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 24,
+  "diff_sha256": "0d3264b4be7e60208a30c4b5dd54ca9a9bbe729a58b230b3c6636e8acbd207bb",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-05-where-are-all-the-other-images-req-chat-20261205-015.md",
+ "request_fingerprint": "7ccbc5543173edefbd0b629446abd85f8fe599a2fcad5618690a29196a564913",
+ "request_code_paths": [
+  "core/application/app.cpp",
+  "core/image/decode.cpp",
+  "core/network/api.cpp",
+  "core/storage/gallery.cpp",
+  "core/storage/gallery.h",
+  "core/storage/library.cpp",
+  "core/storage/library.h",
+  "tests/integration/test_api.cpp",
+  "tests/integration/test_app.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/support/fixtures.cpp",
+  "tests/support/fixtures.h",
+  "tests/unit/test_gallery.cpp",
+  "tools/art_lab/art_lab.cpp",
+  "tools/gallery/build_gallery.py"
+ ],
+ "allow_stale": false,
+ "classification": "PASS (FLAKY cases listed)",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11519489297643304,
+   "wall": 0.11519489297643304,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.6161750319879502,
+   "wall": 0.6161750319879502,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11410575592890382,
+   "wall": 0.11410575592890382,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2175089460797608,
+   "wall": 0.2175089460797608,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "scripts",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261203T230935-2771844 (2026-12-04T04:13:42)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 -m unittest discover -s scripts/tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "audit_py",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261124T000446-2629762 (2026-11-24T05:08:30)"
+   ],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 -m unittest discover -s tools/audit_system/tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_unit",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T124515-340525 (2026-12-05T17:46:14)"
+   ],
+   "reasons": [
+    "source core/application/app.cpp (+9)"
+   ],
+   "command": "sot_unit_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_integration",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 1.5212159759830683,
+   "wall": 1.5212159759830683,
+   "cases": 67,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/application/app.cpp (+10)"
+   ],
+   "command": "sot_integration_tests",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "FLAKY"
+   ],
+   "seconds": 7.941492777084932,
+   "wall": 7.941492777084932,
+   "cases": 31,
+   "failed": [],
+   "flaky": [
+    "sim_kiosk_tapping_the_picture_cycles_the_looks"
+   ],
+   "expected": [],
+   "detail": [
+    "passed when re-run alone"
+   ],
+   "reasons": [
+    "source core/application/app.cpp (+10)"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "FLAKY"
+  },
+  {
+   "suite": "sot_image_regression",
+   "group": "regression",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T124515-340525 (2026-12-05T17:46:14)"
+   ],
+   "reasons": [
+    "source core/application/app.cpp (+8)"
+   ],
+   "command": "sot_image_regression",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 29.44271449605003,
+   "wall": 29.44271449605003,
+   "cases": 18,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/application/app.cpp (+8)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical",
+   "group": "wiring",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06443892884999514,
+   "wall": 0.06443892884999514,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 hardware/electrical/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v2",
+   "group": "wiring_v2",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11768774199299514,
+   "wall": 0.11768774199299514,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 hardware/electrical/v2/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v3",
+   "group": "wiring_v3",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16695504891686141,
+   "wall": 0.16695504891686141,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "all scope"
+   ],
+   "command": "python3 hardware/electrical/v3/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 17.86318583204411,
+   "wall": 17.86318583204411,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/application/app.cpp (+6)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.62,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/007/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/009/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/006/output.log",
+   "cases": []
+  },
+  {
+   "label": "scripts/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261203T230935-2771844 (2026-12-04T04:13:42)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "audit_py/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261124T000446-2629762 (2026-11-24T05:08:30)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_unit/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T124515-340525 (2026-12-05T17:46:14)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_integration/integration",
+   "status": "PASS",
+   "seconds": 1.52,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/002/output.log",
+   "cases": [
+    "PASS 0.014 api_device_and_status_documents",
+    "PASS 0.014 api_rejects_malformed_requests",
+    "PASS 0.015 api_path_traversal_is_impossible",
+    "PASS 0.054 api_upload_validation",
+    "PASS 0.017 api_artwork_management",
+    "PASS 0.029 api_lists_every_artwork_of_a_full_library",
+    "PASS 0.026 api_conversion_preview_and_job_creation",
+    "PASS 0.011 api_user_manual_is_served_from_the_storage_when_present",
+    "PASS 0.012 api_test_pattern_endpoint_creates_a_valid_job",
+    "PASS 0.011 api_motion_requires_a_control_session",
+    "PASS 0.027 api_browser_workflow_then_device_draws_alone",
+    "PASS 0.011 api_settings_are_validated_and_protected",
+    "PASS 0.010 api_diagnostics_are_retrievable",
+    "PASS 0.024 api_works_identically_with_the_network_disabled",
+    "PASS 0.000 api_url_decoding",
+    "PASS 0.010 app_starts_safely_with_samples_and_invalid_position",
+    "PASS 0.096 app_standalone_workflow_end_to_end",
+    "PASS 0.023 app_drawn_path_matches_the_job_path",
+    "PASS 0.031 app_stop_ends_the_job_and_it_cannot_continue",
+    "PASS 0.019 app_no_drawing_with_invalid_position_or_unvalidated_job",
+    "PASS 0.020 app_machine_margin_places_the_converted_picture_inside_it",
+    "PASS 0.019 app_job_larger_than_travel_limits_is_refused",
+    "PASS 0.010 app_jog_respects_travel_limits_once_an_origin_exists",
+    "PASS 0.027 app_test_pattern_jobs_draw_and_end_at_the_origin",
+    "PASS 0.025 app_safe_zone_keeps_test_patterns_inside_and_refuses_drawings_that_enter_it",
+    "PASS 0.011 app_jog_toward_runs_to_the_limit_and_stop_manual_decelerates",
+    "PASS 0.020 app_stop_manual_never_stops_a_drawing",
+    "PASS 0.011 app_jog_with_swapped_axes_moves_the_other_motor",
+    "PASS 0.031 app_interrupted_drawing_is_never_resumed_after_restart",
+    "PASS 0.021 app_clean_restart_keeps_artwork_settings_and_jobs",
+    "PASS 0.029 app_emergency_position_loss_stops_the_drawing",
+    "PASS 0.018 app_motion_fault_must_be_cleared_before_motion",
+    "PASS 0.017 app_machine_without_motors_never_pretends_to_move",
+    "PASS 0.027 app_settings_cannot_change_under_a_running_drawing",
+    "PASS 0.029 app_control_authority_one_controller_at_a_time",
+    "PASS 0.046 app_network_is_optional_and_independent_of_drawing",
+    "PASS 0.013 app_import_validates_and_processing_can_be_cancelled",
+    "PASS 0.029 app_factory_reset_clears_user_data",
+    "PASS 0.167 app_embedded_limits_reject_oversized_work_with_clear_messages",
+    "PASS 0.016 app_low_memory_reduces_the_conversion_and_says_so",
+    "PASS 0.027 app_device_path_is_bounded_by_storage_not_by_a_point_count",
+    "PASS 0.017 app_path_too_long_for_free_storage_is_refused_with_the_reason",
+    "PASS 0.010 app_scratch_path_of_an_interrupted_session_is_removed_at_startup",
+    "PASS 0.047 app_dense_styles_convert_with_little_memory_and_leave_no_scratch_files",
+    "PASS 0.021 app_with_a_card_artwork_and_jobs_go_to_the_card_settings_and_scratch_stay_internal",
+    "PASS 0.024 app_without_a_card_everything_is_on_the_internal_store_and_a_card_seen_later_starts_separately",
+    "PASS 0.013 app_card_removed_while_running_fails_cleanly_and_keeps_running",
+    "PASS 0.017 app_full_card_reports_storage_full",
+    "PASS 0.040 app_kiosk_save_replaces_the_pictures_previous_job_and_protects_others",
+    "PASS 0.058 app_kiosk_save_makes_room_from_the_oldest_kiosk_jobs_only",
+    "PASS 0.054 app_kiosk_jobs_are_capped_and_a_failed_save_keeps_the_previous_job",
+    "PASS 0.019 app_kiosk_start_blocker_accepts_the_unsaved_path_and_nothing_else",
+    "PASS 0.046 app_gallery_starters_become_the_default_pictures_once",
+    "PASS 0.021 app_gallery_picture_is_used_through_a_copy_and_the_bundle_never_changes",
+    "PASS 0.002 mcp_motion_steps_and_directions_reach_the_drivers_exactly",
+    "PASS 0.000 mcp_motion_enables_before_the_first_step_and_disables_after_the_last",
+    "PASS 0.001 mcp_motion_never_plans_faster_than_the_output_limit",
+    "PASS 0.003 mcp_motion_repeated_stalls_slow_the_move_but_never_overflow_the_queue",
+    "PASS 0.001 mcp_motion_pause_holds_and_resume_finishes_with_true_counts",
+    "PASS 0.000 mcp_motion_stop_and_slow_emergency_stop_keep_the_count_true",
+    "PASS 0.000 mcp_motion_output_failure_faults_and_invalidates_the_position",
+    "PASS 0.000 mcp_motion_failure_while_the_last_steps_drain_still_faults",
+    "PASS 0.000 mcp_motion_chip_reset_during_motion_is_detected",
+    "PASS 0.001 mcp_motion_peripheral_calls_during_a_move_never_touch_motion_bits",
+    "PASS 0.000 mcp_motion_uninitialized_or_missing_chip_refuses_motion",
+    "PASS 0.035 app_draws_a_job_through_the_mcp23017_backend",
+    "PASS 0.010 app_mcp_profile_without_the_hardware_reports_it_unavailable"
+   ]
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "FLAKY",
+   "seconds": 7.94,
+   "rc": 1,
+   "detail": "passed when re-run alone",
+   "log": "/home/dev/Sketch-O-Tron/build/debug/test-results/runs/20261205T124815-350070/001-sot_simulator_gui.log",
+   "cases": [
+    "PASS 0.033 sim_touchscreen_shows_main_screen_without_wifi",
+    "PASS 0.024 sim_first_run_shows_the_setup_wizard_and_finishes_without_wifi",
+    "PASS 0.132 sim_standalone_workflow_by_touch_only",
+    "PASS 0.028 sim_manual_go_to_origin_returns_to_the_origin",
+    "PASS 0.041 sim_manual_arrows_move_while_held_and_stop_on_release",
+    "PASS 0.017 sim_machine_settings_edit_the_edge_safe_zone",
+    "PASS 0.038 sim_restart_keeps_data_and_invalidates_position",
+    "PASS 0.083 sim_virtual_surface_shows_connecting_lines_and_can_be_erased",
+    "PASS 3.857 sim_every_screen_renders",
+    "PASS 0.109 sim_screens_are_not_blank",
+    "PASS 0.147 sim_display_dims_after_timeout_while_drawing_continues",
+    "PASS 0.014 net_server_serves_api_and_refuses_when_wifi_is_off",
+    "PASS 0.018 net_upload_over_http_and_oversized_body_is_refused_early",
+    "PASS 0.013 net_static_files_cannot_escape_the_web_root",
+    "PASS 0.063 net_websocket_status_disconnect_and_reconnect_while_drawing",
+    "PASS 0.013 net_user_manual_is_served_over_http_from_the_card",
+    "PASS 0.018 net_conflicting_browser_commands_over_http",
+    "PASS 0.028 tool_pipeline_and_batch_conversion",
+    "PASS 0.041 sim_touch_calibration_is_tried_out_before_it_is_stored",
+    "PASS 0.023 sim_memory_card_option_puts_artwork_and_jobs_on_the_card",
+    "PASS 0.042 sim_kiosk_starts_at_power_on_and_full_mode_is_optional",
+    "PASS 2.367 sim_kiosk_workflow_by_touch_only",
+    "FAIL 0.306 sim_kiosk_tapping_the_picture_cycles_the_looks",
+    "PASS 0.048 sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off",
+    "PASS 0.100 sim_kiosk_unlock_and_lock",
+    "PASS 0.033 sim_kiosk_start_point_goes_back_to_the_start",
+    "PASS 0.127 sim_kiosk_touch_targets_are_large_and_do_not_overlap",
+    "PASS 0.076 sim_kiosk_travel_limits_and_an_interrupted_drawing",
+    "PASS 0.038 sim_kiosk_gallery_by_touch_categories_pictures_and_on_to_style",
+    "PASS 0.014 sim_kiosk_gallery_without_a_card_folder_says_how_to_add_it",
+    "PASS 0.013 sim_kiosk_geometry_check_finds_small_targets"
+   ]
+  },
+  {
+   "label": "sot_image_regression/regression",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T124515-340525 (2026-12-05T17:46:14)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 29.44,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/010/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_electrical/wiring",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/008/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v2/wiring_v2",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v3/wiring_v3",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 17.86,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/815-350070/011/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

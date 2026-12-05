@@ -72,17 +72,22 @@ TEST(gallery_index_gives_categories_pages_pictures_and_starters) {
     GrayImage img, thumb;
     REQUIRE_OK(g.loadPicture("a1", kDevice, img));
     CHECK(img.width() == 160 && img.height() == 120);
-    REQUIRE_OK(g.loadThumb("a1", kDevice, thumb));
+    REQUIRE_OK(g.loadThumb("a1", thumb));
     CHECK(thumb.width() <= 64 && thumb.height() <= 48);
-    std::string data;
-    REQUIRE_OK(g.readPicture("a1", kDevice.maxUploadBytes, data));
-    CHECK(data.size() > 100);
+    // Larger than the device takes, or not a stored image: refused before anything is allocated or with the reason.
+    REQUIRE_OK(writeGrayFile(fs, "/gallery/a2.gray", photoImage(200, 120)));
+    CHECK(g.loadPicture("a2", kDevice, img).code == ErrorCode::TooLarge);
+    REQUIRE_OK(writeGrayFile(fs, "/gallery/a2.t.gray", photoImage(80, 48)));
+    CHECK(g.loadThumb("a2", thumb).code == ErrorCode::TooLarge);
+    const std::string png = encodePng(photoImage(160, 120));
+    REQUIRE_OK(fs.writeFile("/gallery/a3.gray", png.data(), png.size()));
+    CHECK(g.loadPicture("a3", kDevice, img).code == ErrorCode::Corrupt);
     (void)ids;
 }
 
 TEST(gallery_damaged_records_are_skipped_and_named) {
     MemFileSystem fs;
-    std::string text = "#sot-gallery\t1\t9\r\nC\tanimals\tAnimals\nC\tempty\tNo pictures\nC\tbad key!\tX\n";
+    std::string text = "#sot-gallery\t2\t9\r\nC\tanimals\tAnimals\nC\tempty\tNo pictures\nC\tbad key!\tX\n";
     text += picture("good", "animals");
     text += picture("../evil", "animals");                                       // an id that would leave the folder
     text += "P\tshort\tanimals\tName\n";                                         // too few fields
@@ -120,8 +125,8 @@ TEST(gallery_damaged_records_are_skipped_and_named) {
     Status st = g.loadPicture("good", kDevice, img);
     CHECK(st.code == ErrorCode::NotFound);
     CHECK(st.message.find("missing") != std::string::npos);
-    std::string data;
-    CHECK(g.readPicture("../evil", 1000, data).code == ErrorCode::InvalidArgument);
+    CHECK(g.loadPicture("../evil", kDevice, img).code == ErrorCode::InvalidArgument);
+    CHECK(g.loadThumb("../evil", img).code == ErrorCode::InvalidArgument);
 }
 
 TEST(gallery_missing_foreign_or_newer_index) {
@@ -146,11 +151,20 @@ TEST(gallery_missing_foreign_or_newer_index) {
     }
     {
         MemFileSystem fs;
-        writeIndex(fs, "#sot-gallery\t2\t1\nC\ta\tA\n" + picture("x", "a"));
+        writeIndex(fs, "#sot-gallery\t3\t1\nC\ta\tA\n" + picture("x", "a"));
         Gallery g(fs);
         Status st = g.open();
         CHECK(st.code == ErrorCode::Unsupported);
-        CHECK(st.message.find("version 2") != std::string::npos);
+        CHECK(st.message.find("version 3") != std::string::npos);
+        CHECK(!g.available());
+    }
+    {
+        MemFileSystem fs;   // format 1 (PNG pictures): to be built and copied again
+        writeIndex(fs, "#sot-gallery\t1\t1\nC\ta\tA\n" + picture("x", "a"));
+        Gallery g(fs);
+        Status st = g.open();
+        CHECK(st.code == ErrorCode::Unsupported);
+        CHECK(st.message.find("older format") != std::string::npos);
         CHECK(!g.available());
     }
     {
@@ -164,7 +178,7 @@ TEST(gallery_missing_foreign_or_newer_index) {
 
 TEST(gallery_holds_little_and_reads_records_when_asked) {
     MemFileSystem fs;
-    std::string text = "#sot-gallery\t1\t300\nC\tall\tAll\n";
+    std::string text = "#sot-gallery\t2\t300\nC\tall\tAll\n";
     for (int i = 0; i < 300; i++) text += picture("p" + std::to_string(i), "all");
     writeIndex(fs, text);
     Gallery g(fs);

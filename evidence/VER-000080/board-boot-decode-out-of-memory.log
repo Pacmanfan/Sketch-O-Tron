@@ -1,0 +1,30 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (805) esp_core_dump_flash: No corf"յ��partition found!
+E (805) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 230436, largest block 110580
+storage: LittleFS mounted, 159744 of 2031616 bytes used
+card: SDHC found, 30462 MB, 7 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.811] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   3.392] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   3.478] info  gallery  Gallery: 39 pictures in 10 categories
+[   3.605] warn  gallery  Starter picture stone-bridge was not added: Not enough memory to decode the image
+[   3.654] info  motion   Motion initialized (driver: A4988 via MCP23017)
+[   3.657] info  app      Ready: 28 artwork(s), 10 job(s)
+ready: free heap 125824, largest block 69620, min free 65768, loop stack never used 4148 of 16384
+

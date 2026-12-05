@@ -17,6 +17,25 @@ ApiResponse okJson(const Json& j, int status = 200) {
     return r;
 }
 ApiResponse okEmpty() { return okJson(Json::object().set("ok", true)); }
+// {"<key>":[...]} written as text, one entry's small tree at a time: a tree of
+// the whole list does not fit in the board's memory (up to 64 artworks or
+// jobs; the artworks list failed with 28, REQ-CHAT-20261205-015).
+template <typename List, typename ToJson>
+ApiResponse jsonList(const char* key, const List& list, ToJson toJson) {
+    ApiResponse r;
+    r.body.reserve(16 + list.size() * 320);
+    r.body += "{\"";
+    r.body += key;
+    r.body += "\":[";
+    bool first = true;
+    for (const auto& item : list) {
+        if (!first) r.body += ',';
+        first = false;
+        r.body += toJson(item).dump();
+    }
+    r.body += "]}";
+    return r;
+}
 ApiResponse binary(const std::string& data, const char* type) {
     ApiResponse r;
     r.contentType = type;
@@ -348,9 +367,7 @@ ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>&
             std::string f = req.queryValue("filter", "all");
             ArtworkFilter filter = f == "recent" ? ArtworkFilter::Recent : f == "favorites" ? ArtworkFilter::Favorites : f == "drawn" ? ArtworkFilter::Drawn : ArtworkFilter::All;
             if (f != "all" && filter == ArtworkFilter::All) return error(ErrorCode::InvalidArgument, "Unknown filter");
-            Json arr = Json::array();
-            for (const ArtworkMeta* m : lib.filtered(filter)) arr.push(artworkJson(*m));
-            return okJson(Json::object().set("artworks", arr));
+            return jsonList("artworks", lib.filtered(filter), [](const ArtworkMeta* m) { return artworkJson(*m); });
         }
         if (req.method == "POST") {   // upload: the body is the image file itself
             ArtworkMeta meta;
@@ -531,9 +548,7 @@ ApiResponse Api::jobs(const ApiRequest& req, const std::vector<std::string>& seg
     Library& lib = app_.library();
     if (seg.size() == 1) {
         if (req.method == "GET") {
-            Json arr = Json::array();
-            for (const auto& s : lib.jobs()) arr.push(jobSummaryJson(s));
-            return okJson(Json::object().set("jobs", arr));
+            return jsonList("jobs", lib.jobs(), [](const JobSummary& s) { return jobSummaryJson(s); });
         }
         if (req.method == "POST") {   // save the prepared workspace path as a job
             Json body;

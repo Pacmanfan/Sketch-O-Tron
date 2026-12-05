@@ -1255,8 +1255,68 @@ TEST(app_gallery_starters_become_the_default_pictures_once) {
         AppRig r(storage);                                         // a restart adds nothing again
         CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(1));
         CHECK(copyOf(*r.app, "a3") == nullptr);
+        CHECK(copyOf(*r.app, "a0") != nullptr);                   // the copy still knows its gallery picture after a restart
+        ArtworkMeta again;
+        REQUIRE_OK(r.app->useGalleryPicture("a0", &again));        // so choosing it again uses that copy
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(1));
     }
     CHECK(bundleBytes(*storage) == before);
+    // A newer gallery with more starters: the new ones arrive at the next start, the deleted one stays deleted.
+    auto starterIndex = [](MemFileSystem& fs, const std::vector<std::string>& starters) {
+        std::string* index = fs.raw("/gallery/index.tsv");
+        REQUIRE(index != nullptr);
+        for (size_t at; (at = index->find("\tstarter\t")) != std::string::npos;) index->replace(at, 9, "\t\t");
+        for (const auto& id : starters) {
+            const size_t rec = index->find("P\t" + id + "\t");
+            REQUIRE(rec != std::string::npos);
+            size_t field = rec;
+            for (int f = 0; f < 9; f++) field = index->find('\t', field) + 1;    // after the 9th tab: the flags field
+            index->insert(field, "starter");
+        }
+    };
+    starterIndex(*storage, {"a0", "a3", "a5", "a6"});
+    {
+        AppRig r(storage);
+        CHECK_EQ(r.app->gallery().starters().size(), static_cast<size_t>(4));
+        CHECK(copyOf(*r.app, "a5") != nullptr);
+        CHECK(copyOf(*r.app, "a6") != nullptr);
+        CHECK(copyOf(*r.app, "a3") == nullptr);
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(3));
+        CHECK(r.app->library().filtered(ArtworkFilter::All).front()->parentId == "gallery:a5");   // the first new starter shown first
+    }
+    {
+        AppRig r(storage);                                         // and nothing again after that
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(3));
+    }
+    // A store seeded by an earlier version (the flag held "1"): its copies count as added, the rest arrive.
+    REQUIRE_OK(storage->remove("/cfg/gallery-starters"));
+    REQUIRE_OK(storage->writeFile("/cfg/seeded-gallery", "1", 1));
+    starterIndex(*storage, {"a0", "a1", "a5"});
+    {
+        AppRig r(storage);
+        CHECK(copyOf(*r.app, "a1") != nullptr);
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(4));   // a0, a5, a6 kept, a1 added, no duplicate
+    }
+    std::string flag;
+    REQUIRE_OK(storage->readFile("/cfg/gallery-starters", flag, 1024));
+    CHECK(flag.find("a1\n") != std::string::npos);
+    CHECK(flag.find("a5\n") != std::string::npos);
+    CHECK(!storage->exists("/cfg/seeded-gallery"));                 // the older flag is gone
+    // A starter that cannot be added (here a damaged file) is not recorded and is tried again at the next start.
+    std::string good;
+    REQUIRE_OK(storage->readFile("/gallery/a4.gray", good, 1 << 20));
+    REQUIRE_OK(storage->writeFile("/gallery/a4.gray", "not a picture", 13));
+    starterIndex(*storage, {"a0", "a1", "a4", "a5"});
+    {
+        AppRig r(storage);
+        CHECK(copyOf(*r.app, "a4") == nullptr);
+    }
+    REQUIRE_OK(storage->writeFile("/gallery/a4.gray", good.data(), good.size()));
+    {
+        AppRig r(storage);
+        CHECK(copyOf(*r.app, "a4") != nullptr);
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(5));
+    }
     // A store that was started without a gallery keeps its samples and gets the starters once the gallery is there.
     auto older = std::make_shared<MemFileSystem>();
     { AppRig r(older); CHECK_EQ(r.app->library().artworks().size(), sampleArtworks().size()); }
@@ -1314,7 +1374,7 @@ TEST(app_gallery_picture_is_used_through_a_copy_and_the_bundle_never_changes) {
     CHECK(bundleBytes(*storage) == before);
     // Failures name the reason and add nothing.
     const size_t now = r.app->library().artworks().size();
-    REQUIRE_OK(storage->remove("/gallery/a2.png"));
+    REQUIRE_OK(storage->remove("/gallery/a2.gray"));
     Status st = r.app->useGalleryPicture("a2");
     CHECK(st.code == ErrorCode::NotFound);
     CHECK(st.message.find("missing") != std::string::npos);

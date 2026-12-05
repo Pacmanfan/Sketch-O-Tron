@@ -3,10 +3,14 @@
 //
 // The bundle is a folder made on a PC by tools/gallery/build_gallery.py:
 //   /gallery/index.tsv     versioned text index, one record per line
-//   /gallery/<id>.png      the picture at the stored size (8-bit grey, <= 160 px)
-//   /gallery/<id>.t.png    its thumbnail, at most 64 x 48
+//   /gallery/<id>.gray     the picture at the stored size (<= 160 px), in the
+//                          library's stored image format (readGrayFile)
+//   /gallery/<id>.t.gray   its thumbnail, at most 64 x 48, the same format
+// The device decodes nothing: decoding a PNG of 160 x 160 needs several large
+// blocks at once and failed on the board (REQ-CHAT-20261205-015); format 1 had
+// PNG files and is refused.
 // index.tsv (tab-separated; '#' lines other than the first are comments):
-//   #sot-gallery <TAB> 1 <TAB> <pictures>
+//   #sot-gallery <TAB> 2 <TAB> <pictures>
 //   C <TAB> key <TAB> label
 //   P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
 //     <TAB> looks(a,b,c) <TAB> kind <TAB> WxH <TAB> flags(starter) <TAB> description <TAB> source <TAB> licence
@@ -17,7 +21,8 @@
 // Memory: open() reads the index once, keeping the categories and, per
 // picture, where its record is (16 bytes); a page of pictures is read from
 // the file when it is shown, and pictures and thumbnails are decoded one at
-// a time. Nothing here writes: the bundle stays as it was copied.
+// a time, each straight into its image. Nothing here writes: the bundle stays
+// as it was copied.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -34,11 +39,11 @@ const char* difficultyKey(Difficulty d);     // "easy" | "medium" | "advanced"
 const char* difficultyLabel(Difficulty d);   // "Easy" | "Medium" | "Advanced"
 
 constexpr const char* kGalleryDir = "/gallery";
-constexpr int kGalleryFormat = 1;
+constexpr int kGalleryFormat = 2;
 constexpr size_t kMaxGalleryCategories = 16;
 constexpr size_t kMaxGalleryPictures = 256;
 constexpr size_t kMaxGalleryLine = 1024;
-constexpr size_t kMaxGalleryThumbBytes = 16 * 1024;
+constexpr int kGalleryThumbW = 64, kGalleryThumbH = 48;
 
 struct GalleryCategory {
     std::string key;
@@ -78,10 +83,9 @@ public:
     Status find(const std::string& id, GalleryPicture& out) const;
     std::vector<std::string> starters() const;   // ids, in index order
 
-    // The picture file as stored (for the library's normal import), at most maxBytes.
-    Status readPicture(const std::string& id, size_t maxBytes, std::string& data) const;
+    // The picture (at most limits.maxNormalizedDim on each side) and its thumbnail.
     Status loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
-    Status loadThumb(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
+    Status loadThumb(const std::string& id, GrayImage& out) const;
 
     // One picture record (the line without its newline), against the known categories.
     static Status parsePicture(const std::string& line, const std::vector<GalleryCategory>& categories, GalleryPicture& out,
@@ -97,6 +101,7 @@ private:
         bool starter = false;
     };
     Status readRecord(IReadStream& in, const Entry& e, GalleryPicture& out) const;
+    Status loadGray(const std::string& path, const std::string& what, int maxW, int maxH, GrayImage& out) const;
     void problem(const std::string& text);
 
     IFileSystem& fs_;

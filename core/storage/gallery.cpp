@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <memory>
 
-#include "image/decode.h"
+#include "storage/library.h"
 
 namespace sot {
 
@@ -145,6 +145,9 @@ Status Gallery::open() {
             long version = 0;
             if (f.size() < 2 || f[0] != "#sot-gallery" || !parseInt(f[1], 0, 1000000, version)) {
                 fatal = makeError(ErrorCode::Corrupt, "The gallery's index is not a Sketch-O-Tron gallery index");
+            } else if (version < kGalleryFormat) {
+                fatal = makeError(ErrorCode::Unsupported, "The gallery on the card is in an older format (version " + std::to_string(version) +
+                                                              "): build it again with tools/gallery/build_gallery.py and copy it to the card");
             } else if (version != kGalleryFormat) {
                 fatal = makeError(ErrorCode::Unsupported, "The gallery was made for index version " + std::to_string(version) +
                                                               "; this firmware reads version " + std::to_string(kGalleryFormat));
@@ -341,34 +344,30 @@ std::vector<std::string> Gallery::starters() const {
     return ids;
 }
 
-Status Gallery::readPicture(const std::string& id, size_t maxBytes, std::string& data) const {
-    data.clear();
-    if (!validId(id)) return makeError(ErrorCode::InvalidArgument, "Not a gallery picture id");
-    const std::string path = dir_ + "/" + id + ".png";
+// Pictures and thumbnails are in the stored image format: read straight into
+// the image, no decoder and no second buffer. The size is checked from the
+// file's length before anything is allocated.
+Status Gallery::loadGray(const std::string& path, const std::string& what, int maxW, int maxH, GrayImage& out) const {
     const int64_t size = fs_.fileSize(path);
-    if (size < 0) return makeError(ErrorCode::NotFound, "The gallery's picture " + id + " is missing from the memory card");
-    if (static_cast<uint64_t>(size) > maxBytes)
-        return makeError(ErrorCode::TooLarge, "The gallery's picture " + id + " is larger than this device accepts");
-    return fs_.readFile(path, data, maxBytes);
+    if (size < 0) return makeError(ErrorCode::NotFound, what + " is missing from the memory card");
+    if (size < 13 || static_cast<uint64_t>(size) > static_cast<uint64_t>(maxW) * static_cast<uint64_t>(maxH) + 12)
+        return makeError(ErrorCode::TooLarge, what + " is larger than this device accepts");
+    GrayImage img;
+    Status st = readGrayFile(fs_, path, img);
+    if (!st.ok()) return makeError(st.code, what + ": " + st.message);
+    if (img.width() > maxW || img.height() > maxH) return makeError(ErrorCode::TooLarge, what + " is larger than this device accepts");
+    out = std::move(img);
+    return Status::Ok();
 }
 
 Status Gallery::loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const {
-    std::string data;
-    Status st = readPicture(id, limits.maxUploadBytes, data);
-    if (!st.ok()) return st;
-    return decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), limits, out);
+    if (!validId(id)) return makeError(ErrorCode::InvalidArgument, "Not a gallery picture id");
+    return loadGray(dir_ + "/" + id + ".gray", "The gallery's picture " + id, limits.maxNormalizedDim, limits.maxNormalizedDim, out);
 }
 
-Status Gallery::loadThumb(const std::string& id, const ResourceLimits& limits, GrayImage& out) const {
+Status Gallery::loadThumb(const std::string& id, GrayImage& out) const {
     if (!validId(id)) return makeError(ErrorCode::InvalidArgument, "Not a gallery picture id");
-    const std::string path = dir_ + "/" + id + ".t.png";
-    const int64_t size = fs_.fileSize(path);
-    if (size < 0) return makeError(ErrorCode::NotFound, "The gallery's thumbnail of " + id + " is missing");
-    if (static_cast<uint64_t>(size) > kMaxGalleryThumbBytes) return makeError(ErrorCode::TooLarge, "The gallery's thumbnail of " + id + " is too large");
-    std::string data;
-    Status st = fs_.readFile(path, data, kMaxGalleryThumbBytes);
-    if (!st.ok()) return st;
-    return decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), limits, out);
+    return loadGray(dir_ + "/" + id + ".t.gray", "The gallery's thumbnail of " + id, kGalleryThumbW, kGalleryThumbH, out);
 }
 
 }  // namespace sot

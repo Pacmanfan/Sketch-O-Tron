@@ -1,0 +1,6 @@
+507 {
+ "error": {
+  "code": "out_of_memory",
+  "message": "Not enough memory to serve this request"
+ }
+}

@@ -39,7 +39,8 @@
 //                                               the gallery builder's analysis: every look
 //                                               of every bundled picture, as TSV on stdout
 //   --pictures-from DIR --ids a,b,...           with baseline/tune/sheet: use bundled
-//                                               pictures (DIR/<id>.png) instead of the samples
+//                                               pictures (DIR/<id>.gray, else DIR/<id>.png)
+//                                               instead of the samples
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -334,18 +335,23 @@ struct Picture {
     GrayImage stored;     // what the device keeps (160 on the long side)
 };
 
-// A bundled gallery picture as the device stores it after its normal import
-// (decodeImage with the device's limits, then the stored size), and its
-// reference: a larger rendering of the same source when one is given.
+// A bundled gallery picture as the device stores it (a gallery's <id>.gray, in
+// the stored format; or a PNG through decodeImage with the device's limits),
+// at the stored size, and its reference: a larger rendering of the same source
+// when one is given.
 bool loadBundled(const std::string& bundle, const std::string& refs, const std::string& id, Picture& p, std::string& error) {
     const ResourceLimits dev = ResourceLimits::embedded();
     std::string data;
-    if (!readHostFile(bundle + "/" + id + ".png", data)) {
-        error = "missing " + bundle + "/" + id + ".png";
+    GrayImage decoded;
+    Status st;
+    if (readHostFile(bundle + "/" + id + ".gray", data)) {
+        st = decodeGray(data, decoded);
+    } else if (readHostFile(bundle + "/" + id + ".png", data)) {
+        st = decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), dev, decoded);
+    } else {
+        error = "missing " + bundle + "/" + id + ".gray";
         return false;
     }
-    GrayImage decoded;
-    Status st = decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), dev, decoded);
     if (!st.ok()) {
         error = id + ": " + st.message;
         return false;

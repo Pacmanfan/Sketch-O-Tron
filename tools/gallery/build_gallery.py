@@ -4,10 +4,18 @@
 From examples/gallery/catalog.json it writes a bundle folder:
 
     index.tsv        the versioned index the device reads (format below)
-    <id>.png         each picture at the stored size: 8-bit grey, 160 pixels on the
-                     long side, aspect kept; the device imports it like an upload
-    <id>.t.png       its thumbnail, at most 64 x 48
+    <id>.gray        each picture at the stored size: 8-bit grey, 160 pixels on the
+                     long side, aspect kept, in the device's stored image format
+                     ("SOTG", width and height as 16-bit little-endian, the pixels
+                     row by row, CRC-32 of all of it before, little-endian): the
+                     device reads it straight into memory and decodes nothing
+    <id>.t.gray      its thumbnail, at most 64 x 48, the same format
     PROVENANCE.md    where every picture comes from (copied from examples/gallery/)
+
+Format 2 (REQ-CHAT-20261205-015). Format 1 had PNG files; decoding one of 160 x 160
+on the device needs several large blocks at once and failed there, so the device now
+refuses format 1 and asks for the gallery to be built and copied again. Adding or
+changing pictures needs only this tool and the card, never new firmware.
 
 and, beside it, an analysis folder (not for the card): references at 480 pixels and
 report.md, the score and estimated drawing time of every look of every picture,
@@ -22,13 +30,13 @@ first recommended look.
 
 index.tsv (UTF-8, tab-separated, one record per line):
 
-    #sot-gallery <TAB> 1 <TAB> <pictures>
+    #sot-gallery <TAB> 2 <TAB> <pictures>
     C <TAB> key <TAB> label
     P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
       <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter)
       <TAB> description <TAB> source <TAB> licence
 
-Vector pictures (SVG) are rasterized here with librsvg; the device sees only PNGs.
+Vector pictures (SVG) are rasterized here with librsvg; the device sees only grey pixels.
 A picture whose file is not in this copy of the repository is left out with a note;
 --confirmed-only leaves out every picture whose licence in the catalog starts with
 "unconfirmed" (examples/gallery/PROVENANCE.md), for a bundle or a screenshot that is
@@ -39,12 +47,13 @@ published.
     python3 tools/gallery/build_gallery.py --confirmed-only --out tmp/gallery-public --analysis tmp/gallery-public-analysis
 """
 import argparse
-import io
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import zlib
 
 from PIL import Image, ImageOps
 
@@ -53,7 +62,6 @@ CATALOG = os.path.join(ROOT, "examples", "gallery", "catalog.json")
 STORED = 160                  # ResourceLimits::embedded().maxNormalizedDim
 THUMB = (64, 48)              # the library's thumbnail size
 REF = 480                     # analysis reference, long side
-MAX_BYTES = 64 * 1024         # ResourceLimits::embedded().maxUploadBytes
 DETAIL_STEPS = (250, 600)     # Line art movements: the picture's outline detail
 DENSITY_STEPS = (10.0, 18.0)  # minutes of the Photo look: how much tone there is to fill
 
@@ -104,10 +112,12 @@ def fit(im, box_w, box_h):
     return im.resize(size, Image.LANCZOS) if size != im.size else im.copy()
 
 
-def png_bytes(im):
-    out = io.BytesIO()
-    im.save(out, "PNG", optimize=True)
-    return out.getvalue()
+def gray_bytes(im):
+    """The device's stored image format (core/image/image.cpp grayFileFraming)."""
+    im = im.convert("L")
+    header = b"SOTG" + struct.pack("<HH", im.width, im.height)
+    pixels = im.tobytes()
+    return header + pixels + struct.pack("<I", zlib.crc32(pixels, zlib.crc32(header)))
 
 
 def analyze(lab, bundle, refs, ids):
@@ -166,11 +176,8 @@ def main():
                 raise SystemExit(f"{p['id']}: unknown category {c}")
         im = load_picture(p, base)
         stored = fit(im, STORED, STORED)
-        data = png_bytes(stored)
-        if len(data) > MAX_BYTES:
-            raise SystemExit(f"{p['id']}: {len(data)} bytes, more than the device accepts")
-        open(os.path.join(args.out, p["id"] + ".png"), "wb").write(data)
-        open(os.path.join(args.out, p["id"] + ".t.png"), "wb").write(png_bytes(fit(im, *THUMB)))
+        open(os.path.join(args.out, p["id"] + ".gray"), "wb").write(gray_bytes(stored))
+        open(os.path.join(args.out, p["id"] + ".t.gray"), "wb").write(gray_bytes(fit(im, *THUMB)))
         fit(im, REF, REF).save(os.path.join(args.analysis, p["id"] + ".png"))
         sizes[p["id"]] = stored.size
 
@@ -182,7 +189,7 @@ def main():
               "Score = 50 x structure + 50 x tone (see the comment at the top of art_lab.cpp); ink and SSIM are",
               "reported for comparison only.", "",
               "| Picture | Look | Score | Structure | Tone | Ink | SSIM | Minutes | Movements |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
-    index = [f"#sot-gallery\t1\t{len(pictures)}"]
+    index = [f"#sot-gallery\t2\t{len(pictures)}"]
     used = [k for k in keys if any(k in p["categories"] for p in pictures)]
     labels = {c["key"]: c["label"] for c in catalog["categories"]}
     index += [f"C\t{k}\t{clean(labels[k])}" for k in used]

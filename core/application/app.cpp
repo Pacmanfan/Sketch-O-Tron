@@ -17,7 +17,8 @@ namespace sot {
 namespace {
 const uint64_t kControlHoldMs = 15000;   // a controller idle this long can be replaced
 const char* kSeededFlag = "/cfg/seeded";
-const char* kGallerySeededFlag = "/cfg/seeded-gallery";   // the gallery's starter pictures were added
+const char* kGalleryStarters = "/cfg/gallery-starters";   // ids of the gallery's starter pictures added so far
+const char* kGallerySeededFlag = "/cfg/seeded-gallery";   // before: "1" once the first starters were added
 // A long planned path continues here; /tmp is emptied at every start.
 const char* kPathScratch = "/tmp/path.scratch";
 const uint64_t kStorageReserve = 32 * 1024;   // storage left alone by the path scratch file
@@ -221,8 +222,9 @@ Status Application::deleteArtwork(const std::string& id) {
 
 // Default pictures (SOT-GAL-005). A store started for the first time gets the
 // gallery's starter pictures when the card holds a gallery, otherwise the four
-// generated samples; a gallery found later adds its starters once. An
-// interrupted start continues where it stopped (existing copies are reused).
+// generated samples; each starter of a gallery is added once, also when a
+// newer gallery brings new ones. An interrupted start continues where it
+// stopped (existing copies are reused).
 void Application::seedArtwork() {
     IFileSystem& fs = *p_.contentFs();
     if (!fs.exists(kSeededFlag)) {
@@ -244,19 +246,45 @@ void Application::seedArtwork() {
         }
         fs.writeFile(kSeededFlag, "1", 1);
     }
-    if (gallery_.available() && !fs.exists(kGallerySeededFlag)) {
-        const std::vector<std::string> ids = gallery_.starters();
-        bool complete = true;
-        for (auto it = ids.rbegin(); it != ids.rend(); ++it) {   // the first starter ends up newest: shown first
+    // The gallery's starter pictures, each added once: kGalleryStarters lists
+    // the ids added so far (one per line), so a newer gallery's new starters
+    // arrive at the next start and a deleted one is not added again. A copy
+    // already in the library counts as added (the older kGallerySeededFlag
+    // held no list). One that could not be added is tried at the next start.
+    if (gallery_.available()) {
+        const std::vector<std::string> starters = gallery_.starters();
+        std::string text;
+        if (fs.exists(kGalleryStarters)) (void)fs.readFile(kGalleryStarters, text, 16 * 1024);
+        std::vector<std::string> done;
+        for (size_t at = 0; at < text.size();) {
+            size_t end = text.find('\n', at);
+            if (end == std::string::npos) end = text.size();
+            const std::string id = text.substr(at, end - at);
+            if (Gallery::validId(id)) done.push_back(id);
+            at = end + 1;
+        }
+        for (const auto& a : library_.artworks())
+            if (a.parentId.compare(0, 8, "gallery:") == 0) done.push_back(a.parentId.substr(8));
+        auto isDone = [&done](const std::string& id) { return std::find(done.begin(), done.end(), id) != done.end(); };
+        std::vector<std::string> todo;
+        for (const auto& id : starters)
+            if (!isDone(id)) todo.push_back(id);
+        for (auto it = todo.rbegin(); it != todo.rend(); ++it) {   // the first starter ends up newest: shown first
             ArtworkMeta meta;
             Status s2 = galleryCopy(*it, meta);
             if (!s2.ok()) {
                 log_.log(LogLevel::Warn, "gallery", "Starter picture " + *it + " was not added: " + s2.message);
-                if (s2.code == ErrorCode::IoError || s2.code == ErrorCode::OutOfMemory) complete = false;   // try again at the next start
                 if (s2.code == ErrorCode::StorageFull) break;
+                continue;   // tried again at the next start
             }
+            done.push_back(*it);
         }
-        if (complete) fs.writeFile(kGallerySeededFlag, "1", 1);
+        std::string out;   // every id added so far, once each
+        for (size_t i = 0; i < done.size(); i++)
+            if (std::find(done.begin(), done.begin() + static_cast<std::ptrdiff_t>(i), done[i]) == done.begin() + static_cast<std::ptrdiff_t>(i))
+                out += done[i] + "\n";
+        if (out != text) fs.writeFile(kGalleryStarters, out.data(), out.size());
+        if (fs.exists(kGallerySeededFlag)) fs.remove(kGallerySeededFlag);
     }
 }
 
@@ -277,14 +305,13 @@ Status Application::galleryCopy(const std::string& galleryId, ArtworkMeta& out) 
     GalleryPicture pic;
     Status st = gallery_.find(galleryId, pic);
     if (!st.ok()) return st;
-    std::string data;
-    st = gallery_.readPicture(pic.id, p_.limits.maxUploadBytes, data);
-    if (!st.ok()) return st;
     SOT_GUARD_BEGIN
-    st = library_.importImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), pic.name, p_.clock->unixTime(), out);
+    GrayImage img;   // the stored picture as it is: no decoding
+    st = gallery_.loadPicture(pic.id, p_.limits, img);
+    if (st.ok()) st = library_.addImage(img, pic.name, p_.clock->unixTime(), out);
     SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to use this picture"))
-    std::string().swap(data);
     if (!st.ok()) return st;
+    log_.log(LogLevel::Info, "gallery", "Added '" + pic.name + "' from the gallery as " + out.id);
     st = library_.setParent(out.id, parent);
     // The recommended look is saved as the copy's conversion, so the Style
     // screen opens with it; the user may still choose any other.
@@ -1113,6 +1140,7 @@ Status Application::factoryReset() {
     library_.eraseAll();
     if (p_.contentFs()->exists(kSeededFlag)) p_.contentFs()->remove(kSeededFlag);
     if (p_.contentFs()->exists(kGallerySeededFlag)) p_.contentFs()->remove(kGallerySeededFlag);
+    if (p_.contentFs()->exists(kGalleryStarters)) p_.contentFs()->remove(kGalleryStarters);
     Status st = settings_.factoryReset();
     ws_ = Workspace();
     jobHeader_ = JobHeader();

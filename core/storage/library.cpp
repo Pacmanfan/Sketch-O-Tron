@@ -14,6 +14,8 @@ const uint64_t kReserveBytes = 48 * 1024;                    // kept free for jo
 
 std::string artPath(const std::string& id, const char* ext) { return "/art/" + id + ext; }
 
+}  // namespace
+
 // Writes an image in the stored format piecewise: no second copy of the pixels.
 Status writeGrayFile(IFileSystem& fs, const std::string& path, const GrayImage& img) {
     uint8_t header[8], trailer[4];
@@ -47,6 +49,8 @@ Status readGrayFile(IFileSystem& fs, const std::string& path, GrayImage& out) {
     out = std::move(img);
     return Status::Ok();
 }
+namespace {
+
 std::string jobPath(const std::string& id) { return "/jobs/" + id + ".sotj"; }
 
 bool endsWith(const std::string& s, const char* suffix) {
@@ -85,8 +89,9 @@ Status ArtworkMeta::fromJson(const Json& j, ArtworkMeta& out) {
     if (!m.jobId.empty() && !isSafeId(m.jobId)) m.jobId.clear();
     m.drawnCount = static_cast<uint32_t>(j.get("drawn_count").asInt(0));
     m.lastDrawn = j.get("last_drawn").asInt(0);
-    m.parentId = j.get("parent_id").asString("");
-    if (!m.parentId.empty() && !isSafeId(m.parentId)) m.parentId.clear();
+    m.parentId = j.get("parent_id").asString("");   // an artwork id, or "gallery:<id>" for a copy of a gallery picture
+    const bool fromGallery = m.parentId.compare(0, 8, "gallery:") == 0 && isSafeId(m.parentId.substr(8));
+    if (!m.parentId.empty() && !isSafeId(m.parentId) && !fromGallery) m.parentId.clear();
     out = m;
     return Status::Ok();
 }

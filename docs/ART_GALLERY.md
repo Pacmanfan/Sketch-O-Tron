@@ -40,11 +40,22 @@ way: `sketch-o-tron-sim --card DIR` with the folder in `DIR/gallery`.
   eight looks are still a tap away. Nothing moves before **Start drawing**.
 * Choosing the same picture again uses the same copy; a deleted copy is made
   again when it is chosen. The copy is an ordinary picture from then on.
-* **Default pictures.** The first time a gallery is found, its *starter*
-  pictures are added to the library once, the first starter shown first. A
-  store that finds the gallery on its first start gets them instead of the
-  four generated samples; a gallery without starters leaves the samples. A
-  factory reset forgets that the starters were added.
+* **Default pictures.** At every start, the gallery's *starter* pictures
+  that have not been added before are added to the library, the first
+  starter shown first: a newer gallery copied to the card brings its new
+  starters at the next start. Each starter is added once; a deleted one is
+  not added again, and one that could not be added is tried again at the
+  next start. A store that finds the gallery on its first start gets the
+  starters instead of the four generated samples; a gallery without
+  starters leaves the samples. A factory reset forgets which starters were
+  added (`/cfg/gallery-starters`).
+
+**Adding pictures needs no new firmware.** Put the picture in
+`examples/artwork/` (or anywhere the catalog can name), add it to
+`examples/gallery/catalog.json` (with `"starter": true` to have it among the
+pictures on the Picture screen), run `tools/gallery/build_gallery.py
+--copy-to <card>` and put the card back. The device reads whatever gallery is
+on the card.
 
 ## What is in it
 
@@ -102,14 +113,23 @@ the first recommended look. Every score is in
 | File | Content |
 |---|---|
 | `index.tsv` | the index, UTF-8 text, tab-separated, one record per line |
-| `<id>.png` | the picture: 8-bit grey, 160 pixels on the long side (the device's stored size), at most 64 KB |
-| `<id>.t.png` | its thumbnail, at most 64 × 48 |
+| `<id>.gray` | the picture: 8-bit grey, 160 pixels on the long side (the device's stored size), in the stored image format |
+| `<id>.t.gray` | its thumbnail, at most 64 × 48, the same format |
 | `PROVENANCE.md` | copied from `examples/gallery/` |
 
-`index.tsv`, format 1:
+The stored image format is the one the library keeps its pictures in
+(`core/image/image.cpp`): `SOTG`, the width and the height as 16-bit
+little-endian numbers, the pixels row by row (one byte each, 0 black, 255
+white), and the CRC-32 (as zlib's) of everything before it, little-endian.
+The device reads a picture straight into memory: no decoding, 25.6 KB for
+the largest. Format 1 had PNG files; decoding them needed several large
+blocks of memory at once and failed on the board, so a format-1 gallery is
+refused with a request to build and copy it again.
+
+`index.tsv`, format 2:
 
 ```text
-#sot-gallery <TAB> 1 <TAB> <number of pictures>
+#sot-gallery <TAB> 2 <TAB> <number of pictures>
 C <TAB> key <TAB> label
 P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
   <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter)
@@ -121,6 +141,6 @@ type and fields after the last are ignored (a later format may add them). The
 device (`core/storage/gallery.*`) reads the index once and keeps only the
 categories (at most 16) and 16 bytes per picture (at most 256); it reads a
 page of records, a picture or a thumbnail when it is shown. A record it
-cannot read is skipped and named in the log; an index of another kind or a
-newer format leaves no gallery; a missing picture file is reported when it is
+cannot read is skipped and named in the log; an index of another kind or
+another format leaves no gallery; a missing picture file is reported when it is
 used. Nothing writes to the folder.

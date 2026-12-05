@@ -94,6 +94,7 @@
    "description": "The piercing eyes of an owl; feathers for stippling and error diffusion.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
    "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true,
    "showcase_looks": [
     "one_line",
     "photo",
@@ -110,7 +111,8 @@
    ],
    "description": "An eagle's head in profile.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "ancient-tree",
@@ -135,7 +137,8 @@
    ],
    "description": "A gnarled oak alone on a hill (photograph).",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "roses",
@@ -147,7 +150,8 @@
    ],
    "description": "An engraved bouquet of roses and buds.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "fern",
@@ -159,7 +163,8 @@
    ],
    "description": "A single fern frond.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "seashell",
@@ -171,7 +176,8 @@
    ],
    "description": "A scallop shell drawn with fine hatching.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "pinecone",
@@ -183,7 +189,8 @@
    ],
    "description": "A pinecone in woodcut style.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "pagoda",
@@ -208,7 +215,8 @@
    ],
    "description": "Skyscrapers mirrored in the water.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "stone-bridge",
@@ -222,6 +230,7 @@
    "description": "An arched stone bridge in dense foliage, for Bayer and Floyd-Steinberg.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
    "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true,
    "showcase_looks": [
     "pattern",
     "photo",
@@ -238,7 +247,8 @@
    ],
    "description": "A Gothic cathedral with a rose window.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "saturn",
@@ -263,7 +273,8 @@
    ],
    "description": "The full Moon with its craters and seas.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "spaceship",
@@ -275,7 +286,8 @@
    ],
    "description": "A cartoon rocket ship racing past planets.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "pocket-watch",
@@ -289,6 +301,7 @@
    "description": "An open pocket watch full of gears, for edges and crosshatching.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
    "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true,
    "showcase_looks": [
     "line_art",
     "crosshatch",
@@ -307,6 +320,7 @@
    "description": "A side-profile silhouette, for ordered dithering and halftone.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
    "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true,
    "showcase_looks": [
     "pattern",
     "halftone",
@@ -323,7 +337,8 @@
    ],
    "description": "An interlaced Celtic knot panel.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "impossible-triangle",
@@ -337,6 +352,7 @@
    "description": "The Penrose triangle, a high-contrast shape for threshold and outline.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
    "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true,
    "showcase_looks": [
     "line_art",
     "photo",
@@ -366,7 +382,8 @@
    ],
    "description": "Black and white birds that tile the plane.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
+   "starter": true
   },
   {
    "id": "f1-jet",

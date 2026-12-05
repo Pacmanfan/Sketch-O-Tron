@@ -33,6 +33,11 @@ constexpr size_t kMaxArtworks = 64;
 constexpr size_t kMaxJobs = 64;
 constexpr size_t kMaxHistory = 30;
 
+// The stored image format ("SOTG", width, height, 8-bit pixels, CRC-32): the
+// library's pictures and thumbnails, and the built-in gallery's (gallery.h).
+Status writeGrayFile(IFileSystem& fs, const std::string& path, const GrayImage& img);
+Status readGrayFile(IFileSystem& fs, const std::string& path, GrayImage& out);
+
 struct ArtworkMeta {
     std::string id;
     std::string name;

@@ -499,7 +499,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <li>Settings stay in the internal storage, so they are kept when you change cards.</li>
 </ul>
 <h3>The gallery on the card</h3>
-<p>The gallery is the folder <code>gallery</code> in the root of the memory card. From a copy of the project, <code>python3 tools/gallery/build_gallery.py --copy-to /path/to/card</code> makes it and copies it (about 400 KB). Switch on with the card in: the gallery's starter pictures are added to your pictures once, and the <span class="btn2">Gallery</span> button shows them all. Sketch-O-Tron only reads this folder; to update the gallery, copy a new one over it.</p>
+<p>The gallery is the folder <code>gallery</code> in the root of the memory card. From a copy of the project, <code>python3 tools/gallery/build_gallery.py --copy-to /path/to/card</code> makes it and copies it (about 1 MB). Switch on with the card in: the gallery's starter pictures are added to your pictures, and the <span class="btn2">Gallery</span> button shows them all. Sketch-O-Tron only reads this folder; to update the gallery, copy a new one over it: new starter pictures are added at the next start, and no new firmware is needed. A gallery made by an older version of the tool is refused with a message: make it again and copy it.</p>
 <h3>This manual on the card</h3>
 <p>Copy the folder <code>manual</code> (this page and its <code>img</code> folder) to the root of the memory card. Then, with Wi-Fi on, the manual opens at <code>http://192.168.4.1/manual/</code>, and the browser interface shows a <b>User manual</b> link. From a copy of the project, <code>python3 docs/manual/build_manual.py --copy-to /path/to/card</code> does the copying.</p>
 </section>
