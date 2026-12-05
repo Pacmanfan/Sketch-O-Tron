@@ -5,6 +5,10 @@
 #   /build/    docs/build/   (without its build script and README)
 # Runs when one of them changes on master, or by hand (Actions > Pages > Run workflow).
 # Needs Settings > Pages > Source: "GitHub Actions" (once).
+# Uses the Node 24 majors of the Pages actions: deploy-pages@v4 could not find
+# the artifact that upload-pages-artifact@v3 had uploaded ("No artifacts named
+# github-pages were found", REQ-CHAT-20261204-003). No .nojekyll: a site deployed
+# from an artifact is not run through Jekyll, and the upload leaves dotfiles out.
 name: Pages
 
 on:
@@ -33,18 +37,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Assemble the site
         run: |
           mkdir -p _site
           cp docs/site/index.html _site/
           rsync -a --exclude '*.py' --exclude 'README.md' --exclude '__pycache__' docs/manual/ _site/manual/
           rsync -a --exclude '*.py' --exclude 'README.md' --exclude '__pycache__' docs/build/ _site/build/
-          touch _site/.nojekyll
           find _site -type f | sort
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
