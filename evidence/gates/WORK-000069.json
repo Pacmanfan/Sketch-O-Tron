@@ -1,0 +1,41 @@
+{
+ "work": "WORK-000069",
+ "runs": [
+  {
+   "at": "2026-12-05T05:59:04.967553+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000069",
+   "request": "2026-12-05-we-need-to-make-sure-to-use-th-req-chat-20261205-002.md",
+   "request_id": "REQ-CHAT-20261205-002",
+   "request_fingerprint": "7ab2925c5de64e956481938a92ca8def375ae0a8d881a993f344cde0efb54f0c",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/configuration/settings.h",
+    "core/drawing/test_patterns.cpp",
+    "core/drawing/test_patterns.h",
+    "core/jobs/job.cpp",
+    "core/jobs/job.h",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/unit/test_jobs.cpp",
+    "tests/unit/test_test_patterns.cpp",
+    "ui/cyd/ui_settings.cpp",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261205T005551-1780331"
+   ],
+   "evidence": [
+    "VER-000071"
+   ],
+   "head": "be04c8d6ebf2825413509b75ed5af4b3f7436cf7",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

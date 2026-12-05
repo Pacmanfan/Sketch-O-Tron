@@ -546,7 +546,7 @@ Status Application::createTestJob(TestPattern pattern, const TestPatternOptions&
     if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
     const int w = std::min(m.drawWidth, m.travelMaxX), h = std::min(m.drawHeight, m.travelMaxY);
     std::vector<IPt> pts;   // a few hundred points (test_patterns.h)
-    st = makeTestPattern(pattern, options, w, h, pts);
+    st = makeTestPattern(pattern, options, w, h, pts, m.margin);   // inside the safe zone along the edges
     if (!st.ok()) return st;
 
     JobHeader header;

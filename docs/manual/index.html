@@ -388,7 +388,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <figure class="screen"><img class="screen" src="img/settings.png" alt="Settings menu: Machine, Motors and Motion, Drawing, Display, Wi-Fi and Network, Storage, Power, System"></figure>
 <div class="tablewrap"><table>
   <tr><th>Category</th><th>What is in it</th></tr>
-  <tr><td><b>Machine</b></td><td>The machine profile (V3 hardware, Demonstration, not configured), drawing width and height, travel limits, axis directions, steps per unit, and whether the machine is calibrated. See section 10.</td></tr>
+  <tr><td><b>Machine</b></td><td>The machine profile (V3 hardware, Demonstration, not configured), drawing width and height, the edge safe zone that no drawing enters, travel limits, axis directions, steps per unit, and whether the machine is calibrated. See section 10.</td></tr>
   <tr><td><b>Motors &amp; Motion</b></td><td>Maximum and default speed, acceleration and deceleration, movement smoothing (how much corners are rounded at speed), and whether the motors hold when idle (released by default, so the knobs turn freely).</td></tr>
   <tr><td><b>Drawing</b></td><td>The default conversion profile, algorithm and style, quality and path optimization for new pictures.</td></tr>
   <tr><td><b>Display</b></td><td>Brightness, screen timeout, theme, and <b>touch calibration</b> (page 2) if taps land in the wrong place.</td></tr>
@@ -453,13 +453,13 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <li>Drive it to the <b>bottom-right corner</b>, as far as it goes without straining. Read the position (X and Y, in units) on the right of the Manual screen.</li>
   <li>In <b>Settings, Machine</b>, set the <b>drawing width and height</b> and the <b>X and Y travel limits</b> to those values. If the limits stop you before you reach the corner, raise them first.</li>
   <li>Back at the origin, check the area: draw a rectangle (or run the tests below). The lines should run close to the screen's edges without pushing on them.</li>
-  <li>Keep pictures off the edges with a <b>margin</b>, in units on each side (about 4 units per millimetre with the standard gears; 20 is about 5 mm). Pictures are then drawn inside it; only the line from the start corner into the picture crosses it. Like the axis swap it is set once, through the console or the browser:
+  <li>Keep every drawing off the edges with the <b>edge safe zone</b> (Settings, Machine; the setting <code>margin</code>), in units on each side: about 4 units per millimetre with the standard gears, so 20 is about 5 mm, and each press of − or + changes it by 4. A stylus that runs along the screen's edges drags on them, and the friction can make the motors lose steps. Pictures and the machine tests are drawn inside the zone; only the line from the start corner into the drawing, and a last line back to it, cross it. A saved drawing that would enter the zone is refused (see <a href="#trouble">troubleshooting</a>). It can also be set from the browser's settings or the console:
     <pre><code>api PUT /settings {"machine":{"margin":20}}</code></pre></li>
 </ol>
 <h3>4. Scale</h3>
 <p>One drawing unit is a fixed number of motor half-steps: <b>steps per unit</b>, set for X and Y separately. With the standard gears, 4 half-steps is about a quarter of a millimetre. Both axes should give the same distance per unit, or circles come out as ovals. The aspect test below sets this without a ruler.</p>
 <h3>5. Machine tests</h3>
-<p>Three test drawings show how well the machine draws. They start and end at the origin with the same small corner mark, so if any steps are lost on the way, the mark comes out doubled. They are run from a computer connected by USB (the script restarts the board, so you set the origin first):</p>
+<p>Three test drawings show how well the machine draws. They start and end at the origin and draw the same small corner mark at the inner corner of the edge safe zone, so if any steps are lost on the way, the mark comes out doubled. They are run from a computer connected by USB (the script restarts the board, so you set the origin first):</p>
 <pre><code>~/.platformio/penv/bin/python firmware/machine_test.py</code></pre>
 <div class="tablewrap"><table>
   <tr><th>Test</th><th>What it draws</th><th>What you look for</th></tr>
@@ -502,6 +502,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <tr><td><i>Motion fault</i> on the screen</td><td>The electronics stopped answering. Switch off, check the cables inside, switch on. The position is lost: set the start point again.</td></tr>
   <tr><td>A drawing did not continue after a power cut</td><td>That is on purpose: the stylus position is uncertain. Erase, set the start point and start again.</td></tr>
   <tr><td><i>Too big for the drawing area</i></td><td>The machine's drawing area is smaller than the drawing (section 10).</td></tr>
+  <tr><td><i>… enters the safe zone at the edges</i></td><td>The drawing comes closer to the edges than the edge safe zone allows: it was made for a bigger area or a smaller zone. Convert the picture again, or lower the zone (Settings, Machine).</td></tr>
   <tr><td>The phone cannot open the page</td><td>Stay connected to the Sketch-O-Tron network even if the phone says there is no internet; type the address exactly, with <code>http://</code>.</td></tr>
   <tr><td>Storage full</td><td>Delete pictures or drawings in full mode, or put in a memory card.</td></tr>
 </table></div>

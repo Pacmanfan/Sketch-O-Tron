@@ -350,7 +350,7 @@ const loadSettings = run(async () => {
   const s = await api('GET', '/settings');
   state.settings = s;
   $('settingsForm').innerHTML = Object.keys(SECTIONS).map((sec) => '<div class="card"><h2>' + SECTIONS[sec] + '</h2>' + Object.keys(s[sec]).map((k) => {
-    const v = s[sec][k], id = sec + '.' + k, label = esc(k.replace(/_/g, ' '));
+    const v = s[sec][k], id = sec + '.' + k, label = esc(sec === 'machine' && k === 'margin' ? 'edge safe zone (margin, units)' : k.replace(/_/g, ' '));
     if (sec === 'machine' && k === 'driver') return '<div class="row"><label>' + label + '</label><select data-s="' + id + '">' + s.machine_profiles.map((m) => '<option value="' + m.driver + '"' + (m.driver === v ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('') + '</select><span></span></div>';
     if (typeof v === 'boolean') return '<div class="row"><label>' + label + '</label><select data-s="' + id + '" data-t="b"><option value="1"' + (v ? ' selected' : '') + '>yes</option><option value="0"' + (v ? '' : ' selected') + '>no</option></select><span></span></div>';
     return '<div class="row"><label>' + label + '</label><input data-s="' + id + '" data-t="' + (typeof v === 'number' ? 'n' : 's') + '" value="' + esc(v) + '"><span></span></div>';

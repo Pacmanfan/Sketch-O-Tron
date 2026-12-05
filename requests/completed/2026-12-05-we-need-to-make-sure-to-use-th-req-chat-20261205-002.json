@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261205-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T00:47:40-05:00",
+  "created_utc": "2026-12-05T05:47:40+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "we need to make sure to use the inset to avoid scaping the edges which induces friction and missed steps. I want to use that for all drawings as a safe zone. We may reduce it later. add it to the settings ui",
+  "file": "requests/inbox/2026-12-05-we-need-to-make-sure-to-use-th-req-chat-20261205-002.md",
+  "attachments": [],
+  "context": "The machine setting margin (20 units, about 5 mm on the owner's machine) so far only places converted pictures inside it and is set through the console/API (not shown on the touchscreen). Make it a safe zone for all drawings: machine test patterns laid out inside it (corner mark at the zone's corner, reached by a diagonal from the origin), a drawing whose path enters the zone beyond its first movement from the origin and a final return to it refused at start; and editable in the settings UI (touchscreen Settings > Machine, and the browser settings if they show machine settings).",
+  "text_sha256": "3090aa559729ca13ea25ced0840c120b8bd24e9095411337df10fc8406147fc6",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want, add, need to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "we need to make sure to use the inset to avoid scaping the edges which induces friction and missed steps."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want to use that for all drawings as a safe zone."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "We may reduce it later. add it to the settings ui"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 3,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000069"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T05:59:14.532257+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000069",
+        "at": "2026-12-05T05:59:04.967553+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "7ab2925c5de64e956481938a92ca8def375ae0a8d881a993f344cde0efb54f0c",
+        "test_runs": [
+          "20261205T005551-1780331"
+        ]
+      }
+    ]
+  }
+}

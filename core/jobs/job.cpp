@@ -1,5 +1,6 @@
 #include "jobs/job.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "common/util.h"
@@ -236,6 +237,14 @@ Status validateJobStream(IReadStream& in, const MachineProfile* machine, JobHead
     if (!st.ok()) return st;
 
     // 2. Every point.
+    // With a machine profile that keeps a margin, the margin is a safe zone the
+    // stylus must not enter (it would scrape the screen's edges): every point
+    // lies inside the machine's area less the margin, except the first, the
+    // origin at the area's corner, and a last point that returns to it.
+    const bool zone = machine && machine->margin > 0 && machine->validate().ok();
+    const int zm = zone ? machine->margin : 0;
+    const int zx = zone ? std::min(machine->drawWidth, machine->travelMaxX) - zm : 0;
+    const int zy = zone ? std::min(machine->drawHeight, machine->travelMaxY) - zm : 0;
     JobPathReader reader;
     st = reader.open(in, layout);
     if (!st.ok()) return st;
@@ -246,6 +255,9 @@ Status validateJobStream(IReadStream& in, const MachineProfile* machine, JobHead
             return makeError(ErrorCode::OutOfRange, "Job movement " + std::to_string(i) + " leaves the drawing area");
         if (i == 0 && (p.x != 0 || p.y != 0)) return corrupt("The job path does not start at the origin");
         if (i > 0 && p == prev) return corrupt("The job contains a zero-length movement");
+        if (zone && i > 0 && !(i + 1 == layout.pointCount && p.x == 0 && p.y == 0) && (p.x < zm || p.y < zm || p.x > zx || p.y > zy))
+            return makeError(ErrorCode::OutOfRange, "Job movement " + std::to_string(i) + " enters the safe zone at the edges (" + std::to_string(zm) +
+                                                        " units, Settings > Machine)");
         prev = p;
     }
     if (reader.unreadBytes() != 0) return corrupt("The job has data after its last movement");

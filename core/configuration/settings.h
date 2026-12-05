@@ -34,9 +34,12 @@ struct MachineProfile {
     std::string driver = "simulated";
     int drawWidth = 560;            // drawing area, drawing units
     int drawHeight = 400;
-    // Drawing units kept clear at each edge of the drawing area: a converted
-    // picture is placed inside it; only the joining line from the origin
-    // (the area's top-left corner) crosses it. 0 = none.
+    // Drawing units kept clear at each edge of the drawing area: a safe zone
+    // the stylus does not enter while drawing, so it never scrapes the
+    // screen's edges. Converted pictures and the machine tests are laid out
+    // inside it, and a job that enters it is refused (validateJobStream);
+    // only the line from the origin (the area's top-left corner) into the
+    // drawing and a last return to the origin cross it. 0 = none.
     int margin = 0;
     // Software travel limits in drawing units relative to the logical origin.
     int travelMinX = 0, travelMaxX = 560;

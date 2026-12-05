@@ -297,6 +297,49 @@ TEST(app_test_pattern_jobs_draw_and_end_at_the_origin) {
     r.app->stopDrawing();
 }
 
+TEST(app_safe_zone_keeps_test_patterns_inside_and_refuses_drawings_that_enter_it) {
+    AppRig r;
+    Settings s = r.app->settings();
+    s.machine.margin = 20;
+    REQUIRE_OK(r.app->updateSettings(s));
+    REQUIRE_OK(r.originHere());
+    const int32_t ox = r.app->position().physicalX(), oy = r.app->position().physicalY();
+    for (TestPattern p : {TestPattern::Aspect, TestPattern::Repeat, TestPattern::Speed}) {
+        std::string id;
+        REQUIRE_OK(r.app->createTestJob(p, TestPatternOptions(), &id));   // saved: validated against the zone
+        REQUIRE_OK(r.app->loadJob(id));
+        REQUIRE_OK(r.app->startDrawing(kTouch));                          // validated again before the first step
+        REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+        CHECK(r.app->jobState() == JobState::Completed);
+        CHECK_EQ(r.app->position().physicalX(), ox);
+        CHECK_EQ(r.app->position().physicalY(), oy);
+    }
+    // A drawing along the top edge, imported from elsewhere, is refused before any step.
+    DrawingJob edge;
+    edge.header.id = "job-edge";
+    edge.header.name = "Along the edge";
+    edge.header.created = 1700000000;
+    edge.header.settings = *findBuiltinProfile("Portrait");
+    edge.header.width = 560;
+    edge.header.height = 400;
+    edge.path = {{0, 0}, {200, 0}, {200, 100}, {0, 0}};
+    REQUIRE_OK(r.app->library().importJob(serializeJob(edge)));
+    REQUIRE_OK(r.app->loadJob("job-edge"));
+    const uint64_t steps = r.app->simDriver().stepCount();
+    Status st = r.app->startDrawing(kTouch);
+    CHECK_CODE(st, ErrorCode::OutOfRange);
+    CHECK(st.message.find("safe zone") != std::string::npos);
+    CHECK_EQ(r.app->simDriver().stepCount(), steps);
+    // Without a margin the same drawing runs.
+    s = r.app->settings();
+    s.machine.margin = 0;
+    REQUIRE_OK(r.app->updateSettings(s));
+    REQUIRE_OK(r.app->loadJob("job-edge"));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+    CHECK(r.app->jobState() == JobState::Completed);
+}
+
 TEST(app_jog_toward_runs_to_the_limit_and_stop_manual_decelerates) {
     AppRig r;
     const MachineProfile& m = r.app->settings().machine;

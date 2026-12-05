@@ -68,9 +68,21 @@ const char* testPatternTitle(TestPattern p) {
 
 double aspectRatioOf(int i, double step) { return 1.0 + (i - kAspectCircles / 2) * step; }
 
-Status makeTestPattern(TestPattern p, const TestPatternOptions& o, int width, int height, std::vector<IPt>& out) {
+Status makeTestPattern(TestPattern p, const TestPatternOptions& o, int width, int height, std::vector<IPt>& out, int margin) {
     out.clear();
     if (width < 50 || height < 50 || width > 20000 || height > 20000) return bad("The drawing area must be 50..20000 units");
+    if (margin < 0 || width - 2 * margin < 50 || height - 2 * margin < 50) return bad("The margin leaves less than 50 x 50 units");
+    if (margin > 0) {
+        // The pattern for the area inside the margin, moved there; the origin
+        // stays at the area's corner, so the path enters and leaves the inner
+        // corner by one diagonal each.
+        Status st = makeTestPattern(p, o, width - 2 * margin, height - 2 * margin, out, 0);
+        if (!st.ok()) return st;
+        for (IPt& q : out) q = IPt(q.x + margin, q.y + margin);
+        out.insert(out.begin(), IPt(0, 0));
+        out.push_back(IPt(0, 0));
+        return Status::Ok();
+    }
     if (o.size < 0 || o.size > 20000) return bad("Invalid pattern size");
     const int mark = std::max(6, std::min(15, std::min(width, height) / 40));
     Builder b(out);

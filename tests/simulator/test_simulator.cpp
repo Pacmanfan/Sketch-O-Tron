@@ -292,6 +292,24 @@ TEST(sim_manual_arrows_move_while_held_and_stop_on_release) {
     removeHostTree(sim.options().dataDir);
 }
 
+TEST(sim_machine_settings_edit_the_edge_safe_zone) {
+    Simulator sim(headless("safe_zone"));
+    REQUIRE_OK(sim.start());
+    Settings s = sim.app().settings();
+    s.machine.margin = 20;
+    REQUIRE_OK(sim.app().updateSettings(s));
+    sim.ui().setSettingsCategory(0);                                 // Machine, page 1, fourth row: "Edge safe zone"
+    sim.ui().setListPage(0);
+    sim.ui().goNow(Screen::SettingsPage);
+    sim.step(50);
+    sim.click(288, 182);                                             // +
+    CHECK_EQ(sim.app().settings().machine.margin, 24);
+    sim.click(240, 182);                                             // - twice
+    sim.click(240, 182);
+    CHECK_EQ(sim.app().settings().machine.margin, 16);
+    removeHostTree(sim.options().dataDir);
+}
+
 TEST(sim_restart_keeps_data_and_invalidates_position) {
     SimOptions o = headless("restart");
     std::string jobId;

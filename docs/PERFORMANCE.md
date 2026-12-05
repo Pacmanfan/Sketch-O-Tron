@@ -342,8 +342,9 @@ verdict from the owner looking at the toy):
 A circle drawn as a job on 2026-12-03 came out oval: the scale is not the same
 on both axes, although both are set to 4 half-steps per unit. Three test
 drawings measure this by eye, without a ruler. The device generates them for
-the current drawing area (`POST /jobs/pattern`). Each starts and ends at the
-origin with the same corner mark, so lost steps show as a doubled mark.
+the current drawing area (`POST /jobs/pattern`), inside the machine's margin
+since REQ-CHAT-20261205-002. Each starts and ends at the origin with the same
+corner mark, so lost steps show as a doubled mark.
 
 | Test | What is drawn | What to look for | What it gives |
 |---|---|---|---|

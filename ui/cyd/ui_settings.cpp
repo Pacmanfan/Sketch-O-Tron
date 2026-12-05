@@ -100,6 +100,8 @@ void Ui::buildSettingsPage() {
             }, 0);
             settingRow(list, "Drawing width (units)", num(cur.machine.drawWidth), edit([](Settings& s) { s.machine.drawWidth -= 10; }), edit([](Settings& s) { s.machine.drawWidth += 10; }));
             settingRow(list, "Drawing height (units)", num(cur.machine.drawHeight), edit([](Settings& s) { s.machine.drawHeight -= 10; }), edit([](Settings& s) { s.machine.drawHeight += 10; }));
+            // The margin: a safe zone along the edges that no drawing enters (4 units, about 1 mm, per press).
+            settingRow(list, "Edge safe zone (units)", num(cur.machine.margin), edit([](Settings& s) { s.machine.margin -= 4; }), edit([](Settings& s) { s.machine.margin += 4; }));
             settingRow(list, "X travel limit (units)", num(cur.machine.travelMinX) + " .. " + num(cur.machine.travelMaxX), edit([](Settings& s) { s.machine.travelMaxX -= 10; }), edit([](Settings& s) { s.machine.travelMaxX += 10; }));
             settingRow(list, "Y travel limit (units)", num(cur.machine.travelMinY) + " .. " + num(cur.machine.travelMaxY), edit([](Settings& s) { s.machine.travelMaxY -= 10; }), edit([](Settings& s) { s.machine.travelMaxY += 10; }));
             actionRow("X axis direction", cur.machine.invertX ? "Inverted" : "Normal", "Flip", edit([](Settings& s) { s.machine.invertX = !s.machine.invertX; }), 0);

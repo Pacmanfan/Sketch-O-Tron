@@ -144,6 +144,7 @@ end of the path and is stored in the last four bytes, little-endian.
 | 11 | No path bytes remain after the last point | `Corrupt` "The job has data after its last movement" |
 | 12 | With a machine profile: the profile itself is valid | `InvalidState` |
 | 13 | With a machine profile: `width <= travelMaxX`, `height <= travelMaxY`, travel minimums not above 0 | `OutOfRange` "The job (W x H units) exceeds the travel limits" |
+| 14 | With a valid machine profile whose `margin` m is above 0 (checked with each point, after 8–10): every point except the first and a last point at `(0,0)` lies in `[m, min(drawWidth, travelMaxX) - m] x [m, min(drawHeight, travelMaxY) - m]`, the machine's area less its safe zone | `OutOfRange` "Job movement i enters the safe zone at the edges (m units, Settings > Machine)" |
 
 Consequences of this order:
 
@@ -169,7 +170,7 @@ reader also accepts non-minimal encodings of a value.
 | Import (`Library::importJob`) | size limit, then full validation without a machine |
 | Start-up indexing | header only (magic, version, header fields, sizes); the header `id` must match the file name. Damaged jobs are skipped and reported. The checksum is not verified here. |
 | Load (`Application::loadJob`) | full validation without a machine |
-| Start (`Application::startDrawing`) | full validation including checksum, every point and the machine's travel limits, immediately before the first movement |
+| Start (`Application::startDrawing`) | full validation including checksum, every point, the machine's travel limits and its safe zone, immediately before the first movement |
 
 ## 8. Storage, import and export
 

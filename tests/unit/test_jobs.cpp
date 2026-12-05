@@ -146,6 +146,35 @@ TEST(job_validation_checks_travel_limits_of_the_machine) {
     CHECK_CODE(validateJob(job, &invalid), ErrorCode::InvalidState);     // invalid machine settings never authorize a job
 }
 
+TEST(job_validation_keeps_out_of_the_machine_safe_zone) {
+    MachineProfile m;                                                    // 560 x 400
+    m.margin = 20;
+    CHECK_CODE(validateJob(sampleJob(), &m), ErrorCode::OutOfRange);    // runs along the top edge
+    CHECK_OK(validateJob(sampleJob(), nullptr));                        // content alone is valid
+    DrawingJob inside = sampleJob();
+    inside.path = {{0, 0}, {20, 20}, {540, 20}, {540, 380}, {20, 380}, {20, 20}, {0, 0}};
+    CHECK_OK(validateJob(inside, &m));                                  // the zone's own border and a return to the origin
+    DrawingJob right = inside;
+    right.path[2] = IPt(541, 20);
+    Status st = validateJob(right, &m);
+    CHECK_CODE(st, ErrorCode::OutOfRange);
+    CHECK(st.message.find("movement 2 enters the safe zone") != std::string::npos);
+    DrawingJob midway = inside;
+    midway.path = {{0, 0}, {20, 20}, {0, 0}, {30, 30}};                  // only the last point may return to the origin
+    CHECK_CODE(validateJob(midway, &m), ErrorCode::OutOfRange);
+    DrawingJob small = inside;                                           // a smaller drawing: the zone is the machine's
+    small.header.width = 300;
+    small.header.height = 200;
+    small.path = {{0, 0}, {20, 20}, {300, 20}, {300, 200}, {0, 0}};
+    CHECK_OK(validateJob(small, &m));
+    m.margin = 0;
+    CHECK_OK(validateJob(sampleJob(), &m));                             // no margin, no zone
+    MachineProfile invalid;
+    invalid.margin = 20;
+    invalid.stepsPerUnitX = 0;
+    CHECK_CODE(validateJob(sampleJob(), &invalid), ErrorCode::InvalidState);   // invalid settings are reported as such
+}
+
 TEST(job_state_machine_valid_transitions) {
     JobStateMachine sm;
     CHECK(sm.state() == JobState::Empty);

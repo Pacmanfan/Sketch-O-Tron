@@ -111,7 +111,10 @@ private:
 // Full validation of a stored job, streaming (constant memory):
 // magic, supported version, checksum, header fields, point count, every
 // coordinate inside the drawing, a start at the origin, no zero-length move.
-// With a machine profile, also that the drawing fits its travel limits.
+// With a machine profile, also that the drawing fits its travel limits and,
+// when the profile keeps a margin, that no point but the first (the origin)
+// and a last one back at the origin enters it: the margin is a safe zone
+// along the edges of the machine's area.
 Status validateJobStream(IReadStream& in, const MachineProfile* machine, JobHeader* headerOut = nullptr);
 
 // In-memory variants (desktop tools, tests, browser path preview).

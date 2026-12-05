@@ -44,6 +44,32 @@ TEST(patterns_start_and_end_at_the_origin_with_the_same_corner_mark) {
     CHECK(!testPatternFromName("circle", back));
 }
 
+TEST(patterns_with_a_margin_stay_in_the_safe_zone) {
+    const int areas[2][2] = {{559, 388}, {300, 220}};
+    const int m = 20;
+    for (const auto& a : areas) {
+        for (TestPattern p : {TestPattern::Aspect, TestPattern::Repeat, TestPattern::Speed}) {
+            std::vector<IPt> inner, pts;
+            REQUIRE_OK(makeTestPattern(p, TestPatternOptions(), a[0] - 2 * m, a[1] - 2 * m, inner));
+            REQUIRE_OK(makeTestPattern(p, TestPatternOptions(), a[0], a[1], pts, m));
+            REQUIRE(pts.size() == inner.size() + 2);
+            CHECK(pts.front() == IPt(0, 0));                         // from the origin at the area's corner
+            CHECK(pts[1] == IPt(m, m));                              // straight to the inner corner
+            CHECK(pts.back() == IPt(0, 0));
+            CHECK(pts[pts.size() - 2] == IPt(m, m));
+            for (size_t i = 1; i + 1 < pts.size(); i++) {
+                CHECK(pts[i].x >= m && pts[i].y >= m && pts[i].x <= a[0] - m && pts[i].y <= a[1] - m);
+                CHECK(pts[i] == IPt(inner[i - 1].x + m, inner[i - 1].y + m));   // the same pattern, moved
+            }
+        }
+    }
+    std::vector<IPt> pts;
+    CHECK_CODE(makeTestPattern(TestPattern::Repeat, TestPatternOptions(), 220, 160, pts, 56), ErrorCode::InvalidArgument);   // 48 units left
+    CHECK_CODE(makeTestPattern(TestPattern::Repeat, TestPatternOptions(), 220, 160, pts, -1), ErrorCode::InvalidArgument);
+    REQUIRE_OK(makeTestPattern(TestPattern::Repeat, TestPatternOptions(), 220, 160, pts, 0));
+    CHECK(pts[1].y == 0);                                            // no margin: the corner mark on the edges, as before
+}
+
 TEST(patterns_aspect_circles_step_their_height_around_the_current_ratio) {
     TestPatternOptions o;
     o.step = 0.05;

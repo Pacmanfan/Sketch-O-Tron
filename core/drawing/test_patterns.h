@@ -4,7 +4,10 @@
 // draws. Each is an ordinary drawing path for a drawing area of the given size:
 // it starts at the origin (the area's top-left corner), stays inside the area,
 // and ends at the origin. It begins and ends with the same corner mark there,
-// so steps lost anywhere in between show as a doubled mark.
+// so steps lost anywhere in between show as a doubled mark. With a margin
+// (the machine's safe zone along the edges) the pattern and its corner mark
+// are laid out in the area inside it: the path goes from the origin straight
+// to the inner corner first and returns from it last.
 //
 //   aspect  five circles in a row whose Y/X ratio steps around 1.00:
 //           1 - 2s, 1 - s, 1, 1 + s, 1 + 2s from left to right (s = step). The
@@ -47,8 +50,9 @@ const char* testPatternTitle(TestPattern p);   // "Test aspect ratio", ...
 // Y/X ratio of aspect circle i (0..4, left to right).
 double aspectRatioOf(int i, double step);
 
-// The pattern's points. InvalidArgument for options out of range, OutOfRange
-// when the area is too small for it.
-Status makeTestPattern(TestPattern p, const TestPatternOptions& o, int width, int height, std::vector<IPt>& out);
+// The pattern's points. InvalidArgument for options out of range or a margin
+// that leaves less than 50 x 50 units, OutOfRange when the area inside the
+// margin is too small for it.
+Status makeTestPattern(TestPattern p, const TestPatternOptions& o, int width, int height, std::vector<IPt>& out, int margin = 0);
 
 }  // namespace sot
