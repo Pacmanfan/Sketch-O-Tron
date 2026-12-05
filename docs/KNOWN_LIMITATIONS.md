@@ -76,8 +76,8 @@ Measured figures are in `docs/PERFORMANCE.md`.
   flash (about 900 KB), not by the card; the card is mounted only while it is
   needed because a mounted card costs about 26 KB of heap; replacing a file
   on the card is not power-fail safe the way it is on the internal flash;
-  image upload (192 KB) and job import (48 KB) limits are unchanged because
-  uploads still arrive in memory. Not tried on the board: uploading through
+  image upload (64 KB) and job import (48 KB) limits do not grow with a card
+  because uploads still arrive in memory. Not tried on the board: uploading through
   the browser with a card fitted, removing the card while running, a drawing
   run from a job on the card to its end. Tried: storing the samples,
   converting, saving jobs to the card, finding and validating them after a
@@ -87,8 +87,10 @@ Measured figures are in `docs/PERFORMANCE.md`.
 * A job file imported through the browser is limited to 48 KB, because an
   upload arrives in memory. Jobs made on the device can be larger and can be
   exported whole; such an export cannot be imported into a device again.
-* Uploads are limited to 192 KB and 320 × 240 pixels; the browser interface
-  reduces larger pictures before uploading.
+* Uploads are limited to 64 KB and 160 × 160 pixels, the size the device
+  stores; the browser interface reduces larger pictures, as JPEG, before
+  uploading. Until 2026-12-05 the limit was 320 × 240, which the device
+  could not decode with Wi-Fi on ("not enough memory").
 * Previews sent to the browser use 16 grey levels (pure black/white previews
   use 1 bit).
 * With Wi-Fi on, free memory is low after a large conversion; a request that

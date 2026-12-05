@@ -48,7 +48,10 @@ Content types:
   rejects headers over 8192 bytes with `431`, and drops idle HTTP connections after 15 s.
 
 WebSocket `/ws`: on connect the server sends the current status document (section 6) at once, then
-again whenever it changes, checked at most every 250 ms (device) or 200 ms (simulator). Commands
+again whenever it changes, checked at most every 250 ms (device) or 200 ms (simulator). The device
+keeps at most two sockets (the oldest beyond that are closed) and sends a new status only to a
+client that has sent everything queued before; one that has fallen behind gets the latest status
+when it catches up, so a client that stops reading never makes statuses pile up in memory. Commands
 are not accepted over the socket; client text frames are ignored. The pushed document has no
 `control.yours` field (that field exists only in `GET /status`).
 
@@ -578,9 +581,9 @@ started with `--embedded-limits`.
 
 | Limit | `/device` field | Desktop | Embedded (ESP32) |
 |---|---|---|---|
-| Image upload body | `max_upload_bytes` | 16 MiB (16777216) | 192 KiB (196608) |
-| Source image side | `max_source_dim` | 8192 px | 640 px |
-| Source image pixels | `max_source_pixels` | 40000000 | 76800 (320x240) |
+| Image upload body | `max_upload_bytes` | 16 MiB (16777216) | 64 KiB (65536) |
+| Source image side | `max_source_dim` | 8192 px | 160 px (the stored size: a larger source only costs memory) |
+| Source image pixels | `max_source_pixels` | 40000000 | 25600 (160x160) |
 | Stored image long side | `max_normalized_dim` | 320 px | 160 px |
 | Working image width | `max_working_width` | 280 px | 160 px |
 | Path points | `max_path_points` | 400000 | 4000000 (the job format's bound; in practice free storage, see below) |
@@ -607,6 +610,7 @@ job saved on the device (`POST /jobs`) may be larger, and `GET /jobs/{id}/file` 
 
 An image within the byte limit is still refused with `413` when either side exceeds
 `max_source_dim` or its pixel count exceeds `max_source_pixels`. The bundled browser UI therefore
-reads `limits` from `GET /device` and downsizes images client-side (re-encoding as PNG, or JPEG if
-the PNG is still too large) before uploading. The device validates whatever it receives regardless;
+reads `limits` from `GET /device` and downsizes images client-side before uploading: as PNG for a
+device with an upload limit of 1 MiB or more (the simulator), otherwise as JPEG (quality 0.9), which
+the device decodes in about a third of the memory a PNG needs. The device validates whatever it receives regardless;
 other clients must do their own downsizing or expect `413`.

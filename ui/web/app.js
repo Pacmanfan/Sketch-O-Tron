@@ -135,8 +135,11 @@ async function fitForDevice(file) {
   g.fillStyle = '#fff';
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(bmp, 0, 0, c.width, c.height);
-  let blob = await new Promise((res) => c.toBlob(res, 'image/png'));
-  if (blob.size > lim.max_upload_bytes) blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+  // A small device decodes a JPEG in a fraction of the memory a PNG needs (its luma only, no
+  // full-size inflate buffer), so it gets a JPEG; a desktop keeps the lossless PNG.
+  const small = lim.max_upload_bytes < 1024 * 1024;
+  let blob = small ? null : await new Promise((res) => c.toBlob(res, 'image/png'));
+  if (!blob || blob.size > lim.max_upload_bytes) blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
   $('uploadInfo').textContent = 'Reduced to ' + c.width + ' x ' + c.height + ' for this device';
   return blob;
 }

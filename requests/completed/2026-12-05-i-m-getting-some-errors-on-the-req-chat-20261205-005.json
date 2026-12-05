@@ -1,0 +1,121 @@
+{
+  "request_id": "REQ-CHAT-20261205-005",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-05T01:43:34-05:00",
+  "created_utc": "2026-12-05T06:43:34+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I'm getting some errors on the web page now - \"not enough memory to fulfill request\" . I am also getting a motion fault on the manual screen after taking control. also - the manual jog controle are out of order The left arro is appear to the right of the top arrow button. I also am getting a message - \"Not enough memory to receive this request\" when uploading a photo. use sd storage if needed",
+  "file": "requests/inbox/2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md",
+  "attachments": [],
+  "context": "Device log (95c4d37, phone browser over the access point): heap min free fell to 1332 bytes, largest block 25588 with Wi-Fi on; 'The step queue to the MCP23017 overflowed' 14 s after 'Control taken by browser session' (also seen 2026-12-05 00:32 during manual moves). Upload refusal comes from firmware/src/web_server.cpp (body buffer); 'Not enough memory to serve this request' from core/network/api.cpp. The browser manual-jog arrows are laid out wrongly on the phone.",
+  "text_sha256": "b05b07d01fa046e3499f529a24eb06b32e3325d1dbdc8af52180857e0cd851d3",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests DOCUMENTATION: request statement is framed as documentation: manual)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "out of order",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I am also getting a motion fault on the manual screen after taking control. also - the manual jog controle are out of order The left arro is appear to the right of the top arrow button."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "manual",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I am also getting a motion fault on the manual screen after taking control. also - the manual jog controle are out of order The left arro is appear to the right of the top arrow button."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "manual",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I am also getting a motion fault on the manual screen after taking control. also - the manual jog controle are out of order The left arro is appear to the right of the top arrow button."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000070"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T07:04:54.712848+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000070",
+        "at": "2026-12-05T07:04:44.350190+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "de1cd76a34ea5e503dffb58df07732bbc62a4f75e61f03fb6e8f771a08d22beb",
+        "test_runs": [
+          "20261205T020332-2111031"
+        ]
+      }
+    ]
+  }
+}

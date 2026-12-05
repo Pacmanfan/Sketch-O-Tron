@@ -1,0 +1,42 @@
+{
+ "work": "WORK-000070",
+ "runs": [
+  {
+   "at": "2026-12-05T07:04:44.350190+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000070",
+   "request": "2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md",
+   "request_id": "REQ-CHAT-20261205-005",
+   "request_fingerprint": "de1cd76a34ea5e503dffb58df07732bbc62a4f75e61f03fb6e8f771a08d22beb",
+   "request_code_paths": [
+    "core/hal/hal.h",
+    "core/image/decode.cpp",
+    "core/image/image.cpp",
+    "core/motion/mcp_stepper.h",
+    "core/motion/motion_engine.cpp",
+    "firmware/src/web_server.cpp",
+    "platformio.ini",
+    "tests/integration/test_app.cpp",
+    "tests/integration/test_mcp_motion.cpp",
+    "tests/unit/test_image.cpp",
+    "tests/web/e2e.mjs",
+    "ui/web/app.css",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261205T020332-2111031"
+   ],
+   "evidence": [
+    "VER-000072"
+   ],
+   "head": "4483162abb54de90cd19a123036123ac494a9f4a",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

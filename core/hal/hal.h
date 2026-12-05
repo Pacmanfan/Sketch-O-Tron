@@ -7,6 +7,7 @@
 // "not present" implementation that reports itself as unavailable instead of
 // inventing readings.
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <string>
 
@@ -132,6 +133,13 @@ public:
     // Highest step-event rate (per second) the output can deliver reliably;
     // 0 = no limit. MotionEngine never plans faster.
     virtual double maxStepRate() const { return 0; }
+    // Step events a buffered driver can still take now (V3: room left in the
+    // executor's queue under its backlog limit); unbuffered drivers take any
+    // number. MotionEngine waits, keeping its time budget, while this is
+    // below kMinStepRoom: a stalled output slows the motion down instead of
+    // overflowing the queue.
+    static constexpr size_t kMinStepRoom = 4;   // a direction event, a pulse, an enable, one spare
+    virtual size_t stepRoom() const { return static_cast<size_t>(-1); }
     // Why state() is Fault or NotPresent, when the driver knows; empty otherwise.
     virtual std::string faultReason() const { return ""; }
     virtual void stop() = 0;                         // cease any in-flight pulse (a buffered driver lets its short queue finish)

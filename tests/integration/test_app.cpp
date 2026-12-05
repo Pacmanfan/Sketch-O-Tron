@@ -757,7 +757,8 @@ TEST(app_device_path_is_bounded_by_storage_not_by_a_point_count) {
     p.limits = ResourceLimits::embedded();
     Application app(p);
     REQUIRE_OK(app.start());
-    std::string png = encodePng(photoImage(320, 240));
+    // The largest source the device accepts: its stored size (160 on the long side).
+    std::string png = encodePng(photoImage(160, 120));
     ArtworkMeta meta;
     REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "photo", meta));
     REQUIRE_OK(app.selectArtwork(meta.id));
@@ -819,7 +820,7 @@ TEST(app_device_path_is_bounded_by_storage_not_by_a_point_count) {
 }
 
 TEST(app_path_too_long_for_free_storage_is_refused_with_the_reason) {
-    MemFileSystem fs(260 * 1024);                               // a nearly full store
+    MemFileSystem fs(1024 * 1024);
     DesktopClock clock(true);
     DesktopSystem system;
     Platform p;
@@ -829,9 +830,14 @@ TEST(app_path_too_long_for_free_storage_is_refused_with_the_reason) {
     p.limits = ResourceLimits::embedded();
     Application app(p);
     REQUIRE_OK(app.start());
-    std::string png = encodePng(photoImage(320, 240));
+    // The largest source the device accepts: its stored size (160 on the long side).
+    std::string png = encodePng(photoImage(160, 120));
     ArtworkMeta meta;
     REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "photo", meta));
+    // A nearly full store: 20 KB left, less than half of what this path needs
+    // (about 50 KB, measured).
+    const std::string filler(static_cast<size_t>(fs.totalBytes() - fs.usedBytes() - 20 * 1024), 'f');
+    REQUIRE_OK(fs.writeFile("/filler.bin", filler.data(), filler.size()));
     REQUIRE_OK(app.selectArtwork(meta.id));
     REQUIRE_OK(app.applyProfile("Fine Detail"));
     ConversionSettings s = app.workspace().settings;

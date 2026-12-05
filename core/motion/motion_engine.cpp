@@ -196,6 +196,9 @@ void MotionEngine::advance(uint32_t elapsedMicros) {
         if (maxRate > 0) v = std::min(v, maxRate * b.len / b.n);
         const double intervalUs = (b.len / b.n) / v * 1e6;
         if (budgetUs_ < intervalUs) return;
+        // A buffered output that has fallen behind: wait for room, keeping the
+        // budget (capped above), rather than overflow its queue.
+        if (driver_->stepRoom() < IStepperDriver::kMinStepRoom) return;
         budgetUs_ -= intervalUs;
 
         if (state_ == MotionState::Pausing || state_ == MotionState::Stopping) {

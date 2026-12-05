@@ -29,9 +29,13 @@ ResourceLimits ResourceLimits::desktop() {
 
 ResourceLimits ResourceLimits::embedded() {
     ResourceLimits l;
-    l.maxUploadBytes = 192u * 1024u;
-    l.maxSourceDim = 640;
-    l.maxSourcePixels = 320u * 240u;
+    // The stored artwork is at most 160 pixels on its long side, so a larger
+    // source only costs memory: decoding 320 x 240 needed about 154 KB, more
+    // than is free with the access point on (REQ-CHAT-20261205-005). The
+    // browser reduces pictures to these limits before the upload.
+    l.maxUploadBytes = 64u * 1024u;
+    l.maxSourceDim = 160;
+    l.maxSourcePixels = 160u * 160u;
     l.maxNormalizedDim = 160;   // stored artwork is no larger than the widest working image
     l.maxWorkingWidth = 160;
     // The path itself goes to a scratch file, so its length is bounded by

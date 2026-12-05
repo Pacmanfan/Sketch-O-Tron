@@ -480,7 +480,7 @@ These numbers are the reason for the device limits
 
 | Limit | Value | With little free heap (below 110 KB, i.e. Wi-Fi on) |
 |---|---:|---:|
-| Upload size / source image | 192 KB, at most 320 × 240 pixels (640 per side) | same |
+| Upload size / source image | 64 KB, at most 160 × 160 pixels (160 per side, the stored size; 192 KB and 320 × 240 until 2026-12-05, which could not be decoded with Wi-Fi on) | same |
 | Stored artwork | 160 pixels on the long side | same |
 | Working image width | 160 pixels | 112 pixels |
 | Stipple points (kept in memory, about 20 bytes each) | what the free heap holds: drawings of 2,500 to 3,500 movements measured | 1,535 points measured |

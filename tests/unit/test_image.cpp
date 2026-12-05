@@ -1,8 +1,13 @@
 #include <cstring>
+#include <vector>
 
 #include "fixtures.h"
 #include "image/convert.h"
 #include "image/decode.h"
+// A private copy of the PNG writer, to build colour and alpha test files.
+#define STB_IMAGE_WRITE_STATIC
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "../../third_party/stb/stb_image_write.h"
 #include "test.h"
 
 using namespace sot;
@@ -20,6 +25,12 @@ bool binary(const GrayImage& m) {
     return true;
 }
 const ResourceLimits kLimits = ResourceLimits::desktop();
+void appendBytes(void* ctx, void* data, int size) { static_cast<std::string*>(ctx)->append(static_cast<const char*>(data), static_cast<size_t>(size)); }
+std::string colorPng(int w, int h, int comp, const std::vector<uint8_t>& px) {
+    std::string out;
+    stbi_write_png_to_func(appendBytes, &out, w, h, comp, px.data(), w * comp);
+    return out;
+}
 }  // namespace
 
 TEST(image_grayscale_conversion_uses_luma_and_white_background) {
@@ -53,6 +64,44 @@ TEST(image_decodes_png_jpeg_and_bmp) {
     }
     CHECK(detectImageFormat(reinterpret_cast<const uint8_t*>(jpg.data()), jpg.size()) == ImageFormat::Jpeg);
     CHECK(detectImageFormat(reinterpret_cast<const uint8_t*>(bmp.data()), bmp.size()) == ImageFormat::Bmp);
+}
+
+TEST(image_decode_is_luma_for_opaque_files_and_composites_alpha_over_white) {
+    // Opaque colour: one byte per pixel, stb_image's (77 R + 150 G + 29 B) >> 8.
+    std::string rgb = colorPng(4, 1, 3, {255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255});
+    GrayImage out;
+    REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(rgb.data()), rgb.size(), kLimits, out));
+    REQUIRE(out.width() == 4);
+    CHECK_EQ(static_cast<int>(out.data()[0]), 76);
+    CHECK_EQ(static_cast<int>(out.data()[1]), 149);
+    CHECK_EQ(static_cast<int>(out.data()[2]), 28);
+    CHECK_EQ(static_cast<int>(out.data()[3]), 255);
+    // With alpha: composited over white.
+    std::string rgba = colorPng(3, 1, 4, {0, 0, 0, 255, 0, 0, 0, 0, 100, 100, 100, 128});
+    REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(rgba.data()), rgba.size(), kLimits, out));
+    CHECK_EQ(static_cast<int>(out.data()[0]), 0);
+    CHECK_EQ(static_cast<int>(out.data()[1]), 255);
+    CHECK_EQ(static_cast<int>(out.data()[2]), 177);
+}
+
+TEST(image_device_limits_take_the_stored_size_and_refuse_larger_sources) {
+    // The device stores at most 160 pixels on the long side and decodes
+    // nothing larger (REQ-CHAT-20261205-005): 320 x 240 needed about 154 KB.
+    const ResourceLimits dev = ResourceLimits::embedded();
+    CHECK_EQ(dev.maxSourceDim, 160);
+    CHECK_EQ(dev.maxSourceDim, dev.maxNormalizedDim);
+    const std::string fits = encodeJpeg(photoImage(160, 120), 90);
+    CHECK(fits.size() < dev.maxUploadBytes);
+    GrayImage out;
+    REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(fits.data()), fits.size(), dev, out));
+    CHECK_EQ(out.width(), 160);
+    ImageInfo info;
+    const std::string wide = encodeJpeg(photoImage(161, 120), 90);
+    CHECK_CODE(probeImage(reinterpret_cast<const uint8_t*>(wide.data()), wide.size(), dev, info), ErrorCode::TooLarge);
+    const std::string big = encodeJpeg(photoImage(320, 240), 90);
+    Status st = probeImage(reinterpret_cast<const uint8_t*>(big.data()), big.size(), dev, info);
+    CHECK_CODE(st, ErrorCode::TooLarge);
+    CHECK(st.message.find("320x240") != std::string::npos);
 }
 
 TEST(image_rejects_malformed_unsupported_and_oversized_files) {

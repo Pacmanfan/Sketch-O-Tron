@@ -122,6 +122,12 @@ struct Rig {
             b.executeUntilNextTick();
         }
     }
+    // Neither context runs for n ms (both are starved, as when a higher
+    // priority task holds their core); the clock goes on.
+    void stall(int n) {
+        b.clock.set(b.clock.now64() + static_cast<uint64_t>(n) * 1000);
+        b.tickUs = b.clock.now64();
+    }
     bool rest(int limitMs = 600000) {
         for (int i = 0; i < limitMs; i++) {
             const MotionState s = engine.state();
@@ -184,6 +190,29 @@ TEST(mcp_motion_never_plans_faster_than_the_output_limit) {
     uint64_t minGap = UINT64_MAX;
     for (size_t i = 1; i < t.size(); i++) minGap = std::min(minGap, t[i] - t[i - 1]);
     CHECK(minGap >= 1990);                        // 500 steps/s = 2,000 us, rounding only
+}
+
+TEST(mcp_motion_repeated_stalls_slow_the_move_but_never_overflow_the_queue) {
+    // A long move while both contexts lose 20 ms in every 100 ms. Each stall
+    // leaves a backlog that the executor repays only slowly (at most 10 %
+    // faster than planned), so the backlog would grow until the 256-event
+    // queue overflowed and the move faulted (seen on the device with a phone
+    // on the web interface, REQ-CHAT-20261205-005). The engine must wait for
+    // room instead: the move takes longer, every step arrives, nothing faults.
+    Rig r(1000, 480);
+    REQUIRE_OK(r.move(4000, 0));
+    for (int i = 0; i < 4000 && r.engine.state() != MotionState::Idle && r.engine.state() != MotionState::Fault; i++) {
+        r.ms(80);
+        r.stall(20);
+    }
+    REQUIRE(r.rest());
+    CHECK(r.engine.state() == MotionState::Idle);
+    CHECK(r.b.exec.stats().lostSteps == 0ull);
+    CHECK(!r.b.exec.faulted());
+    const auto w = r.b.walk();
+    CHECK_EQ(w.edgesX, 4000L);
+    CHECK_EQ(w.x, static_cast<long>(r.pos.physicalX()));
+    CHECK(r.pos.valid());
 }
 
 TEST(mcp_motion_pause_holds_and_resume_finishes_with_true_counts) {

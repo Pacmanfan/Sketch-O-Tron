@@ -45,6 +45,7 @@ class IStepperDriver {
     void   step(bool stepX, bool stepY);    // one coordinated step event: 0 or 1 step per axis
     void   stepTimed(bool stepX, bool stepY, uint32_t dueAgoUs);   // the same, with when it fell due (default: step)
     double maxStepRate() const;             // events/s the output can deliver; 0 = no limit (default)
+    size_t stepRoom() const;                // events a buffered output can take now; unlimited (default)
     std::string faultReason() const;        // why state() is Fault / NotPresent (default: "")
     void   stop();
     DriverState state() const;              // NotPresent, Uninitialized, Disabled, Enabled, Fault
@@ -68,6 +69,10 @@ Rules the motion engine relies on:
   It checks this on every tick, even when idle: a buffered driver can fail
   while sending the last steps of a move.
 * The engine never plans faster than `maxStepRate()`.
+* The engine steps only while `stepRoom()` is at least `kMinStepRoom` (4);
+  otherwise it waits and keeps its time budget. The V3 driver reports the
+  room under a backlog of 64 events, so when its execution task is held up
+  the motion slows down instead of the queue overflowing.
 
 `SimStepperDriver` follows the same contract, counts steps independently of
 the position manager (tests cross-check the two) and records the travelled

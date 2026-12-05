@@ -139,8 +139,14 @@ Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits
     Status st = probeImage(data, len, limits, info);
     if (!st.ok()) return st;
     int w = 0, h = 0, comp = 0;
-    // Gray+alpha keeps the decode buffer at two bytes per pixel.
-    stbi_uc* px = stbi_load_from_memory(data, static_cast<int>(len), &w, &h, &comp, 2);
+    // One byte per pixel for an opaque image (stb_image's luma: a JPEG's Y
+    // channel, (77 R + 150 G + 29 B) >> 8 otherwise), gray+alpha only when
+    // the file has an alpha channel: the decode buffer is the device's
+    // largest allocation while importing.
+    int fileComp = 0;
+    (void)stbi_info_from_memory(data, static_cast<int>(len), &w, &h, &fileComp);
+    const int want = (fileComp == 2 || fileComp == 4) ? 2 : 1;
+    stbi_uc* px = stbi_load_from_memory(data, static_cast<int>(len), &w, &h, &comp, want);
     if (!px) return makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged file or not enough memory)");
     GrayImage img;
     if (!img.create(w, h)) {
@@ -149,9 +155,13 @@ Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits
     }
     const size_t n = img.size();
     uint8_t* dst = img.data();
-    for (size_t i = 0; i < n; i++) {
-        unsigned g = px[i * 2], a = px[i * 2 + 1];
-        dst[i] = static_cast<uint8_t>((g * a + 255u * (255u - a) + 127u) / 255u);   // over white
+    if (want == 1) {
+        memcpy(dst, px, n);
+    } else {
+        for (size_t i = 0; i < n; i++) {
+            unsigned g = px[i * 2], a = px[i * 2 + 1];
+            dst[i] = static_cast<uint8_t>((g * a + 255u * (255u - a) + 127u) / 255u);   // over white
+        }
     }
     stbi_image_free(px);
     st = applyOrientation(img, info.orientation);

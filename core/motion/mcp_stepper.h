@@ -10,9 +10,13 @@
 //     belongs to, only when the direction actually changes;
 //   * enable() and disable() are queued in order with the pulses, so a
 //     disable never cuts the last steps of a move short.
-// stop() lets the queued steps (at most leadUs of motion) finish, so the
-// position the engine has counted stays true. A fault anywhere (output, queue
-// overflow, read-back) makes state() Fault; MotionEngine then stops and
+// stop() lets the queued steps (at most leadUs of motion, or kBacklogLimit
+// events when the executor has fallen behind) finish, so the position the
+// engine has counted stays true. stepRoom() reports the room under
+// kBacklogLimit: MotionEngine waits for room, so when the execution task is
+// starved (Wi-Fi and web traffic, flash writes) the motion slows down instead
+// of the queue overflowing (REQ-CHAT-20261205-005). A fault anywhere (output,
+// queue overflow, read-back) makes state() Fault; MotionEngine then stops and
 // invalidates the position.
 //
 // maxStepRate() caps the event rate the engine may plan (MotionEngine
@@ -33,6 +37,11 @@ namespace sot {
 class McpStepperDriver : public IStepperDriver {
 public:
     static constexpr uint32_t kDirectionLeadUs = 200;   // a DIR write is scheduled this far ahead of its pulse
+    // Most events queued at once: about 130 ms of motion at 480 steps/s, so a
+    // stop or pause takes effect promptly even after the executor fell behind;
+    // well below the queue's capacity, which therefore never overflows.
+    static constexpr size_t kBacklogLimit = 64;
+    static_assert(kBacklogLimit + 8 <= StepExecutor::kCapacity, "the backlog limit leaves room for enable/disable events");
     struct Config {
         uint32_t leadUs = 4000;                 // scheduling lead over the motion tick
         double maxStepRate = 1000;              // events per second the engine may plan (provisional); half steps, wired at the drivers
@@ -53,6 +62,10 @@ public:
     const char* name() const override { return "A4988 via MCP23017"; }
     bool isSimulated() const override { return false; }
     double maxStepRate() const override { return cfg_.maxStepRate; }
+    size_t stepRoom() const override {
+        const size_t p = exec_.pending();
+        return p >= kBacklogLimit ? 0 : kBacklogLimit - p;
+    }
 
     std::string problem() const;            // why the driver is unavailable or faulted
     std::string faultReason() const override { return problem(); }

@@ -1,0 +1,395 @@
+{
+ "run_id": "20261205T020332-2111031",
+ "runner_version": 2,
+ "started_at": "2026-12-05T07:04:11.206877+00:00",
+ "wall_seconds": 38.6,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md",
+ "changed": [
+  "core/hal/hal.h",
+  "core/image/decode.cpp",
+  "core/image/image.cpp",
+  "core/motion/mcp_stepper.h",
+  "core/motion/motion_engine.cpp",
+  "docs/API.md",
+  "docs/HARDWARE_ABSTRACTION.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/PERFORMANCE.md",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/src/web_server.cpp",
+  "platformio.ini",
+  "requests/inbox/2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.json",
+  "requests/inbox/2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md",
+  "requests/processing/2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.json",
+  "requests/processing/2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md",
+  "tests/integration/test_app.cpp",
+  "tests/integration/test_mcp_motion.cpp",
+  "tests/unit/test_image.cpp",
+  "tests/web/e2e.mjs",
+  "ui/web/app.css",
+  "ui/web/app.js",
+  "work/active/WORK-000070-web-memory-upload-memory-motion-queue-ov.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "4483162abb54de90cd19a123036123ac494a9f4a",
+ "describe": "4483162",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 19,
+  "diff_sha256": "5fa91436c8c7c492b609214332c30ce47bd0515e7823bc5c790ead3d90ecc1a9",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-05-i-m-getting-some-errors-on-the-req-chat-20261205-005.md",
+ "request_fingerprint": "de1cd76a34ea5e503dffb58df07732bbc62a4f75e61f03fb6e8f771a08d22beb",
+ "request_code_paths": [
+  "core/hal/hal.h",
+  "core/image/decode.cpp",
+  "core/image/image.cpp",
+  "core/motion/mcp_stepper.h",
+  "core/motion/motion_engine.cpp",
+  "firmware/src/web_server.cpp",
+  "platformio.ini",
+  "tests/integration/test_app.cpp",
+  "tests/integration/test_mcp_motion.cpp",
+  "tests/unit/test_image.cpp",
+  "tests/web/e2e.mjs",
+  "ui/web/app.css",
+  "ui/web/app.js"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11964202485978603,
+   "wall": 0.11964202485978603,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.8275597880128771,
+   "wall": 0.8275597880128771,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.26920450502075255,
+   "wall": 0.26920450502075255,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.27356510516256094,
+   "wall": 0.27356510516256094,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_unit",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T015536-2051628 (2026-12-05T06:57:03)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+5)"
+   ],
+   "command": "sot_unit_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_integration",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T015925-2067690 (2026-12-05T07:00:14)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+6)"
+   ],
+   "command": "sot_integration_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T015925-2067690 (2026-12-05T07:00:14)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+6)"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_image_regression",
+   "group": "regression",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T015536-2051628 (2026-12-05T06:57:03)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+4)"
+   ],
+   "command": "sot_image_regression",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 28.893325156066567,
+   "wall": 28.893325156066567,
+   "cases": 18,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/hal/hal.h (+7)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 8.866056358907372,
+   "wall": 8.866056358907372,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/hal/hal.h (+8)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/32-2111031/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.83,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/32-2111031/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/32-2111031/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/32-2111031/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_unit/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T015536-2051628 (2026-12-05T06:57:03)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_integration/integration",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T015925-2067690 (2026-12-05T07:00:14)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T015925-2067690 (2026-12-05T07:00:14)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_image_regression/regression",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T015536-2051628 (2026-12-05T06:57:03)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 28.89,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/32-2111031/005/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics"
+   ]
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 8.87,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/32-2111031/006/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

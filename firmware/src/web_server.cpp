@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <vector>
 
 #include "web_assets.h"
 
@@ -21,6 +22,10 @@ std::mutex* g_lock = nullptr;
 std::string g_lastStatus;
 uint32_t g_lastPushMs = 0;
 bool g_started = false;
+bool g_resend = false;   // a client was still busy with an earlier status: send the current one again
+// At most this many browser connections keep a status socket; the oldest
+// beyond it are closed. Each costs a TCP connection and its send buffers.
+constexpr uint16_t kMaxSocketClients = 2;
 
 const char* methodName(WebRequestMethodComposite m) {
     if (m == HTTP_GET) return "GET";
@@ -121,7 +126,13 @@ void onRequest(AsyncWebServerRequest* request) {
             const AsyncWebParameter* p = request->getParam(i);
             if (!p->isPost() && !p->isFile()) req.query.emplace_back(p->name().c_str(), p->value().c_str());
         }
-        if (b) req.body.assign(reinterpret_cast<const char*>(b->data), b->length);
+        if (b) {
+            // Copied into the request, then released at once, so the upload is
+            // not held twice while it is decoded and stored.
+            req.body.assign(reinterpret_cast<const char*>(b->data), b->length);
+            free(request->_tempObject);
+            request->_tempObject = nullptr;
+        }
         if (request->hasHeader("X-SOT-Session")) req.session = request->header("X-SOT-Session").c_str();
         ApiResponse r;
         {
@@ -193,15 +204,30 @@ void webServerSetActive(bool active) {
 }
 
 // Called from the main loop with the application lock held.
+// The status goes, as one shared buffer, only to the clients that have sent
+// everything queued before. A browser that stops reading (a phone with its
+// screen off, or routing over mobile data) would otherwise collect up to
+// WS_MAX_QUEUED_MESSAGES statuses of about 1.6 KB each, four times a
+// second, until the heap ran out (REQ-CHAT-20261205-005: the free heap fell
+// to 1.3 KB). It gets the latest status once it has caught up.
 void webServerPushStatus(uint32_t nowMs) {
     if (!g_started || nowMs - g_lastPushMs < 250) return;
     g_lastPushMs = nowMs;
-    socket.cleanupClients(4);
+    socket.cleanupClients(kMaxSocketClients);
     if (socket.count() == 0) return;
     std::string status = g_api->statusJson().dump();
-    if (status == g_lastStatus) return;
+    if (status == g_lastStatus && !g_resend) return;
     g_lastStatus.swap(status);
-    socket.textAll(g_lastStatus.c_str(), g_lastStatus.size());
+    AsyncWebSocketSharedBuffer buf = std::make_shared<std::vector<uint8_t>>(g_lastStatus.begin(), g_lastStatus.end());
+    bool skipped = false;
+    for (AsyncWebSocketClient& c : socket.getClients()) {
+        if (c.status() != WS_CONNECTED) continue;
+        if (c.queueLen() == 0)
+            c.text(buf);
+        else
+            skipped = true;
+    }
+    g_resend = skipped;
 }
 
 int webServerClients() { return g_started ? static_cast<int>(socket.count()) : 0; }

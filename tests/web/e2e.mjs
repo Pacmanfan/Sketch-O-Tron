@@ -121,6 +121,15 @@ async function main() {
   check((await api('GET', '/position')).origin_set === false, 'the refused command changed nothing');
   await js("document.getElementById('takeControl').click()");
   await until("document.getElementById('ctl').textContent === 'control: this browser'", 'control acquired');
+  // The jog pad is a cross: up above stop, left and right beside it, down below (REQ-CHAT-20261205-005).
+  const pad = JSON.parse(await js(`JSON.stringify(['0,-1', '-1,0', '1,0', '0,1'].map((d) => {
+    const r = document.querySelector('[data-jog="' + d + '"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })
+    .concat([(() => { const r = document.getElementById('jogStop').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()]))`));
+  const [up, left, right, down, stop] = pad;
+  const near = (a, b) => Math.abs(a - b) < 2;
+  check(near(up[0], stop[0]) && near(down[0], stop[0]) && up[1] < stop[1] && down[1] > stop[1] &&
+        near(left[1], stop[1]) && near(right[1], stop[1]) && left[0] < stop[0] && right[0] > stop[0],
+        'the jog arrows form a cross around stop: ' + JSON.stringify(pad.map((p) => p.map(Math.round))));
   await js("document.querySelector('[data-jog=\"1,0\"]').click()");
   await until("/^[1-9]/.test(document.getElementById('posInfo').children[3].textContent)", 'jog moved the motors');
   await js("document.getElementById('setOrigin').click()");
