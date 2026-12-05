@@ -478,7 +478,8 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   * The drivers are disabled when idle (`mcp` shows `driver: disabled`); not
     measured at ENABLE.
 * Calibration (`docs/PERFORMANCE.md`): origin at the top-left corner, an
-  area of 588 × 446 units at 4 half-steps per unit, `calibrated` set.
+  area of 559 × 388 units (588 × 446 until 2026-12-05) at 4 half-steps per
+  unit, a margin of 20 units, `calibrated` set.
   Backlash and millimetres per unit are not measured.
 * Step 14, first drawing: a 35 mm circle as a drawing job ran continuously.
   The owner ran a further drawing on 2026-12-03 and stopped it before the flash.
@@ -501,6 +502,17 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   printed case stands off the toy's face and the sockets grip too little of
   the knob. The gears were redesigned (REQ-CHAT-20261204-002); a drawing test
   follows the reprint.
+* 2026-12-05 (REQ-CHAT-20261205-001): the reprinted knob gears fitted; the
+  board restarted (it boots as before, the same two `i2cWrite()` lines). In
+  the log before the restart, while the owner drove the stylus by hand with
+  the old gears: "The step queue to the MCP23017 overflowed" (not
+  reproduced; not diagnosed). Rectangle traces of the whole 588 × 446 area at
+  30, 90 and 150 units/s: exact counts, no lost step reported; on the toy the
+  first two close, the 150 units/s trace ends about 5 mm short on its last
+  side, and the rectangle ran past the right and bottom edges. The area was
+  re-measured at 559 × 388 and set, the margin kept at 20; a rectangle along
+  the margin at 120 units/s (the configured maximum) is "fast and accurate"
+  (`docs/PERFORMANCE.md`).
 * Steps 13 and 15 have not been run.
 
 | # | Step | How | Expected |

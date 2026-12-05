@@ -301,12 +301,41 @@ factory reset clears it):
 | `invert_x` / `invert_y` | true / false | motor Y forward moves the stylus left; motor X forward moves it down |
 | `steps_per_unit_x` / `_y` | 4 / 4 | one unit is 4 half-steps on both axes, so drawings keep their proportions. About 0.255 mm if a knob turn moves the stylus 32 mm (502.6 half-steps per knob turn with the 49/39 gears); not measured |
 | origin | the top-left corner of the screen | set by the user before each drawing |
-| `travel_max_x` / `_y`, `draw_width` / `_height` | 588 / 446 | the right and bottom edges, reached with the touchscreen arrows from that origin (2,352 × 1,784 half-steps); about 150 × 114 mm by the estimate above |
+| `travel_max_x` / `_y`, `draw_width` / `_height` | 559 / 388 | re-measured on 2026-12-05: the bottom-right corner, reached with the touchscreen arrows from that origin as far as the stylus goes without straining (2,236 × 1,552 half-steps); about 143 × 99 mm by the estimate above. Until then 588 / 446, which ran past the right and bottom edges (below) |
+| `margin` | 20 | about 5 mm kept clear at every edge (REQ-CHAT-20261204-001, REQ-CHAT-20261205-001) |
 | `calibrated` | true | |
 
 A first guess of the corner (574 × 442, less a 4-unit margin) stopped short
 of both edges; the owner drove the stylus to the real edges, and the trace at
 588 × 446 replaced it.
+
+### Box traces after the knob-gear reprint, 2026-12-05
+
+The drawings of 2026-12-04 came out badly because the knob gears slipped on
+the knobs (REQ-CHAT-20261204-002). With the reprinted gears fitted, a
+rectangle was traced from the origin and back as a job at the Fastest quality
+(`tmp/outline_test.py`, imported over the serial console; the counts and the
+lateness come from the console's `mcp` before and after each trace, the
+verdict from the owner looking at the toy):
+
+| Rectangle | Speed, units/s | Time, s | Half-steps X / Y | Lost | Max. lateness | Owner's verdict |
+|---|---:|---:|---|---:|---:|---|
+| whole area, 588 × 446 | 30 | 69.7 | 3,568 / 4,704 (exact) | 0 | 1.1 ms | closes |
+| whole area, 588 × 446 | 90 | 24.3 | 3,568 / 4,704 (exact) | 0 | 1.9 ms | closes |
+| whole area, 588 × 446 | 150 | 15.6 | 3,568 / 4,704 (exact) | 0 | 18.6 ms | the last side (the left edge, upwards, motor X) ends about 5 mm short |
+| inside the margin, 20 units in from the 559 × 388 area | 120 | 16.9 | 2,944 / 4,312 (exact) | 0 | not separated (the counter keeps its maximum since boot) | "fast and accurate" |
+
+* The firmware issued every step in every trace, so the 5 mm at 150 units/s
+  were lost between the motor and the stylus. The owner also saw that the
+  whole-area rectangle ran past the screen's edges: the bottom-right corner
+  was then measured at 559 × 388 (29 and 58 units inside the stored area),
+  and the area set to it. Running along and past the edges adds friction;
+  the owner's conclusion is that every drawing keeps to the area inside the
+  margin.
+* 150 units/s is above the configured maximum (120); the script raises the
+  maximum for that trace only.
+* Not separated: whether the 18.6 ms gap in the step train at 150 units/s, or
+  the friction at the edges, made motor X lose the steps.
 
 ### Machine tests: aspect ratio, repeatability, speed (SOT-MOT-009)
 

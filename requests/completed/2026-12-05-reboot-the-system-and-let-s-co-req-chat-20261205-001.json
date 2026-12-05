@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261205-001",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-05T00:34:06-05:00",
+  "created_utc": "2026-12-05T05:34:06+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "reboot the system and let's continue now the gears are replaced",
+  "file": "requests/inbox/2026-12-05-reboot-the-system-and-let-s-co-req-chat-20261205-001.md",
+  "attachments": [],
+  "context": "Follow-up of REQ-CHAT-20261204-001/-002: the bad drawing was traced to the knob gears slipping; the owner has now fitted the reprinted knob gears (socket 4 mm deeper, tighter grip ribs). Reboot the board (restart tmp/sotbridge.py, which resets it), check it boots, then continue the drawing-quality investigation with the outline test (tmp/outline_test.py, 30/90/150 units/s) that was armed but not run.",
+  "text_sha256": "b6b85e9bc61f74f5184c1b230df8dbac22832e5f7e9a7cdc6a2a9ef2795d4363",
+  "classification": {
+    "proposed_type": "INVESTIGATION",
+    "proposed_source": "override",
+    "normalized_type": "INVESTIGATION",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000068"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T05:47:30.711095+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000068",
+        "at": "2026-12-05T05:47:22.043384+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261205T004701-1702430"
+        ]
+      }
+    ]
+  }
+}
