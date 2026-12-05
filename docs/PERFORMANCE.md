@@ -980,6 +980,64 @@ generation for one image; times below 1 ms are at the clock's resolution.
 Peak resident memory of the benchmark process: 6804 KB (desktop; includes all images held at once).
 
 
+### The line drawing (Lines), host, 2026-12-05
+
+`build/req017-release/sketch-o-tron-sim bench --images tests/image_regression/images` (Release, Intel Core Ultra 7
+255H, one thread), REQ-CHAT-20261205-017 step 5: the Lines profile and, from the same run, Photograph. With the
+desktop limits the line drawing runs at Tier 1; with the ESP32 limits the bench has no free-heap figure, so its work
+memory is the 24 KiB default and the tier is 3 (K = 0.75). "Joins" are the planner's: the route's own joins across
+paper are part of its one line. Processing is framing, the line drawing (stages A-C), the route and the planning.
+
+Desktop limits (Tier 1):
+
+| Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |
+|---|---|---:|---:|---:|---:|---:|---:|
+| fine_texture | Lines | 30338 | 157060 | 56 | 55m 12s | 124.8 | 60.7 KB |
+| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 2.9 | 24.4 KB |
+| geometric | Lines | 9767 | 105705 | 217 | 34m 32s | 99.6 | 20.2 KB |
+| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 2.9 | 17.7 KB |
+| high_contrast | Lines | 1054 | 69641 | 438 | 17m 14s | 46.0 | 3.6 KB |
+| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.4 | 13.1 KB |
+| landscape | Lines | 926 | 33930 | 322 | 8m 42s | 28.9 | 3.1 KB |
+| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.2 | 13.3 KB |
+| line_drawing | Lines | 1041 | 7287 | 66 | 2m 26s | 15.2 | 3.1 KB |
+| line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.8 | 3.2 KB |
+| logo | Lines | 1837 | 51071 | 350 | 13m 42s | 30.6 | 5.0 KB |
+| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.4 | 10.1 KB |
+| low_contrast | Lines | 398 | 68249 | 382 | 16m 15s | 153.7 | 2.2 KB |
+| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 2.8 | 21.6 KB |
+| photo_detail | Lines | 7356 | 94739 | 259 | 27m 30s | 92.4 | 15.7 KB |
+| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 2.9 | 20.0 KB |
+| portrait | Lines | 1311 | 35976 | 678 | 9m 28s | 35.6 | 3.9 KB |
+| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 3.0 | 18.2 KB |
+
+ESP32 limits (Tier 3):
+
+| Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |
+|---|---|---:|---:|---:|---:|---:|---:|
+| fine_texture | Lines | 32347 | 171872 | 41 | 1h 02m | 113.8 | 64.6 KB |
+| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 3.2 | 24.4 KB |
+| geometric | Lines | 10109 | 107934 | 11 | 35m 27s | 81.5 | 20.9 KB |
+| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 3.1 | 17.7 KB |
+| high_contrast | Lines | 1198 | 72340 | 673 | 17m 58s | 28.1 | 3.9 KB |
+| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.9 | 13.1 KB |
+| landscape | Lines | 1145 | 37597 | 283 | 9m 46s | 20.3 | 3.5 KB |
+| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.2 | 13.3 KB |
+| line_drawing | Lines | 1116 | 8238 | 96 | 2m 46s | 13.9 | 3.3 KB |
+| line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.7 | 3.2 KB |
+| logo | Lines | 1978 | 54832 | 164 | 14m 48s | 23.6 | 5.3 KB |
+| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.3 | 10.1 KB |
+| low_contrast | Lines | 416 | 70315 | 190 | 16m 47s | 77.4 | 2.2 KB |
+| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 3.2 | 21.6 KB |
+| photo_detail | Lines | 7326 | 95271 | 111 | 28m 00s | 63.0 | 15.7 KB |
+| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 2.8 | 20.0 KB |
+| portrait | Lines | 1271 | 35986 | 409 | 9m 28s | 23.2 | 3.8 KB |
+| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 3.1 | 18.2 KB |
+
+The line drawing takes 14-154 ms on the host where Photograph takes 1-4 ms. At the default, uncalibrated speed it
+is drawn in 2.5 to 62 minutes (Photograph: 6 to 33 minutes), with fewer movements than Photograph on six of the nine
+pictures (more on `fine_texture`, `geometric` and, by 13, `line_drawing`).
+
 * Slowest desktop case: about 33 ms for 44,000 movements.
 * Simulator speed: a complete 4-minute drawing runs in about 30 ms of host
   time in the headless tests; the interactive simulator offers 0.25× to 64×

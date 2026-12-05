@@ -270,7 +270,7 @@ TEST(memory_every_style_at_its_densest_converts_within_the_device_heap) {
             }
     }
     if (getenv("SOT_MEMLAB")) printf("LAB densest conversion heap: %zu B at 160 px, %zu B at 112 px\n", worst[0], worst[1]);
-    CHECK_EQ(runs, 4 * 18 * 2);   // 18 compatible algorithm x style pairs (the last: SVG lines, as an outline)
+    CHECK_EQ(runs, 4 * 19 * 2);   // 19 compatible algorithm x style pairs (the last two: SVG lines and the line drawing, as outlines)
     CHECK(worst[0] <= kConversionHeap160);
     CHECK(worst[1] <= kConversionHeap112);
     // The working images are counted: two full images (tone and mask) at least.

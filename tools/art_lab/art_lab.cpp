@@ -724,7 +724,7 @@ void saveSheet(const Picture& pic, const std::vector<std::pair<std::string, Resu
 ConversionSettings startSettings(const Look& look) {
     int choice[kLookControls];
     lookStartChoices(look, choice);
-    return applyLook(look, ConversionSettings(), choice);
+    return applyLook(look, ConversionSettings(), choice, false);   // the pictures here are raster
 }
 
 std::vector<Param> tunable(const ConversionSettings& s) {
@@ -835,9 +835,9 @@ int main(int argc, char** argv) {
         }
         const std::vector<Picture> pics = pictures({});
         if (pics.size() != gIds.size()) return 1;
-        std::vector<Look> all;   // the looks that draw a raster picture
+        std::vector<Look> all;   // the eight raster looks (Lines, the line drawing, follows with ADR-000215 step 6)
         for (const Look& l : looks())
-            if (!l.vectorOnly) all.push_back(l);
+            if (!l.ownSvg) all.push_back(l);
         const std::string renders = argStr(argc, argv, "--renders", "");
         if (!renders.empty()) makeHostDirs(renders);
         std::vector<Result> rs(pics.size() * all.size());
@@ -898,10 +898,10 @@ int main(int argc, char** argv) {
     makeHostDirs(gOut);
     const std::vector<Picture> pics = pictures(argList(argc, argv, "--pictures"));
     const std::vector<std::string> onlyLooks = argList(argc, argv, "--looks");
-    // The pictures here are raster: the "lines" look draws an SVG's own lines
-    // (score-svg measures those).
+    // The pictures here are raster; the "lines" look (an SVG's own lines,
+    // measured by score-svg, or the line drawing) is not tuned here.
     auto wanted = [&](const Look& l) {
-        return !l.vectorOnly && (onlyLooks.empty() || std::find(onlyLooks.begin(), onlyLooks.end(), l.key) != onlyLooks.end());
+        return !l.ownSvg && (onlyLooks.empty() || std::find(onlyLooks.begin(), onlyLooks.end(), l.key) != onlyLooks.end());
     };
     printf("%-14s %-22s %6s %6s %6s %6s %7s %7s\n", "look", "picture", "score", "ssim", "tone", "edges", "min", "maxmin");
 

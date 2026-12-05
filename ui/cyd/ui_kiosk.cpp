@@ -205,7 +205,8 @@ void Ui::kioskApplyPending() {
     if (kioskWantLook_ < 0 || app_.processing()) return;
     const int look = kioskWantLook_;
     kioskWantLook_ = -1;
-    const ConversionSettings s = applyLook(looks()[static_cast<size_t>(look)], app_.workspace().settings, kioskWantChoice_);
+    const ArtworkMeta* art = app_.library().find(app_.workspace().artworkId);
+    const ConversionSettings s = applyLook(looks()[static_cast<size_t>(look)], app_.workspace().settings, kioskWantChoice_, art && art->isVector());
     Status st = app_.setWorkingSettings(s);
     if (st.ok() && !app_.workspace().hasPath) st = app_.startProcessing(true);   // unchanged settings: nothing to redo
     if (!st.ok()) kioskProblem_ = st.message;
@@ -564,12 +565,12 @@ void Ui::buildKioskStyle() {
         look = findLook(ws.settings, choice);
     }
     const bool busy = app_.processing() || kioskWantLook_ >= 0;
-    // The looks this picture can have: "lines" only when it has SVG lines.
+    // Every look suits every picture; "lines" draws a picture's own SVG
+    // lines when it has them, else the line drawing made here.
     const ArtworkMeta* art = app_.library().find(ws.artworkId);
     const bool vector = art && art->isVector();
     std::vector<int> avail;
-    for (size_t i = 0; i < looks().size(); i++)
-        if (looks()[i].availableFor(vector)) avail.push_back(static_cast<int>(i));
+    for (size_t i = 0; i < looks().size(); i++) avail.push_back(static_cast<int>(i));
     const int count = static_cast<int>(avail.size());
 
     // The preview is the control: a tap shows the next look.
@@ -634,8 +635,10 @@ void Ui::buildKioskStyle() {
         }
         const LookControl& detail = l.controls[0];
         if (detail.label) kioskTile(c, 74, kBarY, 84, kBtnH, detail.label, detail.choices[choice[0]].label, 0, cycle(look, 0));
-        if (l.controlCount() == 0)   // the picture's own lines: drawn as they are
-            textBlock(c, "The picture's own lines, made on a computer. Nothing to adjust.", kColX, kRow1, kColW, 90, &lv_font_montserrat_12, kMuted);
+        if (l.controlCount() == 0)   // Lines: the picture's own lines drawn as they are, or the line drawing made here
+            textBlock(c, vector ? "The picture's own lines, made on a computer. Nothing to adjust."
+                                : "A line drawing of the picture, made here as one line. Nothing to adjust.",
+                      kColX, kRow1, kColW, 90, &lv_font_montserrat_12, kMuted);
     } else {
         textBlock(c, "Made in full mode. Tap the picture to choose a look.", kColX, kRow1, kColW, 90, &lv_font_montserrat_12, kMuted);
     }
@@ -649,7 +652,8 @@ void Ui::buildKioskStyle() {
         else if (app_.networkStatus().active) note = "Wi-Fi is on, so there is less detail.";
         // The application converted at a reduced size (little free memory, e.g. with a
         // memory card mounted after Wi-Fi was on): Detail cannot add anything now. Say so.
-        else if (ws.note.find("Memory is low") != std::string::npos) note = "Less detail: memory is low.";
+        // The line drawing's tier below 1 says the same in a long note (ADR-000215).
+        else if (ws.note.find("Memory is low") != std::string::npos || ws.note.rfind("Less detail", 0) == 0) note = "Less detail: memory is low.";
         else if (!ws.note.empty()) note = ws.note;
         else if (look >= 0) note = "Tap the picture for the next look.";
     }

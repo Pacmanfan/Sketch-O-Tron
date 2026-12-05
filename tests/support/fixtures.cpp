@@ -135,14 +135,15 @@ std::string readAll(IReadStream& in) {
     return out;
 }
 
-AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork, IStepperDriver* hardware) : fs(storage ? storage : std::make_shared<MemFileSystem>()) {
+AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork, IStepperDriver* hardware, const ResourceLimits* limits)
+    : fs(storage ? storage : std::make_shared<MemFileSystem>()) {
     clock.setUnixTime(1700000000);
     Platform p;
     p.fs = fs.get();
     p.clock = &clock;
     p.system = &system;
     p.network = withNetwork ? &network : nullptr;
-    p.limits = ResourceLimits::desktop();
+    p.limits = limits ? *limits : ResourceLimits::desktop();
     p.hardwareStepper = hardware;
     app.reset(new Application(p));
     app->start();

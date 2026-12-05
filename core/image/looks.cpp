@@ -62,6 +62,14 @@ const std::vector<Look>& looks() {
     static const std::vector<Look> all = [] {
         std::vector<Look> v;
         v.reserve(9);
+        // Every picture's default: its own SVG lines when it has them, else
+        // the line drawing made on the device. Nothing to choose: the
+        // resolution follows the free memory (ADR-000215).
+        Look lines{"lines", "Lines",
+                   fromValues({{Param::Algorithm, int(Algorithm::LineDrawing)}, {Param::Style, int(Style::Outline)}, {Param::Detail, kLineDrawingDetail}}),
+                   {}};
+        lines.ownSvg = true;
+        v.push_back(lines);
         v.push_back(make("photo", "Photo", fromPreset("Photograph"),
              control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1),
              control("Lines", Param::RasterSpacing, {{"Wide", 4}, {"Normal", 3}, {"Fine", 2}}, 1)));
@@ -90,10 +98,6 @@ const std::vector<Look>& looks() {
         v.push_back(make("outline_shade", "Outline + shading", fromPreset("Crosshatched Sketch"),
              control("Outline", Param::OutlineDensity, {{"Few", 50}, {"Normal", 70}, {"Many", 90}}, 1),
              control("Shading", Param::ShadingDensity, {{"Light", 30}, {"Normal", 50}, {"Dark", 70}}, 1)));
-        // The picture's own lines, drawn as they are: nothing to choose.
-        Look lines{"lines", "Lines", fromValues({{Param::Algorithm, int(Algorithm::Vector)}, {Param::Style, int(Style::Outline)}}), {}};
-        lines.vectorOnly = true;
-        v.push_back(lines);
         return v;
     }();
     return all;
@@ -110,8 +114,9 @@ void lookStartChoices(const Look& look, int choice[kLookControls]) {
     for (int i = 0; i < kLookControls; i++) choice[i] = look.controls[i].start;
 }
 
-ConversionSettings applyLook(const Look& look, const ConversionSettings& current, const int choice[kLookControls]) {
+ConversionSettings applyLook(const Look& look, const ConversionSettings& current, const int choice[kLookControls], bool hasSvg) {
     ConversionSettings s = look.base;
+    if (look.ownSvg && hasSvg) s.set(Param::Algorithm, static_cast<int>(Algorithm::Vector));
     // The picture's own framing and adjustments stay as they are.
     for (Param p : {Param::CropX, Param::CropY, Param::CropW, Param::CropH, Param::Rotation, Param::Scale, Param::Brightness, Param::Invert})
         s.set(p, current.get(p));
@@ -130,7 +135,8 @@ int findLook(const ConversionSettings& s, int choice[kLookControls]) {
     const auto& all = looks();
     for (size_t i = 0; i < all.size(); i++) {
         const Look& l = all[i];
-        if (l.base.algorithm() != s.algorithm() || l.base.style() != s.style()) continue;
+        const bool sameAlgorithm = l.base.algorithm() == s.algorithm() || (l.ownSvg && s.algorithm() == Algorithm::Vector);
+        if (!sameAlgorithm || l.base.style() != s.style()) continue;
         for (int c = 0; c < kLookControls; c++) {
             const LookControl& ctl = l.controls[c];
             int best = ctl.start;

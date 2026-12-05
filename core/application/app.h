@@ -259,7 +259,9 @@ private:
     void feedMotion();
     Status requireIdleMotion() const;
     ConversionSettings defaultConversion() const;
-    ConversionSettings linesConversion() const;   // the "lines" look at its start
+    // The "lines" look: the picture's own SVG lines (hasSvg) or the on-device
+    // line drawing; every new picture's conversion (ADR-000215).
+    ConversionSettings linesConversion(bool hasSvg) const;
     Status galleryCopy(const std::string& galleryId, ArtworkMeta& out);
     void linkSeededGalleryPictures();
     bool sameStoredPicture(const std::string& artworkId, const std::string& galleryId);

@@ -36,9 +36,11 @@ way: `sketch-o-tron-sim --card DIR` with the folder in `DIR/gallery`.
   the looks it suits → **Next: Style**.
 * **Next: Style** imports a copy of the picture into the library through the
   normal import (the copy is linked to its source: `gallery:<id>`), saves its
-  best look as its conversion and opens the Style screen at that look. All
-  eight looks are still a tap away, and **Lines** for a picture that has a
-  line drawing. Nothing moves before **Start drawing**.
+  best look as its conversion (the first recommended look this firmware has;
+  **Lines** when it has none of them, as for every new picture, ADR-000215)
+  and opens the Style screen at that look. All nine looks are still a tap
+  away, **Lines** first: a picture's own line drawing when it has one, else
+  the line drawing made on the device. Nothing moves before **Start drawing**.
 * Choosing the same picture again uses the same copy; a deleted copy is made
   again when it is chosen. The copy is an ordinary picture from then on.
 * **Default pictures.** At every start, the gallery's *starter* pictures

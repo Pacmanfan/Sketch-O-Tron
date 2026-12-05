@@ -433,6 +433,57 @@ TEST(config_persists_and_survives_restart) {
     CHECK(store.get().system.firstRunDone);
 }
 
+// Settings version 2 (ADR-000215): the line drawing ("Lines") is the default
+// conversion profile. A version 1 file loads; its default profile becomes
+// Lines only when it is still version 1's default.
+TEST(config_version_1_files_load_and_the_old_default_profile_becomes_lines) {
+    CHECK_EQ(kSettingsVersion, 2);
+    CHECK_EQ(Settings().drawing.profile, std::string("Lines"));
+    for (const char* stored : {"Photograph", "Portrait"}) {
+        MemFileSystem fs;
+        Json old = Settings().toJson();
+        old.set("version", 1);
+        Json drawing = old.get("drawing");
+        drawing.set("profile", stored);
+        old.set("drawing", drawing);
+        Json display = old.get("display");
+        display.set("brightness", 42);
+        old.set("display", display);
+        REQUIRE_OK(fs.makeDir("/cfg"));
+        REQUIRE_OK(writeSealed(fs, "/cfg/settings", old.dump()));
+        SettingsStore store(fs, Settings());
+        REQUIRE_OK(store.load());
+        CHECK_EQ(store.get().version, kSettingsVersion);
+        CHECK_EQ(store.get().display.brightness, 42);                      // the rest as stored
+        const std::string want = std::string(stored) == "Photograph" ? "Lines" : stored;
+        CHECK_EQ(store.get().drawing.profile, want);
+        REQUIRE_OK(store.save());                                           // written as version 2
+        std::string payload;
+        REQUIRE_OK(readSealed(fs, "/cfg/settings", payload));
+        Json saved;
+        REQUIRE(Json::parse(payload, saved));
+        CHECK_EQ(saved.get("version").asInt(0), 2);
+        // A version 2 file keeps the profile it names, the old default too.
+        Settings chosen = store.get();
+        chosen.drawing.profile = "Photograph";
+        REQUIRE_OK(store.update(chosen));
+        SettingsStore again(fs, Settings());
+        REQUIRE_OK(again.load());
+        CHECK_EQ(again.get().drawing.profile, std::string("Photograph"));
+    }
+    // The default profile draws the line drawing.
+    MemFileSystem fs;
+    SettingsStore store(fs, Settings());
+    ConversionSettings def;
+    REQUIRE(store.findProfile(Settings().drawing.profile, def));
+    CHECK(def.algorithm() == Algorithm::LineDrawing && def.style() == Style::Outline);
+    // A later version is refused (and the file kept aside), as before.
+    Json future = Settings().toJson();
+    future.set("version", 3);
+    Settings out;
+    CHECK_CODE(Settings::fromJson(future, out), ErrorCode::Unsupported);
+}
+
 TEST(config_invalid_values_are_rejected_not_applied) {
     MemFileSystem fs;
     SettingsStore store(fs, Settings());
@@ -505,7 +556,7 @@ TEST(config_user_profiles_never_overwrite_builtin_presets) {
     CHECK_EQ(found.get(Param::Contrast), 10);                   // the original preset is preserved
     REQUIRE(store.findProfile("My Photo", found));
     CHECK_EQ(found.get(Param::Contrast), 55);
-    CHECK_EQ(store.allProfiles().size(), static_cast<size_t>(10));
+    CHECK_EQ(store.allProfiles().size(), static_cast<size_t>(11));   // Lines, the nine of V1 and mine
     SettingsStore again(fs, Settings());
     REQUIRE_OK(again.loadProfiles());
     CHECK_EQ(again.userProfiles().size(), static_cast<size_t>(1));

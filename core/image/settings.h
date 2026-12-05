@@ -18,7 +18,12 @@ namespace sot {
 // Vector: no marks are derived; the artwork's own SVG lines are drawn
 // (REQ-CHAT-20261205-016). It needs an artwork that has them, and only the
 // "core" and "plan" parameters apply to it.
-enum class Algorithm { Threshold = 0, FloydSteinberg, Bayer, Halftone, Stipple, Contour, Grayscale, Vector, Count };
+// LineDrawing: the on-device line drawing (ADR-000215,
+// drawing/line_drawing.h): centre lines and hatched tones made from the
+// framed picture at 160 px and routed into one line. Its resolution follows
+// the free memory, not the detail level, which does not apply to it, nor
+// does the threshold. Added in settings version 2 and job format version 2.
+enum class Algorithm { Threshold = 0, FloydSteinberg, Bayer, Halftone, Stipple, Contour, Grayscale, Vector, LineDrawing, Count };
 // Drawing styles: how marks become stylus movement.
 enum class Style { Raster = 0, Connected, Outline, Crosshatch, Sketch, OutlineShade, Count };
 // How separate strokes are joined (the stylus cannot lift, section 8).
@@ -97,11 +102,16 @@ struct ConversionSettings {
     bool operator==(const ConversionSettings& o) const;
 };
 
-// The nine built-in presets (section 7.2). Never modified at run time.
+// The built-in presets (section 7.2): "Lines" (the line drawing, the
+// default since settings version 2), then the nine of V1. Never modified at
+// run time.
 const std::vector<ConversionSettings>& builtinProfiles();
 const ConversionSettings* findBuiltinProfile(const std::string& name);
 
 // Working-image width in pixels for a detail level (1..10).
 int workingWidthForDetail(int detail);
+// The detail level of the line drawing's canvas: always 160 px wide
+// (ADR-000215; the device's widest working image).
+constexpr int kLineDrawingDetail = 5;
 
 }  // namespace sot

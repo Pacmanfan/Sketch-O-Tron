@@ -5,7 +5,7 @@
 // File layout (little-endian):
 //
 //   "SOTJ"            magic
-//   u8  version       format version (kJobFormatVersion)
+//   u8  version       format version (kJobFormatVersion; 1 and 2 are read)
 //   u8  flags         reserved, 0
 //   u16 reserved      0
 //   u32 headerLength
@@ -33,7 +33,11 @@
 
 namespace sot {
 
-constexpr uint8_t kJobFormatVersion = 1;
+// Version 2 (ADR-000215): the header's algorithm may be line_drawing; the
+// layout is version 1's. Jobs are written as version 2; version 1 files are
+// read as before.
+constexpr uint8_t kJobFormatVersion = 2;
+constexpr uint8_t kJobFormatOldestVersion = 1;
 constexpr const char* kJobCoordinateSystem = "drawing-units;x-right;y-down;origin-at-start";
 
 struct JobHeader {

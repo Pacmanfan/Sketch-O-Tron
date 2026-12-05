@@ -258,7 +258,7 @@ TEST(api_conversion_preview_and_job_creation) {
     Json schema = a.json("GET", "/conversion/params");
     CHECK_EQ(schema.get("params").size(), static_cast<size_t>(Param::Count));
     CHECK(schema.get("compatible").get("grayscale").size() >= 2);
-    CHECK_EQ(a.json("GET", "/profiles").get("profiles").size(), static_cast<size_t>(9));
+    CHECK_EQ(a.json("GET", "/profiles").get("profiles").size(), static_cast<size_t>(10));   // Lines and the nine of V1
     CHECK_EQ(a.call("POST", "/workspace/convert", "{}").status, 409);            // nothing selected
     REQUIRE(a.call("POST", "/workspace/select", "{\"artwork_id\":\"" + id + "\"}").status == 200);
     REQUIRE(a.call("POST", "/workspace/profile", "{\"name\":\"Halftone Portrait\"}").status == 200);
@@ -298,7 +298,7 @@ TEST(api_conversion_preview_and_job_creation) {
     CHECK_EQ(a.json("GET", "/jobs").get("jobs").size(), static_cast<size_t>(1));
     Json header = a.json("GET", "/jobs/" + jobId);
     CHECK_EQ(header.get("name").asString(""), std::string("Web job"));
-    CHECK_EQ(header.get("format_version").asInt(), 1);
+    CHECK_EQ(header.get("format_version").asInt(), 2);   // job format version 2 (ADR-000215)
     CHECK(a.json("POST", "/jobs/" + jobId + "/validate").get("valid").asBool(false));
     CHECK_EQ(a.call("GET", "/jobs/" + jobId + "/path.bin").body.size(), static_cast<size_t>(points * 4));
     CHECK(a.call("GET", "/jobs/" + jobId + "/path.bin").body == bin.body);        // the stored job is the previewed path
@@ -480,7 +480,7 @@ TEST(api_settings_are_validated_and_protected) {
     CHECK_EQ(a.call("POST", "/profiles", profile.dump()).status, 403);
     profile.set("name", "Web profile");
     CHECK_EQ(a.call("POST", "/profiles", profile.dump()).status, 201);
-    CHECK_EQ(a.json("GET", "/profiles").get("profiles").size(), static_cast<size_t>(10));
+    CHECK_EQ(a.json("GET", "/profiles").get("profiles").size(), static_cast<size_t>(11));
     CHECK_EQ(a.call("POST", "/system/delete-profile", "{\"name\":\"Web profile\"}").status, 200);
 }
 

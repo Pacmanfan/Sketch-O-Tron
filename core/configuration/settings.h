@@ -19,7 +19,13 @@
 
 namespace sot {
 
-constexpr int kSettingsVersion = 1;
+// Version 2 (ADR-000215): the algorithm line_drawing (8) may appear in the
+// conversion settings, and the default conversion profile is "Lines". A
+// version 1 file loads: a stored default profile that is still version 1's
+// default, "Photograph", becomes "Lines" (SettingsStore::load); any other
+// choice is kept. The next save writes version 2.
+constexpr int kSettingsVersion = 2;
+constexpr const char* kDefaultProfileV1 = "Photograph";
 
 // Which stepper driver a machine profile uses.
 //   "none"      no motor hardware configured: motion is unavailable.
@@ -82,7 +88,7 @@ struct MotionSettings {
 };
 
 struct DrawingDefaults {
-    std::string profile = "Photograph";   // default conversion profile
+    std::string profile = "Lines";        // default conversion profile (version 1: "Photograph")
     int quality = 1;                       // Quality enum
 };
 

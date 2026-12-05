@@ -82,7 +82,8 @@ The built-in gallery on the memory card (`docs/ART_GALLERY.md`):
 |---|---|---|
 | ![subjects](images/kiosk/kiosk-8-gallery-subjects.png) | ![pictures](images/kiosk/kiosk-8-gallery-pictures.png) | ![one picture](images/kiosk/kiosk-8-gallery-picture.png) |
 
-The eight looks, tapping the picture:
+A new picture starts on **Lines** (2 Style above: the line drawing made on the device); the eight other looks,
+tapping the picture:
 
 | Photo | Pattern | Halftone | One line |
 |---|---|---|---|

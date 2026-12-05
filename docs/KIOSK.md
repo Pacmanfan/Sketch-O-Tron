@@ -49,10 +49,11 @@ anything else.
 
 ![Style](images/kiosk/kiosk-2-style.png)
 
-**Tap the picture** to see it drawn in the next look:
+A new picture starts on **Lines**. **Tap the picture** to see it drawn in the next look:
 
 | Look | What it draws |
 |---|---|
+| Lines | one line drawing of the picture: its outlines and its shadows hatched, as one continuous line. For a picture that has its own line drawing (the owner's gallery pictures, an uploaded SVG) that drawing as it is; for any other, a line drawing made by Sketch-O-Tron (its detail follows the free memory; a note says when it was less). No buttons to adjust |
 | Photo | fine lines with dots, like a photo |
 | Pattern | lines with a regular pattern |
 | Halftone | rows of dots |
@@ -61,11 +62,10 @@ anything else.
 | Line art | only the outlines |
 | Sketch | loose, hand-drawn strokes |
 | Outline + shading | outlines with hatched shading |
-| Lines | the picture's own line drawing, made on a computer, drawn as it is (only for a picture that has one, such as the owner's gallery pictures or an uploaded SVG; no buttons to adjust) |
 
 * The buttons on the right change that look: tap to step through their
   choices.
-* **Detail** at the bottom: Low, Normal or High.
+* **Detail** at the bottom: Low, Normal or High (not for Lines).
 * The picture is the real path the stylus will follow. While it is being
   prepared, a bar runs under it.
 * **Next: Draw** when you like it.

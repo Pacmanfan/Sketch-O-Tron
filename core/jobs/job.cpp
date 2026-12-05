@@ -58,7 +58,7 @@ Status JobHeader::fromJson(const Json& j, JobHeader& out) {
     if (!j.isObject()) return corrupt("Job header is not an object");
     JobHeader h;
     h.formatVersion = static_cast<int>(j.get("format_version").asInt(0));
-    if (h.formatVersion != kJobFormatVersion)
+    if (h.formatVersion < kJobFormatOldestVersion || h.formatVersion > kJobFormatVersion)
         return makeError(ErrorCode::Unsupported, "Unsupported job format version " + std::to_string(h.formatVersion));
     h.id = j.get("id").asString("");
     h.name = j.get("name").asString("");
@@ -94,6 +94,7 @@ void appendPathPoint(std::string& out, const IPt& prev, const IPt& p) {
 
 std::string jobFilePrefix(const JobHeader& header, uint32_t pointCount, uint32_t pathBytes) {
     JobHeader h = header;
+    h.formatVersion = kJobFormatVersion;   // a job is always written in the current version
     h.pointCount = pointCount;
     h.movements = pointCount ? pointCount - 1 : 0;
     const std::string json = h.toJson().dump();
@@ -131,7 +132,7 @@ Status readJobHeader(IReadStream& in, JobHeader& header, JobLayout& layout) {
     uint8_t fixed[12];
     if (!readExact(in, fixed, 12)) return corrupt("The job file is truncated");
     if (memcmp(fixed, "SOTJ", 4) != 0) return corrupt("Not a Sketch-O-Tron job file");
-    if (fixed[4] != kJobFormatVersion)
+    if (fixed[4] < kJobFormatOldestVersion || fixed[4] > kJobFormatVersion)
         return makeError(ErrorCode::Unsupported, "Unsupported job format version " + std::to_string(fixed[4]));
     uint32_t hlen = get32(fixed + 8);
     if (hlen < 2 || hlen > 16384 || 12ull + hlen + 12 > in.size()) return corrupt("The job header length is invalid");

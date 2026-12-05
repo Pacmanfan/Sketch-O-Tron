@@ -51,7 +51,9 @@ command-line tool and the regression suite.
 ```
 
 Stage names reported through the optional trace callback are `frame`, `convert`, `strokes`, `plan`, `estimate`,
-`done` (with a path sink the estimate is part of `plan` and `estimate` is not reported). With `withPath = false` the
+`done` (with a path sink the estimate is part of `plan` and `estimate` is not reported). The line drawing
+(`line_drawing`, section 6) reports `frame`, `lines` (stages A-C), `route`, `plan`, `done` instead: it has no
+`convert` stage and makes its strokes in `lines` and `route`. With `withPath = false` the
 pipeline stops after `convert`. The working image is moved into the result as
 `tone` (no copy), and an optional `releaseSource` image is freed as soon as framing has run. Progress is reported as a
 percentage and a cancel flag; a cancelled stage returns `Cancelled`.
@@ -183,6 +185,7 @@ one, otherwise the tone.
 | Contour (`contour`) | mask of thin edges | `edge_threshold`, `edge_blur` |
 | Grayscale (`grayscale`) | nothing extra (tone only) | none |
 | SVG lines (`vector`) | nothing: the strokes come from the artwork's SVG (below) | none (the planning parameters apply) |
+| Line drawing (`line_drawing`) | nothing (tone only): the strokes are made from the framed picture (below) | none (framing except `detail`, adjustments except `threshold`, planning) |
 
 All algorithms are deterministic: the same working image and settings give the same bytes. Only stippling uses random
 numbers; it draws them from a xorshift generator seeded with `seed`.
@@ -343,6 +346,44 @@ the line, the records continue one another, all points lie in the frame and a se
 (`line_route_draws_every_stroke_once_in_one_line_in_the_frame`). Cancel is checked every 64 nodes, candidates and
 walk steps and every 1024 heads read.
 
+**Line drawing in the pipeline** (`line_drawing`, drawn by the Outline style; the **Lines** look and built-in profile,
+ADR-000215). Every picture can use it; it is the default look of every new picture (section 10). The stages:
+
+1. `frame`: the picture is framed and adjusted as for any algorithm (crop, rotation, scale, brightness, contrast,
+   gamma, invert), always at detail 5 (`kLineDrawingDetail`, 160 px wide on the device and on the desktop alike);
+   `detail` and `threshold` are not used. This canvas is the converted image ("tone"); nothing is converted.
+2. The tier: `chooseLineTier` takes the finest of the five tiers (table) whose need fits the work memory free now
+   (`ResourceLimits::workBudget()`: on the device the free heap less 20 KiB, section 11; on the
+   desktop unlimited). If not even Tier 5 fits, the conversion fails with `OutOfMemory` ("Not enough free memory for
+   a line drawing: it needs 7 KB, N KB is free"). A tier below 1 is reported in the conversion's note ("Less detail:
+   the free memory (N KB) allowed line drawing tier T of 5 (K px per unit).").
+
+   | Tier | K (px per unit) | Tile cap | Candidates | Ink cell (units) | Need |
+   |---|---:|---:|---:|---:|---:|
+   | 1 | 1 | 1024 | 4 | 2 | 44 KB |
+   | 2 | 1 | 384 | 2 | 2 | 31 KB |
+   | 3 | 0.75 | 384 | 2 | 4 | 19 KB |
+   | 4 | 0.5 | 256 | 2 | 4 | 13 KB |
+   | 5 | 160/519 | 64 | 2 | 8 | 7 KB |
+
+3. `lines`: stages A-C (above) at the tier's working size (`lineWorkingSize`: the picture fitted into the area inside
+   the margin at K pixels per drawing unit, at most 2000 pixels a side) into an unordered stroke IR (scratch file
+   `lines.scratch` with the stroke buffer of `strokeMemoryBytes`), and the ink map.
+4. `route`: stage D into an ordered stroke set (scratch file `0.scratch`), with the tier's tile cap and candidates,
+   `reach` 500 K pixels and the tier's route memory; the unordered IR and the ink map are freed after it. A picture
+   with no lines at all fails with `InvalidArgument` ("The picture has no lines to draw").
+5. `plan`: the planner draws the ordered set as written (no reordering, no joins: the route's line is already one),
+   mapping the working frame into the area inside the margin. `simplify` is in tenths of a working pixel, and a
+   working pixel is 1/K drawing units, so it is scaled by K (at least 1 when not 0) to keep the same tolerance in
+   drawing units at every tier.
+
+Progress is 0-50 % during `lines` and 50-90 % during the route; the planning then reports its own. Cancel is honoured
+at every check of stages A-D (above) and of the planner. The route uses the tier's memory on every platform, so the
+desktop and the device draw the same line from the same tier; only the tier can differ, with the free memory.
+
+An SVG artwork shown with the Lines look is drawn as its own lines (`vector`, above); the Lines look sets `vector` for
+an artwork with an SVG and `line_drawing` for any other (`applyLook`, `core/image/looks.cpp`).
+
 ## 7. Drawing styles
 
 A style turns marks into strokes: polylines in working-pixel coordinates. A style knows nothing about motors or units.
@@ -499,14 +540,14 @@ missing keys. "Applies to" is what the table declares (it drives which controls 
 
 | Key | Label | Range | Default | Unit | Applies to |
 |---|---|---|---|---|---|
-| `algorithm` | Algorithm | 0..6 | 1 (Floyd-Steinberg) | choice | all |
+| `algorithm` | Algorithm | 0..8 | 1 (Floyd-Steinberg) | choice (7 SVG lines, 8 Line drawing) | all |
 | `style` | Drawing style | 0..5 | 0 (Raster) | choice | all |
 | `connect` | Connections | 0..1 | 0 (Shortest) | choice: Shortest, Artistic | planning |
 | `quality` | Quality | 0..2 | 1 (Balanced) | choice | planning |
 | `brightness` | Brightness | -100..100 | 0 | - | all |
 | `contrast` | Contrast | -100..100 | 0 | - | all |
 | `gamma` | Gamma | 20..500 | 100 | x0.01 | all |
-| `threshold` | Threshold | 0..255 | 128 | gray level | declared for all; used by threshold, floyd, bayer, stipple (even) |
+| `threshold` | Threshold | 0..255 | 128 | gray level | declared for all but line_drawing; used by threshold, floyd, bayer, stipple (even) |
 | `invert` | Invert | 0..1 | 0 | Off, On | all |
 | `crop_x` | Crop left | 0..90 | 0 | % | framing |
 | `crop_y` | Crop top | 0..90 | 0 | % | framing |
@@ -514,7 +555,7 @@ missing keys. "Applies to" is what the table declares (it drives which controls 
 | `crop_h` | Crop height | 10..100 | 100 | % | framing |
 | `rotation` | Rotation | 0..3 | 0 | quarter turns (0, 90, 180, 270 deg) | framing |
 | `scale` | Scale | 25..200 | 100 | % | framing |
-| `detail` | Detail level | 1..10 | 5 | - | framing |
+| `detail` | Detail level | 1..10 | 5 | - | framing (not line_drawing: its resolution follows the free memory) |
 | `dither_strength` | Diffusion | 0..100 | 100 | % | floyd |
 | `bayer_size` | Matrix size | 0..2 | 1 (4x4) | 2x2, 4x4, 8x8 | bayer |
 | `bayer_spread` | Pattern strength | 10..100 | 100 | % | bayer |
@@ -547,10 +588,12 @@ Pixel units are working pixels, so their size on the screen depends on the detai
 
 ## 10. Built-in profiles
 
-Nine presets, never modified at run time. Values not listed are the defaults above.
+Ten presets, never modified at run time. Values not listed are the defaults above. Lines is the default profile
+(`drawing.profile`) since settings version 2 and the conversion of every new picture (ADR-000215).
 
 | Profile | Algorithm | Style | Other settings |
 |---|---|---|---|
+| Lines | Line drawing (SVG lines for an artwork with an SVG) | Outline | detail 5 (not used) |
 | Photograph | Floyd-Steinberg | Raster | contrast 10, detail 5, raster_spacing 3 |
 | Portrait | Grayscale | Crosshatch | contrast 15, gamma 110, hatch_layers 3, hatch_spacing 4, detail 6 |
 | Landscape | Contour | Sketch | connect Artistic, edge_threshold 20, sketch_passes 2, shading_density 30, detail 6 |
@@ -723,5 +766,11 @@ the threshold, nothing to draw).
   not always what is drawn.
 - **Pixel-based parameters depend on detail.** Spacings and tolerances are in working pixels, and the horizontal and
   vertical scale to drawing units can differ slightly because the canvas height is rounded.
+- **The line drawing needs memory and time.** Its detail follows the free memory (Tier 1 needs 44 KB of work
+  memory, Tier 5 7 KB); on the device with the access point on it is drawn at a lower tier than on the desktop,
+  and with less than 7 KB free it fails. Its route crosses bare paper where the picture's parts are apart; the
+  amount is measured per picture by `sot-art-lab` (`docs/KNOWN_LIMITATIONS.md`). Profile pictures, a full moon and
+  a ringed planet were judged better in tone than in lines in the design study (ADR-000215); they keep their
+  named looks in the gallery.
 - **Statistics are approximate where noted** (connector length, section 8), and the time estimate assumes the motion
   settings in effect at conversion.

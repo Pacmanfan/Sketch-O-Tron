@@ -134,14 +134,16 @@ DENSE = {"detail": 10, "simplify": 0, "quality": 0, "raster_spacing": 1, "raster
          "hatch_spacing": 2, "hatch_adaptive": 0, "sketch_passes": 4, "sketch_irregularity": 100, "outline_density": 100,
          "shading_density": 100, "contour_simplify": 0, "contour_min_length": 2, "edge_threshold": 5, "edge_blur": 0,
          "halftone_spacing": 3, "halftone_dot": 150, "stipple_density": 100, "stipple_spacing": 1, "bayer_size": 0}
-ALGORITHMS = ["threshold", "floyd", "bayer", "halftone", "stipple", "contour", "grayscale"]
+# The index is the value of the "algorithm" parameter. "vector" needs a picture with its own SVG and
+# is not swept; "line_drawing" (ADR-000215) takes no density setting: its tier follows the free heap.
+ALGORITHMS = ["threshold", "floyd", "bayer", "halftone", "stipple", "contour", "grayscale", "vector", "line_drawing"]
 STYLES = ["raster", "connected", "outline", "crosshatch", "sketch", "outline_shade"]
 # The combinations the interfaces offer (isCompatible() in core/image/settings.cpp).
 COMPATIBLE = {("threshold", "raster"), ("threshold", "connected"), ("threshold", "outline"), ("floyd", "raster"),
               ("floyd", "connected"), ("bayer", "raster"), ("bayer", "connected"), ("halftone", "raster"),
               ("halftone", "connected"), ("stipple", "connected"), ("contour", "outline"), ("contour", "sketch"),
               ("contour", "outline_shade"), ("grayscale", "raster"), ("grayscale", "crosshatch"),
-              ("grayscale", "sketch"), ("grayscale", "outline_shade")}
+              ("grayscale", "sketch"), ("grayscale", "outline_shade"), ("line_drawing", "outline")}
 
 
 def dense(want_wifi=True, pick=""):

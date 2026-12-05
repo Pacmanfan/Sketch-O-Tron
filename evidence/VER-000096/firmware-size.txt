@@ -1,0 +1,3 @@
+RAM:   [===       ]  25.3% (used 83004 bytes from 327680 bytes)
+Flash: [========  ]  79.4% (used 2081250 bytes from 2621440 bytes)
+firmware.bin: 2150992 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (82.1 %), 470448 bytes left

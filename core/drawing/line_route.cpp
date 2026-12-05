@@ -1251,6 +1251,7 @@ private:
     int gridCells_ = kGridCells;
     double cx_ = 0, cy_ = 0;   // where the line stands (the corner before it starts)
     uint32_t curDone_ = 0;     // strokes of the current tile routed
+    uint64_t routed_ = 0;      // strokes routed (gathered) in all
     // the gathered strokes of a batch of tiles
     struct Slice {
         uint32_t tile, start, count;
@@ -1340,6 +1341,8 @@ Status Router::routeTile(TileList& list, size_t t) {
         if (slice.count == 0) return Status(ErrorCode::InvalidState, "The route lost strokes of a tile");
         if (!(s = routePart(gathered_.data() + slice.start, slice.count)).ok()) return s;
         curDone_ += slice.count;
+        routed_ += slice.count;
+        if (p_) p_->set(static_cast<int>(routed_ * 100 / std::max<uint64_t>(in_.count(), 1)));
         slice.count = 0;
         if (p_ && p_->cancelled()) return cancelledStatus();
     }

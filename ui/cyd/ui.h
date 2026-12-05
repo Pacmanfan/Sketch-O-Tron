@@ -154,6 +154,7 @@ private:
     void applySettings(const Settings& s);
     void calibrationShow();
     void calibrationTick();
+    bool touchPressed() const;   // a pointer is pressed now (no rebuild under a finger)
     void calibrationEnd(const std::string& message, uint32_t color);
     std::string statusLine() const;
 

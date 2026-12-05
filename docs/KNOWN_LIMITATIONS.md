@@ -108,6 +108,13 @@ Measured figures are in `docs/PERFORMANCE.md`.
   arrives in memory); the gallery's line drawings are up to about 370 KB and
   reach the device on the memory card instead. Streamed uploads would lift
   this (REQ-CHAT-20261205-018).
+* The line drawing (the **Lines** look on a picture without an SVG,
+  ADR-000215) takes its detail from the memory free when it starts: Tier 1
+  needs 44 KB of work memory (free heap less 20 KB), Tier 5 7 KB. With the
+  access point on it is drawn at a lower tier than on a computer, and the
+  conversion's note says so; with less than 7 KB free it fails. Its time and
+  its tier on the board have not been measured yet (estimates in
+  `docs/PERFORMANCE.md`).
 * SVG line drawings (the **Lines** look) are drawn as lines only: fills,
   stroke widths, text and embedded images are not drawn, and `<use>` is not
   followed. On an uploaded SVG the other looks convert its stored picture,
@@ -121,7 +128,8 @@ Measured figures are in `docs/PERFORMANCE.md`.
   does not fit is answered with "not enough memory" (HTTP 507) and can be
   repeated.
 * The application partition is 2.5 MB (ADR-000214) and the firmware uses
-  2,059,376 bytes of it (2026-12-05): 562,064 bytes are left. The build fails
+  2,150,992 bytes of it (2026-12-05, with the line drawing of
+  REQ-CHAT-20261205-017): 470,448 bytes are left. The build fails
   with the reason when the image no longer fits (`firmware/size_check.py`).
 * The internal store (LittleFS) is 1.44 MB since ADR-000214 (was 1.94 MB).
   Without a memory card it holds about 40 pictures (fewer with their
@@ -132,6 +140,21 @@ Measured figures are in `docs/PERFORMANCE.md`.
   (`docs/CYD_CONFIGURATION.md`, "Flash layout").
 
 ## Software limitations
+
+* **The line drawing is the default, not the best for every picture.**
+  Lines is the look of every new picture (ADR-000215). In the design study a
+  person in profile, a full moon and a ringed planet were judged better in
+  tone (Photo or Sketch) than in lines; they can be switched by hand, and
+  the gallery's showcase pictures keep their named looks. A look that
+  follows the picture's tone for these may come later. The accuracy was
+  measured on the gallery's 24 pictures; other pictures may do worse.
+* **The line drawing crosses bare paper** where the picture's parts are
+  apart: its one line joins them by the cheapest straight joins it finds.
+* **Going back to an older firmware** after this one: jobs are written as
+  format version 2 and the settings as version 2, which older firmware
+  refuses (jobs reported as unsupported; the settings file kept as
+  `/cfg/settings.bad` and defaults used), and a conversion or profile naming
+  the line drawing is not readable there.
 
 * **Joining lines.** The stylus cannot lift, so strokes are joined by
   straight (or, in "artistic" mode, curved) lines. In styles with many

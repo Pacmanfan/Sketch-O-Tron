@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "common/status.h"
+#include "drawing/line_drawing.h"
+#include "drawing/line_route.h"
 #include "drawing/planner.h"
 #include "hal/hal.h"
 #include "image/convert.h"
@@ -43,7 +45,9 @@ struct PipelineInput {
     // (files named <scratchPrefix><n>.scratch, removed when planning is done).
     IFileSystem* scratchFs = nullptr;
     std::string scratchPrefix;
-    // Optional: called at the start of each stage (memory diagnostics).
+    // Optional: called at the start of each stage (memory diagnostics):
+    // "frame", "convert", "strokes", "plan", "estimate", "done"; the line
+    // drawing has "lines" and "route" in place of "convert" and "strokes".
     void (*trace)(const char* stage, void* ctx) = nullptr;
     void* traceCtx = nullptr;
 };
@@ -54,6 +58,13 @@ struct PipelineOutput {
     PathStats stats;
     double estimatedSeconds = 0;
     double convertMs = 0, pathMs = 0;
+    // The line drawing (Algorithm::LineDrawing, ADR-000215): the tier the
+    // free memory allowed (0: not a line drawing), what its stages made and
+    // how long they took (part of pathMs).
+    int lineTier = 0;
+    LineDrawingStats lines;
+    LineRouteStats route;
+    double linesMs = 0, routeMs = 0;
 };
 
 Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out);

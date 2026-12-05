@@ -1,0 +1,75 @@
+diff --git a/tests/image_regression/reference.tsv b/tests/image_regression/reference.tsv
+index 932afc9..cfeec4b 100644
+--- a/tests/image_regression/reference.tsv
++++ b/tests/image_regression/reference.tsv
+@@ -1,5 +1,6 @@
+ # Sketch-O-Tron image regression references (desktop limits, default machine and motion settings).
+ # image	profile	converted crc	path crc	movements	path length	join length	estimated seconds
++portrait	Lines	cccbb482	9888506d	1311	35976	678	567.9
+ portrait	Photograph	c8a2926c	e583614c	8785	42893	391	1263.8
+ portrait	Portrait	b3847381	025c65bf	934	45226	22741	663.3
+ portrait	Landscape	4a96c789	9819bd9b	459	8357	2927	126.3
+@@ -9,6 +10,7 @@ portrait	Line Art	2466a99e	b63e95f6	147	2738	1318	41.2
+ portrait	Logo	9ac28b25	0ce6ac75	149	3127	1390	46.8
+ portrait	Halftone Portrait	8a0a262d	a9e79246	5208	40343	320	1014.2
+ portrait	Crosshatched Sketch	4131da03	aaedceac	722	22303	8541	326.0
++landscape	Lines	161a26b1	64f8ab72	926	33930	322	522.2
+ landscape	Photograph	af20bd39	6eff611e	6265	37461	391	1008.3
+ landscape	Portrait	550905f6	b2f8fe7b	354	22405	9150	336.7
+ landscape	Landscape	8b548ddc	a34b2d11	568	9369	2057	148.6
+@@ -18,6 +20,7 @@ landscape	Line Art	c1a25918	2a8a7e6c	127	2356	746	37.7
+ landscape	Logo	874f76aa	45ec85a0	93	1680	207	24.5
+ landscape	Halftone Portrait	9583772e	820d2fc7	2948	26444	360	636.2
+ landscape	Crosshatched Sketch	4663c8cb	fe37a769	715	18451	7250	277.4
++photo_detail	Lines	0cede24c	4accfdb3	7356	94739	259	1649.8
+ photo_detail	Photograph	78dbeae2	29463949	9672	50250	391	1543.6
+ photo_detail	Portrait	4b8ccf34	65bd1f63	1469	76073	45892	1104.7
+ photo_detail	Landscape	a0076252	4542651a	1848	26008	8077	419.2
+@@ -27,6 +30,7 @@ photo_detail	Line Art	c3ea9746	56776cae	640	10297	3445	165.8
+ photo_detail	Logo	32b97883	635f6372	881	10772	3094	178.2
+ photo_detail	Halftone Portrait	25e39a5c	6a2ae47f	5333	46513	307	1134.4
+ photo_detail	Crosshatched Sketch	9ece2e74	0ca5d609	2572	50651	26353	747.6
++logo	Lines	2cb4008e	0c431b26	1837	51071	350	822.2
+ logo	Photograph	4b743746	640df083	4614	45610	391	1190.0
+ logo	Portrait	5662f4ac	317c2123	2534	73679	39882	1082.5
+ logo	Landscape	37b46be7	eb52d213	579	12563	3318	181.6
+@@ -36,6 +40,7 @@ logo	Line Art	da72a4b2	07ff8e2b	139	4451	906	64.7
+ logo	Logo	c0043e18	714712cd	108	4377	848	62.6
+ logo	Halftone Portrait	091c7089	4d5eef7a	2527	25677	298	596.2
+ logo	Crosshatched Sketch	09e991b3	e1aca16a	1580	39593	17693	568.9
++line_drawing	Lines	17895a73	c9b094f9	1041	7287	66	145.6
+ line_drawing	Photograph	cbe61582	a3cb439a	1028	23216	391	384.2
+ line_drawing	Portrait	d77132cd	c9453bd2	299	6354	6037	95.8
+ line_drawing	Landscape	ceca8358	6232ade1	654	10975	1309	171.2
+@@ -45,6 +50,7 @@ line_drawing	Line Art	a220443e	ce4c8092	246	5959	1151	90.7
+ line_drawing	Logo	c79981b7	f3e6b97d	215	4177	1495	65.4
+ line_drawing	Halftone Portrait	ea8315b3	ed29e745	930	6814	126	163.5
+ line_drawing	Crosshatched Sketch	44848d76	fd891719	464	8279	3310	125.5
++geometric	Lines	45544046	ca33943b	9767	105705	217	2071.8
+ geometric	Photograph	addab219	89eee6d4	8524	55333	391	1626.2
+ geometric	Portrait	83481d88	94c8a085	2052	100514	60274	1440.1
+ geometric	Landscape	138e4ff2	f889ee72	2465	41804	7790	643.9
+@@ -54,6 +60,7 @@ geometric	Line Art	2559d26d	836abb42	870	18475	2446	286.0
+ geometric	Logo	c32cf813	c06b611c	900	20015	3412	305.8
+ geometric	Halftone Portrait	558e7e40	d0838584	5110	46457	306	1114.7
+ geometric	Crosshatched Sketch	bbcff3b0	d9baec83	4038	70815	33287	1033.1
++high_contrast	Lines	b76c85d9	b3e4d850	1054	69641	438	1034.1
+ high_contrast	Photograph	096e44d2	d3e4d467	6133	57032	391	1568.8
+ high_contrast	Portrait	84517a2b	15090972	1055	63908	12524	932.3
+ high_contrast	Landscape	828b517f	4c496430	418	8690	2195	127.8
+@@ -63,6 +70,7 @@ high_contrast	Line Art	55893071	c4d3d33b	130	2593	1100	38.9
+ high_contrast	Logo	428a8b5c	cfebecd1	144	2916	622	42.7
+ high_contrast	Halftone Portrait	251c3d34	c504f63a	3036	33067	451	756.2
+ high_contrast	Crosshatched Sketch	79905669	3437d9c1	750	36199	7074	523.9
++low_contrast	Lines	3d01d176	915db770	398	68249	382	974.8
+ low_contrast	Photograph	b21ee9d7	adde0bfc	10511	48980	391	1541.8
+ low_contrast	Portrait	80de94d2	eeb725cd	159	24351	3082	348.4
+ low_contrast	Landscape	8d8d84ec	dab57a25	26	1358	561	19.2
+@@ -72,6 +80,7 @@ low_contrast	Line Art	refused:invalid_argument
+ low_contrast	Logo	8636baf2	9a471c45	80	1642	566	23.6
+ low_contrast	Halftone Portrait	83231810	2414b442	5799	48633	320	1214.7
+ low_contrast	Crosshatched Sketch	132d8db5	e9d17add	131	16619	1875	237.3
++fine_texture	Lines	e78626ad	5085e142	30338	157060	56	3311.9
+ fine_texture	Photograph	da5f0923	2fbc6dac	11933	59990	391	1972.3
+ fine_texture	Portrait	a625c545	aa61e127	621	48175	16075	688.1
+ fine_texture	Landscape	8d8d84ec	26dbece5	133	2964	1883	43.3

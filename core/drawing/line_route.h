@@ -80,7 +80,7 @@ size_t lineRouteMemory(const LineTier& tier, const InkMap& ink);
 // line, appended to `out` as records of at most 64 points, each starting
 // where the one before ended (the caller has begun `out`, described it as
 // ordered, and finishes it). The ink map is the one of the same picture.
-// Cancel through `progress` (its percent is left to the caller).
+// Cancel and progress (the share of the strokes routed) through `progress`.
 Status routeLineDrawing(const StrokeStore& in, const InkMap& ink, const LineRouteOptions& opt, StrokeStore& out,
                         LineRouteStats* stats = nullptr, Progress* progress = nullptr);
 

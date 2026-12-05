@@ -1,7 +1,11 @@
 #include "application/pipeline.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 
+#include "drawing/line_drawing.h"
+#include "drawing/line_route.h"
 #include "drawing/stroke_store.h"
 #include "drawing/styles.h"
 #include "drawing/svg.h"
@@ -82,6 +86,95 @@ Status vectorStrokes(const PipelineInput& in, int w, int h, std::vector<StrokeSe
     return Status::Ok();
 }
 
+// A part [lo, hi] of the pipeline's percent for a stage that reports 0..100;
+// its checks reach the pipeline's Progress (cancel, and the platform's pause
+// that lets the other tasks run and feeds the watchdog).
+class SubProgress {
+public:
+    SubProgress(Progress* parent, int lo, int hi) : parent_(parent), lo_(lo), hi_(hi) {
+        own_.pause = [](void* ctx) { static_cast<SubProgress*>(ctx)->sync(); };
+        own_.pauseCtx = this;
+    }
+    SubProgress(const SubProgress&) = delete;
+    SubProgress& operator=(const SubProgress&) = delete;
+    Progress* get() { return parent_ ? &own_ : nullptr; }
+
+private:
+    void sync() {
+        parent_->set(lo_ + own_.percent.load() * (hi_ - lo_) / 100);
+        if (parent_->cancel.load()) own_.cancel.store(true);
+    }
+    Progress own_;
+    Progress* parent_;
+    int lo_, hi_;
+};
+
+std::string kib(size_t bytes) { return std::to_string((bytes + 512) / 1024) + " KB"; }
+
+// The line drawing (ADR-000215): stages A-C make the unordered strokes and the
+// ink map from the canvas, the route orders them into one line (an ordered
+// set, which the planner draws as written). The tier is the highest whose
+// need fits the work memory free now; one below Tier 1 is reported.
+template <typename Trace>
+Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const StrokeScratch& scratch, int& workW, int& workH,
+                      std::vector<StrokeSet>& sets, Trace&& trace) {
+    const GrayImage& canvas = out.converted.tone;
+    const size_t budget = in.limits.workBudget();
+    const LineTier* tier = chooseLineTier(budget);
+    if (!tier)
+        return makeError(ErrorCode::OutOfMemory, "Not enough free memory for a line drawing: it needs " + kib(lineTiers().back().needs) + ", " +
+                                                     kib(budget) + " is free");
+    const int m = std::max(in.margin, 0);
+    lineWorkingSize(canvas.width(), canvas.height(), tier->K, std::max(in.drawWidth - 2 * m, 1), std::max(in.drawHeight - 2 * m, 1), workW,
+                    workH);
+    if (workW > 2000 || workH > 2000) return makeError(ErrorCode::InvalidArgument, "The drawing area is too large for a line drawing");
+    out.lineTier = tier->number;
+    const uint64_t t0 = in.clock ? in.clock->nowMs() : 0;
+    StrokeStore raw;   // stages A-C, unordered; removed (with its scratch file) when routed
+    raw.begin(scratch.fs, scratch.fs ? scratch.prefix + "lines.scratch" : std::string(), in.limits.strokeMemoryBytes);
+    InkMap ink;
+    Status st;
+    {
+        SubProgress p(in.progress, 0, 50);
+        st = lineDrawingStrokes(canvas.data(), canvas.width(), canvas.height(), canvas.width(), workW, workH, *tier, LineDrawingParams(), raw,
+                                ink, &out.lines, p.get());
+    }
+    if (st.ok()) st = raw.finish();
+    if (!st.ok()) return st;
+    const uint64_t t1 = in.clock ? in.clock->nowMs() : 0;
+    out.linesMs = static_cast<double>(t1 - t0);
+    trace("route");
+    StrokeSet set;
+    set.store = std::make_shared<StrokeStore>();
+    set.store->begin(scratch.fs, scratch.fs ? scratch.prefix + "0.scratch" : std::string(), in.limits.strokeMemoryBytes);
+    set.store->describe(workW, workH, true);
+    set.ordered = true;
+    LineRouteOptions opt;
+    opt.tileCap = tier->tileCap;
+    opt.candidates = tier->candidates;
+    opt.reach = 500 * tier->K;
+    opt.memoryBytes = lineRouteMemory(*tier, ink);   // the tier's, on every platform: the same line everywhere
+    {
+        SubProgress p(in.progress, 50, 90);
+        if (in.progress) in.progress->set(50);
+        st = routeLineDrawing(raw, ink, opt, *set.store, &out.route, p.get());
+    }
+    raw.clear();
+    ink.clear();
+    if (st.ok()) st = set.store->finish();
+    if (!st.ok()) return st;
+    out.routeMs = in.clock ? static_cast<double>(in.clock->nowMs() - t1) : 0;
+    if (set.store->empty()) return makeError(ErrorCode::InvalidArgument, "The picture has no lines to draw");
+    sets.push_back(std::move(set));
+    if (tier->number > 1) {
+        char k[16];
+        snprintf(k, sizeof(k), "%.2g", tier->K);
+        out.converted.note = "Less detail: the free memory (" + kib(budget) + ") allowed line drawing tier " + std::to_string(tier->number) + " of " +
+                             std::to_string(lineTiers().size()) + " (" + k + " px per unit).";
+    }
+    return Status::Ok();
+}
+
 }  // namespace
 
 Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
@@ -89,6 +182,7 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     if (in.drawWidth <= 0 || in.drawHeight <= 0) return makeError(ErrorCode::InvalidArgument, "Invalid drawing dimensions");
     if (in.settings.algorithm() == Algorithm::Vector && !in.vectorSource)
         return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
+    const bool lines = in.settings.algorithm() == Algorithm::LineDrawing && !in.vectorSource;
     const uint64_t t0 = in.clock ? in.clock->nowMs() : 0;
     auto trace = [&](const char* stage) {
         if (in.limits.stageMark) in.limits.stageMark(in.limits.stageMarkCtx, stage);
@@ -119,6 +213,17 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
             if (!st.ok()) return st;
             out.converted = Converted();
             out.converted.tone = std::move(working);
+        } else if (lines) {
+            // The canvas: the framed, adjusted picture, always at the device's
+            // widest working size; the lines are made from it after the framing.
+            ConversionSettings canvas = in.settings;
+            canvas.set(Param::Detail, kLineDrawingDetail);
+            st = prepareWorkingImage(*in.source, canvas, aspect, in.limits, working);
+            if (in.releaseSource) in.releaseSource->clear();
+            if (!st.ok()) return st;
+            out.converted = Converted();
+            out.converted.algorithm = Algorithm::LineDrawing;
+            out.converted.tone = std::move(working);
         } else {
             st = prepareWorkingImage(*in.source, in.settings, aspect, in.limits, working);
             if (in.releaseSource) in.releaseSource->clear();
@@ -134,7 +239,7 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
 
     if (in.progress) in.progress->set(0);
     std::vector<StrokeSet> sets;
-    trace("strokes");
+    trace(lines ? "lines" : "strokes");
     StrokeScratch scratch;
     scratch.fs = in.scratchFs;
     scratch.prefix = in.scratchPrefix;
@@ -145,6 +250,8 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
         workW = std::max(in.drawWidth - 2 * std::max(in.margin, 0), 1);
         workH = std::max(in.drawHeight - 2 * std::max(in.margin, 0), 1);
         st = vectorStrokes(in, workW, workH, sets, scratch);
+    } else if (lines) {
+        st = lineDrawingSet(in, out, scratch, workW, workH, sets, trace);
     } else {
         st = generateStrokes(out.converted, in.settings, in.limits, sets, in.progress, in.scratchFs ? &scratch : nullptr);
     }
@@ -156,6 +263,10 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     opt.connect = in.settings.connect();
     opt.quality = in.settings.quality();
     opt.simplifyTenths = in.settings.get(Param::Simplify);
+    // The line drawing's working pixels are 1/K drawing units: its tolerance
+    // is kept the same in drawing units (tenths of a working pixel, rounded).
+    if (out.lineTier > 0 && opt.simplifyTenths > 0)
+        opt.simplifyTenths = std::max(1, static_cast<int>(std::lround(opt.simplifyTenths * lineTiers()[static_cast<size_t>(out.lineTier - 1)].K)));
     opt.maxPoints = in.limits.maxPathPoints;
     {   // the index of an unordered set may take half the working memory
         const size_t work = in.limits.workBudget();

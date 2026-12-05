@@ -164,7 +164,7 @@ TEST(regression_results_match_the_stored_references) {
             }
         }
     }
-    CHECK_EQ(total, 81);
+    CHECK_EQ(total, 90);   // 9 images x 10 built-in profiles (Lines since ADR-000215)
     // Some combinations legitimately produce nothing (e.g. edge detection on
     // a nearly flat image); they are recorded, not hidden.
     CHECK(refused < total / 4);

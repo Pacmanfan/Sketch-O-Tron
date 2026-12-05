@@ -172,13 +172,20 @@ int kioskSession(const std::string& outDir, const std::string& dataDir, std::vec
     sim.click(239, 214);                        // Next: Style
     settle();
     shot("kiosk-2-style");
-    for (int i = 0; i < 8; i++) {               // the eight looks, tapping the picture
+    // A new picture starts on Lines (kiosk-2-style); tapping the picture shows
+    // the eight other looks. Their file names are the ones the documents use:
+    // Pattern .. Outline + shading are 1..7, Photo is 8.
+    for (int i = 0; i < 8; i++) {
         sim.click(100, 100);
         settle();
         char name[40];
-        snprintf(name, sizeof(name), "kiosk-look-%d", i + 1);
+        snprintf(name, sizeof(name), "kiosk-look-%d", i == 0 ? 8 : i);
         shot(name);
     }
+    sim.click(100, 100);                        // back to Lines, then Photo
+    settle();
+    sim.click(100, 100);
+    settle();
     sim.click(258, 73);                         // a look control
     settle();
     shot("kiosk-2-style-control");
@@ -272,7 +279,7 @@ int toolLooks(const std::string& outDir) {
                 }
             }
             for (const Case& c : list) {
-                const ConversionSettings s = applyLook(look, ConversionSettings(), c.choice);
+                const ConversionSettings s = applyLook(look, ConversionSettings(), c.choice, false);   // raster samples
                 PipelineResult r;
                 Status st = runPipeline(source, s, ResourceLimits::embedded(), r);
                 std::string caseKey = c.name;
@@ -436,7 +443,7 @@ int toolMotionBus(const std::string& outDir, double unitsPerSecond, double maxRa
         for (const Look& look : looks()) {
             int choice[kLookControls];
             lookStartChoices(look, choice);
-            const ConversionSettings s = applyLook(look, ConversionSettings(), choice);
+            const ConversionSettings s = applyLook(look, ConversionSettings(), choice, false);   // raster samples
             PipelineResult r;
             if (!runPipeline(source, s, ResourceLimits::embedded(), r).ok()) continue;
             const BusCase c = runOnModeledBus(r.path, unitsPerSecond, maxRate, overheadUs);

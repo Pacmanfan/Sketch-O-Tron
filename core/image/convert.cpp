@@ -484,6 +484,7 @@ Status convertImage(GrayImage&& owned, const ConversionSettings& s, const Resour
             st = detectEdges(working, s.get(Param::EdgeThreshold), s.get(Param::EdgeBlur), c.mask, progress);
             break;
         case Algorithm::Grayscale: break;   // tone only
+        case Algorithm::LineDrawing: break;   // tone only: the pipeline makes the lines from it (drawing/line_drawing.h)
         case Algorithm::Vector:   // an SVG is drawn as its lines (PipelineInput::vectorSource), never converted
             st = makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
             break;

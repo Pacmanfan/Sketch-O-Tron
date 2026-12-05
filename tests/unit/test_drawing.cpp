@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "application/pipeline.h"
 #include "drawing/planner.h"
 #include "drawing/styles.h"
 #include "fixtures.h"
@@ -17,23 +18,19 @@ const ResourceLimits kLimits = ResourceLimits::desktop();
 
 Status pipeline(const GrayImage& src, const ConversionSettings& s, std::vector<IPt>& path, PathStats& stats, int W = 560, int H = 400,
                 int margin = 0) {
-    GrayImage working;
-    Status st = prepareWorkingImage(src, s, static_cast<double>(W - 2 * margin) / (H - 2 * margin), kLimits, working);
-    if (!st.ok()) return st;
-    Converted c;
-    st = convertImage(working, s, kLimits, c);
-    if (!st.ok()) return st;
-    std::vector<StrokeSet> sets;
-    st = generateStrokes(c, s, kLimits, sets);
-    if (!st.ok()) return st;
-    PlanOptions opt;
-    opt.drawWidth = W;
-    opt.drawHeight = H;
-    opt.margin = margin;
-    opt.connect = s.connect();
-    opt.quality = s.quality();
-    opt.simplifyTenths = s.get(Param::Simplify);
-    return planPath(sets, c.tone.width(), c.tone.height(), opt, path, stats);
+    // The one pipeline (it also makes the line drawing of the Lines profile).
+    PipelineInput in;
+    in.source = &src;
+    in.settings = s;
+    in.drawWidth = W;
+    in.drawHeight = H;
+    in.margin = margin;
+    in.limits = kLimits;
+    PipelineOutput out;
+    Status st = runConversionPipeline(in, out);
+    path = std::move(out.path);
+    stats = out.stats;
+    return st;
 }
 }  // namespace
 

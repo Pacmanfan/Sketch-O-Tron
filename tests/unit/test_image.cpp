@@ -320,7 +320,8 @@ TEST(image_conversion_is_reproducible_for_every_algorithm) {
         CHECK(c1.preview() == c2.preview());
         CHECK_EQ(c1.dots.size(), c2.dots.size());
         CHECK(c1.tone == working);
-        if (static_cast<Algorithm>(a) != Algorithm::Grayscale) CHECK(c1.hasMask());
+        // grayscale and the line drawing (made from it by the pipeline) are tone only
+        if (static_cast<Algorithm>(a) != Algorithm::Grayscale && static_cast<Algorithm>(a) != Algorithm::LineDrawing) CHECK(c1.hasMask());
     }
 }
 
@@ -346,8 +347,10 @@ TEST(image_resize_and_stored_format) {
 
 TEST(image_profiles_builtin_presets_are_valid_and_compatible) {
     const auto& presets = builtinProfiles();
-    CHECK_EQ(presets.size(), static_cast<size_t>(9));
-    for (const char* name : {"Photograph", "Portrait", "Landscape", "High Contrast", "Fine Detail", "Line Art", "Logo", "Halftone Portrait", "Crosshatched Sketch"})
+    CHECK_EQ(presets.size(), static_cast<size_t>(10));
+    CHECK_EQ(presets.front().name, std::string("Lines"));             // the default since settings version 2 (ADR-000215)
+    CHECK(presets.front().algorithm() == Algorithm::LineDrawing);
+    for (const char* name : {"Lines", "Photograph", "Portrait", "Landscape", "High Contrast", "Fine Detail", "Line Art", "Logo", "Halftone Portrait", "Crosshatched Sketch"})
         CHECK(findBuiltinProfile(name) != nullptr);
     for (const auto& p : presets) {
         CHECK(p.builtin);

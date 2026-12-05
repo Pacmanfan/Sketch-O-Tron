@@ -1417,12 +1417,14 @@ TEST(app_gallery_picture_with_lines_is_drawn_from_its_svg_inside_the_margin) {
     REQUIRE_OK(r.app->startProcessing(true));
     REQUIRE_OK(r.app->processingStatus());
     checkInsideMargin(r, 20, 40);                                 // frame, diagonal and circle
-    // Without its file the picture is still added, as a picture: the lines
-    // look is skipped for the next one it recommends.
+    // Without its file the picture is still added, as a picture, and its
+    // first recommended look, Lines, is then the line drawing made here
+    // (ADR-000215).
     ArtworkMeta m2;
     REQUIRE_OK(r.app->useGalleryPicture("a2", &m2));
     CHECK(!m2.isVector());
-    CHECK_EQ(findLook(m2.settings, choice), lookIndex("halftone"));
+    CHECK_EQ(findLook(m2.settings, choice), lookIndex("lines"));
+    CHECK(m2.settings.algorithm() == Algorithm::LineDrawing);
 }
 
 TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start) {
@@ -1451,7 +1453,7 @@ TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start)
         int start[kLookControls];
         const Look& photo = looks()[static_cast<size_t>(lookIndex("photo"))];
         lookStartChoices(photo, start);
-        REQUIRE_OK(r.app->setWorkingSettings(applyLook(photo, r.app->workspace().settings, start)));
+        REQUIRE_OK(r.app->setWorkingSettings(applyLook(photo, r.app->workspace().settings, start, true)));
         REQUIRE_OK(r.app->saveConversion());
     }
     {
@@ -1523,6 +1525,64 @@ TEST(app_pictures_seeded_from_the_gallery_files_get_their_line_drawing) {
     }
 }
 
+// ADR-000215: every new picture starts on Lines. A picture without an SVG is
+// drawn as the line drawing made here, inside the margin, at the tier the
+// free memory allows, and a reduction is in the note; a gallery copy whose
+// recommended looks this firmware does not have gets Lines too, and a picture
+// with no saved conversion gets the default profile, Lines.
+TEST(app_new_pictures_start_on_lines_and_the_line_drawing_reports_its_tier) {
+    const ResourceLimits device = ResourceLimits::embedded();   // 24 KB of work memory without a platform figure: Tier 3
+    for (int pass = 0; pass < 2; pass++) {
+        auto storage = std::make_shared<MemFileSystem>();
+        writeTestGallery(*storage);
+        addGalleryLines(*storage, "a4", "sparkle,glitter", false);   // looks this firmware does not have, no drawing
+        AppRig r(storage, true, nullptr, pass ? &device : nullptr);
+        Settings s = r.app->settings();
+        CHECK_EQ(s.drawing.profile, std::string("Lines"));
+        s.machine.margin = 20;
+        REQUIRE_OK(r.app->updateSettings(s));
+        const std::string png = encodePng(photoImage(160, 120));
+        ArtworkMeta m;
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Upload", m));
+        CHECK(m.processed);
+        CHECK(m.settings.algorithm() == Algorithm::LineDrawing && m.settings.style() == Style::Outline);
+        int choice[kLookControls];
+        CHECK_EQ(findLook(m.settings, choice), lookIndex("lines"));
+        REQUIRE_OK(r.app->selectArtwork(m.id));
+        REQUIRE_OK(r.app->startProcessing(true));
+        REQUIRE_OK(r.app->processingStatus());
+        checkInsideMargin(r, 20, 200);
+        CHECK_EQ(r.app->workspace().converted.tone.width(), 160);    // made from the 160 px canvas
+        const std::string& note = r.app->workspace().note;
+        if (pass == 0) CHECK(note.empty());                          // the desktop: Tier 1, nothing to report
+        else CHECK(note.find("tier 3 of 5") != std::string::npos);   // never silent
+        std::string jobId;
+        REQUIRE_OK(r.app->saveJob("Lines", &jobId));
+        std::unique_ptr<IReadStream> job = r.app->library().openJob(jobId);
+        REQUIRE(job != nullptr);
+        JobHeader header;
+        JobLayout layout;
+        REQUIRE_OK(readJobHeader(*job, header, layout));
+        CHECK(header.settings.algorithm() == Algorithm::LineDrawing);
+        CHECK_EQ(header.formatVersion, 2);
+        // a gallery copy without a look this firmware has: Lines
+        ArtworkMeta copy;
+        REQUIRE_OK(r.app->useGalleryPicture("a4", &copy));
+        CHECK(!copy.isVector());
+        CHECK_EQ(findLook(copy.settings, choice), lookIndex("lines"));
+        CHECK(copy.settings.algorithm() == Algorithm::LineDrawing);
+    }
+    // A picture without a saved conversion (the generated samples) opens with the default profile.
+    AppRig r;
+    std::string sample;
+    for (const auto& a : r.app->library().artworks())
+        if (!a.processed) sample = a.id;
+    REQUIRE(!sample.empty());
+    REQUIRE_OK(r.app->selectArtwork(sample));
+    CHECK(r.app->workspace().settings.algorithm() == Algorithm::LineDrawing);
+    CHECK_EQ(r.app->workspace().settings.name, std::string("Lines"));
+}
+
 TEST(app_lines_look_is_refused_for_a_picture_without_svg) {
     AppRig r;
     const std::string art = r.addArtwork();
@@ -1555,7 +1615,7 @@ TEST(app_svg_upload_is_drawn_as_its_lines) {
     // Any other look draws its picture like any picture's.
     const Look& line = looks()[static_cast<size_t>(lookIndex("line_art"))];
     lookStartChoices(line, choice);
-    REQUIRE_OK(r.app->setWorkingSettings(applyLook(line, r.app->workspace().settings, choice)));
+    REQUIRE_OK(r.app->setWorkingSettings(applyLook(line, r.app->workspace().settings, choice, true)));
     REQUIRE_OK(r.app->startProcessing(true));
     REQUIRE_OK(r.app->processingStatus());
     checkInsideMargin(r, 20, 3);

@@ -204,12 +204,12 @@ Status Application::importArtwork(const uint8_t* data, size_t len, const std::st
         revision_++;
         return st;
     }
-    if (out.isVector()) {   // an SVG is drawn as its lines unless another look is chosen
-        Status s2 = library_.saveConversion(out.id, linesConversion());
+    {   // every new picture starts on Lines: an SVG's own lines, else the line drawing (ADR-000215)
+        Status s2 = library_.saveConversion(out.id, linesConversion(out.isVector()));
         if (s2.ok()) {
             if (const ArtworkMeta* m = library_.find(out.id)) out = *m;
         } else {
-            log_.log(LogLevel::Warn, "app", "The SVG's look was not stored: " + s2.message);
+            log_.log(LogLevel::Warn, "app", "The picture's look was not stored: " + s2.message);
         }
     }
     revision_++;
@@ -314,7 +314,7 @@ void Application::seedArtwork() {
                 if (s2.code == ErrorCode::StorageFull) break;
                 continue;
             }
-            s2 = library_.saveConversion(c.first, linesConversion());
+            s2 = library_.saveConversion(c.first, linesConversion(true));
             log_.log(s2.ok() ? LogLevel::Info : LogLevel::Warn, "gallery",
                      "Added the line drawing of '" + pic.name + "' to " + c.first + (s2.ok() ? "" : " (its look was not changed: " + s2.message + ")"));
         }
@@ -376,12 +376,12 @@ bool Application::sameStoredPicture(const std::string& artworkId, const std::str
     return same;
 }
 
-ConversionSettings Application::linesConversion() const {
+ConversionSettings Application::linesConversion(bool hasSvg) const {
     const int i = lookIndex("lines");
     if (i < 0) return defaultConversion();
     int choice[kLookControls];
     lookStartChoices(looks()[static_cast<size_t>(i)], choice);
-    return applyLook(looks()[static_cast<size_t>(i)], defaultConversion(), choice);
+    return applyLook(looks()[static_cast<size_t>(i)], defaultConversion(), choice, hasSvg);
 }
 
 ConversionSettings Application::defaultConversion() const {
@@ -413,19 +413,19 @@ Status Application::galleryCopy(const std::string& galleryId, ArtworkMeta& out) 
     if (!st.ok()) return st;
     log_.log(LogLevel::Info, "gallery", "Added '" + pic.name + "' from the gallery as " + out.id);
     st = library_.setParent(out.id, parent);
-    // The recommended look is saved as the copy's conversion, so the Style
-    // screen opens with it; the user may still choose any other.
+    // The first recommended look this firmware has is saved as the copy's
+    // conversion, so the Style screen opens with it; without one, Lines, every
+    // new picture's look (ADR-000215). The user may still choose any other.
+    ConversionSettings look = linesConversion(out.isVector());
     for (const auto& key : pic.looks) {
-        size_t i = 0;
-        while (i < looks().size() && key != looks()[i].key) i++;
-        if (i == looks().size()) continue;   // a look this firmware does not have
-        if (!looks()[i].availableFor(out.isVector())) continue;
+        const int i = lookIndex(key.c_str());
+        if (i < 0) continue;   // a look this firmware does not have
         int choice[kLookControls];
-        lookStartChoices(looks()[i], choice);
-        const ConversionSettings s = applyLook(looks()[i], defaultConversion(), choice);
-        if (st.ok()) st = library_.saveConversion(out.id, s);
+        lookStartChoices(looks()[static_cast<size_t>(i)], choice);
+        look = applyLook(looks()[static_cast<size_t>(i)], defaultConversion(), choice, out.isVector());
         break;
     }
+    if (st.ok()) st = library_.saveConversion(out.id, look);
     if (const ArtworkMeta* m = library_.find(out.id)) out = *m;
     if (!st.ok()) log_.log(LogLevel::Warn, "gallery", "The copy of " + galleryId + " was not fully linked: " + st.message);
     revision_++;
@@ -525,11 +525,14 @@ Status Application::startProcessing(bool withPath) {
     // Memory-aware processing: with little free heap (Wi-Fi running) the
     // conversion is done at a reduced size rather than failing. Never silent.
     MemoryInfo mem = p_.system->memory();
-    if (p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
+    // The line drawing always starts from the 160 px canvas; its resolution
+    // follows the free memory as it runs (a reduction is noted by the pipeline).
+    const bool lineDrawing = ws_.settings.algorithm() == Algorithm::LineDrawing;
+    if (!lineDrawing && p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
         job->limits.maxWorkingWidth = std::min(job->limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
         ws_.note = "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
                    std::to_string(std::min(wantedWidth, job->limits.maxWorkingWidth)) + " px wide).";
-    } else if (wantedWidth > p_.limits.maxWorkingWidth) {
+    } else if (!lineDrawing && wantedWidth > p_.limits.maxWorkingWidth) {
         ws_.note = "This device converts at most " + std::to_string(p_.limits.maxWorkingWidth) + " px wide; detail level " +
                    std::to_string(ws_.settings.get(Param::Detail)) + " was limited to that.";
     }

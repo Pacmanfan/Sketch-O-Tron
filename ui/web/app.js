@@ -174,6 +174,8 @@ async function loadSchema() {
 }
 function applies(p, alg, style) {
   if (alg === 'vector') return p.group === 'plan';   // SVG lines are drawn as they are: only the planning applies
+  // The line drawing: its framing, adjustments and planning; its resolution follows the device's free memory
+  if (alg === 'line_drawing') return ['frame', 'adjust', 'plan'].includes(p.group) && p.key !== 'detail' && p.key !== 'threshold';
   if (!/^(alg|style):/.test(p.group)) return p.group !== 'core';
   return p.group.split(';').some((cl) => {
     const [kind, list] = cl.split(':');

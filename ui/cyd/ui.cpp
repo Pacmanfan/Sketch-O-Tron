@@ -371,6 +371,12 @@ void Ui::build() {
     refreshLive();
 }
 
+bool Ui::touchPressed() const {
+    for (lv_indev_t* i = lv_indev_get_next(nullptr); i; i = lv_indev_get_next(i))
+        if (lv_indev_get_type(i) == LV_INDEV_TYPE_POINTER && lv_indev_get_state(i) == LV_INDEV_STATE_PRESSED) return true;
+    return false;
+}
+
 void Ui::tick() {
     if (!root_) return;
     if (pendingCloseModal_) {
@@ -427,7 +433,11 @@ void Ui::tick() {
     const bool liveOnly = current_ == Screen::Manual || current_ == Screen::Drawing || current_ == Screen::Params ||
                           current_ == Screen::Wizard || current_ == Screen::Diagnostics || current_ == Screen::KioskStart ||
                           current_ == Screen::KioskDrawing || current_ == Screen::KioskGallery;   // the gallery reads the card: not on every change
-    if (app_.revision() != seenRevision_) {
+    // Nothing is rebuilt under a finger: the pressed button would be deleted
+    // and the tap lost (a preview finishing in the background between the
+    // press and the release). The rebuild follows the release.
+    const bool pressed = touchPressed();
+    if (app_.revision() != seenRevision_ && !pressed) {
         seenRevision_ = app_.revision();
         if (!liveOnly && !modal_) build();
         else refreshLive();
@@ -435,14 +445,14 @@ void Ui::tick() {
     // A background conversion finished while a live-only screen is shown.
     const bool processingNow = app_.processing();
     // Simple mode: a look chosen while the previous preview was still being prepared.
-    if (isKiosk(current_) && kioskWantLook_ >= 0 && !processingNow && !modal_) {
+    if (isKiosk(current_) && kioskWantLook_ >= 0 && !processingNow && !modal_ && !pressed) {
         kioskApplyPending();
         build();
-    } else if (wasProcessing_ && !processingNow && !modal_ &&
+    } else if (wasProcessing_ && !processingNow && !modal_ && !pressed &&
                (current_ == Screen::Wizard || current_ == Screen::KioskStyle || current_ == Screen::KioskDraw)) {
         build();
     }
-    wasProcessing_ = app_.processing();
+    if (!pressed) wasProcessing_ = app_.processing();
     if (now - lastLiveMs_ >= 200) {
         lastLiveMs_ = now;
         refreshLive();

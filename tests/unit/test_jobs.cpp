@@ -108,6 +108,44 @@ TEST(job_version_compatibility_unknown_version_is_unsupported) {
     CHECK_EQ(out.header.formatVersion, static_cast<int>(kJobFormatVersion));
 }
 
+// Version 2 (ADR-000215): a job may name the line drawing; version 1 files
+// (the same layout) are still read, and every job is written as version 2.
+TEST(job_format_version_2_names_the_line_drawing_and_version_1_files_still_load) {
+    CHECK_EQ(static_cast<int>(kJobFormatVersion), 2);
+    DrawingJob job = sampleJob();
+    job.header.settings = *findBuiltinProfile("Lines");
+    std::string data = serializeJob(job);
+    CHECK_EQ(static_cast<int>(data[4]), 2);
+    CHECK(data.find("\"algorithm\":\"line_drawing\"") != std::string::npos);
+    CHECK(data.find("\"format_version\":2") != std::string::npos);
+    DrawingJob back;
+    REQUIRE_OK(deserializeJob(data, back));
+    CHECK(back.header.settings.algorithm() == Algorithm::LineDrawing);
+    CHECK_EQ(back.header.formatVersion, 2);
+    // A job saved by version 1 firmware: version byte and header say 1.
+    std::string v1 = serializeJob(sampleJob());
+    const size_t at = v1.find("\"format_version\":2");
+    REQUIRE(at != std::string::npos);
+    v1[4] = 1;
+    v1[at + 17] = '1';
+    fixCrc(v1);
+    REQUIRE_OK(deserializeJob(v1, back));
+    CHECK_EQ(back.header.formatVersion, 1);
+    CHECK(back.path == sampleJob().path);
+    CHECK(back.header.settings.algorithm() == Algorithm::Grayscale);
+    // written again, it is a version 2 job
+    const std::string again = serializeJob(back);
+    CHECK_EQ(static_cast<int>(again[4]), 2);
+    CHECK(again.find("\"format_version\":2") != std::string::npos);
+    // neither 0 nor a later version is read
+    for (char v : {static_cast<char>(0), static_cast<char>(3)}) {
+        std::string other = data;
+        other[4] = v;
+        fixCrc(other);
+        CHECK_CODE(deserializeJob(other, back), ErrorCode::Unsupported);
+    }
+}
+
 TEST(job_validation_rejects_invalid_coordinates_and_sequences) {
     MachineProfile m;
     DrawingJob job = sampleJob();

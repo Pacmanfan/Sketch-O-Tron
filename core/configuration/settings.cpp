@@ -208,6 +208,9 @@ Status SettingsStore::load() {
     if (st.ok() && !Json::parse(payload, j, &perr)) st = makeError(ErrorCode::Corrupt, "Settings are not valid JSON: " + perr);
     Settings s = defaults_;
     if (st.ok()) st = Settings::fromJson(j, s);
+    // Version 1 to 2: the line drawing became the default (ADR-000215). The
+    // old default is replaced; a profile the owner chose is kept.
+    if (st.ok() && j.get("version").asInt(kSettingsVersion) < 2 && s.drawing.profile == kDefaultProfileV1) s.drawing.profile = defaults_.drawing.profile;
     if (!st.ok()) {
         // Keep the unreadable file for inspection, fall back to safe defaults.
         fs_.rename(kSettingsPath, "/cfg/settings.bad");

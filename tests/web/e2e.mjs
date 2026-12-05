@@ -86,6 +86,13 @@ async function main() {
   // 4. convert it
   await js("document.querySelector('[data-view=converter]').click()");
   await until("document.getElementById('convTitle').textContent === 'upload'", 'converter shows the uploaded artwork');
+  // a new picture starts on Lines: the line drawing made on the device, without a detail level (ADR-000215)
+  check(await until("document.getElementById('algorithm').selectedOptions[0].textContent === 'Line drawing'", 'starts on Lines'), 'a new picture starts on the line drawing');
+  check(await js("document.getElementById('profile').value") === 'Lines', 'its profile is Lines');
+  check(await js("!document.querySelector('[data-key=detail]') && !document.querySelector('[data-key=threshold]') && !!document.querySelector('[data-key=crop_x]')"),
+    'the line drawing shows its framing and no detail level');
+  await js("document.getElementById('doPath').click()");
+  check(await until("/movements/.test(document.getElementById('convMsg').textContent)", 'line drawing planned'), 'the line drawing is planned on the device');
   await js("(() => { const p = document.getElementById('profile'); p.value = 'Portrait'; p.dispatchEvent(new Event('change')); })()");
   await until("document.getElementById('algorithm').selectedOptions[0].textContent === 'Grayscale'", 'profile applied');
   await js("document.getElementById('doPreview').click()");

@@ -17,22 +17,30 @@ int choiceIndex(const LookControl& c, int value) {
 }
 }  // namespace
 
-TEST(looks_are_the_eight_owner_approved_looks_in_order_then_lines) {
+TEST(looks_are_lines_then_the_eight_owner_approved_looks_in_order) {
     const auto& all = looks();
     REQUIRE(all.size() == 9);
-    // The ninth draws a picture's own SVG lines (REQ-CHAT-20261205-016):
-    // only for pictures that have them, with nothing to choose.
-    const Look& lines = all[8];
+    // The first, every picture's default (ADR-000215): the picture's own SVG
+    // lines when it has them, else the line drawing made on the device; with
+    // nothing to choose.
+    const Look& lines = all[0];
     CHECK_EQ(std::string(lines.key), std::string("lines"));
     CHECK_EQ(std::string(lines.label), std::string("Lines"));
-    CHECK(lines.base.algorithm() == Algorithm::Vector && lines.base.style() == Style::Outline);
-    CHECK(lines.vectorOnly);
+    CHECK(lines.base.algorithm() == Algorithm::LineDrawing && lines.base.style() == Style::Outline);
+    CHECK(lines.ownSvg);
     CHECK_EQ(lines.controlCount(), 0);
-    CHECK(lines.availableFor(true) && !lines.availableFor(false));
-    CHECK_EQ(lookIndex("lines"), 8);
-    CHECK_EQ(lookIndex("photo"), 0);
+    CHECK_EQ(lookIndex("lines"), 0);
+    CHECK_EQ(lookIndex("photo"), 1);
     CHECK_EQ(lookIndex("nothing"), -1);
-    for (size_t i = 0; i < 8; i++) CHECK(!all[i].vectorOnly && all[i].availableFor(false) && all[i].availableFor(true));
+    int start[kLookControls];
+    lookStartChoices(lines, start);
+    const ConversionSettings raster = applyLook(lines, ConversionSettings(), start, false);
+    const ConversionSettings svg = applyLook(lines, ConversionSettings(), start, true);
+    CHECK(raster.algorithm() == Algorithm::LineDrawing && raster.style() == Style::Outline);
+    CHECK(svg.algorithm() == Algorithm::Vector && svg.style() == Style::Outline);
+    int ch[kLookControls];
+    CHECK_EQ(findLook(raster, ch), 0);
+    CHECK_EQ(findLook(svg, ch), 0);
     const char* labels[8] = {"Photo", "Pattern", "Halftone", "One line", "Crosshatch", "Line art", "Sketch", "Outline + shading"};
     const Algorithm algs[8] = {Algorithm::FloydSteinberg, Algorithm::Bayer, Algorithm::Halftone, Algorithm::Stipple,
                                Algorithm::Grayscale, Algorithm::Contour, Algorithm::Contour, Algorithm::Grayscale};
@@ -41,23 +49,29 @@ TEST(looks_are_the_eight_owner_approved_looks_in_order_then_lines) {
     std::set<std::pair<int, int>> pairs;
     std::set<std::string> keys;
     for (size_t i = 0; i < 8; i++) {
-        CHECK_EQ(std::string(all[i].label), std::string(labels[i]));
-        CHECK(all[i].base.algorithm() == algs[i]);
-        CHECK(all[i].base.style() == styles[i]);
-        CHECK(isCompatible(all[i].base.algorithm(), all[i].base.style()));
-        pairs.insert({static_cast<int>(all[i].base.algorithm()), static_cast<int>(all[i].base.style())});
-        keys.insert(all[i].key);
+        const Look& l = all[i + 1];
+        CHECK(!l.ownSvg);
+        CHECK_EQ(std::string(l.label), std::string(labels[i]));
+        CHECK(l.base.algorithm() == algs[i]);
+        CHECK(l.base.style() == styles[i]);
+        CHECK(isCompatible(l.base.algorithm(), l.base.style()));
+        // the same look for a picture with SVG lines and without
+        const ConversionSettings a = applyLook(l, ConversionSettings(), nullptr, false), b = applyLook(l, ConversionSettings(), nullptr, true);
+        CHECK(a == b);
+        pairs.insert({static_cast<int>(l.base.algorithm()), static_cast<int>(l.base.style())});
+        keys.insert(l.key);
     }
     pairs.insert({static_cast<int>(lines.base.algorithm()), static_cast<int>(lines.base.style())});
+    pairs.insert({static_cast<int>(Algorithm::Vector), static_cast<int>(Style::Outline)});
     keys.insert(lines.key);
-    CHECK_EQ(pairs.size(), all.size());   // each look is its own algorithm/style pair: findLook is unambiguous
+    CHECK_EQ(pairs.size(), all.size() + 1);   // each look is its own algorithm/style pair (Lines: two): findLook is unambiguous
     CHECK_EQ(keys.size(), all.size());
 }
 
 TEST(looks_controls_use_existing_parameters_within_their_ranges) {
     const ParamInfo* table = paramTable();
     for (const Look& l : looks()) {
-        if (l.vectorOnly) {   // an SVG is drawn as it is: no control would change it
+        if (l.ownSvg) {   // Lines: an SVG is drawn as it is, the line drawing has fixed values
             CHECK_EQ(l.controlCount(), 0);
             continue;
         }
@@ -104,7 +118,7 @@ TEST(looks_start_at_their_presets_and_detail_stays_within_the_device) {
     // Detail: Low 3, Normal 4, High 5 (start); 5 is the widest the device converts.
     const int deviceMax = ResourceLimits::embedded().maxWorkingWidth;
     for (const Look& l : looks()) {
-        if (l.vectorOnly) continue;   // no detail: nothing is converted
+        if (l.ownSvg) continue;   // no detail: the line drawing's resolution follows the free memory
         const LookControl& d = l.controls[0];
         REQUIRE(d.count == 3);
         CHECK_EQ(d.choices[0].value, 3);
@@ -138,7 +152,7 @@ TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
             for (int b = 0; b < n1; b++)
                 for (int c = 0; c < n2; c++) {
                     const int ch[kLookControls] = {a, b, c};
-                    const ConversionSettings s = applyLook(l, current, ch);
+                    const ConversionSettings s = applyLook(l, current, ch, false);
                     CHECK(isCompatible(s.algorithm(), s.style()));
                     CHECK_EQ(std::string(s.name), std::string(l.label));
                     for (Param p : {Param::CropX, Param::CropY, Param::CropW, Param::CropH, Param::Rotation, Param::Scale, Param::Brightness, Param::Invert})
@@ -157,10 +171,11 @@ TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
     int ch[kLookControls];
     CHECK_EQ(findLook(custom, ch), -1);
     // A deliberately saved detail is kept as the nearest choice (High for the presets' 6..9).
-    ConversionSettings saved = applyLook(looks()[0], ConversionSettings(), nullptr);
+    const int photo = lookIndex("photo");
+    ConversionSettings saved = applyLook(looks()[static_cast<size_t>(photo)], ConversionSettings(), nullptr, false);
     saved.set(Param::Detail, 3);
-    CHECK_EQ(findLook(saved, ch), 0);
-    CHECK_EQ(choiceIndex(looks()[0].controls[0], 3), ch[0]);
+    CHECK_EQ(findLook(saved, ch), photo);
+    CHECK_EQ(choiceIndex(looks()[static_cast<size_t>(photo)].controls[0], 3), ch[0]);
     saved.set(Param::Detail, 8);
     findLook(saved, ch);
     CHECK_EQ(ch[0], 2);
@@ -181,23 +196,34 @@ TEST(looks_every_look_and_extreme_plans_a_path_at_the_device_limits) {
                     if (!l.controls[slot].label) continue;
                     ch[slot] = std::min(k, l.controls[slot].count - 1);
                 }
-                PipelineInput in;
-                in.source = &source;
-                in.settings = applyLook(l, ConversionSettings(), ch);
-                in.limits = ResourceLimits::embedded();
-                // The lines look draws the picture's SVG; without one it is refused.
-                StringReadStream svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 115'><path d='M10 10 L150 105 M10 105 L150 10'/>"
-                                     "<circle cx='80' cy='57' r='40'/></svg>");
-                if (l.vectorOnly) {
-                    PipelineOutput none;
-                    CHECK_CODE(runConversionPipeline(in, none), ErrorCode::InvalidArgument);
-                    in.vectorSource = &svg;
+                for (bool hasSvg : {false, true}) {
+                    if (hasSvg && !l.ownSvg) continue;   // every other look is the same with an SVG
+                    PipelineInput in;
+                    in.source = &source;
+                    in.settings = applyLook(l, ConversionSettings(), ch, hasSvg);
+                    in.limits = ResourceLimits::embedded();
+                    // Lines draws the picture's SVG when it has one; SVG lines without one is refused.
+                    StringReadStream svg("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 115'><path d='M10 10 L150 105 M10 105 L150 10'/>"
+                                         "<circle cx='80' cy='57' r='40'/></svg>");
+                    if (hasSvg) {
+                        PipelineOutput none;
+                        CHECK_CODE(runConversionPipeline(in, none), ErrorCode::InvalidArgument);
+                        in.vectorSource = &svg;
+                    }
+                    PipelineOutput out;
+                    REQUIRE_OK(runConversionPipeline(in, out));
+                    CHECK(out.stats.movements > 0);
+                    CHECK(out.path.size() >= 2);
+                    CHECK(out.converted.tone.width() <= ResourceLimits::embedded().maxWorkingWidth);
+                    // the line drawing: at the tier the embedded work memory allows (24 KB: Tier 3), and said so
+                    if (l.ownSvg && !hasSvg) {
+                        CHECK_EQ(out.lineTier, 3);
+                        CHECK_EQ(out.converted.tone.width(), 160);
+                        CHECK(out.converted.note.find("tier 3 of 5") != std::string::npos);
+                    } else {
+                        CHECK_EQ(out.lineTier, 0);
+                    }
                 }
-                PipelineOutput out;
-                REQUIRE_OK(runConversionPipeline(in, out));
-                CHECK(out.stats.movements > 0);
-                CHECK(out.path.size() >= 2);
-                CHECK(out.converted.tone.width() <= ResourceLimits::embedded().maxWorkingWidth);
                 if (slot < 0) break;
             }
         }

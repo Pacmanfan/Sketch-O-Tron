@@ -51,7 +51,9 @@ struct TestNetwork : sot::INetworkLink {
 // rig can "restart" on the same storage).
 struct AppRig {
     // hardware: an optional real motor driver for the "mcp23017" profile (V3 tests).
-    explicit AppRig(std::shared_ptr<sot::MemFileSystem> storage = nullptr, bool withNetwork = true, sot::IStepperDriver* hardware = nullptr);
+    // limits: the platform's resource limits (default: the desktop's).
+    explicit AppRig(std::shared_ptr<sot::MemFileSystem> storage = nullptr, bool withNetwork = true, sot::IStepperDriver* hardware = nullptr,
+                    const sot::ResourceLimits* limits = nullptr);
     std::shared_ptr<sot::MemFileSystem> fs;
     sot::DesktopClock clock{true};
     sot::DesktopSystem system;

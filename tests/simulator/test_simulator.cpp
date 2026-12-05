@@ -1041,14 +1041,20 @@ TEST(sim_kiosk_tapping_the_picture_cycles_the_looks) {
         sim.click(kKRight.x, kKRight.y);
         settle(sim);
         const int first = currentLook(sim);
-        CHECK_EQ(first, 0);                                              // the default profile is the Photo look
-        for (int i = 1; i <= 8; i++) {                                   // all eight, and round again
+        CHECK_EQ(first, lookIndex("lines"));                             // the default profile is the Lines look (ADR-000215)
+        CHECK(app.workspace().settings.algorithm() == Algorithm::LineDrawing);   // a raster picture: the line drawing made here
+        CHECK(app.workspace().hasPath);
+        CHECK(previewIsThePath(sim));
+        for (int i = 1; i <= 9; i++) {                                   // the eight looks, and Lines again
             sim.click(kKPreview.x, kKPreview.y);
             settle(sim);
-            CHECK_EQ(currentLook(sim), i % 8);
+            CHECK_EQ(currentLook(sim), i % 9);
             CHECK(app.workspace().hasPath);
             CHECK(previewIsThePath(sim));
         }
+        sim.click(kKPreview.x, kKPreview.y);                             // on to Photo, whose controls are tried
+        settle(sim);
+        CHECK_EQ(currentLook(sim), lookIndex("photo"));
         // Each control cycles its values, and only its parameter changes.
         for (int slot : {1, 2, 0}) {
             int before[kLookControls];
@@ -1069,7 +1075,8 @@ TEST(sim_kiosk_tapping_the_picture_cycles_the_looks) {
         removeHostTree(sim.options().dataDir);
     }
     {
-        // Rapid taps while previews are prepared in the background: the newest choice wins, nothing stale is shown.
+        // Rapid taps while previews are prepared in the background: the newest choice wins, nothing stale is shown,
+        // and no tap is lost to a screen rebuilt between its press and its release.
         Simulator sim(kioskOptions("kiosk_rapid", -1, true));
         REQUIRE_OK(sim.start());
         sim.step(100);
@@ -1084,6 +1091,26 @@ TEST(sim_kiosk_tapping_the_picture_cycles_the_looks) {
         CHECK(!sim.app().processing());
         removeHostTree(sim.options().dataDir);
     }
+}
+
+TEST(sim_kiosk_lines_says_when_the_memory_allowed_less_detail) {
+    // With the device's limits the line drawing is made at a lower tier; the
+    // simple mode says so in its short words, the long note stays for the
+    // other interfaces (ADR-000215).
+    SimOptions o = kioskOptions("kiosk_lines_tier");
+    o.embeddedLimits = true;
+    Simulator sim(o);
+    REQUIRE_OK(sim.start());
+    sim.step(100);
+    sim.click(kKRight.x, kKRight.y);
+    settle(sim);
+    CHECK_EQ(currentLook(sim), lookIndex("lines"));
+    CHECK(sim.app().workspace().hasPath);
+    CHECK(sim.app().workspace().note.find("line drawing tier") != std::string::npos);
+    CHECK(screenHas(sim, "Less detail: memory is low."));
+    CHECK(!screenHas(sim, "line drawing tier"));
+    CHECK(!screenHas(sim, "Detail"));   // Lines has no Detail control
+    removeHostTree(sim.options().dataDir);
 }
 
 TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
@@ -1420,8 +1447,8 @@ TEST(sim_kiosk_geometry_check_finds_small_targets) {
 
 TEST(sim_kiosk_an_svg_picture_also_cycles_to_its_lines) {
     // REQ-CHAT-20261205-016: a picture with its own SVG lines starts at the Lines look,
-    // and tapping cycles the eight looks and Lines; a raster picture never offers Lines
-    // (sim_kiosk_tapping_the_picture_cycles_the_looks).
+    // which draws them, and tapping cycles the eight looks and Lines; for a raster
+    // picture Lines is the line drawing made here (sim_kiosk_tapping_the_picture_cycles_the_looks).
     Simulator sim(kioskOptions("kiosk_lines"));
     REQUIRE_OK(sim.start());
     Application& app = sim.app();
@@ -1439,6 +1466,7 @@ TEST(sim_kiosk_an_svg_picture_also_cycles_to_its_lines) {
     settle(sim);
     const int lines = lookIndex("lines");
     CHECK_EQ(currentLook(sim), lines);                                   // its own lines first
+    CHECK(app.workspace().settings.algorithm() == Algorithm::Vector);
     CHECK(app.workspace().hasPath);
     CHECK(previewIsThePath(sim));
     for (int i = 1; i <= 9; i++) {                                       // the eight looks, then its lines again

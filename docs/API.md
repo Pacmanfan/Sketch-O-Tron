@@ -204,7 +204,7 @@ Artwork object:
 | Method | Path | Request | Success | Errors |
 |---|---|---|---|---|
 | GET | `/artworks` | Query `filter` = `all` (default), `recent` (newest 8), `favorites`, `drawn` | `200 {"artworks":[...]}`, newest first | `400` unknown filter |
-| POST | `/artworks` | Body: the PNG, JPEG, BMP or SVG file (an SVG is recognised by its content; it is saved with the `vector` algorithm as its conversion). Query `name` (default `Upload`; sanitized) | `201` artwork object | `400 invalid_argument` empty body; `400 corrupt` damaged file or malformed SVG; `400 invalid_argument` an SVG without lines to draw or without a size (`viewBox`, or `width` and `height`); `413` file or pixel dimensions over the limits (the file limit, `max_upload_bytes`, applies to an SVG too: 64 KB on the device); `415` unknown format; `507` library full (64), storage full or out of memory (on the device a picture whose decode would not fit in the heap now is refused before decoding; the message gives what it needs and what is free) |
+| POST | `/artworks` | Body: the PNG, JPEG, BMP or SVG file (an SVG is recognised by its content). Every upload is saved with the Lines look as its conversion (`processed` true): an SVG with the `vector` algorithm, any other picture with `line_drawing` (ADR-000215). Query `name` (default `Upload`; sanitized) | `201` artwork object | `400 invalid_argument` empty body; `400 corrupt` damaged file or malformed SVG; `400 invalid_argument` an SVG without lines to draw or without a size (`viewBox`, or `width` and `height`); `413` file or pixel dimensions over the limits (the file limit, `max_upload_bytes`, applies to an SVG too: 64 KB on the device); `415` unknown format; `507` library full (64), storage full or out of memory (on the device a picture whose decode would not fit in the heap now is refused before decoding; the message gives what it needs and what is free) |
 | GET | `/artworks/{id}` | | `200` artwork object plus `settings` (conversion settings object, 5.4) | `404` |
 | PATCH | `/artworks/{id}` | `{"name": string, "favorite": bool}`, both optional | `200` artwork object | `400` wrong type or invalid name (nothing is changed); `404` |
 | DELETE | `/artworks/{id}` | | `200 {"ok":true}`; saved jobs are kept | `404`; `409 busy` the artwork is being processed |
@@ -238,7 +238,7 @@ display hint: `""`, `%`, `px`, `deg`, `x0.01`, `x0.1`, `x0.1px`.
 
 | Key | Min | Max | Default | Group |
 |---|---|---|---|---|
-| `algorithm` | 0 | 6 | 1 | core |
+| `algorithm` | 0 | 8 | 1 | core |
 | `style` | 0 | 5 | 0 | core |
 | `connect` (0 shortest, 1 artistic) | 0 | 1 | 0 | plan |
 | `quality` (0 maximum, 1 balanced, 2 fastest) | 0 | 2 | 1 | plan |
@@ -292,6 +292,13 @@ Algorithms (value, key) and the styles that can draw them:
 | 5 | `contour` | `outline`, `sketch`, `outline_shade` |
 | 6 | `grayscale` | `raster`, `crosshatch`, `sketch`, `outline_shade` |
 | 7 | `vector` | `outline` (the SVG's own lines; only for an artwork with `vector` true, otherwise processing fails with `400 invalid_argument`) |
+| 8 | `line_drawing` | `outline` (the line drawing made on the device from the picture, ADR-000215: centre lines and hatched tones from the framed picture at 160 px, routed into one line; any artwork) |
+
+`vector` uses only the `plan` parameters. `line_drawing` uses the `frame` parameters except `detail`, the
+`adjust` parameters except `threshold`, and the `plan` parameters (`simplify` is kept the same in drawing units
+at every tier); its resolution follows the device's free memory, not `detail` (`note`, below). The `group`
+field of the schema does not express these two exceptions; the browser and the touchscreen apply them
+(`paramApplies` in `core/image/settings.cpp`).
 
 Style values: 0 `raster`, 1 `connected`, 2 `outline`, 3 `crosshatch`, 4 `sketch`,
 5 `outline_shade`. An incompatible pair is rejected with `400`.
@@ -300,10 +307,11 @@ Profiles:
 
 | Method | Path | Request | Success | Errors |
 |---|---|---|---|---|
-| GET | `/profiles` | | `200 {"profiles":[...]}`: the 9 built-ins (`builtin: true`), then user profiles | |
+| GET | `/profiles` | | `200 {"profiles":[...]}`: the 10 built-ins (`builtin: true`), then user profiles | |
 | POST | `/profiles` | Conversion settings object. Missing parameters take the table defaults (not the workspace values); missing `name` becomes `Custom`; unknown keys and `builtin` are ignored | `201` stored settings object. An existing user profile of the same name is replaced | `400` invalid name, type, range or incompatible pair; `403` name of a built-in; `507` 24 user profiles already stored |
 
-Built-in profile names: `Photograph`, `Portrait`, `Landscape`, `High Contrast`, `Fine Detail`,
+Built-in profile names: `Lines` (the line drawing, `line_drawing` / `outline`; the default conversion profile
+since settings version 2), `Photograph`, `Portrait`, `Landscape`, `High Contrast`, `Fine Detail`,
 `Line Art`, `Logo`, `Halftone Portrait`, `Crosshatched Sketch`. User profiles are deleted with
 `POST /system/delete-profile` (5.11).
 
@@ -343,13 +351,17 @@ Conversion runs in the background on the device: `202` is returned with `process
 and clears the current job; with `path: true` a successful run leaves the job state `prepared`,
 with `path: false` it leaves it `empty`.
 
-`note` is cleared when a conversion starts and set in two cases. (1) Low memory: on builds with a
+`note` is cleared when a conversion starts and set in three cases. (1) Low memory: on builds with a
 low-memory threshold (the device: 112640 bytes of free heap, in practice whenever the Wi-Fi access
 point is running) the run is limited to a 128 px wide working image and 5000 path points, and the
 note reads like "Memory is low while Wi-Fi is on: converted at reduced size (128 px wide, at most
 5000 movements)." (2) Otherwise, when the `detail` level asks for a working image wider than
 `max_working_width` (width = 40 + 24 x detail), the note says the detail level was limited to that
-width. The wording may change; treat it as display text.
+width. (3) The line drawing (`line_drawing`) chooses its tier, 1 (finest) to 5, from the work
+memory free when it starts; (1) and (2) do not apply to it. Below tier 1 the note says so, for
+example "Less detail: the free memory (24 KB) allowed line drawing tier 3 of 5 (0.75 px per unit)."
+When not even tier 5 fits, the conversion fails with `out_of_memory`. The wording may change; treat
+it as display text.
 
 ### 5.5 Jobs
 
@@ -445,7 +457,7 @@ invalid nothing changes.
 
 | Section | Key | Type | Valid values |
 |---|---|---|---|
-| (top) | `version` | int | Must be 1 if sent (`415` otherwise) |
+| (top) | `version` | int | 1 or 2 if sent (`415` otherwise); the device writes 2. Version 2 (ADR-000215): conversion settings may name `line_drawing`, and the default of `drawing.profile` is `Lines`. A stored version 1 file whose `drawing.profile` is version 1's default, `Photograph`, loads with `Lines`; any other profile is kept |
 | `system` | `first_run_done` | bool | |
 | | `kiosk` | bool | `true` (default): the touchscreen starts in the simple mode; `false`: in full mode. A stored file without the key loads with `true` |
 | `machine` | `name` | string | Valid name (1..40 bytes) |
@@ -463,7 +475,7 @@ invalid nothing changes.
 | | `acceleration`, `deceleration` | number | 10..20000 units/s2 |
 | | `smoothing` | int | 0..100 |
 | | `hold_motors_when_idle` | bool | |
-| `drawing` | `profile` | string | Valid name (existence is not checked) |
+| `drawing` | `profile` | string | Valid name (existence is not checked). Default `Lines` |
 | | `quality` | int | 0..2 |
 | `display` | `brightness` | int | 5..100 |
 | | `timeout_seconds` | int | 0 (never) or 15..3600 |

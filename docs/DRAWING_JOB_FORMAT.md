@@ -1,8 +1,8 @@
 # Drawing job format ("SOTJ")
 
 A drawing job is the stored form of one finished drawing: metadata plus a single continuous path. This document
-describes format version 1 as implemented in `core/jobs/job.cpp`, how jobs are stored and validated, and how a job
-moves through its life cycle.
+describes format version 2 as implemented in `core/jobs/job.cpp` (which also reads version 1, section 10), how jobs
+are stored and validated, and how a job moves through its life cycle.
 
 ## 1. Purpose and design goals
 
@@ -23,7 +23,7 @@ All integers are little-endian.
 | Offset | Size | Field | Content |
 |---|---|---|---|
 | 0 | 4 | magic | ASCII `SOTJ` |
-| 4 | 1 | version | format version, currently 1 |
+| 4 | 1 | version | format version: written as 2; 1 and 2 are read |
 | 5 | 1 | flags | written as 0; not examined by the reader |
 | 6 | 2 | reserved | written as 0; not examined by the reader |
 | 8 | 4 | headerLength | `H`, bytes of header JSON (2..16384) |
@@ -41,12 +41,12 @@ The header is one JSON object. Fields written by `JobHeader::toJson`, and how `J
 
 | Field | Type | Meaning | Validation on read |
 |---|---|---|---|
-| `format_version` | integer | format version | must be 1, else `Unsupported`; a missing field reads as 0 and is also `Unsupported` |
+| `format_version` | integer | format version (written as 2) | must be 1 or 2, else `Unsupported`; a missing field reads as 0 and is also `Unsupported` |
 | `id` | string | job identifier, also the file name | 1..48 characters from `A-Z a-z 0-9 _ -`, else `Corrupt` |
 | `name` | string | display name | 1..40 bytes, no control characters, no `/` or `\`, no leading or trailing space, else `Corrupt` |
 | `created` | integer | Unix seconds, 0 when the clock was unknown | none |
 | `artwork_id` | string | source artwork, may be empty | empty or a valid identifier, else `Corrupt` |
-| `algorithm` | string | algorithm key, for readers that only want a summary | written only; not read |
+| `algorithm` | string | algorithm key (`threshold`, `floyd`, `bayer`, `halftone`, `stipple`, `contour`, `grayscale`, `vector`, and since version 2 `line_drawing`), for readers that only want a summary | written only; not read |
 | `style` | string | style key | written only; not read |
 | `settings` | object | every conversion parameter by key (see IMAGE_PROCESSING.md), plus `name` and `builtin` (always false in a job) | must be an object; known keys must be numbers within range; algorithm and style must be compatible; unknown keys are ignored, missing keys take defaults; any failure is `Corrupt` |
 | `width`, `height` | integer | drawing size in drawing units | each 1..32000, else `Corrupt` |
@@ -128,7 +128,7 @@ end of the path and is stored in the last four bytes, little-endian.
 | 1 | File is at least 28 bytes | `Corrupt` "The job file is truncated" |
 | 2 | The first four bytes are `SOTJ` | `Corrupt` "Not a Sketch-O-Tron job file" |
 | 3 | CRC-32 is computed over the file (verdict in step 6); then the header is read: | read failure: `Corrupt` / `IoError` |
-| 3b | Version byte is 1 | `Unsupported` "Unsupported job format version N" |
+| 3b | Version byte is 1 or 2 | `Unsupported` "Unsupported job format version N" |
 | 3c | `headerLength` is 2..16384 and fits the file | `Corrupt` "The job header length is invalid" |
 | 3d | Header parses as JSON | `Corrupt` "The job header is not valid JSON" |
 | 3e | Header fields (section 3) | `Corrupt`, or `Unsupported` for `format_version` and `coordinates` |
@@ -199,10 +199,19 @@ reader also accepts non-minimal encodings of a value.
 
 ## 10. Versioning
 
-What a version 1 reader does:
+| Version | Since | Change |
+|---|---|---|
+| 1 | V1 | the format as described here |
+| 2 | REQ-CHAT-20261205-017 (ADR-000215) | the conversion settings may name the algorithm `line_drawing` (`algorithm` value 8, the on-device line drawing), which a version 1 reader does not know. Layout, path encoding, checksum and every other field are version 1's |
 
-- A version byte other than 1, or a header `format_version` other than 1: `Unsupported`, with the version number in
-  the message.
+Every job is written as version 2 (`kJobFormatVersion`), also one first read as version 1 and written again. A
+version 1 file is read as before: its settings never name `line_drawing`.
+
+What the reader does:
+
+- A version byte other than 1 or 2, or a header `format_version` other than 1 or 2: `Unsupported`, with the version
+  number in the message. A version 1 reader (older firmware) refuses every version 2 job this way, so a job made with
+  the line drawing is reported as unsupported there, not as damaged.
 - An unknown `coordinates` value: `Unsupported`.
 - Unknown header fields and unknown settings keys: ignored. Missing settings keys: defaults.
 - Flags and reserved bytes: ignored.
@@ -214,7 +223,7 @@ What follows for future changes (a consequence of the reader above, not existing
 - Any change to the binary layout, the path encoding, the checksum or the meaning of an existing field needs a new
   version byte **and** `format_version`, so that older readers refuse the file as unsupported.
 - The flags and reserved bytes cannot signal an incompatible change, because version 1 readers do not look at them.
-- A reader for a new version should keep accepting version 1.
+- A reader for a new version should keep accepting the earlier versions (version 2 reads version 1).
 
 ## 11. Job state machine
 
