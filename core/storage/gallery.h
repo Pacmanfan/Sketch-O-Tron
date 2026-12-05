@@ -1,0 +1,110 @@
+// Sketch-O-Tron — the built-in gallery: a read-only bundle of pictures on the
+// memory card (REQ-CHAT-20261205-008, ADR-000212, SOT-GAL-001..006).
+//
+// The bundle is a folder made on a PC by tools/gallery/build_gallery.py:
+//   /gallery/index.tsv     versioned text index, one record per line
+//   /gallery/<id>.png      the picture at the stored size (8-bit grey, <= 160 px)
+//   /gallery/<id>.t.png    its thumbnail, at most 64 x 48
+// index.tsv (tab-separated; '#' lines other than the first are comments):
+//   #sot-gallery <TAB> 1 <TAB> <pictures>
+//   C <TAB> key <TAB> label
+//   P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
+//     <TAB> looks(a,b,c) <TAB> kind <TAB> WxH <TAB> flags(starter) <TAB> description <TAB> source <TAB> licence
+// Records of an unknown type and fields after the last are ignored (later
+// versions may add them); a record that cannot be read is skipped and named
+// in problems().
+//
+// Memory: open() reads the index once, keeping the categories and, per
+// picture, where its record is (16 bytes); a page of pictures is read from
+// the file when it is shown, and pictures and thumbnails are decoded one at
+// a time. Nothing here writes: the bundle stays as it was copied.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "common/status.h"
+#include "image/image.h"
+#include "storage/filesystem.h"
+
+namespace sot {
+
+enum class Difficulty : uint8_t { Easy = 0, Medium, Advanced };
+const char* difficultyKey(Difficulty d);     // "easy" | "medium" | "advanced"
+const char* difficultyLabel(Difficulty d);   // "Easy" | "Medium" | "Advanced"
+
+constexpr const char* kGalleryDir = "/gallery";
+constexpr int kGalleryFormat = 1;
+constexpr size_t kMaxGalleryCategories = 16;
+constexpr size_t kMaxGalleryPictures = 256;
+constexpr size_t kMaxGalleryLine = 1024;
+constexpr size_t kMaxGalleryThumbBytes = 16 * 1024;
+
+struct GalleryCategory {
+    std::string key;
+    std::string label;
+    uint16_t count = 0;   // pictures in it
+};
+
+struct GalleryPicture {
+    std::string id;                     // [a-z0-9_-], at most 40 characters
+    std::string name;
+    std::vector<std::string> categories;
+    Difficulty difficulty = Difficulty::Medium;
+    float minutes = 0;                  // estimated by the builder for its reference machine
+    std::vector<std::string> looks;     // recommended looks (keys of looks()), best first
+    std::string kind;                   // raster | vector | generated
+    int width = 0, height = 0;          // the stored picture
+    bool starter = false;               // added to the library once when the gallery is first found
+    std::string description, source, licence;
+};
+
+class Gallery {
+public:
+    explicit Gallery(IFileSystem& fs, std::string dir = kGalleryDir) : fs_(fs), dir_(std::move(dir)) {}
+
+    // Reads the index. A store without the folder has no gallery (not an
+    // error); an index that cannot be used is reported and leaves none.
+    Status open();
+    bool available() const { return available_; }
+    const std::vector<std::string>& problems() const { return problems_; }
+
+    const std::vector<GalleryCategory>& categories() const { return categories_; }
+    size_t size() const { return entries_.size(); }
+    // Pictures in category `category` (an index into categories(); -1: all).
+    size_t count(int category) const;
+    // The pictures of a category from position `first`, at most `n`, read from the index.
+    Status page(int category, size_t first, size_t n, std::vector<GalleryPicture>& out) const;
+    Status find(const std::string& id, GalleryPicture& out) const;
+    std::vector<std::string> starters() const;   // ids, in index order
+
+    // The picture file as stored (for the library's normal import), at most maxBytes.
+    Status readPicture(const std::string& id, size_t maxBytes, std::string& data) const;
+    Status loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
+    Status loadThumb(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
+
+    // One picture record (the line without its newline), against the known categories.
+    static Status parsePicture(const std::string& line, const std::vector<GalleryCategory>& categories, GalleryPicture& out,
+                               uint16_t* categoryMask = nullptr, std::vector<std::string>* unknownCategories = nullptr);
+    static bool validId(const std::string& id);
+
+private:
+    struct Entry {
+        uint32_t offset = 0;   // of the record in index.tsv
+        uint32_t idHash = 0;
+        uint16_t length = 0;   // of the record, without its newline
+        uint16_t categories = 0;
+        bool starter = false;
+    };
+    Status readRecord(IReadStream& in, const Entry& e, GalleryPicture& out) const;
+    void problem(const std::string& text);
+
+    IFileSystem& fs_;
+    std::string dir_;
+    bool available_ = false;
+    std::vector<GalleryCategory> categories_;
+    std::vector<Entry> entries_;
+    std::vector<std::string> problems_;
+};
+
+}  // namespace sot

@@ -26,6 +26,7 @@
 #include "motion/motion_engine.h"
 #include "motion/sim_stepper.h"
 #include "position/position_manager.h"
+#include "storage/gallery.h"
 #include "storage/library.h"
 
 namespace sot {
@@ -122,6 +123,8 @@ public:
     // ---- subsystems (read access for the UIs) -------------------------------------
     Logger& log() { return log_; }
     Library& library() { return library_; }
+    // The built-in gallery on the memory card (read-only; ADR-000212).
+    const Gallery& gallery() const { return gallery_; }
     SettingsStore& settingsStore() { return settings_; }
     const Settings& settings() const { return settings_.get(); }
     PositionManager& position() { return position_; }
@@ -137,6 +140,11 @@ public:
     // Makes an artwork the current one and loads its saved conversion settings.
     Status selectArtwork(const std::string& id);
     const Workspace& workspace() const { return ws_; }
+    // Uses a gallery picture (SOT-GAL-003): its copy in the library (made by
+    // the normal import the first time, linked as "gallery:<id>", with the
+    // picture's recommended look saved as its conversion) becomes the current
+    // artwork. The bundle itself is only read.
+    Status useGalleryPicture(const std::string& galleryId, ArtworkMeta* out = nullptr);
     Status setWorkingSettings(const ConversionSettings& s);
     Status applyProfile(const std::string& profileName);
     // Starts conversion in the background; with `withPath` the drawing path,
@@ -250,10 +258,14 @@ private:
     void endRun(JobState finalState, const char* result);
     void feedMotion();
     Status requireIdleMotion() const;
+    ConversionSettings defaultConversion() const;
+    Status galleryCopy(const std::string& galleryId, ArtworkMeta& out);
+    void seedArtwork();
 
     Platform p_;
     Logger log_;
     Library library_;
+    Gallery gallery_;
     SettingsStore settings_;
     PositionManager position_;
     MotionEngine motion_;

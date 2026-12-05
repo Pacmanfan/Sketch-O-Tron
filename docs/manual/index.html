@@ -247,15 +247,30 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 
 <h3>Step 1: Picture</h3>
 <div class="two">
-  <figure class="screen"><img src="img/kiosk-1-picture.png" alt="Simple mode step 1: a picture with arrows either side, From phone and Next: Style buttons"></figure>
+  <figure class="screen"><img src="img/kiosk-1-picture.png" alt="Simple mode step 1: a picture with arrows either side, Gallery, Phone and Next: Style buttons"></figure>
   <div>
     <ul>
       <li><b>◀ ▶</b>, or a tap on the picture, show the other pictures.</li>
       <li><span class="kbd">Next: Style</span> takes the picture shown.</li>
-      <li><span class="btn2">From phone</span> adds your own picture (section 7).</li>
+      <li><span class="btn2">Gallery</span> opens the pictures that come with Sketch-O-Tron (below).</li>
+      <li><span class="btn2">Phone</span> adds your own picture (section 7).</li>
     </ul>
   </div>
 </div>
+
+<h4>The gallery</h4>
+<p>The gallery is a collection of pictures chosen to draw well on an Etch A Sketch: animals, plants, buildings, space, machines, faces and patterns, a <b>showcase</b> of the drawing styles, and <b>calibration</b> charts for checking the machine. It lives on the memory card (section 11).</p>
+<div class="screens">
+  <figure class="screen"><img src="img/kiosk-8-gallery-subjects.png" alt="Gallery: the subjects, each with its number of pictures, and arrows for the next page"><figcaption>Choose a subject. The arrows at the bottom show more.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-8-gallery-pictures.png" alt="Gallery: four pictures of a subject, each with its name and difficulty"><figcaption>Each picture with its name and how hard it is to draw.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-8-gallery-picture.png" alt="Gallery: one picture large with its difficulty, a description, the looks it suits and Next: Style"><figcaption>One picture, what it is and the looks it suits: <span class="kbd">Next: Style</span>.</figcaption></figure>
+</div>
+<ul>
+  <li><b>Easy</b> pictures draw quickly and forgive a lot; <b>Advanced</b> ones have much detail or large dark areas and take longest. The difficulty was measured by drawing every picture in every look on a computer.</li>
+  <li><span class="kbd">Next: Style</span> puts a copy of the picture with your pictures and opens Style at the look that suits it best. Nothing moves until you start the drawing in step 3.</li>
+  <li>Choosing the same picture again uses the same copy. You can delete the copy like any picture; the gallery itself never changes.</li>
+  <li>If it says <i>No gallery found</i>, the gallery folder is not on the memory card (section 11).</li>
+</ul>
 
 <h3>Step 2: Style</h3>
 <div class="two">
@@ -319,7 +334,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <figure class="screen"><img src="img/kiosk-6-phone-received.png" alt="Picture received"><figcaption>Picture received: <span class="kbd">Continue</span>.</figcaption></figure>
 </div>
 <ol class="steps">
-  <li>In step 1, tap <span class="btn2">From phone</span>. Sketch-O-Tron switches on its own Wi-Fi network, called <b>Sketch-O-Tron</b>. It has no password and no internet.</li>
+  <li>In step 1, tap <span class="btn2">Phone</span>. Sketch-O-Tron switches on its own Wi-Fi network, called <b>Sketch-O-Tron</b>. It has no password and no internet.</li>
   <li>On your phone, join that network, then open the address shown on the screen in the browser (normally <code>http://192.168.4.1/</code>).</li>
   <li>Choose a picture (PNG, JPEG or BMP) and upload it. Large photos are made smaller automatically.</li>
   <li><i>Picture received</i> appears. Tap <span class="kbd">Continue</span>: the Wi-Fi switches off and the picture opens in Style.</li>
@@ -479,10 +494,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <h2><span class="n">11</span> The memory card</h2>
 <ul>
   <li>A microSD card in the front slot holds your pictures and drawings. Without a card, the internal storage (about 1.9 MB) is used.</li>
-  <li>Use a FAT-formatted card. Sketch-O-Tron never formats a card; a new card gets four sample pictures.</li>
+  <li>Use a FAT-formatted card. Sketch-O-Tron never formats a card; a new card gets four sample pictures, or a few pictures from the gallery when the gallery is on it.</li>
   <li><b>Insert or remove the card only with the power off.</b> The card is checked at start-up.</li>
   <li>Settings stay in the internal storage, so they are kept when you change cards.</li>
 </ul>
+<h3>The gallery on the card</h3>
+<p>The gallery is the folder <code>gallery</code> in the root of the memory card. From a copy of the project, <code>python3 tools/gallery/build_gallery.py --copy-to /path/to/card</code> makes it and copies it (about 400 KB). Switch on with the card in: the gallery's starter pictures are added to your pictures once, and the <span class="btn2">Gallery</span> button shows them all. Sketch-O-Tron only reads this folder; to update the gallery, copy a new one over it.</p>
 <h3>This manual on the card</h3>
 <p>Copy the folder <code>manual</code> (this page and its <code>img</code> folder) to the root of the memory card. Then, with Wi-Fi on, the manual opens at <code>http://192.168.4.1/manual/</code>, and the browser interface shows a <b>User manual</b> link. From a copy of the project, <code>python3 docs/manual/build_manual.py --copy-to /path/to/card</code> does the copying.</p>
 </section>
@@ -505,6 +522,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <tr><td><i>… enters the safe zone at the edges</i></td><td>The drawing comes closer to the edges than the edge safe zone allows: it was made for a bigger area or a smaller zone. Convert the picture again, or lower the zone (Settings, Machine).</td></tr>
   <tr><td>The phone cannot open the page</td><td>Stay connected to the Sketch-O-Tron network even if the phone says there is no internet; type the address exactly, with <code>http://</code>.</td></tr>
   <tr><td>Storage full</td><td>Delete pictures or drawings in full mode, or put in a memory card.</td></tr>
+  <tr><td><i>No gallery found</i></td><td>The <code>gallery</code> folder is not on the memory card, or there is no card. Copy it to the card (section 11) and switch on again.</td></tr>
+  <tr><td>A gallery picture says <i>missing</i></td><td>Its file is not in the card's <code>gallery</code> folder: copy the whole folder again.</td></tr>
 </table></div>
 </section>
 

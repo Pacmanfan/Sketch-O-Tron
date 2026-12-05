@@ -1,7 +1,10 @@
 // End-to-end tests of the application core: the standalone workflow of
 // section 26, the safety rules of section 22 and restart behaviour.
+#include <algorithm>
+
 #include "common/util.h"
 #include "fixtures.h"
+#include "image/looks.h"
 #include "network/api.h"
 #include "test.h"
 
@@ -1198,4 +1201,124 @@ TEST(app_kiosk_start_blocker_accepts_the_unsaved_path_and_nothing_else) {
     REQUIRE_OK(r.app->jog(5, 0, 100, kTouch));
     r.runUntil([&] { return !r.app->motion().moving(); });
     CHECK_CODE(r.app->startBlocker(true), ErrorCode::InvalidState); // every other check is the same: not at the origin
+}
+
+// ---- the built-in gallery (SOT-GAL-003, SOT-GAL-005; ADR-000212) -----------------------------------
+
+namespace {
+// Every file of the bundle, to prove that nothing a user does changes it.
+std::vector<std::pair<std::string, std::string>> bundleBytes(MemFileSystem& fs) {
+    std::vector<std::pair<std::string, std::string>> out;
+    std::vector<FileInfo> files;
+    if (!fs.list("/gallery", files).ok()) return out;
+    for (const auto& f : files) {
+        std::string data;
+        (void)fs.readFile("/gallery/" + f.name, data, 1 << 20);
+        out.emplace_back(f.name, data);
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+const ArtworkMeta* copyOf(Application& app, const std::string& galleryId) {
+    for (const auto& a : app.library().artworks())
+        if (a.parentId == "gallery:" + galleryId) return &a;
+    return nullptr;
+}
+int lookIndex(const char* key) {
+    for (size_t i = 0; i < looks().size(); i++)
+        if (std::string(looks()[i].key) == key) return static_cast<int>(i);
+    return -1;
+}
+}  // namespace
+
+TEST(app_gallery_starters_become_the_default_pictures_once) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    const auto before = bundleBytes(*storage);
+    {
+        AppRig r(storage);
+        REQUIRE(r.app->gallery().available());
+        CHECK_EQ(r.app->gallery().size(), static_cast<size_t>(8));
+        // A new store with a gallery: its starters instead of the generated samples.
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(2));
+        const ArtworkMeta* a0 = copyOf(*r.app, "a0");
+        REQUIRE(a0 != nullptr);
+        CHECK(copyOf(*r.app, "a3") != nullptr);
+        CHECK_EQ(a0->name, std::string("Picture 0"));
+        CHECK(a0->processed);                                     // its recommended look is saved with it
+        int choice[kLookControls];
+        CHECK_EQ(findLook(a0->settings, choice), lookIndex("crosshatch"));
+        CHECK(r.app->library().filtered(ArtworkFilter::All).front()->parentId == "gallery:a0");   // the first starter is shown first
+        REQUIRE_OK(r.app->deleteArtwork(copyOf(*r.app, "a3")->id));
+    }
+    {
+        AppRig r(storage);                                         // a restart adds nothing again
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(1));
+        CHECK(copyOf(*r.app, "a3") == nullptr);
+    }
+    CHECK(bundleBytes(*storage) == before);
+    // A store that was started without a gallery keeps its samples and gets the starters once the gallery is there.
+    auto older = std::make_shared<MemFileSystem>();
+    { AppRig r(older); CHECK_EQ(r.app->library().artworks().size(), sampleArtworks().size()); }
+    writeTestGallery(*older);
+    {
+        AppRig r(older);
+        CHECK_EQ(r.app->library().artworks().size(), sampleArtworks().size() + 2);
+        CHECK(copyOf(*r.app, "a0") != nullptr);
+    }    // A gallery without starter pictures leaves the generated samples as the defaults.
+    auto plain = std::make_shared<MemFileSystem>();
+    writeTestGallery(*plain);
+    std::string* index = plain->raw("/gallery/index.tsv");
+    REQUIRE(index != nullptr);
+    for (size_t at; (at = index->find("\tstarter\t")) != std::string::npos;) index->replace(at, 9, "\t\t");
+    {
+        AppRig r(plain);
+        REQUIRE(r.app->gallery().available());
+        CHECK(r.app->gallery().starters().empty());
+        CHECK_EQ(r.app->library().artworks().size(), sampleArtworks().size());
+    }
+}
+
+TEST(app_gallery_picture_is_used_through_a_copy_and_the_bundle_never_changes) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    AppRig r(storage);
+    const auto before = bundleBytes(*storage);
+    const size_t start = r.app->library().artworks().size();
+    ArtworkMeta copy;
+    REQUIRE_OK(r.app->useGalleryPicture("a1", &copy));
+    CHECK_EQ(r.app->workspace().artworkId, copy.id);
+    CHECK_EQ(copy.parentId, std::string("gallery:a1"));
+    CHECK_EQ(copy.name, std::string("Picture 1"));
+    CHECK_EQ(r.app->library().artworks().size(), start + 1);
+    int choice[kLookControls];
+    CHECK_EQ(findLook(r.app->workspace().settings, choice), lookIndex("photo"));   // the recommended look
+    // The copy goes through the normal pipeline like any picture.
+    REQUIRE_OK(r.app->startProcessing(true));
+    REQUIRE(r.runUntil([&] { return !r.app->processing(); }));
+    REQUIRE_OK(r.app->processingStatus());
+    CHECK(r.app->workspace().hasPath);
+    std::string jobId;
+    REQUIRE_OK(r.app->saveJob("gallery job", &jobId));
+    // Choosing it again uses the same copy.
+    ArtworkMeta again;
+    REQUIRE_OK(r.app->useGalleryPicture("a1", &again));
+    CHECK_EQ(again.id, copy.id);
+    CHECK_EQ(r.app->library().artworks().size(), start + 1);
+    // Whatever happens to the copy, the bundle stays as it was; a deleted copy is made again.
+    REQUIRE_OK(r.app->library().rename(copy.id, "Renamed"));
+    REQUIRE_OK(r.app->deleteJob(jobId));
+    REQUIRE_OK(r.app->deleteArtwork(copy.id));
+    REQUIRE_OK(r.app->useGalleryPicture("a1", &again));
+    CHECK(again.id != copy.id);
+    CHECK(bundleBytes(*storage) == before);
+    // Failures name the reason and add nothing.
+    const size_t now = r.app->library().artworks().size();
+    REQUIRE_OK(storage->remove("/gallery/a2.png"));
+    Status st = r.app->useGalleryPicture("a2");
+    CHECK(st.code == ErrorCode::NotFound);
+    CHECK(st.message.find("missing") != std::string::npos);
+    CHECK(r.app->useGalleryPicture("zz").code == ErrorCode::NotFound);
+    CHECK(r.app->useGalleryPicture("../art").code == ErrorCode::NotFound);
+    CHECK_EQ(r.app->library().artworks().size(), now);
 }

@@ -1,0 +1,128 @@
+# The built-in art gallery
+
+Sketch-O-Tron comes with a gallery of pictures chosen to draw well on an Etch
+A Sketch: subjects such as animals, plants, buildings, space, machines, faces
+and patterns, an **Algorithm Showcase** whose pictures show what each look
+does, and **Calibration & Test** charts for checking a machine. It is browsed
+in the simple mode (`docs/KIOSK.md`, step 1 Picture, **Gallery**).
+
+Requirements SOT-GAL-001..006 (`docs/requirements/sketch_o_tron.md`), design
+ADR-000212, request REQ-CHAT-20261205-008 (the owner's prompt:
+`docs/ART_GALLERY_PROMPT.md`).
+
+![Subjects](images/kiosk/kiosk-8-gallery-subjects.png) ![Pictures](images/kiosk/kiosk-8-gallery-pictures.png) ![One picture](images/kiosk/kiosk-8-gallery-picture.png)
+
+## Putting it on the card
+
+The gallery is the folder `gallery` in the root of the memory card. It is
+built on a computer (Python 3 with Pillow, and librsvg through PyGObject for
+the vector pictures) and needs the desktop build for its analysis
+(`build/debug/sot-art-lab`, `docs/BUILD_AND_TEST.md`):
+
+```bash
+python3 tools/gallery/build_gallery.py                                  # -> build/gallery (about 400 KB), build/gallery-analysis
+python3 tools/gallery/build_gallery.py --copy-to /media/$USER/CARD      # and copy it to CARD/gallery
+```
+
+Switch the device on with the card in. The device only reads the folder; to
+change the gallery, copy a new one over it. The simulator uses it the same
+way: `sketch-o-tron-sim --card DIR` with the folder in `DIR/gallery`.
+
+## How it is used
+
+* **Gallery** on the Picture screen: subjects (six to a page, with their
+  number of pictures) → a subject's pictures (four to a page: thumbnail,
+  name, difficulty) → one picture large with its difficulty, description and
+  the looks it suits → **Next: Style**.
+* **Next: Style** imports a copy of the picture into the library through the
+  normal import (the copy is linked to its source: `gallery:<id>`), saves its
+  best look as its conversion and opens the Style screen at that look. All
+  eight looks are still a tap away. Nothing moves before **Start drawing**.
+* Choosing the same picture again uses the same copy; a deleted copy is made
+  again when it is chosen. The copy is an ordinary picture from then on.
+* **Default pictures.** The first time a gallery is found, its *starter*
+  pictures are added to the library once, the first starter shown first. A
+  store that finds the gallery on its first start gets them instead of the
+  four generated samples; a gallery without starters leaves the samples. A
+  factory reset forgets that the starters were added.
+
+## What is in it
+
+`examples/gallery/catalog.json` is the gallery's data: per picture its id,
+name, file, kind (raster, vector, generated), categories, description,
+source and licence, and whether it is a starter; showcase pictures list the
+looks they demonstrate. `examples/gallery/PROVENANCE.md` says where every
+picture comes from.
+
+* **The owner's pictures** (24, `examples/artwork/*.jpeg`), identified and
+  labelled from their content. Their licence is not confirmed, so they are
+  not in the public repository (PROVENANCE.md); without them the builder
+  leaves them out with a note.
+* **Vector art** (`examples/gallery/vector/*.svg`): the F-1 jet, a mandala, a
+  spirograph, the café-wall illusion and the six calibration charts (lines,
+  circles, checkerboard, grey steps, resolution wedges, alignment marks).
+  `examples/gallery/make_art.py` writes them; the builder rasterizes them at
+  the stored size. On the device they are pictures like any other: there is
+  no SVG renderer and no second drawing engine.
+* **Generated pictures** (`examples/gallery/generated/*.png`): a shaded
+  sphere, clouds and a brick wall, and two of the regression images (a
+  smooth portrait and a logo).
+
+To add a picture: put the file under `examples/`, add an entry to
+`catalog.json` (an id of `a-z 0-9 _ -`, ASCII text: the touchscreen font has
+no other characters), record its source in PROVENANCE.md and build again.
+
+## Recommended looks and difficulty
+
+The builder runs `sot-art-lab analyze` (`tools/art_lab/art_lab.cpp`): every
+picture is converted with every look through the device's own pipeline and
+limits, for the owner's machine (559 × 388 units, edge safe zone 20), the
+path is rendered as the stylus line, and the result is scored against the
+picture:
+
+* **structure**: how well the drawing's light and dark follow the picture
+  (for outline looks, its edges), a band-pass correlation;
+* **tone**: how close the drawing's local darkness is to the picture's;
+* score = 50 × structure + 50 × tone. Ink match and SSIM are reported for
+  comparison.
+
+The three best looks are recommended, best first (a showcase picture: its
+own looks, best first). The difficulty adds two measurements that do not
+depend on that choice, each 0–2 points:
+
+| Measurement | 0 | 1 | 2 |
+|---|---|---|---|
+| Outline detail: movements of the Line art look | under 250 | under 600 | 600 or more |
+| Tone to fill: minutes of the Photo look | under 10 | under 18 | 18 or more |
+
+Easy is 0–1 points, Medium 2, Advanced 3–4. The minutes shown are those of
+the first recommended look. Every score is in
+`build/gallery-analysis/report.md`.
+
+## The bundle on the card
+
+| File | Content |
+|---|---|
+| `index.tsv` | the index, UTF-8 text, tab-separated, one record per line |
+| `<id>.png` | the picture: 8-bit grey, 160 pixels on the long side (the device's stored size), at most 64 KB |
+| `<id>.t.png` | its thumbnail, at most 64 × 48 |
+| `PROVENANCE.md` | copied from `examples/gallery/` |
+
+`index.tsv`, format 1:
+
+```text
+#sot-gallery <TAB> 1 <TAB> <number of pictures>
+C <TAB> key <TAB> label
+P <TAB> id <TAB> categories(a,b) <TAB> name <TAB> easy|medium|advanced <TAB> minutes
+  <TAB> looks(a,b,c) <TAB> raster|vector|generated <TAB> WxH <TAB> flags(starter)
+  <TAB> description <TAB> source <TAB> licence
+```
+
+Lines starting with `#` after the first are comments; records of another
+type and fields after the last are ignored (a later format may add them). The
+device (`core/storage/gallery.*`) reads the index once and keeps only the
+categories (at most 16) and 16 bytes per picture (at most 256); it reads a
+page of records, a picture or a thumbnail when it is shown. A record it
+cannot read is skipped and named in the log; an index of another kind or a
+newer format leaves no gallery; a missing picture file is reported when it is
+used. Nothing writes to the folder.

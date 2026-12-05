@@ -15,13 +15,27 @@ Back is always at the bottom left, the next step at the bottom right
 * ◀ ▶ or a tap on the picture show the other pictures. The amber frame and
   ✓ mark the picture chosen last.
 * **Next: Style** takes the picture shown.
-* **From phone** adds your own picture (below).
+* **Gallery** opens the built-in gallery (below).
+* **Phone** adds your own picture (below). Without Wi-Fi (a board built
+  without it) there is only **Gallery**.
+
+### Gallery
+
+![Subjects](images/kiosk/kiosk-8-gallery-subjects.png) ![Pictures](images/kiosk/kiosk-8-gallery-pictures.png) ![One picture](images/kiosk/kiosk-8-gallery-picture.png)
+
+The pictures that come with Sketch-O-Tron, in subjects (with an **Algorithm
+Showcase** and **Calibration & Test** charts): a subject's pictures show
+their thumbnail, name and difficulty (Easy, Medium, Advanced); one picture
+shows what it is and the looks it suits. **Next: Style** adds a copy to the
+pictures (once) and opens Style at its best look. The gallery is a folder on
+the memory card (`docs/ART_GALLERY.md`); without it the screen says how to
+add it.
 
 ### From phone
 
 ![From phone](images/kiosk/kiosk-6-phone-waiting.png) ![Received](images/kiosk/kiosk-6-phone-received.png)
 
-1. Tap **From phone**. Sketch-O-Tron switches on its own Wi-Fi network (no
+1. Tap **Phone**. Sketch-O-Tron switches on its own Wi-Fi network (no
    password, no internet).
 2. On your phone, join the network shown and open the address shown.
 3. Upload a picture in the page that opens.

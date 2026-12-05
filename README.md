@@ -57,7 +57,7 @@ Etch A Sketch to erase it, jog to the start, set the origin, draw.
 | Document | Content |
 |---|---|
 | [User manual](https://pacmanfan.github.io/Sketch-O-Tron/manual/) (`docs/manual/`), [build guide](https://pacmanfan.github.io/Sketch-O-Tron/build/) (`docs/build/`) | using it, every screen, calibration, troubleshooting; building one |
-| `docs/KIOSK.md`, `docs/GALLERY.md` | the simple mode; screenshots and CAD renderings |
+| `docs/KIOSK.md`, `docs/ART_GALLERY.md`, `docs/GALLERY.md` | the simple mode; the built-in art gallery; screenshots and CAD renderings |
 | `docs/ARCHITECTURE.md`, `docs/requirements/sketch_o_tron.md` | structure and safety model; the requirements and their tests |
 | `docs/IMAGE_PROCESSING.md`, `docs/DRAWING_JOB_FORMAT.md`, `docs/API.md` | algorithms and styles, job files, browser API |
 | `docs/HARDWARE_ABSTRACTION.md`, `docs/CYD_CONFIGURATION.md`, `docs/BUILD_AND_TEST.md` | hardware interfaces; the board and its variants; building, flashing, tests |

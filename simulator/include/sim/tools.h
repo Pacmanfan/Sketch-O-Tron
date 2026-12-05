@@ -29,9 +29,11 @@ Status runPipeline(const GrayImage& source, const ConversionSettings& settings, 
 int toolConvert(const std::string& imagePath, const std::string& profile, const std::vector<std::string>& overrides,
                 const std::string& outDir, bool embeddedLimits);
 
-// Walks every screen of the touchscreen UI headlessly and saves PNGs.
-// Returns the number of screenshots written (0 on failure).
-int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names = nullptr);
+// Walks every screen of the touchscreen UI headlessly and saves PNGs; with
+// galleryDir (a bundle from tools/gallery/build_gallery.py) also the gallery
+// screens. Returns the number of screenshots written (0 on failure).
+int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names = nullptr,
+                    const std::string& galleryDir = "");
 
 // Measures conversion and path generation for every built-in profile on the
 // sample artwork and writes a Markdown report.

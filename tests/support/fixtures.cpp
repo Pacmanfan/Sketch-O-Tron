@@ -72,6 +72,29 @@ NetworkLinkStatus TestNetwork::status() {
     return st;
 }
 
+std::vector<std::string> writeTestGallery(IFileSystem& fs) {
+    (void)fs.makeDir("/gallery");
+    std::vector<std::string> ids;
+    std::string index = "#sot-gallery\t1\t8\nC\tanimals\tAnimals\nC\tcalibration\tCalibration & Test\n# a comment\n";
+    const char* difficulty[3] = {"easy", "medium", "advanced"};
+    for (int i = 0; i < 8; i++) {
+        const bool chart = i == 7;
+        const std::string id = chart ? "c0" : "a" + std::to_string(i);
+        const std::string cats = chart ? "calibration,animals" : "animals";
+        const std::string looks = i == 0 ? "crosshatch,photo" : chart ? "line_art" : "photo,halftone";
+        const std::string flags = (i == 0 || i == 3) ? "starter" : "";
+        index += "P\t" + id + "\t" + cats + "\t" + (chart ? std::string("Chart") : "Picture " + std::to_string(i)) + "\t" + difficulty[i % 3] +
+                 "\t" + std::to_string(2 + i) + ".5\t" + looks + "\t" + (chart ? "vector" : "raster") + "\t160x120\t" + flags +
+                 "\tA test picture.\ttest fixture\ttest licence\n";
+        const std::string png = encodePng(photoImage(160, 120)), thumb = encodePng(photoImage(64, 48));
+        (void)fs.writeFile("/gallery/" + id + ".png", png.data(), png.size());
+        (void)fs.writeFile("/gallery/" + id + ".t.png", thumb.data(), thumb.size());
+        ids.push_back(id);
+    }
+    (void)fs.writeFile("/gallery/index.tsv", index.data(), index.size());
+    return ids;
+}
+
 AppRig::AppRig(std::shared_ptr<MemFileSystem> storage, bool withNetwork, IStepperDriver* hardware) : fs(storage ? storage : std::make_shared<MemFileSystem>()) {
     clock.setUnixTime(1700000000);
     Platform p;

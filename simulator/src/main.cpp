@@ -26,7 +26,9 @@ static void usage() {
         "      --no-workbench      touchscreen window only\n"
         "      --headless          no windows (browser interface only)\n"
         "  sketch-o-tron-sim convert --image FILE --profile NAME --out DIR [--set key=value]... [--embedded-limits]\n"
-        "  sketch-o-tron-sim screenshots --out DIR        save PNGs of every touchscreen screen (full and simple mode)\n"
+        "  sketch-o-tron-sim screenshots --out DIR [--gallery DIR]\n"
+        "                                                 save PNGs of every touchscreen screen (full and simple mode;\n"
+        "                                                 with a gallery bundle folder also the gallery)\n"
         "  sketch-o-tron-sim looks --out DIR              the simple mode's looks on the samples (path PNGs, looks.tsv)\n"
         "  sketch-o-tron-sim motionbus --out DIR [--speed U/S] [--rate N] [--overhead US]\n"
         "                                                 V3: every look through the MCP23017 backend on the modeled bus\n"
@@ -67,7 +69,7 @@ int main(int argc, char** argv) {
     }
     if (mode == "screenshots") {
         std::string out = value("--out", "screenshots");
-        int n = toolScreenshots(out, out + "/.data");
+        int n = toolScreenshots(out, out + "/.data", nullptr, value("--gallery", ""));
         printf("%d screenshot(s) written to %s\n", n, out.c_str());
         return n > 0 ? 0 : 1;
     }

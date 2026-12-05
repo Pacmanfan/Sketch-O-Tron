@@ -1,0 +1,783 @@
+// Sketch-O-Tron art lab (REQ-CHAT-20261205-003): how close does each simple-mode
+// look come to the picture it draws, and which settings bring it closest?
+//
+// Every sample picture is drawn in every look through the device's own
+// conversion pipeline (runConversionPipeline, the embedded resource limits,
+// the owner's machine: 559 x 388 units, a 20-unit edge safe zone, the default
+// motion settings). The planned path is rendered the way the stylus leaves it
+// on the toy (a line about 0.4 mm wide, joins included) and compared with the
+// picture, framed the same way:
+//
+//   ssim   structural similarity of the two, both slightly blurred (1.5 px of
+//          the comparison grid, about 0.8 mm): shapes, edges and local tone;
+//   tone   1 - mean |darkness difference| / 0.5 after a stronger blur
+//          (2.5 px, about 1.3 mm): the overall light and dark at arm's length;
+//          both averaged where the picture or the drawing has ink, so blank
+//          paper left blank earns nothing;
+//   ink    (column "edges") F1 of the ink: precision = drawn ink within 1 mm of
+//          the picture's ink, recall = the picture's ink within 1 mm of drawn
+//          ink. It tells a line drawn slightly beside the original (fine) from
+//          a scribble over blank paper (not), which pixel measures cannot.
+//   structure  correlation, at the scale of the picture's features (0.8 to
+//          2.5 mm), of the drawing with what its style sets out to draw: the
+//          picture's edges for line art and sketch, its tones for raster,
+//          dithers, stippling and hatching, the better of the two for
+//          outline + shading. It is what makes the drawing recognizable.
+//   score  100 x (0.5 structure + 0.5 tone); ssim and ink are reported only.
+//
+// The weights were chosen by comparing the rankings with the rendered sheets
+// (sheet command) on line drawings, engravings and smooth tones; they are a
+// measurement aid, not a model of perception.
+//
+// Nothing here converts images or plans paths: that is the core, as on the
+// device. This file only measures the result.
+//
+//   sot-art-lab baseline [--out DIR]            every look at its start choices
+//   sot-art-lab tune [--rounds N] [--cap MIN]   coordinate search per look
+//   sot-art-lab sheet LOOK k=v ... [--out DIR]  render one setting for all samples
+//   sot-art-lab analyze --bundle DIR --refs DIR --ids a,b,...
+//                                               the gallery builder's analysis: every look
+//                                               of every bundled picture, as TSV on stdout
+//   --pictures-from DIR --ids a,b,...           with baseline/tune/sheet: use bundled
+//                                               pictures (DIR/<id>.png) instead of the samples
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <map>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "application/app.h"
+#include "common/util.h"
+#include "application/pipeline.h"
+#include "configuration/settings.h"
+#include "drawing/planner.h"
+#include "image/convert.h"
+#include "image/decode.h"
+#include "image/image.h"
+#include "image/looks.h"
+#include "image/settings.h"
+#include "platform/desktop_platform.h"
+#include "platform/posix_fs.h"
+
+using namespace sot;
+
+namespace {
+
+// ---- the owner's machine ------------------------------------------------------
+constexpr int kDrawW = 559, kDrawH = 388, kMargin = 20;
+double gLineUnits = 1.6;          // stylus line width in drawing units (0.256 mm per unit)
+constexpr int kSuper = 2;         // render supersampling, pixels per unit
+constexpr int kCompareW = 260;    // comparison grid width (about 2 units per pixel)
+
+struct Plane {   // darkness 0 (empty) .. 1 (black), row-major
+    int w = 0, h = 0;
+    std::vector<float> v;
+    void make(int W, int H) { w = W; h = H; v.assign(static_cast<size_t>(W) * H, 0.f); }
+    float& at(int x, int y) { return v[static_cast<size_t>(y) * w + x]; }
+    float at(int x, int y) const { return v[static_cast<size_t>(y) * w + x]; }
+};
+
+Plane darknessOf(const GrayImage& g) {
+    Plane p;
+    p.make(g.width(), g.height());
+    for (int y = 0; y < g.height(); y++)
+        for (int x = 0; x < g.width(); x++) p.at(x, y) = 1.f - g.at(x, y) / 255.f;
+    return p;
+}
+
+// Area-average resampling (any ratio): each output pixel is the mean of the
+// input area it covers.
+Plane resample(const Plane& in, int W, int H) {
+    Plane out;
+    out.make(W, H);
+    const double fx = static_cast<double>(in.w) / W, fy = static_cast<double>(in.h) / H;
+    for (int y = 0; y < H; y++) {
+        const double y0 = y * fy, y1 = (y + 1) * fy;
+        for (int x = 0; x < W; x++) {
+            const double x0 = x * fx, x1 = (x + 1) * fx;
+            double sum = 0, area = 0;
+            for (int yy = static_cast<int>(y0); yy < static_cast<int>(std::ceil(y1)) && yy < in.h; yy++) {
+                const double wy = std::min(y1, yy + 1.0) - std::max(y0, static_cast<double>(yy));
+                if (wy <= 0) continue;
+                for (int xx = static_cast<int>(x0); xx < static_cast<int>(std::ceil(x1)) && xx < in.w; xx++) {
+                    const double wx = std::min(x1, xx + 1.0) - std::max(x0, static_cast<double>(xx));
+                    if (wx <= 0) continue;
+                    sum += in.at(xx, yy) * wx * wy;
+                    area += wx * wy;
+                }
+            }
+            out.at(x, y) = area > 0 ? static_cast<float>(sum / area) : 0.f;
+        }
+    }
+    return out;
+}
+
+Plane blur(const Plane& in, double sigma) {
+    if (sigma <= 0) return in;
+    const int r = static_cast<int>(std::ceil(sigma * 3));
+    std::vector<float> k(static_cast<size_t>(2 * r + 1));
+    float ks = 0;
+    for (int i = -r; i <= r; i++) ks += k[static_cast<size_t>(i + r)] = static_cast<float>(std::exp(-0.5 * i * i / (sigma * sigma)));
+    for (auto& e : k) e /= ks;
+    Plane t, o;
+    t.make(in.w, in.h);
+    o.make(in.w, in.h);
+    for (int y = 0; y < in.h; y++)
+        for (int x = 0; x < in.w; x++) {
+            float s = 0;
+            for (int i = -r; i <= r; i++) s += k[static_cast<size_t>(i + r)] * in.at(clampT(x + i, 0, in.w - 1), y);
+            t.at(x, y) = s;
+        }
+    for (int y = 0; y < in.h; y++)
+        for (int x = 0; x < in.w; x++) {
+            float s = 0;
+            for (int i = -r; i <= r; i++) s += k[static_cast<size_t>(i + r)] * t.at(x, clampT(y + i, 0, in.h - 1));
+            o.at(x, y) = s;
+        }
+    return o;
+}
+
+// The stylus line: every segment stamped with a disk of the line width on a
+// supersampled canvas; a pixel is either scraped clean or not.
+Plane renderStylus(const std::vector<IPt>& path) {
+    Plane c;
+    c.make(kDrawW * kSuper, kDrawH * kSuper);
+    const double rad = gLineUnits * kSuper / 2.0;
+    const int ri = static_cast<int>(std::ceil(rad));
+    auto stamp = [&](double cx, double cy) {
+        for (int y = static_cast<int>(cy) - ri; y <= static_cast<int>(cy) + ri; y++)
+            for (int x = static_cast<int>(cx) - ri; x <= static_cast<int>(cx) + ri; x++) {
+                if (x < 0 || y < 0 || x >= c.w || y >= c.h) continue;
+                const double dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+                if (dx * dx + dy * dy <= rad * rad) c.at(x, y) = 1.f;
+            }
+    };
+    for (size_t i = 1; i < path.size(); i++) {
+        const double ax = path[i - 1].x * kSuper, ay = path[i - 1].y * kSuper, bx = path[i].x * kSuper, by = path[i].y * kSuper;
+        const double len = std::hypot(bx - ax, by - ay);
+        const int n = std::max(1, static_cast<int>(std::ceil(len / 0.5)));
+        for (int s = 0; s <= n; s++) stamp(ax + (bx - ax) * s / n, ay + (by - ay) * s / n);
+    }
+    return c;
+}
+
+// The area inside the margin, where the picture is drawn.
+Plane innerArea(const Plane& full) {
+    Plane o;
+    const int x0 = kMargin * kSuper, y0 = kMargin * kSuper;
+    o.make((kDrawW - 2 * kMargin) * kSuper, (kDrawH - 2 * kMargin) * kSuper);
+    for (int y = 0; y < o.h; y++)
+        for (int x = 0; x < o.w; x++) o.at(x, y) = full.at(x0 + x, y0 + y);
+    return o;
+}
+
+// Where the picture or the drawing has ink (blurred darkness above 0.08): the
+// measures are averaged there, so blank paper left blank is not a merit, while
+// ink where the picture has none, and none where it has some, both count.
+std::vector<char> inkMask(const Plane& a, const Plane& b) {
+    std::vector<char> m(a.v.size());
+    for (size_t i = 0; i < a.v.size(); i++) m[i] = a.v[i] > 0.08f || b.v[i] > 0.08f;
+    return m;
+}
+
+double ssim(const Plane& a, const Plane& b, const std::vector<char>& mask) {
+    Plane aa = a, bb = b, ab = a;
+    for (size_t i = 0; i < a.v.size(); i++) {
+        aa.v[i] = a.v[i] * a.v[i];
+        bb.v[i] = b.v[i] * b.v[i];
+        ab.v[i] = a.v[i] * b.v[i];
+    }
+    const Plane ma = blur(a, 1.5), mb = blur(b, 1.5), saa = blur(aa, 1.5), sbb = blur(bb, 1.5), sab = blur(ab, 1.5);
+    const double c1 = 0.01 * 0.01, c2 = 0.03 * 0.03;
+    double sum = 0;
+    size_t n = 0;
+    for (size_t i = 0; i < a.v.size(); i++) {
+        if (!mask[i]) continue;
+        const double mx = ma.v[i], my = mb.v[i];
+        const double vx = saa.v[i] - mx * mx, vy = sbb.v[i] - my * my, cxy = sab.v[i] - mx * my;
+        sum += ((2 * mx * my + c1) * (2 * cxy + c2)) / ((mx * mx + my * my + c1) * (vx + vy + c2));
+        n++;
+    }
+    return n ? sum / static_cast<double>(n) : 1.0;
+}
+
+// Chamfer distance (3-4 weights / 3 = pixels) from every pixel to the nearest
+// one set in `on`.
+std::vector<float> distanceTo(const std::vector<char>& on, int w, int h) {
+    const float inf = 1e9f;
+    std::vector<float> d(on.size());
+    for (size_t i = 0; i < on.size(); i++) d[i] = on[i] ? 0.f : inf;
+    auto at = [&](int x, int y) -> float& { return d[static_cast<size_t>(y) * w + x]; };
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            float v = at(x, y);
+            if (x > 0) v = std::min(v, at(x - 1, y) + 3);
+            if (y > 0) v = std::min(v, at(x, y - 1) + 3);
+            if (x > 0 && y > 0) v = std::min(v, at(x - 1, y - 1) + 4);
+            if (x + 1 < w && y > 0) v = std::min(v, at(x + 1, y - 1) + 4);
+            at(x, y) = v;
+        }
+    for (int y = h - 1; y >= 0; y--)
+        for (int x = w - 1; x >= 0; x--) {
+            float v = at(x, y);
+            if (x + 1 < w) v = std::min(v, at(x + 1, y) + 3);
+            if (y + 1 < h) v = std::min(v, at(x, y + 1) + 3);
+            if (x + 1 < w && y + 1 < h) v = std::min(v, at(x + 1, y + 1) + 4);
+            if (x > 0 && y + 1 < h) v = std::min(v, at(x - 1, y + 1) + 4);
+            at(x, y) = v;
+        }
+    for (auto& v : d) v /= 3.f;
+    return d;
+}
+
+// Ink match with a tolerance: precision = drawn ink lying within `tol` pixels
+// of the picture's ink, recall = the picture's ink lying within `tol` of drawn
+// ink; F1 of the two. The picture's ink is where it is darker than half; the
+// drawing's where the stylus covered at least 30 % of a pixel. A line drawn
+// 1 mm beside the original counts, a scribble across blank paper does not.
+double inkF1(const Plane& drawn, const Plane& ref, double tol) {
+    std::vector<char> di(drawn.v.size()), ri(ref.v.size());
+    size_t nd = 0, nr = 0;
+    for (size_t i = 0; i < drawn.v.size(); i++) {
+        di[i] = drawn.v[i] >= 0.3f;
+        ri[i] = ref.v[i] >= 0.5f;
+        nd += di[i];
+        nr += ri[i];
+    }
+    if (nr == 0) return nd == 0 ? 1.0 : 0.0;
+    if (nd == 0) return 0.0;
+    const std::vector<float> toRef = distanceTo(ri, ref.w, ref.h), toDrawn = distanceTo(di, drawn.w, drawn.h);
+    size_t hitD = 0, hitR = 0;
+    for (size_t i = 0; i < di.size(); i++) {
+        if (di[i] && toRef[i] <= tol) hitD++;
+        if (ri[i] && toDrawn[i] <= tol) hitR++;
+    }
+    const double precision = static_cast<double>(hitD) / static_cast<double>(nd), recall = static_cast<double>(hitR) / static_cast<double>(nr);
+    return precision + recall > 0 ? 2 * precision * recall / (precision + recall) : 0.0;
+}
+
+// Structure at the scale of a picture's features: both images band-passed
+// (difference of Gaussians, 1.5 and 5 comparison pixels: about 3 to 10 units,
+// 0.8 to 2.5 mm), then correlated. The band removes scan-line texture (finer)
+// and the overall tone (coarser), and keeps what makes a picture
+// recognizable: eyes, outlines, windows. A scribble or a uniform hatch in the
+// right outline correlates poorly; a raster or a line drawing that follows
+// the features correlates well.
+double bandCorrelation(const Plane& a, const Plane& b) {
+    const Plane a1 = blur(a, 1.5), a2 = blur(a, 5.0), b1 = blur(b, 1.5), b2 = blur(b, 5.0);
+    double sab = 0, saa = 0, sbb = 0;
+    for (size_t i = 0; i < a.v.size(); i++) {
+        const double x = a1.v[i] - a2.v[i], y = b1.v[i] - b2.v[i];
+        sab += x * y;
+        saa += x * x;
+        sbb += y * y;
+    }
+    return saa > 0 && sbb > 0 ? sab / std::sqrt(saa * sbb) : 0.0;
+}
+
+// The picture's edges as an image: gradient magnitude of the slightly blurred
+// picture, scaled so its strongest 1 % of edges are 1.
+Plane edgeMap(const Plane& ref) {
+    const Plane b = blur(ref, 1.0);
+    Plane e;
+    e.make(b.w, b.h);
+    std::vector<float> mags;
+    for (int y = 1; y + 1 < b.h; y++)
+        for (int x = 1; x + 1 < b.w; x++) {
+            const float gx = b.at(x + 1, y) - b.at(x - 1, y), gy = b.at(x, y + 1) - b.at(x, y - 1);
+            e.at(x, y) = std::sqrt(gx * gx + gy * gy);
+            mags.push_back(e.at(x, y));
+        }
+    if (mags.empty()) return e;
+    std::nth_element(mags.begin(), mags.begin() + static_cast<long>(mags.size() * 99 / 100), mags.end());
+    const float top = std::max(mags[mags.size() * 99 / 100], 1e-4f);
+    for (auto& v : e.v) v = std::min(1.f, v / top);
+    return e;
+}
+
+[[maybe_unused]] double gradientCorrelation(const Plane& a, const Plane& b) {
+    auto grad = [](const Plane& p) {
+        std::vector<double> g(p.v.size(), 0.0);
+        for (int y = 1; y + 1 < p.h; y++)
+            for (int x = 1; x + 1 < p.w; x++) {
+                const double gx = p.at(x + 1, y) - p.at(x - 1, y), gy = p.at(x, y + 1) - p.at(x, y - 1);
+                g[static_cast<size_t>(y) * p.w + x] = std::sqrt(gx * gx + gy * gy);
+            }
+        return g;
+    };
+    const std::vector<double> ga = grad(a), gb = grad(b);
+    double ma = 0, mb = 0;
+    for (size_t i = 0; i < ga.size(); i++) { ma += ga[i]; mb += gb[i]; }
+    ma /= static_cast<double>(ga.size());
+    mb /= static_cast<double>(gb.size());
+    double sab = 0, saa = 0, sbb = 0;
+    for (size_t i = 0; i < ga.size(); i++) {
+        sab += (ga[i] - ma) * (gb[i] - mb);
+        saa += (ga[i] - ma) * (ga[i] - ma);
+        sbb += (gb[i] - mb) * (gb[i] - mb);
+    }
+    return saa > 0 && sbb > 0 ? sab / std::sqrt(saa * sbb) : 0.0;
+}
+
+// ---- pictures -----------------------------------------------------------------
+struct Picture {
+    std::string name;
+    GrayImage original;   // 240 x 172, as rendered
+    GrayImage stored;     // what the device keeps (160 on the long side)
+};
+
+// A bundled gallery picture as the device stores it after its normal import
+// (decodeImage with the device's limits, then the stored size), and its
+// reference: a larger rendering of the same source when one is given.
+bool loadBundled(const std::string& bundle, const std::string& refs, const std::string& id, Picture& p, std::string& error) {
+    const ResourceLimits dev = ResourceLimits::embedded();
+    std::string data;
+    if (!readHostFile(bundle + "/" + id + ".png", data)) {
+        error = "missing " + bundle + "/" + id + ".png";
+        return false;
+    }
+    GrayImage decoded;
+    Status st = decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), dev, decoded);
+    if (!st.ok()) {
+        error = id + ": " + st.message;
+        return false;
+    }
+    if (!fitWithin(decoded, dev.maxNormalizedDim, p.stored).ok()) {
+        error = id + ": resize failed";
+        return false;
+    }
+    p.name = id;
+    std::string ref;
+    if (!refs.empty() && readHostFile(refs + "/" + id + ".png", ref) &&
+        decodeImage(reinterpret_cast<const uint8_t*>(ref.data()), ref.size(), ResourceLimits::desktop(), p.original).ok())
+        return true;
+    p.original = GrayImage();
+    p.original.create(p.stored.width(), p.stored.height());
+    memcpy(p.original.data(), p.stored.data(), p.stored.size());
+    return true;
+}
+
+std::vector<std::string> gIds;
+std::string gFrom, gRefs;
+
+std::vector<Picture> pictures(const std::vector<std::string>& only) {
+    std::vector<Picture> out;
+    if (!gFrom.empty()) {
+        for (const auto& id : gIds) {
+            Picture p;
+            std::string error;
+            if (loadBundled(gFrom, gRefs, id, p, error))
+                out.push_back(std::move(p));
+            else
+                fprintf(stderr, "%s\n", error.c_str());
+        }
+        return out;
+    }
+    const ResourceLimits dev = ResourceLimits::embedded();
+    for (const auto& s : sampleArtworks()) {
+        if (!only.empty() && std::find(only.begin(), only.end(), s.name) == only.end()) continue;
+        Picture p;
+        p.name = s.name;
+        p.original.create(240, 172);
+        s.render(p.original);
+        if (!fitWithin(p.original, dev.maxNormalizedDim, p.stored).ok()) continue;
+        out.push_back(std::move(p));
+    }
+    return out;
+}
+
+// The picture framed for the drawing area (same crop as the pipeline), as
+// darkness on the comparison grid.
+Plane reference(const Picture& pic, const ConversionSettings& s, int cw, int ch) {
+    ConversionSettings framing = s;
+    GrayImage framed;
+    const double aspect = static_cast<double>(kDrawW - 2 * kMargin) / (kDrawH - 2 * kMargin);
+    // Framed from the original (sharper than the stored copy); the crop is the same.
+    if (!frameImage(pic.original, framing, aspect, ResourceLimits::desktop(), framed).ok()) return Plane();
+    return resample(darknessOf(framed), cw, ch);
+}
+
+struct Result {
+    bool ok = false;
+    std::string error;
+    double ssim = 0, tone = 0, edges = 0, structure = 0, score = 0, minutes = 0;
+    size_t points = 0;
+    Plane drawn;   // inner area, 1 px per unit (for sheets)
+};
+
+int compareH() { return static_cast<int>(std::lround(static_cast<double>(kCompareW) * (kDrawH - 2 * kMargin) / (kDrawW - 2 * kMargin))); }
+
+Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawing) {
+    Result r;
+    Settings machine;   // the default motion settings are the owner's (120 / 90 units/s, 400 units/s^2)
+    PipelineInput in;
+    in.source = &pic.stored;
+    in.settings = s;
+    in.drawWidth = kDrawW;
+    in.drawHeight = kDrawH;
+    in.margin = kMargin;
+    in.limits = ResourceLimits::embedded();
+    in.kinematics = machine.motion.kinematics(qualitySpeedFactor(s.quality()));
+    PipelineOutput out;
+    Status st = runConversionPipeline(in, out);
+    if (!st.ok()) {
+        r.error = st.message;
+        return r;
+    }
+    r.points = out.path.size();
+    r.minutes = out.estimatedSeconds / 60.0;
+    const Plane inner = innerArea(renderStylus(out.path));
+    const int cw = kCompareW, ch = compareH();
+    const Plane drawn = resample(inner, cw, ch);
+    const Plane ref = reference(pic, s, cw, ch);
+    if (ref.v.empty()) {
+        r.error = "framing failed";
+        return r;
+    }
+    const Plane d1 = blur(drawn, 1.5), r1 = blur(ref, 1.5);
+    const std::vector<char> mask = inkMask(d1, r1);
+    r.ssim = ssim(d1, r1, mask);
+    double mae = 0;
+    size_t inked = 0;
+    const Plane d2 = blur(drawn, 2.5), r2 = blur(ref, 2.5);
+    for (size_t i = 0; i < d2.v.size(); i++)
+        if (mask[i]) {
+            mae += std::fabs(d2.v[i] - r2.v[i]);
+            inked++;
+        }
+    mae = inked ? mae / static_cast<double>(inked) : 0.0;
+    r.tone = 1.0 - std::min(1.0, mae / 0.5);
+    r.edges = inkF1(drawn, ref, 2.0);   // 2 comparison pixels: about 4 units, 1 mm
+    // A drawing may render the picture's tones (raster, dither, hatching) or its
+    // edges (line art, sketch): it is compared with both and keeps the better.
+    // What the style sets out to draw: outlines (line art, sketch) are compared
+    // with the picture's edges, tones (raster, dithers, stippling, hatching)
+    // with its tones, outline + shading with whichever matches better. The
+    // tone term then counts what an outline drawing leaves out.
+    const bool outlines = s.style() == Style::Outline || s.style() == Style::Sketch;
+    const double toneCorr = outlines ? 0.0 : bandCorrelation(drawn, ref);
+    const double edgeCorr = (outlines || s.style() == Style::OutlineShade) ? bandCorrelation(drawn, edgeMap(ref)) : 0.0;
+    r.structure = std::max(0.0, std::max(toneCorr, edgeCorr));
+    r.score = 100.0 * (0.5 * r.structure + 0.5 * r.tone);
+    if (keepDrawing) r.drawn = resample(inner, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin);
+    r.ok = true;
+    return r;
+}
+
+// ---- parallel evaluation ------------------------------------------------------
+void parallelFor(size_t n, const std::function<void(size_t)>& fn) {
+    const unsigned threads = std::max(1u, std::thread::hardware_concurrency());
+    std::atomic<size_t> next(0);
+    std::vector<std::thread> pool;
+    for (unsigned t = 0; t < threads; t++)
+        pool.emplace_back([&] {
+            for (size_t i = next++; i < n; i = next++) fn(i);
+        });
+    for (auto& th : pool) th.join();
+}
+
+struct Mean {
+    double score = 0, ssim = 0, tone = 0, edges = 0, minutes = 0, maxMinutes = 0;
+    int failed = 0;
+    std::string error;
+};
+
+Mean meanOf(const std::vector<Result>& rs) {
+    Mean m;
+    int n = 0;
+    for (const auto& r : rs) {
+        if (!r.ok) {
+            m.failed++;
+            m.error = r.error;
+            continue;
+        }
+        n++;
+        m.score += r.score;
+        m.ssim += r.ssim;
+        m.tone += r.tone;
+        m.edges += r.edges;
+        m.minutes += r.minutes;
+        m.maxMinutes = std::max(m.maxMinutes, r.minutes);
+    }
+    if (n) {
+        m.score /= n;
+        m.ssim /= n;
+        m.tone /= n;
+        m.edges /= n;
+        m.minutes /= n;
+    }
+    return m;
+}
+
+// ---- output -------------------------------------------------------------------
+std::string gOut = "tmp/art_lab";
+
+void savePlane(const Plane& p, const std::string& path) {
+    // The toy's look: dark-grey lines on a silver-grey screen.
+    GrayImage g;
+    g.create(p.w, p.h);
+    for (int y = 0; y < p.h; y++)
+        for (int x = 0; x < p.w; x++) g.at(x, y) = static_cast<uint8_t>(clampT(static_cast<int>(205 - 165 * p.at(x, y) + 0.5), 0, 255));
+    std::string png = encodePng(g);
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return;
+    fwrite(png.data(), 1, png.size(), f);
+    fclose(f);
+}
+
+// One sheet per picture: the picture and its drawings, tiled 3 across at half size.
+void saveSheet(const Picture& pic, const std::vector<std::pair<std::string, Result>>& tiles, const std::string& path) {
+    const int tw = (kDrawW - 2 * kMargin) / 2, th = (kDrawH - 2 * kMargin) / 2, gap = 6;
+    const int n = static_cast<int>(tiles.size()) + 1, cols = 3, rows = (n + cols - 1) / cols;
+    Plane sheet;
+    sheet.make(cols * tw + (cols + 1) * gap, rows * th + (rows + 1) * gap);
+    for (auto& v : sheet.v) v = -1.f;   // marks the background below
+    auto blit = [&](const Plane& p, int idx) {
+        const Plane s = resample(p, tw, th);
+        const int ox = gap + (idx % cols) * (tw + gap), oy = gap + (idx / cols) * (th + gap);
+        for (int y = 0; y < th; y++)
+            for (int x = 0; x < tw; x++) sheet.at(ox + x, oy + y) = s.at(x, y);
+    };
+    ConversionSettings neutral;
+    blit(reference(pic, neutral, tw, th), 0);
+    for (size_t i = 0; i < tiles.size(); i++)
+        if (tiles[i].second.ok) blit(tiles[i].second.drawn, static_cast<int>(i) + 1);
+    GrayImage g;
+    g.create(sheet.w, sheet.h);
+    for (int y = 0; y < sheet.h; y++)
+        for (int x = 0; x < sheet.w; x++) {
+            const float v = sheet.at(x, y);
+            g.at(x, y) = v < 0 ? 255 : static_cast<uint8_t>(clampT(static_cast<int>(205 - 165 * v + 0.5), 0, 255));
+        }
+    std::string png = encodePng(g);
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return;
+    fwrite(png.data(), 1, png.size(), f);
+    fclose(f);
+}
+
+// ---- looks and their tunable parameters ---------------------------------------
+ConversionSettings startSettings(const Look& look) {
+    int choice[kLookControls];
+    lookStartChoices(look, choice);
+    return applyLook(look, ConversionSettings(), choice);
+}
+
+std::vector<Param> tunable(const ConversionSettings& s) {
+    std::vector<Param> out;
+    const ParamInfo* t = paramTable();
+    for (int i = 0; i < static_cast<int>(Param::Count); i++) {
+        const ParamInfo& p = t[i];
+        const std::string g = p.group;
+        if (p.id == Param::Seed || p.id == Param::Invert || p.id == Param::Algorithm || p.id == Param::Style || p.id == Param::Quality) continue;
+        if (g == "frame" && p.id != Param::Detail) continue;
+        if (!paramApplies(p, s.algorithm(), s.style())) continue;
+        if (p.max <= p.min) continue;
+        out.push_back(p.id);
+    }
+    return out;
+}
+
+std::vector<int> candidates(Param id, int current, int round) {
+    const ParamInfo& p = paramTable()[static_cast<int>(id)];
+    std::vector<int> v;
+    const int span = p.max - p.min;
+    if (p.choices || span <= 6) {
+        for (int x = p.min; x <= p.max; x++) v.push_back(x);
+    } else {
+        // round 1: across the range; later rounds: around the current value
+        const int steps = 6;
+        const double width = round <= 1 ? span : std::max(2.0, span / std::pow(3.0, round - 1));
+        for (int i = 0; i <= steps; i++) {
+            const int x = static_cast<int>(std::lround(current - width / 2 + width * i / steps));
+            v.push_back(clampT(x, p.min, p.max));
+        }
+        if (round <= 1)
+            for (int i = 0; i <= steps; i++) v.push_back(p.min + static_cast<int>(std::lround(span * static_cast<double>(i) / steps)));
+    }
+    v.push_back(current);
+    std::sort(v.begin(), v.end());
+    v.erase(std::unique(v.begin(), v.end()), v.end());
+    return v;
+}
+
+double objective(const Mean& m, double capMinutes) {
+    if (m.failed) return -1e9;
+    double o = m.score;
+    if (m.minutes > capMinutes) o -= 20.0 * (m.minutes - capMinutes) / capMinutes;   // too slow for an Etch A Sketch
+    return o;
+}
+
+std::vector<Result> runAll(const std::vector<Picture>& pics, const ConversionSettings& s, bool keep) {
+    std::vector<Result> rs(pics.size());
+    parallelFor(pics.size(), [&](size_t i) { rs[i] = evaluate(pics[i], s, keep); });
+    return rs;
+}
+
+std::string describe(const ConversionSettings& s, const ConversionSettings& base) {
+    std::string out;
+    const ParamInfo* t = paramTable();
+    for (int i = 0; i < static_cast<int>(Param::Count); i++)
+        if (s.v[i] != base.v[i]) out += std::string(out.empty() ? "" : " ") + t[i].key + "=" + std::to_string(s.v[i]);
+    return out.empty() ? "(unchanged)" : out;
+}
+
+int argInt(int argc, char** argv, const char* name, int def) {
+    for (int i = 1; i + 1 < argc; i++)
+        if (!strcmp(argv[i], name)) return atoi(argv[i + 1]);
+    return def;
+}
+std::string argStr(int argc, char** argv, const char* name, const std::string& def) {
+    for (int i = 1; i + 1 < argc; i++)
+        if (!strcmp(argv[i], name)) return argv[i + 1];
+    return def;
+}
+std::vector<std::string> argList(int argc, char** argv, const char* name) {
+    std::vector<std::string> out;
+    std::string s = argStr(argc, argv, name, "");
+    size_t pos = 0;
+    while (!s.empty() && pos <= s.size()) {
+        size_t c = s.find(',', pos);
+        out.push_back(s.substr(pos, c == std::string::npos ? std::string::npos : c - pos));
+        if (c == std::string::npos) break;
+        pos = c + 1;
+    }
+    return out;
+}
+
+void printRow(FILE* f, const std::string& a, const std::string& b, const Mean& m) {
+    fprintf(f, "%-14s %-22s %6.1f %6.3f %6.3f %6.3f %7.1f %7.1f%s\n", a.c_str(), b.c_str(), m.score, m.ssim, m.tone, m.edges, m.minutes, m.maxMinutes,
+            m.failed ? ("  FAILED x" + std::to_string(m.failed) + ": " + m.error).c_str() : "");
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        fprintf(stderr, "usage: sot-art-lab baseline|tune|sheet ... [--out DIR] [--pictures A,B] [--looks a,b] [--line UNITS]\n");
+        return 2;
+    }
+    const std::string cmd = argv[1];
+    gOut = argStr(argc, argv, "--out", gOut);
+    gLineUnits = atof(argStr(argc, argv, "--line", "1.6").c_str());
+    gIds = argList(argc, argv, "--ids");
+    gFrom = argStr(argc, argv, cmd == "analyze" ? "--bundle" : "--pictures-from", "");
+    gRefs = argStr(argc, argv, "--refs", "");
+    if (cmd == "analyze") {
+        // id, look, ok, score, ssim, tone, edges, minutes, movements: every look at its start choices
+        if (gFrom.empty() || gIds.empty()) {
+            fprintf(stderr, "analyze needs --bundle DIR and --ids a,b,...\n");
+            return 2;
+        }
+        const std::vector<Picture> pics = pictures({});
+        if (pics.size() != gIds.size()) return 1;
+        const std::vector<Look>& all = looks();
+        std::vector<Result> rs(pics.size() * all.size());
+        parallelFor(rs.size(), [&](size_t i) { rs[i] = evaluate(pics[i / all.size()], startSettings(all[i % all.size()]), false); });
+        printf("id\tlook\tok\tscore\tssim\ttone\tedges\tstructure\tminutes\tmovements\terror\n");
+        for (size_t i = 0; i < rs.size(); i++) {
+            const Result& r = rs[i];
+            printf("%s\t%s\t%d\t%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.2f\t%zu\t%s\n", pics[i / all.size()].name.c_str(), all[i % all.size()].key, r.ok ? 1 : 0,
+                   r.score, r.ssim, r.tone, r.edges, r.structure, r.minutes, r.points, r.error.c_str());
+        }
+        return 0;
+    }
+    makeHostDirs(gOut);
+    const std::vector<Picture> pics = pictures(argList(argc, argv, "--pictures"));
+    const std::vector<std::string> onlyLooks = argList(argc, argv, "--looks");
+    auto wanted = [&](const Look& l) { return onlyLooks.empty() || std::find(onlyLooks.begin(), onlyLooks.end(), l.key) != onlyLooks.end(); };
+    printf("%-14s %-22s %6s %6s %6s %6s %7s %7s\n", "look", "picture", "score", "ssim", "tone", "edges", "min", "maxmin");
+
+    if (cmd == "baseline" || cmd == "sheet") {
+        // sheet: one look with explicit values, e.g. sheet photo contrast=20 raster_spacing=2
+        std::map<std::string, std::vector<std::pair<std::string, Result>>> perPicture;
+        for (const Look& look : looks()) {
+            if (!wanted(look)) continue;
+            ConversionSettings s = startSettings(look);
+            if (cmd == "sheet") {
+                for (int i = 2; i < argc; i++) {
+                    const char* eq = strchr(argv[i], '=');
+                    if (!eq || argv[i][0] == '-') continue;
+                    const ParamInfo* p = findParam(std::string(static_cast<const char*>(argv[i]), eq));
+                    if (p) s.set(p->id, atoi(eq + 1));
+                }
+            }
+            const std::vector<Result> rs = runAll(pics, s, true);
+            for (size_t i = 0; i < pics.size(); i++) {
+                Mean one = meanOf({rs[i]});
+                printRow(stdout, look.key, pics[i].name, one);
+                perPicture[pics[i].name].push_back({look.key, rs[i]});
+            }
+            printRow(stdout, look.key, "MEAN", meanOf(rs));
+            fflush(stdout);
+        }
+        for (const auto& pic : pics) saveSheet(pic, perPicture[pic.name], gOut + "/" + pic.name + ".png");
+        return 0;
+    }
+
+    if (cmd == "tune") {
+        const int rounds = argInt(argc, argv, "--rounds", 3);
+        const double cap = atof(argStr(argc, argv, "--cap", "30").c_str());
+        FILE* log = fopen((gOut + "/tune.txt").c_str(), "w");
+        for (const Look& look : looks()) {
+            if (!wanted(look)) continue;
+            const ConversionSettings start = startSettings(look);
+            ConversionSettings best = start;
+            Mean bestMean = meanOf(runAll(pics, best, false));
+            double bestObj = objective(bestMean, cap);
+            printRow(stdout, look.key, "start", bestMean);
+            if (log) printRow(log, look.key, "start", bestMean);
+            const std::vector<Param> params = tunable(start);
+            for (int round = 1; round <= rounds; round++) {
+                bool improved = false;
+                for (Param id : params) {
+                    const std::vector<int> vals = candidates(id, best.get(id), round);
+                    std::vector<ConversionSettings> trial(vals.size(), best);
+                    for (size_t k = 0; k < vals.size(); k++) trial[k].set(id, vals[k]);
+                    // every (candidate, picture) pair in parallel
+                    std::vector<Result> rs(vals.size() * pics.size());
+                    parallelFor(rs.size(), [&](size_t i) { rs[i] = evaluate(pics[i % pics.size()], trial[i / pics.size()], false); });
+                    for (size_t k = 0; k < vals.size(); k++) {
+                        const Mean m = meanOf(std::vector<Result>(rs.begin() + static_cast<long>(k * pics.size()), rs.begin() + static_cast<long>((k + 1) * pics.size())));
+                        const double o = objective(m, cap);
+                        if (o > bestObj + 0.05) {
+                            bestObj = o;
+                            bestMean = m;
+                            best = trial[k];
+                            improved = true;
+                        }
+                    }
+                }
+                const std::string label = "round " + std::to_string(round);
+                printRow(stdout, look.key, label, bestMean);
+                printf("    %s\n", describe(best, start).c_str());
+                if (log) {
+                    printRow(log, look.key, label, bestMean);
+                    fprintf(log, "    %s\n", describe(best, start).c_str());
+                }
+                fflush(stdout);
+                if (!improved) break;
+            }
+            // Sheets of the result.
+            const std::vector<Result> rs = runAll(pics, best, true);
+            for (size_t i = 0; i < pics.size(); i++) {
+                printRow(stdout, look.key, "  " + pics[i].name, meanOf({rs[i]}));
+                if (log) printRow(log, look.key, "  " + pics[i].name, meanOf({rs[i]}));
+                savePlane(rs[i].drawn, gOut + "/" + std::string(look.key) + "-" + pics[i].name + ".png");
+            }
+            if (log) fflush(log);
+        }
+        if (log) fclose(log);
+        return 0;
+    }
+    fprintf(stderr, "unknown command %s\n", cmd.c_str());
+    return 2;
+}

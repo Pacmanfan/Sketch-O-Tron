@@ -40,6 +40,13 @@ target_include_directories(sot_desktop SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_
 target_compile_options(sot_desktop PRIVATE ${SOT_WARNINGS})
 target_link_libraries(sot_desktop PUBLIC sot_core)
 
+# ---- Art lab: drawings scored against their pictures, with the device's pipeline
+# (REQ-CHAT-20261205-003, -008); used by tools/gallery/build_gallery.py. A tool,
+# not a test: it measures, it asserts nothing.
+add_executable(sot-art-lab ${CMAKE_SOURCE_DIR}/tools/art_lab/art_lab.cpp)
+target_compile_options(sot-art-lab PRIVATE ${SOT_WARNINGS})
+target_link_libraries(sot-art-lab PRIVATE sot_desktop)
+
 # ---- LVGL, the touchscreen UI and the simulator ---------------------------
 if(SOT_BUILD_SIMULATOR)
   include(cmake/lvgl.cmake)

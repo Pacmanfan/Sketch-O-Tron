@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="300" viewBox="0 0 450 300">
+<rect width="450" height="300" fill="#fff"/>
+<rect x="12" y="12" width="426" height="276" fill="none" stroke="#111" stroke-width="3"/>
+<line x1="12" y1="12" x2="438" y2="288" stroke="#111" stroke-width="2"/>
+<line x1="438" y1="12" x2="12" y2="288" stroke="#111" stroke-width="2"/>
+<line x1="225" y1="12" x2="225" y2="288" stroke="#111" stroke-width="2"/>
+<line x1="12" y1="150" x2="438" y2="150" stroke="#111" stroke-width="2"/>
+<circle cx="225" cy="150" r="120" fill="none" stroke="#111" stroke-width="3"/>
+<rect x="205.0" y="130.0" width="40" height="40" fill="none" stroke="#111" stroke-width="2.5"/>
+<rect x="185.0" y="110.0" width="80" height="80" fill="none" stroke="#111" stroke-width="2.5"/>
+<rect x="145.0" y="70.0" width="160" height="160" fill="none" stroke="#111" stroke-width="2.5"/>
+<path d="M24 54 L24 24 L54 24" fill="none" stroke="#111" stroke-width="5"/>
+<path d="M426 54 L426 24 L396 24" fill="none" stroke="#111" stroke-width="5"/>
+<path d="M24 246 L24 276 L54 276" fill="none" stroke="#111" stroke-width="5"/>
+<path d="M426 246 L426 276 L396 276" fill="none" stroke="#111" stroke-width="5"/>
+</svg>

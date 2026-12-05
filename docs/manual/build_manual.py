@@ -5,7 +5,9 @@ The manual itself (docs/manual/index.html) is written by hand. Its pictures
 come from three places, all generated, so they follow the software:
 
   * the touchscreen: `sketch-o-tron-sim screenshots` (every screen, the simple
-    mode by touch, the virtual Etch A Sketch);
+    mode by touch, the virtual Etch A Sketch; the gallery screens with the
+    bundle of tools/gallery/build_gallery.py, default build/gallery: without
+    it the gallery pictures already in img/ are kept);
   * the browser interface: the browser test `tests/web/e2e.mjs` with a
     screenshot folder (needs Node and Chrome);
   * the device itself: rendered with OpenSCAD from hardware/cad/main.scad, with
@@ -51,6 +53,8 @@ SCREENS = [
     "settings-drawing", "settings-display", "settings-network", "settings-storage", "settings-power", "settings-system",
     "diagnostics", "touch-calibration-target", "workbench-drawing", "workbench-completed",
 ]
+# The built-in gallery's screens (need a gallery bundle, see --gallery).
+GALLERY_SCREENS = ["kiosk-8-gallery-subjects", "kiosk-8-gallery-pictures", "kiosk-8-gallery-picture"]
 # Browser screenshots.
 WEB = ["web-dashboard", "web-artwork", "web-converter-path", "web-drawing", "web-manual", "web-settings"]
 # Views of the device (names of hardware/cad/build.py VIEWS) -> width in the manual's folder.
@@ -107,15 +111,20 @@ def main():
     ap.add_argument("--no-web", action="store_true", help="keep the browser screenshots that are there")
     ap.add_argument("--cad-only", action="store_true", help="only the pictures of the device (OpenSCAD)")
     ap.add_argument("--copy-to", help="a memory card's folder: the manual is copied to <folder>/manual")
+    ap.add_argument("--gallery", default=os.path.join(REPO, "build", "gallery"),
+                    help="a gallery bundle (tools/gallery/build_gallery.py) for the gallery screens")
     args = ap.parse_args()
+    gallery = args.gallery if os.path.isfile(os.path.join(args.gallery, "index.tsv")) else ""
+    if not gallery and not args.cad_only:
+        print(f"no gallery bundle in {args.gallery}: the gallery pictures in img/ are kept")
     sim = os.path.join(REPO, args.build, "sketch-o-tron-sim")
     img = os.path.join(HERE, "img")
     os.makedirs(img, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=os.path.join(REPO, "tmp") if os.path.isdir(os.path.join(REPO, "tmp")) else None) as work:
         if not args.cad_only:
             shots = os.path.join(work, "shots")
-            run([sim, "screenshots", "--out", shots], stdout=subprocess.DEVNULL)
-            for n in SCREENS:
+            run([sim, "screenshots", "--out", shots] + (["--gallery", gallery] if gallery else []), stdout=subprocess.DEVNULL)
+            for n in SCREENS + (GALLERY_SCREENS if gallery else []):
                 save_png(os.path.join(shots, n + ".png"), os.path.join(img, n + ".png"))
             if not args.no_web:
                 web = os.path.join(work, "web")

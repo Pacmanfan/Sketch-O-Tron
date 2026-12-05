@@ -43,7 +43,7 @@ std::string dateText(int64_t t) {
 const char* screenName(Screen s) {
     static const char* names[] = {"main", "browser", "detail", "convert", "params", "prepare", "manual", "drawing",
                                   "jobs", "import", "settings", "settings_page", "diagnostics", "wizard",
-                                  "kiosk_picture", "kiosk_phone", "kiosk_style", "kiosk_draw", "kiosk_start", "kiosk_drawing"};
+                                  "kiosk_picture", "kiosk_phone", "kiosk_gallery", "kiosk_style", "kiosk_draw", "kiosk_start", "kiosk_drawing"};
     return static_cast<int>(s) < static_cast<int>(Screen::Count) ? names[static_cast<int>(s)] : "?";
 }
 
@@ -361,6 +361,7 @@ void Ui::build() {
         case Screen::Wizard: buildWizard(); break;
         case Screen::KioskPicture: buildKioskPicture(); break;
         case Screen::KioskPhone: buildKioskPhone(); break;
+        case Screen::KioskGallery: buildKioskGallery(); break;
         case Screen::KioskStyle: buildKioskStyle(); break;
         case Screen::KioskDraw: buildKioskDraw(); break;
         case Screen::KioskStart: buildKioskStart(); break;
@@ -425,7 +426,7 @@ void Ui::tick() {
     // the others are rebuilt when the application state changed.
     const bool liveOnly = current_ == Screen::Manual || current_ == Screen::Drawing || current_ == Screen::Params ||
                           current_ == Screen::Wizard || current_ == Screen::Diagnostics || current_ == Screen::KioskStart ||
-                          current_ == Screen::KioskDrawing;
+                          current_ == Screen::KioskDrawing || current_ == Screen::KioskGallery;   // the gallery reads the card: not on every change
     if (app_.revision() != seenRevision_) {
         seenRevision_ = app_.revision();
         if (!liveOnly && !modal_) build();

@@ -105,6 +105,9 @@ public:
     Status loadOriginal(const std::string& id, std::string& data);
     Status rename(const std::string& id, const std::string& name);
     Status setFavorite(const std::string& id, bool favorite);
+    // Links an artwork to what it was made from (another artwork's id, or
+    // "gallery:<id>" for a copy of a gallery picture).
+    Status setParent(const std::string& id, const std::string& parentId);
     // Copies an artwork (optionally with new conversion settings: "Save as New Version").
     Status duplicate(const std::string& id, const std::string& name, int64_t now, const ConversionSettings* settings, ArtworkMeta& out);
     Status remove(const std::string& id);

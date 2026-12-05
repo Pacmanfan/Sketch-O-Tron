@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="300" viewBox="0 0 450 300">
+<rect width="450" height="300" fill="#fff"/>
+<g stroke="#111" stroke-width="3" stroke-linejoin="round">
+<path d="M262 134 L196 40 L172 40 L186 134 Z" fill="#9a9a9a"/>
+<path d="M262 166 L196 260 L172 260 L186 166 Z" fill="#9a9a9a"/>
+<path d="M102 136 L70 92 L54 92 L62 136 Z" fill="#9a9a9a"/>
+<path d="M102 164 L70 208 L54 208 L62 164 Z" fill="#9a9a9a"/>
+<path d="M420 150 L372 139 L320 133 L150 132 L70 136 L44 140 L44 160 L70 164 L150 168 L320 167 L372 161 Z" fill="#c8c8c8"/>
+<rect x="290" y="124" width="26" height="10" fill="#555"/>
+<rect x="290" y="166" width="26" height="10" fill="#555"/>
+<ellipse cx="344" cy="150" rx="30" ry="9" fill="#222"/>
+<rect x="34" y="141" width="12" height="8" fill="#333"/>
+<rect x="34" y="151" width="12" height="8" fill="#333"/>
+</g>
+<g fill="none" stroke="#111" stroke-width="1.5">
+<line x1="150" y1="150" x2="70" y2="150" stroke-width="5"/>
+<line x1="240" y1="133" x2="240" y2="167"/>
+<line x1="150" y1="133" x2="150" y2="167"/>
+<line x1="372" y1="139" x2="372" y2="161"/>
+</g>
+<ellipse cx="352" cy="147" rx="12" ry="3" fill="#ddd"/>
+<circle cx="204" cy="86" r="13" fill="#111"/>
+<circle cx="204" cy="214" r="13" fill="#111"/>
+</svg>

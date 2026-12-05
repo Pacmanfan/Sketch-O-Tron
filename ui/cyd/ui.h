@@ -34,6 +34,7 @@ enum class Screen {
     // Simple (kiosk) mode, ui_kiosk.cpp (SOT-UI-010..015)
     KioskPicture,
     KioskPhone,
+    KioskGallery,      // the built-in gallery on the memory card (SOT-GAL-004)
     KioskStyle,
     KioskDraw,
     KioskStart,
@@ -125,6 +126,10 @@ private:
     // ---- simple (kiosk) mode (ui_kiosk.cpp) ----
     void buildKioskPicture();
     void buildKioskPhone();
+    void buildKioskGallery();
+    void openGallery();
+    void kioskGalleryDetail(lv_obj_t* c);
+    void kioskGalleryPager(lv_obj_t* c, Fn back, int page, int pages, std::function<void(int)> turn);
     void buildKioskStyle();
     void buildKioskDraw();
     void buildKioskStart();
@@ -220,6 +225,10 @@ private:
     uint32_t kioskImportSeen_ = 0;         // last import event already handled on the upload screen
     std::string kioskReceived_;            // artwork received on the upload screen
     std::string kioskProblem_;             // a reason shown on the current kiosk screen
+    int kioskGalCategory_ = -1;            // gallery: the category shown (-1: the list of categories)
+    int kioskGalCategoryPage_ = 0;         // gallery: page of the list of categories
+    int kioskGalPage_ = 0;                 // gallery: page of the category's pictures
+    std::string kioskGalPick_;             // gallery: the picture shown large (empty: none)
     uint64_t gearPressMs_ = 0;
     bool gearFired_ = false;
     int kioskSeenJob_ = -1;                // job state the drawing screen was built for

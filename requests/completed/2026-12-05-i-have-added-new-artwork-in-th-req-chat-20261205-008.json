@@ -1,0 +1,107 @@
+{
+  "request_id": "REQ-CHAT-20261205-008",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T10:55:34-05:00",
+  "created_utc": "2026-12-05T15:55:34+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I have added new artwork in the /home/dev/Sketch-O-Tron/examples/artwork directory. Identify and label each image, use these images as default artwork. additionally - exectire this prompt : (the built-in art gallery and demo image library development prompt, kept verbatim in docs/ART_GALLERY_PROMPT.md)",
+  "file": "requests/inbox/2026-12-05-i-have-added-new-artwork-in-th-req-chat-20261205-008.md",
+  "attachments": [
+    "docs/ART_GALLERY_PROMPT.md"
+  ],
+  "context": "Supersedes the default-picture part of REQ-CHAT-20261205-003 (better default art, F-1 jet); that request keeps the simulate-and-score tuning of the looks.",
+  "text_sha256": "d1e46d220b5929bf80105b592a60901aedcee1246eb66724e07a1eacfcae7421",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: added",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "added",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I have added new artwork in the /home/dev/Sketch-O-Tron/examples/artwork directory."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000076"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T16:59:29.525420+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000076",
+        "at": "2026-12-05T16:59:13.028219+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "d1f027ec1e386eb67986b1ef24edcd2380c2d1aaec8c25d06dfb6ec13d20f06e",
+        "test_runs": [
+          "20261205T115748-202702"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+ "work": "WORK-000076",
+ "runs": [
+  {
+   "at": "2026-12-05T16:59:13.028219+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000076",
+   "request": "2026-12-05-i-have-added-new-artwork-in-th-req-chat-20261205-008.md",
+   "request_id": "REQ-CHAT-20261205-008",
+   "request_fingerprint": "d1f027ec1e386eb67986b1ef24edcd2380c2d1aaec8c25d06dfb6ec13d20f06e",
+   "request_code_paths": [
+    "CMakeLists.txt",
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/storage/gallery.cpp",
+    "core/storage/gallery.h",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "simulator/include/sim/tools.h",
+    "simulator/src/main.cpp",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_gallery.cpp",
+    "tools/art_lab/art_lab.cpp",
+    "tools/gallery/build_gallery.py",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_kiosk.cpp"
+   ],
+   "test_runs": [
+    "20261205T115748-202702"
+   ],
+   "evidence": [
+    "VER-000078"
+   ],
+   "head": "a4a08582e22d3ccfeb4cc4ef8a38611b92b59384",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

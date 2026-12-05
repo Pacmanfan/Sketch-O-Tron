@@ -384,6 +384,17 @@ Status Library::rename(const std::string& id, const std::string& name) {
     return st;
 }
 
+Status Library::setParent(const std::string& id, const std::string& parentId) {
+    ArtworkMeta* m = findMutable(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (parentId.size() > 64) return makeError(ErrorCode::InvalidArgument, "Invalid parent");
+    ArtworkMeta next = *m;
+    next.parentId = parentId;
+    Status st = writeMeta(next);
+    if (st.ok()) *m = next;
+    return st;
+}
+
 Status Library::setFavorite(const std::string& id, bool favorite) {
     ArtworkMeta* m = findMutable(id);
     if (!m) return makeError(ErrorCode::NotFound, "No such artwork");

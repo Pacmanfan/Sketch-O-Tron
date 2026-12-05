@@ -780,6 +780,10 @@ SimOptions kioskOptions(const std::string& name, int port = -1, bool background 
 }
 // Touch targets of the simple mode (screen coordinates, docs/ux/KIOSK_UX_AUDIT_SPEC.md).
 const Tap kKPrev{34, 108}, kKNext{286, 108}, kKPicture{160, 99}, kKLeft{81, 213}, kKRight{239, 214};
+const Tap kKGallery{41, 213}, kKPhone{120, 213};   // the Picture screen's two sources (with Wi-Fi; without it Gallery is kKLeft)
+const Tap kKCategory[6] = {{54, 84}, {160, 84}, {266, 84}, {54, 152}, {160, 152}, {266, 152}};   // gallery: subjects, 3 x 2
+const Tap kKTile[4] = {{81, 84}, {239, 84}, {81, 152}, {239, 152}};                               // gallery: pictures, 2 x 2
+const Tap kKPageNext{286, 213}, kKPagePrev{130, 213}, kKGalleryBack{52, 213};
 const Tap kKPreview{100, 100}, kKControl1{258, 73}, kKControl2{258, 123}, kKDetail{116, 213}, kKStyleBack{35, 213};
 const Tap kKStartPoint{258, 73}, kKErase{258, 123}, kKGoToStart{258, 133};
 const Tap kKUp{96, 55}, kKJogRight{159, 105}, kKJogDown{96, 155};
@@ -869,6 +873,16 @@ std::vector<std::string> geometryProblems(Simulator& sim, const std::string& whe
         if (size.y > lv_area_get_height(&a) + 1) problems.push_back(where + ": text does not fit: '" + text + "'");
     }
     return problems;
+}
+// Some label on the screen contains `text`.
+bool screenHas(Simulator& sim, const std::string& text) {
+    std::vector<lv_obj_t*> labels;
+    collect(sim.ui().rootObject(), &lv_label_class, labels);
+    for (lv_obj_t* l : labels) {
+        const char* t = lv_label_get_text(l);
+        if (t && std::string(t).find(text) != std::string::npos) return true;
+    }
+    return false;
 }
 void checkGeometry(Simulator& sim, const std::string& where) {
     for (const auto& p : geometryProblems(sim, where)) printf("    %s\n", p.c_str());
@@ -1078,7 +1092,7 @@ TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
     Application& app = sim.app();
     sim.step(100);
     CHECK(!app.networkStatus().active);
-    sim.click(kKLeft.x, kKLeft.y);                                       // From phone
+    sim.click(kKPhone.x, kKPhone.y);                                     // From phone
     CHECK(sim.ui().current() == Screen::KioskPhone);
     CHECK(app.networkStatus().active);                                   // Wi-Fi on for the upload
     sim.click(kKRight.x, kKRight.y);                                     // Continue: nothing received yet
@@ -1101,12 +1115,12 @@ TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
     CHECK_EQ(app.library().find(app.workspace().artworkId)->name, std::string("Phone picture"));
     sim.click(kKStyleBack.x, kKStyleBack.y);
     CHECK(sim.ui().current() == Screen::KioskPicture);
-    sim.click(kKLeft.x, kKLeft.y);                                       // From phone, then Cancel: Wi-Fi off again
+    sim.click(kKPhone.x, kKPhone.y);                                     // From phone, then Cancel: Wi-Fi off again
     CHECK(app.networkStatus().active);
     sim.click(kKLeft.x, kKLeft.y);
     CHECK(sim.ui().current() == Screen::KioskPicture);
     CHECK(!app.networkStatus().active);
-    sim.click(kKLeft.x, kKLeft.y);                                       // From phone, then away by the gear: Wi-Fi off too
+    sim.click(kKPhone.x, kKPhone.y);                                     // From phone, then away by the gear: Wi-Fi off too
     CHECK(app.networkStatus().active);
     sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
     sim.click(kKConfirmOk.x, kKConfirmOk.y);
@@ -1196,7 +1210,7 @@ TEST(sim_kiosk_touch_targets_are_large_and_do_not_overlap) {
     Application& app = sim.app();
     sim.step(100);
     checkGeometry(sim, "picture");
-    sim.click(kKLeft.x, kKLeft.y);
+    sim.click(kKPhone.x, kKPhone.y);
     checkGeometry(sim, "phone");
     sim.click(kKLeft.x, kKLeft.y);
     sim.click(kKRight.x, kKRight.y);
@@ -1292,6 +1306,106 @@ TEST(sim_kiosk_travel_limits_and_an_interrupted_drawing) {
         }
     }
     removeHostTree(dir);
+}
+
+TEST(sim_kiosk_gallery_by_touch_categories_pictures_and_on_to_style) {
+    SimOptions o = kioskOptions("kiosk_gallery", 0);
+    o.cardDir = scratchDir("kiosk-gallery-card");
+    {
+        PosixFileSystem card(o.cardDir);
+        writeTestGallery(card);
+    }
+    Simulator sim(o);
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    REQUIRE(app.gallery().available());
+    CHECK_EQ(app.library().artworks().size(), static_cast<size_t>(2));   // the starters instead of the samples
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    checkGeometry(sim, "picture-with-gallery");
+    sim.click(kKGallery.x, kKGallery.y);
+    CHECK(sim.ui().current() == Screen::KioskGallery);
+    checkGeometry(sim, "gallery-categories");
+    CHECK(screenHas(sim, "Animals"));
+    CHECK(screenHas(sim, "Calibration & Test"));
+    CHECK(screenHas(sim, "8 pictures"));
+    sim.click(kKCategory[0].x, kKCategory[0].y);                         // Animals: 8 pictures, two pages of four
+    checkGeometry(sim, "gallery-pictures");
+    CHECK(screenHas(sim, "Gallery: Animals"));
+    CHECK(screenHas(sim, "Picture 0"));
+    CHECK(screenHas(sim, "Picture 3"));
+    CHECK(screenHas(sim, "1 / 2"));
+    CHECK(screenHas(sim, "Easy"));
+    sim.click(kKPageNext.x, kKPageNext.y);
+    CHECK(screenHas(sim, "2 / 2"));
+    CHECK(screenHas(sim, "Chart"));
+    CHECK(!screenHas(sim, "Picture 0"));
+    sim.click(kKPageNext.x, kKPageNext.y);                               // round again to the first page
+    CHECK(screenHas(sim, "Picture 0"));
+    sim.click(kKPagePrev.x, kKPagePrev.y);                               // and back to the last
+    CHECK(screenHas(sim, "2 / 2"));
+    sim.click(kKPagePrev.x, kKPagePrev.y);
+    sim.click(kKTile[1].x, kKTile[1].y);                                 // Picture 1: shown large with what it is
+    checkGeometry(sim, "gallery-picture");
+    CHECK(screenHas(sim, "Picture 1"));
+    CHECK(screenHas(sim, "A test picture."));
+    CHECK(screenHas(sim, "Try: "));
+    CHECK(screenHas(sim, "Medium"));
+    const size_t before = app.library().artworks().size();
+    CHECK(app.jobState() != JobState::Running);
+    sim.click(kKRight.x, kKRight.y);                                     // Next: Style
+    settle(sim);
+    CHECK(sim.ui().current() == Screen::KioskStyle);
+    CHECK_EQ(app.library().artworks().size(), before + 1);
+    const ArtworkMeta* chosen = app.library().find(app.workspace().artworkId);
+    REQUIRE(chosen != nullptr);
+    CHECK_EQ(chosen->parentId, std::string("gallery:a1"));
+    CHECK(app.workspace().hasConversion);                                // the Style screen prepares its preview
+    CHECK(app.jobState() != JobState::Running);                          // nothing starts without the Start button
+    // Back: from the Style screen to the Picture screen, which shows the copy.
+    sim.click(kKStyleBack.x, kKStyleBack.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    CHECK(screenHas(sim, "Picture 1"));
+    // Back from a picture to its subject, from there to the subjects, then to the Picture screen.
+    sim.click(kKGallery.x, kKGallery.y);
+    sim.click(kKCategory[1].x, kKCategory[1].y);                         // Calibration & Test
+    CHECK(screenHas(sim, "Gallery: Calibration & Test"));
+    sim.click(kKTile[0].x, kKTile[0].y);
+    CHECK(screenHas(sim, "Chart"));
+    CHECK(!screenHas(sim, "Gallery: "));
+    sim.click(kKGalleryBack.x, kKGalleryBack.y);
+    CHECK(screenHas(sim, "Gallery: Calibration & Test"));
+    sim.click(kKGalleryBack.x, kKGalleryBack.y);
+    CHECK(screenHas(sim, "choose a subject"));
+    sim.click(kKGalleryBack.x, kKGalleryBack.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    // A picture whose file is missing says so and cannot be chosen.
+    REQUIRE(removeHostTree(o.cardDir + "/gallery/a2.png"));
+    sim.click(kKGallery.x, kKGallery.y);
+    sim.click(kKCategory[0].x, kKCategory[0].y);
+    sim.click(kKTile[2].x, kKTile[2].y);
+    CHECK(screenHas(sim, "Picture 2"));
+    CHECK(screenHas(sim, "missing"));
+    const size_t now = app.library().artworks().size();
+    sim.click(kKRight.x, kKRight.y);
+    CHECK(sim.ui().current() == Screen::KioskGallery);
+    CHECK_EQ(app.library().artworks().size(), now);
+    removeHostTree(sim.options().dataDir);
+    removeHostTree(o.cardDir);
+}
+
+TEST(sim_kiosk_gallery_without_a_card_folder_says_how_to_add_it) {
+    Simulator sim(kioskOptions("kiosk_no_gallery"));
+    REQUIRE_OK(sim.start());
+    sim.step(100);
+    CHECK(!sim.app().gallery().available());
+    sim.click(kKLeft.x, kKLeft.y);                                       // without Wi-Fi the Gallery button is the whole left
+    CHECK(sim.ui().current() == Screen::KioskGallery);
+    CHECK(screenHas(sim, "No gallery found"));
+    checkGeometry(sim, "gallery-missing");
+    sim.click(kKLeft.x, kKLeft.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    removeHostTree(sim.options().dataDir);
 }
 
 TEST(sim_kiosk_geometry_check_finds_small_targets) {

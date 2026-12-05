@@ -6,6 +6,7 @@
 #include "application/pipeline.h"
 #include "common/guard.h"
 #include "common/util.h"
+#include "image/looks.h"
 
 #ifndef SOT_VERSION
 #define SOT_VERSION "1.0.0"
@@ -16,6 +17,7 @@ namespace sot {
 namespace {
 const uint64_t kControlHoldMs = 15000;   // a controller idle this long can be replaced
 const char* kSeededFlag = "/cfg/seeded";
+const char* kGallerySeededFlag = "/cfg/seeded-gallery";   // the gallery's starter pictures were added
 // A long planned path continues here; /tmp is emptied at every start.
 const char* kPathScratch = "/tmp/path.scratch";
 const uint64_t kStorageReserve = 32 * 1024;   // storage left alone by the path scratch file
@@ -55,6 +57,7 @@ Application::Application(const Platform& platform)
     : p_(platform),
       log_(platform.limits.compactPreviews ? 48 : 256),
       library_(*platform.contentFs(), log_, platform.limits),
+      gallery_(*platform.contentFs()),
       settings_(*platform.fs, platform.defaults),
       motion_(position_, log_),
       sim_(platform.simHistory) {
@@ -135,25 +138,15 @@ Status Application::start() {
     st = settings_.loadProfiles();
     if (!st.ok()) notify(LogLevel::Warn, "Saved conversion profiles could not be loaded: " + st.message);
 
-    // Bundled sample artwork, once per (factory-reset) store.
-    // An interrupted first start continues where it stopped.
-    if (!p_.contentFs()->exists(kSeededFlag)) {
-        for (const auto& sample : sampleArtworks()) {
-            bool present = false;
-            for (const auto& a : library_.artworks()) present = present || a.name == sample.name;
-            if (present) continue;
-            GrayImage img;
-            if (!img.create(240, 172)) break;
-            sample.render(img);
-            ArtworkMeta meta;
-            Status s2 = library_.addImage(img, sample.name, p_.clock->unixTime(), meta);
-            if (!s2.ok()) {
-                log_.log(LogLevel::Warn, "app", "Sample artwork was not stored: " + s2.message);
-                break;
-            }
-        }
-        p_.contentFs()->writeFile(kSeededFlag, "1", 1);
-    }
+    // The built-in gallery on the memory card (ADR-000212): read once; its
+    // problems are logged, and a damaged index is shown once.
+    st = gallery_.open();
+    for (const auto& problem : gallery_.problems()) log_.log(LogLevel::Warn, "gallery", problem);
+    if (!st.ok()) notify(LogLevel::Warn, st.message);
+    else if (gallery_.available())
+        log_.logf(LogLevel::Info, "gallery", "Gallery: %u pictures in %u categories", static_cast<unsigned>(gallery_.size()),
+                  static_cast<unsigned>(gallery_.categories().size()));
+    seedArtwork();
 
     // A run marker left behind means the previous drawing was cut short.
     // It is never resumed: the job is marked interrupted and the position
@@ -223,6 +216,101 @@ Status Application::deleteArtwork(const std::string& id) {
         ws_.savedJobId = keepJob;
     }
     revision_++;
+    return st;
+}
+
+// Default pictures (SOT-GAL-005). A store started for the first time gets the
+// gallery's starter pictures when the card holds a gallery, otherwise the four
+// generated samples; a gallery found later adds its starters once. An
+// interrupted start continues where it stopped (existing copies are reused).
+void Application::seedArtwork() {
+    IFileSystem& fs = *p_.contentFs();
+    if (!fs.exists(kSeededFlag)) {
+        if (gallery_.starters().empty()) {   // a gallery with starter pictures replaces the generated samples
+            for (const auto& sample : sampleArtworks()) {
+                bool present = false;
+                for (const auto& a : library_.artworks()) present = present || a.name == sample.name;
+                if (present) continue;
+                GrayImage img;
+                if (!img.create(240, 172)) break;
+                sample.render(img);
+                ArtworkMeta meta;
+                Status s2 = library_.addImage(img, sample.name, p_.clock->unixTime(), meta);
+                if (!s2.ok()) {
+                    log_.log(LogLevel::Warn, "app", "Sample artwork was not stored: " + s2.message);
+                    break;
+                }
+            }
+        }
+        fs.writeFile(kSeededFlag, "1", 1);
+    }
+    if (gallery_.available() && !fs.exists(kGallerySeededFlag)) {
+        const std::vector<std::string> ids = gallery_.starters();
+        bool complete = true;
+        for (auto it = ids.rbegin(); it != ids.rend(); ++it) {   // the first starter ends up newest: shown first
+            ArtworkMeta meta;
+            Status s2 = galleryCopy(*it, meta);
+            if (!s2.ok()) {
+                log_.log(LogLevel::Warn, "gallery", "Starter picture " + *it + " was not added: " + s2.message);
+                if (s2.code == ErrorCode::IoError || s2.code == ErrorCode::OutOfMemory) complete = false;   // try again at the next start
+                if (s2.code == ErrorCode::StorageFull) break;
+            }
+        }
+        if (complete) fs.writeFile(kGallerySeededFlag, "1", 1);
+    }
+}
+
+ConversionSettings Application::defaultConversion() const {
+    ConversionSettings def;
+    settings_.findProfile(settings_.get().drawing.profile, def);
+    def.set(Param::Quality, settings_.get().drawing.quality);
+    return def;
+}
+
+Status Application::galleryCopy(const std::string& galleryId, ArtworkMeta& out) {
+    const std::string parent = "gallery:" + galleryId;
+    for (const auto& a : library_.artworks())
+        if (a.parentId == parent) {
+            out = a;
+            return Status::Ok();
+        }
+    GalleryPicture pic;
+    Status st = gallery_.find(galleryId, pic);
+    if (!st.ok()) return st;
+    std::string data;
+    st = gallery_.readPicture(pic.id, p_.limits.maxUploadBytes, data);
+    if (!st.ok()) return st;
+    SOT_GUARD_BEGIN
+    st = library_.importImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), pic.name, p_.clock->unixTime(), out);
+    SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to use this picture"))
+    std::string().swap(data);
+    if (!st.ok()) return st;
+    st = library_.setParent(out.id, parent);
+    // The recommended look is saved as the copy's conversion, so the Style
+    // screen opens with it; the user may still choose any other.
+    for (const auto& key : pic.looks) {
+        size_t i = 0;
+        while (i < looks().size() && key != looks()[i].key) i++;
+        if (i == looks().size()) continue;   // a look this firmware does not have
+        int choice[kLookControls];
+        lookStartChoices(looks()[i], choice);
+        const ConversionSettings s = applyLook(looks()[i], defaultConversion(), choice);
+        if (st.ok()) st = library_.saveConversion(out.id, s);
+        break;
+    }
+    if (const ArtworkMeta* m = library_.find(out.id)) out = *m;
+    if (!st.ok()) log_.log(LogLevel::Warn, "gallery", "The copy of " + galleryId + " was not fully linked: " + st.message);
+    revision_++;
+    return Status::Ok();   // the copy exists and is usable even if the link or the look were not stored
+}
+
+Status Application::useGalleryPicture(const std::string& galleryId, ArtworkMeta* out) {
+    if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
+    ArtworkMeta copy;
+    Status st = galleryCopy(galleryId, copy);
+    if (!st.ok()) return st;
+    st = selectArtwork(copy.id);
+    if (st.ok() && out) *out = copy;
     return st;
 }
 
@@ -1024,6 +1112,7 @@ Status Application::factoryReset() {
     if (p_.network) p_.network->stop();
     library_.eraseAll();
     if (p_.contentFs()->exists(kSeededFlag)) p_.contentFs()->remove(kSeededFlag);
+    if (p_.contentFs()->exists(kGallerySeededFlag)) p_.contentFs()->remove(kGallerySeededFlag);
     Status st = settings_.factoryReset();
     ws_ = Workspace();
     jobHeader_ = JobHeader();

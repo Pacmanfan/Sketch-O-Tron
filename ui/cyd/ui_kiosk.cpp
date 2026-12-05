@@ -5,7 +5,7 @@
 // Application operation the full interface (or the browser) also uses:
 // selectArtwork, setWorkingSettings, startProcessing, cancelProcessing, jog,
 // setOrigin, goToOrigin, saveJob, startDrawing, pauseDrawing, resumeDrawing,
-// stopDrawing, clearJob, loadJob, setNetworkEnabled; readiness is
+// stopDrawing, clearJob, loadJob, setNetworkEnabled, useGalleryPicture; readiness is
 // Application::startBlocker(). The looks are data (core/image/looks.h). The
 // kiosk keeps presentation state only: the picture shown, a look chosen
 // while a preview is still being prepared, and the user's "erased" answer.
@@ -30,7 +30,9 @@ const int kW = 320, kH = 240, kStrip = 28;
 const int kGearX = 268, kGearW = 48, kGearH = 46;
 const int kPrevX = 4, kPrevY = 32, kPrevW = 192, kPrevH = 137, kPrevScale = 114;   // the 168 x 120 preview, scaled
 const int kColX = 200, kColW = 116, kRow1 = 50, kRow2 = 100, kRowH = 46;
-const int kBarY = 190, kBtnH = 46, kPrimX = 162, kPrimW = 154, kPrimH = 48;
+const int kBarY = 190, kBtnH = 46, kPrimX = 162, kPrimW = 154, kPrimH = 48, kHalfW = 75;
+// Gallery tiles start below the gear: pictures 2 x 2 (154 x 64), categories 3 x 2 (100 x 64).
+const int kTileH = 64, kTileY[2] = {52, 120}, kPicW = 154, kPicX[2] = {4, 162}, kCatW = 100, kCatX[3] = {4, 110, 216};
 const int kJogUnits = 10, kJogSpeed = 60;
 const uint32_t kGearColor = 0x5E636B;
 
@@ -54,6 +56,8 @@ std::string aboutTime(double seconds) {
     else snprintf(buf, sizeof(buf), "about %d h %d min", min / 60, min % 60);
     return buf;
 }
+
+uint32_t difficultyColor(Difficulty d) { return d == Difficulty::Easy ? kOk : d == Difficulty::Medium ? kWarn : kAccent; }
 
 // A wrapped, height-limited text block.
 lv_obj_t* textBlock(lv_obj_t* parent, const std::string& text, int x, int y, int w, int h, const lv_font_t* font, uint32_t color) {
@@ -223,10 +227,11 @@ void Ui::buildKioskPicture() {
     const bool phone = app_.networkStatus().supported;
     if (list.empty()) {
         label(c, "No pictures yet", 16, 60, 288, &lv_font_montserrat_20, kText);
-        textBlock(c, phone ? "Send one from your phone, or add pictures in full mode (hold the gear at the top right)."
-                           : "Add pictures in full mode: hold the gear at the top right.",
+        textBlock(c, phone ? "Choose one from the gallery, send one from your phone, or add pictures in full mode (hold the gear)."
+                           : "Choose one from the gallery, or add pictures in full mode: hold the gear at the top right.",
                   16, 92, 288, 64, &lv_font_montserrat_14, kMuted);
         if (phone) kioskButton(c, LV_SYMBOL_WIFI " From phone", kPrimX, kBarY, kPrimW, kPrimH, [this] { go(Screen::KioskPhone); }, 1, &lv_font_montserrat_16);
+        kioskButton(c, LV_SYMBOL_IMAGE " Gallery", 4, kBarY, kPrimW, kBtnH, [this] { openGallery(); }, 0, &lv_font_montserrat_16);
         return;
     }
     const int n = static_cast<int>(list.size());
@@ -279,7 +284,13 @@ void Ui::buildKioskPicture() {
     snprintf(pos, sizeof(pos), "%d / %d", kioskIndex_ + 1, n);
     lv_obj_t* where = label(c, pos, 256, 170, 60, &lv_font_montserrat_12, kMuted);
     lv_obj_set_style_text_align(where, LV_TEXT_ALIGN_CENTER, 0);
-    if (phone) kioskButton(c, LV_SYMBOL_WIFI " From phone", 4, kBarY, kPrimW, kBtnH, [this] { go(Screen::KioskPhone); }, 0, &lv_font_montserrat_16);
+    // Where pictures come from: the gallery on the card, and a phone (Wi-Fi only for that).
+    if (phone) {
+        kioskButton(c, "Gallery", 4, kBarY, kHalfW, kBtnH, [this] { openGallery(); }, 0, &lv_font_montserrat_16);
+        kioskButton(c, "Phone", 4 + kHalfW + 4, kBarY, kHalfW, kBtnH, [this] { go(Screen::KioskPhone); }, 0, &lv_font_montserrat_16);
+    } else {
+        kioskButton(c, LV_SYMBOL_IMAGE " Gallery", 4, kBarY, kPrimW, kBtnH, [this] { openGallery(); }, 0, &lv_font_montserrat_16);
+    }
     kioskButton(c, "Next: Style " LV_SYMBOL_RIGHT, kPrimX, kBarY, kPrimW, kPrimH, [this, id] {
         Status st = app_.selectArtwork(id);
         if (!st.ok()) {
@@ -368,6 +379,164 @@ void Ui::buildKioskPhone() {
         go(Screen::KioskStyle);
     }, 1, &lv_font_montserrat_16);
     if (!got) setDisabled(cont, true);
+}
+
+// ---- 1c: Gallery (SOT-GAL-004, ADR-000212) ---------------------------------------------------------
+// Categories -> a category's pictures -> one picture -> the Style screen. The
+// pictures are read from the card a page at a time; nothing here changes the
+// gallery: choosing a picture imports a copy (Application::useGalleryPicture).
+
+void Ui::openGallery() {
+    kioskGalCategory_ = -1;
+    kioskGalCategoryPage_ = 0;
+    kioskGalPage_ = 0;
+    kioskGalPick_.clear();
+    kioskProblem_.clear();
+    go(Screen::KioskGallery);
+}
+
+// The bottom bar of a gallery list: Back, and with more than one page the page arrows and "n / m".
+void Ui::kioskGalleryPager(lv_obj_t* c, Fn back, int page, int pages, std::function<void(int)> turn) {
+    kioskButton(c, LV_SYMBOL_LEFT " Back", 4, kBarY, 96, kBtnH, std::move(back), 0, &lv_font_montserrat_16);
+    if (pages <= 1) return;
+    char where[32];
+    snprintf(where, sizeof(where), "%d / %d", page + 1, pages);
+    lv_obj_t* w = label(c, where, 160, 205, 92, &lv_font_montserrat_14, kMuted);
+    lv_obj_set_style_text_align(w, LV_TEXT_ALIGN_CENTER, 0);
+    kioskButton(c, LV_SYMBOL_UP, 104, kBarY, 52, kBtnH, [turn, page, pages] { turn((page + pages - 1) % pages); }, 0, &lv_font_montserrat_20);
+    kioskButton(c, LV_SYMBOL_DOWN, 256, kBarY, 60, kBtnH, [turn, page, pages] { turn((page + 1) % pages); }, 0, &lv_font_montserrat_20);
+}
+
+void Ui::buildKioskGallery() {
+    lv_obj_t* c = kioskBody();
+    kioskStrip(0);
+    const Gallery& g = app_.gallery();
+    if (!g.available() || g.size() == 0) {
+        label(c, g.available() ? "The gallery is empty" : "No gallery found", 16, 52, 288, &lv_font_montserrat_20, kText);
+        textBlock(c, "The gallery is a folder on the memory card. Copy it to the card from a computer (see the manual), then switch on again.",
+                  16, 84, 288, 96, &lv_font_montserrat_14, kMuted);
+        kioskButton(c, LV_SYMBOL_LEFT " Back", 4, kBarY, kPrimW, kBtnH, [this] { go(Screen::KioskPicture); }, 0, &lv_font_montserrat_16);
+        return;
+    }
+    if (!kioskGalPick_.empty()) {
+        kioskGalleryDetail(c);
+        return;
+    }
+    if (kioskGalCategory_ < 0) {   // the categories, six to a page
+        const auto& cats = g.categories();
+        const int per = 6, n = static_cast<int>(cats.size()), pages = std::max(1, (n + per - 1) / per);
+        kioskGalCategoryPage_ = clampT(kioskGalCategoryPage_, 0, pages - 1);
+        label(c, "Gallery: choose a subject", 8, 31, 256, &lv_font_montserrat_14, kText);
+        for (int i = 0; i < per; i++) {
+            const int k = kioskGalCategoryPage_ * per + i;
+            if (k >= n) break;
+            const GalleryCategory& cat = cats[static_cast<size_t>(k)];
+            lv_obj_t* t = button(c, "", kCatX[i % 3], kTileY[i / 3], kCatW, kTileH, [this, k] {
+                kioskGalCategory_ = k;
+                kioskGalPage_ = 0;
+                rebuild();
+            }, 0);
+            lv_obj_clean(t);
+            lv_obj_set_style_pad_all(t, 0, 0);
+            textBlock(t, cat.label, 6, 4, kCatW - 12, 36, &lv_font_montserrat_14, kText);
+            label(t, std::to_string(cat.count) + (cat.count == 1 ? " picture" : " pictures"), 6, 44, kCatW - 12, &lv_font_montserrat_12, kMuted);
+        }
+        kioskGalleryPager(c, [this] { go(Screen::KioskPicture); }, kioskGalCategoryPage_, pages,
+                          [this](int p) { kioskGalCategoryPage_ = p; rebuild(); });
+        return;
+    }
+    // A category's pictures, four to a page: thumbnail, name and difficulty.
+    if (static_cast<size_t>(kioskGalCategory_) >= g.categories().size()) kioskGalCategory_ = 0;
+    const int per = 4, n = static_cast<int>(g.count(kioskGalCategory_)), pages = std::max(1, (n + per - 1) / per);
+    kioskGalPage_ = clampT(kioskGalPage_, 0, pages - 1);
+    lv_obj_t* title = label(c, "Gallery: " + g.categories()[static_cast<size_t>(kioskGalCategory_)].label, 8, 31, 256, &lv_font_montserrat_14, kText);
+    lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
+    std::vector<GalleryPicture> items;
+    Status st = g.page(kioskGalCategory_, static_cast<size_t>(kioskGalPage_ * per), per, items);
+    if (!st.ok()) textBlock(c, st.message, 8, 56, 300, 120, &lv_font_montserrat_14, kWarn);
+    for (size_t i = 0; i < items.size(); i++) {
+        const GalleryPicture& pic = items[i];
+        const std::string id = pic.id;
+        lv_obj_t* cell = button(c, "", kPicX[i % 2], kTileY[i / 2], kPicW, kTileH, [this, id] {
+            kioskGalPick_ = id;
+            kioskProblem_.clear();
+            rebuild();
+        }, 0);
+        lv_obj_clean(cell);
+        lv_obj_set_style_pad_all(cell, 0, 0);
+        images_.emplace_back(new GrayImage());
+        dscs_.emplace_back(new lv_image_dsc_t());
+        GrayImage& thumb = *images_.back();
+        if (g.loadThumb(id, app_.limits(), thumb).ok() && !thumb.empty()) {   // at most 64 x 48, shown as it is
+            lv_obj_t* im = grayImage(cell, &thumb, dscs_.back().get(), 4 + (64 - thumb.width()) / 2, 8 + (48 - thumb.height()) / 2, 100);
+            lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
+        }
+        textBlock(cell, pic.name, 72, 4, 78, 36, &lv_font_montserrat_14, kText);
+        label(cell, difficultyLabel(pic.difficulty), 72, 44, 78, &lv_font_montserrat_12, difficultyColor(pic.difficulty));
+    }
+    kioskGalleryPager(c, [this] { kioskGalCategory_ = -1; kioskProblem_.clear(); rebuild(); }, kioskGalPage_, pages,
+                      [this](int p) { kioskGalPage_ = p; rebuild(); });
+}
+
+// One picture shown large, with its name, difficulty, description and the looks it suits.
+void Ui::kioskGalleryDetail(lv_obj_t* c) {
+    GalleryPicture pic;
+    Status st = app_.gallery().find(kioskGalPick_, pic);
+    if (!st.ok()) {
+        kioskGalPick_.clear();
+        textBlock(c, st.message, 8, 52, 300, 120, &lv_font_montserrat_14, kWarn);
+        kioskButton(c, LV_SYMBOL_LEFT " Back", 4, kBarY, kPrimW, kBtnH, [this] { rebuild(); }, 0, &lv_font_montserrat_16);
+        return;
+    }
+    lv_obj_t* frame = panel(c, 4, 34, 184, 150);
+    lv_obj_remove_flag(frame, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_color(frame, col(kScreen), 0);
+    lv_obj_set_style_pad_all(frame, 0, 0);
+    images_.emplace_back(new GrayImage());
+    dscs_.emplace_back(new lv_image_dsc_t());
+    GrayImage& img = *images_.back();
+    Status ld = app_.gallery().loadPicture(pic.id, app_.limits(), img);
+    if (ld.ok() && !img.empty()) {
+        const int scale = std::min(178 * 100 / img.width(), 144 * 100 / img.height());
+        const int w = img.width() * scale / 100, h = img.height() * scale / 100;
+        lv_obj_t* im = grayImage(frame, &img, dscs_.back().get(), (178 - w) / 2, (144 - h) / 2, scale);
+        lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
+    } else {
+        textBlock(frame, ld.message, 8, 40, 166, 80, &lv_font_montserrat_12, kWarn);
+    }
+    textBlock(c, pic.name, 194, 50, 122, 40, &lv_font_montserrat_16, kText);
+    label(c, difficultyLabel(pic.difficulty), 194, 92, 122, &lv_font_montserrat_14, difficultyColor(pic.difficulty));
+    std::string tryLooks;
+    for (const auto& key : pic.looks)
+        for (const auto& l : looks())
+            if (key == l.key) tryLooks += (tryLooks.empty() ? "" : ", ") + std::string(l.label);
+    std::string text = pic.description;
+    if (!tryLooks.empty()) text += (text.empty() ? "" : " ") + std::string("Try: ") + tryLooks + ".";
+    textBlock(c, kioskProblem_.empty() ? text : kioskProblem_, 194, 112, 122, 74, &lv_font_montserrat_12, kioskProblem_.empty() ? kMuted : kWarn);
+    kioskButton(c, LV_SYMBOL_LEFT " Back", 4, kBarY, kPrimW, kBtnH, [this] {
+        kioskGalPick_.clear();
+        kioskProblem_.clear();
+        rebuild();
+    }, 0, &lv_font_montserrat_16);
+    const std::string id = pic.id;
+    lv_obj_t* next = kioskButton(c, "Next: Style " LV_SYMBOL_RIGHT, kPrimX, kBarY, kPrimW, kPrimH, [this, id] {
+        // A copy goes into the library (the first time) and becomes the
+        // picture; the Style screen opens at its recommended look.
+        Status u = app_.useGalleryPicture(id);
+        if (!u.ok()) {
+            kioskProblem_ = u.message;
+            rebuild();
+            return;
+        }
+        kioskGalPick_.clear();
+        kioskIndex_ = -1;
+        kioskStartPreview_ = true;
+        go(Screen::KioskStyle);
+    }, 1, &lv_font_montserrat_16);
+    if (!ld.ok()) {
+        setDisabled(next, true);
+        if (kioskProblem_.empty()) kioskProblem_ = ld.message;
+    }
 }
 
 // ---- 2: Style -------------------------------------------------------------------------------------------

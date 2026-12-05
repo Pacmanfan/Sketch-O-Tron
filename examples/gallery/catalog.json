@@ -1,0 +1,589 @@
+{
+ "format": 1,
+ "categories": [
+  {
+   "key": "animals",
+   "label": "Animals"
+  },
+  {
+   "key": "nature",
+   "label": "Nature"
+  },
+  {
+   "key": "botanical",
+   "label": "Plants & Shells"
+  },
+  {
+   "key": "architecture",
+   "label": "Buildings"
+  },
+  {
+   "key": "space",
+   "label": "Space"
+  },
+  {
+   "key": "objects",
+   "label": "Machines"
+  },
+  {
+   "key": "portraits",
+   "label": "Faces"
+  },
+  {
+   "key": "geometric",
+   "label": "Geometric"
+  },
+  {
+   "key": "showcase",
+   "label": "Algorithm Showcase"
+  },
+  {
+   "key": "calibration",
+   "label": "Calibration & Test"
+  }
+ ],
+ "pictures": [
+  {
+   "id": "cat",
+   "name": "Cat",
+   "file": "../artwork/cat.jpeg",
+   "kind": "raster",
+   "categories": [
+    "animals"
+   ],
+   "description": "A striped kitten, face on.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "elephant",
+   "name": "Elephant",
+   "file": "../artwork/elephant.jpeg",
+   "kind": "raster",
+   "categories": [
+    "animals"
+   ],
+   "description": "A bold elephant head with tusks.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "butterfly",
+   "name": "Butterfly",
+   "file": "../artwork/butterfly.jpeg",
+   "kind": "raster",
+   "categories": [
+    "animals"
+   ],
+   "description": "A butterfly with patterned wings.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "owl",
+   "name": "Owl",
+   "file": "../artwork/owl.jpeg",
+   "kind": "raster",
+   "categories": [
+    "animals",
+    "showcase"
+   ],
+   "description": "The piercing eyes of an owl; feathers for stippling and error diffusion.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "showcase_looks": [
+    "one_line",
+    "photo",
+    "pattern"
+   ]
+  },
+  {
+   "id": "eagle",
+   "name": "Eagle",
+   "file": "../artwork/eagle.jpeg",
+   "kind": "raster",
+   "categories": [
+    "animals"
+   ],
+   "description": "An eagle's head in profile.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "ancient-tree",
+   "name": "Ancient Tree",
+   "file": "../artwork/ancient-tree.jpeg",
+   "kind": "raster",
+   "categories": [
+    "nature"
+   ],
+   "description": "An old tree whose branches are mirrored by its roots.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "lone-tree",
+   "name": "Lone Tree",
+   "file": "../artwork/lone-tree.jpeg",
+   "kind": "raster",
+   "categories": [
+    "nature"
+   ],
+   "description": "A gnarled oak alone on a hill (photograph).",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "roses",
+   "name": "Roses",
+   "file": "../artwork/roses.jpeg",
+   "kind": "raster",
+   "categories": [
+    "botanical"
+   ],
+   "description": "An engraved bouquet of roses and buds.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "fern",
+   "name": "Fern",
+   "file": "../artwork/fern.jpeg",
+   "kind": "raster",
+   "categories": [
+    "botanical"
+   ],
+   "description": "A single fern frond.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "seashell",
+   "name": "Seashell",
+   "file": "../artwork/seashell.jpeg",
+   "kind": "raster",
+   "categories": [
+    "botanical"
+   ],
+   "description": "A scallop shell drawn with fine hatching.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "pinecone",
+   "name": "Pinecone",
+   "file": "../artwork/pinecone.jpeg",
+   "kind": "raster",
+   "categories": [
+    "botanical"
+   ],
+   "description": "A pinecone in woodcut style.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "pagoda",
+   "name": "Pagoda",
+   "file": "../artwork/pagoda.jpeg",
+   "kind": "raster",
+   "categories": [
+    "architecture"
+   ],
+   "description": "A Japanese pagoda below the mountains.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "city-skyline",
+   "name": "City Skyline",
+   "file": "../artwork/city-skyline.jpeg",
+   "kind": "raster",
+   "categories": [
+    "architecture"
+   ],
+   "description": "Skyscrapers mirrored in the water.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "stone-bridge",
+   "name": "Stone Bridge",
+   "file": "../artwork/stone-bridge.jpeg",
+   "kind": "raster",
+   "categories": [
+    "architecture",
+    "showcase"
+   ],
+   "description": "An arched stone bridge in dense foliage, for Bayer and Floyd-Steinberg.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "showcase_looks": [
+    "pattern",
+    "photo",
+    "halftone"
+   ]
+  },
+  {
+   "id": "gothic-cathedral",
+   "name": "Gothic Cathedral",
+   "file": "../artwork/gothic-cathedral.jpeg",
+   "kind": "raster",
+   "categories": [
+    "architecture"
+   ],
+   "description": "A Gothic cathedral with a rose window.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "saturn",
+   "name": "Saturn",
+   "file": "../artwork/saturn.jpeg",
+   "kind": "raster",
+   "categories": [
+    "space"
+   ],
+   "description": "Saturn and its rings among the stars.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "full-moon",
+   "name": "Full Moon",
+   "file": "../artwork/full-moon.jpeg",
+   "kind": "raster",
+   "categories": [
+    "space"
+   ],
+   "description": "The full Moon with its craters and seas.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "spaceship",
+   "name": "Spaceship",
+   "file": "../artwork/spaceship.jpeg",
+   "kind": "raster",
+   "categories": [
+    "space"
+   ],
+   "description": "A cartoon rocket ship racing past planets.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "pocket-watch",
+   "name": "Pocket Watch",
+   "file": "../artwork/pocket-watch.jpeg",
+   "kind": "raster",
+   "categories": [
+    "objects",
+    "showcase"
+   ],
+   "description": "An open pocket watch full of gears, for edges and crosshatching.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "showcase_looks": [
+    "line_art",
+    "crosshatch",
+    "outline_shade"
+   ]
+  },
+  {
+   "id": "profile",
+   "name": "Profile",
+   "file": "../artwork/profile.jpeg",
+   "kind": "raster",
+   "categories": [
+    "portraits",
+    "showcase"
+   ],
+   "description": "A side-profile silhouette, for ordered dithering and halftone.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "showcase_looks": [
+    "pattern",
+    "halftone",
+    "line_art"
+   ]
+  },
+  {
+   "id": "celtic-knot",
+   "name": "Celtic Knot",
+   "file": "../artwork/celtic-knot.jpeg",
+   "kind": "raster",
+   "categories": [
+    "geometric"
+   ],
+   "description": "An interlaced Celtic knot panel.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "impossible-triangle",
+   "name": "Impossible Triangle",
+   "file": "../artwork/impossible-triangle.jpeg",
+   "kind": "raster",
+   "categories": [
+    "geometric",
+    "showcase"
+   ],
+   "description": "The Penrose triangle, a high-contrast shape for threshold and outline.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "showcase_looks": [
+    "line_art",
+    "photo",
+    "one_line"
+   ]
+  },
+  {
+   "id": "flower-of-life",
+   "name": "Flower of Life",
+   "file": "../artwork/flower-of-life.jpeg",
+   "kind": "raster",
+   "categories": [
+    "geometric"
+   ],
+   "description": "Overlapping circles of sacred geometry.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "starter": true
+  },
+  {
+   "id": "bird-tessellation",
+   "name": "Bird Tessellation",
+   "file": "../artwork/bird-tessellation.jpeg",
+   "kind": "raster",
+   "categories": [
+    "geometric"
+   ],
+   "description": "Black and white birds that tile the plane.",
+   "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
+   "license": "unconfirmed: origin not recorded; confirm before publishing"
+  },
+  {
+   "id": "f1-jet",
+   "name": "F-1 Jet",
+   "file": "vector/f1-jet.svg",
+   "kind": "vector",
+   "categories": [
+    "objects"
+   ],
+   "description": "A swept-wing jet fighter seen from above.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)",
+   "starter": true
+  },
+  {
+   "id": "mandala",
+   "name": "Mandala",
+   "file": "vector/mandala.svg",
+   "kind": "vector",
+   "categories": [
+    "geometric",
+    "botanical"
+   ],
+   "description": "Rings of petals around a centre.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "spirograph",
+   "name": "Spirograph",
+   "file": "vector/spirograph.svg",
+   "kind": "vector",
+   "categories": [
+    "geometric"
+   ],
+   "description": "A thirteen-loop hypotrochoid, one closed curve.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "cafe-wall",
+   "name": "Cafe Wall Illusion",
+   "file": "vector/cafe-wall.svg",
+   "kind": "vector",
+   "categories": [
+    "geometric"
+   ],
+   "description": "Straight lines that look tilted.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "smooth-portrait",
+   "name": "Smooth Portrait",
+   "file": "../artwork/portrait.png",
+   "kind": "generated",
+   "categories": [
+    "portraits",
+    "showcase"
+   ],
+   "description": "A softly lit face, for Floyd-Steinberg and the other dithers.",
+   "source": "Sketch-O-Tron, tests/image_regression/make_images.py",
+   "license": "project (original work)",
+   "showcase_looks": [
+    "photo",
+    "pattern",
+    "halftone",
+    "one_line"
+   ]
+  },
+  {
+   "id": "logo",
+   "name": "Logo",
+   "file": "../artwork/logo.png",
+   "kind": "generated",
+   "categories": [
+    "showcase"
+   ],
+   "description": "A high-contrast logo, for threshold and outline.",
+   "source": "Sketch-O-Tron, tests/image_regression/make_images.py",
+   "license": "project (original work)",
+   "showcase_looks": [
+    "line_art",
+    "photo"
+   ]
+  },
+  {
+   "id": "shaded-sphere",
+   "name": "Shaded Sphere",
+   "file": "generated/shaded-sphere.png",
+   "kind": "generated",
+   "categories": [
+    "showcase"
+   ],
+   "description": "A smooth sphere and its shadow: every dithering method.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)",
+   "showcase_looks": [
+    "photo",
+    "pattern",
+    "halftone",
+    "one_line",
+    "crosshatch"
+   ]
+  },
+  {
+   "id": "clouds",
+   "name": "Clouds",
+   "file": "generated/clouds.png",
+   "kind": "generated",
+   "categories": [
+    "showcase",
+    "nature"
+   ],
+   "description": "Soft clouds, for grayscale and error diffusion.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)",
+   "showcase_looks": [
+    "photo",
+    "crosshatch",
+    "pattern"
+   ]
+  },
+  {
+   "id": "brick-wall",
+   "name": "Brick Wall",
+   "file": "generated/brick-wall.png",
+   "kind": "generated",
+   "categories": [
+    "showcase"
+   ],
+   "description": "Rows of bricks, for line extraction and threshold.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)",
+   "showcase_looks": [
+    "line_art",
+    "sketch",
+    "photo"
+   ]
+  },
+  {
+   "id": "cal-checker",
+   "name": "Checkerboard",
+   "file": "vector/cal-checker.svg",
+   "kind": "vector",
+   "categories": [
+    "calibration",
+    "showcase"
+   ],
+   "description": "Squares of 37 units: square corners, straight edges and ordered dithering.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)",
+   "showcase_looks": [
+    "pattern",
+    "photo",
+    "line_art"
+   ]
+  },
+  {
+   "id": "cal-lines",
+   "name": "Line Spacing",
+   "file": "vector/cal-lines.svg",
+   "kind": "vector",
+   "categories": [
+    "calibration"
+   ],
+   "description": "Horizontal and vertical lines, closer in each group: the finest spacing the machine keeps apart.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "cal-circles",
+   "name": "Concentric Circles",
+   "file": "vector/cal-circles.svg",
+   "kind": "vector",
+   "categories": [
+    "calibration"
+   ],
+   "description": "Ten circles: roundness, and backlash where the direction reverses.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "cal-gradient",
+   "name": "Grey Gradient",
+   "file": "vector/cal-gradient.svg",
+   "kind": "vector",
+   "categories": [
+    "calibration"
+   ],
+   "description": "A smooth ramp and ten steps: how many tones a style can draw.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "cal-resolution",
+   "name": "Resolution Chart",
+   "file": "vector/cal-resolution.svg",
+   "kind": "vector",
+   "categories": [
+    "calibration"
+   ],
+   "description": "A star and bars 1 to 4 picture pixels wide: the smallest detail that survives.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "cal-alignment",
+   "name": "Alignment Pattern",
+   "file": "vector/cal-alignment.svg",
+   "kind": "vector",
+   "categories": [
+    "calibration"
+   ],
+   "description": "Frame, diagonals, centre cross and circle: squareness and scale of the two axes.",
+   "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  }
+ ]
+}

@@ -109,8 +109,10 @@ Measured figures are in `docs/PERFORMANCE.md`.
 * **Joining lines.** The stylus cannot lift, so strokes are joined by
   straight (or, in "artistic" mode, curved) lines. In styles with many
   separate strokes (crosshatch, sketch, outline) these lines are a visible
-  part of the result. The planner orders strokes to shorten them but does
-  not yet route joins along lines that are already drawn.
+  part of the result. The planner orders strokes by how much of their join
+  is seen and routes a join that would cross open paper along ink and the
+  border (`docs/IMAGE_PROCESSING.md` section 8); the route follows a coarse
+  grid, so it can still cross a little paper, and it lengthens the drawing.
 * **Raster styles draw every scan line**, so even white areas show the
   scan lines. This is inherent to raster drawing on this toy.
 * **Estimated drawing time** is computed from the configured speed and
@@ -132,6 +134,14 @@ Measured figures are in `docs/PERFORMANCE.md`.
   (refused only while a drawing runs).
 * Settings changed on the touchscreen use fixed step sizes; exact values can
   be entered in the browser.
+* **The built-in gallery** (`docs/ART_GALLERY.md`) needs a memory card and is
+  copied to it from a computer; the device cannot update it. It is browsed in
+  the simple mode only: full mode and the browser see a gallery picture once
+  it has been used (its copy in the library). The recommended looks and the
+  difficulty were measured for the owner's machine (559 × 388, edge safe zone
+  20) and the default motion settings; another machine may rank them
+  differently. The owner's 24 pictures are not in the public repository
+  until their licence is confirmed (`examples/gallery/PROVENANCE.md`).
 
 ## Deferred (not part of V1, interfaces are in place)
 

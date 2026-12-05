@@ -213,7 +213,7 @@ int kioskSession(const std::string& outDir, const std::string& dataDir, std::vec
     sim.click(81, 213);                         // New picture
     shot("kiosk-1-picture-again");
     // Upload from a phone: the browser's POST /artworks ends in Application::importArtwork.
-    sim.click(81, 213);                         // From phone
+    sim.click(120, 213);                        // From phone
     shot("kiosk-6-phone-waiting");
     GrayImage img;
     if (img.create(200, 150, 0xF0)) {
@@ -612,10 +612,64 @@ int fullModeScreens(const std::string& outDir, const std::string& dataDir, std::
 }  // namespace
 
 // One simulator at a time: each owns the LVGL display and its touch input.
-int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names) {
+// The built-in gallery (SOT-GAL-004): a card holding a copy of the bundle
+// folder galleryDir (tools/gallery/build_gallery.py), browsed by touch from
+// the Picture screen to the Style screen.
+int gallerySession(const std::string& outDir, const std::string& dataDir, const std::string& galleryDir, std::vector<std::string>* names) {
+    removeHostTree(dataDir);
+    removeHostTree(dataDir + "-card");
+    if (!makeHostDirs(dataDir + "-card/gallery")) return 0;
+    DIR* d = opendir(galleryDir.c_str());
+    if (!d) return 0;
+    while (dirent* e = readdir(d)) {
+        std::string data;
+        const std::string n = e->d_name;
+        if (n != "." && n != ".." && readHostFile(galleryDir + "/" + n, data)) writeHostFile(dataDir + "-card/gallery/" + n, data);
+    }
+    closedir(d);
+    SimOptions opt;
+    opt.dataDir = dataDir;
+    opt.cardDir = dataDir + "-card";
+    opt.headless = true;
+    opt.manualClock = true;
+    opt.httpPort = 0;
+    opt.skipWizard = true;
+    opt.backgroundProcessing = false;
+    Simulator sim(opt);
+    if (!sim.start().ok() || !sim.app().gallery().available()) return 0;
+    int count = 0;
+    auto shot = [&](const std::string& name) {
+        sim.step(150);
+        if (sim.screenshot(outDir + "/" + name + ".png")) {
+            count++;
+            if (names) names->push_back(name);
+        }
+    };
+    shot("kiosk-8-gallery-starter");            // the first start: the gallery's starter pictures
+    sim.click(41, 213);                         // Gallery
+    shot("kiosk-8-gallery-subjects");
+    // The subject with the most pictures on the first page (tiles 3 x 2), then its second picture (tiles 2 x 2).
+    const auto& cats = sim.app().gallery().categories();
+    size_t pick = 0;
+    for (size_t k = 1; k < cats.size() && k < 6; k++)
+        if (cats[k].count > cats[pick].count) pick = k;
+    static const int catX[3] = {54, 160, 266}, rowY[2] = {84, 152};
+    sim.click(catX[pick % 3], rowY[pick / 3]);
+    shot("kiosk-8-gallery-pictures");
+    sim.click(cats.empty() || cats[pick].count < 2 ? 81 : 239, 84);
+    shot("kiosk-8-gallery-picture");
+    sim.click(239, 214);                        // Next: Style
+    for (int i = 0; i < 200 && sim.app().processing(); i++) sim.step(50);
+    shot("kiosk-8-gallery-style");
+    removeHostTree(dataDir + "-card");
+    return count;
+}
+
+int toolScreenshots(const std::string& outDir, const std::string& dataDir, std::vector<std::string>* names, const std::string& galleryDir) {
     const int full = fullModeScreens(outDir, dataDir, names);
     if (full == 0) return 0;
-    return full + kioskSession(outDir, dataDir + "-kiosk", names);
+    const int kiosk = kioskSession(outDir, dataDir + "-kiosk", names);
+    return full + kiosk + (galleryDir.empty() ? 0 : gallerySession(outDir, dataDir + "-gallery", galleryDir, names));
 }
 
 int toolBench(const std::string& outFile, const std::string& imageDir) {

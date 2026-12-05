@@ -76,6 +76,12 @@ drawing (`docs/KIOSK.md`).
 |---|---|---|
 | ![start point](images/kiosk/kiosk-3b-start-point.png) | ![drawing](images/kiosk/kiosk-4-drawing.png) | ![finished](images/kiosk/kiosk-5-finished.png) |
 
+The built-in gallery on the memory card (`docs/ART_GALLERY.md`):
+
+| Subjects | A subject's pictures | One picture |
+|---|---|---|
+| ![subjects](images/kiosk/kiosk-8-gallery-subjects.png) | ![pictures](images/kiosk/kiosk-8-gallery-pictures.png) | ![one picture](images/kiosk/kiosk-8-gallery-picture.png) |
+
 The eight looks, tapping the picture:
 
 | Photo | Pattern | Halftone | One line |
