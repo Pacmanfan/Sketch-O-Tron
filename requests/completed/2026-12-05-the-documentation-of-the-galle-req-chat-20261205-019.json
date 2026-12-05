@@ -1,0 +1,129 @@
+{
+  "request_id": "REQ-CHAT-20261205-019",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-05T14:08:22-05:00",
+  "created_utc": "2026-12-05T19:08:22+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The documentation of the gallery line drawings is incorrect: tools/vectorize/README.md, docs/ART_GALLERY.md, requirement SOT-GAL-007 and evidence VER-000083 state that every drawing has precision >= 0.96 and recall >= 0.95 within 0.5 mm, but the measured minima in examples/gallery/svg/measures.tsv are 0.958 (impossible-triangle) and 0.946 (seashell). Correct the statements to the measured values.",
+  "file": "requests/inbox/2026-12-05-the-documentation-of-the-galle-req-chat-20261205-019.md",
+  "attachments": [],
+  "context": "Found by the agent after committing REQ-CHAT-20261205-016 (c9e093d), while building the comparison page: the search log prints precision and recall with two decimals, and those rounded values were copied into the documents. Evidence: examples/gallery/svg/measures.tsv (impossible-triangle precision 0.958, seashell recall 0.946).",
+  "text_sha256": "49f7eabbc21eb5ae3e84f6d8622fd53d00a2fed16ab233e9b475ad3493c746a5",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests DOCUMENTATION: request statement is framed as documentation: README, docs, documentation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "incorrect",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "The documentation of the gallery line drawings is incorrect: tools/vectorize/README.md, docs/ART_GALLERY.md, requirement SOT-GAL-007 and evidence VER-000083 state that every drawing has precision >= 0"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "documentation",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The documentation of the gallery line drawings is incorrect: tools/vectorize/README.md, docs/ART_GALLERY.md, requirement SOT-GAL-007 and evidence VER-000083 state that every drawing has precision >= 0"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "README",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The documentation of the gallery line drawings is incorrect: tools/vectorize/README.md, docs/ART_GALLERY.md, requirement SOT-GAL-007 and evidence VER-000083 state that every drawing has precision >= 0"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The documentation of the gallery line drawings is incorrect: tools/vectorize/README.md, docs/ART_GALLERY.md, requirement SOT-GAL-007 and evidence VER-000083 state that every drawing has precision >= 0"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 3,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 4,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000082"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T19:08:57.811815+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000082",
+        "at": "2026-12-05T19:08:52.085284+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261205T140847-628109"
+        ]
+      }
+    ]
+  }
+}

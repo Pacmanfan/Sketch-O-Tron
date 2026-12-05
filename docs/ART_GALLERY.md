@@ -57,8 +57,8 @@ centre lines for thin ink, outlines and hatching for broad ink, and lines
 with hatched tones for shading, routed as one continuous line that crosses as
 little paper as possible. Each drawing was searched for and measured through the
 device's own pipeline against the original: on average 94.6 accuracy, with at
-least 96 % of each drawn line within 0.5 mm of the picture's ink and at least
-95 % of the ink within 0.5 mm of a line (`examples/gallery/svg/measures.tsv`;
+least 95.8 % of each drawn line within 0.5 mm of the picture's ink and at least
+94.6 % of the ink within 0.5 mm of a line (`examples/gallery/svg/measures.tsv`;
 the side-by-side page is `build/vectorize/compare/index.html`). The copy of
 such a picture keeps its drawing, and its first look is **Lines**, which draws
 it as it is; the other looks convert the picture as before. A copy added before

@@ -67,7 +67,7 @@ keeps the best accuracy, less 0.5 per minute of drawing over `--minutes`.
 ## Results (committed drawings, `--rounds 3`)
 
 Mean accuracy 94.6 after three rounds of search (93.3 at the start values); every
-picture has precision ≥ 0.96 and recall ≥ 0.95. (An earlier run, with a reference
+picture has precision ≥ 0.958 (the lowest: impossible-triangle) and recall ≥ 0.946 (the lowest: seashell). (An earlier run, with a reference
 picture reduced to the conversion's working size, measured 90.8 and 92.7 after its search;
 those figures are not comparable.) The full table is `measures.tsv`.
 
