@@ -94,6 +94,10 @@ public:
             StrokeInfo i;
             return nextInfo(i) && load(i, out);
         }
+        // The points of the record at `offset` (an offset nextInfo() gave).
+        bool loadAt(uint32_t offset, Stroke& out);
+        // Back to the first record (a new pass over the heads).
+        void rewind();
         bool failed() const { return failed_; }
 
     private:

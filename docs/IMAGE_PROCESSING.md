@@ -301,6 +301,48 @@ pictures, with a 2 KB stroke buffer spilling to a file, are 28.3, 28.3, 17.7, 10
 8 rows (A, C, ink), every 32 rows per thinning pass, every 16 rows of nodes and every 8 hatch lines, and each check
 lets the device's other tasks run.
 
+**Line drawing, stage D: the route** (`core/drawing/line_route.h`; ADR-000215). The strokes of stages A-C come out
+unordered; the route orders them into one line (an Etch A Sketch cannot lift the stylus) that crosses as little bare
+paper as it can, and writes it as an ordered stroke IR (records of at most 64 points, each starting where the one before
+ended, every point kept in the working frame). It ports the prototype's `route_tiled` / `route_postman` (without cuts):
+
+* **Tiles.** The strokes are split by their midpoints (the mean of the two ends, in 1/16 pixel) into tiles of at most
+  `tileCap` ends (1024, 384, 384, 256, 64 at tiers 1-5): a region is counted on a grid of up to 1024 cells by one read of
+  the IR's record heads (up to 16 regions per read), split at the median cell of its longer side, recursively, and a
+  single cell holding too many is counted again on a finer grid. The prototype splits at the exact median of the
+  midpoints; the grid needs no list of midpoints. When the tiles' list would not fit an eighth of the memory, the
+  regions are found first (the same way) and each region's tiles when the line reaches it. Tiles are visited nearest
+  first (their centre from the grid) from where the line stands, starting at the top-left corner; a tile's strokes are
+  gathered by another read of the heads (with those of the nearest tiles that fit an eighth of the memory).
+* **Graph.** In a tile, ends within 1 pixel are one node (numbered by its smallest end; the position, the mean of its
+  ends, kept in single precision). The parts are joined by the cheapest straight joins, a join costing the bare paper
+  it crosses (24 samples on the ink map) plus 0.05 x its length: the minimum spanning tree over each node's 12 nearest
+  nodes in other parts (Borůvka, the same tree as the prototype's Kruskal under the same order of
+  (cost, node, node), without its list of candidates); parts still apart are joined smallest first to their cheapest
+  of 32, 128, ... nearest nodes.
+* **Pairs.** Nodes of odd degree are paired: each with its `candidates` (4, then 2) nearest by way along the lines
+  (Dijkstra up to 500 units, cost 0.05 x the way) and as many nearest straight joins, in the order (cost, node, node,
+  kind); a node's candidates are made again when it needs its next one (a merge equal to sorting them all, which is
+  what the prototype does), in up to six rounds, the rest each to its nearest. The most expensive pair is left open as
+  the line's ends; in a later tile the one of the 64 most expensive whose end is cheapest to reach from where the line
+  stands. Straight pairs become joins; a retrace pair adds the edges of its way again.
+* **Line.** An Euler walk (Hierholzer, edges in their order) from the open end nearer the frame's border (first tile)
+  or nearer where the line stands; each stroke's points are read back from the IR in the walk's direction; consecutive
+  points closer than 1e-4 pixel are one.
+
+Every order the prototype's libraries leave open is fixed: nearest nodes by (squared distance, index), Dijkstra settles
+by (distance, index) and keeps the first shortest predecessor, union-find roots are the smallest member. With the same
+rules applied to the prototype (`tests/unit/line_route/make_fixtures.py`), one tile of 654, 200 and 354 strokes of a
+gallery picture gives the prototype's line point for point (`line_route_tile_matches_the_prototype`). Memory: the
+nodes, edges and search arrays of a tile are counted against the route's memory (the tier's need less the ink map,
+`lineRouteMemory`); a tile that does not fit is routed in two parts (in the IR's order), each entered from where the
+line stands. On the nine regression pictures the route's peak with the ink map is 44.6, 30.2, 19.0, 12.9 and 6.4 KB at
+tiers 1-5 (within 44, 31, 19, 13 and 7 KB), the IR read 1-19 times at tiers 1-2 and up to 211 times at Tier 5 for
+the densest texture (`line_route_memory_stays_within_the_tier`, `SOT_MEMLAB=1`). Every segment of every stroke is in
+the line, the records continue one another, all points lie in the frame and a second run writes the same line
+(`line_route_draws_every_stroke_once_in_one_line_in_the_frame`). Cancel is checked every 64 nodes, candidates and
+walk steps and every 1024 heads read.
+
 ## 7. Drawing styles
 
 A style turns marks into strokes: polylines in working-pixel coordinates. A style knows nothing about motors or units.

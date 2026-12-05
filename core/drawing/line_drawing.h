@@ -90,7 +90,8 @@ public:
     bool dark(int x, int y) const { return bits_.get(x / cell_, y / cell_); }
     // Length of the straight join a -> b that crosses bare paper (24 samples,
     // as the prototype measures it).
-    double paper(const Pt& a, const Pt& b) const;
+    double paper(const Pt& a, const Pt& b) const { return paper(a.x, a.y, b.x, b.y); }
+    double paper(double ax, double ay, double bx, double by) const;
 
 private:
     BitImage bits_;

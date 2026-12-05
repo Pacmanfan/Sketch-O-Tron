@@ -1,0 +1,78 @@
+{
+ "work": "WORK-000093",
+ "runs": [
+  {
+   "at": "2026-12-05T21:52:57.023265+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000093",
+   "request": "2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+   "request_id": "REQ-CHAT-20261205-017",
+   "request_fingerprint": "8d16c39e65046125ef86cfe1efef0538feb01146a6230e2d0cf1f90c32ef1467",
+   "request_code_paths": [
+    "core/drawing/centerline.cpp",
+    "core/drawing/centerline.h",
+    "core/drawing/line_drawing.cpp",
+    "core/drawing/line_drawing.h",
+    "core/drawing/line_route.cpp",
+    "core/drawing/line_route.h",
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "core/image/bitset.cpp",
+    "core/image/bitset.h",
+    "tests/image_regression/reference.tsv",
+    "tests/image_regression/reference/fine_texture__crosshatched_sketch.png",
+    "tests/image_regression/reference/fine_texture__landscape.png",
+    "tests/image_regression/reference/fine_texture__portrait.png",
+    "tests/image_regression/reference/geometric__crosshatched_sketch.png",
+    "tests/image_regression/reference/geometric__landscape.png",
+    "tests/image_regression/reference/geometric__portrait.png",
+    "tests/image_regression/reference/high_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/high_contrast__landscape.png",
+    "tests/image_regression/reference/high_contrast__portrait.png",
+    "tests/image_regression/reference/landscape__crosshatched_sketch.png",
+    "tests/image_regression/reference/landscape__landscape.png",
+    "tests/image_regression/reference/landscape__portrait.png",
+    "tests/image_regression/reference/line_drawing__crosshatched_sketch.png",
+    "tests/image_regression/reference/line_drawing__landscape.png",
+    "tests/image_regression/reference/line_drawing__portrait.png",
+    "tests/image_regression/reference/logo__crosshatched_sketch.png",
+    "tests/image_regression/reference/logo__landscape.png",
+    "tests/image_regression/reference/logo__portrait.png",
+    "tests/image_regression/reference/low_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/low_contrast__landscape.png",
+    "tests/image_regression/reference/low_contrast__portrait.png",
+    "tests/image_regression/reference/photo_detail__crosshatched_sketch.png",
+    "tests/image_regression/reference/photo_detail__landscape.png",
+    "tests/image_regression/reference/photo_detail__portrait.png",
+    "tests/image_regression/reference/portrait__crosshatched_sketch.png",
+    "tests/image_regression/reference/portrait__landscape.png",
+    "tests/image_regression/reference/portrait__portrait.png",
+    "tests/unit/centerline/fixtures.txt",
+    "tests/unit/centerline/make_fixtures.py",
+    "tests/unit/line_drawing/fixtures.txt",
+    "tests/unit/line_drawing/make_fixtures.py",
+    "tests/unit/line_route/fixtures.txt",
+    "tests/unit/line_route/make_fixtures.py",
+    "tests/unit/test_centerline.cpp",
+    "tests/unit/test_line_drawing.cpp",
+    "tests/unit/test_line_route.cpp",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_stroke_ir.cpp"
+   ],
+   "test_runs": [
+    "20261205T165120-1130177"
+   ],
+   "evidence": [
+    "VER-000095"
+   ],
+   "head": "4fa4ed1e8d1d656fd28fc906b2fd844cdc70a087",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

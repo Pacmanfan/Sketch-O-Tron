@@ -210,8 +210,7 @@ bool InkMap::create(int w, int h, int cell) {
     return bits_.create((w + cell_ - 1) / cell_, (h + cell_ - 1) / cell_);
 }
 
-double InkMap::paper(const Pt& a, const Pt& b) const {
-    const double ax = a.x, ay = a.y, bx = b.x, by = b.y;
+double InkMap::paper(double ax, double ay, double bx, double by) const {
     const double len = std::hypot(bx - ax, by - ay);
     if (w_ <= 0) return len;
     int bare = 0;
@@ -553,6 +552,7 @@ Status lineDrawingStrokes(const uint8_t* src, int srcW, int srcH, int stride, in
     st.w = w;
     st.h = h;
     if (!src || srcW < 1 || srcH < 1 || w < 1 || h < 1) return makeError(ErrorCode::InvalidArgument, "No picture to draw");
+    out.describe(w, h, false);   // the working frame, for the route (before the first stroke only)
     const double K = tier.K;
     auto setProgress = [&](int p) {
         if (progress) progress->set(p);

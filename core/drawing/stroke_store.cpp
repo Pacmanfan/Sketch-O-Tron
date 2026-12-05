@@ -326,6 +326,23 @@ bool StrokeStore::Reader::nextInfo(StrokeInfo& info) {
     return true;
 }
 
+bool StrokeStore::Reader::loadAt(uint32_t offset, Stroke& out) {
+    StrokeInfo h;
+    uint64_t pos = 0;
+    uint32_t bytes = 0;
+    if (failed_ || offset < kHeader || offset >= end_ || !head(offset, h, pos, bytes)) {
+        failed_ = true;
+        return false;
+    }
+    h.offset = offset;
+    return load(h, out);
+}
+
+void StrokeStore::Reader::rewind() {
+    next_ = kHeader;
+    failed_ = false;
+}
+
 bool StrokeStore::Reader::load(const StrokeInfo& info, Stroke& out) {
     StrokeInfo h;
     uint64_t pos = 0;
