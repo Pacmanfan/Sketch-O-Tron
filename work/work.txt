@@ -76,3 +76,4 @@ WORK-000071 | completed | Flash 7fa9040 to the board and push master | completed
 WORK-000072 | completed | GitHub front page: link the Pages site, bring the README and its documents up to date | completed/WORK-000072-github-front-page-link-the-pages-site-br.md | SOT-NET-005 | VER-000074
 WORK-000073 | completed | The way in: walk the border to the stroke nearest it, start near the border | completed/WORK-000073-the-way-in-walk-the-border-to-the-stroke.md | SOT-DRAW-002 | VER-000075
 WORK-000074 | completed | Movement planner: joins go along ink and the border instead of across open paper | completed/WORK-000074-movement-planner-joins-go-along-ink-and.md | SOT-DRAW-002 | VER-000076
+WORK-000075 | completed | Flash record: 138e5cd on the board (way in, movement planner), pushed | completed/WORK-000075-flash-record-138e5cd-on-the-board-way-in.md | SOT-DRAW-002 | VER-000077

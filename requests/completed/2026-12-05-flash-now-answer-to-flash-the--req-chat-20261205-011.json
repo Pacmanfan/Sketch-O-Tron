@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261205-011",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-05T11:37:40-05:00",
+  "created_utc": "2026-12-05T16:37:40+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Flash now (answer to: flash the board with the border lead-in b99669f and the movement planner 138e5cd, built from a clean copy of the committed code). push any code also",
+  "file": "requests/inbox/2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.md",
+  "attachments": [],
+  "context": "Owner chose 'Flash now (Recommended)' in the question dialog, then wrote 'push any code also'. Flash the committed master (138e5cd) for the owner's board (cyd-i2c100) from a clean worktree, back up first, check the boot; push the commits. The uncommitted gallery work (REQ-CHAT-20261205-008) is not part of it.",
+  "text_sha256": "4a6e9dd134efe222c56de0a1dbda41cff1f5832fadf8b0ae9d500003cdd984b7",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000075"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T16:43:02.150676+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000075",
+        "at": "2026-12-05T16:42:57.147707+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261205T114242-159355"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,248 @@
+{
+ "run_id": "20261205T114242-159355",
+ "runner_version": 2,
+ "started_at": "2026-12-05T16:42:42.873020+00:00",
+ "wall_seconds": 0.7,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.md",
+ "changed": [
+  "hardware/electrical/v3/README.md",
+  "requests/inbox/2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.json",
+  "requests/inbox/2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.md",
+  "requests/processing/2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.json",
+  "requests/processing/2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.md",
+  "work/active/WORK-000075-flash-record-138e5cd-on-the-board-way-in.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "138e5cd0d044f513e43607cea14a19e3dcda6f50",
+ "describe": "138e5cd",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 7,
+  "diff_sha256": "0c2caadebced6ad5946896d2e87daff28b74363492ed424166778a8f0345a327",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-05-flash-now-answer-to-flash-the--req-chat-20261205-011.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11666489415802062,
+   "wall": 0.11666489415802062,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.6674857460893691,
+   "wall": 0.6674857460893691,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11475125700235367,
+   "wall": 0.11475125700235367,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21563156181946397,
+   "wall": 0.21563156181946397,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical",
+   "group": "wiring",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.0655447409953922,
+   "wall": 0.0655447409953922,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/electrical/v3/README.md"
+   ],
+   "command": "python3 hardware/electrical/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v2",
+   "group": "wiring_v2",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11607880587689579,
+   "wall": 0.11607880587689579,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/electrical/v3/README.md"
+   ],
+   "command": "python3 hardware/electrical/v2/wiring.py check",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_electrical_v3",
+   "group": "wiring_v3",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16498256288468838,
+   "wall": 0.16498256288468838,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/electrical/v3/README.md"
+   ],
+   "command": "python3 hardware/electrical/v3/wiring.py check",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.67,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/007/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical/wiring",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/006/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v2/wiring_v2",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_electrical_v3/wiring_v3",
+   "status": "PASS",
+   "seconds": 0.16,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/242-159355/002/output.log",
+   "cases": []
+  }
+ ]
+}

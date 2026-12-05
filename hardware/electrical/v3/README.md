@@ -526,6 +526,19 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   `i2cWrite()` lines); the settings were kept (559 × 388, margin 20,
   `swap_xy`, `invert_x`, calibrated) and motion is idle without a fault.
   Motion and uploads from a phone are left to the owner to try.
+* 2026-12-05 (REQ-CHAT-20261205-011): backed up (whole flash, 460800 baud,
+  `hardware/backup/cyd-board-2026-12-05-before-138e5cd-flash-4MB.bin`, not
+  committed) and flashed with 138e5cd, build `cyd-i2c100` made in a clean
+  worktree of the commit (1,979,616 bytes; the uncommitted gallery work was
+  not in it). It carries the way in along the border (b99669f,
+  REQ-CHAT-20261205-009) and the movement planner (138e5cd,
+  REQ-CHAT-20261205-010); both change only newly converted drawings, saved
+  jobs keep their path. It boots (LittleFS mounted, card found, motion
+  initialized, ready with 148,304 bytes free; the same two `i2cWrite()`
+  lines, and "no core dump partition", which the partition table does not
+  have); the settings were kept (559 × 388, margin 20, `swap_xy`,
+  `invert_x`, calibrated) and motion is idle without a fault. Drawing with
+  the new paths is left to the owner.
 * Steps 13 and 15 have not been run.
 
 | # | Step | How | Expected |
