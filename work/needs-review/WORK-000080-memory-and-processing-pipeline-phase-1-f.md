@@ -1,7 +1,7 @@
 # WORK-000080: Memory and processing pipeline: Phase 1 forensic audit and baseline (no architectural change)
 
 **Test-Run:** 20261205T135635-554372
-**Status:** active
+**Status:** needs-review
 **Type:** audit
 **Request:** requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md
 **Requirements:** SOT-STO-003, SOT-PERF-001
@@ -103,3 +103,4 @@ REQ-CHAT-20261205-018 -> SOT-STO-003, SOT-PERF-001 -> WORK-000080 -> VER-000082 
 ## Transitions
 
 - 2026-12-05T18:49:07.807242+00:00 created in active by agent-dev-20261205134800-fc89ad
+- 2026-12-05T19:10:28.283562+00:00 active -> needs-review by agent-dev-20261205134800-fc89ad: Phase 1 audit delivered (docs/audits/memory-pipeline-audit.md, VER-000082); phases 2-7 await the owner's decisions (target board, flash budget, go-ahead) and board time
