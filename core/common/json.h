@@ -60,6 +60,10 @@ public:
     // levels and documents larger than maxBytes.
     static bool parse(const std::string& text, Json& out, std::string* error = nullptr,
                       size_t maxBytes = 1 << 20);
+    // The same over bytes the caller holds (a request body that is not a
+    // std::string: the firmware's upload buffer, no copy is made).
+    static bool parse(const char* text, size_t len, Json& out, std::string* error = nullptr,
+                      size_t maxBytes = 1 << 20);
 
 private:
     void dumpTo(std::string& out, bool pretty, int indent) const;

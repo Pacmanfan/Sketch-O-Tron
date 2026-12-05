@@ -287,7 +287,6 @@ bool HttpServer::handleHttp(Conn& c) {
         return true;
     }
     if (c.in.size() < headEnd + 4 + contentLength) return true;   // wait for the body
-    req.body = c.in.substr(headEnd + 4, contentLength);
     req.session = headerValue(headers, "X-SOT-Session");
 
     if (req.path == "/ws" && lower(headerValue(headers, "Upgrade")) == "websocket") {
@@ -302,7 +301,13 @@ bool HttpServer::handleHttp(Conn& c) {
         c.out += webSocketTextFrame(api_.statusJson().dump());   // current state right away (reconnects)
         return true;
     }
+    // The body is handed to the API as a view of the received bytes, not as a
+    // copy, exactly as the firmware does with its upload buffer
+    // (ApiRequest::setBodyView), so the simulator and its tests go the
+    // device's way. `received` outlives handle().
+    const std::string received = std::move(c.in);
     c.in.clear();
+    req.setBodyView(reinterpret_cast<const uint8_t*>(received.data()) + headEnd + 4, contentLength);
     if (isApi) {
         ApiResponse r = api_.handle(req);
         r.materialize();   // a desktop can afford a streamed body in memory

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <string_view>
 
 namespace sot {
 
@@ -32,11 +33,11 @@ void escapeTo(std::string& out, const std::string& s) {
 }
 
 struct Parser {
-    const std::string& s;
+    std::string_view s;
     size_t i = 0;
     std::string err;
 
-    explicit Parser(const std::string& text) : s(text) {}
+    explicit Parser(std::string_view text) : s(text) {}
 
     void ws() {
         while (i < s.size() && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r' || s[i] == '\t')) i++;
@@ -157,7 +158,7 @@ struct Parser {
             if (s[i] == '-') i++;
             while (i < s.size() && ((s[i] >= '0' && s[i] <= '9') || s[i] == '.' || s[i] == 'e' ||
                                     s[i] == 'E' || s[i] == '+' || s[i] == '-')) i++;
-            std::string num = s.substr(start, i - start);
+            std::string num(s.substr(start, i - start));
             char* end = nullptr;
             double d = strtod(num.c_str(), &end);
             if (!end || *end != 0 || !std::isfinite(d)) return fail("bad number");
@@ -262,18 +263,22 @@ std::string Json::dump(bool pretty) const {
 }
 
 bool Json::parse(const std::string& text, Json& out, std::string* error, size_t maxBytes) {
-    if (text.size() > maxBytes) {
+    return parse(text.data(), text.size(), out, error, maxBytes);
+}
+
+bool Json::parse(const char* text, size_t len, Json& out, std::string* error, size_t maxBytes) {
+    if (len > maxBytes) {
         if (error) *error = "document too large";
         return false;
     }
-    Parser p(text);
+    Parser p(std::string_view(text ? text : "", text ? len : 0));
     Json v;
     if (!p.value(v, 0)) {
         if (error) *error = p.err;
         return false;
     }
     p.ws();
-    if (p.i != text.size()) {
+    if (p.i != p.s.size()) {
         if (error) *error = "trailing characters at offset " + std::to_string(p.i);
         return false;
     }

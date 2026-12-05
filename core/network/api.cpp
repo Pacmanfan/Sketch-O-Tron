@@ -51,12 +51,13 @@ ApiResponse badMethod() {
 
 // Parses a JSON object body; an empty body is an empty object.
 bool parseBody(const ApiRequest& req, Json& out, ApiResponse& err) {
-    if (req.body.empty()) {
+    if (req.bodySize() == 0) {
         out = Json::object();
         return true;
     }
     std::string perr;
-    if (req.body.size() > kMaxJsonBody || !Json::parse(req.body, out, &perr, kMaxJsonBody) || !out.isObject()) {
+    if (req.bodySize() > kMaxJsonBody ||
+        !Json::parse(reinterpret_cast<const char*>(req.bodyData()), req.bodySize(), out, &perr, kMaxJsonBody) || !out.isObject()) {
         err = Api::error(ErrorCode::InvalidArgument, "The request body must be a JSON object" + (perr.empty() ? std::string() : " (" + perr + ")"));
         return false;
     }
@@ -199,7 +200,7 @@ ApiResponse Api::handle(const ApiRequest& req) {
     const std::string prefix = kApiPrefix;
     if (req.path.compare(0, prefix.size(), prefix) != 0 || (req.path.size() > prefix.size() && req.path[prefix.size()] != '/')) return notFound();
     if (req.method != "GET" && req.method != "POST" && req.method != "PUT" && req.method != "PATCH" && req.method != "DELETE") return badMethod();
-    if (req.body.size() > maxBodyFor(req.method, req.path)) return error(ErrorCode::TooLarge, "The request body is too large");
+    if (req.bodySize() > maxBodyFor(req.method, req.path)) return error(ErrorCode::TooLarge, "The request body is too large");
     if (req.path.size() > 160) return error(ErrorCode::InvalidArgument, "The request path is too long");
     // Path segments are restricted to safe identifiers (plus a dotted file
     // name such as "path.bin"), so no segment can be a path of its own.
@@ -375,7 +376,7 @@ ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>&
         }
         if (req.method == "POST") {   // upload: the body is the image file itself
             ArtworkMeta meta;
-            Status st = app_.importArtwork(reinterpret_cast<const uint8_t*>(req.body.data()), req.body.size(), req.queryValue("name", "Upload"), meta);
+            Status st = app_.importArtwork(req.bodyData(), req.bodySize(), req.queryValue("name", "Upload"), meta);
             return st.ok() ? okJson(artworkJson(meta), 201) : error(st);
         }
         return badMethod();
@@ -573,7 +574,11 @@ ApiResponse Api::jobs(const ApiRequest& req, const std::vector<std::string>& seg
         if (req.method != "POST") return badMethod();
         if (app_.drawingActive()) return error(ErrorCode::InvalidState, "Jobs cannot be imported while a drawing is in progress");
         JobSummary s;
-        Status st = lib.importJob(req.body, &s);
+        // Library::importJob takes a std::string: a body held as a view
+        // (the firmware) is copied here, for job imports only (at most
+        // maxJobBytes; the upload buffer was copied for every request before).
+        Status st = req.hasBodyView() ? lib.importJob(std::string(reinterpret_cast<const char*>(req.bodyData()), req.bodySize()), &s)
+                                      : lib.importJob(req.body, &s);
         if (st.ok()) app_.touchRevision();
         return st.ok() ? okJson(jobSummaryJson(s), 201) : error(st);
     }

@@ -36,8 +36,10 @@ const char* methodName(WebRequestMethodComposite m) {
     return "OTHER";
 }
 
-// Per-request upload buffer. _tempObject is released with free() by the
-// server when the request ends, so this is a plain malloc'ed block.
+// Per-request upload buffer, the only copy of the body: the API reads it in
+// place (ApiRequest::setBodyView). _tempObject is released with free() by the
+// server when the request ends (also when the client goes away mid-upload),
+// so this is a plain malloc'ed block.
 struct Body {
     size_t length;
     bool rejected;
@@ -126,18 +128,21 @@ void onRequest(AsyncWebServerRequest* request) {
             const AsyncWebParameter* p = request->getParam(i);
             if (!p->isPost() && !p->isFile()) req.query.emplace_back(p->name().c_str(), p->value().c_str());
         }
-        if (b) {
-            // Copied into the request, then released at once, so the upload is
-            // not held twice while it is decoded and stored.
-            req.body.assign(reinterpret_cast<const char*>(b->data), b->length);
-            free(request->_tempObject);
-            request->_tempObject = nullptr;
-        }
+        // The API reads the upload buffer itself (a view, not a copy), so an
+        // upload is in memory once while it is decoded and stored
+        // (REQ-CHAT-20261205-018 step 2.4; it was copied into the request
+        // before, twice its size for a moment).
+        if (b) req.setBodyView(b->data, b->length);
         if (request->hasHeader("X-SOT-Session")) req.session = request->header("X-SOT-Session").c_str();
         ApiResponse r;
         {
             std::lock_guard<std::mutex> lock(*g_lock);
             r = g_api->handle(req);
+        }
+        if (b) {   // released before the response is sent, not when the connection closes
+            req.setBodyView(nullptr, 0);
+            free(request->_tempObject);
+            request->_tempObject = nullptr;
         }
         sendApi(request, r);
         return;

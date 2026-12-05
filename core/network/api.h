@@ -6,6 +6,8 @@
 // Application calls — the browser has no other way to reach storage, the job
 // manager or motion, and never touches a motor or a file path directly.
 #pragma once
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
@@ -23,10 +25,27 @@ struct ApiRequest {
     std::string method;        // GET, POST, PUT, PATCH, DELETE
     std::string path;          // without the query string
     std::vector<std::pair<std::string, std::string>> query;   // decoded
-    std::string body;
+    std::string body;          // the body, when the request holds it (the simulator's server, tests)
     std::string session;       // X-SOT-Session header: the browser's control session id
 
+    // A transport that already holds the body in one block hands over a view
+    // of it instead of a copy, so an upload is in memory once (the firmware's
+    // upload buffer, REQ-CHAT-20261205-018). The block must stay valid until
+    // Api::handle() returns; `body` is then left empty. Api reads the body
+    // only through bodyData()/bodySize(), which give whichever is set.
+    void setBodyView(const uint8_t* data, size_t len) {
+        view_ = data;
+        viewLen_ = data ? len : 0;
+    }
+    const uint8_t* bodyData() const { return view_ ? view_ : reinterpret_cast<const uint8_t*>(body.data()); }
+    size_t bodySize() const { return view_ ? viewLen_ : body.size(); }
+    bool hasBodyView() const { return view_ != nullptr; }
+
     std::string queryValue(const std::string& key, const std::string& def = "") const;
+
+private:
+    const uint8_t* view_ = nullptr;
+    size_t viewLen_ = 0;
 };
 
 struct ApiResponse {

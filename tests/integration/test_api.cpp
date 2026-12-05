@@ -1,5 +1,10 @@
 // Browser API tests: input validation, uploads, conflicting commands and
 // independence from the network link (section 22 "Network tests").
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+#include "alloc_track.h"
 #include "common/util.h"
 #include "fixtures.h"
 #include "network/api.h"
@@ -38,7 +43,76 @@ struct ApiRig {
     }
 };
 std::string errCode(const Json& j) { return j.get("error").get("code").asString(""); }
+
+// As the firmware's web server hands a body over (web_server.cpp): a view of
+// its receive buffer, not a std::string, not terminated, followed by bytes
+// that are not part of the body.
+ApiResponse callWithView(Api& api, const std::string& method, const std::string& path, const std::string& body) {
+    std::vector<uint8_t> wire(body.begin(), body.end());
+    for (uint8_t extra : {'}', ']', 'x', '\xff'}) wire.push_back(extra);
+    ApiRequest req;
+    req.method = method;
+    size_t q = path.find('?');
+    req.path = std::string(kApiPrefix) + path.substr(0, q);
+    if (q != std::string::npos) parseQuery(path.substr(q + 1), req.query);
+    req.setBodyView(wire.data(), body.size());
+    ApiResponse r = api.handle(req);
+    r.materialize();
+    return r;
+}
 }  // namespace
+
+// REQ-CHAT-20261205-018 step 2.4: an upload is held once. The firmware passes
+// its upload buffer to the API as a view (ApiRequest::setBodyView) instead of
+// copying it into the request; every endpoint reads it in place.
+TEST(api_request_body_is_read_in_place_from_the_transport_buffer) {
+    ApiRig a;
+    // An image upload.
+    ApiResponse up = callWithView(a.api, "POST", "/artworks?name=Viewed", encodePng(photoImage(160, 120)));
+    CHECK_EQ(up.status, 201);
+    Json art;
+    REQUIRE(Json::parse(up.body, art));
+    CHECK_EQ(art.get("name").asString(""), std::string("Viewed"));
+    CHECK(a.rig.app->library().find(art.get("id").asString("")) != nullptr);
+    // A JSON body is read within the view's length only.
+    CHECK_EQ(callWithView(a.api, "PUT", "/settings", "{\"display\":{\"brightness\":61}}").status, 200);
+    CHECK_EQ(a.rig.app->settings().display.brightness, 61);
+    CHECK_EQ(callWithView(a.api, "PUT", "/settings", "{\"display\":{\"brightness\":").status, 400);
+    // Nothing copies the body while it is handled: the same settings with
+    // 14 KB of padding cost no more heap than without (a copy would add 14 KB).
+    auto heapFor = [&](const std::string& body, int brightness) {
+        std::vector<uint8_t> wire(body.begin(), body.end());
+        ApiRequest req;
+        req.method = "PUT";
+        req.path = std::string(kApiPrefix) + "/settings";
+        req.setBodyView(wire.data(), wire.size());
+        size_t used = 0;
+        int status = 0;
+        {
+            HeapBudget budget(4u << 20);
+            status = a.api.handle(req).status;
+            used = budget.used();
+        }
+        CHECK_EQ(status, 200);
+        CHECK_EQ(a.rig.app->settings().display.brightness, brightness);
+        return used;
+    };
+    const std::string plain = "{\"display\":{\"brightness\":62}}";
+    const std::string padded = "{\"display\":{\"brightness\":63}}" + std::string(14 * 1024, ' ');
+    const size_t usedPlain = heapFor(plain, 62), usedPadded = heapFor(padded, 63);
+    if (getenv("SOT_MEMLAB")) printf("LAB PUT /settings: %zu B of heap with a %zu-byte body, %zu B with %zu bytes\n", usedPlain, plain.size(), usedPadded, padded.size());
+    CHECK(usedPadded < usedPlain + 2048);   // operator new alone would see a std::string copy too
+    // The size limits apply to the view's length.
+    CHECK_EQ(callWithView(a.api, "POST", "/artworks", std::string(a.rig.app->limits().maxUploadBytes + 1, 'x')).status, 413);
+    CHECK_EQ(callWithView(a.api, "PUT", "/settings", std::string(kMaxJsonBody + 1, ' ')).status, 413);
+    // A job import.
+    REQUIRE(a.json("POST", "/jobs/pattern", "{\"pattern\":\"aspect\",\"step\":0.04}").get("id").asString("") == "test-aspect");
+    const std::string file = a.call("GET", "/jobs/test-aspect/file").body;
+    REQUIRE(a.call("DELETE", "/jobs/test-aspect").status == 200);
+    CHECK_EQ(callWithView(a.api, "POST", "/jobs/import", file).status, 201);
+    CHECK(a.rig.app->library().findJob("test-aspect") != nullptr);
+    CHECK_EQ(callWithView(a.api, "POST", "/jobs/import", file.substr(0, 40)).status, 400);
+}
 
 TEST(api_device_and_status_documents) {
     ApiRig a;

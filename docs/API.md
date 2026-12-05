@@ -603,6 +603,10 @@ started with `--embedded-limits`.
 
 Body limits per route: `POST /artworks` -> `max_upload_bytes`; `POST /jobs/import` ->
 `max_job_bytes`; every other request -> 16384 bytes. Larger bodies get `413` before they are read.
+A body is received into one buffer of its announced length, and the API reads it there
+(`ApiRequest::setBodyView`): an uploaded picture is in memory once while it is decoded and stored,
+and the buffer is released when the request has been handled, before the response is sent. A job
+import is copied once more for the job store.
 
 On the device a planned path longer than 8192 encoded bytes (about 3,500 movements) continues in a scratch file on the
 internal flash. That file may take half of the free storage (the other half is left for saving the

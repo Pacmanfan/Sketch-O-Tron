@@ -33,6 +33,30 @@ TEST(json_rejects_malformed_documents) {
     CHECK_EQ(j.size(), static_cast<size_t>(3));
 }
 
+// A request body handed over as a view of a transport's buffer
+// (ApiRequest::setBodyView): no terminator, and bytes after it that are not
+// part of the document (REQ-CHAT-20261205-018 step 2.4).
+TEST(json_parses_a_byte_range_without_a_terminator) {
+    const char doc[] = {'{', '"', 'a', '"', ':', '1', '}', 'x', ']'};
+    Json j;
+    CHECK(Json::parse(doc, 7, j));
+    CHECK_EQ(j.get("a").asInt(), 1);
+    CHECK(!Json::parse(doc, 8, j));                     // a trailing byte inside the range is refused
+    CHECK(!Json::parse(doc, 5, j));                     // cut short
+    CHECK(!Json::parse(doc, 7, j, nullptr, 6));         // size limit
+    CHECK(!Json::parse(nullptr, 0, j));
+    const char lit[] = {'t', 'r', 'u', 'e', 'x'};
+    CHECK(Json::parse(lit, 4, j));                      // a literal ending exactly at the end of the range
+    CHECK(j.asBool(false));
+    CHECK(!Json::parse(lit, 3, j));                     // and never read past it
+    const char num[] = {'4', '2', '7'};
+    CHECK(Json::parse(num, 2, j));
+    CHECK_EQ(j.asInt(), 42);
+    std::string err;
+    CHECK(!Json::parse(doc, 8, j, &err));
+    CHECK(err.find("trailing") != std::string::npos);
+}
+
 TEST(crc32_matches_reference_vector) {
     CHECK_EQ(crc32("123456789", 9), 0xCBF43926u);
     uint32_t part = crc32("1234", 4);
