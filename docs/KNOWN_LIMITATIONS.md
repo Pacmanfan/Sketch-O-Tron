@@ -6,9 +6,15 @@
   seen the interface on the board; the touch calibration measured from the
   four corners has not been confirmed in use yet, and colours were not
   checked in detail (`docs/CYD_CONFIGURATION.md`).
-* **The Wi-Fi access point from a second device.** It starts and reports its
-  address; no phone or computer has joined it yet. The browser interface was
-  tested against the simulator (headless Chrome), not against the board.
+* **The browser interface from a phone.** A computer joined the access point
+  on 2026-12-05 and loaded the pages from the board. The owner then used the
+  browser interface on the board from a phone; that found "not enough memory"
+  errors, a failing photo upload and a motion fault after taking control,
+  fixed in 7fa9040 (REQ-CHAT-20261205-005) and not tried from the phone since.
+  On the phone the page first did not load at all; the likely cause is the
+  phone sending requests over mobile data while joined to an access point
+  without internet (diagnosed, not confirmed). The automated browser tests run
+  against the simulator (headless Chrome).
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
   The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
@@ -17,7 +23,7 @@
   screen, all looks, a drawing with simulated motors, the Wi-Fi switching
   and the unlock gear. Not yet tried:
   * presses by a finger (the console injects touches);
-  * an upload from a phone on the board's access point.
+  * an upload from a phone since the upload fix (above).
 
   With a memory card mounted, conversions stay at 112 px after the access
   point has been on, until a restart. The simple mode's Style screen says
@@ -107,9 +113,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
   not yet route joins along lines that are already drawn.
 * **Raster styles draw every scan line**, so even white areas show the
   scan lines. This is inherent to raster drawing on this toy.
-* **Estimated drawing time** assumes the uncalibrated default machine
-  (4 steps per unit, 90 units/s). It matched a simulated run within 1 %, but
-  it says nothing about real motors.
+* **Estimated drawing time** is computed from the configured speed and
+  acceleration (Settings, Motion). It matched a simulated run within 1 %; a
+  comparison with a timed drawing on the motors is not recorded.
 * **Sketch and outline-plus-shading** detect their own edges unless the
   outline density is 60; the "converted image" preview then shows the tone
   image rather than the edges that are drawn. The path preview is always the
@@ -129,10 +135,10 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Deferred (not part of V1, interfaces are in place)
 
-Verification of the V3 motor output on the built hardware. The firmware
-drives the A4988s through the MCP23017, tested only against a register model
-(`hardware/electrical/v3/`, ADR-000209); mechanical calibration and backlash
-compensation; battery and charging hardware; accelerometer and shake
+The rest of the V3 bring-up: the motor output runs and draws on the built
+hardware (`hardware/electrical/v3/` section 10); the safe start-up state of
+ENABLE, the logic-analyzer checks and the remaining checklist steps are open.
+Backlash measurement and compensation; battery and charging hardware; accelerometer and shake
 detection; homing and limit switches; OTA updates; cloud services;
 a mobile app; automatic recovery of an interrupted drawing.
 
@@ -141,21 +147,27 @@ a mobile app; automatic recovery of an interrupted drawing.
 1. The stepper motors' ratings (step angle, current per phase, coil
    resistance). Drivers (A4988) and supply (12 V, at least 2 A) are chosen
    (`hardware/electrical/`).
-2. How the knobs will be coupled (direct, belt, gears) and the resulting
-   steps per knob turn; knob turns across the full screen in X and Y.
-3. Measured backlash of each axis and the highest speed and acceleration
-   that never lose steps.
-4. The real drawing area and where the mechanical end stops are.
+2. Knob coupling: known. Each knob is turned through a printed
+   herringbone-gear pair; the machine runs at 4 half-steps per unit, and
+   the full area is 2,236 × 1,552 half-steps (`docs/PERFORMANCE.md`).
+3. Backlash of each axis: not measured. Speed: a rectangle along the edge
+   safe zone at 120 units/s, the configured maximum, is accurate; at
+   150 units/s a full-area rectangle, scraping the screen's edges, fell
+   about 5 mm short. The highest speed and acceleration that never lose
+   steps away from the edges are not measured.
+4. The drawing area: measured, 559 × 388 units from the top-left corner,
+   with a 20-unit edge safe zone (2026-12-05). There are no end stops.
 5. The motor output, V3 (`hardware/electrical/v3/`, ADR-000209): every
    STEP and DIR comes from the MCP23017, and the CYD is wired only at its
-   connectors. The firmware is implemented and tested on the host. **Still
-   to do on the hardware** (README section 10):
-   * check that IO21 is free on the owner's board;
-   * check the safe start-up states;
+   connectors. Done on the hardware (README section 10): the bus on IO21 /
+   IO22 at 100 kHz, the motor tests and rectangle traces with exact counts,
+   the step rate at 100 kHz (on time up to 1,000 writes/s,
+   `firmware/mcp_check.py`). **Still to do:**
+   * the safe start-up state (step 8: one driver's ENABLE measured low
+     before the firmware starts);
    * capture the STEP/DIR waveforms with a logic analyzer;
-   * measure the achievable step rate and jitter (`firmware/mcp_check.py`),
-     which replaces the provisional limit of 1,000 step events/s;
-   * run the motor tests.
+   * the faster bus once SDA's pull-up is fixed (the board runs
+     `cyd-i2c100`).
 
    V1's soldered taps and V2's motion controller are history.
 6. Whether the picture on the display is correct and touch lands where

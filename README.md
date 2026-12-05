@@ -1,5 +1,10 @@
 # Sketch-O-Tron
 
+**Website: [pacmanfan.github.io/Sketch-O-Tron](https://pacmanfan.github.io/Sketch-O-Tron/)**: the
+[user manual](https://pacmanfan.github.io/Sketch-O-Tron/manual/) and the
+[build guide](https://pacmanfan.github.io/Sketch-O-Tron/build/) (bill of materials, printing, wiring,
+assembly).
+
 <p align="center"><img src="hardware/cad/exports/previews/assembly.png" width="640" alt="The Sketch-O-Tron attachment on an Etch A Sketch (CAD rendering)"></p>
 
 Sketch-O-Tron turns an ordinary Etch A Sketch into a drawing robot. A
@@ -12,16 +17,26 @@ shows that path, and drives the motors. Nothing on the toy is modified.
 |---|---|---|---|
 | ![main screen](docs/images/cyd/main-ready.png) | ![planned path](docs/images/cyd/convert-path.png) | ![browser](docs/images/web/web-converter-path.png) | ![clamp](hardware/cad/exports/previews/clamp_section.png) |
 
-More screenshots and CAD renderings: `docs/GALLERY.md`. **Read online:** the [user manual](https://pacmanfan.github.io/Sketch-O-Tron/manual/) and the [build guide](https://pacmanfan.github.io/Sketch-O-Tron/build/) (GitHub Pages, `docs/site/README.md`).
+More screenshots and CAD renderings: `docs/GALLERY.md`. The website is built from `docs/site/`,
+`docs/manual/` and `docs/build/` whenever they change on `master` (`docs/site/README.md`).
 
-* **Software (V1, complete):** touchscreen interface (starts in a simple Picture → Style → Draw mode, `docs/KIOSK.md`;
-  full mode behind the gear), image conversion, path planning, drawing jobs, motion control, an optional browser interface
-  over the device's own open Wi-Fi, and a desktop simulator running the same
-  code. V3 motors (`hardware/electrical/v3/`): both A4988 drivers take every STEP and DIR from an MCP23017
-  on the CYD's I2C bus, driven by a firmware backend tested on the host, not yet on built hardware; until
-  then the device runs with simulated motors (labelled). An interrupted drawing is never resumed.
-* **Attachment (concept, being test-printed):** parametric OpenSCAD model in
-  `hardware/cad/`: low body, all-gear drive, flush CYD, two printed clamps.
+## Where it stands (2026-12-05)
+
+* **It draws.** The first machine is built and drawing on the owner's Etch A Sketch: two A4988 drivers
+  take every STEP and DIR from an MCP23017 on the CYD's I2C bus (V3, `hardware/electrical/v3/`), and
+  the printed body, clamp screws, feet and knob gears are fitted. It is calibrated to a drawing area of
+  559 × 388 units with a 20-unit edge safe zone that every drawing keeps clear, so the stylus never
+  scrapes the screen's edges; a rectangle along the safe zone at 120 units/s, the configured top speed,
+  came out fast and accurate (`docs/PERFORMANCE.md`).
+* **Software (V1, complete):** a touchscreen interface that starts in a simple Picture → Style → Draw
+  mode (`docs/KIOSK.md`, full mode behind the gear); image conversion in six drawing styles (raster,
+  connected path, outline, crosshatch, sketch, outline + shading) with a preview of the exact path;
+  drawing jobs; motion control; a browser interface over the device's own open Wi-Fi, including
+  sending a picture from a phone; artwork and jobs on a memory card; and a desktop simulator running
+  the same code. An interrupted drawing is never resumed.
+* **Still open:** backlash and millimetres per unit are not measured, the motor signals have not been
+  seen on a logic analyzer, and the CAD model stays marked "concept" until the remaining toy
+  measurements are taken (`hardware/cad/README.md`). The full list: `docs/KNOWN_LIMITATIONS.md`.
 * **Built with** C++17, PlatformIO, Arduino and LVGL 9.2; CMake on Linux.
 
 ## Quick start
@@ -30,7 +45,7 @@ More screenshots and CAD renderings: `docs/GALLERY.md`. **Read online:** the [us
 cmake -S . -B build/debug -G Ninja && cmake --build build/debug
 build/debug/sketch-o-tron-sim --wifi      # touchscreen + virtual Etch A Sketch; browser UI on http://127.0.0.1:8080/
 ctest --test-dir build/debug --output-on-failure
-pio run -t upload --upload-port /dev/ttyUSB0     # firmware for the board
+pio run -t upload --upload-port /dev/ttyUSB0     # firmware for the board (docs/BUILD_AND_TEST.md: other panels, -e cyd-i2c100)
 ```
 
 Use: pick artwork, convert it, look at the path the stylus will really draw
@@ -41,14 +56,16 @@ Etch A Sketch to erase it, jog to the start, set the origin, draw.
 
 | Document | Content |
 |---|---|
+| [User manual](https://pacmanfan.github.io/Sketch-O-Tron/manual/) (`docs/manual/`), [build guide](https://pacmanfan.github.io/Sketch-O-Tron/build/) (`docs/build/`) | using it, every screen, calibration, troubleshooting; building one |
+| `docs/KIOSK.md`, `docs/GALLERY.md` | the simple mode; screenshots and CAD renderings |
 | `docs/ARCHITECTURE.md`, `docs/requirements/sketch_o_tron.md` | structure and safety model; the requirements and their tests |
 | `docs/IMAGE_PROCESSING.md`, `docs/DRAWING_JOB_FORMAT.md`, `docs/API.md` | algorithms and styles, job files, browser API |
-| `docs/HARDWARE_ABSTRACTION.md`, `docs/BUILD_AND_TEST.md` | hardware interfaces and the board; building, flashing, tests |
-| `hardware/cad/README.md`, `hardware/electrical/v3/README.md` | the printable attachment; the electrical and motor-output architecture (V3; V1 and V2 kept in `hardware/electrical/` for comparison) |
-| `docs/KNOWN_LIMITATIONS.md` | limits, unverified items, hardware still needed |
+| `docs/HARDWARE_ABSTRACTION.md`, `docs/CYD_CONFIGURATION.md`, `docs/BUILD_AND_TEST.md` | hardware interfaces; the board and its variants; building, flashing, tests |
+| `hardware/cad/README.md`, `hardware/electrical/v3/README.md` | the printable attachment; the electrical and motor-output architecture and its bring-up log (V3; V1 and V2 kept in `hardware/electrical/` for comparison) |
+| `docs/PERFORMANCE.md`, `docs/KNOWN_LIMITATIONS.md` | measurements on the board and the machine; limits and what is not verified yet |
 
-Status: verified by automated tests and on the real board over its serial
-console; no motors are connected yet. Layout: `core/` portable core,
+Status: verified by automated tests, on the board over its serial console,
+and by drawing on the owner's machine. Layout: `core/` portable core,
 `ui/cyd/` touchscreen, `ui/web/` browser, `firmware/`, `simulator/`,
 `tests/`, `hardware/`, `docs/`.
 

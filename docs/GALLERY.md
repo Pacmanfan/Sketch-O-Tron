@@ -8,11 +8,13 @@ into a path the stylus can draw (an Etch A Sketch never lifts its stylus),
 shows that path before drawing, and drives the motors. Nothing on the toy
 is modified, and the attachment comes off without tools.
 
-Status: the software is complete and runs on the board and in the desktop
-simulator; the motors are not connected yet (the device runs with simulated
-motors, labelled as such). The attachment is a concept-stage CAD model that
-the owner is test-printing now; its dimensions are partly measured and partly
-taken from reference models (`hardware/cad/documentation/dimensions.md`).
+Status (2026-12-05): the software is complete and runs on the board and in
+the desktop simulator. The first machine is built and drawing: the motors run
+through the V3 electronics (`hardware/electrical/v3/`), and the printed body,
+clamp screws, feet and knob gears are fitted to the owner's toy. The CAD model is
+still marked "concept": its dimensions are partly measured and partly taken
+from reference models (`hardware/cad/documentation/dimensions.md`). The CAD
+renderings below are of the model, not photographs.
 
 ## The attachment (CAD renderings)
 

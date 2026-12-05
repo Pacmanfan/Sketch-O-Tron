@@ -73,3 +73,4 @@ WORK-000068 | completed | Box tests after the knob-gear reprint; drawing area re
 WORK-000069 | completed | Margin as a safe zone for all drawings, in the settings UI | completed/WORK-000069-margin-as-a-safe-zone-for-all-drawings-i.md | SOT-DRAW-002, SOT-MOT-009 | VER-000071
 WORK-000070 | completed | Web memory, upload memory, motion queue overflow and jog pad layout | completed/WORK-000070-web-memory-upload-memory-motion-queue-ov.md | SOT-MOT-005, SOT-STO-003, SOT-NET-004 | VER-000072
 WORK-000071 | completed | Flash 7fa9040 to the board and push master | completed/WORK-000071-flash-7fa9040-to-the-board-and-push-mast.md | SOT-ELEC-015 | VER-000073
+WORK-000072 | completed | GitHub front page: link the Pages site, bring the README and its documents up to date | completed/WORK-000072-github-front-page-link-the-pages-site-br.md | SOT-NET-005 | VER-000074
