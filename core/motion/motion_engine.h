@@ -66,6 +66,19 @@ public:
     Status enqueue(const MotionCommand& cmd);
     size_t queueFree() const;
     size_t queueDepth() const;
+    // How well the queue was kept filled (REQ-CHAT-20261205-018 step 2.1).
+    // A run lasts from Idle to Idle. Each time a move starts, the moves queued
+    // behind it are counted; the lowest count of the run is its low-water
+    // mark, taken only over starts after which more moves still arrived, so
+    // the final draining of the queue does not count. A start with nothing
+    // behind it that more moves then followed was a near underrun (the motion
+    // was already planned to slow to its minimum speed).
+    struct QueueStats {
+        uint32_t runs = 0;              // Idle -> Running since start
+        int lastRunLowWater = -1;       // the current or last run; -1 = not measured
+        uint32_t nearUnderruns = 0;     // since start
+    };
+    QueueStats queueStats() const;
 
     // Produces the steps due within the elapsed time.
     void advance(uint32_t elapsedMicros);
@@ -121,6 +134,10 @@ private:
     bool holdWhenIdle_ = false;
     uint32_t completedTag_ = 0;
     uint64_t steps_ = 0;
+    static constexpr size_t kNoStart = static_cast<size_t>(-1);
+    size_t pendingLow_ = kNoStart;      // lowest depth at a start since the last enqueue
+    size_t runLow_ = kNoStart;          // lowest confirmed depth of the current run
+    QueueStats stats_;
     std::string faultMessage_;
 };
 

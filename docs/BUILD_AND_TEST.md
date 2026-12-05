@@ -95,11 +95,19 @@ The firmware has a console on the USB serial port for bring-up and
 measurement. It uses the same validated API as the browser.
 
 ```text
-status | diag | heap | lvmem | where
+status | diag | heap | tasks | lvmem | where
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
 i2cscan | i2cdiag | mcp | mcptest <rate> <s> [...]   V3 motor bus: scan, line and wiring check, state, pulse test
 ```
+
+`heap` prints the heap malloc can use and internal RAM (free, largest block,
+lowest since start), the failed allocations since start and the last
+conversion's lowest free heap per stage; `tasks` prints every task's stack
+high-water mark (bytes never used), lowest first, and the conversion task's
+lowest over its runs. After each conversion the console prints
+`sot-process: stack never used N of 12288 bytes` and
+`conversion heap (lowest free / largest block at the end): frame A/B ...`.
 
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
 wraps it: `boot`, `cmd`, `api`, and `bench`, which converts every sample

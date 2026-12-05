@@ -5,6 +5,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <map>
+#include <memory>
 #include <new>
 #include <set>
 
@@ -277,6 +278,46 @@ TEST(memory_every_style_at_its_densest_converts_within_the_device_heap) {
     std::vector<FileInfo> left;
     (void)fs.list("/tmp", left);
     for (const auto& f : left) CHECK(f.name.find("strokes-") == std::string::npos);   // the stroke scratch files are gone
+}
+
+// REQ-CHAT-20261205-018 step 2.1: the platform is told where each conversion
+// stage starts (the device records the heap's lowest point per stage), and
+// the last stage is closed however the conversion ends.
+TEST(memory_conversion_stages_are_marked_for_the_platform_and_closed_on_every_exit) {
+    std::vector<std::string> marks;
+    auto convert = [&](bool withPath, size_t capBytes) {
+        marks.clear();
+        GrayImage src = sampleImage(sampleArtworks()[0]);
+        PipelineInput in;
+        in.source = &src;
+        in.settings = denseSettings(static_cast<int>(Algorithm::Halftone), static_cast<int>(Style::Connected));
+        in.withPath = withPath;
+        in.limits = ResourceLimits::embedded();
+        in.limits.stageMark = [](void* ctx, const char* stage) { static_cast<std::vector<std::string>*>(ctx)->push_back(stage ? stage : "<end>"); };
+        in.limits.stageMarkCtx = &marks;
+        marks.reserve(16);   // the recording itself never allocates under the cap
+        bool ok = false;
+        {
+            PipelineOutput out;
+            std::unique_ptr<HeapBudget> budget(capBytes ? new HeapBudget(capBytes) : nullptr);
+            try {
+                ok = runConversionPipeline(in, out).ok();
+            } catch (const std::bad_alloc&) {
+                ok = false;
+            }
+        }
+        return ok;
+    };
+    REQUIRE(convert(true, 0));
+    const std::vector<std::string> full = {"frame", "convert", "strokes", "plan", "estimate", "done", "<end>"};
+    CHECK(marks == full);
+    REQUIRE(convert(false, 0));   // preview only: no path stages
+    CHECK(marks == std::vector<std::string>({"frame", "convert", "<end>"}));
+    CHECK(!convert(true, 20 * 1024));   // runs out of memory part-way
+    REQUIRE(marks.size() >= 2u);
+    CHECK_EQ(marks.front(), std::string("frame"));
+    CHECK_EQ(marks.back(), std::string("<end>"));
+    CHECK_EQ(std::count(marks.begin(), marks.end(), std::string("<end>")), 1);
 }
 
 TEST(memory_stroke_store_returns_exactly_what_was_stored_from_memory_or_storage) {

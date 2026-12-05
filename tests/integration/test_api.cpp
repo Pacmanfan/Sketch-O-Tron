@@ -498,6 +498,74 @@ TEST(api_diagnostics_are_retrievable) {
     CHECK(d.get("warning_count").asInt() >= 1);
     CHECK(d.get("log").size() >= 2);
     CHECK(d.get("log").at(0).has("time_ms"));
+    // REQ-CHAT-20261205-018 step 2.1: the motion queue's figures, and the
+    // platform's run-time figures only where it measures them.
+    CHECK_EQ(d.get("motion").get("queue_capacity").asInt(), static_cast<long long>(MotionEngine::kQueueCapacity));
+    CHECK(d.get("motion").get("queue_low_water").isNull());                       // nothing has run
+    CHECK_EQ(d.get("motion").get("queue_runs").asInt(-1), 0);
+    CHECK_EQ(d.get("motion").get("queue_near_underruns").asInt(-1), 0);
+    CHECK(!d.get("runtime").get("available").asBool(true));
+    CHECK(!d.get("runtime").has("tasks"));
+}
+
+TEST(api_diagnostics_report_the_device_runtime_figures) {
+    RuntimeDiagnostics r;
+    r.available = true;
+    r.internal.freeHeap = 90000;
+    r.internal.minFreeHeap = 41000;
+    r.internal.largestBlock = 60000;
+    r.allocFailures = 3;
+    r.lastFailedSize = 25615;
+    TaskStackInfo t;
+    t.name = "sot-motion";
+    t.stackFreeMin = 1700;
+    t.priority = 3;
+    t.core = 1;
+    r.tasks.push_back(t);
+    t.name = "async_tcp";
+    t.core = -1;
+    r.tasks.push_back(t);
+    r.processRuns = 2;
+    r.processStackFreeMin = 5100;
+    StageHeapInfo s;
+    s.stage = "strokes";
+    s.minFreeHeap = 23000;
+    s.largestBlockAtEnd = 31000;
+    r.stages.push_back(s);
+    Json j = Api::runtimeJson(r);
+    CHECK(j.get("available").asBool(false));
+    CHECK_EQ(j.get("internal").get("min_free_heap").asInt(), 41000);
+    CHECK_EQ(j.get("failed_allocations").asInt(), 3);
+    CHECK_EQ(j.get("last_failed_size").asInt(), 25615);
+    REQUIRE(j.get("tasks").size() == 2u);
+    CHECK_EQ(j.get("tasks").at(0).get("name").asString(""), std::string("sot-motion"));
+    CHECK_EQ(j.get("tasks").at(0).get("stack_free_min").asInt(), 1700);
+    CHECK_EQ(j.get("tasks").at(0).get("core").asInt(), 1);
+    CHECK(j.get("tasks").at(1).get("core").isNull());                              // not pinned
+    CHECK_EQ(j.get("process_task").get("runs").asInt(), 2);
+    CHECK_EQ(j.get("process_task").get("stack_free_min").asInt(), 5100);
+    REQUIRE(j.get("conversion_stages").size() == 1u);
+    CHECK_EQ(j.get("conversion_stages").at(0).get("stage").asString(""), std::string("strokes"));
+    CHECK_EQ(j.get("conversion_stages").at(0).get("min_free_heap").asInt(), 23000);
+    // Before any conversion ran in the background task: no figure is invented.
+    r.processRuns = 0;
+    CHECK(Api::runtimeJson(r).get("process_task").get("stack_free_min").isNull());
+}
+
+// After a drawing, the queue's low-water mark of the run is reported.
+TEST(api_diagnostics_report_the_motion_queue_after_a_drawing) {
+    ApiRig a;
+    REQUIRE(a.json("POST", "/jobs/pattern", "{\"pattern\":\"aspect\",\"step\":0.04}").get("id").asString("") == "test-aspect");
+    REQUIRE(a.call("POST", "/jobs/test-aspect/load").status == 200);
+    REQUIRE(a.call("POST", "/control/acquire", "{}", "s").status == 200);
+    REQUIRE(a.call("POST", "/manual/origin", "", "s").status == 200);
+    REQUIRE(a.call("POST", "/job/start", "", "s").status == 200);
+    for (int i = 0; i < 600 && a.json("GET", "/status").get("job").get("state").asString("") == "running"; i++) a.rig.run(1000);
+    Json m = a.json("GET", "/diagnostics").get("motion");
+    CHECK(m.get("queue_runs").asInt(0) >= 1);
+    CHECK(!m.get("queue_low_water").isNull());
+    CHECK(m.get("queue_low_water").asInt(-1) >= 0);
+    CHECK(m.get("queue_low_water").asInt(99) <= static_cast<long long>(MotionEngine::kQueueCapacity));
 }
 
 TEST(api_works_identically_with_the_network_disabled) {

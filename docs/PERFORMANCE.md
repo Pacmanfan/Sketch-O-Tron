@@ -443,6 +443,13 @@ Heap figures are for memory that `malloc`/`new` can actually use
 (`MALLOC_CAP_8BIT`); the larger numbers printed by the boot line include a
 32-bit-only region.
 
+Since REQ-CHAT-20261205-018 step 2.1 the firmware also reports internal RAM,
+failed allocations, every task's stack high-water mark, the conversion
+task's, the lowest free heap of each conversion stage and the motion queue's
+low-water mark (console `heap` and `tasks`, `GET /diagnostics` `runtime` and
+`motion`; `docs/BUILD_AND_TEST.md`). The baseline with these figures has not
+been measured on the board yet; the tables below are older measurements.
+
 | Situation | Free heap | Largest block |
 |---|---:|---:|
 | After start-up, Wi-Fi off, main screen | 178 KB | 110 KB |

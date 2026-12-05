@@ -565,12 +565,13 @@ Returned by `GET /status` and pushed over `/ws`.
 |---|---|
 | `firmware_version`, `hardware_profile` | strings |
 | `uptime_ms` | int |
-| `memory` | `available` (bool); only when true: `free_heap`, `min_free_heap`, `largest_block` (bytes) |
+| `memory` | `available` (bool); only when true: `free_heap`, `min_free_heap`, `largest_block` (bytes; what `malloc` can use, `min_free_heap` the lowest since start) |
 | `storage` | `total`, `used`, `free`, `artworks`, `jobs`, `medium` (`card` / `internal`), `kind` of the store in use (e.g. `LittleFS`, `microSD (FAT)`), `internal_kind` (the internal store, which always holds the settings) |
 | `wifi` | `supported`, `active`, `ssid`, `address`, `clients` |
 | `active_job`, `job_state` | Current job id (`""` if none) and state |
 | `position_valid`, `position_reason` | bool, string |
-| `motion` | `state`, `driver`, `driver_state` (`not_present`, `uninitialized`, `disabled`, `enabled`, `fault`), `steps_executed`, `queue_depth`, `fault` |
+| `motion` | `state`, `driver`, `driver_state` (`not_present`, `uninitialized`, `disabled`, `enabled`, `fault`), `steps_executed`, `queue_depth`, `queue_capacity` (32), `queue_low_water` (the fewest moves queued behind a starting one during the current or last run, Idle to Idle, counting only starts after which more moves still arrived, so the final drain does not count; `null` before any run), `queue_runs` (runs since start), `queue_near_underruns` (starts with nothing queued behind them that more moves then followed: the motion was already planned to slow down), `fault` |
+| `runtime` | The platform's run-time figures (REQ-CHAT-20261205-018 step 2.1). `available` (bool; `false` in the simulator, which measures none of them); only when true: `internal` (`free_heap`, `min_free_heap`, `largest_block` of internal RAM), `failed_allocations` and `last_failed_size` (bytes) since start, `tasks` (every task: `name`, `priority`, `core` or `null` when not pinned, `stack_free_min`: bytes of its stack never used), `process_task` (the conversion task, which ends with each conversion: `runs`, `stack_free_min` lowest over the runs or `null` before the first), `conversion_stages` (the last conversion: `stage` `frame`/`convert`/`strokes`/`plan`/`estimate`/`done`, `min_free_heap` the lowest free heap during it, `largest_block_at_end`) |
 | `error_count`, `warning_count` | ints |
 | `settings_problem` | string; `""` when the stored settings loaded cleanly |
 | `storage_problems` | array of strings (damaged entries found at start-up) |

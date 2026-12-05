@@ -25,7 +25,7 @@ built hardware is still to come. No battery or sensor is selected.
 | `IPowerMonitor` | battery, charging, external power, sleep, shutdown | `NullPowerMonitor` (reports "not available") | same |
 | `IFileSystem` | files, directories, capacity (`core/storage/filesystem.h`). `Platform::fs` is the internal store (settings); `Platform::content`, when set, is a removable store for artwork and jobs; `relax()` tells a store that nothing will be asked of it for a while (the card driver then gives its buffers back) | `LittleFsFileSystem` (internal flash) and, when a card is found at start-up, `SdCardFileSystem` (microSD, FAT) | `PosixFileSystem` (host directory with a capacity), `MemFileSystem` (tests, fault injection) |
 | `ISensor` | optional sensors (accelerometer, limit switches) | none | none |
-| `ISystem` | free memory, hardware profile text, restart | `EspSystem` | `DesktopSystem` |
+| `ISystem` | free memory, hardware profile text, restart; `runtime()`: internal RAM, failed allocations, task stack high-water marks, the conversion task's, the lowest free heap per conversion stage (default: not available) | `EspSystem` | `DesktopSystem` (no run-time figures) |
 | `INetworkLink` | start/stop the open access point, status | `WifiApLink` | `LoopbackNetworkLink` |
 | `ITaskRunner` | run one background job; `breathe()` is called often from inside the job so the platform can yield (the ESP32 gives up one tick every 250 ms: the idle task must run for the 5 s task watchdog) | `FreeRtosTaskRunner` | `ThreadTaskRunner`, `InlineTaskRunner` |
 

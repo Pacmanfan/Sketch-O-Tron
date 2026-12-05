@@ -16,6 +16,7 @@
 //   async_tcp      HTTP/WebSocket; enters the application under appLock
 #include <Arduino.h>
 
+#include <algorithm>
 #include <mutex>
 
 #include "application/app.h"
@@ -168,7 +169,24 @@ void serialConsole() {
                 Serial.printf("sd: no card was found at start-up; internal storage in use (%u of %u bytes used)\n",
                               static_cast<unsigned>(fileSystem.usedBytes()), static_cast<unsigned>(fileSystem.totalBytes()));
         } else if (cmd == "heap") {
-            Serial.printf("heap free %u largest %u min %u\n", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)));
+            // 8-bit: what malloc/new can use; internal: internal RAM only. min = lowest since start.
+            const RuntimeDiagnostics d = espSystem.runtime();
+            const MemoryInfo m = espSystem.memory();
+            Serial.printf("heap free %u largest %u min %u | internal free %u largest %u min %u | failed allocations %u (last %u bytes)\n",
+                          static_cast<unsigned>(m.freeHeap), static_cast<unsigned>(m.largestBlock), static_cast<unsigned>(m.minFreeHeap),
+                          static_cast<unsigned>(d.internal.freeHeap), static_cast<unsigned>(d.internal.largestBlock), static_cast<unsigned>(d.internal.minFreeHeap),
+                          static_cast<unsigned>(d.allocFailures), static_cast<unsigned>(d.lastFailedSize));
+            for (const StageHeapInfo& st : d.stages)
+                Serial.printf("  last conversion, %-8s lowest free %u, largest block at its end %u\n", st.stage, static_cast<unsigned>(st.minFreeHeap),
+                              static_cast<unsigned>(st.largestBlockAtEnd));
+        } else if (cmd == "tasks") {
+            // Every task's stack high-water mark (bytes never used), lowest first.
+            RuntimeDiagnostics d = espSystem.runtime();
+            std::sort(d.tasks.begin(), d.tasks.end(), [](const TaskStackInfo& a, const TaskStackInfo& b) { return a.stackFreeMin < b.stackFreeMin; });
+            for (const TaskStackInfo& t : d.tasks)
+                Serial.printf("task %-16s prio %2d core %2d stack never used %u\n", t.name.c_str(), t.priority, t.core, static_cast<unsigned>(t.stackFreeMin));
+            Serial.printf("sot-process (ends with each conversion): %u run(s), stack never used %u of %u bytes at the lowest\n",
+                          static_cast<unsigned>(d.processRuns), static_cast<unsigned>(d.processStackFreeMin), static_cast<unsigned>(FreeRtosTaskRunner::kStackBytes));
         } else if (cmd == "status") {
             Serial.println(api->statusJson().dump().c_str());
         } else if (cmd == "diag") {
@@ -190,7 +208,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }
@@ -218,6 +236,7 @@ extern "C" void sot_lvgl_assert_failed(void) {
 }
 
 void setup() {
+    espSystem.begin();   // counts failed allocations from the start
     Serial.begin(115200);
     delay(50);
     Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, cydBoard().profile);
@@ -258,6 +277,7 @@ void setup() {
     p.display = &panel;
     p.limits = ResourceLimits::embedded();
     p.limits.heapNow = heapNow;
+    p.limits.stageMark = EspSystem::stageMark;   // the heap's lowest point per conversion stage
     p.simHistory = 0;   // no path history on the device: nothing draws it
     // V3: the A4988 drivers through the MCP23017 on IO21/IO22, used by the
     // "V3 hardware" machine profile (nullptr on a board without the motor bus).
@@ -282,6 +302,7 @@ void setup() {
     Serial.printf("ready: free heap %u, largest block %u, min free %u, loop stack never used %u of %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
                   static_cast<unsigned>(kLoopStackBytes));
+    espSystem.startHeapMonitor();   // from here the lowest free heap is also measured per conversion stage
 }
 
 void loop() {
@@ -310,7 +331,7 @@ if (touchLog) {
     if (millis() - lastReport > 60000) {
         lastReport = millis();
         Serial.printf("heap free %u, largest %u, min %u, loop stack never used %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
-                      static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()),
+                      static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(EspSystem::minFreeSinceStart(true)),
                       static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
     }
     delay(5);

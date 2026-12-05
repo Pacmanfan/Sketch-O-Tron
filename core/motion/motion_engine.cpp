@@ -55,6 +55,11 @@ size_t MotionEngine::queueDepth() const {
     return queue_.size();
 }
 
+MotionEngine::QueueStats MotionEngine::queueStats() const {
+    std::lock_guard<std::mutex> lock(mu_);
+    return stats_;
+}
+
 Status MotionEngine::enqueue(const MotionCommand& cmd) {
     std::lock_guard<std::mutex> lock(mu_);
     switch (state_) {
@@ -104,6 +109,16 @@ Status MotionEngine::enqueue(const MotionCommand& cmd) {
     if (state_ == MotionState::Idle) {
         state_ = MotionState::Running;
         budgetUs_ = 0;
+        stats_.runs++;
+        pendingLow_ = runLow_ = kNoStart;
+        stats_.lastRunLowWater = -1;
+    } else if (pendingLow_ != kNoStart) {   // more moves after those starts: they were not the final drain
+        if (pendingLow_ == 0) stats_.nearUnderruns++;
+        if (pendingLow_ < runLow_) {
+            runLow_ = pendingLow_;
+            stats_.lastRunLowWater = static_cast<int>(runLow_);
+        }
+        pendingLow_ = kNoStart;
     }
     return Status::Ok();
 }
@@ -181,6 +196,7 @@ void MotionEngine::advance(uint32_t elapsedMicros) {
         Block& b = queue_.front();
         if (!b.started) {
             b.started = true;
+            if (queue_.size() - 1 < pendingLow_) pendingLow_ = queue_.size() - 1;   // moves queued behind this one
             stepIndex_ = 0;
             accX_ = accY_ = b.n / 2;
             driver_->setDirection(Axis::X, b.posX);

@@ -50,6 +50,13 @@ struct ResourceLimits {
     void* heapNowCtx = nullptr;
     // Heap left to the other tasks (network, display) while a picture is decoded.
     size_t decodeReserveBytes = 0;
+    // Called at the start of every conversion stage (application/pipeline.cpp:
+    // "frame", "convert", "strokes", "plan", "estimate", "done") and with
+    // nullptr when the conversion ends, however it ends, so a platform can
+    // record the heap's lowest point per stage for diagnostics. Unset:
+    // nothing is called.
+    void (*stageMark)(void* ctx, const char* stage) = nullptr;
+    void* stageMarkCtx = nullptr;
     bool compactPreviews;      // send previews with reduced bit depth (little RAM)
     // Below this much free heap a conversion is run at a reduced size
     // (0 = never). The reduction is reported to the user.

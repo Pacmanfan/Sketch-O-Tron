@@ -74,6 +74,9 @@ public:
     // The status document, also pushed over the WebSocket when it changes.
     Json statusJson();
     Json diagnosticsJson();
+    // The platform's run-time figures as diagnosticsJson() reports them under
+    // "runtime" (REQ-CHAT-20261205-018 step 2.1).
+    static Json runtimeJson(const RuntimeDiagnostics& d);
     // The user manual (docs/manual), served when its folder has been copied to
     // "/manual/" on the content storage (the memory card's root, or the
     // internal store). True when `urlPath` is "/manual" or below it; `out` is

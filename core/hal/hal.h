@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "common/status.h"
 
@@ -205,12 +206,37 @@ struct MemoryInfo {
     uint32_t largestBlock = 0;
 };
 
+// Run-time figures for diagnostics (REQ-CHAT-20261205-018 step 2.1). A
+// platform reports only what it measures; the rest stays empty.
+struct TaskStackInfo {
+    std::string name;
+    uint32_t stackFreeMin = 0;   // bytes of its stack never used so far (high-water mark)
+    int priority = 0;
+    int core = -1;               // -1: not pinned or not known
+};
+struct StageHeapInfo {
+    const char* stage = "";        // conversion stage (a string literal of the pipeline)
+    uint32_t minFreeHeap = 0;      // lowest free heap during the stage
+    uint32_t largestBlockAtEnd = 0;  // largest free block when the stage ended
+};
+struct RuntimeDiagnostics {
+    bool available = false;
+    MemoryInfo internal;               // internal RAM only (the heap figures above are what malloc can use)
+    uint32_t allocFailures = 0;        // failed allocations since start
+    uint32_t lastFailedSize = 0;
+    std::vector<TaskStackInfo> tasks;
+    uint32_t processRuns = 0;          // conversions run in the background task so far
+    uint32_t processStackFreeMin = 0;  // its stack never used, lowest over those runs
+    std::vector<StageHeapInfo> stages;  // the last conversion's stages, in order
+};
+
 class ISystem {
 public:
     virtual ~ISystem() = default;
     virtual MemoryInfo memory() = 0;
     virtual std::string hardwareProfile() = 0;    // e.g. "ESP32-2432S028R (ILI9341)", "Desktop simulator"
     virtual void restart() = 0;
+    virtual RuntimeDiagnostics runtime() { return RuntimeDiagnostics(); }
 };
 
 // ---- Network link (Wi-Fi access point) --------------------------------------

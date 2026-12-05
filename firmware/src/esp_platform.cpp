@@ -2,6 +2,13 @@
 
 #include <LittleFS.h>
 #include <SD.h>
+#include <esp_heap_caps.h>
+
+#include <atomic>
+#include <cstring>
+#include <memory>
+#include <mutex>
+#include <new>
 #include <SPI.h>
 #include <WiFi.h>
 #include <time.h>
@@ -285,15 +292,120 @@ int64_t EspClock::unixTime() {
     return t > 1600000000 ? static_cast<int64_t>(t) : 0;   // not set: unknown
 }
 
+// ---- run-time diagnostics (REQ-CHAT-20261205-018 step 2.1) -------------------
+namespace {
+std::atomic<uint32_t> gAllocFailures{0}, gLastFailedSize{0};
+std::atomic<uint32_t> gProcessRuns{0}, gProcessStackMin{UINT32_MAX};
+// The heap's lowest point is measured per stage with IDF's local minimum
+// monitor. Its first start allocates (and asserts when it cannot), so it is
+// started once after start-up and only restarted at each stage, which
+// resets the local minimum without allocating. The minimum since start is
+// then the lowest of the local minima read before each restart.
+std::atomic<bool> gMonitoring{false};
+std::atomic<uint32_t> gMin8{UINT32_MAX}, gMinInternal{UINT32_MAX};
+constexpr size_t kMaxStages = 8;
+std::mutex gStageMu;
+StageHeapInfo gStages[kMaxStages];
+size_t gStageCount = 0;
+const char* gOpenStage = nullptr;
+
+void onAllocFailed(size_t size, uint32_t, const char*) {
+    gAllocFailures.fetch_add(1, std::memory_order_relaxed);
+    gLastFailedSize.store(static_cast<uint32_t>(size), std::memory_order_relaxed);
+}
+void lowerTo(std::atomic<uint32_t>& v, uint32_t x) {
+    uint32_t cur = v.load();
+    while (x < cur && !v.compare_exchange_weak(cur, x)) {}
+}
+// Folds the current local minima into the minima since start and starts a new local period.
+void restartLocalMinimum() {
+    lowerTo(gMin8, static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)));
+    lowerTo(gMinInternal, static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)));
+    heap_caps_monitor_local_minimum_free_size_start();
+}
+}  // namespace
+
+void EspSystem::begin() { heap_caps_register_failed_alloc_callback(onAllocFailed); }
+
+void EspSystem::startHeapMonitor() {
+    if (gMonitoring.load()) return;
+    restartLocalMinimum();
+    gMonitoring.store(true);
+}
+
+uint32_t EspSystem::minFreeSinceStart(bool internal) {
+    const uint32_t local = static_cast<uint32_t>(heap_caps_get_minimum_free_size(internal ? MALLOC_CAP_INTERNAL : MALLOC_CAP_8BIT));
+    if (!gMonitoring.load()) return local;
+    const uint32_t before = (internal ? gMinInternal : gMin8).load();
+    return local < before ? local : before;
+}
+
+void EspSystem::stageMark(void*, const char* stage) {
+    if (!gMonitoring.load()) return;
+    const uint32_t minFree = static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+    const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    restartLocalMinimum();
+    char line[200];
+    size_t used = 0;
+    {
+        std::lock_guard<std::mutex> lock(gStageMu);
+        if (stage && strcmp(stage, "frame") == 0) gStageCount = 0;   // a new conversion
+        if (gOpenStage && gStageCount < kMaxStages) {
+            StageHeapInfo& s = gStages[gStageCount++];
+            s.stage = gOpenStage;
+            s.minFreeHeap = minFree;
+            s.largestBlockAtEnd = largest;
+        }
+        gOpenStage = stage;
+        if (!stage) {
+            used = static_cast<size_t>(snprintf(line, sizeof(line), "conversion heap (lowest free / largest block at the end):"));
+            for (size_t i = 0; i < gStageCount && used < sizeof(line); i++)
+                used += static_cast<size_t>(snprintf(line + used, sizeof(line) - used, " %s %u/%u", gStages[i].stage,
+                                                     static_cast<unsigned>(gStages[i].minFreeHeap), static_cast<unsigned>(gStages[i].largestBlockAtEnd)));
+        }
+    }
+    if (used) Serial.println(line);
+}
+
 MemoryInfo EspSystem::memory() {
     MemoryInfo m;
     m.available = true;
     // MALLOC_CAP_8BIT is what malloc/new can use. (The "internal" figures of
     // ESP.getMaxAllocHeap() also count a 32-bit-only region and overstate it.)
     m.freeHeap = heap_caps_get_free_size(MALLOC_CAP_8BIT);
-    m.minFreeHeap = heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT);
+    m.minFreeHeap = minFreeSinceStart(false);
     m.largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
     return m;
+}
+
+RuntimeDiagnostics EspSystem::runtime() {
+    RuntimeDiagnostics d;
+    d.available = true;
+    d.internal.available = true;
+    d.internal.freeHeap = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+    d.internal.minFreeHeap = minFreeSinceStart(true);
+    d.internal.largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
+    d.allocFailures = gAllocFailures.load();
+    d.lastFailedSize = gLastFailedSize.load();
+    d.processRuns = gProcessRuns.load();
+    d.processStackFreeMin = d.processRuns ? gProcessStackMin.load() : 0;
+    UBaseType_t n = uxTaskGetNumberOfTasks() + 2;   // room for tasks created meanwhile
+    std::unique_ptr<TaskStatus_t[]> st(new (std::nothrow) TaskStatus_t[n]);
+    if (st) {
+        n = uxTaskGetSystemState(st.get(), n, nullptr);
+        d.tasks.reserve(n);
+        for (UBaseType_t i = 0; i < n; i++) {
+            TaskStackInfo t;
+            t.name = st[i].pcTaskName ? st[i].pcTaskName : "?";
+            t.stackFreeMin = static_cast<uint32_t>(st[i].usStackHighWaterMark);   // bytes: a stack word is a byte here
+            t.priority = static_cast<int>(st[i].uxCurrentPriority);
+            t.core = st[i].xCoreID == tskNO_AFFINITY ? -1 : static_cast<int>(st[i].xCoreID);
+            d.tasks.push_back(std::move(t));
+        }
+    }
+    std::lock_guard<std::mutex> lock(gStageMu);
+    d.stages.assign(gStages, gStages + gStageCount);
+    return d;
 }
 
 std::string EspSystem::hardwareProfile() {
@@ -337,6 +449,11 @@ NetworkLinkStatus WifiApLink::status() {
 void FreeRtosTaskRunner::entry(void* arg) {
     FreeRtosTaskRunner* self = static_cast<FreeRtosTaskRunner*>(arg);
     self->fn_(self->ctx_);
+    // Its stack high-water mark, before the task is gone (REQ-CHAT-20261205-018 step 2.1).
+    const uint32_t never = static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr));
+    lowerTo(gProcessStackMin, never);
+    gProcessRuns.fetch_add(1);
+    Serial.printf("sot-process: stack never used %u of %u bytes\n", static_cast<unsigned>(never), static_cast<unsigned>(kStackBytes));
     self->busy_ = false;
     vTaskDelete(nullptr);
 }
@@ -357,7 +474,7 @@ bool FreeRtosTaskRunner::run(Fn fn, void* ctx) {
     ctx_ = ctx;
     busy_ = true;
     // Low priority: image processing never starves the UI or the motion task.
-    if (xTaskCreatePinnedToCore(entry, "sot-process", 12288, this, 1, nullptr, 0) != pdPASS) {
+    if (xTaskCreatePinnedToCore(entry, "sot-process", kStackBytes, this, 1, nullptr, 0) != pdPASS) {
         busy_ = false;
         return false;
     }

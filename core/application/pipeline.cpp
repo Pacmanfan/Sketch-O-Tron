@@ -90,7 +90,18 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     if (in.settings.algorithm() == Algorithm::Vector && !in.vectorSource)
         return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
     const uint64_t t0 = in.clock ? in.clock->nowMs() : 0;
-    auto trace = [&](const char* stage) { if (in.trace) in.trace(stage, in.traceCtx); };
+    auto trace = [&](const char* stage) {
+        if (in.limits.stageMark) in.limits.stageMark(in.limits.stageMarkCtx, stage);
+        if (in.trace) in.trace(stage, in.traceCtx);
+    };
+    // The last stage ends with the conversion, however it ends (error,
+    // preview only, std::bad_alloc): stageMark(nullptr).
+    struct StageEnd {
+        const ResourceLimits& limits;
+        ~StageEnd() {
+            if (limits.stageMark) limits.stageMark(limits.stageMarkCtx, nullptr);
+        }
+    } stageEnd{in.limits};
     Status st;
     trace("frame");
     {

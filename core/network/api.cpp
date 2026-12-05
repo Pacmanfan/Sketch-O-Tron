@@ -948,10 +948,15 @@ Json Api::diagnosticsJson() {
     j.set("active_job", app_.currentJob().id).set("job_state", jobStateName(app_.jobState()));
     j.set("position_valid", app_.position().valid()).set("position_reason", app_.position().invalidReason());
     MotionEngine& me = app_.motion();
+    const MotionEngine::QueueStats qs = me.queueStats();
     j.set("motion", Json::object().set("state", motionStateName(me.state())).set("driver", me.driver() ? me.driver()->name() : "none")
                         .set("driver_state", me.driver() ? driverStateName(me.driver()->state()) : "not_present")
                         .set("steps_executed", static_cast<unsigned long long>(me.stepsExecuted())).set("queue_depth", static_cast<unsigned long long>(me.queueDepth()))
+                        .set("queue_capacity", static_cast<unsigned long long>(MotionEngine::kQueueCapacity))
+                        .set("queue_low_water", qs.lastRunLowWater >= 0 ? Json(qs.lastRunLowWater) : Json())
+                        .set("queue_runs", qs.runs).set("queue_near_underruns", qs.nearUnderruns)
                         .set("fault", me.faultMessage()));
+    j.set("runtime", runtimeJson(app_.platform().system ? app_.platform().system->runtime() : RuntimeDiagnostics()));
     j.set("error_count", app_.log().errorCount()).set("warning_count", app_.log().warningCount());
     j.set("settings_problem", app_.settingsStore().loadProblem());
     Json problems = Json::array();
@@ -962,6 +967,24 @@ Json Api::diagnosticsJson() {
         log.push(Json::object().set("seq", e.seq).set("time_ms", static_cast<unsigned long long>(e.timeMs)).set("level", logLevelName(e.level)).set("tag", e.tag).set("message", e.message));
     j.set("log", log);
     return j;
+}
+
+Json Api::runtimeJson(const RuntimeDiagnostics& d) {
+    Json r = Json::object();
+    r.set("available", d.available);
+    if (!d.available) return r;
+    r.set("internal", Json::object().set("free_heap", d.internal.freeHeap).set("min_free_heap", d.internal.minFreeHeap).set("largest_block", d.internal.largestBlock));
+    r.set("failed_allocations", d.allocFailures).set("last_failed_size", d.lastFailedSize);
+    Json tasks = Json::array();
+    for (const TaskStackInfo& t : d.tasks)
+        tasks.push(Json::object().set("name", t.name).set("priority", t.priority).set("core", t.core >= 0 ? Json(t.core) : Json()).set("stack_free_min", t.stackFreeMin));
+    r.set("tasks", tasks);
+    r.set("process_task", Json::object().set("runs", d.processRuns).set("stack_free_min", d.processRuns ? Json(d.processStackFreeMin) : Json()));
+    Json stages = Json::array();
+    for (const StageHeapInfo& s : d.stages)
+        stages.push(Json::object().set("stage", s.stage ? s.stage : "").set("min_free_heap", s.minFreeHeap).set("largest_block_at_end", s.largestBlockAtEnd));
+    r.set("conversion_stages", stages);
+    return r;
 }
 
 void ApiResponse::materialize() {

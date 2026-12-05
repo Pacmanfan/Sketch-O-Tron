@@ -113,7 +113,19 @@ public:
 
 class EspSystem : public ISystem {
 public:
+    // Counts failed allocations from now on (call first thing at start).
+    void begin();
+    // Starts measuring the heap's lowest point per conversion stage (call
+    // once start-up is done; REQ-CHAT-20261205-018 step 2.1).
+    void startHeapMonitor();
+    // ResourceLimits::stageMark: closes the previous stage with the lowest
+    // free heap since it began and opens the next (nullptr: the conversion
+    // ended); prints the stages on the console at the end.
+    static void stageMark(void* ctx, const char* stage);
+    // The lowest free heap since start; internal RAM when `internal`.
+    static uint32_t minFreeSinceStart(bool internal);
     MemoryInfo memory() override;
+    RuntimeDiagnostics runtime() override;
     std::string hardwareProfile() override;
     void restart() override { restartAtMs = millis() + 400; }   // let the HTTP reply leave first
     uint32_t restartAtMs = 0;
@@ -135,6 +147,7 @@ private:
 // Runs one background job at a time in its own FreeRTOS task.
 class FreeRtosTaskRunner : public ITaskRunner {
 public:
+    static constexpr uint32_t kStackBytes = 12288;   // "sot-process"
     bool run(Fn fn, void* ctx) override;
     bool busy() const override { return busy_; }
     void breathe() override;

@@ -284,3 +284,43 @@ TEST(motion_profile_kinematics) {
     CHECK(speedAt(1, 1000, 5, 5, k) < 30);
     CHECK(speedAt(999, 1000, 5, 5, k) < 30);
 }
+
+// REQ-CHAT-20261205-018 step 2.1: the queue's low-water mark during a run,
+// without the final drain, and near underruns.
+TEST(motion_queue_low_water_mark_ignores_the_final_drain_and_counts_near_underruns) {
+    Rig r;
+    CHECK_EQ(r.engine.queueStats().runs, 0u);
+    CHECK_EQ(r.engine.queueStats().lastRunLowWater, -1);
+    // A feeder that keeps at least 5 moves queued, then stops feeding.
+    int next = 0;
+    auto feedTo = [&](size_t depth) {
+        while (r.engine.queueDepth() < depth && next < 60) {
+            REQUIRE_OK(r.move((next % 2) ? 300 : 20, 10 + next * 5, static_cast<uint32_t>(next + 1)));
+            next++;
+        }
+    };
+    feedTo(8);
+    while (next < 60) {
+        r.engine.advance(100);
+        if (r.engine.queueDepth() <= 6) feedTo(8);
+    }
+    r.runToRest();
+    MotionEngine::QueueStats q = r.engine.queueStats();
+    CHECK_EQ(q.runs, 1u);
+    CHECK(q.lastRunLowWater >= 4);          // the drain at the end (down to 0) is not counted
+    CHECK(q.lastRunLowWater <= 7);
+    CHECK_EQ(q.nearUnderruns, 0u);
+    CHECK_EQ(r.engine.completedTag(), 60u);
+    // A feeder that is late: one move at a time, the next only after it started.
+    REQUIRE_OK(r.move(100, 100, 61));
+    for (int i = 0; i < 4; i++) {
+        while (r.engine.stepsExecuted() == 0 || r.engine.queueDepth() > 1) r.engine.advance(100);
+        r.engine.advance(100);   // the single queued move has started, nothing behind it
+        REQUIRE_OK(r.move(100 + 40 * (i + 1), 100 + 30 * (i % 2), static_cast<uint32_t>(62 + i)));
+    }
+    r.runToRest();
+    q = r.engine.queueStats();
+    CHECK_EQ(q.runs, 2u);
+    CHECK_EQ(q.lastRunLowWater, 0);
+    CHECK(q.nearUnderruns >= 3u);
+}
