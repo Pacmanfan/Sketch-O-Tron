@@ -254,8 +254,8 @@ line drawing, ADR-000215 stage B). A mask is held as a `BitImage`, one bit per p
 to a one-pixel, 8-connected skeleton (Zhang-Suen; each sub-iteration decides from the image as it was before it,
 using two rows of removal flags, so the result equals the parallel algorithm's; pixels outside count as clear).
 `traceCenterlines` follows the skeleton without writing to it. A neighbour on a diagonal counts only where neither
-pixel beside it is set; pixels with other than two neighbours are nodes, kept in a sorted list (4 bytes each, refused
-with `OutOfMemory` and the count when the list does not fit the memory given). Every chain is walked from each node
+pixel beside it is set; pixels with other than two neighbours are nodes, recognised from the skeleton itself (no list
+is kept). Every chain is walked from each node
 (nodes in raster order, neighbours in the order NW, N, NE, W, E, SW, S, SE) and kept once: a chain between two nodes
 from the node first in raster order, a loop through one node in the direction whose first step comes first; then the
 closed loops without a node, from their first pixel in raster order. A chain with a free end and a junction that is
@@ -264,7 +264,42 @@ kept, chains of fewer than 4 points unchanged; exact, in sixteenths of a pixel),
 `approxPolyDP` (ported: Ramer-Douglas-Peucker with its segment distance and its final clean-up of nearly straight
 points; a chain whose ends coincide is treated as closed, as OpenCV does) to `eps`, and dropped when shorter than
 `minLen`. Skeleton and strokes equal those of `tools/vectorize/vectorize.py` and the design prototype for the same
-mask (test `centerline_trace_gives_the_prototypes_strokes_in_its_order`).
+mask (test `centerline_trace_gives_the_prototypes_strokes_in_its_order`). A chain is walked once to decide whether it
+is kept and again into a buffer sized to it (4 bytes a pixel; the smoothing works in place in it).
+
+**Line drawing, stages A and C and the ink map** (`core/drawing/line_drawing.h`; ADR-000215). The input is the
+picture's part of the framed canvas (`srcW` x `srcH` bytes, at most 160 wide) and a working size `w` x `h`: the
+picture fitted into the area inside the margin at `K` pixels per drawing unit (`lineWorkingSize`). Every blur is the
+prototype's integer Gaussian: kernel to `ceil(3 sigma)` (at least 1), weights `round(g * 4096)` with the remainder on
+the centre, a pass across and a pass down, each `(sum + 2048) >> 12` to a byte, borders replicated, none under
+sigma 0.15. The blurs run on the canvas in bands (a ring of `2R + 1` rows blurred across, two output rows kept), and a
+working row is upsampled from two blurred rows with OpenCV's `INTER_LINEAR` coefficients and order of operations
+(byte / 255 as float); no grey image at the working size exists. With `sc = w / srcW`:
+
+* **A, lines.** `g1` = blur `1.2 K / sc`, `g2` = blur `1.92 K / sc`; a pixel is line where
+  `21 g1 - 20 g2 < 0.75 + atanh(-0.5) / 8` (float). Specks under `(1.0 K)^2` pixels are removed (none for K <= 1).
+  Then stage B (centre lines above) with `spur 6 K`, `eps 0.3 K`, `minLen 0.8 K`.
+* **C, tone.** For the levels 0.35 and 0.6: blur `1.5 K / sc`, upsampled, below the level, then islands under
+  `(2 * 3.4 K)^2` pixels removed (`removeSpecks`: a fill bounded to that many pixels starts only at a pixel with no set
+  W, NW, N or NE neighbour, and a fill that stays under the bound is cleared; exact, memory the fill's own list). The
+  mask is hatched (`hatchMask`) at 45 and 105 degrees, spacing `3.4 K`: lines at `spacing / 2 + k spacing` along the
+  normal, sampled every half pixel (rounded to the nearest pixel, half to even); a run inside the mask of at least
+  `1.0 K` is a stroke; then for each pair of neighbouring lines the end of each run of line k (forward on even k,
+  backward on odd k), in row order, is joined to the nearest free start on line k + 1 within 2.5 spacings whose
+  segment stays inside the mask. Strokes come out as the prototype's: every run line by line, then every join.
+* **Ink map** (for the route, made last): the picture upsampled to the working size and rounded to bytes, blurred
+  there with `0.5 K` (a ring of rows at the working width), dark below 0.6, widened by OpenCV's ellipse of radius
+  `round(0.8 K)` (none under half a pixel), marked on cells of `round(c K)` pixels (`c` = 2, 2, 4, 4, 8 units for tiers
+  1-5): one bit a cell. `paper(a, b)` is the share of 24 samples of the segment on unmarked cells times its length.
+
+The edge, tone and ink masks equal the prototype's bit for bit and the strokes point for point (within the stroke
+IR's 1/8 pixel) on a piece of a gallery picture at K = 1 and 0.5 (`line_drawing_masks_match_the_prototype`,
+`line_drawing_strokes_match_the_prototype`). Strokes shorter than 0.001 pixel or of one point are not stored (the
+route could not draw them). Each stage frees its memory before the next; the peaks of stages A-C on the nine regression
+pictures, with a 2 KB stroke buffer spilling to a file, are 28.3, 28.3, 17.7, 10.6 and 7.0 KB at tiers 1-5
+(`line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image`, `SOT_MEMLAB=1`). Cancel is checked every
+8 rows (A, C, ink), every 32 rows per thinning pass, every 16 rows of nodes and every 8 hatch lines, and each check
+lets the device's other tasks run.
 
 ## 7. Drawing styles
 
@@ -521,7 +556,7 @@ are identical point for point.
 **Where the strokes go.** A style does not build `std::vector`s of strokes either. Every stroke set of a conversion
 is a `StrokeStore` (`core/drawing/stroke_store.h`), held in one buffer up to `strokeMemoryBytes` and beyond that in a
 scratch file `/tmp/strokes-<n>.scratch` (removed when the set has been planned, when the conversion is replaced, and
-at start-up). The bytes are the stroke IR v1 (ADR-000216), the same in memory and on storage, so a result does not
+at start-up; a buffer that may spill is reserved once at `strokeMemoryBytes` + 256 bytes, so it never doubles). The bytes are the stroke IR v1 (ADR-000216), the same in memory and on storage, so a result does not
 depend on whether the store spilled:
 
 | Part | Content |

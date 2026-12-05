@@ -115,7 +115,7 @@ TEST(centerline_trace_gives_the_prototypes_strokes_in_its_order) {
         const BitImage skel = toBits(c.skeleton, c.w, c.h);
         std::vector<Stroke> got;
         CenterlineStats st;
-        REQUIRE_OK(traceCenterlines(skel, c.opt, static_cast<size_t>(-1), [&](const Stroke& s) {
+        REQUIRE_OK(traceCenterlines(skel, c.opt, [&](const Stroke& s) {
             got.push_back(s);
             return true;
         }, &st));
@@ -156,8 +156,8 @@ TEST(centerline_smoothing_and_simplification_pieces) {
 }
 
 TEST(centerline_memory_is_bounded_and_cancel_stops) {
-    // A dense mask: the trace's own memory beyond the skeleton stays small,
-    // and a node list larger than the budget is refused with a reason.
+    // A dense mask: the trace's own memory beyond the skeleton stays small
+    // (no list of nodes: they are recognised from the skeleton).
     BitImage m;
     REQUIRE(m.create(200, 120));
     Rng rng(3);
@@ -168,7 +168,7 @@ TEST(centerline_memory_is_bounded_and_cancel_stops) {
     size_t strokes = 0;
     {
         HeapBudget budget(32 * 1024);   // node list, chain, simplification: far below the skeleton's own 3 KB x 10
-        REQUIRE_OK(traceCenterlines(m, CenterlineOptions(), static_cast<size_t>(-1), [&](const Stroke&) {
+        REQUIRE_OK(traceCenterlines(m, CenterlineOptions(), [&](const Stroke&) {
             strokes++;
             return true;
         }));
@@ -176,18 +176,39 @@ TEST(centerline_memory_is_bounded_and_cancel_stops) {
         CHECK_EQ(heapFailures(), 0u);
     }
     CHECK(strokes > 100u);
-    Status st = traceCenterlines(m, CenterlineOptions(), 64, [&](const Stroke&) { return true; });
-    CHECK(st.code == ErrorCode::OutOfMemory);
-    CHECK(st.message.find("free memory") != std::string::npos);
     Progress p;
     p.cancel = true;
-    CHECK(traceCenterlines(m, CenterlineOptions(), static_cast<size_t>(-1), [&](const Stroke&) { return true; }, nullptr, &p).code ==
+    CHECK(traceCenterlines(m, CenterlineOptions(), [&](const Stroke&) { return true; }, nullptr, &p).code ==
           ErrorCode::Cancelled);
     size_t n = 0;
-    CHECK(traceCenterlines(m, CenterlineOptions(), static_cast<size_t>(-1), [&](const Stroke&) { return ++n < 5; }).code == ErrorCode::Cancelled);
+    CHECK(traceCenterlines(m, CenterlineOptions(), [&](const Stroke&) { return ++n < 5; }).code == ErrorCode::Cancelled);
     BitImage again;
     REQUIRE(again.create(20, 20));
     for (int y = 2; y < 18; y++)
         for (int x = 2; x < 18; x++) again.set(x, y);
     CHECK(!thinZhangSuen(again, &p));   // cancelled
+}
+
+TEST(centerline_pathological_masks_checkerboard_and_solid) {
+    // A checkerboard: every pixel touches only diagonal neighbours, which the
+    // staircase rule keeps; a solid block thins to its medial line. Both trace
+    // without failing, within bounded memory, and in finite time.
+    for (int kind = 0; kind < 2; kind++) {
+        BitImage m;
+        REQUIRE(m.create(120, 90));
+        for (int y = 0; y < 90; y++)
+            for (int x = 0; x < 120; x++)
+                if (kind == 1 || ((x + y) & 1)) m.set(x, y);
+        REQUIRE(thinZhangSuen(m));
+        size_t strokes = 0, points = 0;
+        HeapBudget budget(16 * 1024);
+        REQUIRE_OK(traceCenterlines(m, CenterlineOptions(), [&](const Stroke& s) {
+            strokes++;
+            points += s.size();
+            return true;
+        }));
+        CHECK_EQ(heapFailures(), 0u);
+        if (kind == 1) CHECK(strokes >= 1u && strokes < 10u);
+        if (getenv("SOT_MEMLAB")) printf("LAB %s: %zu strokes, %zu points, peak %zu bytes\n", kind ? "solid" : "checkerboard", strokes, points, budget.used());
+    }
 }

@@ -10,10 +10,11 @@
 // the same order (tests/unit/test_centerline.cpp checks against the
 // prototype's output).
 //
-// Memory: thinning needs two rows of flags; the tracer a sorted list of the
-// skeleton's nodes (4 bytes each), the chain being followed (4 bytes a
-// pixel, coordinates kept in sixteenths of a pixel so that the smoothing is
-// exact in place) and the simplification's keep bits and stack.
+// Memory: thinning needs two rows of flags; the tracer no list of nodes (a
+// node is recognised from the skeleton itself), only the chain being
+// followed (4 bytes a pixel as it is walked, then 4 bytes a point with the
+// coordinates in sixteenths of a pixel, so that the smoothing is exact in
+// place) and the simplification's 16-bit indices and stack.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -50,10 +51,9 @@ struct CenterlineStats {
 // in the order NW, N, NE, W, E, SW, S, SE; a chain between two nodes is
 // kept from the node first in raster order), then the closed loops without
 // a node. Coordinates are pixel centres. emit returning false stops the
-// trace with Status Cancelled. `memoryBytes` bounds the node list.
-Status traceCenterlines(const BitImage& skeleton, const CenterlineOptions& opt, size_t memoryBytes,
-                        const std::function<bool(const Stroke&)>& emit, CenterlineStats* stats = nullptr,
-                        Progress* progress = nullptr);
+// trace with Status Cancelled.
+Status traceCenterlines(const BitImage& skeleton, const CenterlineOptions& opt, const std::function<bool(const Stroke&)>& emit,
+                        CenterlineStats* stats = nullptr, Progress* progress = nullptr);
 
 // The pieces, exposed for the tests and the tools.
 // Two passes of (p[i-1] + 2 p[i] + p[i+1]) / 4 with the ends kept; fewer

@@ -50,9 +50,6 @@ void applyRemovals(BitImage& m, int y, const std::vector<uint8_t>& rem) {
 // Neighbour offsets (dy, dx) in vectorize.py's order.
 const int kNB[8][2] = {{-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}};
 
-struct QPt {   // a pixel centre or a smoothed point, in sixteenths of a pixel
-    int16_t x, y;
-};
 
 class Tracer {
 public:
@@ -75,47 +72,49 @@ public:
         return n;
     }
     int nbrs(uint32_t k, uint32_t* out) const { return nbrs(static_cast<int>(k % static_cast<uint32_t>(w_)), static_cast<int>(k / static_cast<uint32_t>(w_)), out); }
-    bool isNode(uint32_t k) const { return std::binary_search(nodes_.begin(), nodes_.end(), k); }
+    // A node is a pixel with other than two neighbours: decided from the
+    // skeleton itself, so no list of nodes is kept.
+    bool isNode(uint32_t k) const {
+        uint32_t tmp[8];
+        return nbrs(k, tmp) != 2;
+    }
     int degree(uint32_t k) const {
         uint32_t tmp[8];
-        return isNode(k) ? nbrs(k, tmp) : 2;
+        return nbrs(k, tmp);
     }
 
-    Status run(size_t memoryBytes, Progress* progress) {
-        // 1. the nodes: pixels with other than two neighbours, in raster order
+    Status run(Progress* progress) {
         uint32_t nb[8];
-        size_t count = 0, pixels = 0;
-        for (int y = 0; y < h_; y++)
-            for (int x = 0; x < w_; x++)
-                if (on(x, y)) {
-                    pixels++;
-                    if (nbrs(x, y, nb) != 2) count++;
+        size_t pixels = 0, nodes = 0;
+        // 1. chains walked from every node, nodes in raster order
+        for (int y = 0; y < h_; y++) {
+            if (progress && (y & 15) == 0 && progress->cancelled()) return kCancelled;
+            for (int x = 0; x < w_; x++) {
+                if (!on(x, y)) continue;
+                pixels++;
+                const int na = nbrs(x, y, nb);
+                if (na == 2) continue;
+                nodes++;
+                const uint32_t a = key(x, y);
+                uint32_t an[8];
+                std::copy(nb, nb + na, an);
+                for (int i = 0; i < na; i++) {
+                    // walked once to decide, then again into the chain buffer (sized exactly)
+                    const size_t len = walk(a, an[i], false);
+                    const uint32_t end = last_;
+                    bool keep;
+                    if (end == a && len > 2) keep = an[i] < beforeLast_;   // a loop through one node, kept one way
+                    else if (isNode(end)) keep = a < end;                 // walked from the other end too
+                    else keep = true;
+                    if (!keep) continue;
+                    reserve(len);
+                    walk(a, an[i], true);
+                    if (!finish()) return kCancelled;
                 }
-        st_.skeletonPixels = pixels;
-        st_.nodes = count;
-        if (memoryBytes != static_cast<size_t>(-1) && count * sizeof(uint32_t) > memoryBytes)
-            return makeError(ErrorCode::OutOfMemory, "The line drawing has more line ends and junctions (" + std::to_string(count) +
-                                                         ") than the free memory can hold");
-        nodes_.reserve(count);
-        for (int y = 0; y < h_; y++)
-            for (int x = 0; x < w_; x++)
-                if (on(x, y) && nbrs(x, y, nb) != 2) nodes_.push_back(key(x, y));
-        // 2. chains walked from every node
-        size_t done = 0;
-        for (const uint32_t a : nodes_) {
-            if ((++done & 63) == 0 && progress && progress->cancelled()) return kCancelled;
-            uint32_t an[8];
-            const int na = nbrs(a, an);
-            for (int i = 0; i < na; i++) {
-                walk(a, an[i]);
-                const uint32_t end = path_.back();
-                bool keep;
-                if (end == a && path_.size() > 2) keep = path_[1] < path_[path_.size() - 2];   // a loop through one node, kept one way
-                else if (isNode(end)) keep = a < end;                                            // walked from the other end too
-                else keep = true;
-                if (keep && !finish()) return kCancelled;
             }
         }
+        st_.skeletonPixels = pixels;
+        st_.nodes = nodes;
         // 3. closed loops without a node, each from its first pixel in raster order
         for (int y = 0; y < h_; y++) {
             if (progress && (y & 15) == 0 && progress->cancelled()) return kCancelled;
@@ -124,45 +123,27 @@ public:
                 const uint32_t start = key(x, y);
                 uint32_t n[8];
                 if (nbrs(x, y, n) != 2 || isNode(start)) continue;
-                path_.clear();
-                path_.push_back(start);
-                path_.push_back(n[0]);
-                uint32_t prev = start, cur = n[0];
-                bool ok = true;
-                while (cur != start) {
-                    if (isNode(cur) || cur < start) {
-                        ok = false;
-                        break;
-                    }
-                    uint32_t c[8];
-                    const int nc = nbrs(cur, c);
-                    uint32_t next = 0;
-                    bool found = false;
-                    for (int k = 0; k < nc; k++)
-                        if (c[k] != prev) {
-                            next = c[k];
-                            found = true;
-                            break;
-                        }
-                    if (!found) {
-                        ok = false;
-                        break;
-                    }
-                    prev = cur;
-                    cur = next;
-                    path_.push_back(cur);
-                }
-                if (ok && n[0] < n[1] && !finish()) return kCancelled;
+                if (!(n[0] < n[1])) continue;
+                const size_t len = loop(start, n[0], false);
+                if (!len) continue;
+                reserve(len);
+                loop(start, n[0], true);
+                if (!finish()) return kCancelled;
             }
         }
         return Status::Ok();
     }
 
 private:
-    void walk(uint32_t a, uint32_t b) {
-        path_.clear();
-        path_.push_back(a);
-        path_.push_back(b);
+    // The chain from node a through its neighbour b, up to the next node (or
+    // back to a). Returns its pixel count; with `store` it is in path_.
+    size_t walk(uint32_t a, uint32_t b, bool store) {
+        if (store) {
+            path_.clear();
+            path_.push_back(a);
+            path_.push_back(b);
+        }
+        size_t n = 2;
         uint32_t prev = a, cur = b;
         while (!isNode(cur)) {
             uint32_t c[8];
@@ -176,10 +157,53 @@ private:
                     break;
                 }
             if (!found) break;
-            path_.push_back(cur);
+            n++;
+            if (store) path_.push_back(cur);
             if (cur == a) break;
         }
+        last_ = cur;
+        beforeLast_ = prev;
+        return n;
     }
+    // A closed loop without a node through `start` (its first pixel in raster
+    // order) and its neighbour `first`: its pixel count, or 0 when it is not
+    // such a loop or `start` is not its first pixel.
+    size_t loop(uint32_t start, uint32_t first, bool store) {
+        if (store) {
+            path_.clear();
+            path_.push_back(start);
+            path_.push_back(first);
+        }
+        size_t n = 2;
+        uint32_t prev = start, cur = first;
+        while (cur != start) {
+            if (isNode(cur) || cur < start) return 0;
+            uint32_t c[8];
+            const int nc = nbrs(cur, c);
+            uint32_t next = 0;
+            bool found = false;
+            for (int k = 0; k < nc; k++)
+                if (c[k] != prev) {
+                    next = c[k];
+                    found = true;
+                    break;
+                }
+            if (!found) return 0;
+            prev = cur;
+            cur = next;
+            n++;
+            if (store) path_.push_back(cur);
+        }
+        return n;
+    }
+    void reserve(size_t n) {
+        if (path_.capacity() >= n) return;
+        std::vector<uint32_t>().swap(path_);   // the old buffer goes before the new one comes
+        path_.reserve(n);
+    }
+    static uint32_t pack(int x16, int y16) { return static_cast<uint32_t>(static_cast<uint16_t>(x16)) | (static_cast<uint32_t>(static_cast<uint16_t>(y16)) << 16); }
+    static int qx(uint32_t v) { return static_cast<int16_t>(v & 0xFFFFu); }
+    static int qy(uint32_t v) { return static_cast<int16_t>(v >> 16); }
 
     // The spur filter, then smoothing and simplification of path_.
     bool finish() {
@@ -189,6 +213,11 @@ private:
         if (endsFree && endsJoined && static_cast<double>(n) < o_.spur) return true;
         st_.chains++;
         st_.longestChain = std::max(st_.longestChain, n);
+        // pixel keys become points in sixteenths of a pixel, in place
+        for (size_t i = 0; i < n; i++) {
+            const uint32_t k = path_[i];
+            path_[i] = pack(static_cast<int>(k % static_cast<uint32_t>(w_)) * 16, static_cast<int>(k / static_cast<uint32_t>(w_)) * 16);
+        }
         // A chain longer than the simplification's 16-bit indices (never at the
         // working sizes of the device) is handled in pieces sharing their ends.
         const size_t piece = 65535;
@@ -201,29 +230,23 @@ private:
     }
 
     bool piece_(size_t from, size_t n) {
-        q_.resize(n);
-        for (size_t i = 0; i < n; i++) {
-            const uint32_t k = path_[from + i];
-            q_[i].x = static_cast<int16_t>((k % static_cast<uint32_t>(w_)) * 16);
-            q_[i].y = static_cast<int16_t>((k / static_cast<uint32_t>(w_)) * 16);
-        }
+        uint32_t* q = path_.data() + from;
         // smoothing, exact in sixteenths: two passes of (a + 2b + c) / 4
         if (n >= 4) {
             for (int pass = 0; pass < 2; pass++) {
-                QPt prev = q_[0];
+                uint32_t prev = q[0];
                 for (size_t i = 1; i + 1 < n; i++) {
-                    const QPt cur = q_[i];
-                    q_[i].x = static_cast<int16_t>((prev.x + 2 * cur.x + q_[i + 1].x) / 4);
-                    q_[i].y = static_cast<int16_t>((prev.y + 2 * cur.y + q_[i + 1].y) / 4);
+                    const uint32_t cur = q[i];
+                    q[i] = pack((qx(prev) + 2 * qx(cur) + qx(q[i + 1])) / 4, (qy(prev) + 2 * qy(cur) + qy(q[i + 1])) / 4);
                     prev = cur;
                 }
             }
         }
         out_.clear();
         if (n < 3) {
-            for (size_t i = 0; i < n; i++) out_.emplace_back(q_[i].x / 16.0f, q_[i].y / 16.0f);
+            for (size_t i = 0; i < n; i++) out_.emplace_back(static_cast<float>(qx(q[i])) / 16.0f, static_cast<float>(qy(q[i])) / 16.0f);
         } else {
-            dp(n);
+            dp(q, n);
         }
         if (out_.size() < 2) return true;
         double len = 0;
@@ -233,16 +256,15 @@ private:
         return emit_(out_);
     }
 
-    void dp(size_t n);
+    void dp(const uint32_t* q, size_t n);
 
     const BitImage& s_;
     const CenterlineOptions& o_;
     const std::function<bool(const Stroke&)>& emit_;
     CenterlineStats& st_;
     int w_, h_;
-    std::vector<uint32_t> nodes_;
     std::vector<uint32_t> path_;
-    std::vector<QPt> q_;
+    uint32_t last_ = 0, beforeLast_ = 0;
     std::vector<uint16_t> dst_;
     std::vector<std::pair<int, int>> stack_;
     Stroke out_;
@@ -401,16 +423,15 @@ int approxPolyDPIdx(Get get, int count0, bool isClosed0, double eps, std::vector
     return newCount;
 }
 
-void Tracer::dp(size_t n) {
-    const std::vector<QPt>& q = q_;
-    const int k = approxPolyDPIdx([&q](int i, float& x, float& y) {
-                                      x = q[static_cast<size_t>(i)].x / 16.0f;
-                                      y = q[static_cast<size_t>(i)].y / 16.0f;
+void Tracer::dp(const uint32_t* q, size_t n) {
+    const int k = approxPolyDPIdx([q](int i, float& x, float& y) {
+                                      x = static_cast<float>(qx(q[i])) / 16.0f;
+                                      y = static_cast<float>(qy(q[i])) / 16.0f;
                                   },
                                   static_cast<int>(n), false, o_.eps, dst_, stack_);
     for (int i = 0; i < k; i++) {
-        const QPt& p = q_[dst_[static_cast<size_t>(i)]];
-        out_.emplace_back(p.x / 16.0f, p.y / 16.0f);
+        const uint32_t p = q[dst_[static_cast<size_t>(i)]];
+        out_.emplace_back(static_cast<float>(qx(p)) / 16.0f, static_cast<float>(qy(p)) / 16.0f);
     }
 }
 
@@ -435,8 +456,8 @@ bool thinZhangSuen(BitImage& m, Progress* progress) {
     }
 }
 
-Status traceCenterlines(const BitImage& skeleton, const CenterlineOptions& opt, size_t memoryBytes,
-                        const std::function<bool(const Stroke&)>& emit, CenterlineStats* stats, Progress* progress) {
+Status traceCenterlines(const BitImage& skeleton, const CenterlineOptions& opt, const std::function<bool(const Stroke&)>& emit,
+                        CenterlineStats* stats, Progress* progress) {
     CenterlineStats local;
     CenterlineStats& st = stats ? *stats : local;
     st = CenterlineStats();
@@ -444,7 +465,7 @@ Status traceCenterlines(const BitImage& skeleton, const CenterlineOptions& opt, 
     if (skeleton.width() > 2047 || skeleton.height() > 2047)
         return makeError(ErrorCode::TooLarge, "The line image is too large to trace");
     Tracer t(skeleton, opt, emit, st);
-    return t.run(memoryBytes, progress);
+    return t.run(progress);
 }
 
 void smoothChain(Stroke& p, int passes) {

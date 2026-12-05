@@ -9,6 +9,7 @@ namespace sot {
 
 namespace {
 const size_t kHeader = 16;
+const size_t kSlack = 256;   // room for a record beyond the allowance of a spilling buffer
 
 const Status kDamaged(ErrorCode::IoError, "The working file of the drawing could not be read");
 
@@ -50,6 +51,10 @@ void StrokeStore::begin(IFileSystem* fs, const std::string& scratchPath, size_t 
     fs_ = fs;
     scratch_ = scratchPath;
     memoryBytes_ = fs ? memoryBytes : static_cast<size_t>(-1);
+    // A buffer that may spill is sized once, with room for a typical record
+    // beyond the allowance: growing it by doubling would briefly hold three
+    // times the allowance (old and new block) on a small heap.
+    if (fs && memoryBytes <= 64u * 1024u) buf_.reserve(memoryBytes + kSlack);
 }
 
 void StrokeStore::clear() {
@@ -120,7 +125,6 @@ bool StrokeStore::add(const Stroke& s) {
     const int32_t fx = px, fy = py;
     const int32_t lx = quantize(s.back().x), ly = quantize(s.back().y);
     std::string& b = buf_;
-    b.reserve(at + 40);
     for (uint32_t i = 1; i + 1 < n; i++) {
         const int32_t x = quantize(s[i].x), y = quantize(s[i].y);
         size_t k = putVarint(tmp, zig(x - px));
