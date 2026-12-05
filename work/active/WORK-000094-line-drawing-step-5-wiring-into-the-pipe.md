@@ -1,11 +1,13 @@
 # WORK-000094: Line drawing step 5: wiring into the pipeline, the Lines look and profile as the default, versioned settings and jobs
 
 **Test-Run:** 20261205T172356-1223248 20261205T173805-1317101
+**Test-Run:** 20261205T182920-1550865
+**Test-Run:** 20261205T184503-1743315
 **Status:** active
 **Type:** feature
 **Request:** requests/processing/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md
 **Requirements:** SOT-IMG-007, SOT-IMG-005, SOT-UI-012, SOT-GAL-003, SOT-JOB-001, SOT-CFG-001, SOT-STO-003
-**Evidence:** VER-000096
+**Evidence:** VER-000096, VER-000099
 
 ## Scope
 

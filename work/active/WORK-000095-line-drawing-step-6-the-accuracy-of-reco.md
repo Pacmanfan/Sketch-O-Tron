@@ -1,12 +1,14 @@
 # WORK-000095: Line drawing step 6: the accuracy of record from the C++ port, per tier, with paper crossed, host time and heap
 
 **Test-Run:** 20261205T181226-1440788
+**Test-Run:** 20261205T182920-1550865
+**Test-Run:** 20261205T184503-1743315
 **Test-Run:** 20261205T181730-1482349
 **Status:** active
 **Type:** feature
 **Request:** requests/processing/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md
 **Requirements:** SOT-GAL-007, SOT-IMG-007, SOT-GAL-006
-**Evidence:** VER-000097
+**Evidence:** VER-000097, VER-000100
 
 ## Scope
 
