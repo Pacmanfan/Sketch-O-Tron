@@ -39,9 +39,10 @@ Measure with calipers; enter the value in `config.scad`; change the tag to [V].
 **Before printing the knob gears again** (REQ-CHAT-20261127-001, -20261128-001):
 
 - [x] The socket's fit on the knob (diameter, clearance, grip ribs): **fine on the printed gears** (owner, 2026-11-28). The new gear keeps that fit exactly, including the 6.55 mm finger length
-- [ ] `knob_h` — height of the knob top above the toy's front face. The socket now ends 2 mm above the face whatever the knob's height; the grip ribs are wholly on the knob if it stands at least 8.8 mm above the face (reference: 10.9)
+- [ ] `knob_h` — height of the knob top above the toy's front face. The socket ends at a fixed height from the face whatever the knob's height: 2 mm below it with the case flush, because the owner's case stands off the face and the socket was made 4 mm longer (REQ-CHAT-20261204-002); the grip ribs are wholly on the knob if it stands at least 4.8 mm above the face plus the case's stand-off (reference: 10.9)
+- [ ] How far the printed case stands off the toy's face at the shoes, clamped as for drawing (the owner: "not quite flush", 2026-12-04). The knob gear's socket clears the face only while this is more than 2 mm; a gear that rubs on the face means it is less
 - [ ] The bore in the **printed** body that the knob gear's sleeve runs in (inside diameter, model 38.8). The gear's sleeve is 38.0; a bore that came out smaller than 38.4 would bind it
-- [ ] Is there anything around the base of the knob, within 16 mm of its centre, that stands more than 2 mm above the face? The socket's fingers come down to 2 mm above it
+- [ ] Is there anything around the base of the knob, within 16 mm of its centre, that stands above the face? The socket's fingers now come down to 2 mm below the face with the case flush, so only the case's stand-off keeps them clear of it
 
 **Etch A Sketch — these decide whether the gears land on the knobs**
 

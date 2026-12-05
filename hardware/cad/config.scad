@@ -133,8 +133,9 @@ insert_len       = 5.0;     // [P] length of the insert
 /* [Knob gear: the press-down interface on the toy's knobs] */
 knob_fit         = "split"; // [D] "split" (compliant fingers with grip ribs, default), "ribs" (crush ribs in a closed bore), "plain" or "knurled"
 knob_floor_gap   = 2.0;     // [D] the socket ends this far above the toy's front face, whatever the knob's height (was knob_engage = 8 below the REFERENCE knob top: when the toy's thickness was corrected, every gear printed before had its socket 2.7 mm too high); the socket is open at the top, so a taller knob does not lift the attachment
+knob_socket_ext  = 4.0;     // [D] the socket reaches this much further down than knob_floor_gap (owner, REQ-CHAT-20261204-002): the printed body does not sit flush on the toy's face, the gears ride higher with it, and the knob gears slipped on the knobs. The owner chose the full 4 mm knowing that, with the case flush, the socket would end knob_socket_ext - knob_floor_gap below the face and the gear would rub on the toy
 knob_clr         = 0.25;    // [D] radial clearance of the socket on the knob
-knob_grip        = 0.10;    // [D] radial interference of the grip ribs on the knob (was 0.15: too tight on the owner's test print)
+knob_grip        = 0.15;    // [D] radial interference of the grip ribs on the knob: 0.15 since REQ-CHAT-20261204-002 (the gears slipped at 0.10; the owner asked for a tighter grip). 0.15 had been too tight on an earlier test print
 grip_rib_r       = 3.0;     // [D] radius of the rounded grip ribs (wide, shallow ribs that are part of the finger wall)
 grip_rib_len     = 6.0;     // [D] length of a grip rib along the knob, including its lead-in
 grip_lead        = 1.5;     // [D] length of the ramp at the entry of each grip rib
@@ -345,7 +346,7 @@ r_cover_pinion = tip_r(z_pinion) + gear_clear + skin;   // [C] and around the pi
 // Knob gear socket
 socket_d    = knob_d + 2 * knob_clr;                    // [C]
 collet_od   = socket_d + 2 * collet_wall;               // [C]
-z_socket0   = z_face + knob_floor_gap;                  // [C] lower end of the socket (open at the top)
+z_socket0   = z_face + knob_floor_gap - knob_socket_ext;   // [C] lower end of the socket (open at the top); below the modelled face when knob_socket_ext > knob_floor_gap
 z_journal0  = deck_top - journal_len;                   // [C] lower end of the journal collar under the deck
 
 // CYD

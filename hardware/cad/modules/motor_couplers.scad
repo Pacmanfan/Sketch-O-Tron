@@ -14,8 +14,11 @@
 //   "plain"   a closed bore with knob_clr clearance (alignment only, no grip)
 //   "knurled" ridges that key into the knob's flutes (needs the measured
 //             flute count and depth)
-// The socket ends knob_floor_gap above the toy's face and is open at the top,
-// so how far it reaches down the knob does not depend on the knob's height.
+// The socket ends knob_floor_gap - knob_socket_ext above the toy's face (as
+// modelled, with the case flush) and is open at the top, so how far it
+// reaches down the knob does not depend on the knob's height. The owner's
+// printed case stands off the face, so the socket is 4 mm longer than that
+// gap allows on a flush case (REQ-CHAT-20261204-002).
 // The knob dimensions are reference values, not measurements: print the
 // knob-fit coupon on the real knob first.
 include <../config.scad>

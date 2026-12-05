@@ -256,7 +256,8 @@ toy's front frame. The body keeps 1 mm from the toy's bottom edge; the
 collars, rims and snap tongues under the ears stay 4.05 mm above the toy's
 front face.
 
-* **Socket:** eight fingers with a grip rib each (0.10 mm interference), so
+* **Socket:** eight fingers with a grip rib each (0.15 mm interference since
+  REQ-CHAT-20261204-002; at 0.10 the gears slipped on the knobs), so
   the grip gives instead of crushing the knob. On the owner's first print
   the ribs were narrow (1.6 mm), had a square end and 0.15 mm interference,
   and some sheared off. They are now wide swells of the finger wall (about
@@ -278,11 +279,22 @@ front face.
   printed before that reached only about 5 mm down the knob in the new
   body. Now the reach depends only on the toy's face, and a taller knob
   cannot lift the attachment (a knob up to 20 mm above the face fits under
-  the gear cover). The grip ribs are wholly on the knob if it stands at
-  least 8.8 mm above the face (reference: 10.9; measure it).
+  the gear cover).
+* **Socket 4 mm longer (REQ-CHAT-20261204-002):** on the owner's machine the
+  printed case does not sit flush on the toy's face, the gears ride higher
+  with it, and the knob gears slipped on the knobs. The owner had the socket
+  made 4 mm longer (`knob_socket_ext`) and the ribs tighter. With the case
+  flush it would end 2 mm below the face and rub on the toy; it clears only
+  while the case stands off by more than 2 mm. The grip ribs are wholly on
+  the knob if it stands at least 4.8 mm above the face, plus the case's
+  stand-off (reference knob: 10.9; measure it).
 * **Tolerance for the toy:** a toy thicker than the model lifts the body off
-  the table by the difference (the shoes stand on its face); a thinner one
-  leaves the shoes above it. Neither changes how far the socket reaches.
+  the table by the difference (the shoes stand on its face) and does not
+  change how far the socket reaches. A thinner one leaves the shoes above
+  its face: the body stands on the table, so the socket ends higher above
+  the face by as much and grips less of the knob. (This note used to say
+  neither case changes the reach; the second does, and that is what the
+  owner's gears met.)
 * **Stability:** the body stands on the table on its walls and is clamped to
   the toy; the shoes under the ears keep the deck from lifting when a knob is
   driven. Not tested.

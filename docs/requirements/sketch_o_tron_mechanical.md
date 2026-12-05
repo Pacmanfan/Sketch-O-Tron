@@ -7,7 +7,7 @@
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label), REQ-CHAT-20261201-002 (name label: Racing Sans One chosen)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label), REQ-CHAT-20261201-002 (name label: Racing Sans One chosen), REQ-CHAT-20261204-002 (knob gear socket 4 mm longer, tighter grip)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -30,7 +30,12 @@ front face and is open at the top, so how far it reaches down the knob does
 not depend on the knob's height, which is not measured
 (REQ-CHAT-20261127-001: placed from the knob top, it moved inside the gear
 when the toy's thickness was corrected, and the gears printed before did not
-reach the knobs).
+reach the knobs). The owner's printed case stands off the toy's face, so the gears
+ride higher and slipped on the knobs: the socket reaches 4 mm further down
+than that fixed distance allows on a flush case (it would end 2 mm below the
+face, so it clears the face only while the case stands off by more than
+2 mm) and its grip ribs press 0.15 mm into the knob (REQ-CHAT-20261204-002;
+the owner's decision).
 
 *Verification:* `hardware/cad/build.py check` (interference test: the body
 touches the toy only at the front shoes, the clamp frames only at the jaws;

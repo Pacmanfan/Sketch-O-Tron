@@ -109,9 +109,10 @@ module report() {
     check("shaft reaches through the pinion", shaft_top - (gear_top + pinion_hub_h), shaft_top - (gear_top + pinion_hub_h) >= 0, "shaft end above the hub");
     // ---- knob interface ---------------------------------------------------------
     info("mounting", "lowered onto the two knobs, then clamped", "the knob gears locate and transmit rotation; the two clamps hold the attachment on the toy");
-    check("socket ends above the toy's front face", knob_floor_gap, knob_floor_gap >= 1.5, "set from the toy's face, not from the knob top: the reach no longer depends on the REFERENCE knob height (when it did, the socket of every gear printed before the toy was measured ended 2.7 mm too high)");
-    check("socket reaches down the knob", z_knob_top - z_socket0, z_knob_top - z_socket0 >= 6, str("on the REFERENCE knob, ", knob_h, " mm above the face: measure it"));
-    check("grip ribs wholly on the knob", knob_floor_gap + 0.8 + grip_rib_len, knob_h >= knob_floor_gap + 0.8 + grip_rib_len, "a knob at least this tall above the toy's face (REFERENCE knob height); a shorter one is gripped by the lower part of each rib only");
+    check("socket design gap above the toy's front face", knob_floor_gap, knob_floor_gap >= 1.5, "set from the toy's face, not from the knob top: the reach does not depend on the REFERENCE knob height (when it did, the socket of every gear printed before the toy was measured ended 2.7 mm too high)");
+    info("socket's lower end above the toy's face, case flush", z_socket0 - z_face, str("negative = below the face. The owner's case stands off the face, so the socket was made ", knob_socket_ext, " mm longer (REQ-CHAT-20261204-002): it clears the face only while the case stands off by more than ", knob_socket_ext - knob_floor_gap, " mm"));
+    check("socket reaches down the knob", z_knob_top - z_socket0, z_knob_top - z_socket0 >= 6, str("on the REFERENCE knob, ", knob_h, " mm above the face, case flush: measure it; a case standing off the face reduces it by as much"));
+    check("grip ribs wholly on the knob", z_socket0 - z_face + 0.8 + grip_rib_len, knob_h >= z_socket0 - z_face + 0.8 + grip_rib_len, "top of the ribs above the toy's face, case flush: a knob at least this tall (REFERENCE knob height) holds the whole rib; a case standing off the face raises it by as much");
     info("tallest knob the gear takes, above the face", cover_ceiling - z_face, "the socket is open at the top: only the gear cover's roof limits it (was 2 mm above the REFERENCE knob top)");
     check("socket inside the journal sleeve", (gear_sleeve_d - 2 * journal_wall - collet_od) / 2, (gear_sleeve_d - 2 * journal_wall - collet_od) / 2 >= 1, "room for the fingers to open");
     check("sleeve in the printed body's bore, radial", (journal_d + 2 * journal_clr - gear_sleeve_d) / 2, (journal_d + 2 * journal_clr - gear_sleeve_d) / 2 >= 0.2 && (journal_d + 2 * journal_clr - gear_sleeve_d) / 2 <= 0.5, "the bore is frozen at journal_d + 2 journal_clr; the gear's sleeve can follow a measured bore (gear_sleeve_d). This clearance also lets the mesh centre distance vary by as much");
@@ -279,8 +280,8 @@ module report() {
     info("Z table / motor face (deck underside) / deck top", [0, deck_z, deck_top]);
     info("Z gears / gear cover top / shaft end / cap top", [[gear_z0, gear_top], cover_top, shaft_top, cap_top]);
     // ---- fits and play of the major parts (REQ-CHAT-20261128-001) ------------------
-    fit("knob gear", "socket on the knob, radial", knob_clr, str("grip ribs ", knob_grip, " into the knob; fingers ", collet_slot_len, " mm long, as on the printed gears (owner: fit fine)"));
-    fit("knob gear", "socket's lower end above the toy's face", knob_floor_gap, "fixed from the face: the reach no longer depends on the knob's height");
+    fit("knob gear", "socket on the knob, radial", knob_clr, str("grip ribs ", knob_grip, " into the knob (0.10 until REQ-CHAT-20261204-002: the gears slipped); fingers ", collet_slot_len, " mm long, as on the printed gears"));
+    fit("knob gear", "socket's lower end above the toy's face, case flush", z_socket0 - z_face, str("fixed from the face: ", knob_floor_gap, " less the owner's ", knob_socket_ext, " mm extension, because the printed case stands off the face (REQ-CHAT-20261204-002)"));
     fit("knob gear", "socket length on the knob", z_knob_top - z_socket0, str("on the REFERENCE knob height ", knob_h, "; the old printed gears reached ", z_knob_top - (gear_z0 - 6.55), " in this body"));
     fit("knob gear", "knob top to the cover's ceiling", cover_ceiling - z_knob_top, "the socket is open at the top");
     fit("knob gear", "sleeve in the body's bore, radial", (journal_d + 2 * journal_clr - gear_sleeve_d) / 2, "also how far the gear centre distance can vary");
