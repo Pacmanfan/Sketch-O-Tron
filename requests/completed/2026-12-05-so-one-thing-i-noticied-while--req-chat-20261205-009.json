@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261205-009",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T11:11:10-05:00",
+  "created_utc": "2026-12-05T16:11:10+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "So - one thing I noticied while drawing some of these images with the device is that the first move will go from the upper left origin and draw intrusively across the screen - making a line before it gets to the first drawing point. What I want is for the device to move along the edges to the spot closest to the starting point before going into the screen. Also - if we could choose a starting point somewhere close to the edge of the screen, that would be best. make those chnages.",
+  "file": "requests/inbox/2026-12-05-so-one-thing-i-noticied-while--req-chat-20261205-009.md",
+  "attachments": [],
+  "context": "Received while REQ-CHAT-20261205-008 (gallery) was in progress. Current planner (core/drawing/planner.cpp planPathTo): origin (0,0) -> diagonal to the picture area's corner (m,m) -> straight connector to the first stroke, which crosses the picture. Owner rule: the stylus stays inside the margin; edge scraping causes missed steps, so 'along the edges' is taken as the border of the drawing area (the margin line).",
+  "text_sha256": "c37bc0e58236040cee6cbf4bb5eaf7782a77e030e06d03a65946fa2dad28d57a",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "REFACTOR",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests REFACTOR: request statement is framed as refactor: move along the edges to the)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "What I want is for the device to move along the edges to the spot closest to the starting point before going into the screen."
+      },
+      {
+        "category": "REFACTOR",
+        "where": "head",
+        "phrase": "move along the edges to the",
+        "strength": "strong",
+        "note": "",
+        "sentence": "What I want is for the device to move along the edges to the spot closest to the starting point before going into the screen."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 1,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000073"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T16:16:13.499351+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000073",
+        "at": "2026-12-05T16:16:07.843823+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "550c6532cbf88ea3fb6a68312d607494a0b4e61e1de7c8ad5a4414857bcb2a6c",
+        "test_runs": [
+          "20261205T111435-4177802"
+        ]
+      }
+    ]
+  }
+}

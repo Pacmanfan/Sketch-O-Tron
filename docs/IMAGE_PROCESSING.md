@@ -12,8 +12,10 @@ An Etch A Sketch stylus cannot lift. Every movement draws.
 - The lines that join separate strokes are real, visible lines. They are part of the path, they are drawn in every
   path preview (`renderPath`), and they are included in every statistic (length, movements, estimated time). The share
   of the length spent on joins is reported separately as the "connector length".
-- The path always starts at the logical origin `(0,0)`, the top-left corner of the drawing area. The first join runs
-  from the origin to the first stroke.
+- The path always starts at the logical origin `(0,0)`, the top-left corner of the drawing area. It enters the
+  picture's area at its corner (with a margin, a short diagonal across the margin), walks along the area's border (the
+  margin's line, never the screen's edge) to the border point nearest the first stroke, and only then goes in, so no
+  line crosses the picture on the way to its start (REQ-CHAT-20261205-009).
 
 ## 2. Pipeline
 
@@ -271,18 +273,25 @@ both styles `outline_density = 0` draws no outlines.
 `planPath()` builds the final path and quantizes it while building, so only the stroke currently being joined is held
 in floating point.
 
-1. The path starts with `(0,0)`.
+1. The path starts with `(0,0)` and, with a margin `m`, the area's corner `(m,m)`.
 2. An unordered set is ordered greedily: the next stroke is the one whose nearer end is closest to the current
    position; it is reversed when its far end is the nearer one. Ordered and generated sets are taken as they come.
-   Sets are never mixed.
+   Sets are never mixed. While nothing has been drawn yet, the first stroke is instead the one with the best **way
+   in**: the end with the lowest `distance to the nearest border point + walk along the border / 10` (a pixel of line
+   going in weighs as much as ten along the edge).
 3. Each stroke is simplified with Ramer-Douglas-Peucker. The tolerance in working pixels is
    `simplify / 10 * quality tolerance factor`.
-4. Points are clamped to the working canvas.
+4. Points are clamped to the working canvas. The first stroke of the drawing, when it is closed (an outline: first
+   and last point within 0.5 pixel), is turned to start at its point with the best way in. The path then walks along
+   the canvas border from the corner to the border point nearest the stroke's start (clockwise: top, right, bottom,
+   left; or anticlockwise when that is shorter; of equally near border points the one the shorter walk reaches) and
+   joins the stroke from there.
 5. The stroke is joined to the current position. *Shortest*: a straight line. *Artistic*: joins of at least 6 pixels
    become a quadratic curve bulging 10..22 % of their length to a random side (seeded from `seed`), in
    `clamp(length / 4, 2, 24)` segments, clamped to the canvas. Shorter joins stay straight.
-6. Points are scaled to drawing units (`x * drawWidth / W`, `y * drawHeight / H`), rounded, clamped to
-   `[0, drawWidth] x [0, drawHeight]`; a point equal to its predecessor is dropped.
+6. Points are scaled to drawing units (`m + x * (drawWidth - 2m) / W`, `m + y * (drawHeight - 2m) / H`), rounded,
+   clamped to `[m, drawWidth - m] x [m, drawHeight - m]`; a point equal to its predecessor is dropped. The canvas
+   border is therefore the margin's line.
 7. Adjacent collinear segments that continue in the same direction are merged. A reversal along the same line is kept.
    This never changes the drawn line.
 
@@ -300,7 +309,7 @@ for the actual run.
 **Statistics** (`PathStats`): points, movements (points - 1), total length in drawing units, connector length,
 direction changes (every vertex that is not a straight continuation), stroke count and bounding box. The connector
 length is the sum of the straight distances between the end of one stroke and the start of the next (including the
-first join from the origin), measured in working pixels and multiplied by the mean of the two scale factors. For
+walk along the border and the line in to the first stroke; not the diagonal across the margin), measured in working pixels and multiplied by the mean of the two scale factors. For
 Artistic joins it is the chord, not the curve, so it understates slightly. For the Connected path it only counts the
 tour edges between the 48-point pieces and is not meaningful.
 

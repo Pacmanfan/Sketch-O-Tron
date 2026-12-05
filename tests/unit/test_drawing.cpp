@@ -87,6 +87,66 @@ TEST(drawing_margin_keeps_the_picture_inside_it_and_starts_at_the_origin) {
     CHECK(a == b);
 }
 
+TEST(drawing_the_way_in_walks_the_border_to_the_stroke_nearest_it) {
+    // REQ-CHAT-20261205-009: from the corner the path runs along the border of
+    // the area to the border point nearest the first stroke, and only then goes
+    // in; of an unordered set the stroke with the best way in is drawn first.
+    PlanOptions opt;
+    opt.drawWidth = 100;
+    opt.drawHeight = 100;
+    opt.simplifyTenths = 0;
+    std::vector<IPt> path;
+    PathStats stats;
+    auto plan = [&](StrokeSet set) {
+        std::vector<StrokeSet> sets = {set};
+        return planPath(sets, 100, 100, opt, path, stats);
+    };
+    StrokeSet loose;
+    loose.ordered = false;
+    loose.strokes = {{Pt(50, 50), Pt(55, 50)}, {Pt(95, 60), Pt(95, 70)}};   // the middle one is nearer the corner
+    REQUIRE_OK(plan(loose));
+    std::vector<IPt> expectedStart = {{0, 0}, {100, 0}, {100, 60}, {95, 60}, {95, 70}};
+    REQUIRE(path.size() >= expectedStart.size());
+    CHECK(std::vector<IPt>(path.begin(), path.begin() + 5) == expectedStart);   // along the top, down the right, 5 in
+    CHECK_EQ(stats.strokes, 2u);
+    CHECK(stats.connectorLength >= 160);                         // the walk is a joining line too
+
+    // A closed outline starts at its point with the best way in: here its
+    // bottom-left corner, reached down the left edge (the shorter walk).
+    StrokeSet outline;
+    outline.ordered = false;
+    outline.strokes = {{Pt(30, 40), Pt(70, 40), Pt(70, 90), Pt(30, 90), Pt(30, 40)}};
+    REQUIRE_OK(plan(outline));
+    std::vector<IPt> expectedOutline = {{0, 0}, {0, 100}, {30, 100}, {30, 40}, {70, 40}, {70, 90}, {30, 90}};
+    CHECK(path == expectedOutline);                               // (30,100)-(30,90)-(30,40) is one straight line
+
+    // An ordered set keeps its order; its first stroke is still reached along the border.
+    StrokeSet ordered;
+    ordered.ordered = true;
+    ordered.strokes = {{Pt(90, 50), Pt(90, 60)}, {Pt(10, 10), Pt(15, 10)}};
+    REQUIRE_OK(plan(ordered));
+    std::vector<IPt> expectedOrdered = {{0, 0}, {100, 0}, {100, 50}, {90, 50}, {90, 60}};
+    REQUIRE(path.size() >= expectedOrdered.size());
+    CHECK(std::vector<IPt>(path.begin(), path.begin() + 5) == expectedOrdered);
+
+    // A stroke on the border needs no line in: the walk ends on it.
+    StrokeSet onEdge;
+    onEdge.ordered = true;
+    onEdge.strokes = {{Pt(40, 0), Pt(40, 30)}};
+    REQUIRE_OK(plan(onEdge));
+    CHECK(path == (std::vector<IPt>{{0, 0}, {40, 0}, {40, 30}}));
+
+    // With a margin the walk runs on the margin's line, never along the screen's edge.
+    opt.drawWidth = 140;
+    opt.drawHeight = 140;
+    opt.margin = 20;
+    REQUIRE_OK(plan(loose));
+    expectedStart = {{0, 0}, {20, 20}, {120, 20}, {120, 80}, {115, 80}, {115, 90}};
+    REQUIRE(path.size() >= expectedStart.size());
+    CHECK(std::vector<IPt>(path.begin(), path.begin() + 6) == expectedStart);
+    for (size_t i = 1; i < path.size(); i++) CHECK(path[i].x >= 20 && path[i].y >= 20 && path[i].x <= 120 && path[i].y <= 120);
+}
+
 TEST(drawing_path_generation_is_reproducible) {
     GrayImage src = photoImage(200, 150);
     for (const char* name : {"Landscape", "Halftone Portrait", "Crosshatched Sketch"}) {

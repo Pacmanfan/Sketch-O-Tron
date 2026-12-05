@@ -74,3 +74,4 @@ WORK-000069 | completed | Margin as a safe zone for all drawings, in the setting
 WORK-000070 | completed | Web memory, upload memory, motion queue overflow and jog pad layout | completed/WORK-000070-web-memory-upload-memory-motion-queue-ov.md | SOT-MOT-005, SOT-STO-003, SOT-NET-004 | VER-000072
 WORK-000071 | completed | Flash 7fa9040 to the board and push master | completed/WORK-000071-flash-7fa9040-to-the-board-and-push-mast.md | SOT-ELEC-015 | VER-000073
 WORK-000072 | completed | GitHub front page: link the Pages site, bring the README and its documents up to date | completed/WORK-000072-github-front-page-link-the-pages-site-br.md | SOT-NET-005 | VER-000074
+WORK-000073 | completed | The way in: walk the border to the stroke nearest it, start near the border | completed/WORK-000073-the-way-in-walk-the-border-to-the-stroke.md | SOT-DRAW-002 | VER-000075

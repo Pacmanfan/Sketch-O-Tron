@@ -1,0 +1,79 @@
+{
+ "work": "WORK-000073",
+ "runs": [
+  {
+   "at": "2026-12-05T16:16:07.843823+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000073",
+   "request": "2026-12-05-so-one-thing-i-noticied-while--req-chat-20261205-009.md",
+   "request_id": "REQ-CHAT-20261205-009",
+   "request_fingerprint": "550c6532cbf88ea3fb6a68312d607494a0b4e61e1de7c8ad5a4414857bcb2a6c",
+   "request_code_paths": [
+    "core/drawing/planner.cpp",
+    "core/drawing/planner.h",
+    "tests/image_regression/reference.tsv",
+    "tests/image_regression/reference/fine_texture__crosshatched_sketch.png",
+    "tests/image_regression/reference/fine_texture__halftone_portrait.png",
+    "tests/image_regression/reference/fine_texture__landscape.png",
+    "tests/image_regression/reference/fine_texture__portrait.png",
+    "tests/image_regression/reference/geometric__crosshatched_sketch.png",
+    "tests/image_regression/reference/geometric__halftone_portrait.png",
+    "tests/image_regression/reference/geometric__landscape.png",
+    "tests/image_regression/reference/geometric__portrait.png",
+    "tests/image_regression/reference/high_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/high_contrast__halftone_portrait.png",
+    "tests/image_regression/reference/high_contrast__landscape.png",
+    "tests/image_regression/reference/high_contrast__logo.png",
+    "tests/image_regression/reference/high_contrast__portrait.png",
+    "tests/image_regression/reference/landscape__crosshatched_sketch.png",
+    "tests/image_regression/reference/landscape__halftone_portrait.png",
+    "tests/image_regression/reference/landscape__landscape.png",
+    "tests/image_regression/reference/landscape__portrait.png",
+    "tests/image_regression/reference/line_drawing__crosshatched_sketch.png",
+    "tests/image_regression/reference/line_drawing__halftone_portrait.png",
+    "tests/image_regression/reference/line_drawing__landscape.png",
+    "tests/image_regression/reference/line_drawing__line_art.png",
+    "tests/image_regression/reference/line_drawing__logo.png",
+    "tests/image_regression/reference/line_drawing__portrait.png",
+    "tests/image_regression/reference/logo__crosshatched_sketch.png",
+    "tests/image_regression/reference/logo__halftone_portrait.png",
+    "tests/image_regression/reference/logo__landscape.png",
+    "tests/image_regression/reference/logo__line_art.png",
+    "tests/image_regression/reference/logo__logo.png",
+    "tests/image_regression/reference/logo__portrait.png",
+    "tests/image_regression/reference/low_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/low_contrast__halftone_portrait.png",
+    "tests/image_regression/reference/low_contrast__landscape.png",
+    "tests/image_regression/reference/low_contrast__logo.png",
+    "tests/image_regression/reference/low_contrast__portrait.png",
+    "tests/image_regression/reference/photo_detail__crosshatched_sketch.png",
+    "tests/image_regression/reference/photo_detail__halftone_portrait.png",
+    "tests/image_regression/reference/photo_detail__landscape.png",
+    "tests/image_regression/reference/photo_detail__line_art.png",
+    "tests/image_regression/reference/photo_detail__logo.png",
+    "tests/image_regression/reference/photo_detail__portrait.png",
+    "tests/image_regression/reference/portrait__crosshatched_sketch.png",
+    "tests/image_regression/reference/portrait__halftone_portrait.png",
+    "tests/image_regression/reference/portrait__landscape.png",
+    "tests/image_regression/reference/portrait__line_art.png",
+    "tests/image_regression/reference/portrait__logo.png",
+    "tests/image_regression/reference/portrait__portrait.png",
+    "tests/unit/test_drawing.cpp"
+   ],
+   "test_runs": [
+    "20261205T111435-4177802"
+   ],
+   "evidence": [
+    "VER-000075"
+   ],
+   "head": "c208062e216139fa268e0c8661aad88dae5a4932",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "17 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

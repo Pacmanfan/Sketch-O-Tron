@@ -3,7 +3,9 @@
 // An Etch A Sketch stylus cannot lift: every movement draws. The planner
 // therefore turns strokes into ONE continuous polyline that starts at the
 // logical origin (0,0), and the lines that join strokes are part of the
-// result — previews and statistics always show them.
+// result — previews and statistics always show them. The way to the first
+// stroke runs along the border of the picture's area (the margin's line) to
+// the border point nearest it, so no line crosses the picture before it starts.
 #pragma once
 #include <cstddef>
 #include <cstdint>

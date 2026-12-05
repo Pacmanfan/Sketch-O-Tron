@@ -15,7 +15,87 @@ const Status kCancelled(ErrorCode::Cancelled, "Processing was cancelled");
 // Greedy ordering of an unordered stroke set: always continue with the
 // stroke whose nearer end is closest to the current position, reversing it
 // when its far end is the nearer one.
-void orderStrokes(std::vector<Stroke>& strokes, Pt& cursor) {
+// ---- the way in (REQ-CHAT-20261205-009) ----
+// The drawing enters the picture's area at its corner (working pixel (0,0)),
+// walks along the area's border (the edge of the margin, never the screen's
+// edge) to the border point nearest the first stroke, and goes in from there,
+// so the line into the picture is as short as it can be and the rest lies
+// along its edge. The border is walked clockwise from the corner (top edge
+// left to right, right edge down, bottom edge right to left, left edge up),
+// or the other way round when that is shorter.
+
+// Border walking is far less visible than a line across the picture: one
+// pixel of line going in weighs as much as this many pixels along the edge.
+const float kBorderWalkWeight = 10.0f;
+
+// Position of border point b on the clockwise walk from the corner.
+float borderPosition(const Pt& b, float w, float h) {
+    if (b.y <= 0) return b.x;
+    if (b.x >= w) return w + b.y;
+    if (b.y >= h) return w + h + (w - b.x);
+    return 2 * w + h + (h - b.y);
+}
+
+// Length of the shorter walk from the corner to border point b.
+float borderWalkLength(const Pt& b, float w, float h) {
+    const float t = borderPosition(b, w, h), around = 2 * (w + h);
+    return std::min(t, around - t);
+}
+
+// The border point nearest p; of equally near ones, the one the shorter walk reaches.
+Pt nearestBorderPoint(const Pt& p, float w, float h) {
+    const Pt cand[4] = {Pt(p.x, 0), Pt(w, p.y), Pt(p.x, h), Pt(0, p.y)};
+    const float d[4] = {p.y, w - p.x, h - p.y, p.x};
+    int bi = 0;
+    for (int i = 1; i < 4; i++)
+        if (d[i] < d[bi] - 1e-3f || (d[i] <= d[bi] + 1e-3f && borderWalkLength(cand[i], w, h) < borderWalkLength(cand[bi], w, h))) bi = i;
+    return cand[bi];
+}
+
+// How good p is as the drawing's first point: the line going in, plus the walk
+// along the border weighted down.
+float entryCost(const Pt& p, float w, float h) {
+    const Pt b = nearestBorderPoint(p, w, h);
+    return dist(p, b) + borderWalkLength(b, w, h) / kBorderWalkWeight;
+}
+
+// Appends the walk from the corner to border point b: the corners passed, then b.
+void borderWalk(const Pt& b, float w, float h, Stroke& out) {
+    const float t = borderPosition(b, w, h), around = 2 * (w + h);
+    if (t <= around - t) {
+        const Pt corners[3] = {Pt(w, 0), Pt(w, h), Pt(0, h)};
+        const float at[3] = {w, w + h, 2 * w + h};
+        for (int i = 0; i < 3; i++)
+            if (t > at[i]) out.push_back(corners[i]);
+    } else {
+        const float u = around - t;   // walked anticlockwise: left edge down first
+        const Pt corners[3] = {Pt(0, h), Pt(w, h), Pt(w, 0)};
+        const float at[3] = {h, h + w, 2 * h + w};
+        for (int i = 0; i < 3; i++)
+            if (u > at[i]) out.push_back(corners[i]);
+    }
+    out.push_back(b);
+}
+
+// A closed stroke (an outline) may start anywhere on it: it is turned to start
+// at its point with the best entry.
+void startClosedStrokeNearBorder(Stroke& s, float w, float h) {
+    if (s.size() < 4 || dist(s.front(), s.back()) > 0.5f) return;
+    size_t bi = 0;
+    float best = entryCost(s[0], w, h);
+    for (size_t i = 1; i + 1 < s.size(); i++) {
+        const float c = entryCost(s[i], w, h);
+        if (c < best) { best = c; bi = i; }
+    }
+    if (bi == 0) return;
+    Stroke turned(s.begin() + static_cast<long>(bi), s.end() - 1);
+    turned.insert(turned.end(), s.begin(), s.begin() + static_cast<long>(bi) + 1);
+    s.swap(turned);
+}
+
+// Greedy order; with `entry` (nothing drawn yet) the first stroke is the one
+// with the best entry from the border, the rest follow by distance.
+void orderStrokes(std::vector<Stroke>& strokes, Pt& cursor, bool entry, float w, float h) {
     std::vector<Stroke> out;
     out.reserve(strokes.size());
     std::vector<char> used(strokes.size(), 0);
@@ -23,9 +103,11 @@ void orderStrokes(std::vector<Stroke>& strokes, Pt& cursor) {
         float best = 1e30f;
         size_t bi = 0;
         bool rev = false;
+        const bool first = entry && done == 0;
         for (size_t i = 0; i < strokes.size(); i++) {
             if (used[i] || strokes[i].empty()) continue;
-            float d0 = dist(cursor, strokes[i].front()), d1 = dist(cursor, strokes[i].back());
+            float d0 = first ? entryCost(strokes[i].front(), w, h) : dist(cursor, strokes[i].front());
+            float d1 = first ? entryCost(strokes[i].back(), w, h) : dist(cursor, strokes[i].back());
             if (d0 < best) { best = d0; bi = i; rev = false; }
             if (d1 < best) { best = d1; bi = i; rev = true; }
         }
@@ -219,7 +301,8 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                        clampT(m + static_cast<int>(std::lround(p.y * sy)), m, opt.drawHeight - m)));
     };
     writer.add(IPt(0, 0));         // the stylus starts at the logical origin
-    if (m > 0) emit(Pt(0, 0));     // ... and enters the picture's area at its corner
+    if (m > 0) emit(Pt(0, 0));     // ... enters the picture's area at its corner
+                                   // ... and walks along its border to the first stroke (addStroke)
     Pt cursor(0, 0);
     double connectorPx = 0;
     uint32_t strokeCount = 0;
@@ -238,6 +321,16 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         for (auto& p : s) {
             p.x = clampT(p.x, 0.0f, maxX);
             p.y = clampT(p.y, 0.0f, maxY);
+        }
+        if (strokeCount == 0) {
+            // The way in: along the border to the point nearest the start, then in.
+            startClosedStrokeNearBorder(s, maxX, maxY);
+            const Pt b = nearestBorderPoint(s.front(), maxX, maxY);
+            connector.clear();
+            borderWalk(b, maxX, maxY, connector);
+            for (const Pt& p : connector) emit(p);
+            connectorPx += borderWalkLength(b, maxX, maxY);
+            cursor = b;
         }
         connectorPx += dist(cursor, s.front());
         connector.clear();
@@ -288,9 +381,11 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                         float best = 1e30f;
                         size_t bi = 0;
                         bool rev = false;
+                        const bool entry = strokeCount == 0;   // nothing drawn yet: the best way in
                         for (size_t i = 0; i < batch.size(); i++) {
                             if (batch[i].count == 0) continue;   // used
-                            float d0 = dist(c, batch[i].first), d1 = dist(c, batch[i].last);
+                            float d0 = entry ? entryCost(batch[i].first, maxX, maxY) : dist(c, batch[i].first);
+                            float d1 = entry ? entryCost(batch[i].last, maxX, maxY) : dist(c, batch[i].last);
                             if (d0 < best) { best = d0; bi = i; rev = false; }
                             if (d1 < best) { best = d1; bi = i; rev = true; }
                         }
@@ -312,7 +407,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         }
         if (!set.ordered) {
             Pt c = cursor;
-            orderStrokes(set.strokes, c);
+            orderStrokes(set.strokes, c, strokeCount == 0, maxX, maxY);
         }
         for (auto& raw : set.strokes) {
             if (!addStroke(raw)) return writer.status();
