@@ -249,6 +249,23 @@ Images smaller than 3x3 are refused (`InvalidArgument`).
 
 **Grayscale.** No processing; the styles that need tone read it directly.
 
+**Centre lines of a one-bit image** (`core/drawing/centerline.h`, `core/image/bitset.h`; the building block of the
+line drawing, ADR-000215 stage B). A mask is held as a `BitImage`, one bit per pixel. `thinZhangSuen` thins it in place
+to a one-pixel, 8-connected skeleton (Zhang-Suen; each sub-iteration decides from the image as it was before it,
+using two rows of removal flags, so the result equals the parallel algorithm's; pixels outside count as clear).
+`traceCenterlines` follows the skeleton without writing to it. A neighbour on a diagonal counts only where neither
+pixel beside it is set; pixels with other than two neighbours are nodes, kept in a sorted list (4 bytes each, refused
+with `OutOfMemory` and the count when the list does not fit the memory given). Every chain is walked from each node
+(nodes in raster order, neighbours in the order NW, N, NE, W, E, SW, S, SE) and kept once: a chain between two nodes
+from the node first in raster order, a loop through one node in the direction whose first step comes first; then the
+closed loops without a node, from their first pixel in raster order. A chain with a free end and a junction that is
+shorter than `spur` pixels is dropped. A kept chain is smoothed (two passes of `(p[i-1] + 2 p[i] + p[i+1]) / 4`, ends
+kept, chains of fewer than 4 points unchanged; exact, in sixteenths of a pixel), simplified with OpenCV's
+`approxPolyDP` (ported: Ramer-Douglas-Peucker with its segment distance and its final clean-up of nearly straight
+points; a chain whose ends coincide is treated as closed, as OpenCV does) to `eps`, and dropped when shorter than
+`minLen`. Skeleton and strokes equal those of `tools/vectorize/vectorize.py` and the design prototype for the same
+mask (test `centerline_trace_gives_the_prototypes_strokes_in_its_order`).
+
 ## 7. Drawing styles
 
 A style turns marks into strokes: polylines in working-pixel coordinates. A style knows nothing about motors or units.

@@ -92,3 +92,4 @@ WORK-000087 | completed | On-device line drawing: design stage decided by measur
 WORK-000088 | completed | Phase 2.3: decode budget, a picture is decoded only when it fits | completed/WORK-000088-phase-2-3-decode-budget-a-picture-is-dec.md | SOT-STO-003 | VER-000089
 WORK-000089 | completed | Phase 2.1: memory diagnostics on the console and in GET /diagnostics | completed/WORK-000089-phase-2-1-memory-diagnostics-on-the-cons.md | SOT-DIAG-001 | VER-000091
 WORK-000090 | completed | Step 1: stroke IR v1 - integer 1/8-px delta-varint stroke records with header, CRC and completion record | completed/WORK-000090-step-1-stroke-ir-v1-integer-1-8-px-delta.md | SOT-STO-003 | VER-000092
+WORK-000091 | completed | Step 2: one-bit image, Zhang-Suen thinning in place and the read-only centre-line tracer (spurs, smoothing, Douglas-Peucker) | completed/WORK-000091-step-2-one-bit-image-zhang-suen-thinning.md | SOT-IMG-007 | VER-000093
