@@ -1,0 +1,25 @@
+svg	ok	score	ssim	tone	edges	structure	precision	recall	chamfer_mm	minutes	movements	length_m	strokes	error
+examples/gallery/svg/cat.svg	1	89.65	0.8226	0.8866	0.9416	0.9064	0.9852	0.9880	0.133	14.54	7785	9.42	29	
+examples/gallery/svg/elephant.svg	1	93.85	0.8850	0.9294	0.9938	0.9477	0.9955	0.9969	0.046	16.05	7424	11.80	28	
+examples/gallery/svg/butterfly.svg	1	93.17	0.8630	0.9247	0.9718	0.9388	0.9921	0.9997	0.063	15.26	7122	10.68	26	
+examples/gallery/svg/owl.svg	1	79.06	0.5671	0.8309	0.9884	0.7504	0.9968	0.9753	0.055	32.30	18132	22.58	73	
+examples/gallery/svg/eagle.svg	1	94.60	0.8888	0.9369	0.9375	0.9552	0.9918	0.9863	0.095	13.39	7259	9.20	26	
+examples/gallery/svg/ancient-tree.svg	1	83.27	0.5505	0.8567	0.8290	0.8087	0.9884	0.9680	0.153	12.58	7650	8.12	29	
+examples/gallery/svg/lone-tree.svg	1	86.67	0.4614	0.8101	0.9711	0.9233	0.9952	0.9691	0.072	17.89	8186	13.52	48	
+examples/gallery/svg/roses.svg	1	91.11	0.8052	0.8932	0.9791	0.9291	0.9906	0.9901	0.142	10.10	6070	6.57	23	
+examples/gallery/svg/fern.svg	1	77.72	0.4937	0.6966	0.0876	0.8579	0.9706	0.9641	0.462	3.47	2221	2.52	7	
+examples/gallery/svg/seashell.svg	1	90.84	0.8092	0.8861	0.9659	0.9307	0.9885	0.9459	0.177	13.00	8477	7.76	30	
+examples/gallery/svg/pinecone.svg	1	84.93	0.7669	0.8299	0.9627	0.8687	0.9834	0.9821	0.189	10.60	6055	6.88	20	
+examples/gallery/svg/pagoda.svg	1	93.42	0.8783	0.9172	0.9931	0.9512	0.9952	0.9986	0.048	20.59	10605	14.51	41	
+examples/gallery/svg/city-skyline.svg	1	86.64	0.7010	0.8635	0.8227	0.8693	0.9823	0.9689	0.181	6.35	2283	4.75	10	
+examples/gallery/svg/stone-bridge.svg	1	84.34	0.6213	0.8368	0.9817	0.8500	0.9973	0.9758	0.046	21.87	10382	15.65	58	
+examples/gallery/svg/gothic-cathedral.svg	1	86.44	0.6886	0.8681	0.9924	0.8606	0.9945	0.9962	0.098	14.55	7700	9.72	34	
+examples/gallery/svg/saturn.svg	1	92.54	0.7980	0.9068	0.9393	0.9439	0.9901	0.9566	0.124	14.74	5594	11.52	25	
+examples/gallery/svg/full-moon.svg	1	87.63	0.8096	0.8752	0.9944	0.8774	0.9994	0.9833	0.020	23.98	7459	20.90	39	
+examples/gallery/svg/spaceship.svg	1	86.82	0.7225	0.8498	0.7107	0.8865	0.9596	0.9870	0.239	5.36	2369	4.05	9	
+examples/gallery/svg/pocket-watch.svg	1	82.40	0.6891	0.8351	0.9629	0.8128	0.9921	0.9929	0.127	11.95	6770	8.22	29	
+examples/gallery/svg/profile.svg	1	90.76	0.9235	0.9418	0.9937	0.8734	0.9935	1.0000	0.132	22.80	1422	23.59	137	
+examples/gallery/svg/celtic-knot.svg	1	90.32	0.8509	0.9011	0.9889	0.9053	0.9972	0.9953	0.042	27.59	17042	18.27	62	
+examples/gallery/svg/impossible-triangle.svg	1	92.75	0.8642	0.9002	0.9684	0.9548	0.9582	1.0000	0.523	3.22	917	2.69	5	
+examples/gallery/svg/flower-of-life.svg	1	90.52	0.8445	0.9034	0.9843	0.9069	0.9890	1.0000	0.151	11.16	5108	7.59	17	
+examples/gallery/svg/bird-tessellation.svg	1	93.36	0.8639	0.9223	0.9619	0.9448	0.9945	0.9994	0.027	23.62	10546	17.47	40	

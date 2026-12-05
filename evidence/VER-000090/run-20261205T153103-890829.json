@@ -1,0 +1,164 @@
+{
+ "run_id": "20261205T153103-890829",
+ "runner_version": 2,
+ "started_at": "2026-12-05T20:31:03.782944+00:00",
+ "wall_seconds": 0.6,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+ "changed": [
+  "docs/README.md",
+  "docs/audits/line-drawing-on-device.md",
+  "docs/decisions/ADR-000215-on-device-line-drawing.md",
+  "docs/decisions/decisions.txt",
+  "requests/inbox/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.json",
+  "requests/inbox/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+  "requests/processing/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.json",
+  "requests/processing/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+  "work/active/WORK-000087-on-device-line-drawing-design-stage-deci.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "eab4ade4cfd14b31e04b0c6614c3b028e52709bd",
+ "describe": "eab4ade",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 11,
+  "diff_sha256": "1ed6bd740a9d7a323064a613824b0a4a30e0ca19b6852d57c7a50bffa48ee7b0",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "eff0492b5398b358ecf18bd3fe997fcbaead5b7235b451a96cd3808bf9935035",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11442127800546587,
+   "wall": 0.11442127800546587,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.6165085120592266,
+   "wall": 0.6165085120592266,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11469447985291481,
+   "wall": 0.11469447985291481,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2148320940323174,
+   "wall": 0.2148320940323174,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/103-890829/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.62,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/103-890829/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/103-890829/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.21,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/103-890829/002/output.log",
+   "cases": []
+  }
+ ]
+}

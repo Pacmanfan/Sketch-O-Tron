@@ -52,6 +52,15 @@ docs/architecture/              current system explanation
 * `scripts/test_manifest.json` + `scripts/run_tests.py` — the registered test suites and the tiered, affected-test orchestrator (REQ-DEVOPS-046, ADR-000186).
 * `docs/audits/current-state.md` — current risks, known gaps and architecture invariants.
 * `docs/audits/memory-pipeline-audit.md` — memory and processing pipeline baseline (REQ-CHAT-20261205-018, Phase 1): what holds memory and when, measured peaks (host) and recorded board figures, known failure points, the target-board conflict, and the proposed phases 2–7. An audit and a plan, not a requirement.
+* `docs/audits/line-drawing-on-device.md` — line drawing on the device, design stage (REQ-CHAT-20261205-017, ADR-000215). It reports what a prototype scored through the device's own pipeline measured on the 24 owner's pictures:
+  * resolution;
+  * fixed defaults against the PC's search;
+  * input;
+  * device substitutes;
+  * routes and the paper they cross;
+  * memory per stage and tier, Wi-Fi off and on, and flash.
+
+  It also gives the chosen design (tone method from the 160 px canvas, tiled postman route, Lines as the default look) and the implementation plan. A design and a plan, not a requirement.
 * `docs/verification/architecture-audit.md` — the **architecture / conformance audit**: `./tools/audit [quick|standard|baseline]` measures the implementation against the canonical documents (reusing the existing check scripts and the test orchestrator), records PASS / DRIFT / UNKNOWN per documented rule with evidence under `.audit/runs/AUDIT-*/`, compares with the previous audit and writes a compact AI audit packet; read-only and advisory (ARCH-AUDIT-*, `docs/requirements/architecture_audit.md`, ADR-000195).
 * `work/README.md` and `work/work.txt` — active work state.
 * `evidence/README.md` and `evidence/evidence.txt` — durable verification proof.

@@ -1,0 +1,90 @@
+{
+  "request_id": "REQ-CHAT-20261205-017",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T13:40:19-05:00",
+  "created_utc": "2026-12-05T18:40:19+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "processing",
+  "original_text": "It would also be great if wecould incorporate this new optimized algorithm into the sketch-o-tron firmware once you're done.",
+  "file": "requests/inbox/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+  "attachments": [],
+  "context": "Follows REQ-CHAT-20261205-016 (to be done after it is complete; the statement was first appended there as a follow-up). The new optimized algorithm = the PC vectorizer of REQ-CHAT-20261205-016 (tools/vectorize/vectorize.py): centre-line tracing of thinned ink, outline plus hatching for broad black areas, XDoG lines for photos, and one continuous line routed to cross the least bare paper (spanning tree + odd-node pairing back along the ink + Euler path). On the device it must work within its memory (SOT-STO-003) on the stored 160 px pictures.",
+  "text_sha256": "e3c6ac0fb6acf89fd4967fe5037b05b20c9fe281a8ee03cc2c8e39106b2e0131",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-05T19:23:19.970788+00:00",
+      "text": "the board that we have been using is the one we will continue to use - ignore the prompts' board id - it is inaccurate. go with other recommendations. Do what you need to do to make room and to optimize for memory. I very much want the more accurate drawings and the supporting algorithm on the board.",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-05T19:24:36.475575+00:00",
+      "text": "there is almost no comparison between line drawing and crosshatch - line drawing wins every single time and should be the default on the device",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000087"
+    ]
+  }
+}
