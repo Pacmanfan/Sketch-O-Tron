@@ -490,6 +490,17 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   kept (`swap_xy`, `invert_x`, 588 × 446, `calibrated`). The boot log shows
   two `i2cWrite(): ... ESP_ERR_INVALID_STATE` lines before the banner; the
   expander initializes after them.
+* 2026-12-04 (REQ-CHAT-20261204-001): backed up (whole flash, 460800 baud)
+  and flashed with master 95c4d37, build `cyd-i2c100`: the drawing margin
+  and Go to origin. It boots (LittleFS mounted, card found, motion
+  initialized, ready); the stored machine settings were kept, and the margin
+  was set to 20 units (about 5 mm at the unmeasured 0.255 mm per unit). The
+  same two `i2cWrite()` lines appear before the banner. The owner's drawings
+  had come out badly; before an outline test at three speeds was run, the
+  owner found the cause: the knob gears slip on the knobs, because the
+  printed case stands off the toy's face and the sockets grip too little of
+  the knob. The gears were redesigned (REQ-CHAT-20261204-002); a drawing test
+  follows the reprint.
 * Steps 13 and 15 have not been run.
 
 | # | Step | How | Expected |

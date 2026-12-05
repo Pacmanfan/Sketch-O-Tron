@@ -67,3 +67,4 @@ WORK-000062 | completed | Main body revision 3 concept: atomic-age outside, same
 WORK-000063 | completed | Drawing margin: pictures placed inside a margin of the drawing area (machine setting margin) | completed/WORK-000063-drawing-margin-pictures-placed-inside-a.md | SOT-DRAW-002, SOT-POS-001 | VER-000065
 WORK-000064 | completed | Go to origin: a button on the manual screen and on the simple mode's start-point screen | completed/WORK-000064-go-to-origin-a-button-on-the-manual-scre.md | SOT-UI-005, SOT-UI-013 | VER-000066
 WORK-000065 | completed | Knob gear socket 4 mm deeper and grip ribs tighter (0.15 mm) | completed/WORK-000065-knob-gear-socket-4-mm-deeper-and-grip-ri.md | SOT-MECH-001 | VER-000067
+WORK-000066 | completed | Flash 95c4d37 and push; the bad drawing traced to the knob gears slipping | completed/WORK-000066-flash-95c4d37-and-push-the-bad-drawing-t.md | SOT-ELEC-015 | VER-000068
