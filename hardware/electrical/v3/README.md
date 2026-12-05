@@ -513,6 +513,19 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
   re-measured at 559 × 388 and set, the margin kept at 20; a rectangle along
   the margin at 120 units/s (the configured maximum) is "fast and accurate"
   (`docs/PERFORMANCE.md`).
+* 2026-12-05 (REQ-CHAT-20261205-006): the queue overflow came back on the
+  manual screen after taking control from a phone, with "not enough memory"
+  in the browser; diagnosed and fixed in 7fa9040 (REQ-CHAT-20261205-005: the
+  engine waits for room in the step queue, the web server runs on core 0,
+  the live status no longer piles up for a phone that stops reading).
+  Backed up (whole flash, 460800 baud,
+  `hardware/backup/cyd-board-2026-12-05-before-7fa9040-flash-4MB.bin`, not
+  committed) and flashed with 7fa9040, build `cyd-i2c100`, which also
+  carries the edge safe zone (4483162). It boots (LittleFS mounted, card
+  found, motion initialized, ready with 149,968 bytes free; the same two
+  `i2cWrite()` lines); the settings were kept (559 × 388, margin 20,
+  `swap_xy`, `invert_x`, calibrated) and motion is idle without a fault.
+  Motion and uploads from a phone are left to the owner to try.
 * Steps 13 and 15 have not been run.
 
 | # | Step | How | Expected |

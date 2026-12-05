@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261205-006",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-05T10:39:34-05:00",
+  "created_utc": "2026-12-05T15:39:34+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "flash and push, what about better default images? what did you determine?",
+  "file": "requests/inbox/2026-12-05-flash-and-push-what-about-bett-req-chat-20261205-006.md",
+  "attachments": [],
+  "context": "Flash 7fa9040 (REQ-CHAT-20261205-005 fixes plus the edge safe zone 4483162) to the board and push master to GitHub. The default-images question refers to the queued REQ-CHAT-20261205-003, which has not been started.",
+  "text_sha256": "ad4ee8659a6651054c17ac876fde41a7affdfae2a02b8445e90068763ed67a89",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as investigation: determine",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "determine",
+        "strength": "strong",
+        "note": "",
+        "sentence": "flash and push, what about better default images? what did you determine?"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000071"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T15:44:52.862783+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000071",
+        "at": "2026-12-05T15:44:52.701889+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261205T104430-4054642"
+        ]
+      }
+    ]
+  }
+}
