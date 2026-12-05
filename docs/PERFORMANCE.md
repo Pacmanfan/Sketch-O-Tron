@@ -983,60 +983,115 @@ Peak resident memory of the benchmark process: 6804 KB (desktop; includes all im
 ### The line drawing (Lines), host, 2026-12-05
 
 `build/req017-release/sketch-o-tron-sim bench --images tests/image_regression/images` (Release, Intel Core Ultra 7
-255H, one thread), REQ-CHAT-20261205-017 step 5: the Lines profile and, from the same run, Photograph. With the
-desktop limits the line drawing runs at Tier 1; with the ESP32 limits the bench has no free-heap figure, so its work
-memory is the 24 KiB default and the tier is 3 (K = 0.75). "Joins" are the planner's: the route's own joins across
-paper are part of its one line. Processing is framing, the line drawing (stages A-C), the route and the planning.
+255H, one thread), REQ-CHAT-20261205-017 step 6 (after the line drawing was placed exactly in the area: these
+replace the step 5 figures): the Lines profile and, from the same run, Photograph. With the desktop limits the line
+drawing runs at Tier 1; with the ESP32 limits the bench has no free-heap figure, so its work memory is the 24 KiB
+default and the tier is 3 (K = 0.75). "Joins" are the planner's, here the way in along the border: the route's own
+joins across paper are part of its one line. Processing is framing, the line drawing (stages A-C), the route and the
+planning. The bench's drawing area is 560 x 400 units with no margin.
 
 Desktop limits (Tier 1):
 
 | Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |
 |---|---|---:|---:|---:|---:|---:|---:|
-| fine_texture | Lines | 30338 | 157060 | 56 | 55m 12s | 124.8 | 60.7 KB |
-| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 2.9 | 24.4 KB |
-| geometric | Lines | 9767 | 105705 | 217 | 34m 32s | 99.6 | 20.2 KB |
-| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 2.9 | 17.7 KB |
-| high_contrast | Lines | 1054 | 69641 | 438 | 17m 14s | 46.0 | 3.6 KB |
-| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.4 | 13.1 KB |
-| landscape | Lines | 926 | 33930 | 322 | 8m 42s | 28.9 | 3.1 KB |
-| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.2 | 13.3 KB |
-| line_drawing | Lines | 1041 | 7287 | 66 | 2m 26s | 15.2 | 3.1 KB |
+| fine_texture | Lines | 31214 | 159437 | 131 | 56m 41s | 128.7 | 62.4 KB |
+| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 3.3 | 24.4 KB |
+| geometric | Lines | 9741 | 107610 | 82 | 34m 58s | 111.4 | 20.2 KB |
+| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 3.1 | 17.7 KB |
+| high_contrast | Lines | 1033 | 68651 | 712 | 16m 58s | 50.2 | 3.5 KB |
+| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.6 | 13.1 KB |
+| landscape | Lines | 893 | 34914 | 524 | 8m 55s | 30.1 | 3.0 KB |
+| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.1 | 13.3 KB |
+| line_drawing | Lines | 973 | 7313 | 695 | 2m 24s | 17.1 | 3.0 KB |
 | line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.8 | 3.2 KB |
-| logo | Lines | 1837 | 51071 | 350 | 13m 42s | 30.6 | 5.0 KB |
-| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.4 | 10.1 KB |
-| low_contrast | Lines | 398 | 68249 | 382 | 16m 15s | 153.7 | 2.2 KB |
-| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 2.8 | 21.6 KB |
-| photo_detail | Lines | 7356 | 94739 | 259 | 27m 30s | 92.4 | 15.7 KB |
-| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 2.9 | 20.0 KB |
-| portrait | Lines | 1311 | 35976 | 678 | 9m 28s | 35.6 | 3.9 KB |
-| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 3.0 | 18.2 KB |
+| logo | Lines | 1795 | 50677 | 188 | 13m 34s | 35.7 | 4.9 KB |
+| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.8 | 10.1 KB |
+| low_contrast | Lines | 403 | 68443 | 89 | 16m 18s | 167.0 | 2.2 KB |
+| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 3.0 | 21.6 KB |
+| photo_detail | Lines | 7426 | 95132 | 78 | 27m 44s | 95.5 | 15.9 KB |
+| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 3.2 | 20.0 KB |
+| portrait | Lines | 1331 | 36330 | 800 | 9m 34s | 36.6 | 4.0 KB |
+| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 2.9 | 18.2 KB |
 
 ESP32 limits (Tier 3):
 
 | Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |
 |---|---|---:|---:|---:|---:|---:|---:|
-| fine_texture | Lines | 32347 | 171872 | 41 | 1h 02m | 113.8 | 64.6 KB |
-| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 3.2 | 24.4 KB |
-| geometric | Lines | 10109 | 107934 | 11 | 35m 27s | 81.5 | 20.9 KB |
-| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 3.1 | 17.7 KB |
-| high_contrast | Lines | 1198 | 72340 | 673 | 17m 58s | 28.1 | 3.9 KB |
-| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.9 | 13.1 KB |
-| landscape | Lines | 1145 | 37597 | 283 | 9m 46s | 20.3 | 3.5 KB |
-| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.2 | 13.3 KB |
-| line_drawing | Lines | 1116 | 8238 | 96 | 2m 46s | 13.9 | 3.3 KB |
-| line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.7 | 3.2 KB |
-| logo | Lines | 1978 | 54832 | 164 | 14m 48s | 23.6 | 5.3 KB |
-| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.3 | 10.1 KB |
-| low_contrast | Lines | 416 | 70315 | 190 | 16m 47s | 77.4 | 2.2 KB |
-| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 3.2 | 21.6 KB |
-| photo_detail | Lines | 7326 | 95271 | 111 | 28m 00s | 63.0 | 15.7 KB |
-| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 2.8 | 20.0 KB |
-| portrait | Lines | 1271 | 35986 | 409 | 9m 28s | 23.2 | 3.8 KB |
-| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 3.1 | 18.2 KB |
+| fine_texture | Lines | 32391 | 171317 | 53 | 1h 02m | 122.0 | 64.7 KB |
+| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 3.1 | 24.4 KB |
+| geometric | Lines | 10003 | 108314 | 85 | 35m 36s | 75.6 | 20.7 KB |
+| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 2.9 | 17.7 KB |
+| high_contrast | Lines | 1145 | 74498 | 790 | 18m 29s | 30.8 | 3.8 KB |
+| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.8 | 13.1 KB |
+| landscape | Lines | 1076 | 37778 | 751 | 9m 49s | 21.5 | 3.4 KB |
+| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.3 | 13.3 KB |
+| line_drawing | Lines | 995 | 7186 | 166 | 2m 25s | 12.5 | 3.0 KB |
+| line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.8 | 3.2 KB |
+| logo | Lines | 2006 | 54204 | 168 | 14m 39s | 26.4 | 5.3 KB |
+| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.4 | 10.1 KB |
+| low_contrast | Lines | 432 | 73412 | 124 | 17m 32s | 77.7 | 2.3 KB |
+| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 2.9 | 21.6 KB |
+| photo_detail | Lines | 7332 | 94561 | 118 | 27m 42s | 66.1 | 15.7 KB |
+| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 3.1 | 20.0 KB |
+| portrait | Lines | 1245 | 35230 | 275 | 9m 16s | 22.5 | 3.8 KB |
+| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 2.9 | 18.2 KB |
 
-The line drawing takes 14-154 ms on the host where Photograph takes 1-4 ms. At the default, uncalibrated speed it
-is drawn in 2.5 to 62 minutes (Photograph: 6 to 33 minutes), with fewer movements than Photograph on six of the nine
-pictures (more on `fine_texture`, `geometric` and, by 13, `line_drawing`).
+The line drawing takes 13-167 ms on the host where Photograph takes 1-4 ms. At the default, uncalibrated speed it
+is drawn in 2.4 to 62 minutes (Photograph: 6 to 33 minutes), with fewer movements than Photograph on seven of the nine
+pictures (more on `fine_texture` and `geometric`).
+
+### The line drawing per tier, host, and an estimate for the board (2026-12-05)
+
+`sot-art-lab score-lines --jobs FILE --threads 1` (Release, the same host, one thread), REQ-CHAT-20261205-017 step 6:
+each picture's stored copy through the device's pipeline with exactly each tier's work memory, the owner's machine
+(559 x 388 units, margin 20). The stage times come from the pipeline's trace: framing, stages A-C (`lines`), the route
+and the planning (in memory: the host writes no scratch files here). The accuracy of the same drawings is in
+`docs/audits/line-drawing-on-device.md` section 12. Milliseconds, mean / maximum:
+
+The 24 gallery pictures of the design study:
+
+| Tier | Framing | Lines and tone (A-C) | Route | Planning | Total |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0.2 / 0.2 | 17.3 / 43.2 | 25.3 / 72.8 | 0.8 / 1.7 | 43.6 / 95.4 |
+| 2 | 0.2 / 0.3 | 17.0 / 40.9 | 16.8 / 43.4 | 0.8 / 1.6 | 34.9 / 74.1 |
+| 3 | 0.2 / 0.3 | 10.9 / 24.3 | 18.3 / 55.5 | 0.8 / 1.9 | 30.2 / 71.2 |
+| 4 | 0.2 / 0.3 | 5.7 / 11.6 | 15.8 / 45.0 | 0.8 / 1.8 | 22.5 / 55.6 |
+| 5 | 0.2 / 0.3 | 3.5 / 8.5 | 13.5 / 34.2 | 1.0 / 2.5 | 18.2 / 44.9 |
+
+The four bundled samples (`sot-art-lab export-samples`: as the device stores them):
+
+| Tier | Framing | Lines and tone (A-C) | Route | Planning | Total |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0.2 / 0.3 | 25.4 / 30.4 | 10.8 / 28.9 | 0.4 / 0.7 | 36.9 / 54.9 |
+| 2 | 0.2 / 0.2 | 23.1 / 30.4 | 8.3 / 19.5 | 0.4 / 0.8 | 32.0 / 45.6 |
+| 3 | 0.3 / 0.3 | 13.0 / 17.9 | 10.2 / 23.5 | 0.4 / 0.8 | 23.8 / 39.2 |
+| 4 | 0.3 / 0.3 | 5.8 / 7.4 | 11.7 / 29.5 | 0.5 / 1.0 | 18.2 / 38.2 |
+| 5 | 0.2 / 0.3 | 2.8 / 3.7 | 9.2 / 20.1 | 0.5 / 0.9 | 12.7 / 24.9 |
+
+**Estimate for the board, not a measurement.** The only board figures for the same pictures are Photograph's in
+"Conversion on the device" (Wi-Fi off). The same four samples at the ESP32 limits on this host, split the same way
+(fastest of 20 runs; the board's "Convert" is framing, adjustment and the algorithm, "Path" the strokes, planning and
+estimate):
+
+| Sample | Photograph, host convert / path (ms) | Board convert / path (ms) | Board / host: convert, path |
+|---|---:|---:|---:|
+| Sketch-O-Tron | 0.32 / 2.12 | 465 / 1823 | 1450x, 860x |
+| Rings | 0.33 / 2.47 | 467 / 2307 | 1410x, 930x |
+| Mountains | 0.34 / 2.70 | 466 / 2336 | 1390x, 870x |
+| Sphere | 0.36 / 1.29 | 465 / 1015 | 1310x, 790x |
+
+Nearly all of the line drawing's time is on the path side (stages A-C, the route, the planning, with the stroke IR in
+scratch files on the board), so scaled by the path's 790-930x: on the four samples about 19-22 s at Tier 3 and 29-34 s
+at Tier 1 (mean), up to about 50 s; on the gallery's 24 pictures about 24-28 s at Tier 3 and 34-41 s at Tier 1 (mean),
+up to about 90 s. Photograph takes 1.5-2.8 s there. The ratio includes the board's file writes, so the stages that
+only compute may be faster than this; step 7 measures the board.
+
+Peak heap of the whole conversion at each tier (`memory_line_drawing_at_each_tier_converts_within_the_device_heap`,
+`SOT_MEMLAB=1`; 64-bit host, Debug, the four samples at the device's limits with exactly the tier's work memory, the
+path to scratch storage): Tier 1 64.1 KB, Tier 2 54.6 KB, Tiers 3-5 42.4 KB, within the 90 KiB of a conversion at
+160 px. By stage (`memory_lab_prints_peaks_when_asked`, `SOT_MEMLAB_WORK` = the tier's need): framing 0 KB above the
+source, stages A-C 17 KB (the canvas, held to the end as the preview) plus up to the tier's need (25-53 KB in all),
+the route 26-62 KB, the planning 24-41 KB.
 
 * Slowest desktop case: about 33 ms for 44,000 movements.
 * Simulator speed: a complete 4-minute drawing runs in about 30 ms of host

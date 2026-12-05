@@ -1,0 +1,192 @@
+
+### Desktop limits (working width <= 280 px, marks held in memory <= 400000)
+
+| Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |
+|---|---|---:|---:|---:|---:|---:|---:|
+| fine_texture | Lines | 31214 | 159437 | 131 | 56m 41s | 128.7 | 62.4 KB |
+| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 3.3 | 24.4 KB |
+| fine_texture | Portrait | 621 | 48175 | 16075 | 11m 28s | 1.1 | 2.6 KB |
+| fine_texture | Landscape | 133 | 2964 | 1883 | 43s | 1.2 | 1.3 KB |
+| fine_texture | High Contrast | 16950 | 81707 | 394 | 45m 05s | 8.7 | 34.2 KB |
+| fine_texture | Fine Detail | 44365 | 105336 | 399 | 1h 04m | 17.1 | 87.7 KB |
+| fine_texture | Line Art | - | - | - | - | - | refused: invalid_argument |
+| fine_texture | Logo | 7572 | 46749 | 8296 | 17m 01s | 6.2 | 15.9 KB |
+| fine_texture | Halftone Portrait | 5799 | 52811 | 320 | 21m 29s | 2.2 | 12.4 KB |
+| fine_texture | Crosshatched Sketch | 434 | 22590 | 7366 | 5m 23s | 1.1 | 2.0 KB |
+| geometric | Lines | 9741 | 107610 | 82 | 34m 58s | 111.4 | 20.2 KB |
+| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 3.1 | 17.7 KB |
+| geometric | Portrait | 2052 | 100514 | 60274 | 24m 00s | 1.8 | 5.5 KB |
+| geometric | Landscape | 2465 | 41804 | 7790 | 10m 44s | 1.9 | 5.9 KB |
+| geometric | High Contrast | 10948 | 63346 | 394 | 30m 56s | 4.0 | 22.5 KB |
+| geometric | Fine Detail | 27380 | 103119 | 399 | 59m 59s | 14.7 | 54.6 KB |
+| geometric | Line Art | 870 | 18475 | 2446 | 4m 46s | 2.0 | 2.8 KB |
+| geometric | Logo | 900 | 20015 | 3412 | 5m 06s | 1.3 | 2.9 KB |
+| geometric | Halftone Portrait | 5110 | 46457 | 306 | 18m 35s | 2.2 | 11.1 KB |
+| geometric | Crosshatched Sketch | 4038 | 70815 | 33287 | 17m 13s | 1.9 | 9.1 KB |
+| high_contrast | Lines | 1033 | 68651 | 712 | 16m 58s | 50.2 | 3.5 KB |
+| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.6 | 13.1 KB |
+| high_contrast | Portrait | 1055 | 63908 | 12524 | 15m 32s | 1.3 | 3.5 KB |
+| high_contrast | Landscape | 418 | 8690 | 2195 | 2m 08s | 1.1 | 1.9 KB |
+| high_contrast | High Contrast | 9079 | 64461 | 394 | 30m 55s | 4.9 | 18.9 KB |
+| high_contrast | Fine Detail | 23453 | 102551 | 399 | 59m 11s | 19.0 | 47.0 KB |
+| high_contrast | Line Art | 130 | 2593 | 1100 | 39s | 1.1 | 1.3 KB |
+| high_contrast | Logo | 144 | 2916 | 622 | 43s | 0.7 | 1.4 KB |
+| high_contrast | Halftone Portrait | 3036 | 33067 | 451 | 12m 36s | 1.5 | 7.0 KB |
+| high_contrast | Crosshatched Sketch | 750 | 36199 | 7074 | 8m 44s | 1.1 | 2.8 KB |
+| landscape | Lines | 893 | 34914 | 524 | 8m 55s | 30.1 | 3.0 KB |
+| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.1 | 13.3 KB |
+| landscape | Portrait | 354 | 22405 | 9150 | 5m 37s | 0.9 | 1.9 KB |
+| landscape | Landscape | 568 | 9369 | 2057 | 2m 29s | 1.2 | 2.2 KB |
+| landscape | High Contrast | 4181 | 47014 | 394 | 18m 11s | 2.6 | 9.3 KB |
+| landscape | Fine Detail | 29200 | 78848 | 399 | 40m 18s | 12.1 | 58.1 KB |
+| landscape | Line Art | 127 | 2356 | 746 | 38s | 1.0 | 1.3 KB |
+| landscape | Logo | 93 | 1680 | 207 | 24s | 0.7 | 1.3 KB |
+| landscape | Halftone Portrait | 2948 | 26444 | 360 | 10m 36s | 1.5 | 6.9 KB |
+| landscape | Crosshatched Sketch | 715 | 18451 | 7250 | 4m 37s | 1.1 | 2.6 KB |
+| line_drawing | Lines | 973 | 7313 | 695 | 2m 24s | 17.1 | 3.0 KB |
+| line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.8 | 3.2 KB |
+| line_drawing | Portrait | 299 | 6354 | 6037 | 1m 36s | 1.3 | 1.7 KB |
+| line_drawing | Landscape | 654 | 10975 | 1309 | 2m 51s | 1.2 | 2.4 KB |
+| line_drawing | High Contrast | 1014 | 33857 | 394 | 8m 55s | 0.6 | 3.2 KB |
+| line_drawing | Fine Detail | 2944 | 54752 | 399 | 18m 40s | 1.8 | 7.0 KB |
+| line_drawing | Line Art | 246 | 5959 | 1151 | 1m 31s | 1.2 | 1.6 KB |
+| line_drawing | Logo | 215 | 4177 | 1495 | 1m 05s | 0.8 | 1.5 KB |
+| line_drawing | Halftone Portrait | 930 | 6814 | 126 | 2m 44s | 0.9 | 2.9 KB |
+| line_drawing | Crosshatched Sketch | 464 | 8279 | 3310 | 2m 06s | 1.2 | 2.0 KB |
+| logo | Lines | 1795 | 50677 | 188 | 13m 34s | 35.7 | 4.9 KB |
+| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.8 | 10.1 KB |
+| logo | Portrait | 2534 | 73679 | 39882 | 18m 02s | 2.7 | 6.3 KB |
+| logo | Landscape | 579 | 12563 | 3318 | 3m 02s | 1.5 | 2.2 KB |
+| logo | High Contrast | 6219 | 53916 | 394 | 23m 18s | 3.7 | 13.3 KB |
+| logo | Fine Detail | 16522 | 86775 | 399 | 45m 51s | 12.9 | 33.4 KB |
+| logo | Line Art | 139 | 4451 | 906 | 1m 05s | 1.3 | 1.4 KB |
+| logo | Logo | 108 | 4377 | 848 | 1m 03s | 0.9 | 1.3 KB |
+| logo | Halftone Portrait | 2527 | 25677 | 298 | 9m 56s | 1.6 | 6.0 KB |
+| logo | Crosshatched Sketch | 1580 | 39593 | 17693 | 9m 29s | 1.5 | 4.3 KB |
+| low_contrast | Lines | 403 | 68443 | 89 | 16m 18s | 167.0 | 2.2 KB |
+| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 3.0 | 21.6 KB |
+| low_contrast | Portrait | 159 | 24351 | 3082 | 5m 48s | 0.8 | 1.5 KB |
+| low_contrast | Landscape | 26 | 1358 | 561 | 19s | 1.0 | 1.1 KB |
+| low_contrast | High Contrast | 4004 | 45818 | 394 | 17m 30s | 1.6 | 9.0 KB |
+| low_contrast | Fine Detail | 42596 | 94806 | 399 | 55m 23s | 18.9 | 84.3 KB |
+| low_contrast | Line Art | - | - | - | - | - | refused: invalid_argument |
+| low_contrast | Logo | 80 | 1642 | 566 | 24s | 0.7 | 1.2 KB |
+| low_contrast | Halftone Portrait | 5799 | 48633 | 320 | 20m 15s | 2.2 | 12.4 KB |
+| low_contrast | Crosshatched Sketch | 131 | 16619 | 1875 | 3m 57s | 1.0 | 1.4 KB |
+| photo_detail | Lines | 7426 | 95132 | 78 | 27m 44s | 95.5 | 15.9 KB |
+| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 3.2 | 20.0 KB |
+| photo_detail | Portrait | 1469 | 76073 | 45892 | 18m 25s | 1.6 | 4.4 KB |
+| photo_detail | Landscape | 1848 | 26008 | 8077 | 6m 59s | 1.9 | 4.7 KB |
+| photo_detail | High Contrast | 8549 | 59141 | 394 | 27m 31s | 3.4 | 17.9 KB |
+| photo_detail | Fine Detail | 39462 | 95431 | 399 | 55m 13s | 14.1 | 78.2 KB |
+| photo_detail | Line Art | 640 | 10297 | 3445 | 2m 46s | 2.6 | 2.3 KB |
+| photo_detail | Logo | 881 | 10772 | 3094 | 2m 58s | 1.4 | 2.8 KB |
+| photo_detail | Halftone Portrait | 5333 | 46513 | 307 | 18m 54s | 2.1 | 11.5 KB |
+| photo_detail | Crosshatched Sketch | 2572 | 50651 | 26353 | 12m 28s | 1.5 | 6.2 KB |
+| portrait | Lines | 1331 | 36330 | 800 | 9m 34s | 36.6 | 4.0 KB |
+| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 2.9 | 18.2 KB |
+| portrait | Portrait | 934 | 45226 | 22741 | 11m 03s | 1.4 | 3.2 KB |
+| portrait | Landscape | 459 | 8357 | 2927 | 2m 06s | 1.1 | 2.0 KB |
+| portrait | High Contrast | 3964 | 45230 | 394 | 17m 10s | 1.7 | 8.9 KB |
+| portrait | Fine Detail | 38055 | 86037 | 399 | 47m 03s | 14.8 | 75.4 KB |
+| portrait | Line Art | 147 | 2738 | 1318 | 41s | 1.1 | 1.4 KB |
+| portrait | Logo | 149 | 3127 | 1390 | 47s | 0.8 | 1.4 KB |
+| portrait | Halftone Portrait | 5208 | 40343 | 320 | 16m 54s | 1.9 | 11.3 KB |
+| portrait | Crosshatched Sketch | 722 | 22303 | 8541 | 5m 26s | 1.2 | 2.6 KB |
+
+### ESP32 (embedded) limits (working width <= 160 px, marks held in memory <= 20000)
+
+| Image | Profile | Movements | Path length (units) | Joins (units) | Est. drawing time | Processing (ms) | Job size |
+|---|---|---:|---:|---:|---:|---:|---:|
+| fine_texture | Lines | 32391 | 171317 | 53 | 1h 02m | 122.0 | 64.7 KB |
+| fine_texture | Photograph | 11933 | 59990 | 391 | 32m 52s | 3.1 | 24.4 KB |
+| fine_texture | Portrait | 420 | 42696 | 13653 | 10m 10s | 1.0 | 2.1 KB |
+| fine_texture | Landscape | 97 | 2528 | 1542 | 37s | 1.1 | 1.3 KB |
+| fine_texture | High Contrast | 16950 | 81707 | 394 | 45m 05s | 8.4 | 34.2 KB |
+| fine_texture | Fine Detail | 17303 | 64785 | 394 | 35m 02s | 5.0 | 34.9 KB |
+| fine_texture | Line Art | 2 | 953 | 557 | 13s | 0.7 | 1.1 KB |
+| fine_texture | Logo | 3760 | 29339 | 6203 | 9m 45s | 2.5 | 8.4 KB |
+| fine_texture | Halftone Portrait | 4440 | 46499 | 290 | 18m 03s | 1.7 | 9.8 KB |
+| fine_texture | Crosshatched Sketch | 291 | 18614 | 5426 | 4m 26s | 0.8 | 1.7 KB |
+| geometric | Lines | 10003 | 108314 | 85 | 35m 36s | 75.6 | 20.7 KB |
+| geometric | Photograph | 8524 | 55333 | 391 | 27m 06s | 2.9 | 17.7 KB |
+| geometric | Portrait | 1592 | 86826 | 53332 | 20m 41s | 1.4 | 4.6 KB |
+| geometric | Landscape | 2261 | 40705 | 7365 | 10m 33s | 1.6 | 5.5 KB |
+| geometric | High Contrast | 10948 | 63346 | 394 | 30m 56s | 3.7 | 22.5 KB |
+| geometric | Fine Detail | 11210 | 63525 | 394 | 31m 57s | 3.9 | 23.0 KB |
+| geometric | Line Art | 814 | 18307 | 2690 | 4m 47s | 1.2 | 2.7 KB |
+| geometric | Logo | 698 | 19707 | 3595 | 4m 57s | 1.0 | 2.5 KB |
+| geometric | Halftone Portrait | 4030 | 41459 | 266 | 15m 58s | 1.6 | 9.0 KB |
+| geometric | Crosshatched Sketch | 3464 | 64021 | 30198 | 15m 40s | 1.7 | 8.0 KB |
+| high_contrast | Lines | 1145 | 74498 | 790 | 18m 29s | 30.8 | 3.8 KB |
+| high_contrast | Photograph | 6133 | 57032 | 391 | 26m 09s | 3.8 | 13.1 KB |
+| high_contrast | Portrait | 759 | 55130 | 10557 | 13m 22s | 1.0 | 2.9 KB |
+| high_contrast | Landscape | 382 | 8519 | 2311 | 2m 07s | 1.0 | 1.8 KB |
+| high_contrast | High Contrast | 9079 | 64461 | 394 | 30m 55s | 4.9 | 18.9 KB |
+| high_contrast | Fine Detail | 9108 | 64484 | 394 | 32m 09s | 5.1 | 18.9 KB |
+| high_contrast | Line Art | 132 | 2744 | 1038 | 41s | 0.7 | 1.3 KB |
+| high_contrast | Logo | 91 | 2878 | 622 | 42s | 0.6 | 1.3 KB |
+| high_contrast | Halftone Portrait | 2413 | 29403 | 444 | 10m 45s | 1.3 | 5.8 KB |
+| high_contrast | Crosshatched Sketch | 682 | 32201 | 6755 | 7m 47s | 0.9 | 2.6 KB |
+| landscape | Lines | 1076 | 37778 | 751 | 9m 49s | 21.5 | 3.4 KB |
+| landscape | Photograph | 6265 | 37461 | 391 | 16m 48s | 2.3 | 13.3 KB |
+| landscape | Portrait | 306 | 19818 | 8299 | 4m 58s | 0.7 | 1.8 KB |
+| landscape | Landscape | 522 | 9125 | 2031 | 2m 26s | 1.0 | 2.1 KB |
+| landscape | High Contrast | 4181 | 47014 | 394 | 18m 11s | 2.8 | 9.3 KB |
+| landscape | Fine Detail | 11314 | 49224 | 394 | 22m 36s | 4.2 | 23.2 KB |
+| landscape | Line Art | 113 | 2476 | 656 | 39s | 0.9 | 1.3 KB |
+| landscape | Logo | 80 | 1663 | 207 | 25s | 0.5 | 1.2 KB |
+| landscape | Halftone Portrait | 2282 | 23571 | 315 | 9m 03s | 1.2 | 5.6 KB |
+| landscape | Crosshatched Sketch | 575 | 15960 | 5906 | 4m 02s | 1.0 | 2.3 KB |
+| line_drawing | Lines | 995 | 7186 | 166 | 2m 25s | 12.5 | 3.0 KB |
+| line_drawing | Photograph | 1028 | 23216 | 391 | 6m 24s | 0.8 | 3.2 KB |
+| line_drawing | Portrait | 42 | 1866 | 1727 | 28s | 0.8 | 1.2 KB |
+| line_drawing | Landscape | 528 | 10654 | 1161 | 2m 45s | 1.2 | 2.1 KB |
+| line_drawing | High Contrast | 1014 | 33857 | 394 | 8m 55s | 0.7 | 3.2 KB |
+| line_drawing | Fine Detail | 1394 | 34040 | 394 | 11m 20s | 0.8 | 3.9 KB |
+| line_drawing | Line Art | 242 | 5903 | 1195 | 1m 30s | 0.8 | 1.6 KB |
+| line_drawing | Logo | 56 | 2404 | 1154 | 36s | 0.6 | 1.2 KB |
+| line_drawing | Halftone Portrait | 732 | 6142 | 147 | 2m 20s | 0.6 | 2.5 KB |
+| line_drawing | Crosshatched Sketch | 284 | 6275 | 1487 | 1m 35s | 0.8 | 1.7 KB |
+| logo | Lines | 2006 | 54204 | 168 | 14m 39s | 26.4 | 5.3 KB |
+| logo | Photograph | 4614 | 45610 | 391 | 19m 50s | 2.4 | 10.1 KB |
+| logo | Portrait | 2144 | 64263 | 35351 | 15m 39s | 1.9 | 5.5 KB |
+| logo | Landscape | 502 | 12075 | 3180 | 2m 55s | 1.1 | 2.1 KB |
+| logo | High Contrast | 6219 | 53916 | 394 | 23m 18s | 3.2 | 13.3 KB |
+| logo | Fine Detail | 6608 | 54331 | 394 | 25m 13s | 3.2 | 14.0 KB |
+| logo | Line Art | 101 | 4394 | 883 | 1m 03s | 0.8 | 1.3 KB |
+| logo | Logo | 84 | 4359 | 857 | 1m 02s | 0.6 | 1.3 KB |
+| logo | Halftone Portrait | 1925 | 21955 | 238 | 8m 13s | 1.2 | 4.9 KB |
+| logo | Crosshatched Sketch | 1323 | 34955 | 15849 | 8m 22s | 0.9 | 3.8 KB |
+| low_contrast | Lines | 432 | 73412 | 124 | 17m 32s | 77.7 | 2.3 KB |
+| low_contrast | Photograph | 10511 | 48980 | 391 | 25m 42s | 2.9 | 21.6 KB |
+| low_contrast | Portrait | 138 | 21347 | 2904 | 5m 06s | 0.7 | 1.5 KB |
+| low_contrast | Landscape | 47 | 1837 | 874 | 26s | 0.8 | 1.2 KB |
+| low_contrast | High Contrast | 4004 | 45818 | 394 | 17m 30s | 1.6 | 9.0 KB |
+| low_contrast | Fine Detail | 16597 | 57749 | 394 | 30m 01s | 5.7 | 33.5 KB |
+| low_contrast | Line Art | 2 | 953 | 557 | 13s | 0.6 | 1.1 KB |
+| low_contrast | Logo | 60 | 1646 | 586 | 24s | 0.5 | 1.2 KB |
+| low_contrast | Halftone Portrait | 4440 | 42836 | 290 | 17m 02s | 1.4 | 9.8 KB |
+| low_contrast | Crosshatched Sketch | 111 | 14718 | 1871 | 3m 30s | 0.7 | 1.4 KB |
+| photo_detail | Lines | 7332 | 94561 | 118 | 27m 42s | 66.1 | 15.7 KB |
+| photo_detail | Photograph | 9672 | 50250 | 391 | 25m 44s | 3.1 | 20.0 KB |
+| photo_detail | Portrait | 1038 | 65324 | 39435 | 15m 47s | 1.3 | 3.5 KB |
+| photo_detail | Landscape | 1528 | 24238 | 7040 | 6m 28s | 1.4 | 4.1 KB |
+| photo_detail | High Contrast | 8549 | 59141 | 394 | 27m 31s | 3.2 | 17.9 KB |
+| photo_detail | Fine Detail | 15310 | 58912 | 394 | 30m 07s | 4.5 | 31.0 KB |
+| photo_detail | Line Art | 548 | 10218 | 3268 | 2m 44s | 1.4 | 2.2 KB |
+| photo_detail | Logo | 684 | 10159 | 2986 | 2m 44s | 1.1 | 2.4 KB |
+| photo_detail | Halftone Portrait | 4141 | 40394 | 263 | 15m 50s | 1.7 | 9.2 KB |
+| photo_detail | Crosshatched Sketch | 2099 | 45374 | 23578 | 11m 10s | 1.2 | 5.3 KB |
+| portrait | Lines | 1245 | 35230 | 275 | 9m 16s | 22.5 | 3.8 KB |
+| portrait | Photograph | 8785 | 42893 | 391 | 21m 04s | 2.9 | 18.2 KB |
+| portrait | Portrait | 668 | 38167 | 18897 | 9m 18s | 1.2 | 2.6 KB |
+| portrait | Landscape | 358 | 7965 | 2919 | 1m 59s | 1.0 | 1.8 KB |
+| portrait | High Contrast | 3964 | 45230 | 394 | 17m 10s | 1.9 | 8.9 KB |
+| portrait | Fine Detail | 14690 | 53414 | 394 | 25m 58s | 4.9 | 29.8 KB |
+| portrait | Line Art | 103 | 3103 | 1338 | 46s | 0.8 | 1.3 KB |
+| portrait | Logo | 128 | 2647 | 1002 | 40s | 0.7 | 1.3 KB |
+| portrait | Halftone Portrait | 4072 | 35837 | 290 | 14m 26s | 1.6 | 9.0 KB |
+| portrait | Crosshatched Sketch | 604 | 19834 | 7724 | 4m 50s | 1.0 | 2.4 KB |
+
+Peak resident memory of the benchmark process: 6908 KB (desktop; includes all images held at once).

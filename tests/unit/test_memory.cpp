@@ -13,6 +13,7 @@
 #include "application/app.h"
 #include "application/pipeline.h"
 #include "common/util.h"
+#include "drawing/line_drawing.h"
 #include "drawing/planner.h"
 #include "drawing/stroke_store.h"
 #include "drawing/styles.h"
@@ -201,6 +202,9 @@ Status deviceConversion(const GrayImage& source, const ConversionSettings& setti
 // 58,272 B at 112 px, both halftone + connected.
 const size_t kConversionHeap160 = 90 * 1024;
 const size_t kConversionHeap112 = 64 * 1024;
+// What a line drawing takes beside its tier's work memory (set from the
+// measurement below, rounded up).
+const size_t kLineDrawingFixedHeap = 40 * 1024;
 
 TEST(memory_the_heap_accounting_counts_malloc_as_well_as_operator_new) {
     if (!heapCountsMalloc()) {
@@ -278,6 +282,39 @@ TEST(memory_every_style_at_its_densest_converts_within_the_device_heap) {
     std::vector<FileInfo> left;
     (void)fs.list("/tmp", left);
     for (const auto& f : left) CHECK(f.name.find("strokes-") == std::string::npos);   // the stroke scratch files are gone
+}
+
+// The line drawing (ADR-000215) at each tier with exactly the tier's work
+// memory, on the built-in samples at the device's limits: the whole
+// conversion (canvas, stages A-C, route, planning, the path's buffer) stays
+// within the device's conversion heap, and above the tier's need by no more
+// than its fixed part (the 160 px canvas, the stroke and path buffers, the
+// planner). SOT_MEMLAB=1 prints the peaks (64-bit host figures).
+TEST(memory_line_drawing_at_each_tier_converts_within_the_device_heap) {
+    PosixFileSystem fs(scratchDir("memlines"));
+    (void)fs.makeDir("/tmp");
+    const ConversionSettings* lines = findBuiltinProfile("Lines");
+    REQUIRE(lines != nullptr);
+    std::string lab;
+    for (const LineTier& tier : lineTiers()) {
+        size_t worst = 0;
+        for (const auto& art : sampleArtworks()) {
+            const GrayImage src = sampleImage(art);
+            PathStore path;
+            PathStats stats;
+            size_t peak = 0;
+            Status r = deviceConversion(src, *lines, tier.needs, kConversionHeap160, false, fs, path, &stats, &peak);
+            if (!r.ok()) fail(__FILE__, __LINE__, std::string(art.name) + " at tier " + std::to_string(tier.number) + ": " + r.message);
+            CHECK(path.points() >= 2);
+            worst = std::max(worst, peak);
+        }
+        CHECK(worst <= kConversionHeap160);
+        CHECK(worst <= tier.needs + kLineDrawingFixedHeap);
+        char buf[64];
+        snprintf(buf, sizeof(buf), " tier %d %zu B", tier.number, worst);
+        lab += buf;
+    }
+    if (getenv("SOT_MEMLAB")) printf("LAB line drawing conversion heap:%s\n", lab.c_str());
 }
 
 // REQ-CHAT-20261205-018 step 2.1: the platform is told where each conversion

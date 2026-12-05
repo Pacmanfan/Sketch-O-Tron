@@ -38,6 +38,26 @@ struct Converted {
 Status frameImage(const GrayImage& source, const ConversionSettings& s, double aspect,
                   const ResourceLimits& limits, GrayImage& out);
 
+// Where framing puts the picture, before any rounding: the visible
+// rectangle of the (rotated) source and its size in a box of boxW x boxH,
+// in which it is centred. frameImage uses it with its canvas as the box;
+// the line drawing with the area inside the margin, in drawing units, so
+// that it places the picture exactly where the canvas holds it to a pixel.
+struct FrameFit {
+    int quarterTurns = 0;
+    double rx = 0, ry = 0, rw = 1, rh = 1;   // visible source rectangle, rotated view
+    double w = 1, h = 1;                     // its size in the box
+};
+FrameFit fitFrame(int srcW, int srcH, const ConversionSettings& s, double boxW, double boxH);
+
+// The canvas frameImage makes from a srcW x srcH artwork and the pixels of
+// it that hold the picture (the rest is white).
+struct FramePlacement {
+    int canvasW = 0, canvasH = 0;
+    int x = 0, y = 0, w = 0, h = 0;
+};
+FramePlacement framePlacement(int srcW, int srcH, const ConversionSettings& s, double aspect, const ResourceLimits& limits);
+
 // Brightness, contrast, gamma and invert, in that order, in place.
 void applyAdjustments(GrayImage& img, const ConversionSettings& s);
 

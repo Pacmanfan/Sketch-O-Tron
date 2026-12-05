@@ -66,48 +66,63 @@ static void resampleInto(const GrayImage& src, int quarterTurns, double sx0, dou
     }
 }
 
+FrameFit fitFrame(int srcW, int srcH, const ConversionSettings& s, double boxW, double boxH) {
+    FrameFit f;
+    srcW = std::max(srcW, 1);
+    srcH = std::max(srcH, 1);
+    // Crop rectangle in source pixels (percent of the source), kept inside the image.
+    const int cx = clampT(srcW * s.get(Param::CropX) / 100, 0, srcW - 1);
+    const int cy = clampT(srcH * s.get(Param::CropY) / 100, 0, srcH - 1);
+    const int cw = clampT(srcW * s.get(Param::CropW) / 100, 1, srcW - cx);
+    const int ch = clampT(srcH * s.get(Param::CropH) / 100, 1, srcH - cy);
+    // The same rectangle in the rotated view.
+    f.quarterTurns = s.get(Param::Rotation) & 3;
+    switch (f.quarterTurns) {
+        case 1: f.rx = srcH - cy - ch; f.ry = cx; f.rw = ch; f.rh = cw; break;
+        case 2: f.rx = srcW - cx - cw; f.ry = srcH - cy - ch; f.rw = cw; f.rh = ch; break;
+        case 3: f.rx = cy; f.ry = srcW - cx - cw; f.rw = ch; f.rh = cw; break;
+        default: f.rx = cx; f.ry = cy; f.rw = cw; f.rh = ch; break;
+    }
+    const double scale = std::min(boxW / f.rw, boxH / f.rh) * s.get(Param::Scale) / 100.0;   // box units per source pixel
+    f.w = f.rw * scale;
+    f.h = f.rh * scale;
+    // A scale above 100 % zooms in: only the visible centre is shown.
+    if (f.w > boxW) {
+        const double visible = boxW / scale;
+        f.rx += (f.rw - visible) / 2;
+        f.rw = visible;
+        f.w = boxW;
+    }
+    if (f.h > boxH) {
+        const double visible = boxH / scale;
+        f.ry += (f.rh - visible) / 2;
+        f.rh = visible;
+        f.h = boxH;
+    }
+    return f;
+}
+
+FramePlacement framePlacement(int srcW, int srcH, const ConversionSettings& s, double aspect, const ResourceLimits& limits) {
+    FramePlacement p;
+    p.canvasW = std::min(workingWidthForDetail(s.get(Param::Detail)), limits.maxWorkingWidth);
+    p.canvasH = std::max(8, static_cast<int>(std::lround(p.canvasW / aspect)));
+    const FrameFit f = fitFrame(srcW, srcH, s, p.canvasW, p.canvasH);
+    p.w = clampT(static_cast<int>(std::lround(f.w)), 1, p.canvasW);
+    p.h = clampT(static_cast<int>(std::lround(f.h)), 1, p.canvasH);
+    p.x = (p.canvasW - p.w) / 2;
+    p.y = (p.canvasH - p.h) / 2;
+    return p;
+}
+
 Status frameImage(const GrayImage& source, const ConversionSettings& s, double aspect,
                   const ResourceLimits& limits, GrayImage& out) {
     if (source.empty()) return makeError(ErrorCode::InvalidArgument, "No image to convert");
     if (aspect < 0.2 || aspect > 5.0) return makeError(ErrorCode::InvalidArgument, "Invalid drawing proportions");
-
-    // Crop rectangle in source pixels (percent of the source), kept inside the image.
-    int cx = clampT(source.width() * s.get(Param::CropX) / 100, 0, source.width() - 1);
-    int cy = clampT(source.height() * s.get(Param::CropY) / 100, 0, source.height() - 1);
-    int cw = clampT(source.width() * s.get(Param::CropW) / 100, 1, source.width() - cx);
-    int ch = clampT(source.height() * s.get(Param::CropH) / 100, 1, source.height() - cy);
-    // The same rectangle in the rotated view.
-    const int q = s.get(Param::Rotation) & 3;
-    double rx, ry, rw, rh;
-    switch (q) {
-        case 1: rx = source.height() - cy - ch; ry = cx; rw = ch; rh = cw; break;
-        case 2: rx = source.width() - cx - cw; ry = source.height() - cy - ch; rw = cw; rh = ch; break;
-        case 3: rx = cy; ry = source.width() - cx - cw; rw = ch; rh = cw; break;
-        default: rx = cx; ry = cy; rw = cw; rh = ch; break;
-    }
-
-    const int W = std::min(workingWidthForDetail(s.get(Param::Detail)), limits.maxWorkingWidth);
-    const int H = std::max(8, static_cast<int>(std::lround(W / aspect)));
+    const FramePlacement p = framePlacement(source.width(), source.height(), s, aspect, limits);
+    const FrameFit f = fitFrame(source.width(), source.height(), s, p.canvasW, p.canvasH);
     GrayImage canvas;
-    if (!canvas.create(W, H, 255)) return oom();
-
-    const double f = std::min(W / rw, H / rh) * s.get(Param::Scale) / 100.0;   // output pixels per source pixel
-    double tw = rw * f, th = rh * f;
-    // A scale above 100 % zooms in: only the visible centre is resampled.
-    if (tw > W) {
-        const double visible = W / f;
-        rx += (rw - visible) / 2;
-        rw = visible;
-        tw = W;
-    }
-    if (th > H) {
-        const double visible = H / f;
-        ry += (rh - visible) / 2;
-        rh = visible;
-        th = H;
-    }
-    const int dw = clampT(static_cast<int>(std::lround(tw)), 1, W), dh = clampT(static_cast<int>(std::lround(th)), 1, H);
-    resampleInto(source, q, rx, ry, rw, rh, canvas, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    if (!canvas.create(p.canvasW, p.canvasH, 255)) return oom();
+    resampleInto(source, f.quarterTurns, f.rx, f.ry, f.rw, f.rh, canvas, p.x, p.y, p.w, p.h);
     out = std::move(canvas);
     return Status::Ok();
 }

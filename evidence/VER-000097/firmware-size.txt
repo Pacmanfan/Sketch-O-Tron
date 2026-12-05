@@ -1,0 +1,1 @@
+104:firmware.bin: 2151792 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (82.1 %), 469648 bytes left

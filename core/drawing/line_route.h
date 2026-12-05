@@ -51,6 +51,10 @@ struct LineRouteOptions {
     int candidates = 4;                              // retrace candidates per odd node (straight ones: min(8, this))
     double reach = 500;                              // longest retrace, working pixels (500 units x K)
     size_t memoryBytes = static_cast<size_t>(-1);    // the route's own work memory
+    // Added to every point written: the picture's place in a larger frame
+    // (the area inside the margin at K, the pipeline's). The route itself
+    // works in the strokes' frame.
+    float offsetX = 0, offsetY = 0;
 };
 
 struct LineTileStats {

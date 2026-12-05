@@ -1,9 +1,11 @@
 // The simple mode's looks (core/image/looks.h, SOT-UI-012): data over the
 // existing algorithms, styles, presets and parameters; no conversion code.
+#include <cmath>
 #include <set>
 
 #include "application/app.h"
 #include "application/pipeline.h"
+#include "drawing/line_drawing.h"
 #include "image/looks.h"
 #include "test.h"
 
@@ -179,6 +181,51 @@ TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
     saved.set(Param::Detail, 8);
     findLook(saved, ch);
     CHECK_EQ(ch[0], 2);
+}
+
+// The line drawing lies exactly where framing centres the picture in the
+// area inside the margin: the canvas holds the picture only to a whole pixel
+// (about 3 drawing units), which once put every line drawing up to 1.6 units
+// to one side. A disc in the middle of a square picture is drawn about the
+// middle of the area, at every tier.
+TEST(looks_lines_draws_the_picture_exactly_where_framing_centres_it) {
+    GrayImage source;
+    REQUIRE(source.create(120, 120, 255));
+    for (int y = 0; y < 120; y++)
+        for (int x = 0; x < 120; x++)
+            if ((x - 59.5) * (x - 59.5) + (y - 59.5) * (y - 59.5) <= 30.0 * 30.0) source.at(x, y) = 0;
+    const Look& lines = looks()[0];
+    int start[kLookControls];
+    lookStartChoices(lines, start);
+    for (const LineTier& tier : lineTiers()) {
+        PipelineInput in;
+        in.source = &source;
+        in.settings = applyLook(lines, ConversionSettings(), start, false);
+        in.limits = ResourceLimits::embedded();
+        in.limits.workMemoryBytes = tier.needs;
+        in.drawWidth = 559;   // the owner's machine: the area inside the margin is 519 x 348,
+        in.drawHeight = 388;  // the canvas 160 x 107 with the picture at x 26 of 53 px to spare
+        in.margin = 20;
+        PipelineOutput out;
+        REQUIRE_OK(runConversionPipeline(in, out));
+        REQUIRE(out.lineTier == tier.number);
+        int x0 = 1 << 30, y0 = 1 << 30, x1 = -1, y1 = -1;
+        for (const IPt& p : out.path) {
+            if (p.x <= 20 || p.y <= 20 || p.x >= 539 || p.y >= 368) continue;   // the way in along the margin
+            x0 = std::min<int>(x0, p.x);
+            y0 = std::min<int>(y0, p.y);
+            x1 = std::max<int>(x1, p.x);
+            y1 = std::max<int>(y1, p.y);
+        }
+        REQUIRE(x1 > x0);
+        // The disc is 60 of the picture's 120 px: about 174 of the 348 units.
+        CHECK(std::abs((x1 - x0) - 174) <= 6);
+        CHECK(std::abs((y1 - y0) - 174) <= 6);
+        const double cx = (x0 + x1) / 2.0, cy = (y0 + y1) / 2.0;
+        if (std::fabs(cx - 279.5) > 0.75 || std::fabs(cy - 194.0) > 0.75)
+            sot_test::fail(__FILE__, __LINE__, "tier " + std::to_string(tier.number) + ": the disc's middle is at " + std::to_string(cx) + ", " +
+                                         std::to_string(cy) + ", not 279.5, 194");
+    }
 }
 
 TEST(looks_every_look_and_extreme_plans_a_path_at_the_device_limits) {

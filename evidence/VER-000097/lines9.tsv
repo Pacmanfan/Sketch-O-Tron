@@ -1,0 +1,46 @@
+name	tier	K	ok	accuracy	score	precision	recall	chamfer_mm	tone	structure	minutes	movements	length_m	strokes	frame_ms	lines_ms	route_ms	plan_ms	total_ms	tiles	parts	joins	retraced	route_paper_cm	note	error
+fine_texture	1	1.0000	1	88.62	71.67	0.9985	1.0000	0.046	0.7053	0.7281	40.48	18994	30.47	381	0.3	152.5	160.5	23.2	336.4	34	0	3080	341	0.0		
+fine_texture	2	1.0000	1	88.28	70.78	0.9990	1.0000	0.045	0.6917	0.7240	41.61	19205	31.31	386	0.3	75.8	53.5	4.9	134.5	106	0	3017	519	0.0	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+fine_texture	3	0.7500	1	87.94	69.87	0.9996	1.0000	0.046	0.7092	0.6882	41.94	18860	30.94	380	0.7	103.7	92.3	10.3	207.1	98	0	2443	519	0.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+fine_texture	4	0.5000	1	84.31	60.86	0.9991	1.0000	0.048	0.6970	0.5202	52.33	23004	34.92	427	0.2	30.0	77.7	5.1	113.0	146	0	1371	508	0.0	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+fine_texture	5	0.3083	1	81.71	54.34	0.9992	1.0000	0.034	0.4422	0.6447	89.37	31777	55.12	551	0.3	58.0	290.0	7.3	355.6	902	0	434	93	0.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+geometric	1	1.0000	1	96.30	92.23	0.9804	0.9999	0.045	0.8794	0.9652	29.16	8873	22.03	166	0.3	52.4	218.6	2.3	273.6	13	5	3647	927	25.7		
+geometric	2	1.0000	1	96.36	92.69	0.9766	0.9999	0.046	0.8886	0.9652	28.14	8474	21.47	158	0.7	70.9	65.4	2.3	139.3	36	0	3056	971	29.3	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+geometric	3	0.7500	1	95.96	92.23	0.9697	0.9998	0.048	0.8821	0.9624	28.37	8615	21.46	163	0.6	23.2	71.1	2.4	97.3	41	5	3143	834	15.2	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+geometric	4	0.5000	1	95.50	91.60	0.9631	0.9994	0.052	0.8780	0.9541	31.19	9337	23.49	174	0.3	7.1	55.6	2.1	65.1	60	16	2663	1216	47.3	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+geometric	5	0.3083	1	93.95	89.64	0.9401	0.9982	0.068	0.8570	0.9358	33.42	10232	24.09	185	0.3	12.0	82.7	5.8	100.7	261	0	1528	571	49.1	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+high_contrast	1	1.0000	1	88.86	73.23	0.9856	1.0000	0.132	0.5668	0.8978	13.40	918	13.75	19	0.3	87.9	14.2	3.3	105.7	2	0	351	31	6.3		
+high_contrast	2	1.0000	1	89.14	73.54	0.9906	1.0000	0.076	0.5711	0.8998	13.95	985	14.24	22	0.3	42.6	8.7	0.3	51.9	4	0	529	25	2.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+high_contrast	3	0.7500	1	88.41	72.39	0.9820	1.0000	0.101	0.5798	0.8679	14.21	1034	14.48	24	0.3	45.5	29.6	0.3	75.7	5	2	622	38	11.4	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+high_contrast	4	0.5000	1	88.78	72.98	0.9863	1.0000	0.088	0.5822	0.8775	14.52	1108	14.78	24	0.6	16.2	10.5	0.3	27.6	8	2	463	51	8.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+high_contrast	5	0.3083	1	88.63	72.45	0.9883	1.0000	0.084	0.5779	0.8712	14.90	1351	14.87	28	0.6	11.8	18.4	0.3	32.7	33	1	524	63	7.2	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+landscape	1	1.0000	1	78.95	72.05	0.7174	1.0000	1.232	0.7469	0.6941	7.02	785	6.98	15	1.3	39.2	6.5	0.2	47.2	1	1	255	17	7.3		
+landscape	2	1.0000	1	79.84	72.62	0.7338	1.0000	0.826	0.7434	0.7090	7.52	929	7.35	19	0.3	25.0	5.0	0.2	30.5	4	0	460	50	5.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+landscape	3	0.7500	1	79.70	72.91	0.7274	1.0000	0.865	0.7457	0.7126	7.56	939	7.40	19	0.3	11.7	7.9	0.3	20.2	4	2	445	30	5.7	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+landscape	4	0.5000	1	79.75	72.83	0.7296	1.0000	0.857	0.7400	0.7167	8.03	1123	7.76	24	0.3	5.5	10.0	0.3	16.1	6	4	601	54	4.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+landscape	5	0.3083	1	79.99	73.38	0.7300	1.0000	0.848	0.7304	0.7371	8.15	1268	7.72	24	0.6	11.7	19.5	1.2	33.0	27	0	464	76	5.2	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+line_drawing	1	1.0000	1	93.64	91.47	0.9153	0.9891	0.183	0.9158	0.9136	1.27	421	1.12	9	0.3	13.6	1.2	0.1	15.3	1	0	57	58	10.1		
+line_drawing	2	1.0000	1	93.60	91.33	0.9158	0.9891	0.183	0.9142	0.9124	1.24	416	1.11	9	0.3	23.0	0.9	0.1	24.3	1	0	57	51	10.1	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+line_drawing	3	0.7500	1	93.15	90.91	0.9146	0.9805	0.211	0.9080	0.9103	1.25	395	1.09	8	3.3	14.8	4.1	0.1	22.4	1	0	66	48	7.3	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+line_drawing	4	0.5000	1	90.31	88.42	0.8623	0.9762	0.297	0.8974	0.8710	1.24	360	1.12	8	0.3	4.3	0.9	0.1	5.5	2	0	53	19	14.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+line_drawing	5	0.3083	1	86.67	86.04	0.8154	0.9343	0.462	0.8858	0.8351	1.35	425	1.10	8	0.3	2.2	0.6	0.1	3.2	12	0	32	21	16.3	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+logo	1	1.0000	1	91.64	80.47	0.9818	1.0000	0.081	0.6923	0.9170	11.16	1652	10.43	29	0.3	24.7	11.1	0.4	36.6	4	0	494	21	8.5		
+logo	2	1.0000	1	91.70	80.51	0.9833	1.0000	0.086	0.6947	0.9154	11.62	1746	10.83	31	0.3	24.6	10.7	0.5	36.1	8	0	528	71	7.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+logo	3	0.7500	1	92.11	81.32	0.9861	0.9999	0.069	0.6975	0.9290	11.18	1651	10.44	29	0.3	11.4	8.5	0.4	20.6	9	0	405	44	6.4	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+logo	4	0.5000	1	91.97	81.11	0.9845	0.9999	0.075	0.6941	0.9282	11.55	1687	10.75	32	0.3	5.5	5.3	0.4	11.5	12	1	314	83	9.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+logo	5	0.3083	1	91.22	79.98	0.9749	0.9999	0.087	0.7015	0.8981	13.16	2253	11.85	44	0.3	3.4	12.3	0.6	16.6	62	1	724	97	15.8	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+low_contrast	1	1.0000	1	54.38	82.14	0.2185	1.0000	6.839	0.9173	0.7255	12.54	352	13.42	7	0.3	217.6	1.3	0.1	219.3	1	0	75	10	0.0		
+low_contrast	2	1.0000	1	53.61	80.31	0.2181	1.0000	6.853	0.9144	0.6919	12.46	356	13.32	7	0.3	139.3	1.3	0.1	141.0	2	0	118	3	0.0	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+low_contrast	3	0.7500	1	53.72	80.62	0.2179	1.0000	6.865	0.9138	0.6986	12.45	360	13.31	7	0.3	202.2	1.3	0.1	203.9	2	0	112	5	0.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+low_contrast	4	0.5000	1	52.23	77.24	0.2162	1.0000	6.916	0.9035	0.6413	13.81	416	14.72	11	0.3	31.5	6.3	0.3	38.5	4	2	344	17	0.0	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+low_contrast	5	0.3083	1	52.89	78.77	0.2168	1.0000	6.896	0.9093	0.6661	12.84	418	13.72	11	0.3	6.0	2.9	0.1	9.3	15	0	343	1	0.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+photo_detail	1	1.0000	1	86.04	82.41	0.7933	0.9999	0.310	0.8475	0.8007	19.87	5257	17.40	102	0.3	43.5	27.8	1.3	72.9	8	0	1306	495	24.1		
+photo_detail	2	1.0000	1	85.98	82.41	0.7915	0.9999	0.312	0.8463	0.8019	20.69	5422	18.11	105	0.3	85.9	51.1	1.5	138.7	17	0	1395	542	26.7	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+photo_detail	3	0.7500	1	85.88	81.87	0.7946	0.9999	0.302	0.8449	0.7925	20.44	5214	17.93	102	0.3	30.1	32.5	1.5	64.4	19	3	1383	459	20.3	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+photo_detail	4	0.5000	1	85.63	81.15	0.7956	0.9998	0.305	0.8397	0.7832	22.05	5470	19.10	109	0.3	15.1	31.5	1.5	48.5	32	7	1410	612	36.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+photo_detail	5	0.3083	1	84.29	79.21	0.7807	0.9996	0.338	0.8299	0.7544	23.82	6223	19.77	117	0.3	7.8	30.1	1.6	39.9	142	0	1465	413	40.8	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+portrait	1	1.0000	1	80.50	61.54	0.8715	1.0000	0.533	0.5811	0.6496	7.09	1050	6.82	21	0.3	116.3	6.9	0.3	123.8	2	0	320	47	5.1		
+portrait	2	1.0000	1	80.04	60.84	0.8664	1.0000	0.550	0.5812	0.6356	7.26	1057	6.98	22	0.3	28.1	5.0	0.3	33.7	4	0	356	75	10.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+portrait	3	0.7500	1	79.41	59.82	0.8599	1.0000	0.457	0.5873	0.6092	7.54	1095	7.22	22	4.3	30.0	8.6	3.3	46.2	4	1	316	101	16.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+portrait	4	0.5000	1	79.55	59.45	0.8685	0.9999	0.425	0.5830	0.6060	7.45	1104	7.11	22	0.3	6.8	6.8	0.4	14.2	8	0	272	91	11.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+portrait	5	0.3083	1	79.09	58.77	0.8630	0.9999	0.443	0.5857	0.5897	8.36	1442	7.66	28	0.3	3.9	6.4	0.4	11.0	33	0	471	82	15.8	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	

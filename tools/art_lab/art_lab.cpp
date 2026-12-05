@@ -51,6 +51,23 @@
 //                                               scored against their originals: FILE has one
 //                                               job per line, <svg> TAB <original> [TAB <png>];
 //                                               TSV on stdout
+//   sot-art-lab score-lines --jobs FILE [--tiers 1,3] [--paths DIR] [--threads N] [--exact-reference]
+//                                               the line drawing made on the device (the Lines
+//                                               look, ADR-000215) at each tier: FILE has one job
+//                                               per line, <stored picture> TAB <original> (the
+//                                               stored picture as the device keeps it, .gray or an
+//                                               image fitted to 160 px); scored like score-svg,
+//                                               with accuracy = 100 x (0.6 F1 + 0.2 tone + 0.2
+//                                               structure) and the host time of each stage
+//                                               (--threads 1 for times); --paths DIR writes each
+//                                               planned path as DIR/<name>.tier<N>.path; a
+//                                               stored file over the device's upload limit is
+//                                               read as the browser reduces it;
+//                                               --exact-reference: tone and structure against
+//                                               the picture placed to a quarter unit, not the
+//                                               framed canvas (whole canvas pixels)
+//   sot-art-lab export-samples [--out DIR]      the four bundled samples as PNG, stored (160 px,
+//                                               <name>.png) and rendered (<name>.original.png)
 //   --pictures-from DIR --ids a,b,...           with baseline/tune/sheet: use bundled
 //                                               pictures (DIR/<id>.gray, else DIR/<id>.png)
 //                                               instead of the samples
@@ -72,6 +89,7 @@
 #include "common/util.h"
 #include "application/pipeline.h"
 #include "configuration/settings.h"
+#include "drawing/line_drawing.h"
 #include "drawing/planner.h"
 #include "drawing/svg.h"
 #include "image/convert.h"
@@ -450,6 +468,25 @@ Plane fineReference(const GrayImage& img, int W, int H) {
     return out;
 }
 
+// The picture's darkness whole and centred in the W x H inner area to a
+// quarter of a unit, on the comparison grid: the tone and structure reference
+// of score-lines --exact-reference. The usual reference (reference(),
+// score-svg) is the framed canvas, which holds the picture at a whole canvas
+// pixel: up to half of one (1.6 units) left of and above where it belongs.
+Plane exactReference(const GrayImage& img, int W, int H, int cw, int ch) {
+    constexpr int kSub = 4;
+    const double f = std::min(static_cast<double>(W * kSub) / img.width(), static_cast<double>(H * kSub) / img.height());
+    const int dw = std::max(1, std::min(W * kSub, static_cast<int>(std::lround(img.width() * f))));
+    const int dh = std::max(1, std::min(H * kSub, static_cast<int>(std::lround(img.height() * f))));
+    const Plane part = resample(darknessOf(img), dw, dh);
+    Plane whole;
+    whole.make(W * kSub, H * kSub);
+    const int ox = (W * kSub - dw) / 2, oy = (H * kSub - dh) / 2;
+    for (int y = 0; y < dh; y++)
+        for (int x = 0; x < dw; x++) whole.at(ox + x, oy + y) = part.at(x, y);
+    return resample(whole, cw, ch);
+}
+
 bool framedWhole(const ConversionSettings& s) {
     return s.get(Param::CropX) == 0 && s.get(Param::CropY) == 0 && s.get(Param::CropW) == 100 && s.get(Param::CropH) == 100 &&
            (s.get(Param::Rotation) & 3) == 0 && s.get(Param::Scale) == 100;
@@ -497,8 +534,11 @@ Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawin
         r.error = "framing failed";
         return r;
     }
-    const bool outlines = s.style() == Style::Outline || s.style() == Style::Sketch;
-    measure(out.path, ref, refFine, !outlines, outlines || s.style() == Style::OutlineShade, keepDrawing, r);
+    // The line drawing (Lines) draws outlines and hatched tones: it is compared
+    // with both, as score-svg compares the PC's line drawings.
+    const bool lineDrawing = s.algorithm() == Algorithm::LineDrawing;
+    const bool outlines = (s.style() == Style::Outline || s.style() == Style::Sketch) && !lineDrawing;
+    measure(out.path, ref, refFine, !outlines, outlines || lineDrawing || s.style() == Style::OutlineShade, keepDrawing, r);
     return r;
 }
 
@@ -629,8 +669,10 @@ Result evaluateSvg(const std::string& svgPath, const std::string& originalPath, 
 }
 
 // ---- parallel evaluation ------------------------------------------------------
+unsigned gThreads = 0;   // --threads; 0: every core
+
 void parallelFor(size_t n, const std::function<void(size_t)>& fn) {
-    const unsigned threads = std::max(1u, std::thread::hardware_concurrency());
+    const unsigned threads = gThreads ? gThreads : std::max(1u, std::thread::hardware_concurrency());
     std::atomic<size_t> next(0);
     std::vector<std::thread> pool;
     for (unsigned t = 0; t < threads; t++)
@@ -725,6 +767,133 @@ ConversionSettings startSettings(const Look& look) {
     int choice[kLookControls];
     lookStartChoices(look, choice);
     return applyLook(look, ConversionSettings(), choice, false);   // the pictures here are raster
+}
+
+// ---- the line drawing per tier (score-lines) ------------------------------------
+struct LinesRow {
+    std::string name;
+    int tier = 0;
+    double K = 0;
+    Result r;
+    double accuracy = 0;   // 100 x (0.6 F1 + 0.2 tone + 0.2 structure), the design report's measure
+    double frameMs = 0, linesMs = 0, routeMs = 0, planMs = 0, totalMs = 0;   // host time of each stage
+    std::string note;
+    LineRouteStats route;
+};
+
+struct StageClock {
+    std::map<std::string, double> at;   // ms since the start, by stage name
+    std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+    static void mark(const char* stage, void* ctx) {
+        auto* c = static_cast<StageClock*>(ctx);
+        c->at[stage] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c->t0).count();
+    }
+    double span(const char* a, const char* b) const {
+        const auto i = at.find(a), j = at.find(b);
+        return i != at.end() && j != at.end() ? j->second - i->second : 0.0;
+    }
+};
+
+std::string baseName(const std::string& path) {
+    const size_t slash = path.find_last_of('/');
+    std::string n = slash == std::string::npos ? path : path.substr(slash + 1);
+    const size_t dot = n.find('.');
+    return dot == std::string::npos ? n : n.substr(0, dot);
+}
+
+bool loadAny(const std::string& path, const ResourceLimits& limits, GrayImage& out, std::string& error) {
+    std::string data;
+    if (!readHostFile(path, data)) {
+        error = "missing " + path;
+        return false;
+    }
+    const bool gray = path.size() > 5 && path.compare(path.size() - 5, 5, ".gray") == 0;
+    const Status st = gray ? decodeGray(data, out) : decodeImage(reinterpret_cast<const uint8_t*>(data.data()), data.size(), limits, out);
+    if (!st.ok()) error = path + ": " + st.message;
+    return st.ok();
+}
+
+// The stored picture drawn with the Lines look (the line drawing made on the
+// device) through the device's pipeline, with exactly the tier's work memory,
+// measured against the original as score-svg measures the PC's drawings.
+LinesRow evaluateLines(const std::string& storedPath, const std::string& originalPath, const LineTier& tier, const std::string& pathsDir,
+                       bool exactRef) {
+    LinesRow row;
+    row.name = baseName(storedPath);
+    row.tier = tier.number;
+    row.K = tier.K;
+    Result& r = row.r;
+    const ResourceLimits dev = ResourceLimits::embedded();
+    GrayImage decoded, stored, original;
+    // A file larger than the device takes is reduced as the browser reduces it
+    // before sending: decoded at full size, then stored at the device's size.
+    if (!loadAny(storedPath, ResourceLimits::desktop(), decoded, r.error) || !loadAny(originalPath, ResourceLimits::desktop(), original, r.error))
+        return row;
+    if (!fitWithin(decoded, dev.maxNormalizedDim, stored).ok()) {
+        r.error = "resize failed";
+        return row;
+    }
+    const int li = lookIndex("lines");
+    if (li < 0) {
+        r.error = "no Lines look";
+        return row;
+    }
+    const ConversionSettings s = startSettings(looks()[static_cast<size_t>(li)]);
+    Settings machine;
+    PipelineInput in;
+    in.source = &stored;
+    in.settings = s;
+    in.drawWidth = kDrawW;
+    in.drawHeight = kDrawH;
+    in.margin = kMargin;
+    in.limits = dev;
+    in.limits.workMemoryBytes = tier.needs;   // the tier's need: this tier and no finer
+    in.kinematics = machine.motion.kinematics(qualitySpeedFactor(s.quality()));
+    StageClock clock;
+    in.trace = &StageClock::mark;
+    in.traceCtx = &clock;
+    PipelineOutput out;
+    clock.t0 = std::chrono::steady_clock::now();
+    const Status st = runConversionPipeline(in, out);
+    if (!st.ok()) {
+        r.error = st.message;
+        return row;
+    }
+    if (out.lineTier != tier.number) {
+        r.error = "drawn at tier " + std::to_string(out.lineTier);
+        return row;
+    }
+    row.frameMs = clock.span("frame", "lines");
+    row.linesMs = clock.span("lines", "route");
+    row.routeMs = clock.span("route", "plan");
+    row.planMs = clock.span("plan", "done");
+    row.totalMs = clock.at.count("done") ? clock.at["done"] : 0.0;
+    row.note = out.converted.note;
+    row.route = out.route;
+    r.points = out.path.size();
+    r.strokes = out.stats.strokes;
+    r.lengthM = out.stats.length * 0.256 / 1000.0;
+    r.minutes = out.estimatedSeconds / 60.0;
+    if (!pathsDir.empty()) {
+        FILE* f = fopen((pathsDir + "/" + row.name + ".tier" + std::to_string(tier.number) + ".path").c_str(), "w");
+        if (f) {
+            fprintf(f, "%zu %.3f %.3f %u %.3f\n", out.path.size(), out.stats.length, out.stats.connectorLength, out.stats.strokes, r.minutes);
+            for (const IPt& p : out.path) fprintf(f, "%d %d\n", static_cast<int>(p.x), static_cast<int>(p.y));
+            fclose(f);
+        }
+    }
+    const double aspect = static_cast<double>(kDrawW - 2 * kMargin) / (kDrawH - 2 * kMargin);
+    GrayImage framed;
+    if (!frameImage(original, ConversionSettings(), aspect, ResourceLimits::desktop(), framed).ok()) {
+        r.error = "framing failed";
+        return row;
+    }
+    const Plane toneRef = exactRef ? exactReference(original, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin, kCompareW, compareH())
+                                   : resample(darknessOf(framed), kCompareW, compareH());
+    measure(out.path, toneRef, fineReference(original, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin), true, true, false, r);
+    const double f1 = r.precision + r.recall > 0 ? 2 * r.precision * r.recall / (r.precision + r.recall) : 0.0;
+    row.accuracy = 100.0 * (0.6 * f1 + 0.2 * r.tone + 0.2 * r.structure);
+    return row;
 }
 
 std::vector<Param> tunable(const ConversionSettings& s) {
@@ -835,9 +1004,11 @@ int main(int argc, char** argv) {
         }
         const std::vector<Picture> pics = pictures({});
         if (pics.size() != gIds.size()) return 1;
-        std::vector<Look> all;   // the eight raster looks (Lines, the line drawing, follows with ADR-000215 step 6)
-        for (const Look& l : looks())
-            if (!l.ownSvg) all.push_back(l);
+        // Every look; Lines is the line drawing made on the device (these are the
+        // stored pictures, without their SVG), at the tier of the embedded limits'
+        // work memory (24 KiB: Tier 3). The gallery builder puts a picture's own
+        // SVG drawing first where it has one.
+        const std::vector<Look>& all = looks();
         const std::string renders = argStr(argc, argv, "--renders", "");
         if (!renders.empty()) makeHostDirs(renders);
         std::vector<Result> rs(pics.size() * all.size());
@@ -854,6 +1025,67 @@ int main(int argc, char** argv) {
             printf("%s\t%s\t%d\t%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.2f\t%zu\t%.4f\t%.4f\t%.3f\t%.2f\t%s\n", pics[i / all.size()].name.c_str(),
                    all[i % all.size()].key, r.ok ? 1 : 0, r.score, r.ssim, r.tone, r.edges, r.structure, r.minutes, r.points, r.precision, r.recall,
                    r.chamferMm, r.lengthM, r.error.c_str());
+        }
+        return 0;
+    }
+    if (cmd == "score-lines") {
+        const std::string jobsPath = argStr(argc, argv, "--jobs", "");
+        std::string jobsText;
+        if (jobsPath.empty() || !readHostFile(jobsPath, jobsText)) {
+            fprintf(stderr, "score-lines needs --jobs FILE (<stored picture> TAB <original> per line)\n");
+            return 2;
+        }
+        gThreads = static_cast<unsigned>(argInt(argc, argv, "--threads", 0));
+        const std::string pathsDir = argStr(argc, argv, "--paths", "");
+        if (!pathsDir.empty()) makeHostDirs(pathsDir);
+        bool exactRef = false;
+        for (int a = 2; a < argc; a++) exactRef = exactRef || std::string(argv[a]) == "--exact-reference";
+        std::vector<const LineTier*> tiers;
+        const std::vector<std::string> want = argList(argc, argv, "--tiers");
+        for (const LineTier& t : lineTiers())
+            if (want.empty() || std::find(want.begin(), want.end(), std::to_string(t.number)) != want.end()) tiers.push_back(&t);
+        std::vector<std::pair<std::string, std::string>> jobs;
+        for (size_t at = 0; at < jobsText.size();) {
+            size_t end = jobsText.find('\n', at);
+            if (end == std::string::npos) end = jobsText.size();
+            const std::string line = jobsText.substr(at, end - at);
+            at = end + 1;
+            const size_t t = line.find('\t');
+            if (t != std::string::npos) jobs.emplace_back(line.substr(0, t), line.substr(t + 1));
+        }
+        std::vector<LinesRow> rows(jobs.size() * tiers.size());
+        parallelFor(rows.size(), [&](size_t i) {
+            const auto& j = jobs[i / tiers.size()];
+            rows[i] = evaluateLines(j.first, j.second, *tiers[i % tiers.size()], pathsDir, exactRef);
+        });
+        printf("name\ttier\tK\tok\taccuracy\tscore\tprecision\trecall\tchamfer_mm\ttone\tstructure\tminutes\tmovements\tlength_m\tstrokes"
+               "\tframe_ms\tlines_ms\troute_ms\tplan_ms\ttotal_ms\ttiles\tparts\tjoins\tretraced\troute_paper_cm\tnote\terror\n");
+        for (const LinesRow& w : rows) {
+            const Result& r = w.r;
+            printf("%s\t%d\t%.4f\t%d\t%.2f\t%.2f\t%.4f\t%.4f\t%.3f\t%.4f\t%.4f\t%.2f\t%zu\t%.2f\t%zu\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%zu\t%zu\t%zu\t%zu\t%.1f\t%s\t%s\n",
+                   w.name.c_str(), w.tier, w.K, r.ok ? 1 : 0, w.accuracy, r.score, r.precision, r.recall, r.chamferMm, r.tone, r.structure, r.minutes,
+                   r.points, r.lengthM, r.strokes, w.frameMs, w.linesMs, w.routeMs, w.planMs, w.totalMs, w.route.tiles, w.route.parts, w.route.joins,
+                   w.route.retraced, w.K > 0 ? w.route.paper / w.K * 0.0256 : 0.0, w.note.c_str(), r.error.c_str());
+        }
+        return 0;
+    }
+    if (cmd == "export-samples") {
+        // The bundled samples as the device stores them (160 px wide) and as
+        // rendered (240 x 172), for the benchmark and score-lines.
+        makeHostDirs(gOut);
+        const ResourceLimits dev = ResourceLimits::embedded();
+        for (const auto& sample : sampleArtworks()) {
+            GrayImage original, stored;
+            original.create(240, 172);
+            sample.render(original);
+            if (!fitWithin(original, dev.maxNormalizedDim, stored).ok()) return 1;
+            for (const auto& out : {std::make_pair(std::string(".png"), &stored), std::make_pair(std::string(".original.png"), &original)}) {
+                const std::string png = encodePng(*out.second);
+                FILE* f = fopen((gOut + "/" + sample.name + out.first).c_str(), "wb");
+                if (!f) return 1;
+                fwrite(png.data(), 1, png.size(), f);
+                fclose(f);
+            }
         }
         return 0;
     }

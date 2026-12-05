@@ -1,0 +1,76 @@
+name	tier	K	ok	accuracy	score	precision	recall	chamfer_mm	tone	structure	minutes	movements	length_m	strokes	frame_ms	lines_ms	route_ms	plan_ms	total_ms	tiles	parts	joins	retraced	route_paper_cm	note	error
+brick-wall	1	1.0000	1	93.11	88.13	0.9336	0.9971	0.156	0.8822	0.8803	21.67	4868	18.08	96	0.4	36.1	53.1	1.1	90.7	8	3	1798	456	23.2		
+brick-wall	2	1.0000	1	93.29	88.53	0.9344	0.9970	0.156	0.8823	0.8883	21.11	4886	17.41	90	0.4	31.4	30.7	1.1	63.6	27	0	1374	437	22.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+brick-wall	3	0.7500	1	92.55	87.00	0.9306	0.9968	0.158	0.8807	0.8594	21.08	4802	17.52	93	0.2	14.6	40.4	1.2	56.4	27	3	1799	259	6.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+brick-wall	4	0.5000	1	92.12	86.42	0.9248	0.9962	0.161	0.8830	0.8455	23.77	5478	19.44	110	0.2	6.2	66.1	4.8	77.3	45	14	2384	750	49.5	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+brick-wall	5	0.3083	1	91.67	85.90	0.9173	0.9962	0.166	0.8714	0.8465	24.67	6863	19.56	125	0.2	3.9	39.0	1.7	44.8	174	0	2180	281	23.4	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cafe-wall	1	1.0000	1	94.10	88.04	0.9635	1.0000	0.072	0.8262	0.9347	19.89	3383	18.81	64	0.1	24.7	21.4	0.8	47.1	4	2	1153	152	9.9		
+cafe-wall	2	1.0000	1	93.79	87.44	0.9614	1.0000	0.075	0.8196	0.9292	19.73	3304	18.60	62	0.2	69.9	23.1	0.8	94.0	12	0	983	234	8.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cafe-wall	3	0.7500	1	93.81	87.61	0.9596	1.0000	0.080	0.8246	0.9275	19.97	3373	18.82	65	0.2	17.3	18.5	0.9	36.8	13	1	1030	200	9.5	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cafe-wall	4	0.5000	1	93.21	86.81	0.9509	0.9999	0.089	0.8254	0.9108	20.78	3366	19.51	69	0.2	7.4	21.8	0.9	30.3	22	6	1108	203	28.2	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cafe-wall	5	0.3083	1	93.30	86.88	0.9528	0.9999	0.087	0.8236	0.9140	22.32	3771	20.41	77	0.2	6.6	37.2	4.0	47.9	86	0	1193	250	20.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cal-alignment	1	1.0000	1	96.36	93.01	0.9745	0.9977	0.085	0.8988	0.9613	7.98	3416	5.57	72	0.4	17.4	13.8	0.7	32.3	8	0	757	157	6.9		
+cal-alignment	2	1.0000	1	93.40	90.25	0.9158	0.9976	0.157	0.8656	0.9394	8.43	3494	5.99	74	0.6	42.0	24.5	0.8	68.0	20	0	764	250	30.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cal-alignment	3	0.7500	1	94.21	89.96	0.9430	0.9996	0.101	0.8546	0.9445	8.15	3420	5.66	62	0.2	19.4	27.7	0.9	48.1	14	1	820	449	18.1	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cal-alignment	4	0.5000	1	94.37	91.11	0.9359	0.9970	0.135	0.8761	0.9462	8.16	3262	5.75	61	0.2	5.8	11.1	0.8	17.9	20	1	625	571	25.5	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cal-alignment	5	0.3083	1	89.24	85.83	0.8487	0.9927	0.249	0.8132	0.9033	14.06	5536	9.02	96	0.3	6.7	18.1	1.1	26.2	144	0	281	136	57.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cal-checker	1	1.0000	1	95.53	89.28	0.9938	1.0000	0.031	0.8318	0.9539	19.60	3777	17.35	68	0.2	25.1	19.4	0.9	45.6	8	0	783	99	7.1		
+cal-checker	2	1.0000	1	95.42	89.38	0.9890	1.0000	0.037	0.8349	0.9527	20.72	4061	18.23	74	0.2	28.8	21.9	1.0	51.9	21	0	1005	234	13.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cal-checker	3	0.7500	1	95.34	89.06	0.9906	1.0000	0.036	0.8348	0.9464	21.78	4456	18.83	81	0.2	13.6	23.9	1.0	38.7	22	2	1195	327	7.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cal-checker	4	0.5000	1	94.88	88.42	0.9840	1.0000	0.042	0.8329	0.9354	22.49	4675	19.44	87	0.2	8.0	28.2	1.3	37.8	39	6	1324	259	17.7	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cal-checker	5	0.3083	1	95.19	88.85	0.9899	0.9986	0.036	0.8271	0.9499	24.84	5326	20.55	106	0.2	4.0	29.2	1.5	34.9	144	0	1420	261	11.1	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cal-circles	1	1.0000	1	93.43	89.25	0.9270	1.0000	0.160	0.8571	0.9278	9.19	4045	6.18	75	0.2	15.8	40.8	0.9	57.7	4	3	1577	610	26.5		
+cal-circles	2	1.0000	1	93.21	89.48	0.9174	1.0000	0.165	0.8679	0.9218	8.21	3593	5.55	65	0.2	18.8	21.2	0.9	41.1	13	0	1072	456	30.5	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cal-circles	3	0.7500	1	92.41	88.29	0.9077	0.9998	0.168	0.8508	0.9150	8.94	3790	6.08	68	0.2	12.0	25.9	0.9	39.0	13	2	1117	668	20.4	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cal-circles	4	0.5000	1	90.68	86.33	0.8799	0.9995	0.184	0.8269	0.8996	11.43	4841	7.69	87	0.2	7.2	35.4	1.2	44.0	20	10	1481	1305	54.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cal-circles	5	0.3083	1	88.71	84.15	0.8483	0.9991	0.201	0.7993	0.8837	12.87	5288	8.12	92	0.2	6.8	35.5	1.3	43.9	118	0	441	396	42.2	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cal-gradient	1	1.0000	1	88.10	81.55	0.8599	1.0000	0.479	0.7677	0.8633	11.78	1100	11.88	21	0.2	42.8	4.2	0.3	47.4	2	0	194	50	2.5		
+cal-gradient	2	1.0000	1	87.56	81.24	0.8479	1.0000	0.547	0.7705	0.8543	12.12	1229	12.05	23	0.2	55.6	5.8	0.4	61.9	8	0	370	42	13.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cal-gradient	3	0.7500	1	88.00	81.34	0.8595	1.0000	0.468	0.7675	0.8592	12.26	1313	12.16	25	0.2	25.0	5.2	0.3	30.7	6	0	411	58	2.2	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cal-gradient	4	0.5000	1	87.09	79.69	0.8522	1.0000	0.520	0.7668	0.8271	12.63	1319	12.49	27	0.2	8.4	8.2	0.3	17.1	9	4	503	68	15.8	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cal-gradient	5	0.3083	1	86.34	78.84	0.8405	1.0000	0.578	0.7666	0.8101	13.84	1688	13.33	33	0.2	10.4	16.0	0.4	27.1	45	4	568	43	22.7	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cal-lines	1	1.0000	1	93.61	89.55	0.9319	0.9967	0.133	0.8743	0.9166	9.43	3627	7.04	60	0.2	20.5	37.4	0.6	58.7	8	0	570	386	39.5		
+cal-lines	2	1.0000	1	92.85	88.72	0.9182	0.9969	0.141	0.8657	0.9087	9.93	3698	7.52	61	0.2	17.5	18.5	0.8	36.9	20	0	578	455	49.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cal-lines	3	0.7500	1	92.07	86.50	0.9217	0.9967	0.139	0.8367	0.8933	9.93	3541	7.60	59	0.2	9.1	22.1	0.7	32.0	20	1	682	222	38.6	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cal-lines	4	0.5000	1	90.37	84.53	0.8951	0.9955	0.165	0.8134	0.8773	11.34	3840	8.59	67	0.2	6.1	19.9	0.8	27.1	32	3	597	641	86.1	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cal-lines	5	0.3083	1	89.60	83.70	0.8841	0.9928	0.184	0.8234	0.8505	12.42	4659	8.73	78	0.2	3.5	17.2	1.0	22.0	125	0	653	172	60.4	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+cal-resolution	1	1.0000	1	95.81	92.02	0.9679	0.9993	0.076	0.8762	0.9642	16.99	6015	12.36	115	0.2	23.6	86.7	1.5	112.0	8	5	2359	524	21.3		
+cal-resolution	2	1.0000	1	95.76	92.12	0.9651	0.9994	0.078	0.8800	0.9624	16.55	5813	11.99	111	0.2	23.6	42.1	1.7	67.6	29	0	1989	571	22.6	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cal-resolution	3	0.7500	1	94.87	90.75	0.9547	0.9986	0.094	0.8623	0.9527	16.93	5939	12.18	115	0.2	15.7	48.7	1.7	66.3	28	4	1961	428	20.6	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cal-resolution	4	0.5000	1	94.60	90.29	0.9516	0.9990	0.095	0.8584	0.9473	18.37	6402	13.01	122	0.2	7.0	34.8	1.5	43.5	42	9	1671	725	36.8	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cal-resolution	5	0.3083	1	92.61	87.39	0.9249	0.9997	0.111	0.8226	0.9252	21.41	7201	14.43	131	0.2	4.3	21.0	1.6	27.1	191	0	938	325	39.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+clouds	1	1.0000	1	69.94	65.71	0.5719	1.0000	2.790	0.7689	0.5453	14.61	3649	13.44	72	0.2	80.6	13.3	0.8	94.9	4	0	571	426	37.2		
+clouds	2	1.0000	1	69.51	65.34	0.5660	0.9999	2.888	0.7714	0.5355	14.89	3566	13.70	72	0.2	102.5	12.4	0.8	116.0	11	0	650	391	48.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+clouds	3	0.7500	1	69.26	64.25	0.5699	1.0000	2.793	0.7646	0.5203	14.53	3402	13.45	69	0.2	46.9	12.7	0.8	60.5	8	1	559	367	41.7	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+clouds	4	0.5000	1	68.83	62.76	0.5733	1.0000	2.712	0.7532	0.5020	15.07	3303	13.86	69	3.2	44.3	28.9	0.9	77.4	15	3	580	397	40.2	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+clouds	5	0.3083	1	67.48	62.15	0.5509	0.9996	2.930	0.7637	0.4794	17.49	4284	15.28	85	0.2	11.3	17.1	1.2	29.8	87	0	773	362	50.5	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+f1-jet	1	1.0000	1	87.49	85.65	0.7973	0.9998	0.331	0.8230	0.8901	5.51	2104	3.95	41	0.2	17.2	13.5	0.5	31.3	4	0	622	194	5.9		
+f1-jet	2	1.0000	1	87.24	85.29	0.7946	0.9998	0.311	0.8219	0.8839	5.82	2198	4.16	43	0.2	18.1	12.6	0.6	31.5	9	0	651	277	7.0	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+f1-jet	3	0.7500	1	86.33	84.37	0.7804	0.9994	0.313	0.8154	0.8720	5.49	2014	4.02	39	0.2	11.8	8.8	0.5	21.3	11	0	471	147	7.8	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+f1-jet	4	0.5000	1	87.21	85.32	0.7932	0.9998	0.337	0.8282	0.8782	6.04	2131	4.31	41	0.2	5.0	7.3	0.5	13.0	17	1	417	268	15.1	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+f1-jet	5	0.3083	1	85.23	82.17	0.7743	0.9996	0.366	0.7896	0.8539	8.04	2918	5.35	52	0.2	3.6	10.3	0.7	14.8	77	0	260	91	20.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+logo	1	1.0000	1	91.62	80.39	0.9823	1.0000	0.081	0.6905	0.9173	11.04	1639	10.32	29	0.6	97.2	39.6	2.1	139.5	4	0	495	16	8.0		
+logo	2	1.0000	1	91.78	80.61	0.9848	1.0000	0.085	0.6937	0.9185	11.66	1748	10.85	31	0.3	22.5	10.3	0.4	33.6	8	0	523	87	7.1	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+logo	3	0.7500	1	92.09	81.37	0.9851	0.9999	0.071	0.6994	0.9280	11.17	1620	10.46	29	0.3	29.0	17.4	0.4	47.1	9	0	385	35	7.1	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+logo	4	0.5000	1	91.83	80.74	0.9846	0.9999	0.073	0.6949	0.9200	11.62	1706	10.83	32	0.3	6.4	6.7	0.5	13.9	12	1	316	106	10.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+logo	5	0.3083	1	91.28	80.03	0.9761	0.9999	0.085	0.7005	0.9001	13.12	2246	11.81	44	0.3	3.4	12.7	0.6	17.1	62	1	719	99	14.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+mandala	1	1.0000	1	96.48	92.18	0.9875	0.9994	0.089	0.8938	0.9497	12.56	4864	9.23	95	0.2	32.6	56.5	1.6	91.0	8	0	1618	372	3.4		
+mandala	2	1.0000	1	96.32	91.93	0.9856	0.9995	0.127	0.8922	0.9463	12.88	4947	9.45	96	0.2	21.9	25.2	1.1	48.4	18	0	1689	362	2.7	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+mandala	3	0.7500	1	95.55	90.62	0.9780	0.9991	0.092	0.8795	0.9328	13.18	4893	9.77	95	0.2	14.7	27.7	1.1	43.7	19	3	1454	371	3.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+mandala	4	0.5000	1	95.65	90.94	0.9790	0.9968	0.098	0.8811	0.9377	14.63	5297	10.59	104	0.2	10.9	43.4	1.8	56.3	31	6	1271	688	11.8	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+mandala	5	0.3083	1	93.56	86.94	0.9612	0.9990	0.106	0.8323	0.9065	17.60	6391	11.83	117	0.2	4.8	18.6	1.3	24.9	151	0	768	286	13.5	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+shaded-sphere	1	1.0000	1	84.50	73.08	0.8541	0.9995	0.570	0.7645	0.6972	6.07	650	6.10	13	0.2	23.8	2.8	0.2	27.0	1	0	212	52	1.5		
+shaded-sphere	2	1.0000	1	84.93	73.79	0.8584	0.9995	0.367	0.7594	0.7163	5.93	626	5.93	13	0.2	37.3	5.1	0.2	42.9	2	0	251	22	5.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+shaded-sphere	3	0.7500	1	84.16	72.96	0.8456	0.9998	0.573	0.7685	0.6908	6.20	628	6.22	13	0.2	21.5	8.1	0.2	30.1	2	2	239	37	6.8	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+shaded-sphere	4	0.5000	1	85.25	74.07	0.8640	0.9999	0.332	0.7611	0.7204	6.44	704	6.43	14	0.2	5.7	4.7	0.2	10.8	4	2	307	30	5.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+shaded-sphere	5	0.3083	1	83.63	71.52	0.8468	1.0000	0.421	0.7663	0.6641	6.84	909	6.62	17	0.2	8.2	8.6	0.4	17.4	21	0	336	65	8.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+smooth-portrait	1	1.0000	1	80.81	62.19	0.8730	1.0000	0.547	0.5801	0.6638	7.13	1072	6.85	22	0.2	28.1	6.6	0.3	35.2	2	0	318	51	5.0		
+smooth-portrait	2	1.0000	1	80.19	61.57	0.8622	1.0000	0.585	0.5834	0.6480	7.27	1094	6.95	22	0.3	27.9	4.5	0.3	33.0	4	0	360	67	12.6	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+smooth-portrait	3	0.7500	1	79.89	60.31	0.8683	1.0000	0.427	0.5848	0.6214	7.27	1029	6.99	21	0.4	21.6	8.9	0.4	31.3	4	1	327	47	9.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+smooth-portrait	4	0.5000	1	79.41	59.34	0.8655	1.0000	0.438	0.5839	0.6029	7.43	1112	7.08	22	0.2	6.2	4.0	0.3	10.7	8	0	297	74	14.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+smooth-portrait	5	0.3083	1	79.10	59.30	0.8570	1.0000	0.477	0.5884	0.5976	8.28	1452	7.60	28	0.2	2.9	5.1	0.3	8.7	34	0	464	88	20.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+spirograph	1	1.0000	1	95.31	91.73	0.9551	0.9998	0.307	0.9010	0.9337	3.03	1584	2.22	32	0.2	14.0	7.3	0.4	21.9	2	0	437	107	1.9		
+spirograph	2	1.0000	1	95.55	91.93	0.9604	0.9998	0.287	0.8976	0.9409	3.20	1685	2.35	34	0.2	30.1	8.8	0.4	39.5	6	0	430	211	2.5	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+spirograph	3	0.7500	1	94.04	90.48	0.9325	0.9980	0.426	0.8842	0.9254	3.36	1627	2.41	35	0.2	9.6	6.8	0.4	17.0	5	1	445	184	4.3	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+spirograph	4	0.5000	1	94.17	89.94	0.9452	0.9959	0.296	0.8740	0.9247	3.61	1684	2.63	36	0.2	11.6	5.0	0.4	17.1	10	0	288	176	5.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+spirograph	5	0.3083	1	90.60	86.21	0.8788	0.9994	0.410	0.7995	0.9246	5.46	2406	3.58	44	0.2	3.1	5.8	0.5	9.7	56	0	257	162	16.5	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	

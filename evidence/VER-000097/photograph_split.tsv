@@ -1,0 +1,11 @@
+# photograph_split.cpp, built with g++ -O3 -DNDEBUG against build/req017-release/libsot_core.a, run on a quiet host
+# (the figures of docs/PERFORMANCE.md); sample, profile, conversion ms, path ms (fastest of 20)
+# (photograph_split.loaded.tsv: the same, run again while the t2 tests ran)
+Sphere	Photograph	0.355	1.293
+Sphere	Lines	0.243	16.886
+Mountains	Photograph	0.335	2.704
+Mountains	Lines	0.214	31.578
+Rings	Photograph	0.332	2.474
+Rings	Lines	0.215	54.644
+Sketch-O-Tron	Photograph	0.319	2.121
+Sketch-O-Tron	Lines	0.214	24.221

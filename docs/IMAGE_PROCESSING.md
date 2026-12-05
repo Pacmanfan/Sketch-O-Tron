@@ -366,16 +366,23 @@ ADR-000215). Every picture can use it; it is the default look of every new pictu
    | 4 | 0.5 | 256 | 2 | 4 | 13 KB |
    | 5 | 160/519 | 64 | 2 | 8 | 7 KB |
 
-3. `lines`: stages A-C (above) at the tier's working size (`lineWorkingSize`: the picture fitted into the area inside
-   the margin at K pixels per drawing unit, at most 2000 pixels a side) into an unordered stroke IR (scratch file
-   `lines.scratch` with the stroke buffer of `strokeMemoryBytes`), and the ink map.
+3. `lines`: stages A-C (above) read only the picture's pixels of the canvas (`framePlacement`, `core/image/convert.h`:
+   the rectangle `frameImage` fills; the rest of the canvas is white margin of the frame) and make the strokes at
+   the picture's size in the working frame: the working frame is the area inside the margin at K pixels per drawing
+   unit (at most 2000 pixels a side), and the picture's size in it is `fitFrame` of the same crop, rotation and scale
+   in that area, unrounded until it is a whole number of working pixels. The strokes go into an unordered stroke IR
+   (scratch file `lines.scratch` with the stroke buffer of `strokeMemoryBytes`), with the ink map.
 4. `route`: stage D into an ordered stroke set (scratch file `0.scratch`), with the tier's tile cap and candidates,
-   `reach` 500 K pixels and the tier's route memory; the unordered IR and the ink map are freed after it. A picture
-   with no lines at all fails with `InvalidArgument` ("The picture has no lines to draw").
-5. `plan`: the planner draws the ordered set as written (no reordering, no joins: the route's line is already one),
-   mapping the working frame into the area inside the margin. `simplify` is in tenths of a working pixel, and a
-   working pixel is 1/K drawing units, so it is scaled by K (at least 1 when not 0) to keep the same tolerance in
-   drawing units at every tier.
+   `reach` 500 K pixels and the tier's route memory; the unordered IR and the ink map are freed after it. The route
+   works in the picture's frame and writes its line at the picture's offset in the working frame: centred as
+   framing centres it, exactly (the canvas holds it only to a whole canvas pixel, about 3 drawing units, which put
+   a picture up to 1.6 units to one side), plus half a pixel, because the stages give a pixel's centre as its index
+   while the frame, like every other style, has pixel i over [i, i + 1). A picture with no lines at all fails with
+   `InvalidArgument` ("The picture has no lines to draw").
+5. `plan`: the planner draws the ordered set as written (no reordering, no joins and no join routing: the route's
+   line is already one), mapping the working frame into the area inside the margin, so the border walk of the way
+   in runs along the margin. `simplify` is in tenths of a working pixel, and a working pixel is 1/K drawing units,
+   so it is scaled by K (at least 1 when not 0) to keep the same tolerance in drawing units at every tier.
 
 Progress is 0-50 % during `lines` and 50-90 % during the route; the planning then reports its own. Cancel is honoured
 at every check of stages A-D (above) and of the planner. The route uses the tier's memory on every platform, so the

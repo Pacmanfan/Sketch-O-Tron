@@ -113,8 +113,11 @@ Measured figures are in `docs/PERFORMANCE.md`.
   needs 44 KB of work memory (free heap less 20 KB), Tier 5 7 KB. With the
   access point on it is drawn at a lower tier than on a computer, and the
   conversion's note says so; with less than 7 KB free it fails. Its time and
-  its tier on the board have not been measured yet (estimates in
-  `docs/PERFORMANCE.md`).
+  its tier on the board have not been measured yet. Scaled from the host by
+  how much slower the board runs Photograph, it may take some 20 to 50
+  seconds on the board where Photograph takes 1.5 to 3 (an estimate, not a
+  measurement: `docs/PERFORMANCE.md`); the preview shows its progress and can
+  be cancelled.
 * SVG line drawings (the **Lines** look) are drawn as lines only: fills,
   stroke widths, text and embedded images are not drawn, and `<use>` is not
   followed. On an uploaded SVG the other looks convert its stored picture,
@@ -128,8 +131,8 @@ Measured figures are in `docs/PERFORMANCE.md`.
   does not fit is answered with "not enough memory" (HTTP 507) and can be
   repeated.
 * The application partition is 2.5 MB (ADR-000214) and the firmware uses
-  2,150,992 bytes of it (2026-12-05, with the line drawing of
-  REQ-CHAT-20261205-017): 470,448 bytes are left. The build fails
+  2,151,792 bytes of it (2026-12-05, with the line drawing of
+  REQ-CHAT-20261205-017): 469,648 bytes are left. The build fails
   with the reason when the image no longer fits (`firmware/size_check.py`).
 * The internal store (LittleFS) is 1.44 MB since ADR-000214 (was 1.94 MB).
   Without a memory card it holds about 40 pictures (fewer with their
@@ -147,9 +150,16 @@ Measured figures are in `docs/PERFORMANCE.md`.
   tone (Photo or Sketch) than in lines; they can be switched by hand, and
   the gallery's showcase pictures keep their named looks. A look that
   follows the picture's tone for these may come later. The accuracy was
-  measured on the gallery's 24 pictures; other pictures may do worse.
+  measured on the gallery's 24 pictures (92.4 at Tier 1, 92.1 at Tier 3;
+  profile 84.8, full moon 88.8, the lowest with fern 86.7); other pictures
+  may do worse. On the generated pictures and charts it averages 90.4, but a
+  soft, low-contrast picture is hatched nearly all over: clouds 70, the
+  regression set's low-contrast gradient 54, a smooth portrait 81
+  (`docs/audits/line-drawing-on-device.md` section 12).
 * **The line drawing crosses bare paper** where the picture's parts are
   apart: its one line joins them by the cheapest straight joins it finds.
+  On the 24 gallery pictures that is 25 cm on average at Tier 1 and up to
+  76 cm (saturn), 44 cm on average at Tier 5; the PC's drawings cross 8 cm.
 * **Going back to an older firmware** after this one: jobs are written as
   format version 2 and the settings as version 2, which older firmware
   refuses (jobs reported as unsupported; the settings file kept as

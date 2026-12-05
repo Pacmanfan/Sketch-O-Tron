@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -300,6 +302,51 @@ TEST(image_framing_crop_rotate_scale_detail) {
     REQUIRE_OK(frameImage(src, s, 1.4, small, capped));
     CHECK_EQ(capped.width(), small.maxWorkingWidth);
     CHECK_CODE(frameImage(GrayImage(), s, 1.4, kLimits, out), ErrorCode::InvalidArgument);
+}
+
+// Where framing puts the picture: the same rectangle frameImage fills (the
+// rest of the canvas white), and, unrounded, in any box (the line drawing
+// places the picture with it in the area inside the margin).
+TEST(image_framing_placement_is_where_the_canvas_holds_the_picture) {
+    GrayImage src;
+    REQUIRE(src.create(200, 100, 0));   // black: every pixel of the picture shows
+    ConversionSettings s;
+    for (double aspect : {1.4, 2.0, 1.0, 1.4914}) {
+        GrayImage out;
+        REQUIRE_OK(frameImage(src, s, aspect, kLimits, out));
+        const FramePlacement p = framePlacement(src.width(), src.height(), s, aspect, kLimits);
+        CHECK_EQ(p.canvasW, out.width());
+        CHECK_EQ(p.canvasH, out.height());
+        int x0 = out.width(), y0 = out.height(), x1 = -1, y1 = -1;
+        for (int y = 0; y < out.height(); y++)
+            for (int x = 0; x < out.width(); x++)
+                if (out.at(x, y) < 128) {
+                    x0 = std::min(x0, x);
+                    y0 = std::min(y0, y);
+                    x1 = std::max(x1, x);
+                    y1 = std::max(y1, y);
+                }
+        CHECK_EQ(x0, p.x);
+        CHECK_EQ(y0, p.y);
+        CHECK_EQ(x1 + 1, p.x + p.w);
+        CHECK_EQ(y1 + 1, p.y + p.h);
+    }
+    // In a box: fitted whole and unrounded, a zoom above 100 % clipped to it.
+    FrameFit f = fitFrame(200, 100, s, 519, 348);
+    CHECK(std::fabs(f.w - 519) < 1e-9);
+    CHECK(std::fabs(f.h - 259.5) < 1e-9);
+    s.set(Param::Scale, 200);
+    f = fitFrame(200, 100, s, 519, 348);
+    CHECK(std::fabs(f.w - 519) < 1e-9);
+    CHECK(std::fabs(f.h - 348) < 1e-9);
+    CHECK(std::fabs(f.rw - 100) < 1e-9);   // the middle half of the width shows
+    CHECK(std::fabs(f.rx - 50) < 1e-9);
+    // Rotated a quarter turn: the view is 100 x 200.
+    s = ConversionSettings();
+    s.set(Param::Rotation, 1);
+    f = fitFrame(200, 100, s, 519, 348);
+    CHECK(std::fabs(f.w - 174) < 1e-9);
+    CHECK(std::fabs(f.h - 348) < 1e-9);
 }
 
 TEST(image_conversion_is_reproducible_for_every_algorithm) {

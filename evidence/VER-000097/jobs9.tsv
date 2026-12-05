@@ -1,0 +1,9 @@
+tests/image_regression/images/fine_texture.png	tests/image_regression/images/fine_texture.png
+tests/image_regression/images/geometric.png	tests/image_regression/images/geometric.png
+tests/image_regression/images/high_contrast.png	tests/image_regression/images/high_contrast.png
+tests/image_regression/images/landscape.png	tests/image_regression/images/landscape.png
+tests/image_regression/images/line_drawing.png	tests/image_regression/images/line_drawing.png
+tests/image_regression/images/logo.png	tests/image_regression/images/logo.png
+tests/image_regression/images/low_contrast.png	tests/image_regression/images/low_contrast.png
+tests/image_regression/images/photo_detail.png	tests/image_regression/images/photo_detail.png
+tests/image_regression/images/portrait.png	tests/image_regression/images/portrait.png

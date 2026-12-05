@@ -121,8 +121,14 @@ picture:
   comparison.
 
 The three best looks are recommended, best first (a showcase picture: its
-own looks, best first). A picture with a line drawing recommends **Lines**
-first, then its two best looks, and its minutes are the drawing's. The difficulty adds two measurements that do not
+own looks, best first). **Lines** is one of the looks measured: for a picture
+without a line drawing it is the line drawing made on the device (at the tier
+of the embedded limits' work memory, Tier 3), and it is recommended where it
+scores best (in the current bundle, for 9 of the 15 generated pictures and
+charts). A picture with a line drawing recommends **Lines** first, then its
+two best other looks, and its minutes are the drawing's. The report
+(`build/gallery-analysis/report.md`) lists such a picture's drawing and the
+device's line drawing of it as two rows. The difficulty adds two measurements that do not
 depend on that choice, each 0–2 points:
 
 | Measurement | 0 | 1 | 2 |

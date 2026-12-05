@@ -1,0 +1,121 @@
+name	tier	K	ok	accuracy	score	precision	recall	chamfer_mm	tone	structure	minutes	movements	length_m	strokes	frame_ms	lines_ms	route_ms	plan_ms	total_ms	tiles	parts	joins	retraced	route_paper_cm	note	error
+cat	1	1.0000	1	94.35	88.47	0.9862	0.9793	0.116	0.8665	0.9029	10.96	3985	8.41	80	0.2	17.9	41.0	1.1	60.3	4	3	1292	500	9.7		
+cat	2	1.0000	1	94.45	88.77	0.9852	0.9795	0.114	0.8716	0.9037	10.12	3587	7.76	72	0.2	17.4	27.3	1.0	45.9	12	0	1135	296	13.7	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+cat	3	0.7500	1	94.63	89.64	0.9839	0.9752	0.117	0.8822	0.9107	10.19	3613	7.74	71	0.3	34.3	27.8	1.0	63.4	14	0	1001	347	7.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+cat	4	0.5000	1	94.24	89.00	0.9860	0.9687	0.118	0.8767	0.9033	10.76	3681	8.08	73	0.2	7.2	17.1	0.9	25.4	23	2	901	354	10.3	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+cat	5	0.3083	1	92.62	85.08	0.9771	0.9758	0.114	0.8262	0.8754	13.78	4850	9.45	88	0.6	22.2	47.0	1.6	71.4	116	0	719	196	13.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+elephant	1	1.0000	1	94.64	87.43	0.9946	0.9943	0.061	0.8457	0.9029	13.84	4013	11.67	81	0.5	56.4	33.6	1.1	91.7	6	2	1393	238	2.1		
+elephant	2	1.0000	1	94.53	87.23	0.9937	0.9942	0.061	0.8435	0.9011	14.25	4099	11.94	82	0.3	25.0	28.3	1.2	54.8	14	0	1353	279	3.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+elephant	3	0.7500	1	94.09	86.24	0.9925	0.9940	0.063	0.8355	0.8894	14.33	4111	12.03	81	0.3	14.2	28.5	1.2	44.2	16	4	1442	142	0.5	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+elephant	4	0.5000	1	94.23	86.63	0.9915	0.9943	0.084	0.8439	0.8888	14.90	4131	12.22	82	0.2	7.5	21.7	1.1	30.6	28	3	1203	269	4.7	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+elephant	5	0.3083	1	93.28	84.39	0.9892	0.9950	0.060	0.8183	0.8695	19.41	5972	14.40	109	0.2	5.2	30.8	4.6	40.9	139	0	912	178	5.2	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+butterfly	1	1.0000	1	95.39	90.25	0.9856	0.9908	0.092	0.8799	0.9250	12.20	4554	8.98	90	0.4	18.3	37.1	1.0	56.9	7	1	1589	397	5.0		
+butterfly	2	1.0000	1	95.10	89.73	0.9815	0.9921	0.105	0.8720	0.9226	12.31	4512	9.03	89	0.6	18.4	43.4	1.3	63.6	17	0	1620	374	8.7	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+butterfly	3	0.7500	1	94.90	89.42	0.9790	0.9922	0.087	0.8711	0.9173	12.46	4593	9.17	89	1.1	49.3	132.0	4.6	187.0	18	4	1592	311	4.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+butterfly	4	0.5000	1	95.14	90.24	0.9800	0.9883	0.115	0.8845	0.9202	13.30	4792	9.65	92	0.3	8.2	23.7	1.1	33.3	30	5	1193	580	11.5	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+butterfly	5	0.3083	1	93.48	86.75	0.9664	0.9932	0.093	0.8392	0.8958	15.57	5721	10.49	105	0.3	10.9	18.6	1.3	31.1	138	0	839	224	14.4	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+owl	1	1.0000	1	93.48	84.23	0.9987	0.9942	0.036	0.8576	0.8270	33.26	8787	29.01	177	0.7	57.5	83.1	2.1	143.4	12	4	2809	354	7.5		
+owl	2	1.0000	1	93.50	84.28	0.9992	0.9937	0.035	0.8587	0.8270	33.79	8889	29.36	178	0.3	56.5	51.2	2.3	110.3	33	0	2698	442	6.3	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+owl	3	0.7500	1	93.15	83.54	0.9975	0.9937	0.038	0.8547	0.8161	34.10	8828	29.49	177	0.3	29.9	51.5	2.2	83.8	36	5	2721	374	3.6	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+owl	4	0.5000	1	92.78	82.54	0.9989	0.9933	0.035	0.8461	0.8046	35.89	8964	30.70	180	0.3	18.1	61.2	2.5	82.1	57	13	2632	493	11.7	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+owl	5	0.3083	1	91.49	79.48	0.9973	0.9928	0.036	0.8206	0.7690	41.82	10816	33.93	202	0.3	18.8	61.2	2.4	82.7	255	0	2227	361	8.8	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+eagle	1	1.0000	1	94.83	90.31	0.9901	0.9671	0.102	0.8886	0.9177	12.79	5125	9.49	101	0.3	29.7	47.1	4.1	81.2	7	1	1550	571	11.6		
+eagle	2	1.0000	1	94.44	89.75	0.9835	0.9678	0.107	0.8821	0.9129	12.64	5071	9.37	99	0.3	30.2	30.0	1.4	61.8	16	0	1464	520	17.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+eagle	3	0.7500	1	93.82	89.11	0.9713	0.9679	0.131	0.8774	0.9049	12.51	4810	9.38	95	0.3	18.7	34.4	2.4	55.8	18	2	1419	415	15.1	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+eagle	4	0.5000	1	93.56	88.78	0.9743	0.9606	0.120	0.8774	0.8983	13.24	4947	9.67	98	0.3	12.8	55.9	1.4	70.4	27	4	1186	580	28.2	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+eagle	5	0.3083	1	91.98	86.17	0.9552	0.9616	0.149	0.8452	0.8783	15.57	5740	10.84	106	0.3	4.9	18.2	1.3	24.7	128	0	779	382	34.6	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+ancient-tree	1	1.0000	1	91.18	83.87	0.9755	0.9460	0.151	0.8393	0.8381	10.73	4653	8.14	94	0.3	21.0	42.1	1.3	64.6	4	4	1180	621	31.0		
+ancient-tree	2	1.0000	1	91.48	84.66	0.9743	0.9466	0.157	0.8483	0.8448	10.78	4697	7.94	94	0.3	41.7	133.4	11.2	186.6	16	0	1146	718	33.6	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+ancient-tree	3	0.7500	1	90.88	83.83	0.9720	0.9401	0.160	0.8429	0.8336	10.51	4432	7.80	88	0.3	11.4	19.5	1.1	32.3	16	1	1092	485	27.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+ancient-tree	4	0.5000	1	90.10	83.47	0.9646	0.9265	0.181	0.8480	0.8214	11.19	4476	8.13	89	0.3	6.9	17.4	1.1	25.6	24	2	918	630	39.3	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+ancient-tree	5	0.3083	1	88.77	78.39	0.9637	0.9503	0.154	0.7949	0.7729	14.71	5884	9.74	108	0.3	4.4	17.1	1.5	23.3	132	0	534	404	27.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+lone-tree	1	1.0000	1	92.01	83.26	0.9800	0.9768	0.099	0.8168	0.8484	17.32	4993	14.52	99	0.2	49.1	49.4	1.8	100.4	8	1	1426	515	24.6		
+lone-tree	2	1.0000	1	91.90	83.06	0.9784	0.9777	0.102	0.8187	0.8424	18.25	5191	15.17	103	0.2	54.5	41.9	1.8	98.3	20	0	1620	620	29.1	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+lone-tree	3	0.7500	1	91.68	82.51	0.9792	0.9766	0.105	0.8127	0.8375	18.03	5063	14.98	101	0.3	32.4	39.4	1.7	73.8	19	1	1468	480	21.5	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+lone-tree	4	0.5000	1	91.35	82.40	0.9742	0.9723	0.115	0.8119	0.8360	18.68	4942	15.35	101	0.2	15.4	35.1	1.7	52.5	32	5	1270	530	30.5	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+lone-tree	5	0.3083	1	90.75	80.75	0.9719	0.9764	0.104	0.8037	0.8114	22.79	6698	17.41	124	0.2	6.0	21.3	1.4	28.9	151	0	996	342	30.5	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+roses	1	1.0000	1	94.87	88.95	0.9871	0.9894	0.144	0.8503	0.9286	7.99	2760	6.30	55	0.2	12.1	15.6	0.7	28.5	4	0	820	127	2.2		
+roses	2	1.0000	1	94.76	88.53	0.9886	0.9895	0.139	0.8427	0.9279	8.47	2941	6.63	58	0.5	16.4	16.8	1.5	35.2	10	0	894	206	2.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+roses	3	0.7500	1	94.15	87.46	0.9842	0.9881	0.149	0.8356	0.9135	8.33	2865	6.52	56	0.2	7.8	14.6	0.7	23.2	11	2	840	144	1.4	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+roses	4	0.5000	1	94.63	88.50	0.9864	0.9878	0.145	0.8447	0.9252	8.64	2864	6.58	57	0.2	6.5	15.8	1.0	23.5	18	0	644	181	4.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+roses	5	0.3083	1	92.38	83.58	0.9774	0.9876	0.147	0.7801	0.8916	11.72	3996	8.21	73	0.7	11.0	37.0	4.4	53.1	93	0	536	137	7.5	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+fern	1	1.0000	1	87.40	84.96	0.9449	0.8415	0.798	0.9038	0.7954	1.73	978	1.54	20	0.2	9.6	1.8	0.2	11.9	1	0	55	102	12.3		
+fern	2	1.0000	1	85.75	83.02	0.9136	0.8410	0.836	0.8969	0.7635	1.87	1044	1.68	22	0.2	9.5	1.3	0.2	11.3	1	0	52	129	12.6	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+fern	3	0.7500	1	86.69	84.26	0.9470	0.8273	0.816	0.8976	0.7876	1.68	873	1.53	18	0.2	6.5	1.2	0.2	8.1	1	0	54	82	9.1	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+fern	4	0.5000	1	82.86	78.58	0.8988	0.8192	1.534	0.8703	0.7012	1.75	763	1.58	16	0.4	7.7	2.7	0.3	11.1	2	0	42	93	17.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+fern	5	0.3083	1	82.83	76.00	0.9106	0.8401	0.729	0.8274	0.6925	2.40	946	2.01	18	0.2	2.3	1.2	0.2	4.0	16	0	48	125	32.4	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+seashell	1	1.0000	1	94.08	88.30	0.9878	0.9712	0.161	0.8330	0.9330	9.41	3507	6.99	71	0.3	23.7	47.3	0.8	71.9	4	3	1264	355	5.8		
+seashell	2	1.0000	1	94.34	89.11	0.9870	0.9697	0.164	0.8489	0.9332	9.40	3549	6.86	71	0.3	16.1	19.8	0.8	37.0	13	0	1138	416	6.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+seashell	3	0.7500	1	94.14	88.89	0.9880	0.9648	0.166	0.8511	0.9268	8.74	3217	6.44	63	0.4	10.8	17.9	0.8	29.9	15	0	1015	157	2.7	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+seashell	4	0.5000	1	93.91	89.03	0.9861	0.9578	0.174	0.8546	0.9259	9.89	3699	7.07	72	0.3	5.6	20.1	0.9	26.8	22	3	938	429	6.5	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+seashell	5	0.3083	1	92.28	84.58	0.9820	0.9663	0.163	0.7971	0.8945	12.57	4686	8.30	85	0.4	5.0	20.1	1.5	27.0	115	0	567	194	11.8	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+pinecone	1	1.0000	1	93.94	87.74	0.9759	0.9855	0.470	0.8402	0.9146	8.68	2995	6.69	59	0.2	24.5	48.0	0.7	73.4	4	1	1105	205	1.1		
+pinecone	2	1.0000	1	94.94	89.39	0.9880	0.9848	0.177	0.8560	0.9317	8.46	2978	6.42	58	0.3	28.8	18.8	0.7	48.5	11	0	1067	177	2.1	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+pinecone	3	0.7500	1	94.71	88.95	0.9883	0.9829	0.177	0.8512	0.9279	8.67	2972	6.60	58	0.4	12.2	31.7	1.0	45.4	11	3	1031	199	0.8	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+pinecone	4	0.5000	1	94.68	89.31	0.9859	0.9794	0.187	0.8546	0.9315	9.36	3243	6.90	64	0.4	7.5	26.3	1.1	35.4	17	4	905	280	2.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+pinecone	5	0.3083	1	93.30	85.77	0.9862	0.9801	0.174	0.8070	0.9084	11.33	4003	7.78	73	0.2	2.8	12.6	1.0	16.5	94	0	605	157	2.6	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+pagoda	1	1.0000	1	95.30	89.09	0.9908	0.9980	0.076	0.8762	0.9055	16.96	5220	13.95	103	0.4	32.8	47.3	1.8	82.3	8	0	1654	223	5.6		
+pagoda	2	1.0000	1	95.03	88.71	0.9870	0.9981	0.071	0.8741	0.9000	17.95	5554	14.60	108	0.4	32.7	43.4	1.9	78.4	20	0	1762	362	10.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+pagoda	3	0.7500	1	94.91	88.66	0.9841	0.9974	0.080	0.8740	0.8992	17.86	5371	14.59	106	0.2	14.1	28.3	1.2	43.8	20	2	1572	319	7.4	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+pagoda	4	0.5000	1	94.45	87.77	0.9812	0.9969	0.083	0.8664	0.8890	19.05	5631	15.11	110	0.4	12.2	48.2	2.2	63.1	35	5	1479	398	17.1	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+pagoda	5	0.3083	1	94.00	86.99	0.9778	0.9958	0.071	0.8613	0.8784	24.07	7493	17.55	137	0.2	5.6	23.9	1.6	31.4	180	0	1073	267	15.0	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+city-skyline	1	1.0000	1	91.95	86.91	0.9812	0.9266	0.193	0.8508	0.8873	6.25	2061	5.10	41	0.3	15.6	19.9	0.5	36.2	2	2	625	224	10.8		
+city-skyline	2	1.0000	1	91.47	86.81	0.9703	0.9223	0.221	0.8554	0.8809	5.81	1928	4.75	38	0.2	14.7	7.8	0.5	23.2	6	0	514	164	10.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+city-skyline	3	0.7500	1	91.53	86.75	0.9765	0.9195	0.199	0.8600	0.8750	5.70	1887	4.62	37	0.3	12.4	8.7	0.5	21.8	8	0	481	134	8.5	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+city-skyline	4	0.5000	1	90.90	86.05	0.9791	0.9063	0.206	0.8528	0.8682	6.19	1894	4.98	38	0.4	6.7	11.7	0.7	19.5	10	1	487	214	9.2	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+city-skyline	5	0.3083	1	89.76	83.53	0.9567	0.9223	0.217	0.8278	0.8428	6.91	2165	5.23	40	0.3	3.0	61.6	0.5	65.3	54	0	435	92	17.7	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+stone-bridge	1	1.0000	1	92.67	85.27	0.9647	0.9876	0.122	0.8608	0.8446	19.11	5891	15.83	117	0.4	38.1	55.2	2.1	95.8	8	1	1780	453	27.7		
+stone-bridge	2	1.0000	1	92.27	84.49	0.9622	0.9873	0.127	0.8574	0.8324	19.61	5993	16.16	118	0.2	55.9	58.3	5.4	119.9	20	0	1757	541	30.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+stone-bridge	3	0.7500	1	92.17	84.21	0.9633	0.9864	0.121	0.8550	0.8292	19.20	5710	15.76	112	3.2	32.4	54.1	4.4	94.1	24	0	1677	396	22.6	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+stone-bridge	4	0.5000	1	92.04	84.06	0.9631	0.9845	0.126	0.8521	0.8291	20.48	6018	16.56	120	0.4	12.2	44.4	2.1	59.0	34	6	1641	582	36.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+stone-bridge	5	0.3083	1	90.63	80.97	0.9557	0.9862	0.128	0.8245	0.7949	24.47	7535	18.46	139	0.9	25.3	152.0	9.3	187.5	176	0	1405	334	31.7	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+gothic-cathedral	1	1.0000	1	94.79	88.28	0.9867	0.9960	0.230	0.8685	0.8971	12.02	3302	10.30	66	0.2	19.0	23.6	0.8	43.6	5	1	1008	99	0.2		
+gothic-cathedral	2	1.0000	1	95.14	88.67	0.9931	0.9959	0.101	0.8680	0.9055	12.44	3433	10.53	68	2.1	107.6	111.9	5.0	226.6	15	0	1067	148	1.5	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+gothic-cathedral	3	0.7500	1	95.03	88.55	0.9906	0.9963	0.103	0.8690	0.9021	12.38	3346	10.51	65	0.2	12.0	16.4	0.8	29.4	14	0	952	138	0.7	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+gothic-cathedral	4	0.5000	1	94.77	88.08	0.9902	0.9944	0.104	0.8641	0.8975	13.06	3474	10.82	68	1.0	6.4	16.3	0.8	24.5	24	1	919	142	3.6	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+gothic-cathedral	5	0.3083	1	93.94	85.75	0.9932	0.9949	0.096	0.8215	0.8935	16.61	4517	12.90	82	0.4	7.8	27.3	1.5	36.9	108	0	755	145	1.8	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+saturn	1	1.0000	1	92.16	85.47	0.9656	0.9667	0.138	0.8117	0.8978	9.72	2804	8.27	55	0.4	29.7	23.0	1.0	54.1	4	0	837	328	39.4		
+saturn	2	1.0000	1	91.23	83.93	0.9531	0.9689	0.235	0.7997	0.8788	10.13	2799	8.66	55	0.3	32.8	20.7	0.7	54.4	9	0	875	290	41.5	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+saturn	3	0.7500	1	91.76	84.99	0.9578	0.9677	0.144	0.8133	0.8864	10.03	2851	8.55	55	0.3	19.7	19.3	0.8	40.0	9	2	830	299	38.2	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+saturn	4	0.5000	1	91.62	84.81	0.9600	0.9633	0.143	0.8094	0.8868	9.91	2643	8.37	52	0.4	9.6	14.3	0.9	25.2	14	0	596	272	36.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+saturn	5	0.3083	1	90.12	81.23	0.9457	0.9757	0.137	0.7728	0.8519	13.23	4008	10.31	74	0.2	4.0	14.3	0.9	19.5	86	0	700	240	41.5	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+full-moon	1	1.0000	1	88.73	72.05	0.9985	0.9985	0.030	0.6862	0.7548	24.38	3745	23.62	79	0.5	73.9	27.3	0.9	102.6	4	3	1191	171	3.2		
+full-moon	2	1.0000	1	88.85	72.47	0.9968	0.9986	0.037	0.6894	0.7600	24.58	3747	23.75	77	0.4	76.3	23.7	1.3	101.7	15	0	1082	154	4.5	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+full-moon	3	0.7500	1	88.80	72.27	0.9979	0.9987	0.030	0.6944	0.7509	24.59	3698	23.71	77	0.3	35.4	16.9	0.9	53.5	16	1	1118	158	2.8	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+full-moon	4	0.5000	1	88.55	71.70	0.9973	0.9983	0.037	0.6922	0.7418	25.37	3828	24.26	80	0.3	15.1	18.1	0.9	34.3	24	4	1053	185	4.3	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+full-moon	5	0.3083	1	87.62	69.32	0.9979	0.9986	0.029	0.6688	0.7176	29.39	5069	26.92	99	0.4	11.3	31.2	2.5	45.4	118	0	1115	217	3.6	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+spaceship	1	1.0000	1	92.33	88.02	0.9468	0.9575	0.280	0.8642	0.8961	5.43	2555	4.10	51	0.2	14.6	15.0	0.6	30.5	2	2	543	311	27.4		
+spaceship	2	1.0000	1	92.28	88.28	0.9446	0.9544	0.287	0.8718	0.8938	5.49	2620	4.04	52	0.2	14.5	8.0	0.6	23.3	8	0	495	388	26.1	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+spaceship	3	0.7500	1	91.32	87.54	0.9283	0.9486	0.304	0.8737	0.8771	5.27	2428	3.95	49	0.2	9.1	7.7	0.6	17.7	7	0	442	285	25.6	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+spaceship	4	0.5000	1	91.60	88.09	0.9352	0.9437	0.303	0.8800	0.8818	5.59	2490	4.07	51	0.4	10.7	9.2	0.9	21.1	12	0	328	402	26.7	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+spaceship	5	0.3083	1	89.85	83.79	0.9251	0.9532	0.282	0.8143	0.8615	6.97	3006	4.68	56	0.4	4.7	10.0	1.0	16.0	68	0	235	247	29.1	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+pocket-watch	1	1.0000	1	93.06	84.07	0.9911	0.9899	0.133	0.8062	0.8752	11.30	4066	8.79	81	0.6	34.0	67.9	1.5	104.1	4	4	1534	164	3.4		
+pocket-watch	2	1.0000	1	93.50	85.09	0.9922	0.9900	0.131	0.8197	0.8820	11.12	3902	8.60	77	0.2	20.7	21.5	1.1	43.4	14	0	1248	239	2.1	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+pocket-watch	3	0.7500	1	92.94	83.91	0.9900	0.9892	0.134	0.8091	0.8692	11.03	3915	8.50	75	0.2	11.6	25.0	1.0	37.9	15	4	1260	136	1.8	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+pocket-watch	4	0.5000	1	92.76	83.70	0.9905	0.9855	0.137	0.8108	0.8633	11.91	4122	8.97	80	0.4	6.0	20.7	0.9	28.1	23	5	1070	299	4.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+pocket-watch	5	0.3083	1	91.62	80.87	0.9883	0.9873	0.138	0.7630	0.8545	15.24	5523	10.39	100	0.2	3.8	18.1	1.3	23.4	134	0	788	167	5.1	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+profile	1	1.0000	1	88.09	70.90	0.9911	0.9998	0.185	0.5528	0.8653	7.54	459	7.83	9	0.3	30.6	1.9	0.1	32.9	1	0	116	1	0.0		
+profile	2	1.0000	1	88.27	71.28	0.9922	0.9998	0.183	0.5604	0.8652	8.04	562	8.28	12	0.4	41.9	4.8	0.2	47.3	2	0	219	22	0.0	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+profile	3	0.7500	1	88.62	72.54	0.9869	0.9999	0.186	0.5651	0.8857	8.04	507	8.29	11	0.3	16.5	4.2	0.1	21.1	2	1	211	14	0.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+profile	4	0.5000	1	87.95	70.87	0.9871	0.9999	0.189	0.5743	0.8430	8.41	550	8.65	12	0.3	6.6	3.7	0.2	10.7	4	2	224	58	3.7	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+profile	5	0.3083	1	88.06	71.00	0.9886	1.0000	0.185	0.5697	0.8504	8.66	638	8.81	14	0.3	3.0	2.7	0.2	6.2	17	0	231	22	3.1	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+celtic-knot	1	1.0000	1	96.26	91.64	0.9947	0.9922	0.058	0.8762	0.9567	25.88	9631	18.72	186	0.4	38.1	247.0	7.0	292.5	13	5	3624	814	5.8		
+celtic-knot	2	1.0000	1	96.62	92.41	0.9959	0.9928	0.055	0.8880	0.9601	25.00	9279	18.00	178	0.3	53.1	80.9	2.3	136.6	35	0	3333	640	7.3	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+celtic-knot	3	0.7500	1	96.20	91.80	0.9914	0.9914	0.058	0.8835	0.9525	25.05	9378	17.97	179	1.2	19.7	83.1	2.1	106.1	37	6	3393	525	2.7	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+celtic-knot	4	0.5000	1	96.18	91.80	0.9933	0.9886	0.060	0.8851	0.9510	27.43	9971	19.49	190	0.4	16.6	114.3	6.6	137.9	61	17	2826	975	16.8	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+celtic-knot	5	0.3083	1	94.64	88.86	0.9848	0.9851	0.062	0.8498	0.9275	32.28	12002	21.46	219	0.3	6.1	44.8	2.8	53.9	278	0	1727	653	16.6	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+impossible-triangle	1	1.0000	1	93.73	87.58	0.9574	1.0000	0.534	0.8087	0.9429	2.33	655	1.89	13	0.4	40.7	15.6	0.2	56.9	1	0	236	25	0.1		
+impossible-triangle	2	1.0000	1	93.09	86.85	0.9465	1.0000	0.587	0.8039	0.9331	2.42	667	1.98	13	0.4	13.1	4.9	0.2	18.6	2	0	230	28	0.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+impossible-triangle	3	0.7500	1	90.74	84.37	0.9047	0.9999	1.535	0.7923	0.8950	2.52	623	2.11	12	0.2	15.1	12.8	0.3	28.4	2	1	225	60	0.9	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+impossible-triangle	4	0.5000	1	92.62	86.77	0.9328	1.0000	0.637	0.8113	0.9241	2.56	713	2.08	13	0.2	3.0	3.1	0.2	6.5	4	1	190	97	2.5	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+impossible-triangle	5	0.3083	1	92.49	86.73	0.9296	0.9993	0.568	0.8127	0.9220	2.76	770	2.15	14	0.2	1.8	1.9	0.2	4.0	20	0	133	23	2.4	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+flower-of-life	1	1.0000	1	95.57	90.02	0.9857	1.0000	0.098	0.8633	0.9370	12.53	6095	8.67	119	0.4	25.2	54.8	2.0	82.4	8	1	1924	651	4.6		
+flower-of-life	2	1.0000	1	95.67	90.21	0.9863	1.0000	0.098	0.8664	0.9379	12.66	6103	8.69	119	1.5	95.2	85.5	2.0	184.2	19	0	1887	653	4.3	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+flower-of-life	3	0.7500	1	95.07	89.50	0.9762	0.9999	0.105	0.8663	0.9236	11.84	5601	8.29	111	0.2	11.4	29.6	1.2	42.4	21	2	1794	345	3.5	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+flower-of-life	4	0.5000	1	94.75	89.05	0.9721	0.9991	0.114	0.8630	0.9180	13.26	6174	8.88	127	0.4	19.9	66.9	10.9	98.0	38	1	1359	717	13.8	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+flower-of-life	5	0.3083	1	90.81	82.02	0.9360	0.9996	0.124	0.7593	0.8811	18.40	7786	11.56	141	0.2	4.1	24.5	1.7	30.5	184	0	904	379	19.2	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+bird-tessellation	1	1.0000	1	94.55	87.89	0.9899	0.9897	0.078	0.8401	0.9177	20.21	6695	16.52	133	0.2	28.4	40.7	1.7	70.9	8	1	1768	574	15.7		
+bird-tessellation	2	1.0000	1	94.46	87.55	0.9908	0.9905	0.048	0.8335	0.9175	20.96	6821	17.03	136	1.6	125.3	47.9	2.4	177.2	24	0	1857	654	21.8	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+bird-tessellation	3	0.7500	1	94.52	87.85	0.9890	0.9902	0.050	0.8375	0.9194	20.57	6715	16.56	133	0.4	41.1	76.1	2.3	119.9	23	0	1686	518	17.2	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+bird-tessellation	4	0.5000	1	94.31	87.56	0.9881	0.9880	0.051	0.8363	0.9150	21.40	6661	17.03	133	0.2	9.4	26.3	1.5	37.4	39	3	1365	614	27.3	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+bird-tessellation	5	0.3083	1	92.79	84.22	0.9782	0.9920	0.055	0.7978	0.8866	27.44	8834	20.02	164	0.2	6.3	30.5	2.0	39.1	204	0	1255	460	29.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	

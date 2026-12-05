@@ -1127,9 +1127,11 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
 class LineWriter {
 public:
     LineWriter(StrokeStore& out, const InkMap& ink, LineRouteStats& st) : out_(out), ink_(ink), st_(st) {}
-    void frame(int w, int h) {
+    void frame(int w, int h, float ox, float oy) {
         w_ = static_cast<float>(w);
         h_ = static_cast<float>(h);
+        ox_ = ox;
+        oy_ = oy;
     }
     bool init(Budget& b) {
         if (!b.take((kRecordPoints + 1) * sizeof(Pt) + 16)) return false;
@@ -1145,8 +1147,7 @@ public:
     bool add(const Pt& q) {
         const Pt p(clampT(q.x, 0.0f, w_), clampT(q.y, 0.0f, h_));
         if (rec_.size() == kRecordPoints) {
-            if (!out_.add(rec_)) return false;
-            rec_.clear();
+            if (!flush()) return false;
             rec_.push_back(last_);
         }
         if (any_) {
@@ -1161,22 +1162,28 @@ public:
         return true;
     }
     void newTile() { tileStart_ = true; }
-    bool finish() {
-        if (rec_.empty()) return true;
-        const bool ok = out_.add(rec_);
-        rec_.clear();
-        return ok;
-    }
+    bool finish() { return rec_.empty() || flush(); }
     bool any() const { return any_; }
     const Pt& last() const { return last_; }
 
 private:
     StrokeStore& out_;
+    // A record goes out in the larger frame (the offset); the route goes on in its own.
+    bool flush() {
+        for (Pt& p : rec_) {
+            p.x += ox_;
+            p.y += oy_;
+        }
+        const bool ok = out_.add(rec_);
+        rec_.clear();
+        return ok;
+    }
+
     const InkMap& ink_;
     LineRouteStats& st_;
     Stroke rec_;
     Pt last_;
-    float w_ = 0, h_ = 0;
+    float w_ = 0, h_ = 0, ox_ = 0, oy_ = 0;
     bool any_ = false, tileStart_ = false;
 };
 
@@ -1271,7 +1278,7 @@ Status Router::run() {
     w_ = in_.frameWidth();
     h_ = in_.frameHeight();
     if (w_ <= 0 || h_ <= 0 || w_ > 2000 || h_ > 2000) return makeError(ErrorCode::InvalidArgument, "The strokes have no working frame");
-    writer_.frame(w_, h_);
+    writer_.frame(w_, h_, o_.offsetX, o_.offsetY);
     if (!writer_.init(budget_)) return tooLarge();
     if (in_.empty()) return Status::Ok();
     // counting grids: a sixteenth of the memory (64 to 1024 cells)

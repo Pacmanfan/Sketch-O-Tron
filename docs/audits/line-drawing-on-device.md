@@ -26,6 +26,10 @@ measurement and chooses the design. Nothing in `core/` is changed yet.
 > (§9 step 6). The memory figures for the device are **estimates**: counts
 > measured by the prototype, multiplied by planned data layouts. They were
 > **not** measured on the board, and the board was not used.
+>
+> **Step 6 (§12) has replaced the accuracy estimates** of §7.4 with the C++
+> port's measurements, which are the figures of record (SOT-GAL-007). The
+> board figures (step 7) are still to come.
 
 ### Reading this report
 
@@ -633,7 +637,8 @@ copy, that gives 95.6 (§10, item 2).
 **Expected, Wi-Fi off: 92.9 ± 0.5 (port), 91.7–93.9 (pictures).**
 Expected, Wi-Fi on: 92.2 ± 0.5, 91.1–93.1.
 
-The figure of record comes from the C++ port (§9 step 6).
+The figure of record comes from the C++ port (§9 step 6): **§12**, Tier 1
+92.36, Tier 3 92.09.
 
 ### 7.5 Flash
 
@@ -819,3 +824,214 @@ directory:
 
 `results.tsv.gz` holds every scored drawing: one row per picture and
 configuration, with the counts the memory model uses.
+
+## 12. Accuracy of record: the C++ port (step 6)
+
+**Measured (C++).** `sot-art-lab score-lines` (`tools/art_lab/art_lab.cpp`) draws
+each picture's stored copy (the `.gray` the gallery holds, as the device keeps it)
+with the **Lines** look through the device's own pipeline: the embedded limits with
+exactly each tier's work memory, the owner's machine (559 × 388 units, margin 20).
+It scores the planned path against the original as `score-svg` does, with
+accuracy = 100 × (0.6 F1 + 0.2 tone + 0.2 structure), and `paper.py` (VER-000097)
+applies this report's paper-crossed measure (`proto.paper_cm`) to the same paths.
+The 95 % intervals are a bootstrap over the pictures (20,000 resamples); the
+prototype's figures are §7.4's. Commit of record: the step 6 commit of
+REQ-CHAT-20261205-017.
+
+### 12.1 The 24 pictures, per tier
+
+| Tier | K | Needs | Accuracy (95 % CI) | Prototype | Difference | Lowest | Against the PC (CI) | Against the best raster look (CI); better on | Lowest precision / recall | Paper crossed, cm: mean / max | Minutes: mean / max |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1.00 | 44 KB | **92.36** (91.3–93.3) | 92.85 | -0.49 | 84.8 | -2.19 (-3.3 to -1.3) | +18.1 (+15.5 to +20.6); 24 of 24 | 0.945 / 0.842 | 25.5 / 75.7 | 13.0 / 33.3 |
+| 2 | 1.00 | 31 KB | **92.27** (91.1–93.2) | 92.47 | -0.20 | 85.1 | -2.28 (-3.4 to -1.3) | +18.0 (+15.4 to +20.5); 24 of 24 | 0.914 / 0.841 | 26.6 / 77.2 | 13.2 / 33.8 |
+| 3 | 0.75 | 19 KB | **92.09** (91.1–93.0) | 92.18 | -0.09 | 86.0 | -2.46 (-3.5 to -1.6) | +17.8 (+15.3 to +20.2); 24 of 24 | 0.905 / 0.827 | 28.5 / 80.4 | 13.1 / 34.1 |
+| 4 | 0.50 | 13 KB | **91.85** (90.6–92.9) | 91.68 | +0.17 | 82.5 | -2.70 (-3.8 to -1.8) | +17.6 (+15.1 to +20.0); 24 of 24 | 0.899 / 0.819 | 30.2 / 72.8 | 13.8 / 35.9 |
+| 5 | 0.31 | 7 KB | **90.57** (89.4–91.5) | 89.11 | +1.46 | 82.0 | -3.98 (-4.9 to -3.1) | +16.3 (+14.0 to +18.5); 24 of 24 | 0.911 / 0.840 | 44.4 / 109.6 | 17.0 / 41.8 |
+
+The references are as in §7.4: the PC drawings 94.55, the best raster look per
+picture 74.30.
+
+* **Wi-Fi off** (Tier 1): 92.36, inside the expected 92.9 ± 0.5 and 91.7–93.9.
+* **Wi-Fi on** (Tier 3 expected): 92.09, inside 92.2 ± 0.5 and 91.1–93.1.
+* Every tier beats the best raster look on all 24 pictures.
+* These means and minima are recorded in SOT-GAL-007.
+
+### 12.2 Per picture
+
+| Picture | PC drawing | Best raster look | Tier 1 | Prototype Tier 1 | Tier 1 precision / recall | Tier 1 paper, cm | Tier 1 minutes | Tier 3 | Prototype Tier 3 | Tier 5 |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ancient-tree | 92.0 | 67.1 (outline_shade) | 90.1 | 91.1 | 0.976 / 0.946 | 49.3 | 10.7 | 90.0 | 90.3 | 88.0 |
+| bird-tessellation | 97.2 | 77.0 (photo) | 94.0 | 94.5 | 0.990 / 0.990 | 23.2 | 20.2 | 93.9 | 93.7 | 92.5 |
+| butterfly | 97.0 | 73.7 (outline_shade) | 94.5 | 95.6 | 0.986 / 0.991 | 36.1 | 12.2 | 94.0 | 94.7 | 92.7 |
+| cat | 95.1 | 75.7 (crosshatch) | 93.5 | 94.6 | 0.986 / 0.979 | 22.9 | 11.0 | 93.7 | 94.0 | 92.0 |
+| celtic-knot | 95.9 | 81.1 (photo) | 94.4 | 95.5 | 0.995 / 0.992 | 20.1 | 25.9 | 94.6 | 94.6 | 93.1 |
+| city-skyline | 93.2 | 67.5 (crosshatch) | 91.7 | 90.7 | 0.981 / 0.927 | 31.1 | 6.2 | 91.2 | 90.7 | 89.5 |
+| eagle | 97.2 | 69.8 (outline_shade) | 94.9 | 95.0 | 0.990 / 0.967 | 27.7 | 12.8 | 93.8 | 93.8 | 92.0 |
+| elephant | 97.3 | 80.9 (crosshatch) | 93.5 | 94.5 | 0.995 / 0.994 | 16.2 | 13.8 | 93.2 | 93.8 | 92.5 |
+| fern | 89.1 | 63.9 (sketch) | 86.7 | 86.5 | 0.945 / 0.842 | 27.6 | 1.7 | 86.0 | 85.4 | 82.0 |
+| flower-of-life | 95.9 | 62.4 (photo) | 94.4 | 95.3 | 0.986 / 1.000 | 25.4 | 12.5 | 94.0 | 94.4 | 89.9 |
+| full-moon | 94.5 | 80.0 (crosshatch) | 88.8 | 89.6 | 0.999 / 0.999 | 8.4 | 24.4 | 88.9 | 89.1 | 87.7 |
+| gothic-cathedral | 94.3 | 81.9 (crosshatch) | 93.3 | 94.1 | 0.987 / 0.996 | 4.1 | 12.0 | 93.7 | 94.4 | 92.7 |
+| impossible-triangle | 95.8 | 72.8 (crosshatch) | 92.4 | 93.2 | 0.957 / 1.000 | 1.4 | 2.3 | 89.8 | 90.5 | 91.3 |
+| lone-tree | 93.6 | 75.4 (photo) | 92.7 | 92.5 | 0.980 / 0.977 | 49.0 | 17.3 | 92.3 | 91.8 | 91.5 |
+| owl | 90.8 | 83.4 (photo) | 93.2 | 92.5 | 0.999 / 0.994 | 22.1 | 33.3 | 92.9 | 92.3 | 91.0 |
+| pagoda | 97.2 | 74.5 (crosshatch) | 94.2 | 94.8 | 0.991 / 0.998 | 22.5 | 17.0 | 94.0 | 94.5 | 93.2 |
+| pinecone | 92.9 | 76.1 (crosshatch) | 93.2 | 94.8 | 0.976 / 0.986 | 11.0 | 8.7 | 93.8 | 94.5 | 92.5 |
+| pocket-watch | 92.5 | 71.3 (crosshatch) | 91.9 | 93.4 | 0.991 / 0.990 | 7.8 | 11.3 | 92.0 | 92.6 | 90.7 |
+| profile | 96.1 | 82.0 (crosshatch) | 84.8 | 85.1 | 0.991 / 1.000 | 0.3 | 7.5 | 86.3 | 85.4 | 85.3 |
+| roses | 95.9 | 77.4 (crosshatch) | 94.8 | 95.1 | 0.987 / 0.989 | 7.0 | 8.0 | 94.1 | 94.1 | 92.4 |
+| saturn | 95.4 | 76.4 (crosshatch) | 92.2 | 91.9 | 0.966 / 0.967 | 75.7 | 9.7 | 91.8 | 91.5 | 90.2 |
+| seashell | 94.3 | 74.3 (crosshatch) | 94.1 | 94.6 | 0.988 / 0.971 | 23.6 | 9.4 | 94.1 | 93.6 | 92.3 |
+| spaceship | 93.1 | 61.6 (outline_shade) | 91.5 | 91.5 | 0.947 / 0.958 | 26.9 | 5.4 | 90.6 | 90.5 | 89.3 |
+| stone-bridge | 92.9 | 77.1 (crosshatch) | 91.8 | 92.2 | 0.965 / 0.988 | 72.6 | 19.1 | 91.5 | 91.8 | 89.7 |
+
+### 12.3 The differences from the prototype
+
+Two placement errors were found and corrected in step 6. Both moved the whole
+drawing; neither changed a stroke.
+
+1. **The picture's place in the area.** The canvas holds the picture at a whole
+   canvas pixel: a square picture in the 160 × 107 canvas sits at x = 26 of 53
+   spare pixels, half a pixel (1.6 units) left of the middle. The port first
+   made its lines from the whole canvas and kept that error; the prototype
+   framed the picture alone and centred it exactly.
+   * Before: Tier 1 92.09 and 40.2 cm of paper.
+   * Now stages A-C read only the picture's pixels (`framePlacement`) and the
+     route writes its line where `fitFrame` puts the picture in the area,
+     exactly.
+   * With only this change the port matched the prototype within 0.22 at
+     every tier: 92.78, 92.69, 92.14, 91.58, 89.11 (paper 22.7, 23.9, 30.0,
+     36.5, 74.6 cm).
+2. **Half a working pixel.** The stages give a pixel's centre as its index
+   (as OpenCV and the prototype do). The frame the planner maps, like every
+   other style's, has pixel i over [i, i + 1). Everything was drawn half a
+   working pixel up and left: 0.5 units at K = 1, 1.6 at Tier 5. The route now
+   adds the half pixel (`looks_lines_draws_the_picture_exactly_where_framing_centres_it`:
+   a disc's middle within 0.5 units at every tier; before, 1-1.5 off at
+   Tiers 3-5).
+   * Tiers 4 and 5 gain 0.27 and 1.46; Tier 3 is unchanged (-0.05).
+   * Tiers 1 and 2 lose 0.42 under the measure of record. At K = 1 every
+     traced point now lies on half a unit and the planner rounds it up, so the
+     drawing is 0.5 units (0.13 mm) right and down instead of left and up. And
+     the measure's tone and structure reference is itself the framed canvas,
+     with the same whole-pixel placement: up to 1.6 units left and up of where
+     the picture belongs. It favours drawings left and up.
+   * With an exactly placed tone and structure reference
+     (`score-lines --exact-reference`) the corrected drawing scores 93.14,
+     93.04, 92.77, 92.50, 91.23 at Tiers 1-5, and moving it by a unit in any
+     direction lowers it (a shift of the planned path before scoring, measured
+     with a temporary change kept as `shift.patch` in VER-000097):
+
+     | Shift of the path (units) | Tier 1 | Tier 3 | Tier 5 |
+     |---|---:|---:|---:|
+     | none | **93.14** | **92.77** | **91.23** |
+     | x − 1 | 92.89 | 92.38 | 90.84 |
+     | x + 1 | 92.31 | 92.06 | 90.67 |
+     | y − 1 | 93.06 | 92.55 | 91.06 |
+     | y + 1 | 91.84 | 91.64 | 90.08 |
+
+   So the remaining differences from the prototype (Tier 1 −0.49, Tier 5
+   +1.46) are the prototype's half-pixel error and the measure's whole-pixel
+   reference, not the port. The measure of record is unchanged here: the PC
+   (94.55) and raster (74.30) figures were taken with it, and a change of the
+   measure would need them taken again. The raster looks are drawn from the
+   same canvas, so they carry the same whole-pixel placement on the paper.
+3. **Paper crossed** at Tier 1 rose from 22.7 to 25.5 cm with the half-pixel
+   correction (21.4 in the prototype) and fell at Tier 5 from 74.6 to 44.4 cm.
+   The measure reads its K = 2 mask at the nearest index, a quarter unit right
+   of and below the point. Read at the pixel holding the point (`paper.py
+   --centred`) it is 25.0, 26.2, 28.3, 29.9, 43.8 cm at Tiers 1-5.
+
+### 12.4 Pictures that played no part in the design (§10 items 5 and 6)
+
+The originals are the bundle's analysis pictures for the gallery, the files
+themselves for the regression set, and the rendered samples (`export-samples`).
+They had no part in choosing the defaults.
+
+The other 15 gallery pictures (generated art, showcase, calibration), original = the bundle's analysis PNG:
+
+| Tier | Accuracy (mean) | Lowest | Lowest precision / recall | Paper crossed, cm: mean / max | Minutes: mean / max |
+|---|---:|---:|---:|---:|---:|
+| 1 | 90.41 | 69.9 (clouds) | 0.572 / 0.997 | 39.6 / 184.8 | 11.8 / 21.7 |
+| 2 | 90.05 | 69.5 (clouds) | 0.566 / 0.997 | 44.4 / 181.9 | 11.9 / 21.1 |
+| 3 | 89.64 | 69.3 (clouds) | 0.570 / 0.997 | 48.0 / 182.4 | 12.0 / 21.8 |
+| 4 | 89.31 | 68.8 (clouds) | 0.573 / 0.996 | 59.7 / 179.7 | 12.9 / 23.8 |
+| 5 | 87.84 | 67.5 (clouds) | 0.551 / 0.993 | 73.7 / 224.8 | 14.9 / 24.8 |
+
+| Picture | Tier 1 | precision / recall | paper, cm | minutes | Tier 3 | Tier 5 |
+|---|---:|---:|---:|---:|---:|---:|
+| brick-wall | 93.1 | 0.934 / 0.997 | 31.9 | 21.7 | 92.5 | 91.7 |
+| cafe-wall | 94.1 | 0.964 / 1.000 | 6.4 | 19.9 | 93.8 | 93.3 |
+| cal-alignment | 96.4 | 0.975 / 0.998 | 13.4 | 8.0 | 94.2 | 89.2 |
+| cal-checker | 95.5 | 0.994 / 1.000 | 12.2 | 19.6 | 95.3 | 95.2 |
+| cal-circles | 93.4 | 0.927 / 1.000 | 43.0 | 9.2 | 92.4 | 88.7 |
+| cal-gradient | 88.1 | 0.860 / 1.000 | 31.0 | 11.8 | 88.0 | 86.3 |
+| cal-lines | 93.6 | 0.932 / 0.997 | 57.2 | 9.4 | 92.1 | 89.6 |
+| cal-resolution | 95.8 | 0.968 / 0.999 | 41.7 | 17.0 | 94.9 | 92.6 |
+| clouds | 69.9 | 0.572 / 1.000 | 184.8 | 14.6 | 69.3 | 67.5 |
+| f1-jet | 87.5 | 0.797 / 1.000 | 74.1 | 5.5 | 86.3 | 85.2 |
+| logo | 91.6 | 0.982 / 1.000 | 21.0 | 11.0 | 92.1 | 91.3 |
+| mandala | 96.5 | 0.988 / 0.999 | 11.5 | 12.6 | 95.5 | 93.6 |
+| shaded-sphere | 84.5 | 0.854 / 1.000 | 11.2 | 6.1 | 84.2 | 83.6 |
+| smooth-portrait | 80.8 | 0.873 / 1.000 | 50.9 | 7.1 | 79.9 | 79.1 |
+| spirograph | 95.3 | 0.955 / 1.000 | 3.9 | 3.0 | 94.0 | 90.6 |
+
+The 9 image-regression pictures (tests/image_regression/images), stored as the device stores them:
+
+| Tier | Accuracy (mean) | Lowest | Lowest precision / recall | Paper crossed, cm: mean / max | Minutes: mean / max |
+|---|---:|---:|---:|---:|---:|
+| 1 | 84.33 | 54.4 (low_contrast) | 0.218 / 0.989 | 34.3 / 117.5 | 15.8 / 40.5 |
+| 2 | 84.28 | 53.6 (low_contrast) | 0.218 / 0.989 | 35.7 / 120.7 | 16.1 / 41.6 |
+| 3 | 84.03 | 53.7 (low_contrast) | 0.218 / 0.981 | 38.4 / 122.1 | 16.1 / 41.9 |
+| 4 | 83.11 | 52.2 (low_contrast) | 0.216 / 0.976 | 41.4 / 130.4 | 18.0 / 52.3 |
+| 5 | 82.05 | 52.9 (low_contrast) | 0.217 / 0.934 | 53.1 / 162.8 | 22.8 / 89.4 |
+
+| Picture | Tier 1 | precision / recall | paper, cm | minutes | Tier 3 | Tier 5 |
+|---|---:|---:|---:|---:|---:|---:|
+| fine_texture | 88.6 | 0.999 / 1.000 | 2.6 | 40.5 | 87.9 | 81.7 |
+| geometric | 96.3 | 0.980 / 1.000 | 74.2 | 29.2 | 96.0 | 94.0 |
+| high_contrast | 88.9 | 0.986 / 1.000 | 8.1 | 13.4 | 88.4 | 88.6 |
+| landscape | 79.0 | 0.717 / 1.000 | 23.5 | 7.0 | 79.7 | 80.0 |
+| line_drawing | 93.6 | 0.915 / 0.989 | 9.5 | 1.3 | 93.2 | 86.7 |
+| logo | 91.6 | 0.982 / 1.000 | 22.0 | 11.2 | 92.1 | 91.2 |
+| low_contrast | 54.4 | 0.218 / 1.000 | 0.0 | 12.5 | 53.7 | 52.9 |
+| photo_detail | 86.0 | 0.793 / 1.000 | 117.5 | 19.9 | 85.9 | 84.3 |
+| portrait | 80.5 | 0.872 / 1.000 | 50.9 | 7.1 | 79.4 | 79.1 |
+
+The four bundled samples:
+
+| Tier | Accuracy (mean) | Lowest | Lowest precision / recall | Paper crossed, cm: mean / max | Minutes: mean / max |
+|---|---:|---:|---:|---:|---:|
+| 1 | 86.47 | 79.0 (Mountains) | 0.711 / 0.999 | 15.9 / 23.2 | 12.8 / 20.1 |
+| 2 | 86.65 | 79.4 (Mountains) | 0.710 / 0.999 | 19.6 / 31.4 | 13.0 / 20.0 |
+| 3 | 86.64 | 79.2 (Mountains) | 0.709 / 0.999 | 19.1 / 27.9 | 13.1 / 20.5 |
+| 4 | 86.03 | 77.9 (Mountains) | 0.701 / 0.999 | 21.8 / 38.3 | 14.0 / 22.3 |
+| 5 | 85.73 | 77.4 (Mountains) | 0.700 / 0.999 | 31.9 / 56.1 | 14.8 / 23.2 |
+
+| Picture | Tier 1 | precision / recall | paper, cm | minutes | Tier 3 | Tier 5 |
+|---|---:|---:|---:|---:|---:|---:|
+| Mountains | 79.0 | 0.711 / 1.000 | 11.3 | 12.9 | 79.2 | 77.4 |
+| Rings | 90.9 | 0.891 / 0.999 | 18.1 | 20.1 | 91.0 | 90.0 |
+| Sketch-O-Tron | 92.2 | 0.970 / 1.000 | 23.2 | 12.2 | 92.1 | 91.8 |
+| Sphere | 83.8 | 0.855 / 0.999 | 11.1 | 6.1 | 84.3 | 83.8 |
+
+* **Soft, low-contrast pictures are hatched nearly all over.** The tone rule
+  ("tone for all", §4) hatches every area darker than its levels, and on these
+  pictures that is most of the picture. Precision then falls to 0.22
+  (`low_contrast`) and 0.57 (clouds), where the measure's ink is the edges.
+  These are recorded in `docs/KNOWN_LIMITATIONS.md`.
+* On these pictures recall is at least 0.93 at every tier: what they draw is not missed.
+
+### 12.5 Time, memory, flash
+
+* **Time** (host, per stage, and an estimate for the board): `docs/PERFORMANCE.md`,
+  "The line drawing per tier, host, and an estimate for the board". On the host
+  a whole conversion takes 44 ms at Tier 1 and 30 ms at Tier 3 on average.
+  Scaled by how much slower the board runs Photograph's path, that is roughly
+  20-50 s on the board. This is an estimate; step 7 measures it.
+* **Heap** of the whole conversion (64-bit host): Tier 1 64.1 KB, Tier 2
+  54.6 KB, Tiers 3-5 42.4 KB, within the device's 90 KiB at 160 px
+  (`memory_line_drawing_at_each_tier_converts_within_the_device_heap`).
+* **Flash:** `firmware.bin` is 2,151,792 bytes of the 2.5 MB (2,621,440 B)
+  partition, 469,648 B free.
+

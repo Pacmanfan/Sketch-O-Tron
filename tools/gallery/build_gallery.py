@@ -228,7 +228,9 @@ def main():
             m = measures[p["id"]]
             shutil.copy(svg, os.path.join(args.out, p["id"] + ".svg"))
             flags.append("svg")
-            rec = ["lines"] + rec[:2]
+            # its own drawing first (the look "lines" draws a picture's SVG where it has one),
+            # then its two best other looks
+            rec = ["lines"] + [k for k in rec if k != "lines"][:2]
             minutes = float(m["minutes"])
             report.append(f"| {p['name']} | lines (SVG, recommended; accuracy {float(m['accuracy']):.1f}, precision {float(m['precision']):.3f}, "
                           f"recall {float(m['recall']):.3f}, off by {float(m['chamfer_mm']):.2f} mm) | - | {float(m['structure']):.3f} | "
@@ -237,8 +239,9 @@ def main():
         index.append("\t".join(["P", p["id"], ",".join(p["categories"]), clean(p["name"]), difficulty(by_key), f"{minutes:.1f}",
                                 ",".join(rec), p["kind"], f"{w}x{h}", flags, clean(p["description"]), clean(p["source"]), clean(p["license"])]))
         for r in looks:
-            mark = " (recommended)" if r["look"] == rec[0] else ""
-            report.append(f"| {p['name']} | {r['look']}{mark} | {float(r['score']):.1f} | {float(r['structure']):.3f} | {float(r['tone']):.3f} | "
+            mark = " (recommended)" if r["look"] == rec[0] and not os.path.isfile(svg) else ""
+            label = r["look"] + (" (the line drawing made on the device)" if r["look"] == "lines" else "")
+            report.append(f"| {p['name']} | {label}{mark} | {float(r['score']):.1f} | {float(r['structure']):.3f} | {float(r['tone']):.3f} | "
                           f"{float(r['edges']):.3f} | {float(r['ssim']):.3f} | {float(r['minutes']):.1f} | {r['movements']} |")
     open(os.path.join(args.out, "index.tsv"), "w").write("\n".join(index) + "\n")
     shutil.copy(os.path.join(base, "PROVENANCE.md"), os.path.join(args.out, "PROVENANCE.md"))

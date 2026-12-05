@@ -1,0 +1,21 @@
+name	tier	K	ok	accuracy	score	precision	recall	chamfer_mm	tone	structure	minutes	movements	length_m	strokes	frame_ms	lines_ms	route_ms	plan_ms	total_ms	tiles	parts	joins	retraced	route_paper_cm	note	error
+Sketch-O-Tron	1	1.0000	1	92.16	82.70	0.9704	0.9996	0.065	0.7634	0.8906	12.17	2053	11.23	36	0.3	24.7	11.4	0.6	37.0	4	0	484	111	9.1		
+Sketch-O-Tron	2	1.0000	1	91.92	82.77	0.9616	0.9995	0.098	0.7713	0.8842	12.34	2061	11.33	36	0.5	32.9	8.6	0.5	42.4	11	0	574	68	17.4	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+Sketch-O-Tron	3	0.7500	1	92.08	83.09	0.9625	0.9995	0.083	0.7691	0.8927	12.03	1971	11.06	35	0.2	15.9	7.8	0.4	24.3	10	0	461	39	14.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+Sketch-O-Tron	4	0.5000	1	91.94	82.43	0.9669	0.9991	0.080	0.7652	0.8835	12.85	2151	11.75	39	0.3	8.5	12.0	0.5	21.3	17	3	561	94	11.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+Sketch-O-Tron	5	0.3083	1	91.78	83.31	0.9504	0.9993	0.093	0.7808	0.8854	14.56	2823	12.73	52	0.3	10.8	37.5	0.8	49.3	74	0	812	135	26.3	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+Rings	1	1.0000	1	90.93	85.99	0.8912	0.9994	0.114	0.8595	0.8603	20.07	4177	17.71	85	0.3	43.0	72.9	1.1	117.3	6	2	1715	338	6.1		
+Rings	2	1.0000	1	91.06	86.37	0.8906	0.9995	0.114	0.8641	0.8633	20.02	4130	17.72	83	0.3	66.7	53.7	1.2	121.9	16	0	1663	238	11.2	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+Rings	3	0.7500	1	91.00	86.17	0.8911	0.9995	0.115	0.8636	0.8597	20.48	4294	18.10	85	1.1	72.9	63.0	1.2	138.2	17	3	1694	303	9.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+Rings	4	0.5000	1	90.31	84.82	0.8866	0.9997	0.118	0.8565	0.8398	22.34	4643	19.65	90	0.7	18.6	46.8	1.1	67.3	25	12	1711	500	23.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+Rings	5	0.3083	1	89.98	84.74	0.8785	0.9988	0.123	0.8554	0.8393	23.16	5159	19.75	95	1.1	20.7	54.0	1.4	77.2	118	0	1691	283	27.9	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+Mountains	1	1.0000	1	78.98	72.83	0.7107	0.9999	2.020	0.7512	0.7055	12.90	1016	13.31	21	0.3	54.6	6.8	0.2	61.9	2	0	253	12	0.7		
+Mountains	2	1.0000	1	79.38	73.94	0.7095	0.9999	2.007	0.7513	0.7276	13.52	1117	13.85	26	0.3	63.0	6.3	0.3	69.9	4	0	490	22	0.9	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+Mountains	3	0.7500	1	79.20	73.60	0.7085	1.0000	2.011	0.7507	0.7213	13.91	1152	14.25	27	0.3	23.9	9.5	0.3	34.0	5	2	493	33	1.3	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+Mountains	4	0.5000	1	77.92	71.19	0.7009	1.0000	2.030	0.7408	0.6829	14.45	1368	14.66	31	0.3	19.2	17.6	0.4	37.5	9	1	540	76	2.9	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+Mountains	5	0.3083	1	77.41	70.07	0.6995	0.9997	2.075	0.7483	0.6531	15.02	1663	14.96	33	0.9	19.5	15.9	0.4	36.7	37	0	565	37	6.1	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
+Sphere	1	1.0000	1	83.82	71.32	0.8552	0.9989	0.582	0.7644	0.6619	6.12	660	6.14	13	0.3	58.7	3.7	0.2	62.9	1	0	219	39	0.4		
+Sphere	2	1.0000	1	84.22	71.58	0.8639	0.9989	0.361	0.7628	0.6688	6.09	643	6.10	13	0.4	29.9	3.6	0.2	34.1	2	0	239	33	1.8	Less detail: the free memory (31 KB) allowed line drawing tier 2 of 5 (1 px per unit).	
+Sphere	3	0.7500	1	84.28	71.75	0.8634	0.9993	0.534	0.7628	0.6721	6.08	630	6.09	13	0.3	15.6	5.7	0.3	21.9	2	1	271	36	1.0	Less detail: the free memory (19 KB) allowed line drawing tier 3 of 5 (0.75 px per unit).	
+Sphere	4	0.5000	1	83.93	70.58	0.8665	0.9994	0.409	0.7639	0.6477	6.23	672	6.25	14	0.3	5.7	5.3	0.2	11.4	4	2	303	26	4.4	Less detail: the free memory (13 KB) allowed line drawing tier 4 of 5 (0.5 px per unit).	
+Sphere	5	0.3083	1	83.75	70.44	0.8631	0.9995	0.356	0.7635	0.6452	6.64	834	6.51	16	0.3	3.4	4.0	0.3	8.0	21	0	322	24	4.2	Less detail: the free memory (7 KB) allowed line drawing tier 5 of 5 (0.31 px per unit).	
