@@ -91,3 +91,4 @@ WORK-000086 | completed | Phase 2.4: an upload is held once in memory (no copy o
 WORK-000087 | completed | On-device line drawing: design stage decided by measurement (resolution, defaults, substitutes, input, routing, budgets) | completed/WORK-000087-on-device-line-drawing-design-stage-deci.md | SOT-IMG-006, SOT-GAL-007, SOT-STO-003, SOT-PERF-001 | VER-000090
 WORK-000088 | completed | Phase 2.3: decode budget, a picture is decoded only when it fits | completed/WORK-000088-phase-2-3-decode-budget-a-picture-is-dec.md | SOT-STO-003 | VER-000089
 WORK-000089 | completed | Phase 2.1: memory diagnostics on the console and in GET /diagnostics | completed/WORK-000089-phase-2-1-memory-diagnostics-on-the-cons.md | SOT-DIAG-001 | VER-000091
+WORK-000090 | completed | Step 1: stroke IR v1 - integer 1/8-px delta-varint stroke records with header, CRC and completion record | completed/WORK-000090-step-1-stroke-ir-v1-integer-1-8-px-delta.md | SOT-STO-003 | VER-000092

@@ -1,12 +1,49 @@
 #include "drawing/stroke_store.h"
 
+#include <cmath>
 #include <cstring>
+
+#include "common/util.h"
 
 namespace sot {
 
 namespace {
-const size_t kHead = sizeof(uint32_t) + 2 * sizeof(Pt);   // count, first, last
+const size_t kHeader = 16;
+
+const Status kDamaged(ErrorCode::IoError, "The working file of the drawing could not be read");
+
+size_t putVarint(uint8_t* out, uint32_t v) {
+    size_t n = 0;
+    while (v >= 0x80) {
+        out[n++] = static_cast<uint8_t>(v | 0x80);
+        v >>= 7;
+    }
+    out[n++] = static_cast<uint8_t>(v);
+    return n;
 }
+
+uint32_t zig(int32_t v) { return (static_cast<uint32_t>(v) << 1) ^ static_cast<uint32_t>(v >> 31); }
+int32_t unzig(uint32_t v) { return static_cast<int32_t>(v >> 1) ^ -static_cast<int32_t>(v & 1); }
+
+int32_t quantize(float v) {
+    const double q = std::nearbyint(static_cast<double>(v) * kStrokeIrScale);
+    return static_cast<int32_t>(clampT(q, -1073741824.0, 1073741823.0));
+}
+
+void writeHeader(uint8_t* h, int w, int hgt, bool ordered) {
+    memset(h, 0, kHeader);
+    memcpy(h, "SOTS", 4);
+    h[4] = kStrokeIrVersion;
+    h[5] = ordered ? 1 : 0;
+    h[6] = static_cast<uint8_t>(kStrokeIrShift);
+    h[8] = static_cast<uint8_t>(w & 0xFF);
+    h[9] = static_cast<uint8_t>((w >> 8) & 0xFF);
+    h[10] = static_cast<uint8_t>(hgt & 0xFF);
+    h[11] = static_cast<uint8_t>((hgt >> 8) & 0xFF);
+}
+}  // namespace
+
+StrokeStore::StrokeStore() { clear(); }
 
 void StrokeStore::begin(IFileSystem* fs, const std::string& scratchPath, size_t memoryBytes) {
     clear();
@@ -19,10 +56,30 @@ void StrokeStore::clear() {
     if (spilled_ && fs_ && fs_->exists(scratch_)) fs_->remove(scratch_);
     std::string().swap(buf_);
     fileBytes_ = 0;
+    endAt_ = 0;
     count_ = 0;
     points_ = 0;
+    crc_ = 0;
+    frameW_ = frameH_ = 0;
+    ordered_ = false;
     spilled_ = false;
+    finished_ = false;
     status_ = Status::Ok();
+    uint8_t h[kHeader];
+    writeHeader(h, 0, 0, false);
+    buf_.assign(reinterpret_cast<const char*>(h), kHeader);
+}
+
+void StrokeStore::describe(int frameWidth, int frameHeight, bool ordered) {
+    if (count_ != 0 || spilled_ || buf_.size() < kHeader) return;   // only before the first stroke
+    frameW_ = clampT(frameWidth, 0, 0xFFFF);
+    frameH_ = clampT(frameHeight, 0, 0xFFFF);
+    ordered_ = ordered;
+    writeHeader(reinterpret_cast<uint8_t*>(&buf_[0]), frameW_, frameH_, ordered_);
+}
+
+void StrokeStore::put(const uint8_t* p, size_t n) {
+    buf_.append(reinterpret_cast<const char*>(p), n);
 }
 
 bool StrokeStore::flush() {
@@ -42,58 +99,129 @@ bool StrokeStore::flush() {
 
 bool StrokeStore::add(const Stroke& s) {
     if (!status_.ok()) return false;
+    if (finished_) {
+        status_ = makeError(ErrorCode::InvalidState, "A finished stroke store was written to");
+        return false;
+    }
     if (s.empty()) return true;
-    const size_t bytes = kHead + s.size() * sizeof(Pt);
-    if (bytes > 0xFFFFFFFFu - bytes || this->bytes() + bytes > 0xFFFFFFF0u) {
+    // The checksum covers the header too: it is final once the first record is written.
+    if (count_ == 0 && fileBytes_ == 0) crc_ = crc32(buf_.data(), kHeader, 0);
+    const uint32_t n = static_cast<uint32_t>(s.size());
+    // Worst case of the payload: 10 bytes a point (two 5-byte varints).
+    const uint64_t worst = 40 + static_cast<uint64_t>(n) * 10;
+    if (bytes() + worst > 0xFFFFFFF0u) {
         status_ = makeError(ErrorCode::TooLarge, "The drawing has too many strokes to plan");
         return false;
     }
-    // On storage the buffer is only a write buffer: it is emptied before it
-    // would outgrow its allowance (one stroke larger than that passes through).
-    if (fs_ && buf_.size() + bytes > memoryBytes_ && !flush()) return false;
-    const uint32_t n = static_cast<uint32_t>(s.size());
+    // The payload first, into the tail of the buffer, then the head before it.
+    uint8_t tmp[24];
     const size_t at = buf_.size();
-    buf_.resize(at + bytes);
-    char* p = &buf_[at];
-    memcpy(p, &n, sizeof(n));
-    memcpy(p + sizeof(n), &s.front(), sizeof(Pt));
-    memcpy(p + sizeof(n) + sizeof(Pt), &s.back(), sizeof(Pt));
-    memcpy(p + kHead, s.data(), s.size() * sizeof(Pt));
+    int32_t px = quantize(s.front().x), py = quantize(s.front().y);
+    const int32_t fx = px, fy = py;
+    const int32_t lx = quantize(s.back().x), ly = quantize(s.back().y);
+    std::string& b = buf_;
+    b.reserve(at + 40);
+    for (uint32_t i = 1; i + 1 < n; i++) {
+        const int32_t x = quantize(s[i].x), y = quantize(s[i].y);
+        size_t k = putVarint(tmp, zig(x - px));
+        k += putVarint(tmp + k, zig(y - py));
+        b.append(reinterpret_cast<const char*>(tmp), k);
+        px = x;
+        py = y;
+    }
+    const uint32_t payload = static_cast<uint32_t>(b.size() - at);
+    uint8_t hd[40];
+    size_t k = putVarint(hd, n);
+    k += putVarint(hd + k, payload);
+    k += putVarint(hd + k, zig(fx));
+    k += putVarint(hd + k, zig(fy));
+    k += putVarint(hd + k, zig(lx));
+    k += putVarint(hd + k, zig(ly));
+    b.insert(at, reinterpret_cast<const char*>(hd), k);
+    crc_ = crc32(b.data() + at, b.size() - at, crc_);
     count_++;
     points_ += n;
+    // On storage the buffer is only a write buffer: it is written out once
+    // it holds more than its allowance (one record larger than that passes through).
+    if (fs_ && buf_.size() > memoryBytes_ && !flush()) return false;
     return true;
 }
 
 Status StrokeStore::finish() {
     if (!status_.ok()) return status_;
+    if (finished_) return Status::Ok();
+    if (count_ == 0 && fileBytes_ == 0) crc_ = crc32(buf_.data(), kHeader, 0);
+    endAt_ = bytes();
+    const uint8_t marker = 0;
+    put(&marker, 1);
+    crc_ = crc32(&marker, 1, crc_);
+    uint8_t c[4] = {static_cast<uint8_t>(crc_ & 0xFF), static_cast<uint8_t>((crc_ >> 8) & 0xFF), static_cast<uint8_t>((crc_ >> 16) & 0xFF),
+                    static_cast<uint8_t>((crc_ >> 24) & 0xFF)};
+    put(c, 4);
     if (spilled_ && !flush()) return status_;
     if (spilled_) std::string().swap(buf_);
+    finished_ = true;
     return Status::Ok();
 }
 
 Status StrokeStore::open(Reader& r) const {
     r = Reader();
     if (!status_.ok()) return status_;
+    if (!finished_) return makeError(ErrorCode::InvalidState, "The strokes of the drawing are not complete");
     if (spilled_) {
         r.in_ = fs_->openRead(scratch_);
-        if (!r.in_) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
-        r.end_ = fileBytes_;
+        if (!r.in_) return kDamaged;
     } else {
         r.mem_ = &buf_;
-        r.end_ = buf_.size();
     }
+    r.end_ = endAt_;
+    r.next_ = kHeader;
     return Status::Ok();
 }
 
-bool StrokeStore::Reader::readAt(uint64_t pos, void* dst, size_t n) {
-    if (failed_ || pos + n > end_) {
-        failed_ = true;
-        return false;
+Status StrokeStore::verify() const {
+    Reader r;
+    Status st = open(r);
+    if (!st.ok()) return st;
+    const uint64_t total = endAt_ + 5;
+    uint32_t crc = 0;
+    uint8_t chunk[64];
+    for (uint64_t pos = 0; pos < endAt_ + 1;) {
+        const size_t n = static_cast<size_t>(std::min<uint64_t>(sizeof(chunk), endAt_ + 1 - pos));
+        for (size_t i = 0; i < n; i++) {
+            uint64_t p = pos + i;
+            if (!r.byteAt(p, chunk[i])) return kDamaged;
+        }
+        crc = crc32(chunk, n, crc);
+        pos += n;
     }
-    if (mem_) {
-        memcpy(dst, mem_->data() + pos, n);
-        return true;
+    uint8_t c[4];
+    for (int i = 0; i < 4; i++) {
+        uint64_t p = endAt_ + 1 + static_cast<uint64_t>(i);
+        if (!r.byteAt(p, c[i])) return kDamaged;
     }
+    const uint32_t stored = static_cast<uint32_t>(c[0]) | (static_cast<uint32_t>(c[1]) << 8) | (static_cast<uint32_t>(c[2]) << 16) |
+                            (static_cast<uint32_t>(c[3]) << 24);
+    if (stored != crc || total != bytes()) return makeError(ErrorCode::Corrupt, "The working file of the drawing is damaged");
+    uint8_t h[kHeader];
+    for (size_t i = 0; i < kHeader; i++) {
+        uint64_t p = i;
+        if (!r.byteAt(p, h[i])) return kDamaged;
+    }
+    if (memcmp(h, "SOTS", 4) != 0 || h[4] != kStrokeIrVersion || h[6] != kStrokeIrShift)
+        return makeError(ErrorCode::Corrupt, "The working file of the drawing is damaged");
+    StrokeInfo info;
+    Stroke pts;
+    uint32_t n = 0;
+    while (r.nextInfo(info)) {
+        if (!r.load(info, pts) || pts.size() != info.count) return kDamaged;
+        n++;
+    }
+    if (r.failed() || n != count_) return makeError(ErrorCode::Corrupt, "The working file of the drawing is damaged");
+    return Status::Ok();
+}
+
+bool StrokeStore::Reader::fill(uint64_t pos) {
     if (streamPos_ != pos) {
         // A short gap is read over: cheaper than a seek on flash.
         uint8_t skip[64];
@@ -104,47 +232,122 @@ bool StrokeStore::Reader::readAt(uint64_t pos, void* dst, size_t n) {
             streamPos_ += got;
         }
         if (streamPos_ != pos) {
-            if (!in_->seek(pos)) {
-                failed_ = true;
-                return false;
-            }
+            if (!in_->seek(pos)) return false;
             streamPos_ = pos;
         }
     }
-    uint8_t* out = static_cast<uint8_t*>(dst);
-    size_t done = 0;
-    while (done < n) {
-        const size_t got = in_->read(out + done, n - done);
-        if (got == 0) {
+    const size_t got = in_->read(buf_, sizeof(buf_));
+    if (got == 0) return false;
+    bufPos_ = pos;
+    bufLen_ = got;
+    streamPos_ += got;
+    return true;
+}
+
+bool StrokeStore::Reader::byteAt(uint64_t& pos, uint8_t& b) {
+    if (failed_) return false;
+    if (mem_) {
+        if (pos >= mem_->size()) {
             failed_ = true;
             return false;
         }
-        done += got;
-        streamPos_ += got;
+        b = static_cast<uint8_t>((*mem_)[static_cast<size_t>(pos)]);
+        pos++;
+        return true;
     }
+    if (pos < bufPos_ || pos >= bufPos_ + bufLen_) {
+        if (!fill(pos)) {
+            failed_ = true;
+            return false;
+        }
+    }
+    b = buf_[pos - bufPos_];
+    pos++;
+    return true;
+}
+
+bool StrokeStore::Reader::varint(uint64_t& pos, uint32_t& v) {
+    v = 0;
+    for (int shift = 0; shift < 35; shift += 7) {
+        uint8_t b;
+        if (!byteAt(pos, b)) return false;
+        v |= static_cast<uint32_t>(b & 0x7F) << shift;
+        if (!(b & 0x80)) return true;
+    }
+    failed_ = true;   // over-long varint
+    return false;
+}
+
+bool StrokeStore::Reader::zigzag(uint64_t& pos, int32_t& v) {
+    uint32_t u;
+    if (!varint(pos, u)) return false;
+    v = unzig(u);
+    return true;
+}
+
+bool StrokeStore::Reader::head(uint64_t pos, StrokeInfo& info, uint64_t& payload, uint32_t& payloadBytes, int32_t* firstRaw) {
+    uint32_t n;
+    if (!varint(pos, n)) return false;
+    if (n == 0) return false;
+    int32_t fx, fy, lx, ly;
+    if (!varint(pos, payloadBytes) || !zigzag(pos, fx) || !zigzag(pos, fy) || !zigzag(pos, lx) || !zigzag(pos, ly)) return false;
+    info.count = n;
+    if (firstRaw) {
+        firstRaw[0] = fx;
+        firstRaw[1] = fy;
+    }
+    info.first = Pt(static_cast<float>(fx) / kStrokeIrScale, static_cast<float>(fy) / kStrokeIrScale);
+    info.last = Pt(static_cast<float>(lx) / kStrokeIrScale, static_cast<float>(ly) / kStrokeIrScale);
+    payload = pos;
     return true;
 }
 
 bool StrokeStore::Reader::nextInfo(StrokeInfo& info) {
-    if (failed_ || next_ >= end_) return false;
-    char head[kHead];
-    if (!readAt(next_, head, kHead)) return false;
-    info.offset = static_cast<uint32_t>(next_);
-    memcpy(&info.count, head, sizeof(uint32_t));
-    memcpy(&info.first, head + sizeof(uint32_t), sizeof(Pt));
-    memcpy(&info.last, head + sizeof(uint32_t) + sizeof(Pt), sizeof(Pt));
-    const uint64_t size = kHead + static_cast<uint64_t>(info.count) * sizeof(Pt);
-    if (info.count == 0 || next_ + size > end_) {
+    if (failed_ || next_ >= end_) {
+        if (!failed_ && next_ != end_) failed_ = true;
+        return false;
+    }
+    uint64_t payload = 0;
+    uint32_t bytes = 0;
+    if (!head(next_, info, payload, bytes)) {
         failed_ = true;
         return false;
     }
-    next_ += size;
+    if (payload + bytes > end_ || next_ > 0xFFFFFFFFu) {
+        failed_ = true;
+        return false;
+    }
+    info.offset = static_cast<uint32_t>(next_);
+    next_ = payload + bytes;
     return true;
 }
 
 bool StrokeStore::Reader::load(const StrokeInfo& info, Stroke& out) {
-    out.resize(info.count);
-    return readAt(static_cast<uint64_t>(info.offset) + kHead, out.data(), static_cast<size_t>(info.count) * sizeof(Pt));
+    StrokeInfo h;
+    uint64_t pos = 0;
+    uint32_t bytes = 0;
+    int32_t raw[2] = {0, 0};
+    if (!head(info.offset, h, pos, bytes, raw) || h.count != info.count) {
+        failed_ = true;
+        return false;
+    }
+    out.resize(h.count);
+    out[0] = h.first;
+    int32_t x = raw[0], y = raw[1];
+    const uint64_t stop = pos + bytes;
+    for (uint32_t i = 1; i + 1 < h.count; i++) {
+        int32_t dx, dy;
+        if (!zigzag(pos, dx) || !zigzag(pos, dy)) return false;
+        x += dx;
+        y += dy;
+        out[i] = Pt(static_cast<float>(x) / kStrokeIrScale, static_cast<float>(y) / kStrokeIrScale);
+    }
+    if (pos != stop) {
+        failed_ = true;
+        return false;
+    }
+    if (h.count > 1) out[h.count - 1] = h.last;
+    return true;
 }
 
 }  // namespace sot

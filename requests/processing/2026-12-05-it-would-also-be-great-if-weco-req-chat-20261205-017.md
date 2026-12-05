@@ -62,6 +62,6 @@ Follows REQ-CHAT-20261205-016 (to be done after it is complete; the statement wa
 
 - Intent: recorded above (design stage first; implementation in the steps of docs/audits/line-drawing-on-device.md §9)
 - Requirement: SOT-IMG-006, SOT-GAL-007, SOT-STO-003, SOT-PERF-001 (unchanged in the design stage; step 5 changes SOT-UI-012, SOT-IMG-006 or a new SOT-IMG requirement, SOT-GAL-003, SOT-STO-003)
-- Decision: ADR-000215
-- Work: WORK-000087 (design stage)
-- Evidence: VER-000090
+- Decision: ADR-000215, ADR-000216 (stroke IR v1)
+- Work: WORK-000087 (design stage), WORK-000090 (step 1, stroke IR v1)
+- Evidence: VER-000090, VER-000092

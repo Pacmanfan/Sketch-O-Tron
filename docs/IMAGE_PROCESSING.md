@@ -502,18 +502,31 @@ stream. The in-memory variant `planPath` (tools, tests) uses the same code with 
 are identical point for point.
 
 **Where the strokes go.** A style does not build `std::vector`s of strokes either. Every stroke set of a conversion
-is a `StrokeStore` (`core/drawing/stroke_store.h`): records of point count, first point, last point and the points,
-in one buffer up to `strokeMemoryBytes` and beyond that in a scratch file `/tmp/strokes-<n>.scratch` (removed when
-the set has been planned, when the conversion is replaced, and at start-up). Points are stored exactly, so a result
-does not depend on whether the store spilled. Outline chains are filtered, simplified and stored one at a time; a
+is a `StrokeStore` (`core/drawing/stroke_store.h`), held in one buffer up to `strokeMemoryBytes` and beyond that in a
+scratch file `/tmp/strokes-<n>.scratch` (removed when the set has been planned, when the conversion is replaced, and
+at start-up). The bytes are the stroke IR v1 (ADR-000216), the same in memory and on storage, so a result does not
+depend on whether the store spilled:
+
+| Part | Content |
+|---|---|
+| header (16 bytes) | `SOTS`, version 1, flags (bit 0: the strokes are in drawing order), scale shift 3, 0, frame width and height in working pixels (u16 each, 0 when not given), 4 zero bytes |
+| record | varint point count (at least 1), varint payload bytes, first point and last point as zig-zag varints, then the points between them as zig-zag varint deltas from the point before |
+| end | varint 0, then the CRC-32 (little-endian) of every byte before it |
+
+Coordinates are integers in 1/8 working pixel: a point is rounded to the nearest eighth when it is added (at most
+1/16 pixel away; `strokeIrRound`). A traced or hatched line, whose points are a pixel or two apart, takes about two
+bytes a point instead of eight. A record head (count, first, last) is read without its points, so the planner can
+index a set it reorders and fetch one stroke at a time. A store that is damaged or cut short is reported as
+unreadable (`IoError`), and `verify()` checks the structure and the checksum. Outline chains are filtered, simplified and stored one at a time; a
 chain longer than `workBudget / 96` points (64..4096) is stored in pieces that share their end points, so no single
 stroke outgrows the working memory. The planner reads an ordered set in sequence. For a set it may reorder (outline,
 the roughened edges of a sketch) it reads only the record heads into an index and applies the greedy nearest-end
 order to at most `workBudget / 48` strokes at a time (`PlanOptions::orderBatch`, at least 32), batch after batch in
 the order the style produced them; the points of one stroke are fetched when it is drawn. Without a working-memory
 limit there is one batch, the plain greedy order, and the path is identical point for point to planning from
-vectors. The densest conversion of the built-in artwork needs 145 KB of scratch storage for strokes and path
-together (test `memory_scratch_storage_of_the_densest_conversions_fits_the_internal_flash`).
+vectors. The densest conversion of the built-in artwork needs 65 KB of scratch storage for strokes and path
+together (Rings, grayscale raster; test `memory_scratch_storage_of_the_densest_conversions_fits_the_internal_flash`
+with `SOT_MEMLAB=1`, measured with the stroke IR v1).
 
 A result that would exceed a limit is refused with an explanatory message. A path is never cut short to make it fit:
 

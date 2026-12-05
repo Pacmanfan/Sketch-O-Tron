@@ -380,7 +380,8 @@ TEST(memory_stored_strokes_are_ordered_like_in_memory_and_in_batches) {
     std::vector<Stroke> strokes;
     Rng rng(7);
     for (int i = 0; i < 180; i++) {
-        float x = static_cast<float>(rng.range(2, 98)), y = static_cast<float>(rng.range(2, 98));
+        // on the stroke IR's 1/8-pixel grid, where a stored point is the point itself
+        float x = strokeIrRound(static_cast<float>(rng.range(2, 98))), y = strokeIrRound(static_cast<float>(rng.range(2, 98)));
         strokes.push_back({Pt(x, y), Pt(x + 1.5f, y + 0.5f), Pt(x + 3.0f, y)});
     }
     // Styles produce strokes row after row; a batch is then a local group.

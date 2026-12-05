@@ -1,0 +1,206 @@
+{
+ "work": "WORK-000090",
+ "runs": [
+  {
+   "at": "2026-12-05T20:48:54.933506+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000090",
+   "request": "2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+   "request_id": "REQ-CHAT-20261205-017",
+   "request_fingerprint": "1c9c7dde36e1589c4c42966dc2c24a6c3197386f3c3ebcbbea5ac1be24191eb6",
+   "request_code_paths": [
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "tests/image_regression/reference.tsv",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_stroke_ir.cpp"
+   ],
+   "test_runs": [
+    "20261205T154738-950293"
+   ],
+   "evidence": [
+    "VER-000092"
+   ],
+   "head": "5c7de8a4326988898cc51f924b5ade0186c13603",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [],
+   "warns": [
+    "31 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  },
+  {
+   "at": "2026-12-05T20:49:14.841337+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000090",
+   "request": "2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+   "request_id": "REQ-CHAT-20261205-017",
+   "request_fingerprint": "3dc25fc2eb86bd32e90458daa8c96bfbe85283cdf40840b2cdfb3c85b53940fa",
+   "request_code_paths": [
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "tests/image_regression/reference.tsv",
+    "tests/image_regression/reference/fine_texture__crosshatched_sketch.png",
+    "tests/image_regression/reference/fine_texture__landscape.png",
+    "tests/image_regression/reference/fine_texture__portrait.png",
+    "tests/image_regression/reference/geometric__crosshatched_sketch.png",
+    "tests/image_regression/reference/geometric__landscape.png",
+    "tests/image_regression/reference/geometric__portrait.png",
+    "tests/image_regression/reference/high_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/high_contrast__landscape.png",
+    "tests/image_regression/reference/high_contrast__portrait.png",
+    "tests/image_regression/reference/landscape__crosshatched_sketch.png",
+    "tests/image_regression/reference/landscape__landscape.png",
+    "tests/image_regression/reference/landscape__portrait.png",
+    "tests/image_regression/reference/line_drawing__crosshatched_sketch.png",
+    "tests/image_regression/reference/line_drawing__landscape.png",
+    "tests/image_regression/reference/line_drawing__portrait.png",
+    "tests/image_regression/reference/logo__crosshatched_sketch.png",
+    "tests/image_regression/reference/logo__landscape.png",
+    "tests/image_regression/reference/logo__portrait.png",
+    "tests/image_regression/reference/low_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/low_contrast__landscape.png",
+    "tests/image_regression/reference/low_contrast__portrait.png",
+    "tests/image_regression/reference/photo_detail__crosshatched_sketch.png",
+    "tests/image_regression/reference/photo_detail__landscape.png",
+    "tests/image_regression/reference/photo_detail__portrait.png",
+    "tests/image_regression/reference/portrait__crosshatched_sketch.png",
+    "tests/image_regression/reference/portrait__landscape.png",
+    "tests/image_regression/reference/portrait__portrait.png",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_stroke_ir.cpp"
+   ],
+   "test_runs": [
+    "20261205T154738-950293"
+   ],
+   "evidence": [
+    "VER-000092"
+   ],
+   "head": "5c7de8a4326988898cc51f924b5ade0186c13603",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [
+    "the request's code changed after test run 20261205T154738-950293: re-run scripts/run_tests.py --request <file> and link the new run (REQ-DEVOPS-046)"
+   ],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  },
+  {
+   "at": "2026-12-05T20:50:04.169854+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000090",
+   "request": "2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+   "request_id": "REQ-CHAT-20261205-017",
+   "request_fingerprint": "3dc25fc2eb86bd32e90458daa8c96bfbe85283cdf40840b2cdfb3c85b53940fa",
+   "request_code_paths": [
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "tests/image_regression/reference.tsv",
+    "tests/image_regression/reference/fine_texture__crosshatched_sketch.png",
+    "tests/image_regression/reference/fine_texture__landscape.png",
+    "tests/image_regression/reference/fine_texture__portrait.png",
+    "tests/image_regression/reference/geometric__crosshatched_sketch.png",
+    "tests/image_regression/reference/geometric__landscape.png",
+    "tests/image_regression/reference/geometric__portrait.png",
+    "tests/image_regression/reference/high_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/high_contrast__landscape.png",
+    "tests/image_regression/reference/high_contrast__portrait.png",
+    "tests/image_regression/reference/landscape__crosshatched_sketch.png",
+    "tests/image_regression/reference/landscape__landscape.png",
+    "tests/image_regression/reference/landscape__portrait.png",
+    "tests/image_regression/reference/line_drawing__crosshatched_sketch.png",
+    "tests/image_regression/reference/line_drawing__landscape.png",
+    "tests/image_regression/reference/line_drawing__portrait.png",
+    "tests/image_regression/reference/logo__crosshatched_sketch.png",
+    "tests/image_regression/reference/logo__landscape.png",
+    "tests/image_regression/reference/logo__portrait.png",
+    "tests/image_regression/reference/low_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/low_contrast__landscape.png",
+    "tests/image_regression/reference/low_contrast__portrait.png",
+    "tests/image_regression/reference/photo_detail__crosshatched_sketch.png",
+    "tests/image_regression/reference/photo_detail__landscape.png",
+    "tests/image_regression/reference/photo_detail__portrait.png",
+    "tests/image_regression/reference/portrait__crosshatched_sketch.png",
+    "tests/image_regression/reference/portrait__landscape.png",
+    "tests/image_regression/reference/portrait__portrait.png",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_stroke_ir.cpp"
+   ],
+   "test_runs": [
+    "20261205T154738-950293",
+    "20261205T154918-957493"
+   ],
+   "evidence": [
+    "VER-000092"
+   ],
+   "head": "5c7de8a4326988898cc51f924b5ade0186c13603",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 15
+  },
+  {
+   "at": "2026-12-05T20:50:07.570200+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000090",
+   "request": "2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md",
+   "request_id": "REQ-CHAT-20261205-017",
+   "request_fingerprint": "3dc25fc2eb86bd32e90458daa8c96bfbe85283cdf40840b2cdfb3c85b53940fa",
+   "request_code_paths": [
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "tests/image_regression/reference.tsv",
+    "tests/image_regression/reference/fine_texture__crosshatched_sketch.png",
+    "tests/image_regression/reference/fine_texture__landscape.png",
+    "tests/image_regression/reference/fine_texture__portrait.png",
+    "tests/image_regression/reference/geometric__crosshatched_sketch.png",
+    "tests/image_regression/reference/geometric__landscape.png",
+    "tests/image_regression/reference/geometric__portrait.png",
+    "tests/image_regression/reference/high_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/high_contrast__landscape.png",
+    "tests/image_regression/reference/high_contrast__portrait.png",
+    "tests/image_regression/reference/landscape__crosshatched_sketch.png",
+    "tests/image_regression/reference/landscape__landscape.png",
+    "tests/image_regression/reference/landscape__portrait.png",
+    "tests/image_regression/reference/line_drawing__crosshatched_sketch.png",
+    "tests/image_regression/reference/line_drawing__landscape.png",
+    "tests/image_regression/reference/line_drawing__portrait.png",
+    "tests/image_regression/reference/logo__crosshatched_sketch.png",
+    "tests/image_regression/reference/logo__landscape.png",
+    "tests/image_regression/reference/logo__portrait.png",
+    "tests/image_regression/reference/low_contrast__crosshatched_sketch.png",
+    "tests/image_regression/reference/low_contrast__landscape.png",
+    "tests/image_regression/reference/low_contrast__portrait.png",
+    "tests/image_regression/reference/photo_detail__crosshatched_sketch.png",
+    "tests/image_regression/reference/photo_detail__landscape.png",
+    "tests/image_regression/reference/photo_detail__portrait.png",
+    "tests/image_regression/reference/portrait__crosshatched_sketch.png",
+    "tests/image_regression/reference/portrait__landscape.png",
+    "tests/image_regression/reference/portrait__portrait.png",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_stroke_ir.cpp"
+   ],
+   "test_runs": [
+    "20261205T154738-950293",
+    "20261205T154918-957493"
+   ],
+   "evidence": [
+    "VER-000092"
+   ],
+   "head": "5c7de8a4326988898cc51f924b5ade0186c13603",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 15
+  }
+ ]
+}
