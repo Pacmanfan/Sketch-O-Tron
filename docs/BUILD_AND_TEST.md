@@ -118,6 +118,16 @@ Opening the serial port resets the board.
 | Electrical | `python3 hardware/electrical/v3/wiring.py check` (and `wiring.py`, `v2/wiring.py`) | the V3 wiring rules, the agreement with the firmware's pin and bus definitions, generated files current, a self-test; V1 and V2 preserved |
 | Device | `firmware/devtool.py bench`, `firmware/mcp_check.py`, `firmware/machine_test.py`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`); `mcp_check.py` runs the V3 pulse-train timing (`--model` without the chip); `machine_test.py` draws the aspect, repeatability and speed tests, asks for the verdicts and appends them to `docs/measurements/machine_tests.tsv` (`--http URL` runs it against a simulator started with `--wifi --port`) |
 
+Memory checks. The test binaries replace `operator new` and, on Linux
+(GNU ld, gold or lld), are linked with `--wrap` for `malloc`, `free`,
+`realloc` and `calloc` (`tests/support/alloc_track.h`, `CMakeLists.txt`), so
+a test can measure and cap everything the project's code allocates, image
+pixels and stb_image's buffers included. The charge per block is the device
+heap's (size rounded to 8 plus 8 bytes); pointers are twice as large on a
+64-bit host, so the figures are an upper estimate. `SOT_MEMLAB=1
+build/debug/sot_unit_tests memory_every_style image_decode_memory` prints the
+measured peaks.
+
 ```bash
 ctest --test-dir build/debug --output-on-failure      # the four binaries
 build/debug/sot_unit_tests motion_                    # run cases whose name contains "motion_"

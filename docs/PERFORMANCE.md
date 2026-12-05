@@ -454,6 +454,29 @@ Heap figures are for memory that `malloc`/`new` can actually use
 | Lowest during the dense sweep (below), Wi-Fi on | 14.2 KB | — |
 | After a large conversion with Wi-Fi on (results held for preview) | 64 KB | 30 KB |
 
+### What a decode and a conversion need (host, 2026-12-05)
+
+Host figures, 64-bit, from the test runner's heap accounting, which counts
+`malloc` (image pixels, stb_image) as well as `operator new` since
+REQ-CHAT-20261205-018 step 2.2 (`SOT_MEMLAB=1 build/debug/sot_unit_tests
+image_decode_memory memory_every_style`). Peak above the encoded file, which
+an upload holds as well. They agree with the audit's separate harness
+(`docs/audits/memory-pipeline-audit.md` §6.1) within 30 bytes for the PNGs.
+
+| Decode at the device's limits | File | Peak |
+|---|---:|---:|
+| grey PNG 160×114 | 8,474 B | 36,944 B |
+| grey PNG 160×160 | 11,854 B | 51,704 B |
+| RGB PNG 160×160 | 17,715 B | 154,744 B |
+| RGBA PNG 160×160 | 18,581 B | 206,264 B |
+| JPEG q95 160×160, 4:4:4 (grey or colour picture) | 5–10 KB | 121,240 B |
+| JPEG q75 160×160, 4:2:0 | 3,153 B | 82,840 B |
+| BMP 160×160, 8-bit palette | 26,678 B | 102,416 B |
+
+Every algorithm and style at its densest settings on the four built-in
+samples (work memory 12 KB): worst **89,944 B at 160 px** and **58,272 B at
+112 px** (halftone + connected), the working images included.
+
 ### With a memory card (2026-11-25)
 
 Measured on the development board with a 32 GB SDHC card (FAT) in the slot,

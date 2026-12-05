@@ -187,6 +187,58 @@ Status deviceConversion(const GrayImage& source, const ConversionSettings& setti
 }
 }  // namespace
 
+// The heap a conversion may take on the device, as the test runner counts it:
+// operator new and, since REQ-CHAT-20261205-018 step 2.2, malloc (the working
+// canvas, the mask, the edge and tracing copies are GrayImages, allocated with
+// malloc). 64-bit host figures, an upper estimate of the device's.
+//   * 160 px runs only while at least lowMemoryThreshold (110 KiB) is free,
+//     of which kHeapReserve (20 KiB, core/application/app.cpp) stays for
+//     everything else: 90 KiB.
+//   * 112 px is what runs with the access point on: about 87 KB free after
+//     start (docs/CYD_CONFIGURATION.md) minus the same reserve: 64 KiB.
+// Measured 2026-12-05 (work memory 12 KiB): worst 89,944 B at 160 px and
+// 58,272 B at 112 px, both halftone + connected.
+const size_t kConversionHeap160 = 90 * 1024;
+const size_t kConversionHeap112 = 64 * 1024;
+
+TEST(memory_the_heap_accounting_counts_malloc_as_well_as_operator_new) {
+    if (!heapCountsMalloc()) {
+        printf("NOTE: this linker has no --wrap; only operator new is counted\n");
+        return;
+    }
+    {
+        HeapBudget budget(1024 * 1024);
+        GrayImage img;   // its pixels come from malloc (core/image/image.cpp)
+        REQUIRE(img.create(160, 114));
+        CHECK(budget.used() >= 160u * 114u);
+        void* p = std::malloc(5000);
+        void* q = std::realloc(p, 20000);
+        REQUIRE(q != nullptr);
+        CHECK(budget.used() >= 160u * 114u + 20000u);
+        std::free(q);
+        void* z = std::calloc(100, 50);
+        REQUIRE(z != nullptr);
+        CHECK(static_cast<unsigned char*>(z)[4999] == 0);
+        std::free(z);
+    }
+    {
+        HeapBudget budget(16 * 1024);   // a cap refuses malloc as the device does: NULL, no exception
+        GrayImage img;
+        CHECK(!img.create(160, 114));
+        CHECK(heapFailures() >= 1u);
+        char* p = static_cast<char*>(std::malloc(1000));
+        REQUIRE(p != nullptr);
+        void* grown = std::realloc(p, 64 * 1024);
+        CHECK(grown == nullptr);   // refused: the old block stays valid
+        if (grown == nullptr) {
+            p[999] = 1;
+            std::free(p);
+        } else {
+            std::free(grown);
+        }
+    }
+}
+
 // The request: no combination the UI allows may end in "not enough memory".
 // Every algorithm x style at its densest settings, on every built-in
 // artwork, with the working memory of a device whose access point is running
@@ -194,7 +246,7 @@ Status deviceConversion(const GrayImage& source, const ConversionSettings& setti
 TEST(memory_every_style_at_its_densest_converts_within_the_device_heap) {
     PosixFileSystem fs(scratchDir("memcap"));
     (void)fs.makeDir("/tmp");
-    size_t worst = 0;
+    size_t worst[2] = {0, 0};
     int runs = 0;
     for (const auto& art : sampleArtworks()) {
         const GrayImage src = sampleImage(art);
@@ -205,18 +257,23 @@ TEST(memory_every_style_at_its_densest_converts_within_the_device_heap) {
                     PathStore path;
                     PathStats stats;
                     size_t peak = 0;
-                    // 12 KiB of working memory; the heap may grow by 56 KiB (64-bit host figures).
-                    Status r = deviceConversion(src, denseSettings(a, st), 12 * 1024, 56 * 1024, low != 0, fs, path, &stats, &peak);
+                    // 12 KiB of working memory; the heap is capped as on the device (above).
+                    const size_t cap = low ? kConversionHeap112 : kConversionHeap160;
+                    Status r = deviceConversion(src, denseSettings(a, st), 12 * 1024, cap, low != 0, fs, path, &stats, &peak);
                     if (!r.ok()) fail(__FILE__, __LINE__, std::string(art.name) + " / " + algorithmKey(static_cast<Algorithm>(a)) + " / " +
                                                               styleKey(static_cast<Style>(st)) + ": " + r.message);
                     CHECK(path.points() >= 2);
-                    worst = std::max(worst, peak);
+                    worst[low] = std::max(worst[low], peak);
                     runs++;
                 }
             }
     }
+    if (getenv("SOT_MEMLAB")) printf("LAB densest conversion heap: %zu B at 160 px, %zu B at 112 px\n", worst[0], worst[1]);
     CHECK_EQ(runs, 4 * 18 * 2);   // 18 compatible algorithm x style pairs (the last: SVG lines, as an outline)
-    CHECK(worst < 56 * 1024);
+    CHECK(worst[0] <= kConversionHeap160);
+    CHECK(worst[1] <= kConversionHeap112);
+    // The working images are counted: two full images (tone and mask) at least.
+    if (heapCountsMalloc()) CHECK(worst[1] >= 2u * 112u * 80u);
     std::vector<FileInfo> left;
     (void)fs.list("/tmp", left);
     for (const auto& f : left) CHECK(f.name.find("strokes-") == std::string::npos);   // the stroke scratch files are gone

@@ -1345,5 +1345,5 @@ Pasted by the owner on 2026-12-05 while REQ-CHAT-20261205-016 (SVG gallery) was 
 
 - Intent: pending (created from this request)
 - Requirement: pending
-- Work: WORK-000080, WORK-000084
+- Work: WORK-000080, WORK-000084, WORK-000085
 - Evidence: pending

@@ -1,6 +1,9 @@
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
+#include "alloc_track.h"
 #include "fixtures.h"
 #include "image/convert.h"
 #include "image/decode.h"
@@ -385,4 +388,78 @@ TEST(image_preview_bmp_uses_the_smallest_adequate_depth) {
     for (size_t i = 0; i < back.size(); i++) worst = std::max<long>(worst, std::abs(back.data()[i] - tone.data()[i]));
     CHECK(worst <= 9);                                     // 16 grey levels
     CHECK_EQ(encodePreviewBmp(tone, false), encodeBmp(tone));   // full depth where memory allows
+}
+
+namespace {
+// Test files at the device's limits (160 px, the stored size), as the audit's
+// heap harness measured them (docs/audits/memory-pipeline-audit.md §6.1,
+// VER-000082). Synthetic: made here, from the fixtures' photo image.
+std::vector<uint8_t> colorPixels(int w, int h, int comp) {
+    const GrayImage g = photoImage(w, h);
+    std::vector<uint8_t> px(static_cast<size_t>(w) * static_cast<size_t>(h) * static_cast<size_t>(comp));
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            const uint8_t v = g.at(x, y);
+            uint8_t* p = &px[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * static_cast<size_t>(comp)];
+            p[0] = v;
+            if (comp >= 3) {
+                p[1] = static_cast<uint8_t>(255 - v);
+                p[2] = static_cast<uint8_t>((x * 3 + y) & 255);
+            }
+            if (comp == 2 || comp == 4) p[comp - 1] = static_cast<uint8_t>(128 + (x & 127));
+        }
+    return px;
+}
+std::string colorJpeg(int w, int h, int comp, int quality) {
+    std::string out;
+    const std::vector<uint8_t> px = colorPixels(w, h, comp);
+    stbi_write_jpg_to_func(appendBytes, &out, w, h, comp, px.data(), quality);
+    return out;
+}
+struct DecodeCase {
+    const char* name;
+    std::string file;
+    size_t bound;   // the most the decode may need above the file (regression guard)
+};
+std::vector<DecodeCase> deviceDecodeCases() {
+    std::vector<DecodeCase> c;
+    // Bounds: the figures measured on 2026-12-05 (malloc and operator new
+    // counted, 64-bit host; docs/PERFORMANCE.md) plus 13 to 16 %. The
+    // audit's harness measured the same PNGs within 30 bytes (§6.1).
+    // stb_image_write writes every JPEG as Y, Cb and Cr, without chroma
+    // subsampling above quality 90; stb_image decodes all three components
+    // even when only the luma is wanted. A paletted BMP is expanded to RGB
+    // before it is reduced to grey.
+    c.push_back({"grey PNG 160x114", encodePng(photoImage(160, 114)), 42 * 1024});
+    c.push_back({"grey PNG 160x160", encodePng(photoImage(160, 160)), 57 * 1024});
+    c.push_back({"RGB PNG 160x160", colorPng(160, 160, 3, colorPixels(160, 160, 3)), 171 * 1024});
+    c.push_back({"RGBA PNG 160x160", colorPng(160, 160, 4, colorPixels(160, 160, 4)), 227 * 1024});
+    c.push_back({"JPEG q95 160x160 of a grey picture (4:4:4)", encodeJpeg(photoImage(160, 160), 95), 134 * 1024});
+    c.push_back({"colour JPEG q95 160x160 (4:4:4)", colorJpeg(160, 160, 3, 95), 134 * 1024});
+    c.push_back({"colour JPEG q75 160x160 (4:2:0)", colorJpeg(160, 160, 3, 75), 92 * 1024});
+    c.push_back({"grey BMP 160x160 (8-bit palette)", encodeBmp(photoImage(160, 160)), 113 * 1024});
+    return c;
+}
+}  // namespace
+
+// The audit's heap harness as a test (REQ-CHAT-20261205-018 step 2.2): what
+// decoding a file at the device's limits needs, with stb_image's buffers and
+// the image's pixels counted (they are malloc'ed, which the test runner counts
+// since step 2.2). Every figure stays below its recorded bound.
+TEST(image_decode_memory_at_the_device_limits_is_counted_and_bounded) {
+    const ResourceLimits dev = ResourceLimits::embedded();
+    for (const DecodeCase& c : deviceDecodeCases()) {
+        GrayImage out;
+        size_t used = 0;
+        Status st;
+        {
+            HeapBudget budget(4u * 1024u * 1024u);
+            st = decodeImage(reinterpret_cast<const uint8_t*>(c.file.data()), c.file.size(), dev, out);
+            used = budget.used();
+        }
+        if (getenv("SOT_MEMLAB")) printf("LAB decode %-44s file %6zu B  peak %7zu B\n", c.name, c.file.size(), used);
+        REQUIRE_OK(st);
+        CHECK(used <= c.bound);
+        if (heapCountsMalloc()) CHECK(used >= out.size());   // at least the decoded picture itself
+    }
 }

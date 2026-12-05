@@ -78,6 +78,15 @@ if(SOT_BUILD_TESTS)
   target_include_directories(sot_test_support PUBLIC ${CMAKE_SOURCE_DIR}/tests/support)
   target_compile_definitions(sot_test_support PUBLIC SOT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
   target_link_libraries(sot_test_support PUBLIC sot_desktop)
+  # Heap accounting counts malloc too (tests/support/alloc_track.h): every
+  # test binary is linked with --wrap for the C allocator, where the linker
+  # has it (not Apple's or Microsoft's).
+  if(NOT APPLE AND NOT MSVC)
+    target_link_options(sot_test_support PUBLIC "LINKER:--wrap=malloc,--wrap=free,--wrap=realloc,--wrap=calloc")
+    target_compile_definitions(sot_test_support PUBLIC SOT_TEST_WRAP_MALLOC=1)
+  else()
+    target_compile_definitions(sot_test_support PUBLIC SOT_TEST_WRAP_MALLOC=0)
+  endif()
 
   function(sot_add_test name dir)
     file(GLOB srcs CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/${dir}/*.cpp)

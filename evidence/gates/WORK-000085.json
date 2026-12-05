@@ -1,0 +1,40 @@
+{
+ "work": "WORK-000085",
+ "runs": [
+  {
+   "at": "2026-12-05T20:10:28.844525+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000085",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "68d14474d0f5000bfd804f20ce7f175cca743360cb86cd078ffccfecc1426410",
+   "request_code_paths": [
+    "CMakeLists.txt",
+    "firmware/build_check.py",
+    "firmware/flash_layout.py",
+    "firmware/partitions.csv",
+    "firmware/size_check.py",
+    "firmware/tests/test_flash_layout.py",
+    "platformio.ini",
+    "tests/support/alloc_track.h",
+    "tests/support/test_main.cpp",
+    "tests/unit/test_image.cpp",
+    "tests/unit/test_memory.cpp"
+   ],
+   "test_runs": [
+    "20261205T150904-820611"
+   ],
+   "evidence": [
+    "VER-000087"
+   ],
+   "head": "ffcbf41b9dfe848c2f7bfdc9e536675b2ed364f7",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}
