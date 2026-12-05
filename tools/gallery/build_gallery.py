@@ -29,10 +29,10 @@ index.tsv (UTF-8, tab-separated, one record per line):
       <TAB> description <TAB> source <TAB> licence
 
 Vector pictures (SVG) are rasterized here with librsvg; the device sees only PNGs.
-A picture whose file is not in this copy of the repository is left out with a note
-(the owner's pictures are not in the public repository until their licence is
-confirmed, examples/gallery/PROVENANCE.md); --confirmed-only leaves out every picture
-whose licence is not confirmed, for a bundle or a screenshot that is published.
+A picture whose file is not in this copy of the repository is left out with a note;
+--confirmed-only leaves out every picture whose licence in the catalog starts with
+"unconfirmed" (examples/gallery/PROVENANCE.md), for a bundle or a screenshot that is
+published.
 
     python3 tools/gallery/build_gallery.py                     # -> build/gallery, build/gallery-analysis
     python3 tools/gallery/build_gallery.py --copy-to /media/$USER/CARD   # also copies it to CARD/gallery

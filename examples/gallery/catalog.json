@@ -53,7 +53,7 @@
    ],
    "description": "A striped kitten, face on.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -66,7 +66,7 @@
    ],
    "description": "A bold elephant head with tusks.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -79,7 +79,7 @@
    ],
    "description": "A butterfly with patterned wings.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -93,7 +93,7 @@
    ],
    "description": "The piercing eyes of an owl; feathers for stippling and error diffusion.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "showcase_looks": [
     "one_line",
     "photo",
@@ -110,7 +110,7 @@
    ],
    "description": "An eagle's head in profile.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "ancient-tree",
@@ -122,7 +122,7 @@
    ],
    "description": "An old tree whose branches are mirrored by its roots.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -135,7 +135,7 @@
    ],
    "description": "A gnarled oak alone on a hill (photograph).",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "roses",
@@ -147,7 +147,7 @@
    ],
    "description": "An engraved bouquet of roses and buds.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "fern",
@@ -159,7 +159,7 @@
    ],
    "description": "A single fern frond.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "seashell",
@@ -171,7 +171,7 @@
    ],
    "description": "A scallop shell drawn with fine hatching.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "pinecone",
@@ -183,7 +183,7 @@
    ],
    "description": "A pinecone in woodcut style.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "pagoda",
@@ -195,7 +195,7 @@
    ],
    "description": "A Japanese pagoda below the mountains.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -208,7 +208,7 @@
    ],
    "description": "Skyscrapers mirrored in the water.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "stone-bridge",
@@ -221,7 +221,7 @@
    ],
    "description": "An arched stone bridge in dense foliage, for Bayer and Floyd-Steinberg.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "showcase_looks": [
     "pattern",
     "photo",
@@ -238,7 +238,7 @@
    ],
    "description": "A Gothic cathedral with a rose window.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "saturn",
@@ -250,7 +250,7 @@
    ],
    "description": "Saturn and its rings among the stars.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -263,7 +263,7 @@
    ],
    "description": "The full Moon with its craters and seas.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "spaceship",
@@ -275,7 +275,7 @@
    ],
    "description": "A cartoon rocket ship racing past planets.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "pocket-watch",
@@ -288,7 +288,7 @@
    ],
    "description": "An open pocket watch full of gears, for edges and crosshatching.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "showcase_looks": [
     "line_art",
     "crosshatch",
@@ -306,7 +306,7 @@
    ],
    "description": "A side-profile silhouette, for ordered dithering and halftone.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "showcase_looks": [
     "pattern",
     "halftone",
@@ -323,7 +323,7 @@
    ],
    "description": "An interlaced Celtic knot panel.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "impossible-triangle",
@@ -336,7 +336,7 @@
    ],
    "description": "The Penrose triangle, a high-contrast shape for threshold and outline.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "showcase_looks": [
     "line_art",
     "photo",
@@ -353,7 +353,7 @@
    ],
    "description": "Overlapping circles of sacred geometry.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing",
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)",
    "starter": true
   },
   {
@@ -366,7 +366,7 @@
    ],
    "description": "Black and white birds that tile the plane.",
    "source": "Supplied by the owner (examples/artwork/, 2026-12-05)",
-   "license": "unconfirmed: origin not recorded; confirm before publishing"
+   "license": "the owner's own; published by the owner (confirmed 2026-12-05)"
   },
   {
    "id": "f1-jet",

@@ -55,9 +55,7 @@ looks they demonstrate. `examples/gallery/PROVENANCE.md` says where every
 picture comes from.
 
 * **The owner's pictures** (24, `examples/artwork/*.jpeg`), identified and
-  labelled from their content. Their licence is not confirmed, so they are
-  not in the public repository (PROVENANCE.md); without them the builder
-  leaves them out with a note.
+  labelled from their content, published by the owner (PROVENANCE.md).
 * **Vector art** (`examples/gallery/vector/*.svg`): the F-1 jet, a mandala, a
   spirograph, the café-wall illusion and the six calibration charts (lines,
   circles, checkerboard, grey steps, resolution wedges, alignment marks).

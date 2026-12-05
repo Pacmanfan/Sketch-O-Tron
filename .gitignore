@@ -23,7 +23,3 @@ __pycache__/
 /hardware/cad/exports/concept-stl/
 # Editor / tool state
 compile_commands.json
-# Pictures supplied by the owner for the built-in gallery: their licence is not
-# confirmed yet (examples/gallery/PROVENANCE.md), so they stay out of the public
-# repository; tools/gallery/build_gallery.py uses them when they are present.
-/examples/artwork/*.jpeg

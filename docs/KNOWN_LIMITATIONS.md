@@ -140,8 +140,7 @@ Measured figures are in `docs/PERFORMANCE.md`.
   it has been used (its copy in the library). The recommended looks and the
   difficulty were measured for the owner's machine (559 × 388, edge safe zone
   20) and the default motion settings; another machine may rank them
-  differently. The owner's 24 pictures are not in the public repository
-  until their licence is confirmed (`examples/gallery/PROVENANCE.md`).
+  differently.
 
 ## Deferred (not part of V1, interfaces are in place)
 

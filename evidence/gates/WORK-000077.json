@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000077",
+ "runs": [
+  {
+   "at": "2026-12-05T17:29:45.452217+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000077",
+   "request": "2026-12-05-those-images-are-mine-to-publi-req-chat-20261205-013.md",
+   "request_id": "REQ-CHAT-20261205-013",
+   "request_fingerprint": "724080bc2749ba68f8e23c31732ed2a0f57b448f1888d79a37f99b0a0a698218",
+   "request_code_paths": [
+    "tools/gallery/build_gallery.py"
+   ],
+   "test_runs": [
+    "20261205T122036-270036"
+   ],
+   "evidence": [
+    "VER-000079"
+   ],
+   "head": "ed9de0f8643756b71613bcaf9c5fa63acfaae2d6",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

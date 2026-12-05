@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261205-013",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-05T12:19:21-05:00",
+  "created_utc": "2026-12-05T17:19:21+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "those images are mine to publish. commit and push them to the repo as well",
+  "file": "requests/inbox/2026-12-05-those-images-are-mine-to-publi-req-chat-20261205-013.md",
+  "attachments": [],
+  "context": "The owner's answer about the 24 pictures in examples/artwork/*.jpeg (REQ-CHAT-20261205-008), which were kept out of git (.gitignore) because their origin was not recorded: the owner states they are the owner's to publish. Record the statement in examples/gallery/PROVENANCE.md and catalog.json, remove the .gitignore entry, commit the pictures and push.",
+  "text_sha256": "d64e0e42237f8a1801e026b83fd0f295bf463dfcaed69225e77ac2b385170b65",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000077"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-05T17:29:49.919699+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000077",
+        "at": "2026-12-05T17:29:45.452217+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "724080bc2749ba68f8e23c31732ed2a0f57b448f1888d79a37f99b0a0a698218",
+        "test_runs": [
+          "20261205T122036-270036"
+        ]
+      }
+    ]
+  }
+}

@@ -2,9 +2,8 @@
 
 * `artwork/` — four of the synthetic regression images (see
   `tests/image_regression/make_images.py`), usable for trying the simulator
-  or the browser upload. On the owner's computer it also holds the owner's
-  pictures for the gallery (`*.jpeg`, not in the public repository until
-  their licence is confirmed).
+  or the browser upload; and the owner's 24 pictures for the gallery
+  (`*.jpeg`, `gallery/PROVENANCE.md`).
 * `gallery/` — the built-in art gallery's data (`docs/ART_GALLERY.md`):
   `catalog.json` (every picture, its categories, description, source and
   licence), `PROVENANCE.md`, the vector art (`vector/*.svg`) and generated

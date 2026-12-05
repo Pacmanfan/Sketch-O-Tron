@@ -10,14 +10,12 @@ has confirmed it may be.
 Added by the owner to `examples/artwork/` on 2026-12-05 and labelled from their content
 (REQ-CHAT-20261205-008). They arrived with long generated file names and no record of
 their origin; the names they arrived with are listed so the source can be traced.
-**Licence: not confirmed.** Until it is, the files are kept out of the public repository
-(`.gitignore`: `/examples/artwork/*.jpeg`): they stay on the owner's computer, where
-`tools/gallery/build_gallery.py` uses them for the owner's own card, and a copy of the
-repository without them builds a gallery of the 15 pictures below. Screenshots that are
-published (the manual, `docs/images/`) are made with `--confirmed-only`. One picture needs
-particular care: *Bird Tessellation* is in
-the style of M. C. Escher's tessellations, whose works are under copyright; it must not
-be published unless it is shown to be an original picture.
+**Licence: the owner's own.** Their origin was not recorded when they arrived, so they
+were first kept out of the public repository. On 2026-12-05 the owner confirmed that the
+pictures are the owner's to publish ("those images are mine to publish",
+REQ-CHAT-20261205-013), after being told that *Bird Tessellation* is in the style of
+M. C. Escher's tessellations, whose works are under copyright. They have been in the
+repository since then.
 
 | File | Picture | Size received | Received as |
 |---|---|---|---|
