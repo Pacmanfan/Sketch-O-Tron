@@ -1,0 +1,35 @@
+# negative test: the same build against tmp/req018-p2/small.csv (factory 0x1F0000), temporary project config (pio run -d . -c tmp/req018-p2/neg.ini -e cyd-i2c100)
+nvs,data,nvs,0x9000,0x5000
+phy_init,data,phy,0xe000,0x1000
+factory,app,factory,0x10000,0x1F0000
+littlefs,data,littlefs,0x200000,0x200000
+
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [===       ]  25.3% (used 82740 bytes from 327680 bytes)
+Flash: [==========]  98.1% (used 1992374 bytes from 2031616 bytes)
+Building build/req018-pio-neg/cyd-i2c100/firmware.bin
+esptool v5.6.0
+Creating ESP32 image...
+Merged 3 ELF sections.
+Successfully created ESP32 image.
+Creating binary "firmware.factory.bin" with:
+    Offset   | File
+ -  0x1000   | bootloader.bin
+ -  0x8000   | partitions.bin
+ -  0xe000   | boot_app0.bin
+ -  0x10000  | firmware.bin
+Successfully created combined binary image.
+check_firmware_size(["build/req018-pio-neg/cyd-i2c100/firmware.bin"], ["build/req018-pio-neg/cyd-i2c100/firmware.elf"])
+ERROR: firmware.bin is 2059376 bytes, 27760 bytes more than the 2031616-byte application partition 'factory' (0x1f0000 bytes at 0x10000). It would not boot, and flashing it would overwrite the start of LittleFS. Make room (firmware/partitions.csv, ADR-000214) or trim the code.
+removed build/req018-pio-neg/cyd-i2c100/firmware.bin (too large to flash)
+removed build/req018-pio-neg/cyd-i2c100/firmware.factory.bin (too large to flash)
+*** [build/req018-pio-neg/cyd-i2c100/firmware.bin] Error 1
+========================= [FAILED] Took 41.53 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+cyd-i2c100     FAILED    00:00:41.530
+==================== 1 failed, 0 succeeded in 00:00:41.530 ====================
+files left in the build dir:
+build/req018-pio-neg/cyd-i2c100/bootloader.bin
+build/req018-pio-neg/cyd-i2c100/partitions.bin

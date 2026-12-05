@@ -1,0 +1,27 @@
+old LittleFS: 0x1f0000 bytes at 0x210000 (from the backup's partition table)
+new LittleFS: 0x170000 bytes at 0x290000 (firmware/partitions.csv)
+kept 15 files, 90988 bytes; read back identical from the new image:
+  /art/art-0001.gray 18412
+  /art/art-0001.meta 963
+  /art/art-0001.thumb 3084
+  /art/art-0002.gray 18412
+  /art/art-0002.meta 966
+  /art/art-0002.thumb 3084
+  /art/art-0003.gray 18412
+  /art/art-0003.meta 962
+  /art/art-0003.thumb 3084
+  /art/art-0004.gray 18412
+  /art/art-0004.meta 970
+  /art/art-0004.thumb 3084
+  /cfg/ids 35
+  /cfg/seeded 1
+  /cfg/settings 1107
+write it after flashing the new firmware (the board must be in the bootloader, as esptool does):
+  esptool --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash 0x290000 tmp/req018-p2/littlefs-migrated-8240941.bin
+fallback, if the store does not mount after the write (the settings only, through the API):
+  python3 firmware/devtool.py api PUT /settings <category JSON, owner data, not recorded>
+  python3 firmware/devtool.py api PUT /settings <category JSON, owner data, not recorded>
+  python3 firmware/devtool.py api PUT /settings <category JSON, owner data, not recorded>
+  python3 firmware/devtool.py api PUT /settings <category JSON, owner data, not recorded>
+  python3 firmware/devtool.py api PUT /settings <category JSON, owner data, not recorded>
+  python3 firmware/devtool.py api PUT /settings <category JSON, owner data, not recorded>

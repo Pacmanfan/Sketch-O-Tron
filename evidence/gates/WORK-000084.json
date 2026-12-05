@@ -1,0 +1,65 @@
+{
+ "work": "WORK-000084",
+ "runs": [
+  {
+   "at": "2026-12-05T19:59:35.289532+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000084",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "2312e78f3b8913cf742f5d11d0386f944a0096779946e812b8cc9cf59ddbd6b7",
+   "request_code_paths": [
+    "firmware/build_check.py",
+    "firmware/flash_layout.py",
+    "firmware/partitions.csv",
+    "firmware/size_check.py",
+    "firmware/tests/test_flash_layout.py",
+    "platformio.ini"
+   ],
+   "test_runs": [
+    "20261205T145507-772045"
+   ],
+   "evidence": [
+    "VER-000086"
+   ],
+   "head": "e1ed747710b071df217da39eb4651beb670661ff",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  },
+  {
+   "at": "2026-12-05T19:59:49.948447+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000084",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "2312e78f3b8913cf742f5d11d0386f944a0096779946e812b8cc9cf59ddbd6b7",
+   "request_code_paths": [
+    "firmware/build_check.py",
+    "firmware/flash_layout.py",
+    "firmware/partitions.csv",
+    "firmware/size_check.py",
+    "firmware/tests/test_flash_layout.py",
+    "platformio.ini"
+   ],
+   "test_runs": [
+    "20261205T145507-772045"
+   ],
+   "evidence": [
+    "VER-000086"
+   ],
+   "head": "e1ed747710b071df217da39eb4651beb670661ff",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

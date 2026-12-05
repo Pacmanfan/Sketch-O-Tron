@@ -1,8 +1,12 @@
-# Sketch-O-Tron partition table for 4 MB flash.
-# One application partition (OTA updates are deferred in V1) and the rest of
-# the flash as the internal LittleFS store for artwork, jobs and settings.
+# Sketch-O-Tron partition table for 4 MB flash (ADR-000214).
+# One application partition of 2.5 MB (OTA updates are deferred in V1) and
+# the rest of the flash as the internal LittleFS store: settings, profiles,
+# the conversion's scratch files, and artwork and jobs when no memory card is
+# used. Moving LittleFS erases it: firmware/flash_layout.py migrate moves its
+# files from a full-flash backup (docs/CYD_CONFIGURATION.md). The build fails
+# when firmware.bin outgrows the factory partition (firmware/size_check.py).
 # Name,   Type, SubType,  Offset,   Size
 nvs,      data, nvs,      0x9000,   0x5000
 phy_init, data, phy,      0xe000,   0x1000
-factory,  app,  factory,  0x10000,  0x200000
-littlefs, data, littlefs, 0x210000, 0x1F0000
+factory,  app,  factory,  0x10000,  0x280000
+littlefs, data, littlefs, 0x290000, 0x170000

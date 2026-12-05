@@ -113,10 +113,16 @@ Measured figures are in `docs/PERFORMANCE.md`.
 * With Wi-Fi on, free memory is low after a large conversion; a request that
   does not fit is answered with "not enough memory" (HTTP 507) and can be
   repeated.
-* The application partition is 2 MB and the firmware uses 2,056,512 bytes
-  of it (2026-12-05): about 40 KB are left, so a large addition to the
-  firmware needs room made first (a larger application partition takes it
-  from the internal store; `docs/PERFORMANCE.md`).
+* The application partition is 2.5 MB (ADR-000214) and the firmware uses
+  2,059,376 bytes of it (2026-12-05): 562,064 bytes are left. The build fails
+  with the reason when the image no longer fits (`firmware/size_check.py`).
+* The internal store (LittleFS) is 1.44 MB since ADR-000214 (was 1.94 MB).
+  Without a memory card it holds about 40 pictures (fewer with their
+  original files and with jobs), not the library's limit of 64; a full store
+  is reported as such. Flashing a firmware with a different partition table
+  erases the internal store (settings, touch calibration, machine profile)
+  unless it is moved with `firmware/flash_layout.py migrate`
+  (`docs/CYD_CONFIGURATION.md`, "Flash layout").
 
 ## Software limitations
 

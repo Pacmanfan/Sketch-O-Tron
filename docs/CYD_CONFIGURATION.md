@@ -30,7 +30,7 @@ Two boards have been used (REQ-CHAT-20261124-002):
 | Flash | 4 MB (manufacturer 0x5E, device 0x4016) | `esptool flash-id`; `ESP.getFlashChipSize()` reports 4 MB at start-up |
 | PSRAM | none | usable heap at start-up is about 237 KB before the application starts |
 | Original firmware | partition table nvs / otadata / app0 (3 MB) / spiffs (896 KB) / coredump | read from the flash backup (`hardware/backup/`) |
-| Firmware runs | boots, mounts LittleFS (2,031,616 bytes), serves the API on the serial console, runs conversions and a complete simulated-motor drawing | serial log and `firmware/devtool.py` (see `docs/PERFORMANCE.md`) |
+| Firmware runs | boots, mounts LittleFS (2,031,616 bytes under the table before ADR-000214; 1,507,328 bytes since), serves the API on the serial console, runs conversions and a complete simulated-motor drawing | serial log and `firmware/devtool.py` (see `docs/PERFORMANCE.md`) |
 | Touchscreen UI runs | every screen builds and renders into the display driver; taps injected over the console navigate it | console `screen`, `tap`, `where`, `lvmem` |
 | Panel controller (development board) | answers: power mode 0x9C (awake, display on), pixel format 0x05 (16 bit) | console `panel` |
 | Touch controller (development board) | XPT2046 on its own pins, read by software SPI since the card took the hardware bus (pressure and temperature channels answer: z2 4089, temperature 819); nothing on the display bus, no I2C touch chip. Touching the panel with a finger after that change has not been tried by a person | console `touchspi`, `touchscan` |
@@ -217,6 +217,54 @@ built-in values; `touchcal` prints what is stored. A capacitive board shows
 3. Press "Next". If another control reacts, send `touchlog 1` on the
    console, touch the four corners and set the ranges and inversion flags
    from the printed values.
+
+## Flash layout (ADR-000214)
+
+`firmware/partitions.csv`, for the 4 MB flash:
+
+| Partition | Offset | Size | Holds |
+|---|---|---|---|
+| nvs | 0x9000 | 20 KB | Wi-Fi driver data |
+| phy_init | 0xE000 | 4 KB | radio calibration |
+| factory (application) | 0x10000 | 0x280000 = 2,621,440 bytes | `firmware.bin` (2,059,376 bytes at e1ed747: 78.6 %, 562,064 bytes left) |
+| littlefs | 0x290000 | 0x170000 = 1,507,328 bytes | settings (with the touch calibration and the machine profile), conversion profiles, the conversion's scratch files; artwork, jobs and history when no memory card is used |
+
+Until ADR-000214 the application partition was 0x200000 and LittleFS
+0x1F0000 at 0x210000. The densest conversion measured needs 160,670 bytes of
+scratch storage; without a card the store holds about 40 pictures (each about
+28 KB of LittleFS, more with its original file).
+
+**The build checks the size.** `firmware/size_check.py` prints
+`firmware.bin: N of 2621440 bytes ...` after every build; an image that does
+not fit is deleted and the build fails with the excess. PlatformIO's own
+"Flash:" line counts the ELF's sections, which are smaller than the image.
+
+**Changing the table moves LittleFS, and moving it erases it.** The first
+start under a new table cannot mount the old store and formats it: settings,
+touch calibration, machine profile, profiles and internally stored pictures
+are gone (pictures and jobs on the memory card are not touched). Move the
+store with the full-flash backup that is taken before every flash; the
+commands assume the board on `/dev/ttyUSB0`:
+
+```bash
+E=~/.platformio/penv/bin/esptool
+B=hardware/backup/cyd-board-$(date +%F)-before-<rev>-flash-4MB.bin
+$E --chip esp32 --port /dev/ttyUSB0 --baud 460800 read-flash 0 0x400000 $B   # 1. backup (old table)
+python3 firmware/flash_layout.py migrate $B tmp/littlefs-migrated.bin       # 2. new image; lists the files, checks them
+~/.platformio/penv/bin/pio run -e cyd-i2c100 -t upload --upload-port /dev/ttyUSB0   # 3. new table + firmware
+$E --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash 0x290000 tmp/littlefs-migrated.bin   # 4. the store
+python3 firmware/devtool.py boot      # 5. "storage: LittleFS mounted, N of 1507328 bytes used", N about as before
+python3 firmware/devtool.py api GET /settings   # 6. machine profile, display.touch_*, network as in the backup
+python3 firmware/devtool.py cmd touchcal
+```
+
+Step 2 needs mklittlefs (PlatformIO's `tool-mklittlefs` or the Arduino IDE's
+esp32 tools; `--mklittlefs PATH` otherwise) and prints, as a fallback, one
+`devtool.py api PUT /settings '<category>'` command per settings category.
+If step 5 shows a nearly empty store, run those commands after the setup
+wizard. Going back to an older firmware needs the same move the other way:
+`flash_layout.py migrate <backup under the new table> <image> --partitions
+<the old partitions.csv>`.
 
 ## Memory on this board (measured)
 

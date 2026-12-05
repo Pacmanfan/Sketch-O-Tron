@@ -139,7 +139,8 @@ which is explicitly marked uncalibrated until hardware exists.
 core/            portable core (see table above); core/common: status, JSON, CRC, RNG
 ui/cyd/          LVGL touchscreen interface + lv_conf.h (shared by device and simulator)
 ui/web/          browser interface (index.html, app.css, app.js)
-firmware/        ESP32 build: src/, include/board.h, partitions.csv, embed_web.py, devtool.py
+firmware/        ESP32 build: src/, include/board.h, partitions.csv, embed_web.py, size_check.py,
+                 flash_layout.py (size check, LittleFS move; tests/), devtool.py
 simulator/       desktop simulator: src/, include/ (platform back ends, workbench, tools)
 tests/           unit/ integration/ simulator/ image_regression/ web/ support/
 examples/        sample artwork, conversion profiles, drawing jobs

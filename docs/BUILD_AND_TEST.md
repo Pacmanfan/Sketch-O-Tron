@@ -69,8 +69,17 @@ pio run -e cyd-i2c100                     # as "cyd" with the V3 motor bus at 10
 There is no filesystem upload step: the browser files are embedded by
 `firmware/embed_web.py` at build time, and the LittleFS partition is created
 and formatted by the firmware on first start. The partition table
-(`firmware/partitions.csv`) has one 2 MB application partition and a 1.94 MB
-LittleFS partition; over-the-air update is not part of V1.
+(`firmware/partitions.csv`, ADR-000214) has one 2.5 MB application partition
+and a 1.44 MB LittleFS partition; over-the-air update is not part of V1.
+After every build `firmware/size_check.py` prints the image's size against
+its partition; an image that does not fit is deleted and the build fails.
+A firmware with a different partition table erases the internal store when
+it is flashed: move it first with `firmware/flash_layout.py migrate`
+(`docs/CYD_CONFIGURATION.md`, "Flash layout"). The test suite `sot_firmware`
+(`firmware/build_check.py`) runs the tests of these tools
+(`python3 -m unittest discover -s firmware/tests`) before it builds;
+`PLATFORMIO_BUILD_DIR=build/<name>-pio` keeps a build out of the shared
+`build/pio` tree.
 
 **Flashing overwrites the board's previous firmware.** A backup of the
 original contents of the development board is in

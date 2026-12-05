@@ -18,6 +18,22 @@ times against the board), and anything involving real motors.
 
 ## Firmware size
 
+The larger application partition (ADR-000214, REQ-CHAT-20261205-018 step
+2.0) was measured on 2026-12-05 with `pio run -e cyd-i2c100` in a private
+build tree (`PLATFORMIO_BUILD_DIR`), on master (e1ed747, REQ-CHAT-20261205-020 included) and on the change.
+The code did not change, so the image is the same size; only the partition
+around it grew:
+
+| Item | Value |
+|---|---|
+| Firmware image (`firmware.bin`) at e1ed747, old table | 2,059,376 bytes, 98.2 % of the 2,097,152-byte application partition (37,776 bytes left) |
+| The same image, new table | 2,059,376 bytes, 78.6 % of the 2,621,440-byte application partition (562,064 bytes left) |
+| LittleFS partition, new table | 1,507,328 bytes (was 2,031,616) |
+| What PlatformIO's "Flash:" line said before | "47.5 % (used 1,992,374 bytes from 4,194,304 bytes)": the ELF's sections against the whole flash, not the image against its partition |
+| What it says now | "76.0 % (used 1,992,374 bytes from 2,621,440 bytes)"; `firmware/size_check.py` prints the image's real figure after it |
+| Size check, negative test | the same build against a 0x1F0000 application partition: PlatformIO's own check passed (98.1 %), `size_check.py` failed the build ("2059376 bytes, 27760 bytes more than ...") and deleted `firmware.bin` and `firmware.factory.bin` |
+| Densest conversion's scratch storage (host, the device's limits) | 160,670 bytes (Sphere, vector + outline); `SOT_MEMLAB=1 sot_unit_tests memory_scratch_storage` |
+
 SVG line drawings (REQ-CHAT-20261205-016) were measured on 2026-12-05 with
 `pio run -e cyd-i2c100` (the board's build) on the change and on its parent
 commit 673fa25 in a separate worktree:

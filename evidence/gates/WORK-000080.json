@@ -1,0 +1,29 @@
+{
+ "work": "WORK-000080",
+ "runs": [
+  {
+   "at": "2026-12-05T19:44:08.408254+00:00",
+   "verdict": "FAIL",
+   "gate_version": 3,
+   "work": "WORK-000080",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [],
+   "evidence": [
+    "VER-000082"
+   ],
+   "head": "e1ed747710b071df217da39eb4651beb670661ff",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [
+    "test run 20261205T135635-554372: FAIL (tier t2, all scope) \u2014 a linked run failed"
+   ],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)",
+    "no linked test run was scoped to the request (--request): cannot prove it ran on the request's current code"
+   ],
+   "passes": 12
+  }
+ ]
+}

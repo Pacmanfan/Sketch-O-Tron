@@ -1,0 +1,20 @@
+# pio run -e cyd-i2c100, PLATFORMIO_BUILD_DIR=build/req018-pio, 2026-12-05
+## master e1ed747 (the tree had no other uncommitted code), old table (factory 0x200000)
+695:RAM:   [===       ]  25.3% (used 82740 bytes from 327680 bytes)
+696:Flash: [=====     ]  47.5% (used 1992374 bytes from 4194304 bytes)
+firmware.bin 2059376 bytes (stat); 2097152 - 2059376 = 37776 bytes left (98.2 %)
+
+## the change, new table (factory 0x280000)
+695:RAM:   [===       ]  25.3% (used 82740 bytes from 327680 bytes)
+696:Flash: [========  ]  76.0% (used 1992374 bytes from 2621440 bytes)
+710:firmware.bin: 2059376 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (78.6 %), 562064 bytes left
+
+## partitions.bin of the build, parsed by firmware/flash_layout.py (identical to build_binary(read_csv()))
+nvs 0x1 0x2 0x9000 0x5000
+phy_init 0x1 0x1 0xe000 0x1000
+factory 0x0 0x0 0x10000 0x280000
+littlefs 0x1 0x83 0x290000 0x170000
+identical to gen_esp32part output: True
+
+## worst scratch storage, host, device limits
+SOT_MEMLAB=1 build/req018-debug/sot_unit_tests memory_scratch_storage -> LAB worst scratch 160670 bytes: Sphere vector outline

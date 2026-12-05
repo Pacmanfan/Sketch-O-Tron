@@ -6,7 +6,7 @@
 **Type:** FEATURE
 **Priority:** NORMAL
 **Created:** 2026-12-05T13:46:57-05:00
-**Status:** needs-review
+**Status:** processing
 **Attachments:** - none
 
 ## Original User Statement
@@ -1325,6 +1325,12 @@ Conversational context: Pasted by the owner on 2026-12-05 while REQ-CHAT-2026120
 - Unknown: exact scope — agent to derive
 - Follow-ups will be appended under ## Follow-up Context
 
+
+### Follow-up 2026-12-05T19:23:19.854916+00:00
+
+> the board that we have been using is the one we will continue to use - ignore the prompts' board id - it is inaccurate. go with other recommendations. Do what you need to do to make room and to optimize for memory. I very much want the more accurate drawings and the supporting algorithm on the board.
+
+
 ## Follow-up Context
 
 Pasted by the owner on 2026-12-05 while REQ-CHAT-20261205-016 (SVG gallery) was in progress; the owner asked to claim it as a parallel task. Phase 1 (audit and baseline) comes first: no major architectural change before the baseline. Related: REQ-CHAT-20261205-017 (porting the PC vectorizer to the firmware) overlaps phases 4-5; streamed uploads (5.1) would also lift the 64 KB SVG upload limit found in REQ-016.
@@ -1339,5 +1345,5 @@ Pasted by the owner on 2026-12-05 while REQ-CHAT-20261205-016 (SVG gallery) was 
 
 - Intent: pending (created from this request)
 - Requirement: pending
-- Work: WORK-000080
+- Work: WORK-000080, WORK-000084
 - Evidence: pending

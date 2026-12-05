@@ -96,6 +96,23 @@ Phase 1 is delivered. Phases 2–7 need the owner. They are not started:
    (reviewed references), or every step must be bit-identical.
 5. Whether a streaming JPEG/PNG decoder may be added (ADR).
 
+## Resolution 2026-12-05
+
+The owner answered the five questions in the request's follow-up of
+2026-12-05T19:23:
+
+1. The board stays the ESP32-2432S028R (env `cyd-i2c100`). The request's
+   ESP32-2432S032C is inaccurate. No target change.
+2. Make room: a larger application partition, taken from LittleFS, is
+   allowed ("Do what you need to do to make room and to optimize for
+   memory"). The owner wants REQ-CHAT-20261205-017's line drawings and
+   their algorithm on the board.
+3. to 5. The audit's other recommendations are accepted: Phase 2 goes ahead
+   in the order of §12.
+
+Phase 1 is complete with this record. Phase 2 steps 2.0 to 2.4 each get
+their own work record under the same request.
+
 ## Traceability
 
 REQ-CHAT-20261205-018 -> SOT-STO-003, SOT-PERF-001 -> WORK-000080 -> VER-000082 -> docs/audits/memory-pipeline-audit.md
@@ -104,3 +121,5 @@ REQ-CHAT-20261205-018 -> SOT-STO-003, SOT-PERF-001 -> WORK-000080 -> VER-000082 
 
 - 2026-12-05T18:49:07.807242+00:00 created in active by agent-dev-20261205134800-fc89ad
 - 2026-12-05T19:10:28.283562+00:00 active -> needs-review by agent-dev-20261205134800-fc89ad: Phase 1 audit delivered (docs/audits/memory-pipeline-audit.md, VER-000082); phases 2-7 await the owner's decisions (target board, flash budget, go-ahead) and board time
+- 2026-12-05T19:43:55.384364+00:00 needs-review -> active by agent-dev-20261205143528-44238c: Owner answered the audit's section 13 decisions (follow-up 2026-12-05T19:23): board stays ESP32-2432S028R (cyd-i2c100), other recommendations accepted, make room for REQ-017. Phase 1 is closed here; Phase 2 steps get their own work records.
+- 2026-12-05T19:45:38.987474+00:00 active -> needs-review by agent-dev-20261205143528-44238c: Phase 1 delivered and its questions answered by the owner (see Resolution). It cannot pass the completion gate: its linked baseline run 20261205T135635-554372 (also linked from VER-000082) is FAIL only on pre-existing scripts/unit failures (README.md 97 > 80 lines; WebPanel flake). Closing it needs the owner's recorded waiver (--waive-gate); Phase 2 continues under new work records.
