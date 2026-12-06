@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000116",
+ "runs": [
+  {
+   "at": "2026-12-06T17:20:44.132525+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000116",
+   "request": "2026-12-05-on-the-send-picture-page-i-wan-req-chat-20261205-004.md",
+   "request_id": "REQ-CHAT-20261205-004",
+   "request_fingerprint": "fbf71759dc8f6eb5167efe6cb0242fc6dbcfb5620d5a3e2b427faee82ad166d3",
+   "request_code_paths": [
+    "tests/simulator/test_simulator.cpp",
+    "ui/cyd/lv_conf.h",
+    "ui/cyd/ui_kiosk.cpp"
+   ],
+   "test_runs": [
+    "20261206T121808-1689575"
+   ],
+   "evidence": [
+    "VER-000122"
+   ],
+   "head": "de928db4348b0c54c795a362b240d3ecafe9a3dc",
+   "agent_id": "agent-dev-20261206115850-f5746e",
+   "fails": [],
+   "warns": [],
+   "passes": 13
+  }
+ ]
+}

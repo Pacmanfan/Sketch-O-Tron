@@ -20,6 +20,7 @@
 
 #include "common/util.h"
 #include "image/looks.h"
+#include "src/libs/qrcode/qrcodegen.h"   // LVGL's QR encoder (LV_USE_QRCODE): the version an address needs
 #include "ui.h"
 
 namespace sot {
@@ -70,6 +71,40 @@ lv_obj_t* textBlock(lv_obj_t* parent, const std::string& text, int x, int y, int
     lv_obj_set_style_text_color(l, col(color), 0);
     lv_label_set_text(l, text.c_str());
     return l;
+}
+
+// A QR code of `text` (SOT-UI-011, REQ-CHAT-20261205-004) whose light square
+// ends at `right` and starts at `y`, at most `maxSide` px: LVGL's qrcode
+// widget, black modules of kQrModulePx px on white, inside a quiet zone of 4
+// modules (2 when 4 do not fit). The widget is sized to the smallest version
+// that holds the text, so it never picks a larger one. Its pixels are one
+// bit each in LVGL's pool (an address of up to 26 characters: version 2,
+// 25 modules, a 75 x 75 px buffer of 758 bytes), and they go with the widget
+// when the screen is rebuilt or left. Returns the square's left edge, or -1
+// (nothing shown) when the text does not fit or cannot be encoded.
+const int kQrModulePx = 3;
+int qrCode(lv_obj_t* parent, const std::string& text, int right, int y, int maxSide) {
+    const int version = qrcodegen_getMinFitVersion(qrcodegen_Ecc_MEDIUM, text.size());
+    if (version <= 0) return -1;
+    const int modules = qrcodegen_version2size(version);
+    int quiet = 4;
+    if ((modules + 2 * quiet) * kQrModulePx > maxSide) quiet = 2;
+    const int side = (modules + 2 * quiet) * kQrModulePx;
+    if (side > maxSide) return -1;
+    lv_obj_t* square = lv_obj_create(parent);
+    flat(square, 0xFFFFFF);
+    lv_obj_set_pos(square, right - side, y);
+    lv_obj_set_size(square, side, side);
+    lv_obj_t* qr = lv_qrcode_create(square);
+    lv_qrcode_set_size(qr, modules * kQrModulePx);
+    lv_qrcode_set_dark_color(qr, lv_color_black());
+    lv_qrcode_set_light_color(qr, lv_color_white());
+    lv_obj_set_pos(qr, quiet * kQrModulePx, quiet * kQrModulePx);
+    if (lv_qrcode_update(qr, text.data(), static_cast<uint32_t>(text.size())) != LV_RESULT_OK) {
+        lv_obj_delete(square);
+        return -1;
+    }
+    return right - side;
 }
 }  // namespace
 
@@ -419,15 +454,23 @@ void Ui::buildKioskPhone() {
         label(box, got->name, 120, 40, 184, &lv_font_montserrat_14);
         textBlock(box, "Continue switches Wi-Fi off and shows the styles.", 120, 64, 184, 60, &lv_font_montserrat_12, kMuted);
     } else {
-        label(box, "Send a picture from your phone", 12, 8, 290, &lv_font_montserrat_16, kAccent);
-        label(box, "1  Join the Wi-Fi network", 12, 34, 290, &lv_font_montserrat_14);
-        label(box, net.active ? net.ssid : std::string("(starting...)"), 34, 52, 268, &lv_font_montserrat_16);
-        label(box, "2  Open in the browser", 12, 78, 290, &lv_font_montserrat_14);
-        label(box, net.active ? "http://" + net.address : std::string("-"), 34, 96, 268, &lv_font_montserrat_16);
+        // The address, and beside it a QR code of exactly that text
+        // (REQ-CHAT-20261205-004): the steps and the status take the column
+        // left of it, the status three lines (a reason why a picture could
+        // not be used).
+        const std::string address = net.active && !net.address.empty() ? "http://" + net.address : std::string("-");
+        const int qrRight = 306, qrY = 28;
+        const int qrX = address != "-" ? qrCode(box, address, qrRight, qrY, 152 - qrY - 4) : -1;
+        const int colEnd = qrX >= 0 ? qrX - 8 : 302;
+        label(box, "Send a picture from your phone", 12, 6, 290, &lv_font_montserrat_16, kAccent);
+        label(box, "1  Join the Wi-Fi network", 12, 28, colEnd - 12, &lv_font_montserrat_14);
+        label(box, net.active ? net.ssid : std::string("(starting...)"), 26, 44, colEnd - 26, &lv_font_montserrat_16);
+        label(box, "2  Open in the browser", 12, 68, colEnd - 12, &lv_font_montserrat_14);
+        label(box, address, 26, 84, colEnd - 26, &lv_font_montserrat_16);
         const std::string status = !kioskProblem_.empty() ? kioskProblem_ + " Try another picture."
                                    : net.active          ? std::string("Waiting for a picture...")
                                                          : std::string("Wi-Fi is not on yet.");
-        textBlock(box, status, 12, 120, 290, 30, &lv_font_montserrat_12, kioskProblem_.empty() ? kMuted : kWarn);
+        textBlock(box, status, 12, 106, colEnd - 12, 45, &lv_font_montserrat_12, kioskProblem_.empty() ? kMuted : kWarn);
     }
     kioskButton(c, LV_SYMBOL_LEFT " Cancel", 4, kBarY, kPrimW, kBtnH, [this] {
         kioskLeavePhone();   // Wi-Fi off before going back

@@ -72,7 +72,7 @@ void sot_lvgl_assert_failed(void);
 #define LV_USE_BUTTON 1
 #define LV_USE_BUTTONMATRIX 1
 #define LV_USE_CALENDAR 0
-#define LV_USE_CANVAS 0
+#define LV_USE_CANVAS 1 /* the base of the QR code widget, below */
 #define LV_USE_CHART 0
 #define LV_USE_CHECKBOX 0
 #define LV_USE_DROPDOWN 1
@@ -107,6 +107,13 @@ void sot_lvgl_assert_failed(void);
 
 #define LV_USE_FLEX 1
 #define LV_USE_GRID 0
+
+/* The QR code of the browser address on the simple mode's phone screen
+ * (REQ-CHAT-20261205-004): its pixels are 1 bit each (I1), in the pool above.
+ * LV_BIN_DECODER_RAM_LOAD stays 0 (the default), so an indexed image is
+ * converted to ARGB8888 one line at a time while it is drawn (300 bytes for
+ * the 75 px code), never whole (22 KB). */
+#define LV_USE_QRCODE 1
 
 #define LV_USE_SNAPSHOT 0
 #define LV_USE_SYSMON 0

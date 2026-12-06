@@ -11,10 +11,12 @@
 #include <thread>
 
 #include "fixtures.h"
+#include "image/decode.h"
 #include "image/looks.h"
 #include "platform/posix_fs.h"
 #include "sim/simulator.h"
 #include "sim/tools.h"
+#include "src/libs/qrcode/qrcodegen.h"
 #include "test.h"
 
 using namespace sot;
@@ -1155,6 +1157,79 @@ TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
     sim.click(kKConfirmOk.x, kKConfirmOk.y);
     CHECK(sim.ui().current() == Screen::Main);
     CHECK(!app.networkStatus().active);
+    removeHostTree(sim.options().dataDir);
+}
+
+// SOT-UI-011 (REQ-CHAT-20261205-004): beside the address, a QR code of
+// exactly the text shown, checked on the screen's pixels against that text's
+// own encoding (ECC medium, the smallest version, as LVGL's widget makes it):
+// every module 3 x 3 px, black on white, a white quiet zone of 4 modules. Its
+// buffer is 1 bit a pixel; it is there while the address is, and goes with
+// the screen. (An independent decode of the screenshot is in the evidence.)
+TEST(sim_kiosk_phone_shows_a_qr_code_of_the_address) {
+    Simulator sim(kioskOptions("kiosk_phone_qr", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    auto codes = [&sim] {
+        std::vector<lv_obj_t*> out;
+        collect(sim.ui().rootObject(), &lv_qrcode_class, out);
+        return out;
+    };
+    CHECK(codes().empty());
+    sim.click(kKPhone.x, kKPhone.y);
+    REQUIRE(sim.ui().current() == Screen::KioskPhone);
+    REQUIRE(app.networkStatus().active);
+    const std::string url = "http://" + app.networkStatus().address;
+    std::vector<lv_obj_t*> labels;
+    collect(sim.ui().rootObject(), &lv_label_class, labels);
+    int shown = 0;
+    for (lv_obj_t* l : labels) shown += url == lv_label_get_text(l);
+    CHECK_EQ(shown, 1);                                                  // the address, as it is shown
+    const std::vector<lv_obj_t*> qrs = codes();
+    REQUIRE(qrs.size() == 1);
+    const lv_draw_buf_t* buf = lv_canvas_get_draw_buf(qrs[0]);
+    REQUIRE(buf != nullptr);
+    CHECK(buf->header.cf == LV_COLOR_FORMAT_I1);                         // 1 bit a pixel
+    CHECK_EQ(static_cast<int>(buf->header.w), 75);                       // version 2: 25 modules of 3 px
+    CHECK_EQ(static_cast<int>(buf->data_size), 75 * 10 + 8);             // 10 bytes a row and the 2-colour palette
+    uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(2)], work[qrcodegen_BUFFER_LEN_FOR_VERSION(2)];
+    REQUIRE(url.size() <= sizeof(work));
+    memcpy(work, url.data(), url.size());
+    REQUIRE(qrcodegen_encodeBinary(work, url.size(), qr, qrcodegen_Ecc_MEDIUM, 2, 2, qrcodegen_Mask_AUTO, true));
+    const int n = qrcodegen_getSize(qr), px = 3, quiet = 4 * px;
+    CHECK_EQ(n, 25);
+    const std::string png = sim.options().dataDir + "/phone-qr.png";
+    REQUIRE(sim.screenshot(png));
+    std::string file;
+    REQUIRE(readHostFile(png, file));
+    GrayImage screen;
+    REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), screen));
+    REQUIRE(screen.width() == 320 && screen.height() == 240);
+    lv_area_t a;
+    lv_obj_get_coords(qrs[0], &a);
+    REQUIRE(a.x1 - quiet >= 0 && a.y1 - quiet >= 0 && a.x1 + n * px + quiet <= 320 && a.y1 + n * px + quiet <= 240);
+    int wrong = 0;
+    for (int y = -quiet; y < n * px + quiet; y++)
+        for (int x = -quiet; x < n * px + quiet; x++) {
+            const bool dark = x >= 0 && y >= 0 && qrcodegen_getModule(qr, x / px, y / px);   // outside the code: light
+            const uint8_t v = screen.at(a.x1 + x, a.y1 + y);
+            if (dark ? v > 32 : v < 223) wrong++;
+        }
+    CHECK_EQ(wrong, 0);
+    checkGeometry(sim, "phone-qr");
+    // A picture that could not be used: the reason fits beside the code.
+    ArtworkMeta meta;
+    const std::string bad = "this is not a picture";
+    CHECK(!app.importArtwork(reinterpret_cast<const uint8_t*>(bad.data()), bad.size(), "bad", meta).ok());
+    sim.step(200);
+    CHECK(screenHas(sim, "That picture could not be used"));
+    CHECK_EQ(codes().size(), static_cast<size_t>(1));
+    checkGeometry(sim, "phone-qr-problem");
+    // Gone with the screen.
+    sim.click(kKLeft.x, kKLeft.y);                                       // Cancel
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    CHECK(codes().empty());
     removeHostTree(sim.options().dataDir);
 }
 

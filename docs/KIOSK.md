@@ -37,7 +37,9 @@ add it.
 
 1. Tap **Phone**. Sketch-O-Tron switches on its own Wi-Fi network (no
    password, no internet).
-2. On your phone, join the network shown and open the address shown.
+2. On your phone, join the network shown and open the address shown. Once
+   the phone is on that network, the QR code beside the address opens it
+   too: point the phone's camera at it. It holds exactly the address shown.
 3. Upload a picture in the page that opens.
 4. "Picture received" appears. Tap **Continue**: the Wi-Fi switches off and
    the picture opens in Style.

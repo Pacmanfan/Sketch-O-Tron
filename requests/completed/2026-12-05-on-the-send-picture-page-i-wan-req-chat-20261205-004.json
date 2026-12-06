@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261205-004",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T00:57:18-05:00",
+  "created_utc": "2026-12-05T05:57:18+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "on the send picture page - I want the browser address to addtionally be a QR code on screen next to the address.",
+  "file": "requests/inbox/2026-12-05-on-the-send-picture-page-i-wan-req-chat-20261205-004.md",
+  "attachments": [],
+  "context": "Simple mode's phone upload page (kiosk 'send picture' screen on the touchscreen, ui/cyd/ui_kiosk.cpp) shows the browser address (http://192.168.4.1/...). Add a QR code of that address next to it. Raised while the phone could not load the page (being investigated).",
+  "text_sha256": "e83f6a88f368c3b868d97f46508adf90e0850357f37cddf4ba866e8b06072ee4",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "on the send picture page - I want the browser address to addtionally be a QR code on screen next to the address."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000116"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T17:20:48.468460+00:00",
+    "by": "agent-dev-20261206115850-f5746e",
+    "gates": [
+      {
+        "work": "WORK-000116",
+        "at": "2026-12-06T17:20:44.132525+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "fbf71759dc8f6eb5167efe6cb0242fc6dbcfb5620d5a3e2b427faee82ad166d3",
+        "test_runs": [
+          "20261206T121808-1689575"
+        ]
+      }
+    ]
+  }
+}

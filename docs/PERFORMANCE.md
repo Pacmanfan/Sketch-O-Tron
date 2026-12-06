@@ -912,6 +912,21 @@ with Wi-Fi on, and the parameter list screen exhausting LVGL's pool; the
 pipeline, the API responses and the list screens were changed until the
 tables below were reached.
 
+### The QR code of the upload screen (REQ-CHAT-20261205-004, 2026-12-06)
+
+The simple mode's phone screen shows a QR code of the browser address
+beside it (LVGL's qrcode widget, `ui/cyd/ui_kiosk.cpp`). Measured on the
+host; the board's figure (`lvmem` with the screen shown) is not yet taken.
+
+| Item | Value |
+|---|---|
+| System heap | nothing: every byte is in LVGL's pool, a static array of 28 KB, while the address is shown; nothing stays after the screen |
+| The code's pixels | 758 bytes: 75 x 75 px at 1 bit (10 bytes a row) and a 2-colour palette, for any `http://` + IPv4 address with or without a port (version 2, 25 modules of 3 px) |
+| LVGL pool while shown, simulator (64-bit) | about 1.5 KB more than the same screen without the code (`lv_mem_monitor` before and after deleting it: used 1,416 bytes less, free 1,496 bytes more): the pixels, the buffer descriptor, the widget and the white square; objects are smaller on the 32-bit board |
+| LVGL pool for a moment | the widget's first, default 140 px buffer (2,528 bytes) while it is made, 2 x 80 bytes while the address is encoded, a 300-byte line while it is drawn (an indexed image is converted one line at a time, `LV_BIN_DECODER_RAM_LOAD` 0) |
+| Flash (`pio run -e cyd-i2c100`, de928db with and without the change) | +7,268 bytes (2,092,074 to 2,099,342; `firmware.bin` 2,164,272 to 2,172,336 of 2,621,440); the QR encoder and widget about 5.5 KB, the canvas they need 0.5 KB |
+| Static RAM | unchanged, 81,884 bytes |
+
 ## Conversion on the device
 
 `firmware/devtool.py bench`: every built-in profile on each of the four
