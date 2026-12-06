@@ -5,7 +5,7 @@
 **Type:** PROCESS-CHANGE
 **Priority:** NORMAL
 **Created:** 2026-11-28T21:43:30-05:00
-**Status:** inbox
+**Status:** needs-review
 **Attachments:** - none
 
 ## Original User Statement
@@ -56,5 +56,5 @@ Follow-up of REQ-CHAT-20261128-002 (ADR-000206, section 'Conflict recorded'); pr
 
 - Intent: pending (created from this request)
 - Requirement: pending
-- Work: pending
+- Work: WORK-000117
 - Evidence: pending
