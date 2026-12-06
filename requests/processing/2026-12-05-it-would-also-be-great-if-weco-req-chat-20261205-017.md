@@ -93,5 +93,5 @@ Follows REQ-CHAT-20261205-016 (to be done after it is complete; the statement wa
 - Intent: recorded above (design stage first; implementation in the steps of docs/audits/line-drawing-on-device.md §9)
 - Requirement: SOT-IMG-006, SOT-GAL-007, SOT-STO-003, SOT-PERF-001, SOT-IMG-007 (new in step 2; the others unchanged in the design stage; step 5 changes SOT-UI-012, SOT-IMG-006 or a new SOT-IMG requirement, SOT-GAL-003, SOT-STO-003)
 - Decision: ADR-000215, ADR-000216 (stroke IR v1)
-- Work: WORK-000087 (design stage), WORK-000090 (step 1, stroke IR v1), WORK-000091 (step 2, centre lines), WORK-000092 (step 3, tone producer), WORK-000093 (step 4, route), WORK-000094 (step 5, wiring and the default), WORK-000095 (step 6, accuracy of record), WORK-000099, WORK-000100, WORK-000106, WORK-000108, WORK-000110, WORK-000112, WORK-000113
+- Work: WORK-000087 (design stage), WORK-000090 (step 1, stroke IR v1), WORK-000091 (step 2, centre lines), WORK-000092 (step 3, tone producer), WORK-000093 (step 4, route), WORK-000094 (step 5, wiring and the default), WORK-000095 (step 6, accuracy of record), WORK-000099, WORK-000100, WORK-000106, WORK-000108, WORK-000110, WORK-000112, WORK-000113, WORK-000114
 - Evidence: VER-000090, VER-000092, VER-000093, VER-000094, VER-000095, VER-000096, VER-000097

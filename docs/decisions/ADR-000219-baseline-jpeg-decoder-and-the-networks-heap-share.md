@@ -251,3 +251,19 @@ Decided:
    `tmp/memtest/upload-f2023eb.log`): on the host model the upload keeps
    no block of the application's on the main loop, so they are the web
    server's, the IP stack's or the radio's, to be named on the board.
+
+## Addendum: after the board run of 88cbcf7 (2026-12-06)
+
+The board confirmed decisions 1 and 2 of the previous addendum
+(`tmp/memtest/*-88cbcf7.log`, `docs/PERFORMANCE.md`): no allocation failed
+in any run; the lowest free heap during Lines with the access point on
+went from 2,476-5,164 bytes (f2023eb) to 6,200-14,624, and with the Wi-Fi
+off from 14,180-14,328 to 21,536-23,816; the job file round trip works
+with the append opened for update. After a phone's upload, its Lines and
+the access point going off the largest block was 59,380 bytes (f2023eb:
+31,732) and the next Lines read the picture whole. Decision 3's listing
+named what the upload leaves in the Picture place: one block of 24 bytes,
+not the application's part of the upload; the buffer is made again right
+after it, so nothing further is decided for it. Still open on the host
+model: a 3:2 picture's edge mask beyond the tier's measured needs (the
+previous rounds).

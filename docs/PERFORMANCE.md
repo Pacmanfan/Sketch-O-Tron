@@ -747,9 +747,10 @@ so that fopen's own seek does not make the 4 KB buffer first), and GET
 /workspace with a path, host (64-bit, counted as the device's allocator
 charges): 1,142 characters, 14,808 bytes at the heap's peak as a tree,
 1,328 as text. Neither shows on the host model (its files are the host's,
-and the model does not poll); the board is to measure the effect.
+and the model does not poll); the board measured the effect on 88cbcf7
+(below).
 
-Still open from this run: after a phone's picture was uploaded with the
+Open after this run (closed on 88cbcf7, below): after a phone's picture was uploaded with the
 access point on, about 1 KB of blocks sat at each end of the place (free
 18,504 at 3ffec280, `upload-f2023eb.log`), and after its Lines and the
 access point going off the largest block was 31,732 bytes (the next Lines
@@ -762,6 +763,44 @@ server, the IP stack and the radio are not modelled. `heapmap <address>
 uploads the phone picture with the access point on and lists the place
 after the upload, after the conversions and after the access point goes
 off.
+
+### After the board run of 88cbcf7 (board, 2026-12-06)
+
+The board (env cyd-i2c100,
+`tmp/memtest/{xhatch,quick,jobtest,upload,apmap,apcycle}-88cbcf7.log`,
+measured by the coordinator) with 512-byte file buffers and GET /workspace
+as text: no failed allocation in any run, and every conversion ok.
+
+| Run | Lowest free heap, Lines with the access point on | After the access point went off |
+|---|---:|---|
+| quick (F-1 Jet Lines, Pattern, Crosshatch) | 6,200 (f2023eb: 3,504) | largest 61,428, Lines at full size (3,082 movements) |
+| upload (the phone's 160 x 114 JPEG, its Lines) | 14,624 (f2023eb: 5,164) | largest 59,380 (f2023eb: 31,732), its Lines at full size (8,582 movements; lowest free 8,780) |
+| apcycle (the upload, its Lines, F-1 Jet Lines, Pattern, Lines) | 13,300 (f2023eb: 2,476) | largest 55,284, Lines of F-1 Jet (3,082) and of the upload (8,582) at full size |
+
+With the Wi-Fi off the lowest free heap since start-up, over a run's
+conversions, was 21,536 (apcycle), 23,584 (xhatch) and 23,816 bytes
+(quick; f2023eb: 14,180 to 14,328); in quick every look of four pictures
+converted, free 106,352 and largest 61,428 after each. The "lowest free"
+figures are the heap's minimum since start-up, read after each
+conversion. With the access point on the pictures were read smaller than
+whole (F-1 Jet 142 x 94 to 156 x 104, 2,485 to 2,553 movements, f2023eb
+2,186; the upload 151 x 107), as the tiers decide for the heap left. The
+job file round trip works with the new append (jobtest: F-1 Jet's
+Lines saved through POST /jobs, its header read back, 7,307 bytes,
+validated, loaded, cleared and deleted; the 16 jobs before it unchanged).
+The sot-process task's stack had 1,732 of 12,288 bytes never used
+(Crosshatch of Pagoda).
+
+The Picture place listed block by block (`heapmap 3ffebe7c 20480`,
+`apcycle-88cbcf7.log`): free 20,480 bytes with the access point on before
+the upload; after it one used block of 24 bytes (40 with the heap's
+header) at 3ffec86c, 2,544 bytes into the place, with free blocks of 2,540
+and 17,892 bytes on either side. It stayed through the conversions and
+after the access point went off. The Picture buffer (20,160 bytes) was
+made again right after it, at 3ffec898, reaching 2,588 bytes past the
+place's end. It is not the application's part of the upload (the model's
+upload keeps no block on the main loop); its contents do not name its
+owner. It does not stop the buffer from being made again.
 
 ### What a decode and a conversion need (host, 2026-12-05)
 
