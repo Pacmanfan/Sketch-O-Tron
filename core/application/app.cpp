@@ -6,6 +6,7 @@
 #include "application/pipeline.h"
 #include "common/guard.h"
 #include "common/util.h"
+#include "drawing/line_drawing.h"
 #include "image/looks.h"
 
 #ifndef SOT_VERSION
@@ -24,10 +25,28 @@ const char* kPathScratch = "/tmp/path.scratch";
 const uint64_t kStorageReserve = 32 * 1024;   // storage left alone by the path scratch file
 // Strokes that do not fit in memory continue in /tmp/strokes-<n>.scratch.
 const char* kStrokeScratchPrefix = "/tmp/strokes-";
+// On the device (with a scratch arena): the picture a conversion starts
+// from, copied from the memory card, and the images of the last conversion.
+const char* kWorkSource = "/tmp/work-source.gray";
+const char* kWorkTone = "/tmp/work-tone.gray";
+const char* kWorkMask = "/tmp/work-mask.gray";
 // Heap a conversion leaves alone (network stack, UI, the tasks' own needs),
 // and the least it works with however little is free.
 const size_t kHeapReserve = 20 * 1024;
 const size_t kMinWorkMemory = 6 * 1024;
+// The scratch arena is taken by the processing task, whose stack is then
+// already allocated. It leaves the heap what the conversion needs beside it
+// (the path's and the strokes' 2 KB buffers, the scratch files' buffers, the
+// line stages' small arrays) and what the other tasks take meanwhile (the
+// screen, the log, the console), and a little of the largest free block; it
+// is not taken at all when it would be smaller than the minimum (the images
+// then come from the heap, as without an arena).
+const size_t kScratchHeapKeep = 14 * 1024;
+const size_t kRasterHeapKeep = 24 * 1024;   // the other looks' planning (dots, hatch runs, the path's buffers) beside their images
+const size_t kScratchSlack = 1024;
+const size_t kMinScratch = 24 * 1024;   // the whole arena
+const size_t kMinSegment = 12 * 1024;   // one of its blocks (a canvas, a mask, the route's arrays)
+const size_t kSpacerKeep = 8 * 1024;    // free heap left while the arena is placed at the top of its block
 
 uint64_t logTime(void* ctx) { return static_cast<IClock*>(ctx)->nowMs(); }
 // The saved position (SOT-POS-003): the machine must have been at rest this
@@ -42,6 +61,12 @@ const uint64_t kPositionRetryMs = 5000;
 struct Application::ProcessResult {
     // in
     GrayImage source;
+    std::string sourceFile;   // read by the task into the arena (when not empty) instead of `source`
+    bool useArena = false;
+    bool park = false;   // the images are parked on the internal store at the end (the device)
+    int wantedWidth = 0;
+    int sourceW = 0, sourceH = 0;   // the stored picture's size (the arena's sizing)
+    uint64_t pathStorage = 0;       // what the path's scratch file may take
     std::unique_ptr<IReadStream> vector;   // the artwork's SVG, for the "lines" look (Algorithm::Vector)
     ConversionSettings settings;
     bool withPath = false;
@@ -524,8 +549,23 @@ Status Application::startProcessing(bool withPath) {
     ws_.converted = Converted();
     ws_.path.clear();
     ws_.revision++;
+    removeParked();
     std::unique_ptr<ProcessResult> job(new ProcessResult());
-    st = library_.loadImage(ws_.artworkId, job->source);
+    // With a scratch arena (the device) the picture is read by the
+    // processing task into the arena, from a copy on the internal store: the
+    // conversion never needs the memory card's mount beside the arena.
+    // The arena is sized from the platform's heap figures: none without them.
+    job->park = p_.limits.scratchArenaBytes != 0 && p_.system && p_.system->memory().available;
+    job->useArena = job->park && ws_.settings.algorithm() != Algorithm::Vector;
+    if (job->useArena) {
+        st = prepareWorkingSource(job->sourceFile);
+        if (const ArtworkMeta* am = library_.find(ws_.artworkId)) {
+            job->sourceW = am->width;
+            job->sourceH = am->height;
+        }
+    } else {
+        st = library_.loadImage(ws_.artworkId, job->source);
+    }
     if (!st.ok()) return st;
     if (ws_.settings.algorithm() == Algorithm::Vector) {
         // The SVG is read as the drawing is planned. Its open stream keeps a
@@ -547,28 +587,19 @@ Status Application::startProcessing(bool withPath) {
     job->margin = m.margin;
     job->limits = p_.limits;
     ws_.note.clear();
-    const int wantedWidth = workingWidthForDetail(ws_.settings.get(Param::Detail));
-    // Memory-aware processing: with little free heap (Wi-Fi running) the
-    // conversion is done at a reduced size rather than failing. Never silent.
+    job->wantedWidth = workingWidthForDetail(ws_.settings.get(Param::Detail));
     MemoryInfo mem = p_.system->memory();
-    // The line drawing always starts from the 160 px canvas; its resolution
-    // follows the free memory as it runs (a reduction is noted by the pipeline).
-    const bool lineDrawing = ws_.settings.algorithm() == Algorithm::LineDrawing;
-    if (!lineDrawing && p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
-        job->limits.maxWorkingWidth = std::min(job->limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
-        ws_.note = "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
-                   std::to_string(std::min(wantedWidth, job->limits.maxWorkingWidth)) + " px wide).";
-    } else if (!lineDrawing && wantedWidth > p_.limits.maxWorkingWidth) {
-        ws_.note = "This device converts at most " + std::to_string(p_.limits.maxWorkingWidth) + " px wide; detail level " +
-                   std::to_string(ws_.settings.get(Param::Detail)) + " was limited to that.";
-    }
+    // Without an arena the size is chosen now (with one, by the task once it
+    // holds the arena: lowerWorkingWidth()).
+    if (!job->useArena) ws_.note = lowerWorkingWidth(*job, mem, true);
     // The path is written out as it is planned. What does not fit in the
     // small memory allowance goes to a scratch file, which may take half of
     // the free storage: saving the path as a job needs the other half.
     {
         const uint64_t total = p_.fs->totalBytes(), used = p_.fs->usedBytes();
         const uint64_t freeBytes = total > used ? total - used : 0;
-        job->path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, freeBytes > kStorageReserve ? (freeBytes - kStorageReserve) / 2 : 0);
+        job->pathStorage = freeBytes > kStorageReserve ? (freeBytes - kStorageReserve) / 2 : 0;
+        job->path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, job->pathStorage);
     }
     // The stages size their working structures from the memory that is free
     // when they need it (minus a reserve for everything else that runs),
@@ -612,42 +643,129 @@ Status Application::startProcessing(bool withPath) {
     return Status::Ok();
 }
 
+// Memory-aware processing: with little free memory (Wi-Fi running) a
+// conversion other than the line drawing is done at a reduced size rather
+// than failing, never silently. The line drawing always starts from the
+// 160 px canvas; its resolution follows the free memory as it runs (a
+// reduction is noted by the pipeline). `checkMemory` false: the width was
+// already chosen from the memory (the arena, reserveScratchFor()).
+std::string Application::lowerWorkingWidth(ProcessResult& job, const MemoryInfo& mem, bool checkMemory) {
+    // Lines follows the memory with its tier; an SVG drawing (Vector) has no working image.
+    if (job.settings.algorithm() == Algorithm::LineDrawing || job.settings.algorithm() == Algorithm::Vector) return std::string();
+    if (checkMemory && p_.limits.lowMemoryThreshold && mem.available && mem.freeHeap < p_.limits.lowMemoryThreshold) {
+        job.limits.maxWorkingWidth = std::min(job.limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
+        return "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
+               std::to_string(std::min(job.wantedWidth, job.limits.maxWorkingWidth)) + " px wide).";
+    }
+    if (job.wantedWidth > p_.limits.maxWorkingWidth)
+        return "This device converts at most " + std::to_string(p_.limits.maxWorkingWidth) + " px wide; detail level " +
+               std::to_string(job.settings.get(Param::Detail)) + " was limited to that.";
+    return std::string();
+}
+
 void Application::processEntry(void* ctx) { static_cast<Application*>(ctx)->runProcessing(); }
 
 void Application::runProcessing() {
     ProcessResult& r = *pending_;
-    PipelineInput in;
-    in.source = &r.source;
-    in.releaseSource = &r.source;
-    in.vectorSource = r.vector.get();
-    in.settings = r.settings;
-    in.withPath = r.withPath;
-    in.drawWidth = r.drawWidth;
-    in.drawHeight = r.drawHeight;
-    in.margin = r.margin;
-    in.limits = r.limits;
-    in.kinematics = r.kinematics;
-    in.clock = r.clock;
-    in.progress = r.progress;
-    in.pathSink = &r.path;
-    in.scratchFs = p_.fs;
-    in.scratchPrefix = kStrokeScratchPrefix;
-    in.trace = [](const char* stage, void* ctx) {
-        Application* self = static_cast<Application*>(ctx);
-        MemoryInfo m = self->p_.system->memory();
-        if (m.available) self->log_.logf(LogLevel::Debug, "pipeline", "%s: heap free %u, largest block %u", stage, static_cast<unsigned>(m.freeHeap), static_cast<unsigned>(m.largestBlock));
-    };
-    in.traceCtx = this;
+    std::string memoryNote;
     PipelineOutput out;
-    SOT_GUARD_BEGIN
-    r.status = runConversionPipeline(in, out);
-    SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
+    // With an arena: a first attempt with the images in it; should that run
+    // out of memory beside it, one more at the reduced width with them on the
+    // heap, so that a look never fails where it worked without an arena.
+    for (int attempt = 0; attempt < 2; attempt++) {
+        const bool withArena = r.useArena && attempt == 0;
+        if (attempt > 0) {
+            out = PipelineOutput();
+            r.source.clear();
+            scratch_.release();
+            r.path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, r.pathStorage);
+            if (r.settings.algorithm() != Algorithm::LineDrawing && p_.limits.lowMemoryWorkingWidth > 0)
+                r.limits.maxWorkingWidth = std::min(r.limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
+            r.progress->percent.store(0);
+            memoryNote = r.settings.algorithm() == Algorithm::LineDrawing
+                             ? std::string()
+                             : "Memory is low: converted at reduced size (" + std::to_string(std::min(r.wantedWidth, r.limits.maxWorkingWidth)) + " px wide).";
+            log_.logf(LogLevel::Info, "app", "Converting again without the scratch arena: %s", r.status.message.c_str());
+        }
+        if (r.useArena) {
+            // Taken now, once this task's stack exists, from what is left:
+            // the picture at its top (freed after framing), what is kept (the
+            // canvas, the mask) from its bottom.
+            if (withArena) memoryNote = reserveScratchFor(r);
+            {
+                const bool inArena = withArena && scratch_.reserved();
+                ScratchScope scope(inArena ? &scratch_ : nullptr, ScratchArena::End::High);
+                r.status = readGrayFile(*p_.fs, r.sourceFile, r.source);
+                if (r.status.code == ErrorCode::OutOfMemory) {
+                    // No free block holds the whole picture (a heap split by a
+                    // Wi-Fi cycle): it is read smaller, to fit the largest one.
+                    const MemoryInfo mi = p_.system->memory();
+                    const size_t room = inArena ? scratch_.largestGap() : (mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0);
+                    r.status = readGrayFileWithin(*p_.fs, r.sourceFile, room, r.source);
+                    if (r.status.ok()) {
+                        memoryNote += std::string(memoryNote.empty() ? "" : " ") + "Memory is low: the picture was read at " +
+                                      std::to_string(r.source.width()) + " x " + std::to_string(r.source.height()) + " px.";
+                        log_.logf(LogLevel::Info, "app", "Picture read at %dx%d (largest free block %u)", r.source.width(), r.source.height(),
+                                  static_cast<unsigned>(inArena ? scratch_.largestGap() : mi.largestBlock));
+                    }
+                }
+            }
+            if (!r.status.ok()) {
+                if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+                if (withArena && r.status.code == ErrorCode::OutOfMemory) continue;
+                break;
+            }
+        }
+        PipelineInput in;
+        in.source = &r.source;
+        in.releaseSource = &r.source;
+        in.vectorSource = r.vector.get();
+        in.settings = r.settings;
+        in.withPath = r.withPath;
+        in.drawWidth = r.drawWidth;
+        in.drawHeight = r.drawHeight;
+        in.margin = r.margin;
+        in.limits = r.limits;
+        in.kinematics = r.kinematics;
+        in.clock = r.clock;
+        in.progress = r.progress;
+        in.pathSink = &r.path;
+        in.scratchFs = p_.fs;
+        in.scratchPrefix = kStrokeScratchPrefix;
+        in.scratch = withArena && scratch_.reserved() ? &scratch_ : nullptr;
+        in.trace = [](const char* stage, void* ctx) {
+            Application* self = static_cast<Application*>(ctx);
+            MemoryInfo m = self->p_.system->memory();
+            if (m.available) self->log_.logf(LogLevel::Debug, "pipeline", "%s: heap free %u, largest block %u", stage, static_cast<unsigned>(m.freeHeap), static_cast<unsigned>(m.largestBlock));
+        };
+        in.traceCtx = this;
+        SOT_GUARD_BEGIN
+        // This thread's images and the line route's arrays: in the arena,
+        // from its bottom (what is kept is made first: the canvas, the mask).
+        ScratchScope scope(in.scratch ? &scratch_ : nullptr, ScratchArena::End::Low);
+        r.status = runConversionPipeline(in, out);
+        SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
+        r.source.clear();
+        if (r.status.ok() && r.withPath) r.status = r.path.finish();
+        if (withArena && r.status.code == ErrorCode::OutOfMemory && !r.progress->cancelled()) {
+            out.converted = Converted();   // out of the arena before it goes
+            r.path.clear();
+            continue;
+        }
+        break;
+    }
     r.source.clear();
     r.vector.reset();   // closed: the memory card may rest again
-    if (r.status.ok() && r.withPath) r.status = r.path.finish();
     if (!r.status.ok()) r.path.clear();
+    // On the device the images leave memory for the internal store, and the
+    // arena goes back to the heap whole: nothing large stays between conversions.
+    if (r.park) {
+        if (r.status.ok()) parkConverted(out.converted);
+        else out.converted = Converted();
+    }
+    if (scratch_.reserved() && !scratch_.release()) log_.logf(LogLevel::Warn, "app", "The scratch arena is still in use after a conversion");
     if (r.status.ok()) {
-        r.note = out.converted.note;
+        r.note = memoryNote.empty() ? out.converted.note : out.converted.note.empty() ? memoryNote : memoryNote + " " + out.converted.note;
         r.converted = std::move(out.converted);
         r.stats = out.stats;
         r.estimatedSeconds = out.estimatedSeconds;
@@ -694,6 +812,204 @@ void Application::finishProcessing() {
         job_.transition(JobState::Empty);
     }
     revision_++;
+}
+
+// The arena of a conversion, taken on its task (the stack is then already
+// allocated). The line drawing takes as much as the heap gives while it
+// keeps kScratchHeapKeep: its route's arrays use the room. The other looks
+// take what their images need, the picture and the canvas, then the canvas
+// and the mask, at the full working width when that fits beside the heap
+// they use for planning (kRasterHeapKeep), else at the reduced width, which
+// is noted. Without room for an arena the images come from the heap (and
+// the width follows lowMemoryThreshold, as without an arena).
+std::string Application::reserveScratchFor(ProcessResult& job) {
+    const size_t limit = p_.limits.scratchArenaBytes;
+    const MemoryInfo mem = p_.system->memory();
+    // What the arena may take while the heap keeps `keep`: in one block when
+    // the heap has one that large, else in up to ScratchArena::kMaxSegments
+    // (a heap split by the Wi-Fi's leftovers still lends its free memory).
+    auto room = [&](size_t keep) -> size_t { return std::min<size_t>(mem.freeHeap > keep ? mem.freeHeap - keep : 0, limit); };
+    // The largest block first: the picture needs one block for itself. A
+    // block is taken whole when the arena needs it all (after a Wi-Fi cycle
+    // the largest is about the picture's size), else what is still missing.
+    auto take = [&](size_t target) -> bool {
+        size_t total = 0;
+        MemoryInfo m = mem;
+        while (total < target && scratch_.segments() < ScratchArena::kMaxSegments) {
+            const size_t want = std::min<size_t>(target - total, m.largestBlock);
+            if (want < kMinSegment) break;
+            bool got = false;
+            for (size_t seg : {want, want > 64 ? want - 64 : 0, want > kScratchSlack ? want - kScratchSlack : 0}) {
+                if (seg < kMinSegment) break;
+                // At the top of its block when the heap can lend the rest of the
+                // block for a moment (ScratchArena::reserve).
+                const size_t from = m.freeHeap >= m.largestBlock + kSpacerKeep ? m.largestBlock : 0;
+                if ((total == 0 ? scratch_.reserve(seg, from) : scratch_.addSegment(seg, from))) {
+                    total += seg & ~static_cast<size_t>(7);
+                    got = true;
+                    break;
+                }
+            }
+            if (!got) break;
+            m = p_.system->memory();
+        }
+        if (total > 0 && total < kMinScratch) {   // too little to be worth it: the images use the heap
+            scratch_.release();
+            total = 0;
+        }
+        if (total > 0) {
+            log_.logf(LogLevel::Debug, "app", "Scratch arena: %u bytes in %d block(s)", static_cast<unsigned>(scratch_.capacity()), scratch_.segments());
+            return true;
+        }
+        log_.logf(LogLevel::Debug, "app", "No scratch arena: free heap %u, largest block %u", static_cast<unsigned>(mem.freeHeap),
+                  static_cast<unsigned>(mem.largestBlock));
+        return false;
+    };
+    // The images at a working width: the picture with the canvas, then the
+    // canvas with the mask (8-byte blocks); for Lines the canvas with the
+    // line stages' memory at Tier 1, and the route's.
+    const bool lines = job.settings.algorithm() == Algorithm::LineDrawing;
+    const int m0 = std::max(job.margin, 0);
+    const double aspect = static_cast<double>(std::max(job.drawWidth - 2 * m0, 1)) / std::max(job.drawHeight - 2 * m0, 1);
+    auto need = [&](int width) -> size_t {
+        ResourceLimits l = job.limits;
+        l.maxWorkingWidth = width;
+        const FramePlacement p = framePlacement(std::max(job.sourceW, 1), std::max(job.sourceH, 1), job.settings, aspect, l);
+        const size_t canvas = (static_cast<size_t>(p.canvasW) * static_cast<size_t>(p.canvasH) + 7) & ~static_cast<size_t>(7);
+        const size_t source = (static_cast<size_t>(job.sourceW) * static_cast<size_t>(job.sourceH) + 7) & ~static_cast<size_t>(7);
+        if (lines) {
+            const LineTier& t1 = lineTiers().front();
+            return std::max({source + canvas, canvas + t1.strokeNeeds, static_cast<size_t>(t1.needs)}) + 512;
+        }
+        return std::max(source + canvas, 2 * canvas) + 256;
+    };
+    if (lines) {
+        // Only what Tier 1 needs, so that the heap keeps its reserve beside it;
+        // with less, the tier follows what was taken (and the heap's work memory).
+        take(std::min(room(kScratchHeapKeep), need(job.limits.maxWorkingWidth)));
+        return std::string();
+    }
+    const size_t avail = room(kRasterHeapKeep);
+    const size_t full = need(job.limits.maxWorkingWidth);
+    if (avail >= full && take(full)) return lowerWorkingWidth(job, mem, false);
+    const int reduced = std::min(job.limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth > 0 ? p_.limits.lowMemoryWorkingWidth : job.limits.maxWorkingWidth);
+    const size_t small = need(reduced);
+    if (avail >= small && take(small)) {
+        if (reduced >= job.limits.maxWorkingWidth) return lowerWorkingWidth(job, mem, false);
+        job.limits.maxWorkingWidth = reduced;
+        return "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
+               std::to_string(std::min(job.wantedWidth, reduced)) + " px wide).";
+    }
+    return lowerWorkingWidth(job, p_.system->memory(), true);
+}
+
+// The working copy of the picture on the internal store (kWorkSource):
+// made once per picture from the memory card, streamed in small pieces, so
+// that only the card's own buffers are needed while it is read. A picture
+// stored on the internal store is read where it is.
+Status Application::prepareWorkingSource(std::string& path) {
+    if (!library_.find(ws_.artworkId)) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (p_.contentFs() == p_.fs) {
+        path = library_.imageFile(ws_.artworkId);
+        return Status::Ok();
+    }
+    path = kWorkSource;
+    if (workSourceId_ == ws_.artworkId && p_.fs->exists(kWorkSource)) return Status::Ok();
+    std::unique_ptr<IReadStream> in = library_.openImage(ws_.artworkId);
+    if (!in) return makeError(ErrorCode::IoError, "The picture could not be read");
+    workSourceId_.clear();
+    (void)p_.fs->remove(kWorkSource);
+    char buf[1024];
+    bool first = true;
+    Status st = Status::Ok();
+    for (;;) {
+        const size_t n = in->read(reinterpret_cast<uint8_t*>(buf), sizeof buf);
+        if (n == 0) break;
+        st = first ? p_.fs->writeFile(kWorkSource, buf, n) : p_.fs->appendFile(kWorkSource, buf, n);
+        first = false;
+        if (!st.ok()) break;
+    }
+    in.reset();
+    if (st.ok() && first) st = makeError(ErrorCode::IoError, "The picture could not be read");
+    if (!st.ok()) {
+        (void)p_.fs->remove(kWorkSource);
+        return makeError(st.code, "The picture could not be copied for the conversion: " + st.message);
+    }
+    workSourceId_ = ws_.artworkId;
+    return Status::Ok();
+}
+
+// The images of a finished conversion, out of memory: written to the
+// internal store; one in the arena that cannot be written is copied to the
+// heap instead (or, without room there, dropped: the previews go, the path
+// stays).
+void Application::parkConverted(Converted& c) {
+    const int w = c.tone.width(), h = c.tone.height();
+    struct Item {
+        GrayImage* img;
+        const char* file;
+        bool* parked;
+    } items[] = {{&c.tone, kWorkTone, &c.toneParked}, {&c.mask, kWorkMask, &c.maskParked}};
+    for (Item& it : items) {
+        if (it.img->empty()) continue;
+        if (writeGrayFile(*p_.fs, it.file, *it.img).ok()) {
+            *it.parked = true;
+            it.img->clear();
+            continue;
+        }
+        (void)p_.fs->remove(it.file);
+        if (!scratch_.owns(it.img->data())) continue;
+        GrayImage copy = *it.img;   // outside any scope: from the heap
+        *it.img = std::move(copy);
+    }
+    if (c.toneParked) {
+        c.parkedWidth = w;
+        c.parkedHeight = h;
+    }
+}
+
+void Application::removeParked() {
+    if (!p_.limits.scratchArenaBytes) return;
+    (void)p_.fs->remove(kWorkTone);
+    (void)p_.fs->remove(kWorkMask);
+}
+
+Status Application::convertedImage(bool before, GrayImage& out) const {
+    const Converted& c = ws_.converted;
+    if (!ws_.hasConversion) return makeError(ErrorCode::NotFound, "Nothing has been converted");
+    const bool mask = !before && (c.maskParked || !c.mask.empty());
+    if (mask) {
+        if (!c.maskParked) {
+            out = c.mask;
+            return out.empty() ? makeError(ErrorCode::OutOfMemory, "Not enough memory for the preview") : Status::Ok();
+        }
+        return readGrayFile(*p_.fs, kWorkMask, out);
+    }
+    if (!c.toneParked) {
+        out = c.tone;
+        return out.empty() && !c.tone.empty() ? makeError(ErrorCode::OutOfMemory, "Not enough memory for the preview") : Status::Ok();
+    }
+    return readGrayFile(*p_.fs, kWorkTone, out);
+}
+
+bool Application::releaseScratch() {
+    if (processing_.load()) return false;
+    if (!scratch_.reserved()) return true;
+    // The workspace's images move to the heap (copies made outside any
+    // scope); without room for them the previews go, the path stays.
+    for (GrayImage* img : {&ws_.converted.tone, &ws_.converted.mask}) {
+        if (img->empty() || !scratch_.owns(img->data())) continue;
+        GrayImage copy = *img;
+        if (copy.empty()) {
+            ws_.converted = Converted();
+            ws_.hasConversion = false;
+            ws_.revision++;
+            revision_++;
+            break;
+        }
+        *img = std::move(copy);
+    }
+    return scratch_.release();
 }
 
 void Application::cancelProcessing() {
@@ -1261,6 +1577,12 @@ Status Application::updateSettings(const Settings& s) {
         return makeError(ErrorCode::InvalidState, "Machine and motion settings cannot change while the machine is moving");
     const bool apChanged = s.network.apEnabled != cur.network.apEnabled || s.network.ssid != cur.network.ssid;
     if (s.network.apEnabled && !p_.network) return makeError(ErrorCode::Unsupported, "Wi-Fi is not available on this platform");
+    // Switched off, the access point stops before the settings are saved:
+    // while it runs too little memory is free for the save (8.5 KB on the
+    // board, REQ-CHAT-20261205-018). If the save then fails it stays off
+    // (what was asked); the stored setting is unchanged.
+    const bool apStopsFirst = apChanged && p_.network && !s.network.apEnabled;
+    if (apStopsFirst) p_.network->stop();
     Status st = settings_.update(s);
     if (!st.ok()) return st;
     if (machineChanged || motionChanged) {
@@ -1271,9 +1593,10 @@ Status Application::updateSettings(const Settings& s) {
         }
     }
     if (p_.display && p_.display->supportsBacklight()) p_.display->setBacklight(settings_.get().display.brightness);
-    if (apChanged && p_.network) {
+    if (apChanged && p_.network && !apStopsFirst) {
         p_.network->stop();
         if (s.network.apEnabled) {
+            releaseScratch();   // the access point needs the memory more
             st = p_.network->start(s.network.ssid);
             if (!st.ok()) notify(LogLevel::Warn, "The Wi-Fi access point could not be started: " + st.message);
         }

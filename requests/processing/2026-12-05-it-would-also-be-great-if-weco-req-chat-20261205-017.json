@@ -80,6 +80,31 @@
       "timestamp": "2026-12-05T19:24:36.475575+00:00",
       "text": "there is almost no comparison between line drawing and crosshatch - line drawing wins every single time and should be the default on the device",
       "attachments": []
+    },
+    {
+      "timestamp": "2026-12-06T01:55:15.775756+00:00",
+      "text": "Waive all three (the owner's answer, 2026-12-05, to: three work records can't close because an old linked test run failed only on the README length and a racy panel test, both fixed; their tests pass on the current code; waive, change the gate, or leave them open?)",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-06T02:32:16.810064+00:00",
+      "text": "I was trying to look at the pagoda - and it showed me the line the first time - I then cycled through each style - and it failed with a memory error each time. I think we need to remove the photo, pattern,halftone drawing styles. We still have memory issues we need to address. I want to be able to prepare the 'Lines' style on the device and use that as the default - even if it means removing other drawing styles. How is photo and patterns different? they look very similar. / where do we stand with the computer generated lines algorithm being put on the device?",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-06T02:34:37.748416+00:00",
+      "text": "I want to be able to upload a photo via wifi - then convert it using the same 'lines' algorithm as run on the computer - on the device. Remove the 'Photo' style.",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-06T02:35:33.691790+00:00",
+      "text": "keep pattern, remove photo and halftone, fix the memory issues.",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-06T02:37:18.373549+00:00",
+      "text": "also remove 'One Line', 'Line Art', 'Sketch', and \"outline + shading\", they all look really bad",
+      "attachments": []
     }
   ],
   "links": {
@@ -90,7 +115,9 @@
       "WORK-000092",
       "WORK-000093",
       "WORK-000094",
-      "WORK-000095"
+      "WORK-000095",
+      "WORK-000099",
+      "WORK-000100"
     ]
   }
 }

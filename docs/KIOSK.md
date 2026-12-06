@@ -54,14 +54,13 @@ A new picture starts on **Lines**. **Tap the picture** to see it drawn in the ne
 | Look | What it draws |
 |---|---|
 | Lines | one line drawing of the picture: its outlines and its shadows hatched, as one continuous line. For a picture that has its own line drawing (the owner's gallery pictures, an uploaded SVG) that drawing as it is; for any other, a line drawing made by Sketch-O-Tron (its detail follows the free memory; a note says when it was less). No buttons to adjust |
-| Photo | fine lines with dots, like a photo |
 | Pattern | lines with a regular pattern |
-| Halftone | rows of dots |
-| One line | one line wandering through the picture |
 | Crosshatch | crossed lines for the shadows |
-| Line art | only the outlines |
-| Sketch | loose, hand-drawn strokes |
-| Outline + shading | outlines with hatched shading |
+
+After Crosshatch a tap goes back to Lines. The owner kept these three
+(REQ-CHAT-20261205-017); a picture saved with one of the looks this screen
+had before (Photo, Halftone, One line, Line art, Sketch, Outline + shading)
+opens on Lines. The full mode still has every algorithm and profile.
 
 * The buttons on the right change that look: tap to step through their
   choices.

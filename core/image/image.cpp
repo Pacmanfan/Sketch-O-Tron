@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "common/arena.h"
 #include "common/util.h"
 
 namespace sot {
@@ -47,15 +48,21 @@ ResourceLimits ResourceLimits::embedded() {
     // with the access point running. The device supplies the live value.
     l.workMemoryBytes = 24u * 1024u;
     l.strokeMemoryBytes = 2048;
-    // A short path (up to about 3,500 movements) stays in memory, which is
-    // less than the vector it used to be; a longer one continues in the
-    // scratch file. Measured: docs/PERFORMANCE.md.
-    l.pathMemoryBytes = 8192;
+    // The path goes to the scratch file from its first point, through a
+    // 2 KB write buffer that lives only while it is planned: the path stays
+    // in the workspace between conversions, and any buffer of it left on the
+    // heap split the block the next conversion and the memory card need
+    // (REQ-CHAT-20261205-017).
+    l.pathMemoryBytes = 0;
     l.maxJobBytes = 48u * 1024u;
     // 8 KB of points (16 KB while the vector grows); the gallery's SVGs keep
     // every shape under 500 points (tools/vectorize).
     l.maxSvgShapePoints = 1024;
     l.compactPreviews = true;
+    // A line drawing at Tier 1: its canvas (17 KB) and the route's arrays
+    // (at most 40 KB, docs/audits/line-drawing-on-device.md section 7.2), or
+    // the canvas, the mask and the picture they are made from at 160 px.
+    l.scratchArenaBytes = 64u * 1024u;
     // With the Wi-Fi access point running about 70 KB less heap is free.
     l.lowMemoryThreshold = 110u * 1024u;
     l.lowMemoryWorkingWidth = 112;
@@ -92,7 +99,7 @@ bool GrayImage::create(int w, int h, uint8_t fill) {
     clear();
     if (w <= 0 || h <= 0 || w > 16384 || h > 16384) return false;
     size_t n = static_cast<size_t>(w) * static_cast<size_t>(h);
-    px_ = static_cast<uint8_t*>(malloc(n));
+    px_ = static_cast<uint8_t*>(scratchAllocate(n));   // the scratch arena when this thread holds one (common/arena.h)
     if (!px_) return false;
     memset(px_, fill, n);
     w_ = w;
@@ -101,7 +108,7 @@ bool GrayImage::create(int w, int h, uint8_t fill) {
 }
 
 void GrayImage::clear() {
-    free(px_);
+    scratchFree(px_);
     px_ = nullptr;
     w_ = h_ = 0;
 }

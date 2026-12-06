@@ -10,6 +10,7 @@
 #include "drawing/stroke_store.h"
 #include "drawing/styles.h"
 #include "drawing/svg.h"
+#include "storage/library.h"
 
 namespace sot {
 
@@ -123,8 +124,16 @@ template <typename Trace>
 Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const StrokeScratch& scratch, int srcW, int srcH,
                       const ConversionSettings& framing, double aspect, int& workW, int& workH, std::vector<StrokeSet>& sets, Trace&& trace) {
     const GrayImage& canvas = out.converted.tone;
-    const size_t budget = in.limits.workBudget();
-    const LineTier* tier = chooseLineTier(budget);
+    // The heap's work memory and the arena's free space: the stages' images
+    // and the route's arrays are placed in the arena while it has room.
+    const size_t heapBudget = in.limits.workBudget();
+    const bool unlimited = heapBudget == static_cast<size_t>(-1);
+    const size_t budget = unlimited || !in.scratch ? heapBudget : heapBudget + in.scratch->freeBytes();
+    // The route does not read the canvas: when its memory needs the canvas's
+    // room, the canvas waits in a scratch file meanwhile (REQ-CHAT-20261205-017).
+    const bool canPark = !unlimited && scratch.fs != nullptr;
+    const size_t routeBudget = canPark ? budget + canvas.size() : budget;
+    const LineTier* tier = chooseLineTier(budget, routeBudget);
     if (!tier)
         return makeError(ErrorCode::OutOfMemory, "Not enough free memory for a line drawing: it needs " + kib(lineTiers().back().needs) + ", " +
                                                      kib(budget) + " is free");
@@ -154,6 +163,24 @@ Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const Stroke
     if (!st.ok()) return st;
     const uint64_t t1 = in.clock ? in.clock->nowMs() : 0;
     out.linesMs = static_cast<double>(t1 - t0);
+    // The canvas waits in a scratch file while the route runs, when the
+    // route needs its room (the tier was chosen on that condition); it comes
+    // back afterwards, to the bottom of the arena the route has emptied.
+    struct Parked {
+        IFileSystem* fs = nullptr;
+        std::string path;
+        ~Parked() {
+            if (fs) (void)fs->remove(path);
+        }
+    } parked;
+    if (canPark && tier->needs > budget) {
+        const std::string path = scratch.prefix + "canvas.scratch";
+        if (writeGrayFile(*scratch.fs, path, out.converted.tone).ok()) {
+            parked.fs = scratch.fs;
+            parked.path = path;
+            out.converted.tone.clear();
+        }
+    }
     trace("route");
     StrokeSet set;
     set.store = std::make_shared<StrokeStore>();
@@ -177,6 +204,10 @@ Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const Stroke
     }
     raw.clear();
     ink.clear();
+    if (parked.fs) {
+        const Status back = readGrayFile(*parked.fs, parked.path, out.converted.tone);
+        if (st.ok() && !back.ok()) st = back;
+    }
     if (st.ok()) st = set.store->finish();
     if (!st.ok()) return st;
     out.routeMs = in.clock ? static_cast<double>(in.clock->nowMs() - t1) : 0;

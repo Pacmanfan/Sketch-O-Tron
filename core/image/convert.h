@@ -27,7 +27,15 @@ struct Converted {
     GrayImage mask;          // 0 = mark, 255 = empty; empty image when the algorithm has none
     std::vector<Dot> dots;   // stipple points / halftone dots
     std::string note;        // a reduction the user should know about ("" = none)
+    // On the device the images leave memory when the conversion ends: they
+    // are written to the internal store (Application::convertedImage() reads
+    // them back for a preview) so that nothing large stays on the heap
+    // between conversions (REQ-CHAT-20261205-017). Their size then.
+    bool toneParked = false, maskParked = false;
+    int parkedWidth = 0, parkedHeight = 0;
     bool hasMask() const { return !mask.empty(); }
+    int width() const { return toneParked ? parkedWidth : tone.width(); }
+    int height() const { return toneParked ? parkedHeight : tone.height(); }
     // What the user sees as "converted image": the mask, else the tone.
     const GrayImage& preview() const { return mask.empty() ? tone : mask; }
 };

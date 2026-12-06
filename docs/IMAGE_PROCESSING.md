@@ -391,6 +391,17 @@ desktop and the device draw the same line from the same tier; only the tier can 
 An SVG artwork shown with the Lines look is drawn as its own lines (`vector`, above); the Lines look sets `vector` for
 an artwork with an SVG and `line_drawing` for any other (`applyLook`, `core/image/looks.cpp`).
 
+The device runs the PC's line algorithm (`tools/vectorize/vectorize.py`, SOT-GAL-007) with fixed defaults on the
+stored 160 px picture, while the PC searched the settings for each picture on the full photo: 92.4 against 94.6
+accuracy on the gallery's 24 pictures. The device does no such search: each candidate would have to be drawn and
+scored (REQ-CHAT-20261205-017).
+
+**Looks.** The simple mode offers three looks (`looks()`, `core/image/looks.cpp`): Lines (above), Pattern (Bayer,
+Raster) and Crosshatch (the Portrait preset: Grayscale, Crosshatch). Photo, Halftone, One line, Line art, Sketch and
+Outline + shading were retired (REQ-CHAT-20261205-017, ADR-000218); `retiredLook()` still recognises their
+algorithm and style pairs, so that a picture saved with one opens on Lines (artwork metadata format 2,
+`kArtworkMetaVersion`, `core/storage/library.h`). Their algorithms and the full mode's profiles are unchanged.
+
 ## 7. Drawing styles
 
 A style turns marks into strokes: polylines in working-pixel coordinates. A style knows nothing about motors or units.
@@ -502,7 +513,9 @@ in floating point.
    `PlanOptions::routeJoins` (default on) switches routing off; Artistic joins are never routed, and neither is a
    drawing made only of generated sets (raster scan lines, the connected path), whose joins are scan-line steps or the
    tour's own edges. Memory: 7 KB for the grid, 12 KB while searching, 26 KB at most (the search gives up past
-   2 x cells open entries).
+   2 x cells open entries). The routing is optional: when its memory cannot be had (the grid, or a search's tables,
+   made once at their bound) it gives itself up and the remaining joins are straight; the conversion goes on
+   (REQ-CHAT-20261205-017, the owner's Celtic Knot).
 6. Points are scaled to drawing units (`m + x * (drawWidth - 2m) / W`, `m + y * (drawHeight - 2m) / H`), rounded,
    clamped to `[m, drawWidth - m] x [m, drawHeight - m]`; a point equal to its predecessor is dropped. The canvas
    border is therefore the margin's line.
@@ -627,13 +640,30 @@ ESP32-2432S028 (no PSRAM); `docs/PERFORMANCE.md` has the measurements behind the
 | `maxMarkPoints` (upper bound of stipple points) | 400,000 | 20,000 (the working memory is reached first) |
 | `workMemoryBytes` (memory a stage may use for its working structures) | unlimited | free heap minus 20 KiB, asked each time it is needed, at least 6 KiB (24 KiB where the platform reports no figure) |
 | `strokeMemoryBytes` (stroke data kept in memory before it continues in a scratch file) | unlimited | 2,048 |
-| `pathMemoryBytes` (encoded path kept in memory before it continues in a scratch file) | 64 MiB | 8,192 |
+| `pathMemoryBytes` (encoded path kept in memory before it continues in a scratch file) | 64 MiB | 0 (the scratch file from the first point, through a 2 KB write buffer; with 8,192 the buffer doubled to 15,360 bytes and the board's SVG conversion failed) |
+| `scratchArenaBytes` (the most a conversion's scratch arena takes) | 0 (none) | 64 KiB |
 | `maxJobBytes` (imported job files) | 2 MiB | 48 KiB |
 | `compactPreviews` (reduced bit depth for previews) | off | on |
 | `lowMemoryThreshold` (free heap below which a conversion is reduced) | never | 110 KiB |
 | `lowMemoryWorkingWidth` | - | 112 px |
 
 On the ESP32 the stored artwork is never larger than the widest working image.
+
+**The scratch arena** (ADR-000218, `core/common/arena.*`). On the device the processing task takes an arena when it
+starts and gives it back when the conversion ends. Its size is what the conversion needs, at most `scratchArenaBytes`:
+for Lines the picture with the canvas, the canvas with stages A-C at Tier 1 (31 KB) and the route at Tier 1 (44 KB),
+the heap keeping 14 KB beside it; for Pattern and Crosshatch the picture with the canvas and then the canvas with the
+mask, at 160 px when the heap keeps 24 KB beside it, else at 112 px (noted). It is made of up to four heap blocks,
+the largest first, when no single block is large enough (after the access point has been on); each allocation is
+placed within one. A block is placed at the top of its free block when 8 KB of heap stay free meanwhile, so that what
+the other tasks allocate during the conversion lands below it. `GrayImage`, `BitImage` and the line stages' arrays are
+allocated in it through a scope (`ScratchScope`: the picture from its top, what is kept from its bottom); whatever
+does not fit comes from the heap. The picture is read from a working copy on the internal store
+(`/tmp/work-source.gray`, made once per picture); when no free block holds it whole it is read smaller to fit the
+largest (`readGrayFileWithin`: the mean of the stored pixels each covers), with a note. At the end the canvas and mask
+are written to `/tmp/work-tone.gray` and `/tmp/work-mask.gray` and read back for a preview
+(`Application::convertedImage`); nothing large stays on the heap between conversions. When the attempt with the arena
+runs out of memory the conversion runs once more without it at the reduced width.
 
 **Where the path goes.** The planner does not build the path in memory. It hands each point, once it is final, to a
 sink (`IPathSink`, `planPathTo`): repeated points are dropped and collinear segments merged on the way (only the newest
@@ -777,7 +807,7 @@ the threshold, nothing to draw).
   memory, Tier 5 7 KB); on the device with the access point on it is drawn at a lower tier than on the desktop,
   and with less than 7 KB free it fails. Its route crosses bare paper where the picture's parts are apart; the
   amount is measured per picture by `sot-art-lab` (`docs/KNOWN_LIMITATIONS.md`). Profile pictures, a full moon and
-  a ringed planet were judged better in tone than in lines in the design study (ADR-000215); they keep their
-  named looks in the gallery.
+  a ringed planet were judged better in tone than in lines in the design study (ADR-000215); the gallery recommends
+  Pattern or Crosshatch for them where those score better.
 - **Statistics are approximate where noted** (connector length, section 8), and the time estimate assumes the motion
   settings in effect at conversion.

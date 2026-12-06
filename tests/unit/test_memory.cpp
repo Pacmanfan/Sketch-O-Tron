@@ -12,11 +12,14 @@
 #include "alloc_track.h"
 #include "application/app.h"
 #include "application/pipeline.h"
+#include "common/arena.h"
 #include "common/util.h"
 #include "drawing/line_drawing.h"
 #include "drawing/planner.h"
 #include "drawing/stroke_store.h"
 #include "drawing/styles.h"
+#include "image/bitset.h"
+#include "image/looks.h"
 #include "jobs/path_store.h"
 #include "fixtures.h"
 #include "platform/posix_fs.h"
@@ -640,4 +643,487 @@ TEST(memory_scratch_files_are_closed_before_they_are_removed) {
             }
             CHECK_EQ(fs.refusedRemovals, 0);
         }
+}
+
+namespace {
+int s_unused = 0;
+}
+
+// ---- the scratch arena (common/arena.h, REQ-CHAT-20261205-017) ----------------------
+// What is kept is placed from the bottom, what goes again soon from the top,
+// so whatever is freed joins the free space in the middle.
+TEST(memory_arena_places_what_is_kept_low_and_what_goes_soon_high) {
+    ScratchArena a;
+    CHECK(!a.reserved());
+    REQUIRE(a.reserve(4096 + 5));   // rounded down to 8
+    CHECK_EQ(a.capacity(), static_cast<size_t>(4096));
+    uint8_t* low = static_cast<uint8_t*>(a.allocate(1000, ScratchArena::End::Low));
+    uint8_t* high = static_cast<uint8_t*>(a.allocate(1001, ScratchArena::End::High));
+    REQUIRE(low != nullptr);
+    REQUIRE(high != nullptr);
+    CHECK(a.owns(low) && a.owns(high));
+    CHECK(high > low + 1000);
+    CHECK_EQ(a.blockSize(high), static_cast<size_t>(1008));
+    CHECK_EQ(a.used(), static_cast<size_t>(2008));
+    CHECK_EQ(a.largestGap(), static_cast<size_t>(4096 - 2008));
+    CHECK(!a.release());                        // refused while blocks are in use
+    CHECK(a.reserved());
+    CHECK(a.free(high));
+    CHECK_EQ(a.largestGap(), static_cast<size_t>(4096 - 1000));   // the top's space joined the middle
+    CHECK(a.allocate(5000, ScratchArena::End::Low) == nullptr);   // does not fit
+    CHECK(!a.free(&s_unused));                  // not one of its blocks
+    CHECK(a.free(low));
+    CHECK_EQ(a.used(), static_cast<size_t>(0));
+    CHECK_EQ(a.peak(), static_cast<size_t>(2008));
+    CHECK(a.release());
+    CHECK(!a.reserved());
+    CHECK_EQ(a.lastCapacity(), static_cast<size_t>(4096));
+    CHECK_EQ(a.peak(), static_cast<size_t>(2008));   // kept for diagnostics
+}
+
+// One holder at a time: an upload's decode, a conversion and the previews
+// borrow it in turn.
+TEST(memory_arena_is_lent_to_one_holder_at_a_time) {
+    ScratchArena a;
+    CHECK(a.holder() == nullptr);
+    CHECK(a.acquire("conversion"));
+    CHECK(!a.acquire("decode"));
+    CHECK_EQ(std::string(a.holder()), std::string("conversion"));
+    a.giveBack();
+    CHECK(a.acquire("decode"));
+    a.giveBack();
+    CHECK(a.holder() == nullptr);
+}
+
+// Inside a scope images, bit images and scratch vectors are placed in the
+// arena while it has room, on the heap otherwise; a block is given back to
+// the arena that holds it wherever it is freed.
+TEST(memory_arena_scope_places_images_in_it_and_falls_back_to_the_heap) {
+    ScratchArena a;
+    REQUIRE(a.reserve(16 * 1024));
+    GrayImage kept, outside;
+    {
+        ScratchScope scope(&a, ScratchArena::End::Low);
+        REQUIRE(kept.create(100, 100, 7));
+        CHECK(a.owns(kept.data()));
+        GrayImage big;
+        REQUIRE(big.create(200, 100, 1));       // 20 KB: does not fit, from the heap
+        CHECK(!a.owns(big.data()));
+        BitImage bits;
+        REQUIRE(bits.create(64, 64));
+        CHECK(a.used() > 10000);
+        ScratchVector<int> v;
+        for (int i = 0; i < 100; i++) v.push_back(i);
+        CHECK(a.owns(v.data()));
+        for (int i = 0; i < 2000; i++) v.push_back(i);   // 8 KB more: moves to the heap
+        CHECK(!a.owns(v.data()));
+        CHECK_EQ(v[1500], 1400);
+        {
+            ScratchScope none(nullptr, ScratchArena::End::Low);   // a nested scope without an arena
+            REQUIRE(outside.create(10, 10));
+            CHECK(!a.owns(outside.data()));
+        }
+        void* q = scratchAllocate(64);
+        CHECK(a.owns(q));
+        std::memset(q, 0x5A, 64);
+        q = scratchReallocate(q, 128);
+        REQUIRE(q != nullptr);
+        CHECK_EQ(static_cast<uint8_t*>(q)[63], 0x5A);
+        scratchFree(q);
+    }
+    CHECK(a.owns(kept.data()));                  // kept after the scope
+    CHECK_EQ(kept.at(99, 99), 7);
+    const size_t keptBytes = a.blockSize(kept.data());
+    CHECK_EQ(a.used(), keptBytes);              // everything else went back
+    CHECK(!a.release());
+    GrayImage copy = kept;                       // a copy outside any scope: the heap
+    CHECK(!a.owns(copy.data()));
+    kept.clear();                                // freed outside the scope: back to the arena
+    CHECK_EQ(a.used(), static_cast<size_t>(0));
+    CHECK(a.release());
+    CHECK_EQ(copy.at(50, 50), 7);
+}
+
+// Without a reserved arena (the desktop, or no room on the device) a scope
+// changes nothing: everything comes from the heap.
+TEST(memory_arena_without_a_reservation_uses_the_heap) {
+    ScratchArena a;
+    ScratchScope scope(&a, ScratchArena::End::High);
+    GrayImage img;
+    REQUIRE(img.create(50, 50));
+    CHECK(!a.owns(img.data()));
+    CHECK_EQ(a.used(), static_cast<size_t>(0));
+}
+
+// A heap split into pieces (after a Wi-Fi cycle) still lends its memory: the
+// arena is made of several blocks, each allocation placed within one; Low
+// fills the first block first, High the last; release gives all back.
+TEST(memory_arena_made_of_several_blocks_places_each_allocation_in_one) {
+    ScratchArena a;
+    REQUIRE(a.reserve(4000));
+    REQUIRE(a.addSegment(3000));
+    REQUIRE(a.addSegment(2000));
+    CHECK_EQ(a.segments(), 3);
+    CHECK_EQ(a.capacity(), static_cast<size_t>(9000));
+    CHECK_EQ(a.lastCapacity(), static_cast<size_t>(9000));
+    CHECK_EQ(a.largestGap(), static_cast<size_t>(4000));
+    void* big = a.allocate(3500, ScratchArena::End::High);    // only the first block holds it
+    REQUIRE(big != nullptr);
+    void* top = a.allocate(1500, ScratchArena::End::High);    // the last block's top
+    void* low = a.allocate(2500, ScratchArena::End::Low);     // the first block is full: the second
+    REQUIRE(top != nullptr);
+    REQUIRE(low != nullptr);
+    CHECK(a.allocate(3000, ScratchArena::End::Low) == nullptr);   // about 500 free in each block: no gap of 3000
+    CHECK_EQ(a.freeBytes(), static_cast<size_t>(1488));   // 3504 + 1504 + 2504 in use (8-byte blocks)
+    CHECK_EQ(a.blockSize(big), static_cast<size_t>(3504));
+    CHECK(!a.release());   // still in use
+    CHECK(a.free(big));
+    CHECK(a.free(top));
+    CHECK(a.free(low));
+    CHECK_EQ(a.peak(), static_cast<size_t>(7512));
+    CHECK(a.release());
+    CHECK_EQ(a.segments(), 0);
+    CHECK(!a.addSegment(1000));   // only after reserve()
+    CHECK_EQ(a.lastCapacity(), static_cast<size_t>(9000));
+}
+
+// ---- the board's sequence on a model of the device heap (REQ-CHAT-20261205-017) ----
+namespace {
+// The memory card as the device has it: mounted at the first operation,
+// unmounted at relax(). The mount takes about 25 KB, most of it ONE block of
+// 22,792 bytes (the FAT file system's context with the buffers of its four
+// files: the size the board failed to allocate when the card could not be
+// mounted with the access point on, tmp/memtest/before-d9e9888.log), the
+// rest in small pieces (the SPI driver and the card's state).
+const size_t kCardBlockBytes[] = {22792, 1100, 600, 400};
+const int kCardBlocks = 4;
+struct CardFs : IFileSystem {
+    PosixFileSystem inner;
+    void* buffers[kCardBlocks] = {};
+    bool held = false;
+    size_t mounts = 0, failedMounts = 0;
+    explicit CardFs(const std::string& root) : inner(root) {}
+    ~CardFs() override { relax(); }
+    // False (and the operation fails, as on the device) when the heap has
+    // no block for the mount.
+    bool take() {
+        if (held) return true;
+        for (int i = 0; i < kCardBlocks; i++) buffers[i] = std::malloc(kCardBlockBytes[i]);
+        held = true;
+        for (void* b : buffers)
+            if (!b) {
+                relax();
+                failedMounts++;
+                return false;
+            }
+        mounts++;
+        return true;
+    }
+    Status unmounted() const { return makeError(ErrorCode::IoError, "The memory card could not be mounted"); }
+    bool exists(const std::string& p) override { return take() && inner.exists(p); }
+    int64_t fileSize(const std::string& p) override { return take() ? inner.fileSize(p) : -1; }
+    Status readFile(const std::string& p, std::string& o, size_t m) override { return take() ? inner.readFile(p, o, m) : unmounted(); }
+    Status writeFile(const std::string& p, const void* d, size_t n) override { return take() ? inner.writeFile(p, d, n) : unmounted(); }
+    Status appendFile(const std::string& p, const void* d, size_t n) override { return take() ? inner.appendFile(p, d, n) : unmounted(); }
+    Status remove(const std::string& p) override { return take() ? inner.remove(p) : unmounted(); }
+    Status rename(const std::string& a, const std::string& b) override { return take() ? inner.rename(a, b) : unmounted(); }
+    Status makeDir(const std::string& p) override { return take() ? inner.makeDir(p) : unmounted(); }
+    Status list(const std::string& d, std::vector<FileInfo>& o) override { return take() ? inner.list(d, o) : unmounted(); }
+    std::unique_ptr<IReadStream> openRead(const std::string& p) override { return take() ? inner.openRead(p) : nullptr; }
+    uint64_t totalBytes() override { return inner.totalBytes(); }
+    uint64_t usedBytes() override { return inner.usedBytes(); }
+    const char* kind() const override { return "card"; }
+    void relax() override {
+        for (void*& b : buffers) {
+            std::free(b);
+            b = nullptr;
+        }
+        held = false;
+    }
+};
+// The device's processing task: its 12 KB stack comes from the heap when
+// the conversion starts and goes back when it ends. While it runs, the
+// other tasks go on (the screen, the log, the console): every so often one
+// of them keeps a small block for a while (a ring of 24 blocks of 48 to 240
+// bytes, the oldest given back: about 3.6 KB, what the board's free heap lost
+// across its run, tmp/pagoda: 79,640 at the start, 75,988 with no result
+// held at the end), which lands wherever the heap has room.
+struct StackRunner : ITaskRunner {
+    std::vector<void*> others = std::vector<void*>(24, nullptr);
+    size_t calls = 0, next = 0;
+    ~StackRunner() override {
+        for (void* p : others) std::free(p);
+    }
+    bool run(Fn fn, void* ctx) override {
+        void* stack = std::malloc(12 * 1024);
+        if (!stack) return false;
+        fn(ctx);
+        std::free(stack);
+        return true;
+    }
+    bool busy() const override { return false; }
+    void breathe() override {
+        if (++calls % 64) return;
+        std::free(others[next]);
+        others[next] = std::malloc(48 + (calls / 64 % 5) * 48);
+        next = (next + 1) % others.size();
+    }
+};
+// The heap as the device reports it: the model's figures.
+struct ModelSystem : ISystem {
+    MemoryInfo memory() override {
+        MemoryInfo m;
+        m.available = true;
+        m.freeHeap = static_cast<uint32_t>(heapModelFree());
+        m.largestBlock = static_cast<uint32_t>(heapModelLargest());
+        m.minFreeHeap = m.freeHeap;
+        return m;
+    }
+    std::string hardwareProfile() override { return "model"; }
+    void restart() override {}
+};
+
+struct ModelRun {
+    std::string name;
+    Status status;
+    int tier = 0;            // line drawing tier, 0 for other looks
+    int width = 0;           // working width of the other looks
+    size_t freeAfter = 0, largestAfter = 0;
+    size_t arena = 0, arenaPeak = 0;   // the scratch arena's size and the most in use in it
+    size_t heapBeside = 0;   // the heap the conversion took beside the arena and the task's stack
+    bool cardAfter = false;  // the memory card could be mounted after it (the gallery, another picture)
+    size_t lowestFree = 0;   // the least free heap while it ran
+    std::string note;        // what the device said about it
+    uint64_t pathBytes = 0;  // the planned path, encoded
+    uint32_t points = 0;     // and its points
+};
+
+// The board's run of 2026-12-05 (tmp/pagoda): a 160 x 160 picture, Lines,
+// then every other built-in profile in turn, on a model of the device's
+// 8-bit heap with Wi-Fi off. The regions are the DRAM areas the firmware's
+// heap has (from its link map: the released Bluetooth area, the rest of the
+// DRAM after .bss, the two areas around the ROM's, in address order, which is
+// the order the allocator tries them); what the device holds besides the
+// application (display buffer, the motion tasks' stacks, the touchscreen's
+// preview, the card driver, the rest in small pieces) is added so that the
+// idle figures are the board's (free about 80 KB).
+struct ModelOn {
+    ModelOn(const size_t* regions, int n) { heapModelBegin(regions, n); }
+    ~ModelOn() { heapModelEnd(); }
+};
+// `splitTo` > 0: the heap as the board left it after the access point was
+// on and off again (tmp/memtest/after-4c69a81.log: 85,744 free, the largest
+// block 26,612): free memory in pieces of that size, kept apart by small
+// blocks that stay.
+// `svg`: the picture is this SVG line drawing (a vector artwork) instead of a photograph.
+void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_t* idleLargest, std::vector<ModelRun>& runs, size_t splitTo = 0,
+                   const std::string* svg = nullptr) {
+    const std::string root = scratchDir("memmodel");
+    (void)system(("rm -rf '" + root + "' && mkdir -p '" + root + "/int' '" + root + "/card'").c_str());
+    runs.clear();
+    runs.reserve(order.size());
+    for (const auto& n : order) runs.push_back(ModelRun{n, Status::Ok()});
+    const std::string png = encodePng(photoImage(160, 160));
+    const size_t regions[] = {6560, 56160, 57440, 15072, 113840};
+    ModelOn model(regions, 5);
+    {
+        PosixFileSystem fs(root + "/int");
+        CardFs card(root + "/card");
+        DesktopClock clock(true);
+        ModelSystem sys;
+        StackRunner runner;
+        Platform p;
+        p.fs = &fs;
+        p.content = &card;
+        p.clock = &clock;
+        p.system = &sys;
+        p.tasks = &runner;
+        p.limits = ResourceLimits::embedded();
+        std::unique_ptr<uint8_t[]> display(new uint8_t[9600]);   // the display's draw buffer
+        std::unique_ptr<uint8_t[]> motionStacks(new uint8_t[2 * 4096]);
+        std::unique_ptr<Application> app(new Application(p));
+        REQUIRE_OK(app->start());
+        if (getenv("SOT_MEMLAB")) printf("LAB model after start: free %zu largest %zu refused %zu\n", heapModelFree(), heapModelLargest(), heapModelFailures());
+        ArtworkMeta meta;
+        if (svg)
+            REQUIRE_OK(app->importArtwork(reinterpret_cast<const uint8_t*>(svg->data()), svg->size(), "knot", meta));
+        else
+            REQUIRE_OK(app->importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "pagoda", meta));
+        GrayImage preview;   // the touchscreen's preview of the Style screen
+        REQUIRE(preview.create(168, 120, 0xC9));
+        // The rest of what the device holds, in pieces of 1 KB, down to its
+        // idle figure (the card resting, as when the board measured it).
+        card.relax();
+        std::vector<std::unique_ptr<uint8_t[]>> rest;
+        while (heapModelFree() > idleFree + 1024) rest.emplace_back(new uint8_t[1000]);
+        if (splitTo) heapModelSplit(splitTo);
+        if (idleLargest) *idleLargest = heapModelLargest();
+        REQUIRE_OK(app->selectArtwork(meta.id));
+        for (ModelRun& r : runs) {
+            if (getenv("SOT_MEMLAB_TRACE")) {
+                fprintf(stderr, "HEAP ---- %s\n", r.name.c_str());
+                heapTrace(static_cast<size_t>(atoi(getenv("SOT_MEMLAB_TRACE"))));
+            }
+            if (r.name.compare(0, 5, "look:") == 0) {
+                // A look of the Style screen, with its first choices.
+                const int li = lookIndex(r.name.c_str() + 5);
+                REQUIRE(li >= 0);
+                int choice[kLookControls];
+                lookStartChoices(looks()[li], choice);
+                r.status = app->setWorkingSettings(applyLook(looks()[li], app->workspace().settings, choice, meta.isVector()));
+            } else {
+                r.status = app->applyProfile(r.name);
+            }
+            heapResetPeak();
+            heapModelResetLowest();
+            const size_t before = heapLive();
+            const size_t arenasBefore = app->scratch().lastCapacity();
+            if (r.status.ok()) r.status = app->startProcessing(true);
+            r.lowestFree = heapModelLowest();
+            r.arena = app->scratch().lastCapacity() != arenasBefore || app->scratch().peak() ? app->scratch().lastCapacity() : 0;
+            r.arenaPeak = app->scratch().peak();
+            const size_t took = heapPeak() - before;
+            r.heapBeside = took > r.arena + 12 * 1024 ? took - r.arena - 12 * 1024 : 0;
+            if (r.status.ok()) r.status = app->processingStatus();
+            const Workspace& ws = app->workspace();
+            if (r.status.ok()) {
+                const size_t at = ws.note.find("tier ");
+                r.tier = at != std::string::npos ? std::atoi(ws.note.c_str() + at + 5) : (ws.settings.algorithm() == Algorithm::LineDrawing ? 1 : 0);
+                r.width = ws.converted.width();
+                r.note = ws.note;
+                r.pathBytes = ws.path.bytes();
+                r.points = ws.path.points();
+            }
+            card.relax();   // the card rests between the runs, as on the device after a few seconds
+            heapTrace(0);
+            r.freeAfter = heapModelFree();
+            r.largestAfter = heapModelLargest();
+            // Back in the gallery: the card is mounted again.
+            r.cardAfter = card.take();
+            card.relax();
+        }
+        rest.clear();
+        if (splitTo) heapModelUnsplit();
+    }
+}
+void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>& runs) {
+    if (!getenv("SOT_MEMLAB")) return;
+    printf("LAB model %s, idle: largest %zu\n", what, idleLargest);
+    for (const auto& r : runs)
+        printf("LAB model %-20s %-28.28s tier %d width %3d | arena %5zu peak %5zu, heap beside %5zu, lowest free %6zu | after: free %6zu largest %6zu card %s\n",
+               r.name.c_str(), r.status.ok() ? "ok" : r.status.message.c_str(), r.tier, r.width, r.arena, r.arenaPeak, r.heapBeside, r.lowestFree,
+               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS");
+}
+}  // namespace
+
+// On the board (firmware d9e9888, Wi-Fi off, about 80 KB free in one 61 KB
+// block and scattered pieces) the line drawing of a 160 x 160 picture
+// reached only Tier 3, every other look ran at 112 px, and after a few
+// conversions the picture could not even be loaded although 76 KB were
+// free: the largest block had fallen to 20 KB (tmp/memtest/before-d9e9888.log).
+// On the model of that heap, the Style screen's looks in any order: every
+// conversion succeeds, Lines is made at Tier 1 each time, the others at 160
+// or (with less room) 112 px, and afterwards the heap's largest block is whole again, so
+// the memory card can be mounted (22.8 KB in one block) and the next
+// conversion finds the same room (REQ-CHAT-20261205-017).
+TEST(memory_looks_in_any_order_on_a_model_of_the_device_heap) {
+    if (!heapCountsMalloc()) return;   // the model needs malloc counted
+    const std::vector<std::string> order = {"look:lines",      "look:pattern", "look:crosshatch", "look:lines", "look:crosshatch",
+                                            "look:pattern",    "look:lines",   "look:lines",      "look:pattern", "look:pattern",
+                                            "look:crosshatch", "look:lines"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 80 * 1024, &idleLargest, runs);
+    printRuns("looks", idleLargest, runs);
+    for (const ModelRun& r : runs) {
+        CHECK_OK(r.status);
+        CHECK(r.cardAfter);
+        if (r.name == "look:lines") CHECK_EQ(r.tier, 1);
+        else CHECK(r.width == 160 || r.width == ResourceLimits::embedded().lowMemoryWorkingWidth);
+        CHECK(r.largestAfter >= 44 * 1024);   // the picture and the canvas of the next conversion fit in one block
+    }
+}
+
+// After a Wi-Fi cycle the board's heap had 85 KB free but no block over
+// 26.6 KB: the arena is then made of several blocks, and Lines is still made
+// at Tier 1 (the phone's picture is converted once the access point is off),
+// the other looks too, and nothing fails.
+TEST(memory_lines_after_a_wifi_cycle_on_a_model_of_the_device_heap) {
+    if (!heapCountsMalloc()) return;
+    const std::vector<std::string> order = {"look:lines", "look:pattern", "look:crosshatch", "look:lines"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 86 * 1024, &idleLargest, runs, 26612);
+    printRuns("after a Wi-Fi cycle", idleLargest, runs);
+    CHECK(idleLargest <= 27 * 1024);
+    for (const ModelRun& r : runs) {
+        CHECK_OK(r.status);
+        CHECK(r.cardAfter);
+        if (r.name == "look:lines") CHECK_EQ(r.tier, 1);
+    }
+}
+
+// One continuous line written as many path elements, as the gallery's SVG
+// drawings are (the owner's Celtic Knot: 62 paths, 318 KB): a Lissajous
+// figure with many crossings and a small wave along it (detail the planner
+// keeps), 30,000 points in 60 paths of 500.
+std::string continuousLineSvg() {
+    std::string s = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1600 1130\" width=\"1600\" height=\"1130\">\n";
+    const int pieces = 60, per = 500;
+    for (int k = 0; k < pieces; k++) {
+        s += "<path fill=\"none\" stroke=\"#000\" d=\"";
+        for (int i = 0; i <= per; i++) {
+            const double t = (k * per + i) * 2 * 3.14159265358979 / (pieces * per);
+            char buf[48];
+            snprintf(buf, sizeof buf, "%s%.2f %.2f", i == 0 ? "M" : " L", 800 + 690 * std::sin(13 * t + 0.3) + 9 * std::sin(997 * t),
+                     565 + 490 * std::sin(11 * t) + 9 * std::cos(997 * t));
+            s += buf;
+        }
+        s += "\"/>\n";
+    }
+    return s + "</svg>\n";
+}
+
+// The owner's Celtic Knot could not be converted on the board, even after a
+// fresh boot (REQ-CHAT-20261205-017, firmware 4c69a81: last failed allocation
+// 15,361 bytes, the in-memory path's string doubling past 7,680 bytes). An SVG
+// line drawing converts under the device's limits on a model of its heap,
+// before and after another look, its path written to the scratch file from
+// the first point, and without a note about a reduced width (it has none).
+TEST(memory_a_vector_artwork_converts_after_a_fresh_boot_on_a_model_of_the_device_heap) {
+    if (!heapCountsMalloc()) return;
+    const std::string svg = continuousLineSvg();
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence({"look:lines", "look:pattern", "look:lines"}, 80 * 1024, &idleLargest, runs, 0, &svg);
+    printRuns("an SVG line drawing", idleLargest, runs);
+    for (const ModelRun& r : runs) {
+        CHECK_OK(r.status);
+        CHECK(r.cardAfter);
+        if (r.name == "look:lines") {
+            if (getenv("SOT_MEMLAB")) printf("LAB model %s: path %llu bytes, %u points, note \"%s\"\n", r.name.c_str(), static_cast<unsigned long long>(r.pathBytes), r.points, r.note.c_str());
+            CHECK(r.pathBytes > 8 * 1024);   // past the 7,680 bytes at which the board's in-memory path doubled to 15,361
+            CHECK(r.note.find("reduced size") == std::string::npos);
+        }
+    }
+}
+
+// Every built-in profile in turn after Lines, as the owner did on the board
+// (SOT_MEMLAB=1 prints the run): none fails for want of memory, and the card
+// can be mounted after each.
+TEST(memory_every_profile_in_turn_on_a_model_of_the_device_heap) {
+    if (!heapCountsMalloc()) return;
+    std::vector<std::string> order;
+    for (const auto& prof : builtinProfiles()) order.push_back(prof.name);
+    order.push_back("Lines");
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, getenv("SOT_MEMLAB_IDLE") ? static_cast<size_t>(atoi(getenv("SOT_MEMLAB_IDLE"))) : 80 * 1024, &idleLargest, runs);
+    printRuns("profiles", idleLargest, runs);
+    for (const ModelRun& r : runs) {
+        CHECK_OK(r.status);
+        CHECK(r.cardAfter);
+    }
+    CHECK_EQ(runs.front().tier, 1);
+    CHECK_EQ(runs.back().tier, 1);
 }

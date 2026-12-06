@@ -25,12 +25,15 @@ changing pictures needs only this tool and the card, never new firmware.
 and, beside it, an analysis folder (not for the card): references at 480 pixels and
 report.md, the score and estimated drawing time of every look of every picture,
 from build/debug/sot-art-lab (the device's own conversion pipeline and limits, the
-owner's machine). The three best-scoring looks are recommended, best first; a
-showcase picture lists the looks it demonstrates, best first. The difficulty is
-measured on two conversions that do not depend on the recommendation: detail, the
-movements of the Line art look (under 250: 0, under 600: 1, else 2), and density,
-the minutes of the Photo look (under 10: 0, under 18: 1, else 2); their sum is
-Easy (0-1), Medium (2) or Advanced (3-4). The minutes in the index are those of the
+owner's machine). The looks are those the device offers: Lines, Pattern and
+Crosshatch (REQ-CHAT-20261205-017; a gallery of an earlier build may name others,
+which the device ignores). They are recommended best-scoring first; a showcase
+picture's catalog entry lists the looks it demonstrates, which come first (a
+retired look named there is skipped). The difficulty is measured on two
+conversions that do not depend on the recommendation: detail, the movements of
+the Lines look (under 1000: 0, under 4800: 1, else 2), and density, the minutes
+of the Pattern look (under 10.5: 0, under 24: 1, else 2); their sum is Easy
+(0-1), Medium (2) or Advanced (3-4). The minutes in the index are those of the
 first recommended look.
 
 index.tsv (UTF-8, tab-separated, one record per line):
@@ -68,8 +71,10 @@ SVG_DIR = os.path.join(ROOT, "examples", "gallery", "svg")   # line drawings (to
 STORED = 160                  # ResourceLimits::embedded().maxNormalizedDim
 THUMB = (64, 48)              # the library's thumbnail size
 REF = 480                     # analysis reference, long side
-DETAIL_STEPS = (250, 600)     # Line art movements: the picture's outline detail
-DENSITY_STEPS = (10.0, 18.0)  # minutes of the Photo look: how much tone there is to fill
+# Fitted (REQ-CHAT-20261205-017) so that 37 of the 39 pictures keep the difficulty
+# they had when it was measured on the Line art and Photo looks, since retired.
+DETAIL_STEPS = (1000, 4800)   # movements of the Lines look: the picture's outline detail
+DENSITY_STEPS = (10.5, 24.0)  # minutes of the Pattern look: how much tone there is to fill
 
 
 def clean(text):
@@ -141,8 +146,8 @@ def analyze(lab, bundle, refs, ids):
 
 
 def difficulty(by_key):
-    detail = int(by_key["line_art"]["movements"]) if "line_art" in by_key else DETAIL_STEPS[1]
-    density = float(by_key["photo"]["minutes"]) if "photo" in by_key else DENSITY_STEPS[1]
+    detail = int(by_key["lines"]["movements"]) if "lines" in by_key else DETAIL_STEPS[1]
+    density = float(by_key["pattern"]["minutes"]) if "pattern" in by_key else DENSITY_STEPS[1]
     points = sum(detail >= t for t in DETAIL_STEPS) + sum(density >= t for t in DENSITY_STEPS)
     return "easy" if points <= 1 else "medium" if points == 2 else "advanced"
 
@@ -213,10 +218,9 @@ def main():
         if not looks:
             raise SystemExit(f"{p['id']}: no look could draw it: {rows[p['id']][0]['error']}")
         by_key = {r["look"]: r for r in looks}
-        if p.get("showcase_looks"):
-            rec = sorted((k for k in p["showcase_looks"] if k in by_key), key=lambda k: -float(by_key[k]["score"]))
-        else:
-            rec = [r["look"] for r in looks[:3]]
+        # The looks it demonstrates first (those this firmware has), then the best others.
+        shown = sorted((k for k in p.get("showcase_looks", []) if k in by_key), key=lambda k: -float(by_key[k]["score"]))
+        rec = (shown + [r["look"] for r in looks if r["look"] not in shown])[:3]
         first = by_key[rec[0]]
         minutes = float(first["minutes"])
         w, h = sizes[p["id"]]

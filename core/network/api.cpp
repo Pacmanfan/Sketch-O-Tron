@@ -459,7 +459,7 @@ Json Api::workspaceJson() {
     if (!app_.processingStatus().ok())
         j.set("error", Json::object().set("code", errorCodeName(app_.processingStatus().code)).set("message", app_.processingStatus().message));
     if (ws.hasConversion) {
-        j.set("image_width", ws.converted.tone.width()).set("image_height", ws.converted.tone.height());
+        j.set("image_width", ws.converted.width()).set("image_height", ws.converted.height());
         j.set("convert_ms", ws.convertMs);
     }
     if (ws.hasPath) {
@@ -481,7 +481,12 @@ ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>
         if (app_.processing()) return error(ErrorCode::Busy, "Processing is in progress");
         if (seg[2] == "before" || seg[2] == "after") {
             if (!ws.hasConversion) return error(ErrorCode::NotFound, "No conversion preview; run the conversion first");
-            return binary(encodePreviewBmp(seg[2] == "before" ? ws.converted.tone : ws.converted.preview(), app_.limits().compactPreviews), "image/bmp");
+            // On the device the images wait on the internal store between
+            // conversions (REQ-CHAT-20261205-017): read back for the preview.
+            GrayImage img;
+            Status st = app_.convertedImage(seg[2] == "before", img);
+            if (!st.ok()) return error(st.code, st.message);
+            return binary(encodePreviewBmp(img, app_.limits().compactPreviews), "image/bmp");
         }
         if (seg[2] == "path.bin") {
             if (!ws.hasPath) return error(ErrorCode::NotFound, "No drawing path; generate it first");

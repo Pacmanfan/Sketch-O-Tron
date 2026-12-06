@@ -37,6 +37,36 @@ Conversational context: Follows REQ-CHAT-20261205-016 (to be done after it is co
 - Follow-ups will be appended under ## Follow-up Context
 
 
+### Follow-up 2026-12-06T02:37:18.373549+00:00
+
+> also remove 'One Line', 'Line Art', 'Sketch', and "outline + shading", they all look really bad
+
+
+
+### Follow-up 2026-12-06T02:35:33.691790+00:00
+
+> keep pattern, remove photo and halftone, fix the memory issues.
+
+
+
+### Follow-up 2026-12-06T02:34:37.748416+00:00
+
+> I want to be able to upload a photo via wifi - then convert it using the same 'lines' algorithm as run on the computer - on the device. Remove the 'Photo' style.
+
+
+
+### Follow-up 2026-12-06T02:32:16.810064+00:00
+
+> I was trying to look at the pagoda - and it showed me the line the first time - I then cycled through each style - and it failed with a memory error each time. I think we need to remove the photo, pattern,halftone drawing styles. We still have memory issues we need to address. I want to be able to prepare the 'Lines' style on the device and use that as the default - even if it means removing other drawing styles. How is photo and patterns different? they look very similar. / where do we stand with the computer generated lines algorithm being put on the device?
+
+
+
+### Follow-up 2026-12-06T01:55:15.775756+00:00
+
+> Waive all three (the owner's answer, 2026-12-05, to: three work records can't close because an old linked test run failed only on the README length and a racy panel test, both fixed; their tests pass on the current code; waive, change the gate, or leave them open?)
+
+
+
 ### Follow-up 2026-12-05T19:24:36.475575+00:00
 
 > there is almost no comparison between line drawing and crosshatch - line drawing wins every single time and should be the default on the device
@@ -63,5 +93,5 @@ Follows REQ-CHAT-20261205-016 (to be done after it is complete; the statement wa
 - Intent: recorded above (design stage first; implementation in the steps of docs/audits/line-drawing-on-device.md §9)
 - Requirement: SOT-IMG-006, SOT-GAL-007, SOT-STO-003, SOT-PERF-001, SOT-IMG-007 (new in step 2; the others unchanged in the design stage; step 5 changes SOT-UI-012, SOT-IMG-006 or a new SOT-IMG requirement, SOT-GAL-003, SOT-STO-003)
 - Decision: ADR-000215, ADR-000216 (stroke IR v1)
-- Work: WORK-000087 (design stage), WORK-000090 (step 1, stroke IR v1), WORK-000091 (step 2, centre lines), WORK-000092 (step 3, tone producer), WORK-000093 (step 4, route), WORK-000094 (step 5, wiring and the default), WORK-000095 (step 6, accuracy of record)
+- Work: WORK-000087 (design stage), WORK-000090 (step 1, stroke IR v1), WORK-000091 (step 2, centre lines), WORK-000092 (step 3, tone producer), WORK-000093 (step 4, route), WORK-000094 (step 5, wiring and the default), WORK-000095 (step 6, accuracy of record), WORK-000099, WORK-000100
 - Evidence: VER-000090, VER-000092, VER-000093, VER-000094, VER-000095, VER-000096, VER-000097

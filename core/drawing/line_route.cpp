@@ -19,8 +19,10 @@
 #include <cstring>
 #include <limits>
 #include <new>
+#include <type_traits>
 #include <utility>
 
+#include "common/arena.h"
 #include "common/util.h"
 #include "drawing/line_drawing.h"
 #include "drawing/stroke_store.h"
@@ -61,6 +63,8 @@ private:
 // A fixed array of plain values taken from a Budget (not initialised).
 template <typename T>
 class Buf {
+    static_assert(std::is_trivially_copyable<T>::value && std::is_trivially_destructible<T>::value, "Buf holds plain values");
+
 public:
     Buf() = default;
     Buf(const Buf&) = delete;
@@ -70,7 +74,8 @@ public:
         release();
         if (n == 0) n = 1;
         if (!b.take(charge(n))) return false;
-        p_ = new (std::nothrow) T[n];
+        // Plain values: raw memory, from the scratch arena when the thread holds one (common/arena.h).
+        p_ = static_cast<T*>(scratchAllocate(n * sizeof(T)));
         if (!p_) {
             b.give(charge(n));
             return false;
@@ -81,7 +86,7 @@ public:
     }
     void release() {
         if (!p_) return;
-        delete[] p_;
+        scratchFree(p_);
         b_->give(charge(n_));
         p_ = nullptr;
         n_ = 0;

@@ -33,8 +33,8 @@ struct LookControl {
 };
 
 struct Look {
-    const char* key;               // stable identifier ("photo")
-    const char* label;             // shown on the touchscreen ("Photo")
+    const char* key;               // stable identifier ("pattern")
+    const char* label;             // shown on the touchscreen ("Pattern")
     ConversionSettings base;       // algorithm, style and preset values
     LookControl controls[kLookControls];
     // "Lines": a picture with SVG lines (ArtworkMeta::isVector) is drawn
@@ -44,8 +44,16 @@ struct Look {
 };
 
 // The looks of the simple mode, in the order a tap cycles through them:
-// "lines", then the eight owner-approved looks.
+// "lines", "pattern", "crosshatch" (the owner retired the other six,
+// REQ-CHAT-20261205-017).
 const std::vector<Look>& looks();
+// The key of the retired look whose algorithm and style `s` has ("photo",
+// "halftone", "one_line", "line_art", "sketch", "outline_shade"), or nullptr
+// (also when a current look matches). A picture saved with a retired look
+// opens on Lines (ArtworkMeta format version 2).
+const char* retiredLook(const ConversionSettings& s);
+// True for the key of a retired look (an older gallery may still name one).
+bool isRetiredLookKey(const char* key);
 // The index of the look with this key, or -1.
 int lookIndex(const char* key);
 

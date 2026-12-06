@@ -30,10 +30,8 @@
   so.
 * **Simple-mode looks.** On some pictures a control's extremes change
   little; the cases are listed in `docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 5:
-  * "One line: Points Many" equals Normal under the simulator's fixed
-    memory budget; on the board it differs;
-  * "Outline + shading: Outline" depends on the picture's edges;
-  * Photo and Pattern look alike.
+  * since REQ-CHAT-20261205-017 only Lines, Pattern and Crosshatch are
+    offered; the cases of the retired looks no longer apply.
 * **The position kept across a restart on the board** (SOT-POS-003,
   REQ-CHAT-20261205-022). Verified in the tests and the simulator (a power
   cut is the application going away without a shutdown); not yet on the
@@ -153,8 +151,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
 * **The line drawing is the default, not the best for every picture.**
   Lines is the look of every new picture (ADR-000215). In the design study a
   person in profile, a full moon and a ringed planet were judged better in
-  tone (Photo or Sketch) than in lines; they can be switched by hand, and
-  the gallery's showcase pictures keep their named looks. A look that
+  tone (the retired Photo or Sketch looks) than in lines; Pattern or
+  Crosshatch can be chosen by hand, and the gallery's showcase pictures keep
+  their named looks where the device has them. A look that
   follows the picture's tone for these may come later. The accuracy was
   measured on the gallery's 24 pictures (92.4 at Tier 1, 92.1 at Tier 3;
   profile 84.8, full moon 88.8, the lowest with fern 86.7); other pictures
@@ -162,6 +161,21 @@ Measured figures are in `docs/PERFORMANCE.md`.
   soft, low-contrast picture is hatched nearly all over: clouds 70, the
   regression set's low-contrast gradient 54, a smooth portrait 81
   (`docs/audits/line-drawing-on-device.md` section 12).
+* **The device's line drawing is not the PC's drawing.** The device runs
+  the PC's line algorithm with fixed defaults on the stored 160 px picture,
+  while the PC searched the settings for each picture on the full photo:
+  92.4 against 94.6 accuracy on the gallery's 24 pictures. There is no
+  search on the device: every candidate would have to be drawn and scored,
+  which takes far more time and memory than one conversion
+  (REQ-CHAT-20261205-017).
+* **Memory on the device** (ADR-000218, REQ-CHAT-20261205-017). On a model of
+  the device heap Lines is made at Tier 1 in any sequence of looks and after
+  the access point has been on and off; Pattern and Crosshatch are made at
+  112 px on an idle heap of about 80 KB (160 px needs about 60 KB beside the
+  processing task) and at 160 px with more free. After a Wi-Fi cycle the heap
+  may have no block that holds a 160 x 160 picture (25,600 bytes); it is then
+  read slightly smaller (159 px on the model) and the note says so. These are
+  host figures until the board confirms them.
 * **The line drawing crosses bare paper** where the picture's parts are
   apart: its one line joins them by the cheapest straight joins it finds.
   On the 24 gallery pictures that is 25 cm on average at Tier 1 and up to

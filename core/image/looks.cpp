@@ -57,11 +57,14 @@ int Look::controlCount() const {
 }
 
 const std::vector<Look>& looks() {
-    // Built one look at a time, never all eight on the stack at once: the
+    // Built one look at a time, never all on the stack at once: the
     // device's loop task overflowed when this first ran inside a screen.
+    // Three looks since REQ-CHAT-20261205-017: the owner retired Photo,
+    // Halftone, One line, Line art, Sketch and Outline + shading (they
+    // looked bad on the plotter); their algorithms stay for the full mode.
     static const std::vector<Look> all = [] {
         std::vector<Look> v;
-        v.reserve(9);
+        v.reserve(3);
         // Every picture's default: its own SVG lines when it has them, else
         // the line drawing made on the device. Nothing to choose: the
         // resolution follows the free memory (ADR-000215).
@@ -70,37 +73,55 @@ const std::vector<Look>& looks() {
                    {}};
         lines.ownSvg = true;
         v.push_back(lines);
-        v.push_back(make("photo", "Photo", fromPreset("Photograph"),
-             control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1),
-             control("Lines", Param::RasterSpacing, {{"Wide", 4}, {"Normal", 3}, {"Fine", 2}}, 1)));
         v.push_back(make("pattern", "Pattern",
              fromValues({{Param::Algorithm, int(Algorithm::Bayer)}, {Param::Style, int(Style::Raster)}, {Param::BayerSize, 1},
                          {Param::RasterSpacing, 3}, {Param::Contrast, 10}}),
              control("Pattern", Param::BayerSize, {{"Coarse", 0}, {"Medium", 1}, {"Fine", 2}}, 1),
              control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1)));
-        v.push_back(make("halftone", "Halftone", fromPreset("Halftone Portrait"),
-             control("Dots", Param::HalftoneSpacing, {{"Large", 8}, {"Medium", 5}, {"Small", 3}}, 1),
-             control("Dot size", Param::HalftoneDot, {{"Small", 70}, {"Normal", 100}, {"Large", 130}}, 1)));
-        v.push_back(make("one_line", "One line",
-             fromValues({{Param::Algorithm, int(Algorithm::Stipple)}, {Param::Style, int(Style::Connected)},
-                         {Param::StippleDensity, 40}, {Param::StippleDistribution, 0}}),
-             control("Points", Param::StippleDensity, {{"Few", 20}, {"Normal", 40}, {"Many", 70}}, 1),
-             control("Spread", Param::StippleDistribution, {{"Tonal", 0}, {"Even", 1}}, 0)));
         v.push_back(make("crosshatch", "Crosshatch", fromPreset("Portrait"),
              control("Layers", Param::HatchLayers, {{"Two", 2}, {"Three", 3}, {"Four", 4}}, 1),
              control("Lines", Param::HatchSpacing, {{"Wide", 6}, {"Normal", 4}, {"Close", 3}}, 1)));
-        v.push_back(make("line_art", "Line art", fromPreset("Line Art"),
-             control("Edges", Param::EdgeThreshold, {{"Few", 40}, {"Normal", 28}, {"Many", 16}}, 1),
-             control("Smooth", Param::EdgeBlur, {{"Off", 0}, {"Normal", 1}, {"Strong", 3}}, 1)));
-        v.push_back(make("sketch", "Sketch", fromPreset("Landscape"),
-             control("Strokes", Param::SketchPasses, {{"One", 1}, {"Two", 2}, {"Three", 3}}, 1),
-             control("Shading", Param::ShadingDensity, {{"None", 0}, {"Light", 30}, {"Dark", 60}}, 1)));
-        v.push_back(make("outline_shade", "Outline + shading", fromPreset("Crosshatched Sketch"),
-             control("Outline", Param::OutlineDensity, {{"Few", 50}, {"Normal", 70}, {"Many", 90}}, 1),
-             control("Shading", Param::ShadingDensity, {{"Light", 30}, {"Normal", 50}, {"Dark", 70}}, 1)));
         return v;
     }();
     return all;
+}
+
+// The looks the owner retired (REQ-CHAT-20261205-017), by their key and the
+// algorithm and style they drew with: only to recognise a picture saved with
+// one (retiredLook()).
+namespace {
+struct Retired {
+    const char* key;
+    Algorithm algorithm;
+    Style style;
+};
+const std::vector<Retired>& retired() {
+    static const std::vector<Retired> r = [] {
+        std::vector<Retired> v;
+        auto add = [&](const char* key, const ConversionSettings& s) { v.push_back(Retired{key, s.algorithm(), s.style()}); };
+        add("photo", fromPreset("Photograph"));
+        add("halftone", fromPreset("Halftone Portrait"));
+        add("one_line", fromValues({{Param::Algorithm, int(Algorithm::Stipple)}, {Param::Style, int(Style::Connected)}}));
+        add("line_art", fromPreset("Line Art"));
+        add("sketch", fromPreset("Landscape"));
+        add("outline_shade", fromPreset("Crosshatched Sketch"));
+        return v;
+    }();
+    return r;
+}
+}  // namespace
+
+const char* retiredLook(const ConversionSettings& s) {
+    if (findLook(s, nullptr) >= 0) return nullptr;
+    for (const Retired& r : retired())
+        if (r.algorithm == s.algorithm() && r.style == s.style()) return r.key;
+    return nullptr;
+}
+
+bool isRetiredLookKey(const char* key) {
+    for (const Retired& r : retired())
+        if (strcmp(r.key, key) == 0) return true;
+    return false;
 }
 
 int lookIndex(const char* key) {

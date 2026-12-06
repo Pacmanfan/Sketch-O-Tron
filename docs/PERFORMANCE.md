@@ -439,6 +439,30 @@ are per event and do not change.
 
 ## Memory on the device
 
+### The scratch arena on a model of the device heap (REQ-CHAT-20261205-017)
+
+Host figures, not board figures: `SOT_MEMLAB=1 build/req017-debug/sot_unit_tests
+memory_` on 2026-12-05 (Linux x86-64, Debug build). The tests replace `malloc`
+with a model of the device heap (`tests/support/test_main.cpp`: ESP-IDF's TLSF
+with 16 second-level classes, the board's five DRAM regions, the memory card's
+mount of one 22,792-byte block, a 12 KB processing stack and the other tasks'
+allocations calibrated to the board's drift), fill it to the board's idle figure
+(80 KB free, largest block 77,824) and run the board's sequences with the
+embedded limits. "Before" is the code of 3689524 on the same model.
+
+| Sequence | Before | After (ADR-000218) |
+|---|---|---|
+| Lines, then the other looks in any order, 12 runs | Lines Tier 3; Landscape failed "Not enough memory to trace outlines"; raster at 112 px | Lines Tier 1 every time; Pattern and Crosshatch at 112 px; all ok |
+| Lines, every profile, Lines | Lines Tier 3 | all ok; Lines Tier 1 first and last |
+| After a Wi-Fi cycle (free in pieces of 26,612 B) | - | Lines Tier 1 twice; Pattern and Crosshatch at 160 px; the 160 x 160 picture read at 159 px |
+| An SVG drawing (30,000 points, 60 paths) after a fresh boot | - | ok, path 13,284 B written to its scratch file; the heap back to 81.5 KB free afterwards |
+| Least free heap while Lines runs at Tier 1 | (board: 4.8-7.7 KB) | 9.7-11.6 KB |
+| Free / largest block after the sequence | 48-76 KB / 36.8-65.5 KB | 74.3-78.4 KB / 57.3-65.5 KB (34.8 KB right after Halftone Portrait, a full-mode profile) |
+| Memory card mounts after each conversion | - | every time |
+
+The board's figures will replace these (steps in the commit message of
+REQ-CHAT-20261205-017).
+
 Heap figures are for memory that `malloc`/`new` can actually use
 (`MALLOC_CAP_8BIT`); the larger numbers printed by the boot line include a
 32-bit-only region.

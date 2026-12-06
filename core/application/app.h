@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "common/arena.h"
 #include "common/status.h"
 #include "configuration/settings.h"
 #include "diagnostics/logger.h"
@@ -141,6 +142,21 @@ public:
     // Makes an artwork the current one and loads its saved conversion settings.
     Status selectArtwork(const std::string& id);
     const Workspace& workspace() const { return ws_; }
+    // The scratch arena (common/arena.h): when the limits ask for one
+    // (ResourceLimits::scratchArenaBytes, the device), each conversion takes
+    // it from the heap as one block once its task runs, places its images and
+    // the line route's arrays in it, and gives it back when it ends, after
+    // writing the images to the internal store: between conversions nothing
+    // large is held, so the heap's largest block stays whole for the memory
+    // card's mount (22.8 KB in one block) and the next conversion.
+    ScratchArena& scratch() { return scratch_; }
+    // Gives the arena's block back to the heap if it is still held, moving
+    // any workspace image in it to the heap. False while a conversion runs.
+    bool releaseScratch();
+    // The conversion's "before" image (the framed, adjusted picture) or its
+    // converted image (the mask, else the tone), read back from the
+    // internal store when the conversion wrote it there.
+    Status convertedImage(bool before, GrayImage& out) const;
     // Uses a gallery picture (SOT-GAL-003): its copy in the library (made by
     // the normal import the first time, linked as "gallery:<id>", with the
     // picture's recommended look saved as its conversion) becomes the current
@@ -261,6 +277,11 @@ private:
     static void processEntry(void* ctx);
     void runProcessing();
     void finishProcessing();
+    std::string reserveScratchFor(ProcessResult& job);
+    Status prepareWorkingSource(std::string& path);
+    std::string lowerWorkingWidth(ProcessResult& job, const MemoryInfo& mem, bool checkMemory);
+    void parkConverted(Converted& c);
+    void removeParked();
     void applyMachine();
     Kinematics stepKinematics(double speedFactor) const;
     void endRun(JobState finalState, const char* result);
@@ -292,6 +313,10 @@ private:
     NullStepperDriver nullDriver_;
     NullPowerMonitor nullPower_;
     InlineTaskRunner inlineRunner_;
+    // Before everything that may hold memory from it (the workspace, a
+    // pending conversion), so it goes last.
+    ScratchArena scratch_;
+    std::string workSourceId_;   // the artwork whose picture is in the working copy (kWorkSource)
     bool started_ = false;
     bool interruptedAtStartup_ = false;
 

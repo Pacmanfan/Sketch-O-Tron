@@ -686,7 +686,7 @@ TEST(app_embedded_limits_reject_oversized_work_with_clear_messages) {
         if (ps.ok()) {
             CHECK(app.workspace().path.points() >= 2);
             CHECK(app.workspace().path.bytes() < 700 * 1024);       // the scratch file leaves room to save the job
-            CHECK(app.workspace().converted.tone.width() <= p.limits.maxWorkingWidth);
+            CHECK(app.workspace().converted.width() <= p.limits.maxWorkingWidth);
         } else {
             CHECK_CODE(ps, ErrorCode::TooLarge);               // refused with a reason, never a crash
             CHECK(ps.message.find("detail") != std::string::npos);
@@ -723,12 +723,12 @@ TEST(app_low_memory_reduces_the_conversion_and_says_so) {
     REQUIRE_OK(app.applyProfile("Portrait"));          // detail 6: wider than the device's limit
     REQUIRE_OK(app.startProcessing(true));
     REQUIRE_OK(app.processingStatus());
-    CHECK_EQ(app.workspace().converted.tone.width(), p.limits.maxWorkingWidth);
+    CHECK_EQ(app.workspace().converted.width(), p.limits.maxWorkingWidth);
     CHECK(app.workspace().note.find("at most 160 px") != std::string::npos);   // the cap is reported
-    system.freeHeap = 80000;                            // as with the access point running
+    system.freeHeap = 50000;                            // as with the access point running
     REQUIRE_OK(app.startProcessing(true));
     REQUIRE_OK(app.processingStatus());
-    CHECK_EQ(app.workspace().converted.tone.width(), p.limits.lowMemoryWorkingWidth);
+    CHECK_EQ(app.workspace().converted.width(), p.limits.lowMemoryWorkingWidth);
     CHECK(app.workspace().note.find("reduced size") != std::string::npos);
     REQUIRE_OK(app.applyProfile("Logo"));
     system.freeHeap = 200000;
@@ -743,8 +743,8 @@ TEST(app_device_path_is_bounded_by_storage_not_by_a_point_count) {
         MemoryInfo memory() override {
             MemoryInfo m;
             m.available = true;
-            m.freeHeap = m.minFreeHeap = 80000;
-            m.largestBlock = 40000;
+            m.freeHeap = m.minFreeHeap = 50000;
+            m.largestBlock = 25000;
             return m;
         }
         std::string hardwareProfile() override { return "test"; }
@@ -1038,6 +1038,77 @@ TEST(app_card_removed_while_running_fails_cleanly_and_keeps_running) {
     for (int i = 0; i < 20; i++) app.tick();
     r.card.setAvailable(true);                                     // put back: usable again without a restart of the test rig
     REQUIRE_OK(app.selectArtwork(art));
+}
+
+// REQ-CHAT-20261205-017: on the device (embedded limits, the heap's figures
+// known) a conversion takes the scratch arena on its own task and gives it
+// back when it ends; its images go to the internal store and are read back
+// for a preview, so nothing large stays in memory between conversions; the
+// picture is copied from the memory card once, and the next looks are made
+// from that copy without the card.
+TEST(app_device_conversion_keeps_nothing_large_in_memory_between_conversions) {
+    struct Roomy : ISystem {
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = m.minFreeHeap = 200000;
+            m.largestBlock = 110000;
+            return m;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    MemFileSystem internal(2031616);
+    MemFileSystem card(64 * 1024 * 1024);
+    DesktopClock clock(true);
+    Roomy system;
+    Platform p;
+    p.fs = &internal;
+    p.content = &card;
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    const std::string png = encodePng(photoImage(160, 120));
+    ArtworkMeta meta;
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "photo", meta));
+    REQUIRE_OK(app.selectArtwork(meta.id));
+    REQUIRE_OK(app.applyProfile("Lines"));
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    const Workspace& ws = app.workspace();
+    CHECK(!app.scratch().reserved());                       // given back
+    CHECK(app.scratch().lastCapacity() >= 24 * 1024);       // it was taken ...
+    CHECK(app.scratch().peak() > 0);                        // ... and used
+    CHECK(ws.hasConversion && ws.hasPath);
+    CHECK(ws.converted.toneParked);
+    CHECK(ws.converted.tone.empty());
+    CHECK_EQ(ws.converted.width(), 160);
+    GrayImage before;
+    REQUIRE_OK(app.convertedImage(true, before));
+    CHECK_EQ(before.width(), 160);
+    CHECK_EQ(before.height(), ws.converted.height());
+    CHECK(internal.exists("/tmp/work-source.gray"));
+    CHECK(ws.path.onStorage());                              // the path is not on the heap either
+    // The card goes away: the other looks are made from the copy.
+    card.setAvailable(false);
+    for (const char* key : {"pattern", "crosshatch"}) {
+        const int li = lookIndex(key);
+        REQUIRE(li >= 0);
+        int choice[kLookControls];
+        lookStartChoices(looks()[li], choice);
+        REQUIRE_OK(app.setWorkingSettings(applyLook(looks()[li], ws.settings, choice, false)));
+        REQUIRE_OK(app.startProcessing(true));
+        REQUIRE_OK(app.processingStatus());
+        CHECK(!app.scratch().reserved());
+        CHECK(ws.converted.tone.empty() && ws.converted.mask.empty());
+        GrayImage after;
+        REQUIRE_OK(app.convertedImage(false, after));
+        CHECK_EQ(after.width(), ws.converted.width());
+        CHECK(after.width() >= ResourceLimits::embedded().lowMemoryWorkingWidth);
+    }
+    card.setAvailable(true);
 }
 
 TEST(app_full_card_reports_storage_full) {
@@ -1347,7 +1418,9 @@ TEST(app_gallery_picture_is_used_through_a_copy_and_the_bundle_never_changes) {
     CHECK_EQ(copy.name, std::string("Picture 1"));
     CHECK_EQ(r.app->library().artworks().size(), start + 1);
     int choice[kLookControls];
-    CHECK_EQ(findLook(r.app->workspace().settings, choice), lookIndex("photo"));   // the recommended look
+    // Its bundle recommends Photo and Halftone, which the owner has retired
+    // (REQ-CHAT-20261205-017): an older gallery is accepted, the copy opens on Lines.
+    CHECK_EQ(findLook(r.app->workspace().settings, choice), lookIndex("lines"));
     // The copy goes through the normal pipeline like any picture.
     REQUIRE_OK(r.app->startProcessing(true));
     REQUIRE(r.runUntil([&] { return !r.app->processing(); }));
@@ -1451,9 +1524,9 @@ TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start)
         // The owner picks another look for it.
         REQUIRE_OK(r.app->selectArtwork(a0id));
         int start[kLookControls];
-        const Look& photo = looks()[static_cast<size_t>(lookIndex("photo"))];
-        lookStartChoices(photo, start);
-        REQUIRE_OK(r.app->setWorkingSettings(applyLook(photo, r.app->workspace().settings, start, true)));
+        const Look& pattern = looks()[static_cast<size_t>(lookIndex("pattern"))];
+        lookStartChoices(pattern, start);
+        REQUIRE_OK(r.app->setWorkingSettings(applyLook(pattern, r.app->workspace().settings, start, true)));
         REQUIRE_OK(r.app->saveConversion());
     }
     {
@@ -1461,7 +1534,7 @@ TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start)
         const ArtworkMeta* a0 = copyOf(*r.app, "a0");
         REQUIRE(a0 != nullptr);
         CHECK(a0->isVector());
-        CHECK_EQ(findLook(a0->settings, choice), lookIndex("photo"));
+        CHECK_EQ(findLook(a0->settings, choice), lookIndex("pattern"));
         CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(2));
     }
 }
@@ -1675,9 +1748,9 @@ TEST(app_svg_upload_is_drawn_as_its_lines) {
     REQUIRE_OK(r.app->processingStatus());
     checkInsideMargin(r, 20, 40);
     // Any other look draws its picture like any picture's.
-    const Look& line = looks()[static_cast<size_t>(lookIndex("line_art"))];
-    lookStartChoices(line, choice);
-    REQUIRE_OK(r.app->setWorkingSettings(applyLook(line, r.app->workspace().settings, choice, true)));
+    const Look& pattern = looks()[static_cast<size_t>(lookIndex("pattern"))];
+    lookStartChoices(pattern, choice);
+    REQUIRE_OK(r.app->setWorkingSettings(applyLook(pattern, r.app->workspace().settings, choice, true)));
     REQUIRE_OK(r.app->startProcessing(true));
     REQUIRE_OK(r.app->processingStatus());
     checkInsideMargin(r, 20, 3);

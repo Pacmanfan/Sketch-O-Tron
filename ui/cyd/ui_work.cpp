@@ -62,9 +62,10 @@ void Ui::updatePreview() {
             if (in) renderJobStream(*in, preview_);
         }
     } else if (ws.hasConversion) {
-        const GrayImage& src = previewMode_ == 0 ? ws.converted.tone : ws.converted.preview();
-        GrayImage scaled;
-        if (resizeImage(src, kPrevW, kPrevH, scaled).ok()) preview_ = std::move(scaled);
+        // On the device the images were written to the internal store when
+        // the conversion ended: read back for the preview only.
+        GrayImage src, scaled;
+        if (app_.convertedImage(previewMode_ == 0, src).ok() && resizeImage(src, kPrevW, kPrevH, scaled).ok()) preview_ = std::move(scaled);
     } else if (!ws.artworkId.empty()) {
         // Nothing converted yet: show the stored artwork.
         GrayImage img, scaled;

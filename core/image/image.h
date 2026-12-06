@@ -57,6 +57,13 @@ struct ResourceLimits {
     // nothing is called.
     void (*stageMark)(void* ctx, const char* stage) = nullptr;
     void* stageMarkCtx = nullptr;
+    // The scratch arena a conversion's images are placed in (common/arena.h,
+    // Application::scratch()): taken as one block of at most this many
+    // bytes (no more than the largest free block allows) by the first
+    // conversion and kept, so that the images of the conversions that
+    // follow can never split the heap (REQ-CHAT-20261205-017). 0: none, the
+    // images come from the heap.
+    size_t scratchArenaBytes = 0;
     bool compactPreviews;      // send previews with reduced bit depth (little RAM)
     // Below this much free heap a conversion is run at a reduced size
     // (0 = never). The reduction is reported to the user.

@@ -38,8 +38,8 @@ way: `sketch-o-tron-sim --card DIR` with the folder in `DIR/gallery`.
   normal import (the copy is linked to its source: `gallery:<id>`), saves its
   best look as its conversion (the first recommended look this firmware has;
   **Lines** when it has none of them, as for every new picture, ADR-000215)
-  and opens the Style screen at that look. All nine looks are still a tap
-  away, **Lines** first: a picture's own line drawing when it has one, else
+  and opens the Style screen at that look. The three looks (Lines, Pattern,
+  Crosshatch) are still a tap away, **Lines** first: a picture's own line drawing when it has one, else
   the line drawing made on the device. Nothing moves before **Start drawing**.
 * Choosing the same picture again uses the same copy; a deleted copy is made
   again when it is chosen. The copy is an ordinary picture from then on.
@@ -137,10 +137,16 @@ depend on that choice, each 0–2 points:
 
 | Measurement | 0 | 1 | 2 |
 |---|---|---|---|
-| Outline detail: movements of the Line art look | under 250 | under 600 | 600 or more |
-| Tone to fill: minutes of the Photo look | under 10 | under 18 | 18 or more |
+| Outline detail: movements of the Lines look | under 1000 | under 4800 | 4800 or more |
+| Tone to fill: minutes of the Pattern look | under 10.5 | under 24 | 24 or more |
 
-Easy is 0–1 points, Medium 2, Advanced 3–4. The minutes shown are those of
+Easy is 0–1 points, Medium 2, Advanced 3–4. The thresholds were fitted when
+the Line art and Photo looks were retired (REQ-CHAT-20261205-017): 37 of the
+39 pictures kept their difficulty (now 14 Easy, 11 Medium, 14 Advanced). The
+gallery recommends only the device's three looks, Lines, Pattern and
+Crosshatch; a showcase picture's catalog entry may still name a retired look,
+which is skipped, and the device ignores a retired look in a gallery built
+before. The minutes shown are those of
 the first recommended look. Every score is in
 `build/gallery-analysis/report.md`.
 

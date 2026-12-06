@@ -82,16 +82,12 @@ The built-in gallery on the memory card (`docs/ART_GALLERY.md`):
 |---|---|---|
 | ![subjects](images/kiosk/kiosk-8-gallery-subjects.png) | ![pictures](images/kiosk/kiosk-8-gallery-pictures.png) | ![one picture](images/kiosk/kiosk-8-gallery-picture.png) |
 
-A new picture starts on **Lines** (2 Style above: the line drawing made on the device); the eight other looks,
-tapping the picture:
+A new picture starts on **Lines** (2 Style above: the line drawing made on the device); the two other looks,
+tapping the picture (REQ-CHAT-20261205-017):
 
-| Photo | Pattern | Halftone | One line |
-|---|---|---|---|
-| ![photo](images/kiosk/kiosk-look-8.png) | ![pattern](images/kiosk/kiosk-look-1.png) | ![halftone](images/kiosk/kiosk-look-2.png) | ![one line](images/kiosk/kiosk-look-3.png) |
-
-| Crosshatch | Line art | Sketch | Outline + shading |
-|---|---|---|---|
-| ![crosshatch](images/kiosk/kiosk-look-4.png) | ![line art](images/kiosk/kiosk-look-5.png) | ![sketch](images/kiosk/kiosk-look-6.png) | ![outline and shading](images/kiosk/kiosk-look-7.png) |
+| Pattern | Crosshatch |
+|---|---|
+| ![pattern](images/kiosk/kiosk-look-1.png) | ![crosshatch](images/kiosk/kiosk-look-4.png) |
 
 | From phone | Picture received | Full mode (gear held) |
 |---|---|---|

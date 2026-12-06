@@ -4,6 +4,7 @@
 #include <cmath>
 #include <vector>
 
+#include "common/arena.h"
 #include "common/util.h"
 #include "drawing/centerline.h"
 #include "drawing/stroke_store.h"
@@ -21,7 +22,7 @@ Status oom() { return makeError(ErrorCode::OutOfMemory, "Not enough memory for t
 // remainder), 8-bit results, replicated borders. Under sigma 0.15 there is no blur.
 struct Kernel {
     int R = 0;
-    std::vector<int32_t> w;
+    ScratchVector<int32_t> w;
     bool identity = true;
 };
 
@@ -30,7 +31,7 @@ Kernel makeKernel(double sigma) {
     if (sigma < 0.15) return k;
     k.identity = false;
     k.R = std::max(1, static_cast<int>(std::ceil(3 * sigma)));
-    std::vector<double> g(static_cast<size_t>(2 * k.R + 1));
+    ScratchVector<double> g(static_cast<size_t>(2 * k.R + 1));
     double sum = 0;
     for (int i = -k.R; i <= k.R; i++) {
         g[static_cast<size_t>(i + k.R)] = std::exp(-static_cast<double>(i * i) / (2 * sigma * sigma));
@@ -105,9 +106,9 @@ private:
     const uint8_t* src_ = nullptr;
     int w_ = 0, h_ = 0, stride_ = 0;
     Kernel k_;
-    std::vector<uint8_t> ring_;
-    std::vector<int> held_;
-    std::vector<uint8_t> out_[2];
+    ScratchVector<uint8_t> ring_;
+    ScratchVector<int> held_;
+    ScratchVector<uint8_t> out_[2];
     int outY_[2] = {-1, -1};
     int next_ = 0;
 };
@@ -180,18 +181,22 @@ double polyLength(const Stroke& s) {
 
 const std::vector<LineTier>& lineTiers() {
     static const std::vector<LineTier> t = {
-        {1, 1.0, 1024, 4, 2, 44u * 1024u},
-        {2, 1.0, 384, 2, 2, 31u * 1024u},
-        {3, 0.75, 384, 2, 4, 19u * 1024u},
-        {4, 0.5, 256, 2, 4, 13u * 1024u},
-        {5, 160.0 / 519.0, 64, 2, 8, 7u * 1024u},
+        // Stages A-C measured on the host (line_drawing_stages_fit_each_tier, nine
+        // pictures, 2026-12-05): 28,328 / 28,328 / 17,744 / 10,608 / 7,032 bytes.
+        {1, 1.0, 1024, 4, 2, 44u * 1024u, 31u * 1024u},
+        {2, 1.0, 384, 2, 2, 31u * 1024u, 31u * 1024u},
+        {3, 0.75, 384, 2, 4, 19u * 1024u, 19u * 1024u},
+        {4, 0.5, 256, 2, 4, 13u * 1024u, 12u * 1024u},
+        {5, 160.0 / 519.0, 64, 2, 8, 7u * 1024u, 7u * 1024u},
     };
     return t;
 }
 
-const LineTier* chooseLineTier(size_t budget) {
+const LineTier* chooseLineTier(size_t budget) { return chooseLineTier(budget, budget); }
+
+const LineTier* chooseLineTier(size_t strokesBudget, size_t routeBudget) {
     for (const auto& t : lineTiers())
-        if (budget == static_cast<size_t>(-1) || t.needs <= budget) return &t;
+        if (strokesBudget == static_cast<size_t>(-1) || (t.strokeNeeds <= strokesBudget && t.needs <= routeBudget)) return &t;
     return nullptr;
 }
 
@@ -263,7 +268,7 @@ Status lineEdgeMask(const uint8_t* src, int srcW, int srcH, int stride, int w, i
 bool removeSpecks(BitImage& m, double minArea, Progress* progress) {
     if (minArea <= 1.0) return true;   // every component has at least one pixel
     const size_t A = static_cast<size_t>(std::ceil(minArea));
-    std::vector<uint32_t> seen, stack;
+    ScratchVector<uint32_t> seen, stack;
     const int w = m.width(), h = m.height();
     auto has = [&](uint32_t k) { return std::find(seen.begin(), seen.end(), k) != seen.end(); };
     for (int y = 0; y < h; y++) {
@@ -361,7 +366,7 @@ bool hatchMask(const BitImage& mask, double spacing, double angleDeg, double min
     struct Run {
         double ax, ay, bx, by;
     };
-    auto runsOf = [&](double off, std::vector<Run>& runs) {
+    auto runsOf = [&](double off, ScratchVector<Run>& runs) {
         runs.clear();
         size_t a = 0;
         bool in = false;
@@ -384,9 +389,9 @@ bool hatchMask(const BitImage& mask, double spacing, double angleDeg, double min
             }
         }
     };
-    std::vector<double> offs;
+    ScratchVector<double> offs;
     for (double off = pnMin + spacing / 2; off < pnMax; off += spacing) offs.push_back(off);
-    std::vector<Run> cur, nxt;
+    ScratchVector<Run> cur, nxt;
     Stroke st(2);
     // the runs, line by line
     for (size_t li = 0; li < offs.size(); li++) {
@@ -410,8 +415,8 @@ bool hatchMask(const BitImage& mask, double spacing, double angleDeg, double min
         return true;
     };
     if (!offs.empty()) runsOf(offs[0], cur);
-    std::vector<size_t> order;
-    std::vector<char> taken;
+    ScratchVector<size_t> order;
+    ScratchVector<char> taken;
     for (size_t li = 0; li + 1 < offs.size(); li++) {
         if (progress && (li & 7) == 0 && progress->cancelled()) return false;
         runsOf(offs[li + 1], nxt);
@@ -464,12 +469,12 @@ Status lineInkMap(const uint8_t* src, int srcW, int srcH, int stride, int w, int
     up.init(srcW, srcH, w, h);
     const Kernel k = makeKernel(prm.inkBlur * K);
     const int R = k.identity ? 0 : k.R, n = 2 * R + 1;
-    std::vector<uint8_t> ring(static_cast<size_t>(n) * static_cast<size_t>(w)), held(static_cast<size_t>(n), 0);
-    std::vector<int> heldRow(static_cast<size_t>(n), -1);
-    std::vector<uint8_t> line(static_cast<size_t>(w));
+    ScratchVector<uint8_t> ring(static_cast<size_t>(n) * static_cast<size_t>(w)), held(static_cast<size_t>(n), 0);
+    ScratchVector<int> heldRow(static_cast<size_t>(n), -1);
+    ScratchVector<uint8_t> line(static_cast<size_t>(w));
     // the structuring element: cv2's ellipse of radius rr (none under half a pixel)
     const double r = prm.inkLine * K / 2;
-    std::vector<int> span;   // half-width of each row of the ellipse
+    ScratchVector<int> span;   // half-width of each row of the ellipse
     if (r >= 0.5) {
         const int rr = std::max(1, static_cast<int>(std::nearbyint(r)));
         // cv::getStructuringElement(MORPH_ELLIPSE, (2rr+1, 2rr+1))

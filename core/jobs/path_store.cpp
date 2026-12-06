@@ -39,6 +39,10 @@ void PathStore::begin(IFileSystem* fs, const std::string& scratchPath, size_t me
     scratch_ = scratchPath;
     memoryBytes_ = fs ? memoryBytes : static_cast<size_t>(-1);
     storageBytes_ = storageBytes;
+    // One block of the allowance at once: a string that grows doubles past
+    // it (8 KB became a 15 KB block while the 7.5 KB one was still held, on
+    // a heap that had neither to spare, REQ-CHAT-20261205-017).
+    if (fs && memoryBytes <= 64u * 1024u) buf_.reserve(memoryBytes + 16);
 }
 
 void PathStore::clear() {
@@ -93,9 +97,13 @@ Status PathStore::finish() {
         if (!status_.ok()) return status_;
         fileBytes_ += buf_.size();
         std::string().swap(buf_);
-    } else if (!spilled_) {
+    } else if (!spilled_ && !fs_) {
         buf_.shrink_to_fit();
     }
+    // With a scratch file (the device) the in-memory path keeps the buffer
+    // begin() took before the conversion's large blocks: a smaller copy made
+    // now would land among them and stay there, splitting the heap
+    // (REQ-CHAT-20261205-017).
     return Status::Ok();
 }
 

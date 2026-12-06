@@ -37,6 +37,16 @@ constexpr size_t kMaxHistory = 30;
 // library's pictures and thumbnails, and the built-in gallery's (gallery.h).
 Status writeGrayFile(IFileSystem& fs, const std::string& path, const GrayImage& img);
 Status readGrayFile(IFileSystem& fs, const std::string& path, GrayImage& out);
+// The same, at most `maxBytes` of pixels: a larger image is read smaller, its
+// shape kept, each pixel the mean of the stored ones it covers (a picture
+// for a conversion when no free block holds it whole, REQ-CHAT-20261205-017).
+Status readGrayFileWithin(IFileSystem& fs, const std::string& path, size_t maxBytes, GrayImage& out);
+
+// The artwork metadata's format version. 2 (REQ-CHAT-20261205-017): a
+// picture saved by version 1 with a look the owner has since retired opens
+// on Lines; version 2 settings are taken as they are (the full mode can
+// still choose those algorithms).
+constexpr int kArtworkMetaVersion = 2;
 
 struct ArtworkMeta {
     std::string id;
@@ -126,6 +136,10 @@ public:
     // The original file as a stream (an SVG is read as it is drawn, never whole).
     std::unique_ptr<IReadStream> openOriginal(const std::string& id);
     Status loadImage(const std::string& id, GrayImage& out);
+    // The stored picture's file (the format of writeGrayFile) as a stream,
+    // and its path on the library's store.
+    std::unique_ptr<IReadStream> openImage(const std::string& id);
+    std::string imageFile(const std::string& id) const;
     Status loadThumb(const std::string& id, GrayImage& out);
     Status loadOriginal(const std::string& id, std::string& data);
     Status rename(const std::string& id, const std::string& name);

@@ -173,16 +173,14 @@ int kioskSession(const std::string& outDir, const std::string& dataDir, std::vec
     settle();
     shot("kiosk-2-style");
     // A new picture starts on Lines (kiosk-2-style); tapping the picture shows
-    // the eight other looks. Their file names are the ones the documents use:
-    // Pattern .. Outline + shading are 1..7, Photo is 8.
-    for (int i = 0; i < 8; i++) {
+    // the two other looks (REQ-CHAT-20261205-017). Their file names are the
+    // ones the documents have used: Pattern is 1, Crosshatch 4.
+    for (int i = 0; i < 2; i++) {
         sim.click(100, 100);
         settle();
-        char name[40];
-        snprintf(name, sizeof(name), "kiosk-look-%d", i == 0 ? 8 : i);
-        shot(name);
+        shot(i == 0 ? "kiosk-look-1" : "kiosk-look-4");
     }
-    sim.click(100, 100);                        // back to Lines, then Photo
+    sim.click(100, 100);                        // back to Lines, then Pattern
     settle();
     sim.click(100, 100);
     settle();

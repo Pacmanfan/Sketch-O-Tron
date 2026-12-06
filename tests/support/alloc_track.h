@@ -39,4 +39,41 @@ struct HeapBudget {
     size_t base;
 };
 
+// ---- a model of the device's heap (REQ-CHAT-20261205-017) -----------------------
+// A byte count cannot show fragmentation: a heap with 76 KB free can still
+// refuse 25 KB when no single block is that large, which is what the board
+// did. While the model is on, every counted allocation is also given an
+// address in simulated heap regions, placed the way ESP-IDF 5's allocator
+// (TLSF, components/heap/tlsf) places it:
+//   * regions are tried in order, the first that can hold the block wins;
+//   * within a region the request is rounded up to its size class and the
+//     first block of the smallest non-empty class at or above it is taken
+//     (good fit; a list is last-in first-out), split from its front;
+//   * a freed block merges with free neighbours at once.
+// 4-byte alignment and header as on the ESP32 (32-bit); the size charged is
+// the host's (above), so the figures stay an upper estimate. An allocation
+// for which no block is large enough is refused exactly as on the device,
+// whatever the free total. Allocations made before the model started, or
+// after it ended, are not in it.
+void heapModelBegin(const size_t* regionBytes, int regions);
+void heapModelEnd();
+bool heapModelOn();
+size_t heapModelFree();          // free bytes in all regions
+// The largest block an allocation can get now, as
+// heap_caps_get_largest_free_block reports it (TLSF's fit size).
+size_t heapModelLargest();
+size_t heapModelFailures();      // allocations the model refused since it began
+// The least free since heapModelResetLowest() (the device's "min free heap"
+// over a piece of work).
+size_t heapModelLowest();
+// Splits every free block larger than `piece` into pieces of that size with
+// small used blocks between them (a heap a Wi-Fi cycle left behind), and
+// frees those again.
+void heapModelSplit(size_t piece);
+void heapModelUnsplit();
+void heapModelResetLowest();
+// Prints every allocation of at least `minBytes` and its release to stderr
+// with its address in the model (0 = off), for finding who holds what.
+void heapTrace(size_t minBytes);
+
 }  // namespace sot_test

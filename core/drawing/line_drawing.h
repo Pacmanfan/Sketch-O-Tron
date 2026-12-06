@@ -68,11 +68,15 @@ struct LineTier {
     int tileCap;         // most stroke ends a route tile holds
     int candidates;      // retrace candidates per odd node (straight ones: min(8, this))
     double inkCell;      // ink map cell, drawing units
-    size_t needs;        // work memory the tier needs, bytes (docs/audits/line-drawing-on-device.md section 7)
+    size_t needs;        // work memory the tier needs, bytes (docs/audits/line-drawing-on-device.md section 7): the route's, its largest stage
+    size_t strokeNeeds;  // of which stages A-C need (the edge bitset and its row buffers), measured peak + 10 %
 };
 const std::vector<LineTier>& lineTiers();
 // The first tier whose needs fit `budget` (bytes; SIZE_MAX = unlimited), or nullptr.
 const LineTier* chooseLineTier(size_t budget);
+// The same with the stages' budget apart: stages A-C have `strokesBudget`,
+// the route `routeBudget` (more, when the canvas waits in a file meanwhile).
+const LineTier* chooseLineTier(size_t strokesBudget, size_t routeBudget);
 
 // Where a join may run without being seen: one bit per cell of `cell`
 // working pixels.

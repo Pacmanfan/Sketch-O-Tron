@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "common/arena.h"
 #include "common/status.h"
 #include "drawing/line_drawing.h"
 #include "drawing/line_route.h"
@@ -45,6 +46,10 @@ struct PipelineInput {
     // (files named <scratchPrefix><n>.scratch, removed when planning is done).
     IFileSystem* scratchFs = nullptr;
     std::string scratchPrefix;
+    // Optional: the scratch arena the caller has put this thread's images in
+    // (common/arena.h, ScratchScope). Its free space counts toward the line
+    // drawing's work memory, beside limits.workBudget() (the heap's).
+    const ScratchArena* scratch = nullptr;
     // Optional: called at the start of each stage (memory diagnostics):
     // "frame", "convert", "strokes", "plan", "estimate", "done"; the line
     // drawing has "lines" and "route" in place of "convert" and "strokes".

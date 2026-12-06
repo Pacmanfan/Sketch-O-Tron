@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <new>
 
 #include "common/util.h"
 #include "drawing/stroke_store.h"
@@ -110,13 +111,16 @@ public:
     static constexpr int kMaxW = 48, kMaxH = 36;   // at most 1728 cells: 7 KB, 12 KB while searching, 26 KB at most
     static constexpr int kBlankCost = 5;
 
-    // Without `on` nothing is held and nothing is routed.
+    // Without `on` nothing is held and nothing is routed. The routing is
+    // optional: when its memory cannot be had (here or in a search) it is
+    // given up and the joins are straight, the conversion goes on.
     InkGrid(float w, float h, bool on) : w_(w), h_(h), on_(on) {
         cell_ = std::max(1.0f, std::max(std::ceil(w / kMaxW), std::ceil(h / kMaxH)));
         gw_ = std::max(1, static_cast<int>(std::ceil(w / cell_)));
         gh_ = std::max(1, static_cast<int>(std::ceil(h / cell_)));
-        if (on_) rep_.assign(static_cast<size_t>(gw_) * static_cast<size_t>(gh_), kBlank);
+        if (on_ && !tryAssign(rep_, static_cast<size_t>(gw_) * static_cast<size_t>(gh_), kBlank)) off();
     }
+    bool routing() const { return on_; }
 
     void markStroke(const Stroke& s) {
         for (size_t i = 0; i + 1 < s.size(); i++) mark(s[i], s[i + 1]);
@@ -142,6 +146,20 @@ public:
     // when a route over ink and border is clearly less visible than the
     // straight line; false (and `out` unchanged) to join straight.
     bool route(const Pt& from, const Pt& to, Stroke& out) {
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
+        try {
+            return routeIn(from, to, out);
+        } catch (const std::bad_alloc&) {
+            off();
+            return false;
+        }
+#else
+        return routeIn(from, to, out);
+#endif
+    }
+
+private:
+    bool routeIn(const Pt& from, const Pt& to, Stroke& out) {
         if (!on_) return false;
         const float straight = dist(from, to);
         if (straight < cell_ * 1.5f) return false;                       // too short to be seen
@@ -171,6 +189,7 @@ public:
         return true;
     }
 
+public:
     // Length of a segment, each part over blank paper counted kBlankCost times.
     float visibleCost(const Pt& a, const Pt& b) const {
         const float len = dist(a, b);
@@ -221,10 +240,50 @@ private:
         return c - kDx[d] - kDy[d] * gw_;
     }
     // A* over the cells, 8 neighbours; costs in tenths of a cell.
+    // Gives the routing up: everything it holds goes back to the heap.
+    void off() {
+        on_ = false;
+        std::vector<uint32_t>().swap(rep_);
+        std::vector<uint16_t>().swap(g_);
+        std::vector<uint8_t>().swap(parent_);
+        std::vector<uint32_t>().swap(open_);
+    }
+    template <typename T, typename V>
+    static bool tryAssign(std::vector<T>& v, size_t n, V value) {
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
+        try {
+            v.assign(n, static_cast<T>(value));
+        } catch (const std::bad_alloc&) {
+            std::vector<T>().swap(v);
+            return false;
+        }
+#else
+        v.assign(n, static_cast<T>(value));
+#endif
+        return true;
+    }
+
     bool search(int start, int goal) {
-        const size_t n = rep_.size();   // the search's own tables are made on its first use
-        g_.assign(n, 0xFFFF);
-        parent_.assign(n, 0xFF);
+        const size_t n = rep_.size();   // the search's own tables are made on its first use, the open list at its bound
+        const size_t cap = 2 * n + 64;  // bounded memory: a search that grows past it is given up
+        if (g_.size() != n) {
+            if (!tryAssign(g_, n, 0xFFFF) || !tryAssign(parent_, n, 0xFF)) {
+                off();
+                return false;
+            }
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
+            try {
+                open_.reserve(cap + 1);
+            } catch (const std::bad_alloc&) {
+                off();
+                return false;
+            }
+#else
+            open_.reserve(cap + 1);
+#endif
+        }
+        std::fill(g_.begin(), g_.end(), static_cast<uint16_t>(0xFFFF));
+        std::fill(parent_.begin(), parent_.end(), static_cast<uint8_t>(0xFF));
         open_.clear();
         const int gx = goal % gw_, gy = goal / gw_;
         auto h = [&](int c) {
@@ -238,7 +297,6 @@ private:
         };
         g_[static_cast<size_t>(start)] = 0;
         push(start);
-        const size_t cap = 2 * n + 64;   // bounded memory: a search that grows past it is given up
         while (!open_.empty()) {
             std::pop_heap(open_.begin(), open_.end(), std::greater<uint32_t>());
             const uint32_t top = open_.back();

@@ -1,4 +1,5 @@
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -33,9 +34,226 @@ extern "C" void __real_free(void* p);
 #endif
 
 namespace {
-std::atomic<size_t> g_live{0}, g_peak{0}, g_cap{0}, g_refused{0}, g_largest{0};
-const size_t kHeader = 16;   // keeps max_align_t alignment; holds the charged size
+std::atomic<size_t> g_live{0}, g_peak{0}, g_cap{0}, g_refused{0}, g_largest{0}, g_trace{0};
+const size_t kHeader = 16;   // keeps max_align_t alignment; holds the charged size and the model tag
 inline size_t charged(size_t n) { return ((n + 7) & ~static_cast<size_t>(7)) + 8; }
+
+// ---- the device heap model (alloc_track.h) ---------------------------------------
+// TLSF as ESP-IDF 5 configures it for a pool of up to 256 KB: 16 second-level
+// lists (sl_index_count_log2 4), 4-byte alignment, so classes start at 64
+// bytes; a block has a 4-byte header and is at least 12 bytes. Its own
+// bookkeeping lives in static arrays: it never allocates.
+namespace model {
+const int kSlLog2 = 4, kSl = 1 << kSlLog2, kFlShift = kSlLog2 + 2, kSmall = 1 << kFlShift, kFl = 26;
+const uint32_t kOverhead = 4, kMinBlock = 12;
+const int kMaxNodes = 1 << 17, kMaxRegions = 8;
+struct Node {
+    uint32_t addr, size;                // payload start and size (TLSF block_size)
+    int32_t prevPhys, nextPhys;         // neighbours in the region, -1 at its ends
+    int32_t prevFree, nextFree;         // free list links (free blocks), or the pool's
+    uint8_t isFree, region;
+};
+struct Region {
+    uint32_t flMap;
+    uint32_t slMap[kFl];
+    int32_t heads[kFl][kSl];
+};
+Node nodes[kMaxNodes];
+Region regions[kMaxRegions];
+int regionCount = 0;
+int32_t pool = -1;                       // unused node slots
+size_t freeBytes = 0, refused = 0;
+size_t lowest = SIZE_MAX;   // the least free since heapModelResetLowest()
+uint64_t generation = 0;
+bool on = false;
+std::atomic_flag busy = ATOMIC_FLAG_INIT;
+struct Lock {
+    Lock() { while (busy.test_and_set(std::memory_order_acquire)) {} }
+    ~Lock() { busy.clear(std::memory_order_release); }
+};
+
+int fls(uint32_t v) { return 31 - __builtin_clz(v); }
+int ffs(uint32_t v) { return __builtin_ctz(v); }
+void mapping(uint32_t size, int& fl, int& sl) {
+    if (size < static_cast<uint32_t>(kSmall)) {
+        fl = 0;
+        sl = static_cast<int>(size) / (kSmall / kSl);
+    } else {
+        fl = fls(size);
+        sl = static_cast<int>(size >> (fl - kSlLog2)) ^ kSl;
+        fl -= kFlShift - 1;
+    }
+}
+int32_t takeNode() {
+    const int32_t i = pool;
+    if (i >= 0) pool = nodes[i].nextFree;
+    return i;
+}
+void giveNode(int32_t i) {
+    nodes[i].nextFree = pool;
+    pool = i;
+}
+void insertFree(int32_t i) {
+    Node& b = nodes[i];
+    Region& r = regions[b.region];
+    int fl, sl;
+    mapping(b.size, fl, sl);
+    b.isFree = 1;
+    b.prevFree = -1;
+    b.nextFree = r.heads[fl][sl];
+    if (b.nextFree >= 0) nodes[b.nextFree].prevFree = i;
+    r.heads[fl][sl] = i;
+    r.flMap |= 1u << fl;
+    r.slMap[fl] |= 1u << sl;
+    freeBytes += b.size;
+}
+void removeFree(int32_t i) {
+    Node& b = nodes[i];
+    Region& r = regions[b.region];
+    int fl, sl;
+    mapping(b.size, fl, sl);
+    if (b.prevFree >= 0) nodes[b.prevFree].nextFree = b.nextFree;
+    else r.heads[fl][sl] = b.nextFree;
+    if (b.nextFree >= 0) nodes[b.nextFree].prevFree = b.prevFree;
+    if (r.heads[fl][sl] < 0) {
+        r.slMap[fl] &= ~(1u << sl);
+        if (!r.slMap[fl]) r.flMap &= ~(1u << fl);
+    }
+    b.isFree = 0;
+    freeBytes -= b.size;
+}
+// Splits used block i so that it keeps `size` bytes; the rest becomes free.
+void trim(int32_t i, uint32_t size) {
+    Node& b = nodes[i];
+    if (b.size < size + kOverhead + kMinBlock) return;
+    const int32_t k = takeNode();
+    if (k < 0) return;
+    Node& rest = nodes[k];
+    rest.addr = b.addr + size + kOverhead;
+    rest.size = b.size - size - kOverhead;
+    rest.region = b.region;
+    rest.prevPhys = i;
+    rest.nextPhys = b.nextPhys;
+    if (b.nextPhys >= 0) nodes[b.nextPhys].prevPhys = k;
+    b.nextPhys = k;
+    b.size = size;
+    insertFree(k);
+}
+// Merges free block i with its free neighbours; returns the merged block.
+int32_t merge(int32_t i) {
+    int32_t n = nodes[i].nextPhys;
+    if (n >= 0 && nodes[n].isFree) {
+        removeFree(n);
+        nodes[i].size += nodes[n].size + kOverhead;
+        nodes[i].nextPhys = nodes[n].nextPhys;
+        if (nodes[n].nextPhys >= 0) nodes[nodes[n].nextPhys].prevPhys = i;
+        giveNode(n);
+    }
+    const int32_t p = nodes[i].prevPhys;
+    if (p >= 0 && nodes[p].isFree) {
+        removeFree(p);
+        nodes[p].size += nodes[i].size + kOverhead;
+        nodes[p].nextPhys = nodes[i].nextPhys;
+        if (nodes[i].nextPhys >= 0) nodes[nodes[i].nextPhys].prevPhys = p;
+        giveNode(i);
+        i = p;
+    }
+    return i;
+}
+uint32_t adjust(size_t n) {
+    const uint32_t a = static_cast<uint32_t>((n + 3) & ~static_cast<size_t>(3));
+    return a < kMinBlock ? kMinBlock : a;
+}
+// A block of at least `size` in region r, or -1 (search_suitable_block).
+int32_t find(int r, uint32_t size) {
+    uint32_t want = size;
+    if (want >= static_cast<uint32_t>(kSmall)) {
+        const uint32_t round = 1u << (fls(want) - kSlLog2);
+        want = (want + round - 1) & ~(round - 1);
+    }
+    int fl, sl;
+    mapping(want, fl, sl);
+    if (fl >= kFl) return -1;
+    const Region& R = regions[r];
+    uint32_t slMap = R.slMap[fl] & (~0u << sl);
+    if (!slMap) {
+        const uint32_t flMap = fl + 1 < 32 ? R.flMap & (~0u << (fl + 1)) : 0;
+        if (!flMap) return -1;
+        fl = ffs(flMap);
+        slMap = R.slMap[fl];
+    }
+    return R.heads[fl][ffs(slMap)];
+}
+// Allocates; returns the node or -1.
+int32_t alloc(size_t n) {
+    const uint32_t size = adjust(n);
+    for (int r = 0; r < regionCount; r++) {
+        const int32_t i = find(r, size);
+        if (i < 0) continue;
+        removeFree(i);
+        trim(i, size);
+        if (freeBytes < lowest) lowest = freeBytes;
+        return i;
+    }
+    refused++;
+    return -1;
+}
+void release(int32_t i) {
+    if (nodes[i].isFree) return;
+    insertFree(merge(i));   // merge() works on the used block's neighbours
+}
+// Grows or shrinks block i in place when its free neighbour allows (TLSF's
+// realloc does the same before it moves a block). True when it did.
+bool resizeInPlace(int32_t i, size_t n) {
+    const uint32_t size = adjust(n);
+    Node& b = nodes[i];
+    if (size <= b.size) {
+        trim(i, size);
+        const int32_t k = b.nextPhys;
+        if (k >= 0 && nodes[k].isFree) {   // the freed tail joins a free neighbour
+            removeFree(k);
+            insertFree(merge(k));
+        }
+        return true;
+    }
+    const int32_t nx = b.nextPhys;
+    if (nx < 0 || !nodes[nx].isFree || b.size + kOverhead + nodes[nx].size < size) return false;
+    removeFree(nx);
+    b.size += nodes[nx].size + kOverhead;
+    b.nextPhys = nodes[nx].nextPhys;
+    if (nodes[nx].nextPhys >= 0) nodes[nodes[nx].nextPhys].prevPhys = i;
+    giveNode(nx);
+    trim(i, size);
+    return true;
+}
+size_t largest() {
+    uint32_t best = 0;
+    for (int r = 0; r < regionCount; r++) {
+        const Region& R = regions[r];
+        if (!R.flMap) continue;
+        const int fl = fls(R.flMap);
+        for (int32_t i = R.heads[fl][fls(R.slMap[fl])]; i >= 0; i = nodes[i].nextFree)
+            if (nodes[i].size > best) best = nodes[i].size;
+    }
+    if (!best) return 0;
+    const uint32_t interval = (1u << fls(best)) / kSl;   // tlsf_fit_size: good fit takes one class lower
+    return best & ~(interval - 1);
+}
+// Pins: small used blocks that split free memory into pieces (heapModelSplit);
+// a fixed array, as nothing may be allocated under the model's lock.
+int32_t pins[256];
+int pinCount = 0;
+int32_t freeLargerThan(uint32_t size) {
+    for (int r = 0; r < regionCount; r++)
+        for (int fl = 0; fl < kFl; fl++)
+            for (int sl = 0; sl < kSl; sl++)
+                for (int32_t i = regions[r].heads[fl][sl]; i >= 0; i = nodes[i].nextFree)
+                    if (nodes[i].size > size) return i;
+    return -1;
+}
+}  // namespace model
+
+inline uint64_t modelTag(int32_t node) { return (model::generation << 32) | static_cast<uint32_t>(node + 1); }
 
 void notePeak(size_t live) {
     size_t peak = g_peak.load(std::memory_order_relaxed);
@@ -55,26 +273,64 @@ bool overCap(size_t extra) {
     return false;
 }
 
+// The model's node of an allocation (header word 1), or -1 when it is not in the model.
+int32_t modelNode(void* raw) {
+    const uint64_t tag = static_cast<uint64_t*>(raw)[1];
+    if (!model::on || !tag || (tag >> 32) != model::generation) return -1;
+    return static_cast<int32_t>(static_cast<uint32_t>(tag) - 1);
+}
+void trace(const char* what, size_t n, void* raw) {
+    const size_t min = g_trace.load(std::memory_order_relaxed);
+    if (!min || n < min) return;
+    const int32_t node = modelNode(raw);
+    fprintf(stderr, "HEAP %s %zu at %ld\n", what, n, node >= 0 ? static_cast<long>(model::nodes[node].addr) : -1L);
+}
+
 void* trackedAlloc(size_t n, bool nothrow) {
     const size_t c = charged(n);
     if (overCap(c)) {
         if (nothrow) return nullptr;
         throw std::bad_alloc();
     }
+    int32_t node = -1;
+    if (model::on) {
+        model::Lock lock;
+        if (model::on) {
+            node = model::alloc(c);
+            if (node < 0) {   // no block large enough: refused as on the device
+                g_refused.fetch_add(1, std::memory_order_relaxed);
+                if (g_trace.load(std::memory_order_relaxed)) fprintf(stderr, "HEAP refused %zu (largest %zu)\n", n, model::largest());
+                if (nothrow) return nullptr;
+                throw std::bad_alloc();
+            }
+        }
+    }
     void* raw = SOT_RAW_MALLOC(n + kHeader);
     if (!raw) {
+        if (node >= 0) {
+            model::Lock lock;
+            model::release(node);
+        }
         if (nothrow) return nullptr;
         throw std::bad_alloc();
     }
-    *static_cast<size_t*>(raw) = c;
+    static_cast<size_t*>(raw)[0] = c;
+    static_cast<uint64_t*>(raw)[1] = node >= 0 ? modelTag(node) : 0;
     notePeak(g_live.fetch_add(c, std::memory_order_relaxed) + c);
     noteBlock(n);
+    trace("alloc", n, raw);
     return static_cast<char*>(raw) + kHeader;
 }
 void trackedFree(void* p) noexcept {
     if (!p) return;
     void* raw = static_cast<char*>(p) - kHeader;
+    trace("free", static_cast<size_t*>(raw)[0], raw);
     g_live.fetch_sub(*static_cast<size_t*>(raw), std::memory_order_relaxed);
+    if (model::on) {
+        model::Lock lock;
+        const int32_t node = modelNode(raw);
+        if (node >= 0) model::release(node);
+    }
     SOT_RAW_FREE(raw);
 }
 // realloc as the device's heap does it: the new size is charged, the old one
@@ -88,6 +344,19 @@ void* trackedRealloc(void* p, size_t n) noexcept {
     void* raw = static_cast<char*>(p) - kHeader;
     const size_t old = *static_cast<size_t*>(raw), c = charged(n);
     if (c > old && overCap(c - old)) return nullptr;
+    if (model::on) {   // in place when the neighbour allows, else a new block, as TLSF does
+        model::Lock lock;
+        const int32_t node = modelNode(raw);
+        if (node >= 0 && !model::resizeInPlace(node, c)) {
+            const int32_t moved = model::alloc(c);
+            if (moved < 0) {
+                g_refused.fetch_add(1, std::memory_order_relaxed);
+                return nullptr;
+            }
+            model::release(node);
+            static_cast<uint64_t*>(raw)[1] = modelTag(moved);
+        }
+    }
     void* moved = SOT_RAW_REALLOC(raw, n + kHeader);
     if (!moved) return nullptr;
     *static_cast<size_t*>(moved) = c;
@@ -134,6 +403,81 @@ size_t heapLargestBlock() { return g_largest.load(); }
 void heapSetCap(size_t bytes) { g_cap.store(bytes); g_refused.store(0); }
 size_t heapFailures() { return g_refused.load(); }
 bool heapCountsMalloc() { return SOT_TEST_WRAP_MALLOC != 0; }
+
+void heapModelBegin(const size_t* regionBytes, int regions) {
+    using namespace model;
+    Lock lock;
+    generation++;
+    pool = -1;
+    for (int32_t i = kMaxNodes - 1; i >= 0; i--) giveNode(i);
+    freeBytes = refused = 0;
+    regionCount = regions < kMaxRegions ? regions : kMaxRegions;
+    uint32_t base = 0x1000;
+    for (int r = 0; r < regionCount; r++) {
+        Region& R = model::regions[r];
+        R.flMap = 0;
+        for (int fl = 0; fl < kFl; fl++) {
+            R.slMap[fl] = 0;
+            for (int sl = 0; sl < kSl; sl++) R.heads[fl][sl] = -1;
+        }
+        const int32_t i = takeNode();
+        Node& b = nodes[i];
+        b.addr = base + kOverhead;
+        b.size = static_cast<uint32_t>(regionBytes[r]) - 2 * kOverhead;   // tlsf_pool_overhead
+        b.prevPhys = b.nextPhys = -1;
+        b.region = static_cast<uint8_t>(r);
+        insertFree(i);
+        base += static_cast<uint32_t>(regionBytes[r]) + 0x10000;   // regions are not adjacent
+    }
+    on = true;
+}
+void heapModelEnd() {
+    model::Lock lock;
+    model::on = false;
+}
+bool heapModelOn() { return model::on; }
+size_t heapModelFree() {
+    model::Lock lock;
+    return model::freeBytes;
+}
+size_t heapModelLargest() {
+    model::Lock lock;
+    return model::largest();
+}
+void heapModelSplit(size_t piece) {
+    model::Lock lock;
+    const uint32_t pin = 64;
+    const uint32_t size = static_cast<uint32_t>(piece) & ~3u;
+    while (model::pinCount < 256) {
+        const int32_t i = model::freeLargerThan(size + model::kOverhead + pin + model::kOverhead + model::kMinBlock);
+        if (i < 0) break;
+        model::removeFree(i);
+        model::trim(i, size);   // i keeps `size`, the rest is free
+        const int32_t k = model::nodes[i].nextPhys;
+        model::removeFree(k);
+        model::trim(k, pin);    // a pin, then the rest free again
+        model::pins[model::pinCount++] = k;
+        model::insertFree(model::merge(i));
+    }
+}
+void heapModelUnsplit() {
+    model::Lock lock;
+    for (int n = 0; n < model::pinCount; n++) model::release(model::pins[n]);
+    model::pinCount = 0;
+}
+size_t heapModelLowest() {
+    model::Lock lock;
+    return model::lowest == SIZE_MAX ? model::freeBytes : model::lowest;
+}
+void heapModelResetLowest() {
+    model::Lock lock;
+    model::lowest = model::freeBytes;
+}
+size_t heapModelFailures() {
+    model::Lock lock;
+    return model::refused;
+}
+void heapTrace(size_t minBytes) { g_trace.store(minBytes); }
 }  // namespace sot_test
 
 namespace sot_test {

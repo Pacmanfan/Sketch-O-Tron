@@ -342,7 +342,7 @@ Workspace: the single conversion being worked on, shared by the touchscreen and 
 | POST | `/workspace/convert` | `{"path": bool}` optional, default `false`. `true` also generates the drawing path, statistics and time estimate | `202` ws doc | `400` `path` not a bool; `409 invalid_state` no artwork selected, drawing in progress, fault, invalid machine settings; `409 busy` already processing; `404`/`400 corrupt`/`507` stored image unusable |
 | POST | `/workspace/cancel` | none | `200` ws doc (always; cancellation is asynchronous) | |
 | POST | `/workspace/save` | none | `200` ws doc; stores the working settings with the artwork | `409 invalid_state` no artwork selected; `404`; `400` |
-| GET | `/workspace/preview/before` | | `200 image/bmp` framed and adjusted image | `404` no conversion; `409 busy` while processing |
+| GET | `/workspace/preview/before` | | `200 image/bmp` framed and adjusted image (on the device read back from the internal store, where a conversion leaves its images, ADR-000218) | `404` no conversion; `409 busy` while processing |
 | GET | `/workspace/preview/after` | | `200 image/bmp` converted image | as above |
 | GET | `/workspace/preview/path.bin` | | `200` binary path (section 1) | `404` no path; `409 busy` |
 

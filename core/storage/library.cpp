@@ -1,12 +1,14 @@
 #include "storage/library.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
 #include "common/util.h"
 #include "drawing/svg.h"
 #include "image/decode.h"
+#include "image/looks.h"
 
 namespace sot {
 
@@ -53,6 +55,68 @@ Status readGrayFile(IFileSystem& fs, const std::string& path, GrayImage& out) {
     out = std::move(img);
     return Status::Ok();
 }
+
+Status readGrayFileWithin(IFileSystem& fs, const std::string& path, size_t maxBytes, GrayImage& out) {
+    std::unique_ptr<IReadStream> in = fs.openRead(path);
+    if (!in) return makeError(ErrorCode::NotFound, "File not found: " + path);
+    uint8_t header[8];
+    if (in->size() < 13 || in->read(header, 8) != 8 || memcmp(header, "SOTG", 4) != 0) return makeError(ErrorCode::Corrupt, "Not a stored image");
+    const int w = header[4] | (header[5] << 8), h = header[6] | (header[7] << 8);
+    const size_t n = static_cast<size_t>(w) * static_cast<size_t>(h);
+    if (w <= 0 || h <= 0 || in->size() != n + 12) return makeError(ErrorCode::Corrupt, "Stored image has a wrong size");
+    if (n <= maxBytes) {
+        in.reset();
+        return readGrayFile(fs, path, out);
+    }
+    // The largest size of the same shape within maxBytes; each of its pixels
+    // is the mean of the stored pixels that fall in it, read a row at a time.
+    int ow = std::max(1, static_cast<int>(w * std::sqrt(static_cast<double>(maxBytes) / static_cast<double>(n))));
+    int oh = std::max(1, h * ow / w);
+    while (ow > 1 && static_cast<size_t>(ow) * static_cast<size_t>(oh) > maxBytes) oh = std::max(1, h * --ow / w);
+    GrayImage img;
+    if (static_cast<size_t>(ow) * static_cast<size_t>(oh) > maxBytes || !img.create(ow, oh))
+        return makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+    std::vector<uint8_t> row(static_cast<size_t>(w));
+    std::vector<uint32_t> sum(static_cast<size_t>(ow), 0);
+    std::vector<uint16_t> count(static_cast<size_t>(ow), 0);
+    auto flush = [&](int oy) {
+        uint8_t* dst = img.data() + static_cast<size_t>(oy) * static_cast<size_t>(ow);
+        for (int x = 0; x < ow; x++) {
+            dst[x] = count[x] ? static_cast<uint8_t>(sum[x] / count[x]) : 255;
+            sum[x] = 0;
+            count[x] = 0;
+        }
+    };
+    uint32_t crc = crc32(header, 8);
+    int oy = 0;
+    for (int y = 0; y < h; y++) {
+        size_t got = 0;
+        while (got < row.size()) {
+            const size_t r = in->read(row.data() + got, row.size() - got);
+            if (r == 0) return makeError(ErrorCode::Corrupt, "Stored image is truncated");
+            got += r;
+        }
+        crc = crc32(row.data(), row.size(), crc);
+        const int ty = static_cast<int>(static_cast<int64_t>(y) * oh / h);
+        if (ty != oy) {
+            flush(oy);
+            oy = ty;
+        }
+        for (int x = 0; x < w; x++) {
+            const int tx = static_cast<int>(static_cast<int64_t>(x) * ow / w);
+            sum[static_cast<size_t>(tx)] += row[static_cast<size_t>(x)];
+            count[static_cast<size_t>(tx)]++;
+        }
+    }
+    flush(oy);
+    uint8_t trailer[4];
+    if (in->read(trailer, 4) != 4) return makeError(ErrorCode::Corrupt, "Stored image is truncated");
+    uint32_t stored = 0;
+    for (int i = 0; i < 4; i++) stored |= static_cast<uint32_t>(trailer[i]) << (8 * i);
+    if (crc != stored) return makeError(ErrorCode::Corrupt, "Stored image checksum mismatch");
+    out = std::move(img);
+    return Status::Ok();
+}
 namespace {
 
 std::string jobPath(const std::string& id) { return "/jobs/" + id + ".sotj"; }
@@ -65,6 +129,7 @@ bool endsWith(const std::string& s, const char* suffix) {
 
 Json ArtworkMeta::toJson() const {
     Json j = Json::object();
+    j.set("version", kArtworkMetaVersion);
     j.set("id", id).set("name", name).set("created", static_cast<long long>(created));
     j.set("favorite", favorite).set("original_format", originalFormat);
     j.set("width", width).set("height", height).set("processed", processed);
@@ -89,6 +154,15 @@ Status ArtworkMeta::fromJson(const Json& j, ArtworkMeta& out) {
     m.processed = j.get("processed").asBool(false);
     if (j.has("settings") && !ConversionSettings::fromJson(j.get("settings"), m.settings).ok())
         return makeError(ErrorCode::Corrupt, "Artwork metadata has invalid conversion settings");
+    const int version = static_cast<int>(j.get("version").asInt(1));
+    if (version < 2 && m.processed && retiredLook(m.settings)) {
+        // Saved with a look the owner has retired: it opens on Lines, with
+        // its framing and adjustments (written as version 2 when it is next saved).
+        const Look& lines = looks()[static_cast<size_t>(lookIndex("lines"))];
+        int choice[kLookControls];
+        lookStartChoices(lines, choice);
+        m.settings = applyLook(lines, m.settings, choice, m.isVector());
+    }
     m.jobId = j.get("job_id").asString("");
     if (!m.jobId.empty() && !isSafeId(m.jobId)) m.jobId.clear();
     m.drawnCount = static_cast<uint32_t>(j.get("drawn_count").asInt(0));
@@ -425,6 +499,13 @@ std::unique_ptr<IReadStream> Library::openOriginal(const std::string& id) {
     const ArtworkMeta* m = find(id);
     if (!m || m->originalFormat.empty()) return nullptr;
     return fs_.openRead(artPath(id, ".orig"));
+}
+
+std::string Library::imageFile(const std::string& id) const { return artPath(id, ".gray"); }
+
+std::unique_ptr<IReadStream> Library::openImage(const std::string& id) {
+    if (!find(id)) return nullptr;
+    return fs_.openRead(artPath(id, ".gray"));
 }
 
 Status Library::loadImage(const std::string& id, GrayImage& out) {

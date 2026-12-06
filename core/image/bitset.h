@@ -5,17 +5,18 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <memory>
+#include <utility>
 
 namespace sot {
 
 class BitImage {
 public:
     BitImage() = default;
-    BitImage(BitImage&&) noexcept = default;
-    BitImage& operator=(BitImage&&) noexcept = default;
+    BitImage(BitImage&& o) noexcept { *this = std::move(o); }
+    BitImage& operator=(BitImage&& o) noexcept;
     BitImage(const BitImage&) = delete;
     BitImage& operator=(const BitImage&) = delete;
+    ~BitImage() { clear(); }
 
     // Allocates w x h clear pixels. False (and an empty image) when the size
     // is invalid or the memory is not available; nothing is thrown.
@@ -35,12 +36,12 @@ public:
     }
     void set(int x, int y) { bits_[static_cast<size_t>(y) * stride_ + static_cast<size_t>(x >> 3)] |= static_cast<uint8_t>(1u << (x & 7)); }
     void reset(int x, int y) { bits_[static_cast<size_t>(y) * stride_ + static_cast<size_t>(x >> 3)] &= static_cast<uint8_t>(~(1u << (x & 7))); }
-    uint8_t* row(int y) { return bits_.get() + static_cast<size_t>(y) * stride_; }
-    const uint8_t* row(int y) const { return bits_.get() + static_cast<size_t>(y) * stride_; }
+    uint8_t* row(int y) { return bits_ + static_cast<size_t>(y) * stride_; }
+    const uint8_t* row(int y) const { return bits_ + static_cast<size_t>(y) * stride_; }
     size_t count() const;
 
 private:
-    std::unique_ptr<uint8_t[]> bits_;
+    uint8_t* bits_ = nullptr;   // from scratchAllocate (common/arena.h)
     int w_ = 0, h_ = 0;
     size_t stride_ = 0;
 };

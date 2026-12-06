@@ -1045,16 +1045,18 @@ TEST(sim_kiosk_tapping_the_picture_cycles_the_looks) {
         CHECK(app.workspace().settings.algorithm() == Algorithm::LineDrawing);   // a raster picture: the line drawing made here
         CHECK(app.workspace().hasPath);
         CHECK(previewIsThePath(sim));
-        for (int i = 1; i <= 9; i++) {                                   // the eight looks, and Lines again
+        CHECK_EQ(looks().size(), static_cast<size_t>(3));                // Lines, Pattern, Crosshatch (REQ-CHAT-20261205-017)
+        for (int i = 1; i <= 3; i++) {                                   // the other two looks, and Lines again
             sim.click(kKPreview.x, kKPreview.y);
             settle(sim);
-            CHECK_EQ(currentLook(sim), i % 9);
+            CHECK_EQ(currentLook(sim), i % 3);
+            CHECK(screenHas(sim, looks()[static_cast<size_t>(i % 3)].label));
             CHECK(app.workspace().hasPath);
             CHECK(previewIsThePath(sim));
         }
-        sim.click(kKPreview.x, kKPreview.y);                             // on to Photo, whose controls are tried
+        sim.click(kKPreview.x, kKPreview.y);                             // on to Pattern, whose controls are tried
         settle(sim);
-        CHECK_EQ(currentLook(sim), lookIndex("photo"));
+        CHECK_EQ(currentLook(sim), lookIndex("pattern"));
         // Each control cycles its values, and only its parameter changes.
         for (int slot : {1, 2, 0}) {
             int before[kLookControls];
@@ -1085,7 +1087,7 @@ TEST(sim_kiosk_tapping_the_picture_cycles_the_looks) {
         for (int i = 0; i < 5; i++) sim.click(kKPreview.x, kKPreview.y);
         settle(sim);
         settle(sim);
-        CHECK_EQ(currentLook(sim), 5);
+        CHECK_EQ(currentLook(sim), 5 % 3);
         CHECK(sim.app().workspace().hasPath);
         CHECK(previewIsThePath(sim));
         CHECK(!sim.app().processing());
@@ -1372,11 +1374,16 @@ TEST(sim_kiosk_gallery_by_touch_categories_pictures_and_on_to_style) {
     sim.click(kKPagePrev.x, kKPagePrev.y);                               // and back to the last
     CHECK(screenHas(sim, "2 / 2"));
     sim.click(kKPagePrev.x, kKPagePrev.y);
+    sim.click(kKTile[0].x, kKTile[0].y);                                 // Picture 0 suggests Crosshatch (and the retired Photo)
+    CHECK(screenHas(sim, "Picture 0"));
+    CHECK(screenHas(sim, "Try: Crosshatch."));
+    sim.click(kKGalleryBack.x, kKGalleryBack.y);
+    CHECK(screenHas(sim, "1 / 2"));
     sim.click(kKTile[1].x, kKTile[1].y);                                 // Picture 1: shown large with what it is
     checkGeometry(sim, "gallery-picture");
     CHECK(screenHas(sim, "Picture 1"));
     CHECK(screenHas(sim, "A test picture."));
-    CHECK(screenHas(sim, "Try: "));
+    CHECK(!screenHas(sim, "Try: "));   // its bundle names only retired looks (Photo, Halftone): nothing to suggest
     CHECK(screenHas(sim, "Medium"));
     const size_t before = app.library().artworks().size();
     CHECK(app.jobState() != JobState::Running);
@@ -1447,7 +1454,7 @@ TEST(sim_kiosk_geometry_check_finds_small_targets) {
 
 TEST(sim_kiosk_an_svg_picture_also_cycles_to_its_lines) {
     // REQ-CHAT-20261205-016: a picture with its own SVG lines starts at the Lines look,
-    // which draws them, and tapping cycles the eight looks and Lines; for a raster
+    // which draws them, and tapping cycles the other looks and Lines; for a raster
     // picture Lines is the line drawing made here (sim_kiosk_tapping_the_picture_cycles_the_looks).
     Simulator sim(kioskOptions("kiosk_lines"));
     REQUIRE_OK(sim.start());
@@ -1469,10 +1476,11 @@ TEST(sim_kiosk_an_svg_picture_also_cycles_to_its_lines) {
     CHECK(app.workspace().settings.algorithm() == Algorithm::Vector);
     CHECK(app.workspace().hasPath);
     CHECK(previewIsThePath(sim));
-    for (int i = 1; i <= 9; i++) {                                       // the eight looks, then its lines again
+    const int n = static_cast<int>(looks().size());
+    for (int i = 1; i <= n; i++) {                                       // the other looks, then its lines again
         sim.click(kKPreview.x, kKPreview.y);
         settle(sim);
-        CHECK_EQ(currentLook(sim), (lines + i) % 9);
+        CHECK_EQ(currentLook(sim), (lines + i) % n);
         // The other looks convert its picture, which is its lines one pixel wide: a look
         // that fills dark areas (Crosshatch) finds nothing and says so.
         CHECK(app.workspace().hasPath || !app.processingStatus().ok());

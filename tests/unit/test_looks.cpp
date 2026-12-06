@@ -7,6 +7,7 @@
 #include "application/pipeline.h"
 #include "drawing/line_drawing.h"
 #include "image/looks.h"
+#include "storage/library.h"
 #include "test.h"
 
 using namespace sot;
@@ -19,9 +20,9 @@ int choiceIndex(const LookControl& c, int value) {
 }
 }  // namespace
 
-TEST(looks_are_lines_then_the_eight_owner_approved_looks_in_order) {
+TEST(looks_are_lines_pattern_and_crosshatch_in_order) {
     const auto& all = looks();
-    REQUIRE(all.size() == 9);
+    REQUIRE(all.size() == 3);
     // The first, every picture's default (ADR-000215): the picture's own SVG
     // lines when it has them, else the line drawing made on the device; with
     // nothing to choose.
@@ -32,7 +33,9 @@ TEST(looks_are_lines_then_the_eight_owner_approved_looks_in_order) {
     CHECK(lines.ownSvg);
     CHECK_EQ(lines.controlCount(), 0);
     CHECK_EQ(lookIndex("lines"), 0);
-    CHECK_EQ(lookIndex("photo"), 1);
+    CHECK_EQ(lookIndex("pattern"), 1);
+    CHECK_EQ(lookIndex("crosshatch"), 2);
+    CHECK_EQ(lookIndex("photo"), -1);   // retired (REQ-CHAT-20261205-017)
     CHECK_EQ(lookIndex("nothing"), -1);
     int start[kLookControls];
     lookStartChoices(lines, start);
@@ -43,14 +46,12 @@ TEST(looks_are_lines_then_the_eight_owner_approved_looks_in_order) {
     int ch[kLookControls];
     CHECK_EQ(findLook(raster, ch), 0);
     CHECK_EQ(findLook(svg, ch), 0);
-    const char* labels[8] = {"Photo", "Pattern", "Halftone", "One line", "Crosshatch", "Line art", "Sketch", "Outline + shading"};
-    const Algorithm algs[8] = {Algorithm::FloydSteinberg, Algorithm::Bayer, Algorithm::Halftone, Algorithm::Stipple,
-                               Algorithm::Grayscale, Algorithm::Contour, Algorithm::Contour, Algorithm::Grayscale};
-    const Style styles[8] = {Style::Raster, Style::Raster, Style::Connected, Style::Connected,
-                             Style::Crosshatch, Style::Outline, Style::Sketch, Style::OutlineShade};
+    const char* labels[2] = {"Pattern", "Crosshatch"};
+    const Algorithm algs[2] = {Algorithm::Bayer, Algorithm::Grayscale};
+    const Style styles[2] = {Style::Raster, Style::Crosshatch};
     std::set<std::pair<int, int>> pairs;
     std::set<std::string> keys;
-    for (size_t i = 0; i < 8; i++) {
+    for (size_t i = 0; i < 2; i++) {
         const Look& l = all[i + 1];
         CHECK(!l.ownSvg);
         CHECK_EQ(std::string(l.label), std::string(labels[i]));
@@ -62,12 +63,44 @@ TEST(looks_are_lines_then_the_eight_owner_approved_looks_in_order) {
         CHECK(a == b);
         pairs.insert({static_cast<int>(l.base.algorithm()), static_cast<int>(l.base.style())});
         keys.insert(l.key);
+        CHECK(retiredLook(a) == nullptr);
     }
     pairs.insert({static_cast<int>(lines.base.algorithm()), static_cast<int>(lines.base.style())});
     pairs.insert({static_cast<int>(Algorithm::Vector), static_cast<int>(Style::Outline)});
     keys.insert(lines.key);
     CHECK_EQ(pairs.size(), all.size() + 1);   // each look is its own algorithm/style pair (Lines: two): findLook is unambiguous
     CHECK_EQ(keys.size(), all.size());
+    CHECK(retiredLook(raster) == nullptr && retiredLook(svg) == nullptr);
+}
+
+// The six looks the owner retired (REQ-CHAT-20261205-017) are recognised by
+// their algorithm and style, so that a picture saved with one opens on Lines;
+// none of them is a look any more, and the full mode keeps their presets.
+TEST(looks_retired_ones_are_recognised_and_no_longer_offered) {
+    const struct { const char* key; const char* preset; } retired[] = {
+        {"photo", "Photograph"}, {"halftone", "Halftone Portrait"}, {"line_art", "Line Art"},
+        {"sketch", "Landscape"}, {"outline_shade", "Crosshatched Sketch"}};
+    for (const auto& r : retired) {
+        CHECK(isRetiredLookKey(r.key));
+        CHECK_EQ(lookIndex(r.key), -1);
+        const ConversionSettings* preset = findBuiltinProfile(r.preset);
+        REQUIRE(preset != nullptr);
+        int ch[kLookControls];
+        CHECK_EQ(findLook(*preset, ch), -1);
+        const char* key = retiredLook(*preset);
+        REQUIRE(key != nullptr);
+        CHECK_EQ(std::string(key), std::string(r.key));
+    }
+    ConversionSettings oneLine;
+    oneLine.set(Param::Algorithm, static_cast<int>(Algorithm::Stipple));
+    oneLine.set(Param::Style, static_cast<int>(Style::Connected));
+    REQUIRE(retiredLook(oneLine) != nullptr);
+    CHECK_EQ(std::string(retiredLook(oneLine)), std::string("one_line"));
+    CHECK(isRetiredLookKey("one_line"));
+    CHECK(!isRetiredLookKey("pattern") && !isRetiredLookKey("lines") && !isRetiredLookKey("nothing"));
+    // Settings of the full mode that were never a look are not retired ones.
+    CHECK(retiredLook(*findBuiltinProfile("High Contrast")) == nullptr);
+    CHECK(retiredLook(*findBuiltinProfile("Logo")) == nullptr);
 }
 
 TEST(looks_controls_use_existing_parameters_within_their_ranges) {
@@ -100,9 +133,7 @@ TEST(looks_controls_use_existing_parameters_within_their_ranges) {
 }
 
 TEST(looks_start_at_their_presets_and_detail_stays_within_the_device) {
-    const struct { const char* look; const char* preset; } basedOn[] = {
-        {"photo", "Photograph"}, {"halftone", "Halftone Portrait"}, {"crosshatch", "Portrait"},
-        {"line_art", "Line Art"}, {"sketch", "Landscape"}, {"outline_shade", "Crosshatched Sketch"}};
+    const struct { const char* look; const char* preset; } basedOn[] = {{"crosshatch", "Portrait"}};
     for (const auto& b : basedOn) {
         const Look* l = nullptr;
         for (const Look& x : looks())
@@ -173,11 +204,11 @@ TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
     int ch[kLookControls];
     CHECK_EQ(findLook(custom, ch), -1);
     // A deliberately saved detail is kept as the nearest choice (High for the presets' 6..9).
-    const int photo = lookIndex("photo");
-    ConversionSettings saved = applyLook(looks()[static_cast<size_t>(photo)], ConversionSettings(), nullptr, false);
+    const int pattern = lookIndex("pattern");
+    ConversionSettings saved = applyLook(looks()[static_cast<size_t>(pattern)], ConversionSettings(), nullptr, false);
     saved.set(Param::Detail, 3);
-    CHECK_EQ(findLook(saved, ch), photo);
-    CHECK_EQ(choiceIndex(looks()[static_cast<size_t>(photo)].controls[0], 3), ch[0]);
+    CHECK_EQ(findLook(saved, ch), pattern);
+    CHECK_EQ(choiceIndex(looks()[static_cast<size_t>(pattern)].controls[0], 3), ch[0]);
     saved.set(Param::Detail, 8);
     findLook(saved, ch);
     CHECK_EQ(ch[0], 2);
@@ -275,4 +306,65 @@ TEST(looks_every_look_and_extreme_plans_a_path_at_the_device_limits) {
             }
         }
     }
+}
+
+// A picture saved with a look the owner has since retired opens on Lines
+// (REQ-CHAT-20261205-017, SOT-CFG-001): artwork metadata of format version 1
+// with a retired look's settings is read as Lines, keeping the picture's own
+// framing and adjustments; version 2 metadata is taken as it is (the full
+// mode can still choose those algorithms), and so is a current look.
+TEST(looks_a_picture_saved_with_a_retired_look_opens_on_lines) {
+    ArtworkMeta saved;
+    saved.id = "art-0001";
+    saved.name = "Cat";
+    saved.width = 160;
+    saved.height = 120;
+    saved.originalFormat = "png";
+    saved.processed = true;
+    saved.settings = *findBuiltinProfile("Halftone Portrait");
+    saved.settings.set(Param::Rotation, 1);
+    saved.settings.set(Param::Brightness, -15);
+    Json j = saved.toJson();
+    CHECK_EQ(j.get("version").asInt(0), static_cast<long long>(kArtworkMetaVersion));
+    // As this firmware writes it: kept.
+    ArtworkMeta v2;
+    REQUIRE_OK(ArtworkMeta::fromJson(j, v2));
+    CHECK(v2.settings.algorithm() == Algorithm::Halftone);
+    // As the firmware before wrote it (no version): Lines.
+    Json old = Json::object();
+    for (const auto& kv : j.members())
+        if (kv.first != "version") old.set(kv.first, kv.second);
+    ArtworkMeta v1;
+    REQUIRE_OK(ArtworkMeta::fromJson(old, v1));
+    int ch[kLookControls];
+    CHECK_EQ(findLook(v1.settings, ch), lookIndex("lines"));
+    CHECK(v1.settings.algorithm() == Algorithm::LineDrawing);
+    CHECK_EQ(v1.settings.get(Param::Rotation), 1);
+    CHECK_EQ(v1.settings.get(Param::Brightness), -15);
+    CHECK_EQ(v1.toJson().get("version").asInt(0), 2LL);      // and written as version 2 when saved again
+    // Every retired look, from a version 1 file; an SVG picture's Lines draws its own lines.
+    for (const char* preset : {"Photograph", "Line Art", "Landscape", "Crosshatched Sketch"}) {
+        Json o = old;
+        o.set("settings", findBuiltinProfile(preset)->toJson());
+        o.set("original_format", "svg");
+        ArtworkMeta m;
+        REQUIRE_OK(ArtworkMeta::fromJson(o, m));
+        CHECK_EQ(findLook(m.settings, ch), lookIndex("lines"));
+        CHECK(m.settings.algorithm() == Algorithm::Vector);
+    }
+    // A current look and a full-mode setting that never was a look stay as they were.
+    for (const char* preset : {"Portrait", "High Contrast"}) {
+        Json o = old;
+        o.set("settings", findBuiltinProfile(preset)->toJson());
+        ArtworkMeta m;
+        REQUIRE_OK(ArtworkMeta::fromJson(o, m));
+        CHECK(m.settings.algorithm() == findBuiltinProfile(preset)->algorithm());
+        CHECK(m.settings.style() == findBuiltinProfile(preset)->style());
+    }
+    // A picture without saved settings is not touched.
+    Json unprocessed = old;
+    unprocessed.set("processed", false);
+    ArtworkMeta u;
+    REQUIRE_OK(ArtworkMeta::fromJson(unprocessed, u));
+    CHECK(u.settings.algorithm() == Algorithm::Halftone);
 }
