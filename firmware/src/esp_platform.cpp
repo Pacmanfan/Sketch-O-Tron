@@ -285,7 +285,7 @@ std::unique_ptr<IReadStream> SdCardFileSystem::openRead(const std::string& path)
     SOT_CARD_OP(nullptr, path)
     std::unique_ptr<IReadStream> in = ArduinoFileSystem::openRead(path);
     if (!in) return nullptr;
-    openStreams_++;
+    if (++openStreams_ > mostStreams_) mostStreams_ = openStreams_;
     return std::unique_ptr<IReadStream>(new CardReadStream(std::move(in), *this));
 }
 

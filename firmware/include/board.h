@@ -120,12 +120,16 @@
 #define SOT_SD_SCK 18
 #define SOT_SD_MISO 19
 #define SOT_SD_MOSI 23
-// Files that can be open on the card at once. Each costs about 4 KB of heap
-// for good (the FAT driver reserves them when the card is mounted): a running
-// drawing, a conversion reading its scratch file, a write and a browser
-// download can coincide.
+// Files that can be open on the card at once. Each costs about 4.5 KB of the
+// one block the FAT driver takes while the card is mounted (22,792 B with 4,
+// measured on the board; a sector buffer of 4 KB per file). Every operation
+// but a read stream opens and closes its file under the card's lock, so at
+// most one such file is open; the rest are read streams (a drawing, a
+// browser download, a copy). Scratch files are on the internal store. 3
+// leaves two read streams beside an operation; the `sd` command shows the
+// most read streams that were open at once (REQ-CHAT-20261205-018).
 #ifndef SOT_SD_MAX_FILES
-#define SOT_SD_MAX_FILES 4
+#define SOT_SD_MAX_FILES 3
 #endif
 #ifndef SOT_SD_SPI_HZ
 #define SOT_SD_SPI_HZ 20000000

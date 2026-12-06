@@ -173,8 +173,10 @@ void serialConsole() {
         } else if (cmd == "sd") {
             // Which store holds artwork and jobs (decided at start-up) and its size.
             if (sdCard.present())
-                Serial.printf("sd: %s card, total %llu bytes, used %llu bytes; artwork and jobs are on the card; mounted now: %d, mounts since start: %u (last for: %s)\n",
-                              sdCard.cardType(), sdCard.totalBytes(), sdCard.usedBytes(), sdCard.mounted() ? 1 : 0, sdCard.mountCount(), sdCard.lastMountFor().c_str());
+                Serial.printf("sd: %s card, total %llu bytes, used %llu bytes; artwork and jobs are on the card; mounted now: %d, mounts since start: %u (last for: %s); "
+                              "read streams open %d, most at once %d, file slots %d\n",
+                              sdCard.cardType(), sdCard.totalBytes(), sdCard.usedBytes(), sdCard.mounted() ? 1 : 0, sdCard.mountCount(), sdCard.lastMountFor().c_str(),
+                              sdCard.openStreams(), sdCard.mostStreams(), SOT_SD_MAX_FILES);
             else
                 Serial.printf("sd: no card was found at start-up; internal storage in use (%u of %u bytes used)\n",
                               static_cast<unsigned>(fileSystem.usedBytes()), static_cast<unsigned>(fileSystem.totalBytes()));

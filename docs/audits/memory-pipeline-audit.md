@@ -827,6 +827,7 @@ owner decision) or rejected (with the reason). Device figures marked
 | B7 | Switching the access point off from the serial console (`wifi off`), when the browser cannot be served | — | recovery without rewriting `/cfg/settings` | done, WORK-000103 |
 | B8 | The socket greeting is written on the main loop with the next push, not on the web server's task | — | no status and no wait on the web server's task | done, WORK-000103 |
 | B9 | `updateSettings` stops the access point before it writes the settings file (with 8.5 KB free, `PUT /settings` failed before anything was switched off) | — | the off request needs no memory beyond its parse | asked of REQ-CHAT-20261205-017, which holds `core/application/app.cpp` |
+| C1 | The memory card mounted with 3 file slots instead of 4: the FAT driver's one block (22,792 B with 4, board) shrinks by a 4 KB sector buffer and a file object; the `sd` command shows the most read streams open at once | — | expected about −4.5 KB per mount, in the one block a mount needs | done, WORK-000104 |
 | — | Arduino's Wi-Fi and network layer is no longer linked | — | image −44,768 B (2,143,520 → 2,098,752), static RAM −336 B | WORK-000103 |
 
 Proposed, needing board figures (`tasks` with the access point on and after
@@ -873,3 +874,13 @@ With WORK-000103 (the access point):
    ESP-IDF and the library cannot end).
 9. `wifi on` / `wifi off` three more times: the `off` line must not fall
    after the first cycle.
+
+With WORK-000104 (the card):
+
+10. `heap`, then `sd` (it mounts the card if needed), then `heap` again
+    within 3 s: the difference is the mount (expected about 18.3 KB). After
+    a drawing, a browser download and a gallery copy, `sd` shows `most at
+    once`. If it never passes 1, 2 slots would save another 4.5 KB.
+11. For the LVGL pool (`work_mem_int`, 28,672 B static): `lvmem` after
+    `screen N` for every screen (and with a modal open). The largest
+    "max used" plus 4 KB is the size to propose.

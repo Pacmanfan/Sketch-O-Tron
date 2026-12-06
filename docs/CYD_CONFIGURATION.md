@@ -165,9 +165,14 @@ The firmware looks for a microSD card once, at start-up (boot line `card:`).
   that was running ends as interrupted; it is never resumed. This behaviour
   is tested on the desktop; pulling the card out of the real board has not
   been tried.
-* **Mounted on demand.** A mounted card costs about 26 KB of heap (the FAT
-  driver reserves 4 KB for each of the four files that may be open at once),
-  and with the card always mounted and Wi-Fi on, 15 of the first 51 dense
+* **Mounted on demand.** A mounted card costs heap: the FAT driver takes
+  one block for its state and a 4 KB sector buffer for each file that may be
+  open at once. With four such files that block was 22,792 B (board,
+  `d9e9888`); since REQ-CHAT-20261205-018 there are three (about 4.5 KB less;
+  the board figure is still to be taken), because every operation but a
+  read stream opens and closes its file under the card's lock. The `sd`
+  console command shows the most read streams that were open at once. With
+  four files and the card always mounted and Wi-Fi on, 15 of the first 51 dense
   conversions failed for lack of memory. The card is therefore mounted by the
   first operation that needs it and unmounted again before a conversion
   starts and after 3 idle seconds, unless a file on it is still being read (a
@@ -184,7 +189,7 @@ The firmware looks for a microSD card once, at start-up (boot line `card:`).
   start-up, as on the internal flash.
 * The touch controller of the resistive board is read by software SPI
   because the card has the second hardware SPI bus. Build flags:
-  `SOT_SD_SPI_HZ` (default 20 MHz), `SOT_SD_MAX_FILES` (default 4).
+  `SOT_SD_SPI_HZ` (default 20 MHz), `SOT_SD_MAX_FILES` (default 3).
 
 ## Touch calibration
 

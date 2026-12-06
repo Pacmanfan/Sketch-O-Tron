@@ -1,0 +1,47 @@
+{
+ "work": "WORK-000104",
+ "runs": [
+  {
+   "at": "2026-12-06T03:26:54.765805+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000104",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "9032eadf282afe86a044d4105e9b555ad4fbc2b1655ab9622bfad1c6d5c7c7a0",
+   "request_code_paths": [
+    "core/common/json.cpp",
+    "core/common/json.h",
+    "core/common/util.cpp",
+    "core/motion/motion_engine.cpp",
+    "core/motion/motion_engine.h",
+    "core/network/api.cpp",
+    "core/network/api.h",
+    "firmware/include/board.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "firmware/src/web_server.cpp",
+    "firmware/src/web_server.h",
+    "platformio.ini",
+    "simulator/src/platform/http_server.cpp",
+    "tests/integration/test_status_text.cpp",
+    "tests/unit/test_common.cpp",
+    "tests/unit/test_motion.cpp"
+   ],
+   "test_runs": [
+    "20261205T222522-2415826"
+   ],
+   "evidence": [
+    "VER-000106"
+   ],
+   "head": "36895246a450a9661b80ae86194ea749e05ec018",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [],
+   "warns": [
+    "7 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

@@ -64,6 +64,8 @@ public:
     bool present() const { return present_; }       // a card was found at start-up
     bool mounted() const { return mounted_; }       // right now
     unsigned mountCount() const { return mounts_; }
+    int openStreams() const { return openStreams_; }
+    int mostStreams() const { return mostStreams_; }   // read streams open at once, most since start
     const std::string& lastMountFor() const { return lastMountFor_; }   // the operation that last had to mount the card (bring-up)
     // "SDHC", "SDSC", "MMC" or "none" (as found by begin()).
     const char* cardType() const { return cardType_; }
@@ -98,6 +100,7 @@ private:
     SemaphoreHandle_t lock_ = nullptr;
     bool present_ = false, mounted_ = false;
     int openStreams_ = 0;
+    int mostStreams_ = 0;
     unsigned mounts_ = 0;
     uint32_t lastUseMs_ = 0;
     uint64_t total_ = 0, used_ = 0;
