@@ -1,0 +1,46 @@
+build/gallery/index.tsv before (the looks' earlier values, DENSITY_STEPS 10.5/24) and after (the new values, DENSITY_STEPS 11.9/27)
+python3 tools/gallery/build_gallery.py --lab build/willow-art/sot-art-lab
+difficulty before {'advanced': 20, 'easy': 10, 'medium': 9} after {'advanced': 18, 'easy': 10, 'medium': 11}
+recommended first before {'crosshatch': 1, 'lines': 35, 'pattern': 3} after {'crosshatch': 1, 'lines': 35, 'pattern': 3}
+recommended second before {'crosshatch': 10, 'lines': 2, 'pattern': 27} after {'crosshatch': 14, 'lines': 2, 'pattern': 23}
+
+picture	difficulty_before	difficulty_after	minutes_before	minutes_after	looks_before	looks_after
+cat	advanced	medium	22.9	22.9	lines,crosshatch,pattern	lines,crosshatch,pattern
+elephant	advanced	advanced	25.4	25.4	lines,pattern,crosshatch	lines,pattern,crosshatch
+butterfly	advanced	advanced	24.9	24.9	lines,pattern,crosshatch	lines,crosshatch,pattern
+owl	advanced	advanced	45.3	45.3	lines,pattern,crosshatch	lines,pattern,crosshatch
+eagle	advanced	advanced	18.9	18.9	lines,pattern,crosshatch	lines,pattern,crosshatch
+ancient-tree	advanced	medium	15.7	15.7	lines,pattern,crosshatch	lines,pattern,crosshatch
+lone-tree	advanced	advanced	26.3	26.3	lines,pattern,crosshatch	lines,pattern,crosshatch
+roses	easy	easy	14.0	14.0	lines,pattern,crosshatch	lines,crosshatch,pattern
+fern	easy	easy	4.0	4.0	lines,pattern,crosshatch	lines,crosshatch,pattern
+seashell	medium	medium	17.2	17.2	lines,pattern,crosshatch	lines,crosshatch,pattern
+pinecone	easy	easy	15.5	15.5	lines,crosshatch,pattern	lines,crosshatch,pattern
+pagoda	advanced	advanced	30.6	30.6	lines,pattern,crosshatch	lines,pattern,crosshatch
+city-skyline	easy	easy	9.4	9.4	lines,pattern,crosshatch	lines,pattern,crosshatch
+stone-bridge	advanced	advanced	34.3	34.3	lines,pattern,crosshatch	lines,pattern,crosshatch
+gothic-cathedral	advanced	advanced	20.8	20.8	lines,crosshatch,pattern	lines,pattern,crosshatch
+saturn	medium	medium	24.6	24.6	lines,crosshatch,pattern	lines,crosshatch,pattern
+full-moon	advanced	advanced	34.5	34.5	lines,pattern,crosshatch	lines,pattern,crosshatch
+spaceship	easy	easy	7.4	7.4	lines,crosshatch,pattern	lines,crosshatch,pattern
+pocket-watch	advanced	advanced	16.6	16.6	lines,crosshatch,pattern	lines,crosshatch,pattern
+profile	easy	easy	35.5	35.5	lines,pattern,crosshatch	lines,pattern,crosshatch
+celtic-knot	advanced	advanced	37.4	37.4	lines,pattern,crosshatch	lines,pattern,crosshatch
+impossible-triangle	easy	easy	5.2	5.2	lines,crosshatch,pattern	lines,crosshatch,pattern
+flower-of-life	advanced	advanced	17.9	17.9	lines,pattern,crosshatch	lines,pattern,crosshatch
+bird-tessellation	advanced	advanced	37.5	37.5	lines,pattern,crosshatch	lines,pattern,crosshatch
+f1-jet	easy	easy	7.9	7.9	lines,pattern,crosshatch	lines,crosshatch,pattern
+mandala	advanced	advanced	19.4	19.4	lines,pattern,crosshatch	lines,crosshatch,pattern
+spirograph	easy	easy	4.4	4.4	lines,pattern,crosshatch	lines,crosshatch,pattern
+cafe-wall	advanced	advanced	31.8	31.8	lines,pattern,crosshatch	lines,pattern,crosshatch
+smooth-portrait	medium	medium	18.3	17.9	pattern,lines,crosshatch	pattern,lines,crosshatch
+logo	medium	medium	18.6	18.6	lines,crosshatch,pattern	lines,pattern,crosshatch
+shaded-sphere	medium	medium	6.3	6.9	crosshatch,pattern,lines	crosshatch,pattern,lines
+clouds	medium	medium	21.1	23.0	pattern,crosshatch,lines	pattern,crosshatch,lines
+brick-wall	advanced	advanced	26.3	26.3	lines,pattern,crosshatch	lines,pattern,crosshatch
+cal-checker	advanced	advanced	24.1	27.8	pattern,lines,crosshatch	pattern,lines,crosshatch
+cal-lines	medium	medium	14.7	14.7	lines,pattern,crosshatch	lines,pattern,crosshatch
+cal-circles	medium	medium	11.2	11.2	lines,pattern,crosshatch	lines,pattern,crosshatch
+cal-gradient	medium	medium	19.9	19.9	lines,crosshatch,pattern	lines,pattern,crosshatch
+cal-resolution	advanced	advanced	23.4	23.4	lines,pattern,crosshatch	lines,pattern,crosshatch
+cal-alignment	easy	easy	10.9	10.9	lines,pattern,crosshatch	lines,pattern,crosshatch

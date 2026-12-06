@@ -1,0 +1,35 @@
+{
+ "work": "WORK-000118",
+ "runs": [
+  {
+   "at": "2026-12-06T18:05:22.445364+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000118",
+   "request": "2026-12-05-we-need-some-better-basic-art--req-chat-20261205-003.md",
+   "request_id": "REQ-CHAT-20261205-003",
+   "request_fingerprint": "781f23f278860ca3fce21556f0997ded320b31f8dcdbfe10b2200ef7441f77e2",
+   "request_code_paths": [
+    "core/application/pipeline.cpp",
+    "core/application/pipeline.h",
+    "core/image/looks.cpp",
+    "tests/unit/test_looks.cpp",
+    "tools/art_lab/art_lab.cpp",
+    "tools/gallery/build_gallery.py"
+   ],
+   "test_runs": [
+    "20261206T125009-1791942"
+   ],
+   "evidence": [
+    "VER-000124"
+   ],
+   "head": "ad3e101da845ad5e7885c45fa925f9c1e0ccb8ee",
+   "agent_id": "agent-dev-20261206000835-7a5092",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

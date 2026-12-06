@@ -151,11 +151,18 @@ depend on that choice, each 0–2 points:
 | Measurement | 0 | 1 | 2 |
 |---|---|---|---|
 | Outline detail: movements of the Lines look | under 1000 | under 4800 | 4800 or more |
-| Tone to fill: minutes of the Pattern look | under 10.5 | under 24 | 24 or more |
+| Tone to fill: minutes of the Pattern look | under 11.9 | under 27 | 27 or more |
 
 Easy is 0–1 points, Medium 2, Advanced 3–4. The thresholds were fitted when
 the Line art and Photo looks were retired (REQ-CHAT-20261205-017): 37 of the
-39 pictures kept their difficulty (now 14 Easy, 11 Medium, 14 Advanced). The
+39 pictures kept their difficulty (then 14 Easy, 11 Medium, 14 Advanced). The
+Pattern look's minutes were 10.5 and 24 until its marks were drawn at full
+height (REQ-CHAT-20261205-003): its drawings take 13 % longer and the two steps
+with them, which again keeps 37 of the 39 (Cat and Ancient Tree go from Advanced
+to Medium). The bundle built today has 10 Easy, 11 Medium and 18 Advanced: the
+Lines look's movements have grown since its joins go back over ink
+(ADR-000220; by 23 % on the image regression's pictures, VER-000112), and the
+outline steps were not refitted then. The
 gallery recommends only the device's three looks, Lines, Pattern and
 Crosshatch; a showcase picture's catalog entry may still name a retired look,
 which is skipped, and the device ignores a retired look in a gallery built

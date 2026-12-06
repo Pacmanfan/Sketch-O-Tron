@@ -142,6 +142,13 @@ offered. With Wi-Fi on, the application converts at 112 px; Style then says
 
 The bold value is the start, equal to the preset's value; this is tested.
 
+Since REQ-CHAT-20261205-017 only Lines (the default), Pattern and Crosshatch
+are offered (SOT-UI-012). Since REQ-CHAT-20261205-003 Pattern and Crosshatch
+each set two more values, measured on simulated drawings
+(`docs/audits/look-settings-evaluation.md`): Pattern has `bayer_spread` 70 and
+`raster_amplitude` 100; Crosshatch has `hatch_angle` 0 and `hatch_tone` 60 on
+top of the Portrait preset. The controls and their starts are as above.
+
 **Applying a look** (`applyLook`) works from the look's base values:
 * it keeps the picture's crop, rotation, scale, brightness and invert;
 * it sets each control's chosen value;

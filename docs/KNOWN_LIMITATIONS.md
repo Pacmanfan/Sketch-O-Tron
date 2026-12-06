@@ -32,6 +32,19 @@
   little; the cases are listed in `docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 5:
   * since REQ-CHAT-20261205-017 only Lines, Pattern and Crosshatch are
     offered; the cases of the retired looks no longer apply.
+* **The looks' measured values on the board and on real photographs**
+  (REQ-CHAT-20261205-003, `docs/audits/look-settings-evaluation.md`).
+  Pattern's and Crosshatch's values were chosen on simulated drawings: the
+  device's pipeline on a computer, the stylus line rendered 0.4 mm wide.
+  * Not yet drawn on the toy with them: whether level and upright hatching
+    is cleaner there than the 45° hatching was, as expected of lines one knob
+    draws.
+  * Not yet converted on the board with them: the conversion time and the
+    heap are expected unchanged (the same planner, 3 % fewer and 6 % more
+    movements).
+  * The 50 pictures have no real photograph of a person or a scene beside the
+    owner's Lone Tree: the ten photo-like pictures are generated. The measures
+    are a measurement aid, not a model of what the eye prefers.
 * **The position kept across a restart on the board** (SOT-POS-003,
   REQ-CHAT-20261205-022). Verified in the tests and the simulator (a power
   cut is the application going away without a shutdown); not yet on the

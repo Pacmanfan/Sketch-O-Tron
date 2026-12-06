@@ -156,8 +156,9 @@ Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const Stroke
     Status st;
     {
         SubProgress p(in.progress, 0, 50);
+        const LineDrawingParams defaults;
         st = lineDrawingStrokes(canvas.data() + static_cast<size_t>(place.y) * canvas.width() + place.x, place.w, place.h, canvas.width(), w, h,
-                                *tier, LineDrawingParams(), raw, ink, &out.lines, p.get());
+                                *tier, in.lineParams ? *in.lineParams : defaults, raw, ink, &out.lines, p.get());
     }
     if (st.ok()) st = raw.finish();
     if (!st.ok()) return st;

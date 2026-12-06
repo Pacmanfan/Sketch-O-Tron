@@ -1,0 +1,21 @@
+look           picture                 score   ssim   tone  edges     min  maxmin    acc struct   moves      ms   grad    bal
+pattern        start                    59.6  0.261  0.680  0.638    15.7    31.0   63.1  0.511    5060    24.1  0.884   69.2
+pattern        round 1                  64.7  0.298  0.701  0.670    18.8    42.7   67.3  0.592    4943     4.3  0.903   73.2
+    contrast=43 gamma=20 raster_amplitude=85
+pattern        round 2                  65.8  0.312  0.705  0.676    18.8    44.1   68.2  0.612    4740     4.2  0.900   73.9
+    contrast=54 gamma=20 raster_amplitude=90
+pattern        round 3                  66.1  0.311  0.711  0.678    18.1    43.9   68.4  0.610    4530     3.6  0.890   73.7
+    contrast=65 gamma=29 raster_amplitude=92
+pattern        round 4                  66.1  0.311  0.712  0.678    18.0    43.8   68.4  0.610    4519     3.5  0.890   73.7
+    contrast=65 gamma=32 raster_amplitude=92
+best pattern: contrast=65 gamma=32 raster_amplitude=92
+crosshatch     start                    55.0  0.325  0.514  0.833     8.5    24.2   66.0  0.586    1233    11.4  0.826   64.2
+crosshatch     round 1                  67.6  0.394  0.709  0.917    11.2    30.2   78.4  0.642     906    13.1  0.889   74.7
+    contrast=67 gamma=30 hatch_angle=90 hatch_tone=77 simplify=22
+crosshatch     round 2                  66.4  0.384  0.692  0.925    10.3    30.6   78.1  0.636     886    12.6  0.882   73.7
+    contrast=78 gamma=83 hatch_angle=90 hatch_tone=81 simplify=22
+crosshatch     round 3                  66.9  0.387  0.699  0.924    10.4    29.9   78.3  0.640     894    11.0  0.889   74.3
+    contrast=67 gamma=92 hatch_angle=90 hatch_tone=81 simplify=22
+crosshatch     round 4                  67.2  0.390  0.705  0.921    10.6    30.9   78.2  0.639     895    11.8  0.893   74.6
+    contrast=63 gamma=92 hatch_angle=90 hatch_tone=81 simplify=22
+best crosshatch: contrast=63 gamma=92 hatch_angle=90 hatch_tone=81 simplify=22

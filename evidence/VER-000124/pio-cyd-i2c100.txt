@@ -1,0 +1,4 @@
+Total image size: 2189447 bytes (.bin may be padded larger)
+PASS firmware build (cyd-i2c100)
+exit 0
+firmware.bin: 2189584 of 2621440 bytes of the application partition (PLATFORMIO_BUILD_DIR=build/willow-pio python3 firmware/build_check.py cyd-i2c100)

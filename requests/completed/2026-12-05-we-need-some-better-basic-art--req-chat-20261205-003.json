@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261205-003",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T00:53:48-05:00",
+  "created_utc": "2026-12-05T05:53:48+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "We need some better basic art for the deafult pictures. Generate some ideas. Add an F-1 jet. Run some simulations for visual simualtion vs actual picture, quantify , rate, improve over several rounds to determine best settings and conversion for each supported picture conversion type.",
+  "file": "requests/inbox/2026-12-05-we-need-some-better-basic-art--req-chat-20261205-003.md",
+  "attachments": [],
+  "context": "Queued while REQ-CHAT-20261205-002 (margin as a safe zone) was in progress. Default pictures = the built-in sample artwork the device ships with (4 artworks on the owner's card). Scope: propose ideas for better default pictures, add a fighter-jet picture (F-1), then an iterative evaluation: convert each picture with each supported conversion type (algorithm/style/look), render the simulated drawing (the virtual Etch A Sketch / renderJobStream), compare with the source picture by a measurable score, rate, adjust settings over several rounds, and record the best settings per conversion type.",
+  "text_sha256": "fac5257ab2cb96b1f66c835b73b1536fcf73e7dfa7dd11a8154647e02d94f206",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Add, Generate",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Generate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Generate some ideas."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add an F-1 jet."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 3,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000118"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T18:05:33.136022+00:00",
+    "by": "agent-dev-20261206000835-7a5092",
+    "gates": [
+      {
+        "work": "WORK-000118",
+        "at": "2026-12-06T18:05:22.445364+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "781f23f278860ca3fce21556f0997ded320b31f8dcdbfe10b2200ef7441f77e2",
+        "test_runs": [
+          "20261206T125009-1791942"
+        ]
+      }
+    ]
+  }
+}

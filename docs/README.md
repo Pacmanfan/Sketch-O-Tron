@@ -62,6 +62,15 @@ docs/architecture/              current system explanation
   * memory per stage and tier, Wi-Fi off and on, and flash.
 
   It also gives the chosen design (tone method from the 160 px canvas, tiled postman route, Lines as the default look) and the implementation plan. A design and a plan, not a requirement.
+* `docs/audits/look-settings-evaluation.md` — the looks' values by simulation (REQ-CHAT-20261205-003): 50 pictures drawn in every look by the device's pipeline over seven rounds, each simulated drawing rated against its picture (structure, tone, gradation; the line drawing by accuracy) with its drawing time, conversion time and blank paper. It records:
+  * what was already delivered (the F-1 Jet, the gallery's starters as default pictures, the line drawing's design search);
+  * the winners applied to Pattern and Crosshatch, and why Lines is unchanged;
+  * the values that scored higher but were not taken;
+  * the best values per picture category;
+  * ideas for better default pictures, for the owner to choose;
+  * what to check on the board.
+
+  An audit and a record, not a requirement.
 * `docs/verification/architecture-audit.md` — the **architecture / conformance audit**: `./tools/audit [quick|standard|baseline]` measures the implementation against the canonical documents (reusing the existing check scripts and the test orchestrator), records PASS / DRIFT / UNKNOWN per documented rule with evidence under `.audit/runs/AUDIT-*/`, compares with the previous audit and writes a compact AI audit packet; read-only and advisory (ARCH-AUDIT-*, `docs/requirements/architecture_audit.md`, ADR-000195).
 * `work/README.md` and `work/work.txt` — active work state.
 * `evidence/README.md` and `evidence/evidence.txt` — durable verification proof.

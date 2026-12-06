@@ -1,0 +1,14 @@
+column	n	failed	balanced	score	accuracy	structure	tone	gradation	minutes	movements	blank_cm	balanced_owner	balanced_graphic	balanced_photo_like	balanced_half_a	balanced_half_b
+pattern	50	0	69.18	59.56	63.11	0.5113	0.6798	0.8841	15.67	5060	0.00	69.10	69.89	68.21	67.89	70.46
+pattern:bayer_spread=45,raster_amplitude=80	50	0	69.96	61.80	64.83	0.5456	0.6903	0.8628	15.41	4437	0.00	69.79	70.83	68.96	68.85	71.06
+pattern:bayer_spread=45,raster_amplitude=90	50	0	72.41	64.82	66.98	0.5809	0.7156	0.8759	16.39	4437	0.00	72.08	73.39	71.66	71.20	73.63
+pattern:bayer_spread=45,raster_amplitude=100	50	0	74.36	66.81	68.60	0.6058	0.7304	0.8945	17.58	4599	0.00	73.67	75.53	74.13	73.12	75.59
+pattern:bayer_spread=55,raster_amplitude=80	50	0	69.97	61.55	64.59	0.5423	0.6887	0.8680	15.41	4536	0.00	69.70	70.85	69.17	68.84	71.09
+pattern:bayer_spread=55,raster_amplitude=90	50	0	72.47	64.61	66.75	0.5773	0.7149	0.8818	16.39	4536	0.00	72.02	73.47	71.93	71.24	73.69
+pattern:bayer_spread=55,raster_amplitude=100	50	0	74.59	66.81	68.45	0.6029	0.7334	0.9013	17.62	4717	0.00	73.73	75.67	74.92	73.37	75.80
+pattern:bayer_spread=70,raster_amplitude=80	50	0	69.86	61.10	64.21	0.5346	0.6874	0.8738	15.47	4673	0.00	69.61	70.47	69.49	68.69	71.03
+pattern:bayer_spread=70,raster_amplitude=90	50	0	72.36	64.13	66.34	0.5690	0.7135	0.8883	16.45	4672	0.00	71.94	73.12	72.14	71.12	73.60
+pattern:bayer_spread=70,raster_amplitude=100	50	0	74.69	66.53	68.13	0.5962	0.7344	0.9100	17.73	4893	0.00	73.79	75.53	75.49	73.60	75.78
+pattern:bayer_spread=100,raster_amplitude=80	50	0	69.18	59.56	63.11	0.5113	0.6798	0.8841	15.67	5060	0.00	69.10	69.89	68.21	67.89	70.46
+pattern:bayer_spread=100,raster_amplitude=90	50	0	71.60	62.41	65.14	0.5444	0.7038	0.8997	16.68	5060	0.00	71.44	72.48	70.57	70.21	72.98
+pattern:bayer_spread=100,raster_amplitude=100	50	0	73.98	64.70	66.91	0.5733	0.7208	0.9255	18.05	5328	0.00	73.56	75.01	73.36	72.82	75.15

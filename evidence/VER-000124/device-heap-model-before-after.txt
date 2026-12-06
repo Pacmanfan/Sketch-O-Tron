@@ -1,0 +1,120 @@
+== BEFORE (HEAD ad3e101's values: Pattern bayer_spread 100, raster_amplitude 80; Crosshatch hatch_angle 45, hatch_tone 50), SOT_MEMLAB=1 sot_unit_tests memory_looks_in_any_order_on_a_model_of_the_device_heap
+LAB model after start: free 187540 largest 110584 refused 0
+LAB model looks, idle: largest 77816
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free   8512 | after: free  78680 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11532 | after: free  78724 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11580 | after: free  78620 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47328 peak 43840, heap beside  8184, lowest free   8200 | after: free  78676 largest  69624 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside  8728, lowest free  19904 | after: free  78572 largest  69624 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 12832, lowest free  15396 | after: free  78612 largest  69624 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47312 peak 43840, heap beside  8184, lowest free   8200 | after: free  78668 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47376 peak 43840, heap beside  8136, lowest free   8316 | after: free  78792 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 12832, lowest free  15608 | after: free  78792 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 13016, lowest free  15416 | after: free  78596 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside  8584, lowest free  19960 | after: free  78744 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47448 peak 43840, heap beside  8328, lowest free   8160 | after: free  78784 largest  63480 card ok, left by the task 0 (0 B), kept 0 (0 B)
+PASS memory_looks_in_any_order_on_a_model_of_the_device_heap (2.155s)
+
+== AFTER (Pattern bayer_spread 70, raster_amplitude 100; Crosshatch hatch_angle 0, hatch_tone 60)
+LAB model after start: free 187592 largest 110584 refused 0
+LAB model looks, idle: largest 77816
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free   8556 | after: free  78732 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11588 | after: free  78772 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11624 | after: free  78664 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47368 peak 43840, heap beside  8184, lowest free   8264 | after: free  78724 largest  63480 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 15360, lowest free  13632 | after: free  78628 largest  63480 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 15360, lowest free  13536 | after: free  78680 largest  63480 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47384 peak 43840, heap beside  8184, lowest free   8288 | after: free  78736 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47440 peak 43840, heap beside  8136, lowest free   8372 | after: free  78824 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 13312, lowest free  15648 | after: free  78824 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 13312, lowest free  15448 | after: free  78628 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 13312, lowest free  15584 | after: free  78772 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47480 peak 43840, heap beside  8328, lowest free   8184 | after: free  78628 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+PASS memory_looks_in_any_order_on_a_model_of_the_device_heap (2.379s)
+
+== BEFORE (HEAD ad3e101's values: Pattern bayer_spread 100, raster_amplitude 80; Crosshatch hatch_angle 45, hatch_tone 50), SOT_MEMLAB=1 sot_unit_tests memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve
+LAB model after start: free 187540 largest 110584 refused 0
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model access point off, idle 98304, idle: largest 94200
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 50024, heap beside 25176, lowest free   9084 | after: free  95132 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 44096 peak 43840, heap beside 20416, lowest free  16724 | after: free  95180 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside 14016, lowest free  16772 | after: free  95228 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 98304, idle: largest 94200
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside 17608, lowest free  16488 | after: free  94996 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 44096 peak 43840, heap beside 18072, lowest free  18144 | after: free  95044 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50440 peak 43840, heap beside 13912, lowest free  16592 | after: free  95096 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model access point off, idle 81920, idle: largest 77816
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free   8380 | after: free  78548 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11408 | after: free  78596 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47304 peak 43840, heap beside  8184, lowest free   8192 | after: free  78652 largest  61432 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 81920, idle: largest 77816
+LAB model look:lines           ok                           tier 3 width 160 | arena 42816 peak 42576, heap beside 17568, lowest free   8312 | after: free  78632 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11496 | after: free  78632 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 40176 peak 40144, heap beside 14064, lowest free  10236 | after: free  78520 largest  51192 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model access point off, idle 73728, idle: largest 69624
+LAB model look:lines           ok                           tier 3 width 160 | arena 42832 peak 42576, heap beside  9528, lowest free   8432 | after: free  70408 largest  57336 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 42832 peak 42576, heap beside     0, lowest free  20548 | after: free  70408 largest  57336 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 39120 peak 38976, heap beside  6024, lowest free  10372 | after: free  70252 largest  55288 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 73728, idle: largest 69624
+LAB model look:lines           ok                           tier 3 width 160 | arena 35664 peak 35664, heap beside 18488, lowest free   5344 | after: free  70404 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 35664 peak 35664, heap beside   184, lowest free  20480 | after: free  70452 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 31992 peak 31936, heap beside 17464, lowest free   6844 | after: free  70308 largest  45048 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model access point off, idle 65536, idle: largest 61432
+LAB model look:lines           ok                           tier 3 width 160 | arena 34608 peak 34376, heap beside 12344, lowest free   5556 | after: free  62084 largest  49144 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34608 peak 34376, heap beside  1176, lowest free  12224 | after: free  62124 largest  49144 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 30832 peak 30784, heap beside  6184, lowest free  11132 | after: free  62068 largest  45048 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 65536, idle: largest 61432
+LAB model look:lines           ok                           tier 4 width 160 | arena 27440 peak 27392, heap beside 18736, lowest free   6048 | after: free  62064 largest  51192 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 27440 peak 27392, heap beside  6104, lowest free  15120 | after: free  62064 largest  51192 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 5 width 160 | arena 23600 peak 23600, heap beside 15312, lowest free   9260 | after: free  62012 largest  51192 card ok, left by the task 0 (0 B), kept 0 (0 B)
+PASS memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve (5.129s)
+
+== AFTER (Pattern bayer_spread 70, raster_amplitude 100; Crosshatch hatch_angle 0, hatch_tone 60)
+LAB model after start: free 187592 largest 110584 refused 0
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model access point off, idle 98304, idle: largest 94200
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 50024, heap beside 25176, lowest free   9148 | after: free  95184 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 44096 peak 43840, heap beside 20416, lowest free  16768 | after: free  95224 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside 14016, lowest free  16808 | after: free  95276 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 98304, idle: largest 94200
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside 17608, lowest free  16568 | after: free  95068 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 44096 peak 43840, heap beside 18064, lowest free  18228 | after: free  95116 largest  73720 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside 13912, lowest free  16660 | after: free  95168 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model access point off, idle 81920, idle: largest 77816
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free   8460 | after: free  78620 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11476 | after: free  78668 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 47368 peak 43840, heap beside  8184, lowest free   8244 | after: free  78724 largest  63480 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 81920, idle: largest 77816
+LAB model look:lines           ok                           tier 3 width 160 | arena 42816 peak 42576, heap beside 17568, lowest free   8344 | after: free  78660 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 17408, lowest free  11520 | after: free  78660 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 40200 peak 40144, heap beside 14064, lowest free  10312 | after: free  78568 largest  55288 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model access point off, idle 73728, idle: largest 69624
+LAB model look:lines           ok                           tier 3 width 160 | arena 42888 peak 42576, heap beside  9528, lowest free   8468 | after: free  70436 largest  57336 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 42888 peak 42576, heap beside     0, lowest free  20564 | after: free  70436 largest  57336 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 39144 peak 38976, heap beside  6024, lowest free  10432 | after: free  70312 largest  55288 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 73728, idle: largest 69624
+LAB model look:lines           ok                           tier 3 width 160 | arena 35720 peak 35664, heap beside 18488, lowest free   5396 | after: free  70460 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 35720 peak 35664, heap beside   128, lowest free  20520 | after: free  70508 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 32040 peak 31936, heap beside 17464, lowest free   6916 | after: free  70396 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model after start: free 187924 largest 110584 refused 0
+LAB model access point off, idle 65536, idle: largest 61432
+LAB model look:lines           ok                           tier 3 width 160 | arena 34664 peak 34624, heap beside 11392, lowest free   6632 | after: free  62156 largest  49144 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34664 peak 34624, heap beside  1120, lowest free  12280 | after: free  62204 largest  49144 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 30904 peak 30784, heap beside  6232, lowest free  11204 | after: free  62184 largest  45048 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model access point on, idle 65536, idle: largest 61432
+LAB model look:lines           ok                           tier 4 width 160 | arena 27496 peak 27472, heap beside 18472, lowest free   6396 | after: free  62344 largest  43000 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 27496 peak 27472, heap beside  6784, lowest free  13948 | after: free  62092 largest  43000 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 5 width 160 | arena 23632 peak 23600, heap beside 13824, lowest free  10324 | after: free  62268 largest  38904 card ok, left by the task 0 (0 B), kept 0 (0 B)
+PASS memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve (4.969s)
+

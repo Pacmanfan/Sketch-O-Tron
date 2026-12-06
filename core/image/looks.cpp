@@ -73,12 +73,23 @@ const std::vector<Look>& looks() {
                    {}};
         lines.ownSvg = true;
         v.push_back(lines);
+        // Pattern and Crosshatch carry values measured over rounds of
+        // simulated drawings against their pictures (REQ-CHAT-20261205-003,
+        // docs/audits/look-settings-evaluation.md): each won in every class
+        // of picture and in both halves of the set, within 15 % more drawing
+        // time. Pattern: the marks at full height and the dither's spread
+        // at 70 %; Crosshatch: the first layer level with the knobs (lines
+        // the toy draws with one knob, no stair steps) and a tonal balance
+        // of 60 %.
         v.push_back(make("pattern", "Pattern",
              fromValues({{Param::Algorithm, int(Algorithm::Bayer)}, {Param::Style, int(Style::Raster)}, {Param::BayerSize, 1},
-                         {Param::RasterSpacing, 3}, {Param::Contrast, 10}}),
+                         {Param::RasterSpacing, 3}, {Param::Contrast, 10}, {Param::BayerSpread, 70}, {Param::RasterAmplitude, 100}}),
              control("Pattern", Param::BayerSize, {{"Coarse", 0}, {"Medium", 1}, {"Fine", 2}}, 1),
              control("Contrast", Param::Contrast, {kContrast[0], kContrast[1], kContrast[2]}, 1)));
-        v.push_back(make("crosshatch", "Crosshatch", fromPreset("Portrait"),
+        ConversionSettings crosshatch = fromPreset("Portrait");
+        crosshatch.set(Param::HatchAngle, 0);
+        crosshatch.set(Param::HatchTone, 60);
+        v.push_back(make("crosshatch", "Crosshatch", crosshatch,
              control("Layers", Param::HatchLayers, {{"Two", 2}, {"Three", 3}, {"Four", 4}}, 1),
              control("Lines", Param::HatchSpacing, {{"Wide", 6}, {"Normal", 4}, {"Close", 3}}, 1)));
         return v;

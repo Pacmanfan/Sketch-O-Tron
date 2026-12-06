@@ -1,0 +1,10 @@
+Host conversion time on one thread, 50 pictures, three runs (REQ-CHAT-20261205-003).
+build/willow-art/sot-art-lab compare --threads 1 --pictures-from tmp/art-eval/set --refs tmp/art-eval/refs --ids <50 ids>
+  --col pattern:bayer_spread=100,raster_amplitude=80 --col pattern --col crosshatch:hatch_angle=45,hatch_tone=50 --col crosshatch
+The first and third columns are the values before, given explicitly; the second and fourth the looks as they are now.
+
+column	mean_ms_run1	mean_ms_run2	mean_ms_run3	median_of_means_ms	slowest_ms_run1	slowest_ms_run2	slowest_ms_run3	median_of_slowest_ms
+pattern:bayer_spread=100,raster_amplitude=80	1.88	1.80	1.83	1.83	4.4	4.0	4.2	4.2
+pattern	1.82	1.78	1.85	1.82	4.3	4.2	4.8	4.3
+crosshatch:hatch_angle=45,hatch_tone=50	6.03	5.81	6.06	6.03	17.8	15.8	17.7	17.7
+crosshatch	5.95	5.72	5.88	5.88	17.0	15.4	15.4	15.4

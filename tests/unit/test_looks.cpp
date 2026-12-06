@@ -165,6 +165,37 @@ TEST(looks_start_at_their_presets_and_detail_stays_within_the_device) {
     CHECK_EQ(workingWidthForDetail(4), 136);
 }
 
+// The values measured over rounds of simulated drawings against their
+// pictures (REQ-CHAT-20261205-003, docs/audits/look-settings-evaluation.md):
+// Pattern's marks at full height and its dither's spread at 70 %, Crosshatch's
+// first layer level with the knobs and its tonal balance at 60 %, the rest the
+// presets'. The joins stay Shortest (routed back over ink: the no-lift rule,
+// SOT-DRAW-002) and the path's simplification the default, as in every look.
+TEST(looks_pattern_and_crosshatch_start_at_their_measured_values) {
+    const Look& pattern = looks()[static_cast<size_t>(lookIndex("pattern"))];
+    const Look& crosshatch = looks()[static_cast<size_t>(lookIndex("crosshatch"))];
+    CHECK_EQ(pattern.base.get(Param::BayerSpread), 70);
+    CHECK_EQ(pattern.base.get(Param::RasterAmplitude), 100);
+    CHECK_EQ(pattern.base.get(Param::RasterSpacing), 3);
+    CHECK_EQ(pattern.base.get(Param::Contrast), 10);
+    CHECK_EQ(crosshatch.base.get(Param::HatchAngle), 0);
+    CHECK_EQ(crosshatch.base.get(Param::HatchTone), 60);
+    const ConversionSettings* portrait = findBuiltinProfile("Portrait");
+    REQUIRE(portrait != nullptr);
+    CHECK_EQ(portrait->get(Param::HatchAngle), 45);   // the full mode's preset is not changed
+    CHECK_EQ(portrait->get(Param::HatchTone), 50);
+    for (Param p : {Param::Contrast, Param::Gamma, Param::HatchLayers, Param::HatchSpacing, Param::HatchAdaptive})
+        CHECK_EQ(crosshatch.base.get(p), portrait->get(p));
+    const ConversionSettings defaults;
+    for (const Look& l : looks()) {
+        int start[kLookControls];
+        lookStartChoices(l, start);
+        const ConversionSettings s = applyLook(l, ConversionSettings(), start, false);
+        CHECK(s.connect() == Connect::Shortest);
+        CHECK_EQ(s.get(Param::Simplify), defaults.get(Param::Simplify));
+    }
+}
+
 TEST(looks_apply_keeps_the_pictures_framing_and_round_trips) {
     ConversionSettings current;
     current.set(Param::CropX, 10);
@@ -257,6 +288,43 @@ TEST(looks_lines_draws_the_picture_exactly_where_framing_centres_it) {
             sot_test::fail(__FILE__, __LINE__, "tier " + std::to_string(tier.number) + ": the disc's middle is at " + std::to_string(cx) + ", " +
                                          std::to_string(cy) + ", not 279.5, 194");
     }
+}
+
+// The art lab's search gives the line drawing other values through
+// PipelineInput::lineParams (REQ-CHAT-20261205-003); without them the line
+// drawing is the device's, LineDrawingParams(), and nothing else changes.
+TEST(looks_lines_values_from_the_tools_change_only_their_own_drawing) {
+    GrayImage source;
+    REQUIRE(source.create(120, 90, 255));
+    for (int y = 0; y < 90; y++)
+        for (int x = 0; x < 120; x++)
+            if ((x - 59.5) * (x - 59.5) + (y - 44.5) * (y - 44.5) <= 30.0 * 30.0) source.at(x, y) = static_cast<uint8_t>(40 + x);
+    const Look& lines = looks()[0];
+    int start[kLookControls];
+    lookStartChoices(lines, start);
+    auto run = [&](const LineDrawingParams* values, PipelineOutput& out) {
+        PipelineInput in;
+        in.source = &source;
+        in.settings = applyLook(lines, ConversionSettings(), start, false);
+        in.limits = ResourceLimits::embedded();
+        in.drawWidth = 559;
+        in.drawHeight = 388;
+        in.margin = 20;
+        in.lineParams = values;
+        REQUIRE_OK(runConversionPipeline(in, out));
+    };
+    PipelineOutput device, same, wider;
+    const LineDrawingParams defaults;
+    LineDrawingParams spaced;
+    spaced.spacing = 6.0;   // hatching twice as wide
+    run(nullptr, device);
+    run(&defaults, same);
+    run(&spaced, wider);
+    CHECK(device.path.size() > 2);
+    CHECK(device.path == same.path);
+    CHECK(device.lineTier == wider.lineTier);
+    CHECK(wider.path != device.path);
+    CHECK(wider.stats.length < device.stats.length);   // fewer hatch lines
 }
 
 TEST(looks_every_look_and_extreme_plans_a_path_at_the_device_limits) {

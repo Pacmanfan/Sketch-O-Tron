@@ -1,0 +1,15 @@
+look           picture                 score   ssim   tone  edges     min  maxmin    acc struct   moves      ms   grad    bal
+pattern        start                    58.8  0.260  0.700  0.604    15.0    30.6   60.8  0.476    5066     4.0  0.860   67.9
+pattern        round 1                  66.2  0.323  0.746  0.642    16.7    35.7   66.6  0.578    4536     2.5  0.872   73.2
+    bayer_size=0 bayer_spread=55 raster_amplitude=100
+pattern        round 2                  65.9  0.315  0.750  0.636    16.8    35.6   66.1  0.567    4818     3.8  0.891   73.6
+    bayer_spread=70 raster_amplitude=100
+pattern        round 3                  65.9  0.315  0.750  0.636    16.8    35.6   66.1  0.567    4818     3.8  0.891   73.6
+    bayer_spread=70 raster_amplitude=100
+best pattern: bayer_spread=70 raster_amplitude=100
+crosshatch     start                    53.0  0.272  0.526  0.787     7.3    24.2   62.5  0.534    1071    10.5  0.781   61.4
+crosshatch     round 1                  65.0  0.341  0.731  0.833     9.4    29.9   72.6  0.569     679     9.7  0.869   72.3
+    hatch_layers=4 hatch_angle=0 hatch_tone=63 simplify=30
+crosshatch     round 2                  65.0  0.341  0.731  0.833     9.4    29.9   72.6  0.569     679     9.7  0.869   72.3
+    hatch_layers=4 hatch_angle=0 hatch_tone=63 simplify=30
+best crosshatch: hatch_layers=4 hatch_angle=0 hatch_tone=63 simplify=30

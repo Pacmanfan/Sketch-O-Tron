@@ -450,7 +450,15 @@ accuracy on the gallery's 24 pictures. The device does no such search: each cand
 scored (REQ-CHAT-20261205-017).
 
 **Looks.** The simple mode offers three looks (`looks()`, `core/image/looks.cpp`): Lines (above), Pattern (Bayer,
-Raster) and Crosshatch (the Portrait preset: Grayscale, Crosshatch). Photo, Halftone, One line, Line art, Sketch and
+Raster: `bayer_size` 1, `bayer_spread` 70, `raster_spacing` 3, `raster_amplitude` 100, `contrast` 10) and Crosshatch
+(the Portrait preset, Grayscale and Crosshatch, with `hatch_angle` 0 and `hatch_tone` 60). Pattern's mark height and
+spread and Crosshatch's angle and tonal balance were measured over rounds of simulated drawings against 50 pictures
+(REQ-CHAT-20261205-003, `docs/audits/look-settings-evaluation.md`): against the values before (`bayer_spread` 100,
+`raster_amplitude` 80; `hatch_angle` 45, `hatch_tone` 50) the balanced measure rose from 69.2 to 74.7 and from 64.2 to
+70.0, in every class of picture, for 13 % and 14 % more drawing time. The first hatch layer is level with the knobs:
+such a line is drawn by one knob, without a diagonal's stair steps. The full mode's Portrait preset is unchanged, every
+look keeps Shortest joins (the only ones routed back over ink) and the default `simplify`, and Lines keeps the line
+drawing's values (a search found +1.4 accuracy with more blank paper and worse tone on photographs: not taken). Photo, Halftone, One line, Line art, Sketch and
 Outline + shading were retired (REQ-CHAT-20261205-017, ADR-000218); `retiredLook()` still recognises their
 algorithm and style pairs, so that a picture saved with one opens on Lines (artwork metadata format 2,
 `kArtworkMetaVersion`, `core/storage/library.h`). Their algorithms and the full mode's profiles are unchanged.

@@ -55,6 +55,10 @@ struct PipelineInput {
     // drawing has "lines" and "route" in place of "convert" and "strokes".
     void (*trace)(const char* stage, void* ctx) = nullptr;
     void* traceCtx = nullptr;
+    // Optional, tools only (the art lab's search, REQ-CHAT-20261205-003): the
+    // line drawing's values in place of LineDrawingParams(). The device and
+    // the application never set it.
+    const LineDrawingParams* lineParams = nullptr;
 };
 
 struct PipelineOutput {

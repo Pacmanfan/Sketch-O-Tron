@@ -24,6 +24,19 @@
 //          dithers, stippling and hatching, the better of the two for
 //          outline + shading. It is what makes the drawing recognizable.
 //   score  100 x (0.5 structure + 0.5 tone); ssim and ink are reported only.
+//   gradation  correlation of the two blurred 4 px (about 2 mm) over the whole
+//          area, blank paper included: whether the drawing keeps the picture's
+//          order of light and dark. Structure and tone both reward a picture
+//          turned into black and white; gradation keeps the middle tones of a
+//          gradient, a sphere or a face from being traded for it.
+//   balanced  100 x (structure + tone + gradation) / 3: the objective of the
+//          searches (tune; REQ-CHAT-20261205-003, docs/audits/look-settings-evaluation.md).
+//   accuracy  100 x (0.6 F1 + 0.2 tone + 0.2 structure), F1 of the fine
+//          precision and recall below: the line drawing's measure (score-lines,
+//          tune-lines).
+//   ms     the conversion on this computer (wall clock, all threads busy in a
+//          search): a proxy for the board's conversion time; the searches
+//          count it with the drawing minutes (--cap-factor, --ms-factor).
 //
 // Finer, at one pixel per drawing unit (REQ-CHAT-20261205-016), against the
 // original at full resolution: precision and recall of the ink within 0.5 mm
@@ -40,7 +53,23 @@
 // device. This file only measures the result.
 //
 //   sot-art-lab baseline [--out DIR]            every look at its start choices
-//   sot-art-lab tune [--rounds N] [--cap MIN]   coordinate search per look
+//   sot-art-lab tune [--rounds N] [--cap MIN] [--cap-factor F] [--ms-factor F] [--skip a,b] [--objective balanced|score] [k=v ...]
+//                                               coordinate search per look (Pattern, Crosshatch): from the
+//                                               look's start (k=v changed), every parameter the look can
+//                                               set (not the picture's brightness; --skip: kept) over its
+//                                               candidates, the best kept, narrower each round; less 20
+//                                               points per 100 % over the drawing-time cap (--cap minutes,
+//                                               or --cap-factor x the start's) or the conversion-time cap
+//                                               (--ms-factor x the start's)
+//   sot-art-lab tune-lines [--tier N] [--rounds N] [--knobs a,b] [--cap-factor F] [--ms-factor F] [k=v ...]
+//                                               the same for the line drawing's values (lineKnobs(): not the
+//                                               ink map's or the joins', which decide what counts as blank
+//                                               paper) at one tier (default 1), objective accuracy
+//   sot-art-lab compare --col SPEC [--col SPEC ...] [--cols N] [--tier N] --out DIR
+//                                               before and after: per picture DIR/<id>.png, the columns
+//                                               tiled N across, and DIR/scores.tsv; SPEC is source, blank or
+//                                               <look>[:k=v,...] (conversion parameters, or for lines the
+//                                               line drawing's values); --tier: Lines at that tier
 //   sot-art-lab sheet LOOK k=v ... [--out DIR]  render one setting for all samples
 //   sot-art-lab analyze --bundle DIR --refs DIR --ids a,b,...
 //                                               the gallery builder's analysis: every look
@@ -66,9 +95,10 @@
 //                                               --exact-reference: tone and structure against
 //                                               the picture placed to a quarter unit, not the
 //                                               framed canvas (whole canvas pixels)
+//                                               --set k=v,...: the line drawing's values changed
 //   sot-art-lab export-samples [--out DIR]      the four bundled samples as PNG, stored (160 px,
 //                                               <name>.png) and rendered (<name>.original.png)
-//   --pictures-from DIR --ids a,b,...           with baseline/tune/sheet: use bundled
+//   --pictures-from DIR --ids a,b,...           with baseline/tune/tune-lines/compare/sheet: use bundled
 //                                               pictures (DIR/<id>.gray, else DIR/<id>.png)
 //                                               instead of the samples
 #include <algorithm>
@@ -304,6 +334,25 @@ double inkF1(const Plane& drawn, const Plane& ref, double tol) {
 // recognizable: eyes, outlines, windows. A scribble or a uniform hatch in the
 // right outline correlates poorly; a raster or a line drawing that follows
 // the features correlates well.
+double pearson(const Plane& a, const Plane& b) {
+    double ma = 0, mb = 0;
+    for (size_t i = 0; i < a.v.size(); i++) {
+        ma += a.v[i];
+        mb += b.v[i];
+    }
+    if (a.v.empty()) return 0.0;
+    ma /= static_cast<double>(a.v.size());
+    mb /= static_cast<double>(b.v.size());
+    double sab = 0, saa = 0, sbb = 0;
+    for (size_t i = 0; i < a.v.size(); i++) {
+        const double x = a.v[i] - ma, y = b.v[i] - mb;
+        sab += x * y;
+        saa += x * x;
+        sbb += y * y;
+    }
+    return saa > 0 && sbb > 0 ? sab / std::sqrt(saa * sbb) : 0.0;
+}
+
 double bandCorrelation(const Plane& a, const Plane& b) {
     const Plane a1 = blur(a, 1.5), a2 = blur(a, 5.0), b1 = blur(b, 1.5), b2 = blur(b, 5.0);
     double sab = 0, saa = 0, sbb = 0;
@@ -497,6 +546,12 @@ struct Result {
     std::string error;
     double ssim = 0, tone = 0, edges = 0, structure = 0, score = 0, minutes = 0;
     double precision = 0, recall = 0, chamferMm = 0, lengthM = 0;
+    double accuracy = 0;   // 100 x (0.6 F1 + 0.2 tone + 0.2 structure): the line drawing's measure (score-lines)
+    double gradation = 0;  // correlation of the light and dark at arm's length over the whole area (see measure)
+    double balanced = 0;   // 100 x (structure + tone + gradation) / 3: the searches' measure (REQ-CHAT-20261205-003)
+    double hostMs = 0;     // the conversion on this computer (pipeline, wall clock): a proxy for the board's
+    int lineTier = 0;      // the Lines look: the tier it was drawn at
+    double blankCm = 0;    // blank paper crossed by bridges, as the planner counts it (PathStats::blankLength)
     size_t points = 0, strokes = 0;
     Plane drawn;     // inner area, 1 px per unit (for sheets)
     Plane drawnHi;   // inner area, 2 px per unit (renders)
@@ -506,7 +561,11 @@ void measure(const std::vector<IPt>& path, const Plane& ref, const Plane& refFin
 
 int compareH() { return static_cast<int>(std::lround(static_cast<double>(kCompareW) * (kDrawH - 2 * kMargin) / (kDrawW - 2 * kMargin))); }
 
-Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawing) {
+// lineParams: the line drawing's values (the Lines look; default: the
+// device's); workMemory: the work memory the conversion is given (0: the
+// embedded limits', 24 KiB, which draws Lines at Tier 3).
+Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawing, const LineDrawingParams* lineParams = nullptr,
+                size_t workMemory = 0) {
     Result r;
     Settings machine;   // the default motion settings are the owner's (120 / 90 units/s, 400 units/s^2)
     PipelineInput in;
@@ -516,9 +575,15 @@ Result evaluate(const Picture& pic, const ConversionSettings& s, bool keepDrawin
     in.drawHeight = kDrawH;
     in.margin = kMargin;
     in.limits = ResourceLimits::embedded();
+    if (workMemory) in.limits.workMemoryBytes = workMemory;
     in.kinematics = machine.motion.kinematics(qualitySpeedFactor(s.quality()));
+    in.lineParams = lineParams;
     PipelineOutput out;
+    const auto t0 = std::chrono::steady_clock::now();
     Status st = runConversionPipeline(in, out);
+    r.hostMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    r.lineTier = out.lineTier;
+    r.blankCm = out.stats.blankLength * 0.0256;
     if (!st.ok()) {
         r.error = st.message;
         return r;
@@ -603,7 +668,20 @@ void measure(const std::vector<IPt>& path, const Plane& ref, const Plane& refFin
     const double edgeCorr = edges ? bandCorrelation(drawn, edgeMap(ref)) : 0.0;
     r.structure = std::max(0.0, std::max(toneCorr, edgeCorr));
     r.score = 100.0 * (0.5 * r.structure + 0.5 * r.tone);
+    // Gradation: both blurred 4 comparison pixels (about 2 mm, the light and
+    // dark seen at arm's length) and correlated over the whole drawing area,
+    // blank paper included. Correlation, not difference: the toy's darkest
+    // tone is not the picture's black, so what counts is that the drawing
+    // keeps the picture's order of tones. Tone and structure are measured
+    // where there is ink and at the scale of features; both reward a picture
+    // turned into black and white (more ink where the picture is darkest,
+    // sharper features), which loses every middle tone of a gradient or a
+    // face. Gradation does not.
+    r.gradation = std::max(0.0, pearson(blur(drawn, 4.0), blur(ref, 4.0)));
+    r.balanced = 100.0 * (r.structure + r.tone + r.gradation) / 3.0;
     fineMetrics(inner, refFine, r);
+    const double f1 = r.precision + r.recall > 0 ? 2 * r.precision * r.recall / (r.precision + r.recall) : 0.0;
+    r.accuracy = 100.0 * (0.6 * f1 + 0.2 * r.tone + 0.2 * r.structure);
     if (keepDrawing) {
         r.drawn = resample(inner, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin);
         r.drawnHi = inner;
@@ -684,6 +762,7 @@ void parallelFor(size_t n, const std::function<void(size_t)>& fn) {
 
 struct Mean {
     double score = 0, ssim = 0, tone = 0, edges = 0, minutes = 0, maxMinutes = 0;
+    double accuracy = 0, structure = 0, moves = 0, hostMs = 0, gradation = 0, balanced = 0, blankCm = 0;
     int failed = 0;
     std::string error;
 };
@@ -704,6 +783,13 @@ Mean meanOf(const std::vector<Result>& rs) {
         m.edges += r.edges;
         m.minutes += r.minutes;
         m.maxMinutes = std::max(m.maxMinutes, r.minutes);
+        m.accuracy += r.accuracy;
+        m.structure += r.structure;
+        m.gradation += r.gradation;
+        m.balanced += r.balanced;
+        m.blankCm += r.blankCm;
+        m.moves += static_cast<double>(r.points);
+        m.hostMs += r.hostMs;
     }
     if (n) {
         m.score /= n;
@@ -711,6 +797,13 @@ Mean meanOf(const std::vector<Result>& rs) {
         m.tone /= n;
         m.edges /= n;
         m.minutes /= n;
+        m.accuracy /= n;
+        m.structure /= n;
+        m.gradation /= n;
+        m.balanced /= n;
+        m.blankCm /= n;
+        m.moves /= n;
+        m.hostMs /= n;
     }
     return m;
 }
@@ -817,7 +910,7 @@ bool loadAny(const std::string& path, const ResourceLimits& limits, GrayImage& o
 // device) through the device's pipeline, with exactly the tier's work memory,
 // measured against the original as score-svg measures the PC's drawings.
 LinesRow evaluateLines(const std::string& storedPath, const std::string& originalPath, const LineTier& tier, const std::string& pathsDir,
-                       bool exactRef) {
+                       bool exactRef, const LineDrawingParams* lineParams) {
     LinesRow row;
     row.name = baseName(storedPath);
     row.tier = tier.number;
@@ -849,6 +942,7 @@ LinesRow evaluateLines(const std::string& storedPath, const std::string& origina
     in.limits = dev;
     in.limits.workMemoryBytes = tier.needs;   // the tier's need: this tier and no finer
     in.kinematics = machine.motion.kinematics(qualitySpeedFactor(s.quality()));
+    in.lineParams = lineParams;
     StageClock clock;
     in.trace = &StageClock::mark;
     in.traceCtx = &clock;
@@ -891,8 +985,7 @@ LinesRow evaluateLines(const std::string& storedPath, const std::string& origina
     const Plane toneRef = exactRef ? exactReference(original, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin, kCompareW, compareH())
                                    : resample(darknessOf(framed), kCompareW, compareH());
     measure(out.path, toneRef, fineReference(original, kDrawW - 2 * kMargin, kDrawH - 2 * kMargin), true, true, false, r);
-    const double f1 = r.precision + r.recall > 0 ? 2 * r.precision * r.recall / (r.precision + r.recall) : 0.0;
-    row.accuracy = 100.0 * (0.6 * f1 + 0.2 * r.tone + 0.2 * r.structure);
+    row.accuracy = r.accuracy;
     return row;
 }
 
@@ -903,6 +996,15 @@ std::vector<Param> tunable(const ConversionSettings& s) {
         const ParamInfo& p = t[i];
         const std::string g = p.group;
         if (p.id == Param::Seed || p.id == Param::Invert || p.id == Param::Algorithm || p.id == Param::Style || p.id == Param::Quality) continue;
+        // A look keeps the picture's own brightness (applyLook): no look can set it.
+        if (p.id == Param::Brightness) continue;
+        // The joins stay Shortest: only they are routed back over ink; Artistic
+        // joins cross blank paper (SOT-DRAW-002, the no-lift rule).
+        if (p.id == Param::Connect) continue;
+        // Nor the path's simplification: the route's retraces must follow the
+        // ink, and a larger tolerance cuts their corners across blank paper
+        // (round 4 of REQ-CHAT-20261205-003: it bought drawing time that way).
+        if (p.id == Param::Simplify) continue;
         if (g == "frame" && p.id != Param::Detail) continue;
         if (!paramApplies(p, s.algorithm(), s.style())) continue;
         if (p.max <= p.min) continue;
@@ -934,10 +1036,18 @@ std::vector<int> candidates(Param id, int current, int round) {
     return v;
 }
 
+// The search's objective: the mean balanced score (accuracy for the line
+// drawing; --objective), less 20 points (--penalty) per 100 % that the mean drawing time exceeds capMinutes (too
+// slow for an Etch A Sketch) or the mean conversion time on this computer
+// exceeds capMs (too slow or too large for the board: a proxy, see the top).
+double gCapMs = 1e18;
+double gPenalty = 20;                    // --penalty: points per 100 % over a cap
+std::string gObjective = "balanced";   // --objective balanced|score|accuracy
 double objective(const Mean& m, double capMinutes) {
     if (m.failed) return -1e9;
-    double o = m.score;
-    if (m.minutes > capMinutes) o -= 20.0 * (m.minutes - capMinutes) / capMinutes;   // too slow for an Etch A Sketch
+    double o = gObjective == "score" ? m.score : gObjective == "accuracy" ? m.accuracy : m.balanced;
+    if (m.minutes > capMinutes) o -= gPenalty * (m.minutes - capMinutes) / capMinutes;
+    if (m.hostMs > gCapMs) o -= gPenalty * (m.hostMs - gCapMs) / gCapMs;
     return o;
 }
 
@@ -979,8 +1089,155 @@ std::vector<std::string> argList(int argc, char** argv, const char* name) {
 }
 
 void printRow(FILE* f, const std::string& a, const std::string& b, const Mean& m) {
-    fprintf(f, "%-14s %-22s %6.1f %6.3f %6.3f %6.3f %7.1f %7.1f%s\n", a.c_str(), b.c_str(), m.score, m.ssim, m.tone, m.edges, m.minutes, m.maxMinutes,
+    fprintf(f, "%-14s %-22s %6.1f %6.3f %6.3f %6.3f %7.1f %7.1f %6.1f %6.3f %7.0f %7.1f %6.3f %6.1f %7.2f%s\n", a.c_str(), b.c_str(), m.score, m.ssim,
+            m.tone, m.edges, m.minutes, m.maxMinutes, m.accuracy, m.structure, m.moves, m.hostMs, m.gradation, m.balanced, m.blankCm,
             m.failed ? ("  FAILED x" + std::to_string(m.failed) + ": " + m.error).c_str() : "");
+}
+const char* kRowHeader = "%-14s %-22s %6s %6s %6s %6s %7s %7s %6s %6s %7s %7s %6s %6s %7s\n";
+void printHeader(FILE* f) {
+    fprintf(f, kRowHeader, "look", "picture", "score", "ssim", "tone", "edges", "min", "maxmin", "acc", "struct", "moves", "ms", "grad", "bal", "blankcm");
+}
+
+// ---- the line drawing's values (tune-lines, compare, score-lines --set) ----------
+struct LineKnob {
+    const char* key;
+    double lo, hi;
+    double& (*at)(LineDrawingParams&);
+};
+#define LINE_KNOB(name, member, lo, hi) LineKnob{name, lo, hi, [](LineDrawingParams& q) -> double& { return q.member; }}
+const std::vector<LineKnob>& lineKnobs() {
+    // What is drawn. The ink map's values (ink_blur, ink_dark, ink_line) and
+    // the hatch joins' reach are not searched: they decide which joins count
+    // as blank paper (the no-lift rule), not what is drawn.
+    static const std::vector<LineKnob> k = {
+        LINE_KNOB("sigma", sigma, 0.5, 3.0),         LINE_KNOB("k_ratio", kRatio, 1.2, 3.0),      LINE_KNOB("p", p, 5, 60),
+        LINE_KNOB("eps", eps, 0.3, 1.0),             LINE_KNOB("phi", phi, 2, 30),                LINE_KNOB("edge", edge, 0.1, 0.95),
+        LINE_KNOB("speck", speck, 0, 3),             LINE_KNOB("spur", spur, 0, 15),              LINE_KNOB("simplify", simplify, 0.1, 1.0),
+        LINE_KNOB("min_len", minLen, 0, 4),          LINE_KNOB("level0", levels[0], 0.1, 0.6),    LINE_KNOB("level1", levels[1], 0.3, 0.9),
+        LINE_KNOB("angle", angle, 0, 90),            LINE_KNOB("angle_step", angleStep, 30, 90),  LINE_KNOB("spacing", spacing, 2.0, 6.0),
+        LINE_KNOB("tone_blur", toneBlur, 0.5, 3.0),  LINE_KNOB("island", island, 0.5, 5.0),       LINE_KNOB("min_run", minRun, 0.3, 4.0),
+    };
+    return k;
+}
+#undef LINE_KNOB
+
+const LineKnob* findLineKnob(const std::string& key) {
+    for (const LineKnob& k : lineKnobs())
+        if (key == k.key) return &k;
+    return nullptr;
+}
+
+bool lineParamsValid(LineDrawingParams q) { return q.levels[0] < q.levels[1]; }
+
+std::string describeLine(LineDrawingParams a) {
+    LineDrawingParams base;
+    std::string out;
+    char buf[64];
+    for (const LineKnob& k : lineKnobs())
+        if (std::fabs(k.at(a) - k.at(base)) > 1e-9) {
+            snprintf(buf, sizeof(buf), "%s%s=%g", out.empty() ? "" : " ", k.key, k.at(a));
+            out += buf;
+        }
+    return out;
+}
+
+// key=value: a conversion parameter (paramTable() key) or one of the line
+// drawing's values (lineKnobs()).
+bool setValue(const std::string& kv, ConversionSettings& s, LineDrawingParams& line, bool& lineChanged) {
+    const size_t eq = kv.find('=');
+    if (eq == std::string::npos) return false;
+    const std::string key = kv.substr(0, eq);
+    const double v = atof(kv.c_str() + eq + 1);
+    if (const ParamInfo* p = findParam(key)) {
+        s.set(p->id, static_cast<int>(std::lround(v)));
+        return true;
+    }
+    if (const LineKnob* k = findLineKnob(key)) {
+        k->at(line) = v;
+        lineChanged = true;
+        return true;
+    }
+    return false;
+}
+
+// One column of a comparison: "source" (the picture), "blank", or
+// "<look>[:key=value,...]" (the look at its start choices, values changed).
+struct Spec {
+    std::string text;
+    bool source = false, blank = false;
+    ConversionSettings settings;
+    LineDrawingParams line;
+    bool lineSet = false;
+};
+
+bool parseSpec(const std::string& text, Spec& out, std::string& error) {
+    out = Spec();
+    out.text = text;
+    if (text == "source") return out.source = true;
+    if (text == "blank") return out.blank = true;
+    const size_t colon = text.find(':');
+    const std::string key = text.substr(0, colon);
+    const int li = lookIndex(key.c_str());
+    if (li < 0) {
+        error = "unknown look " + key;
+        return false;
+    }
+    out.settings = startSettings(looks()[static_cast<size_t>(li)]);
+    for (size_t at = colon == std::string::npos ? text.size() : colon + 1; at < text.size();) {
+        size_t c = text.find(',', at);
+        if (c == std::string::npos) c = text.size();
+        if (!setValue(text.substr(at, c - at), out.settings, out.line, out.lineSet)) {
+            error = "unknown value " + text.substr(at, c - at);
+            return false;
+        }
+        at = c + 1;
+    }
+    return true;
+}
+
+// Tiles of the inner area (each resampled to tw x th; nullptr: left empty),
+// cols across, on the toy's grey.
+void saveGrid(const std::vector<const Plane*>& tiles, int cols, int tw, int th, const std::string& path) {
+    const int gap = 8, rows = (static_cast<int>(tiles.size()) + cols - 1) / cols;
+    GrayImage g;
+    g.create(cols * tw + (cols + 1) * gap, rows * th + (rows + 1) * gap);
+    memset(g.data(), 255, g.size());
+    for (size_t i = 0; i < tiles.size(); i++) {
+        const int ox = gap + static_cast<int>(i % cols) * (tw + gap), oy = gap + static_cast<int>(i / cols) * (th + gap);
+        const Plane t = tiles[i] && !tiles[i]->v.empty() ? resample(*tiles[i], tw, th) : Plane();
+        for (int y = 0; y < th; y++)
+            for (int x = 0; x < tw; x++) {
+                const float v = t.v.empty() ? 0.f : t.at(x, y);
+                g.at(ox + x, oy + y) = t.v.empty() ? 240 : static_cast<uint8_t>(clampT(static_cast<int>(205 - 165 * v + 0.5), 0, 255));
+            }
+    }
+    const std::string png = encodePng(g);
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return;
+    fwrite(png.data(), 1, png.size(), f);
+    fclose(f);
+}
+
+const LineTier* tierByNumber(int n) {
+    for (const LineTier& t : lineTiers())
+        if (t.number == n) return &t;
+    return nullptr;
+}
+
+// Candidate values of a line drawing value: across its range in round 1,
+// then closer and closer around the current value.
+std::vector<double> lineCandidates(const LineKnob& k, double current, int round) {
+    std::vector<double> v;
+    const double span = k.hi - k.lo;
+    if (round <= 1)
+        for (int i = 0; i <= 6; i++) v.push_back(k.lo + span * i / 6);
+    const double width = span / std::pow(2.0, round + 1);
+    for (int i = -3; i <= 3; i++) v.push_back(clampT(current + width * i / 3, k.lo, k.hi));
+    std::sort(v.begin(), v.end());
+    std::vector<double> out;
+    for (double x : v)
+        if (out.empty() || std::fabs(x - out.back()) > 1e-6 * std::max(1.0, span)) out.push_back(x);
+    return out;
 }
 
 }  // namespace
@@ -996,6 +1253,9 @@ int main(int argc, char** argv) {
     gIds = argList(argc, argv, "--ids");
     gFrom = argStr(argc, argv, cmd == "analyze" ? "--bundle" : "--pictures-from", "");
     gRefs = argStr(argc, argv, "--refs", "");
+    gObjective = argStr(argc, argv, "--objective", cmd == "tune-lines" ? "accuracy" : "balanced");
+    if (cmd != "score-lines") gThreads = static_cast<unsigned>(argInt(argc, argv, "--threads", 0));
+    gPenalty = atof(argStr(argc, argv, "--penalty", "20").c_str());
     if (cmd == "analyze") {
         // id, look, ok, score, ssim, tone, edges, minutes, movements: every look at its start choices
         if (gFrom.empty() || gIds.empty()) {
@@ -1040,6 +1300,12 @@ int main(int argc, char** argv) {
         if (!pathsDir.empty()) makeHostDirs(pathsDir);
         bool exactRef = false;
         for (int a = 2; a < argc; a++) exactRef = exactRef || std::string(argv[a]) == "--exact-reference";
+        // --set key=value,...: the line drawing's values (lineKnobs()) in place of the device's
+        LineDrawingParams lineValues;
+        ConversionSettings ignored;
+        bool lineSet = false;
+        for (const std::string& kv : argList(argc, argv, "--set"))
+            if (!setValue(kv, ignored, lineValues, lineSet)) fprintf(stderr, "ignored: %s\n", kv.c_str());
         std::vector<const LineTier*> tiers;
         const std::vector<std::string> want = argList(argc, argv, "--tiers");
         for (const LineTier& t : lineTiers())
@@ -1056,7 +1322,7 @@ int main(int argc, char** argv) {
         std::vector<LinesRow> rows(jobs.size() * tiers.size());
         parallelFor(rows.size(), [&](size_t i) {
             const auto& j = jobs[i / tiers.size()];
-            rows[i] = evaluateLines(j.first, j.second, *tiers[i % tiers.size()], pathsDir, exactRef);
+            rows[i] = evaluateLines(j.first, j.second, *tiers[i % tiers.size()], pathsDir, exactRef, lineSet ? &lineValues : nullptr);
         });
         printf("name\ttier\tK\tok\taccuracy\tscore\tprecision\trecall\tchamfer_mm\ttone\tstructure\tminutes\tmovements\tlength_m\tstrokes"
                "\tframe_ms\tlines_ms\troute_ms\tplan_ms\ttotal_ms\ttiles\tparts\tjoins\tretraced\troute_paper_cm\tnote\terror\n");
@@ -1135,7 +1401,7 @@ int main(int argc, char** argv) {
     auto wanted = [&](const Look& l) {
         return !l.ownSvg && (onlyLooks.empty() || std::find(onlyLooks.begin(), onlyLooks.end(), l.key) != onlyLooks.end());
     };
-    printf("%-14s %-22s %6s %6s %6s %6s %7s %7s\n", "look", "picture", "score", "ssim", "tone", "edges", "min", "maxmin");
+    printHeader(stdout);
 
     if (cmd == "baseline" || cmd == "sheet") {
         // sheet: one look with explicit values, e.g. sheet photo contrast=20 raster_spacing=2
@@ -1164,19 +1430,42 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    // Start values for tune (key=value after the command, as for sheet) and
+    // the caps relative to the start: --cap-factor F (drawing minutes),
+    // --ms-factor F (conversion time on this computer).
+    auto startOverrides = [&](ConversionSettings& s0, LineDrawingParams& l0) {
+        bool lineChanged = false;
+        for (int i = 2; i < argc; i++)
+            if (argv[i][0] != '-' && strchr(argv[i], '=') && (i == 2 || argv[i - 1][0] != '-' || !strcmp(argv[i - 1], "--")))
+                if (!setValue(argv[i], s0, l0, lineChanged)) fprintf(stderr, "ignored: %s\n", argv[i]);
+    };
+    const double capFactor = atof(argStr(argc, argv, "--cap-factor", "0").c_str());
+    const double msFactor = atof(argStr(argc, argv, "--ms-factor", "0").c_str());
+
     if (cmd == "tune") {
+        // Coordinate search per look: every tunable parameter in turn over its
+        // candidates (all pictures each), the best kept; rounds narrow the
+        // candidates around the current values; stops when a round finds nothing.
         const int rounds = argInt(argc, argv, "--rounds", 3);
-        const double cap = atof(argStr(argc, argv, "--cap", "30").c_str());
+        double cap = atof(argStr(argc, argv, "--cap", "30").c_str());
         FILE* log = fopen((gOut + "/tune.txt").c_str(), "w");
         for (const Look& look : looks()) {
             if (!wanted(look)) continue;
-            const ConversionSettings start = startSettings(look);
-            ConversionSettings best = start;
+            const ConversionSettings preset = startSettings(look);
+            ConversionSettings best = preset;
+            LineDrawingParams unused;
+            startOverrides(best, unused);
             Mean bestMean = meanOf(runAll(pics, best, false));
+            if (capFactor > 0) cap = capFactor * bestMean.minutes;
+            if (msFactor > 0) gCapMs = msFactor * bestMean.hostMs;
             double bestObj = objective(bestMean, cap);
             printRow(stdout, look.key, "start", bestMean);
             if (log) printRow(log, look.key, "start", bestMean);
-            const std::vector<Param> params = tunable(start);
+            // --skip a,b: parameters kept at their start values (e.g. the tone curve)
+            const std::vector<std::string> skip = argList(argc, argv, "--skip");
+            std::vector<Param> params;
+            for (Param id : tunable(preset))
+                if (std::find(skip.begin(), skip.end(), paramTable()[static_cast<int>(id)].key) == skip.end()) params.push_back(id);
             for (int round = 1; round <= rounds; round++) {
                 bool improved = false;
                 for (Param id : params) {
@@ -1199,14 +1488,16 @@ int main(int argc, char** argv) {
                 }
                 const std::string label = "round " + std::to_string(round);
                 printRow(stdout, look.key, label, bestMean);
-                printf("    %s\n", describe(best, start).c_str());
+                printf("    %s\n", describe(best, preset).c_str());
                 if (log) {
                     printRow(log, look.key, label, bestMean);
-                    fprintf(log, "    %s\n", describe(best, start).c_str());
+                    fprintf(log, "    %s\n", describe(best, preset).c_str());
                 }
                 fflush(stdout);
                 if (!improved) break;
             }
+            printf("best %s: %s\n", look.key, describe(best, preset).c_str());
+            if (log) fprintf(log, "best %s: %s\n", look.key, describe(best, preset).c_str());
             // Sheets of the result.
             const std::vector<Result> rs = runAll(pics, best, true);
             for (size_t i = 0; i < pics.size(); i++) {
@@ -1217,6 +1508,138 @@ int main(int argc, char** argv) {
             if (log) fflush(log);
         }
         if (log) fclose(log);
+        return 0;
+    }
+
+    if (cmd == "tune-lines") {
+        // The same search for the Lines look's line drawing (the device's,
+        // for pictures without their own SVG): its values (lineKnobs(), or
+        // --knobs a,b) at one tier (--tier N, default 1), the objective the
+        // line drawing's accuracy (score-lines).
+        const int rounds = argInt(argc, argv, "--rounds", 3);
+        const LineTier* tier = tierByNumber(argInt(argc, argv, "--tier", 1));
+        const int li = lookIndex("lines");
+        if (!tier || li < 0) {
+            fprintf(stderr, "no such tier\n");
+            return 2;
+        }
+        const ConversionSettings s = startSettings(looks()[static_cast<size_t>(li)]);
+        std::vector<const LineKnob*> knobs;
+        const std::vector<std::string> onlyKnobs = argList(argc, argv, "--knobs");
+        for (const LineKnob& k : lineKnobs())
+            if (onlyKnobs.empty() || std::find(onlyKnobs.begin(), onlyKnobs.end(), k.key) != onlyKnobs.end()) knobs.push_back(&k);
+        auto runLines = [&](const std::vector<LineDrawingParams>& trial) {
+            std::vector<Result> rs(trial.size() * pics.size());
+            parallelFor(rs.size(), [&](size_t i) {
+                rs[i] = evaluate(pics[i % pics.size()], s, false, &trial[i / pics.size()], tier->needs);
+                if (rs[i].ok && rs[i].lineTier != tier->number) {
+                    rs[i].ok = false;
+                    rs[i].error = "drawn at tier " + std::to_string(rs[i].lineTier);
+                }
+            });
+            return rs;
+        };
+        FILE* log = fopen((gOut + "/tune-lines.txt").c_str(), "w");
+        LineDrawingParams best;
+        ConversionSettings unused;
+        startOverrides(unused, best);
+        Mean bestMean = meanOf(runLines({best}));
+        double cap = atof(argStr(argc, argv, "--cap", "60").c_str());
+        if (capFactor > 0) cap = capFactor * bestMean.minutes;
+        if (msFactor > 0) gCapMs = msFactor * bestMean.hostMs;
+        double bestObj = objective(bestMean, cap);
+        printRow(stdout, "lines", "start", bestMean);
+        if (log) printRow(log, "lines", "start", bestMean);
+        for (int round = 1; round <= rounds; round++) {
+            bool improved = false;
+            for (const LineKnob* k : knobs) {
+                std::vector<LineDrawingParams> trial;
+                for (double v : lineCandidates(*k, k->at(best), round)) {
+                    LineDrawingParams q = best;
+                    k->at(q) = v;
+                    if (lineParamsValid(q)) trial.push_back(q);
+                }
+                const std::vector<Result> rs = runLines(trial);
+                for (size_t t = 0; t < trial.size(); t++) {
+                    const Mean m = meanOf(std::vector<Result>(rs.begin() + static_cast<long>(t * pics.size()), rs.begin() + static_cast<long>((t + 1) * pics.size())));
+                    const double o = objective(m, cap);
+                    if (o > bestObj + 0.05) {
+                        bestObj = o;
+                        bestMean = m;
+                        best = trial[t];
+                        improved = true;
+                    }
+                }
+            }
+            const std::string label = "round " + std::to_string(round);
+            printRow(stdout, "lines", label, bestMean);
+            printf("    %s\n", describeLine(best).c_str());
+            if (log) {
+                printRow(log, "lines", label, bestMean);
+                fprintf(log, "    %s\n", describeLine(best).c_str());
+            }
+            fflush(stdout);
+            if (!improved) break;
+        }
+        printf("best lines: %s\n", describeLine(best).c_str());
+        if (log) fprintf(log, "best lines: %s\n", describeLine(best).c_str());
+        const std::vector<Result> rs = runLines({best});
+        for (size_t i = 0; i < pics.size(); i++) {
+            printRow(stdout, "lines", "  " + pics[i].name, meanOf({rs[i]}));
+            if (log) printRow(log, "lines", "  " + pics[i].name, meanOf({rs[i]}));
+        }
+        if (log) fclose(log);
+        return 0;
+    }
+
+    if (cmd == "compare") {
+        // Before and after: one picture per PNG, the columns given by --col SPEC
+        // (repeated; see parseSpec), --cols across; scores.tsv beside them.
+        std::vector<Spec> specs;
+        for (int i = 2; i + 1 < argc; i++)
+            if (!strcmp(argv[i], "--col")) {
+                Spec sp;
+                std::string error;
+                if (!parseSpec(argv[i + 1], sp, error)) {
+                    fprintf(stderr, "%s\n", error.c_str());
+                    return 2;
+                }
+                specs.push_back(sp);
+            }
+        const int cols = std::max(1, argInt(argc, argv, "--cols", static_cast<int>(specs.size())));
+        const LineTier* tier = tierByNumber(argInt(argc, argv, "--tier", 0));
+        std::vector<Result> rs(pics.size() * specs.size());
+        parallelFor(rs.size(), [&](size_t i) {
+            const Spec& sp = specs[i % specs.size()];
+            if (sp.source || sp.blank) return;
+            const bool lines = sp.settings.algorithm() == Algorithm::LineDrawing;
+            rs[i] = evaluate(pics[i / specs.size()], sp.settings, true, lines ? &sp.line : nullptr, lines && tier ? tier->needs : 0);
+        });
+        const int tw = kDrawW - 2 * kMargin, th = kDrawH - 2 * kMargin;
+        FILE* tsv = fopen((gOut + "/scores.tsv").c_str(), "w");
+        if (tsv)
+            fprintf(tsv, "picture\tcolumn\tok\tscore\tbalanced\taccuracy\tstructure\ttone\tgradation\tprecision\trecall\tminutes\tmovements\thost_ms\ttier"
+                         "\tblank_cm\terror\n");
+        for (size_t p = 0; p < pics.size(); p++) {
+            const Plane ref = reference(pics[p], ConversionSettings(), tw, th);
+            std::vector<const Plane*> tiles;
+            for (size_t c = 0; c < specs.size(); c++) {
+                const Result& r = rs[p * specs.size() + c];
+                tiles.push_back(specs[c].source ? &ref : specs[c].blank || !r.ok ? nullptr : &r.drawn);
+                if (tsv && !specs[c].source && !specs[c].blank)
+                    fprintf(tsv, "%s\t%s\t%d\t%.2f\t%.2f\t%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.2f\t%zu\t%.1f\t%d\t%.2f\t%s\n", pics[p].name.c_str(),
+                            specs[c].text.c_str(), r.ok ? 1 : 0, r.score, r.balanced, r.accuracy, r.structure, r.tone, r.gradation, r.precision, r.recall,
+                            r.minutes, r.points, r.hostMs, r.lineTier, r.blankCm, r.error.c_str());
+            }
+            saveGrid(tiles, cols, tw, th, gOut + "/" + pics[p].name + ".png");
+        }
+        if (tsv) fclose(tsv);
+        for (size_t c = 0; c < specs.size(); c++) {
+            if (specs[c].source || specs[c].blank) continue;
+            std::vector<Result> col;
+            for (size_t p = 0; p < pics.size(); p++) col.push_back(rs[p * specs.size() + c]);
+            printRow(stdout, specs[c].text.substr(0, 14), "MEAN", meanOf(col));
+        }
         return 0;
     }
     fprintf(stderr, "unknown command %s\n", cmd.c_str());

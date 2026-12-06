@@ -1,0 +1,9 @@
+look           picture                 score   ssim   tone  edges     min  maxmin    acc struct   moves      ms   grad    bal blankcm
+lines          start                    84.8  0.696  0.829  0.917    19.9    58.9   90.9  0.868    5569   267.3  0.964   88.7   15.64
+lines          round 1                  85.0  0.694  0.827  0.934    20.6    57.4   91.7  0.872    5939   162.4  0.957   88.6   19.09
+    eps=0.533333 level1=0.55 angle=0 angle_step=65 spacing=3.06667 tone_blur=1.29167 island=0.5
+lines          round 2                  84.3  0.689  0.823  0.947    21.5    62.4   92.2  0.864    6412    95.2  0.950   87.9   23.51
+    p=24.5833 eps=0.533333 level0=0.2875 level1=0.5 angle=0 angle_step=67.5 spacing=2.56667 tone_blur=1.29167 island=0.5
+lines          round 3                  84.6  0.690  0.826  0.949    21.0    60.6   92.4  0.865    6254    88.9  0.951   88.1   23.72
+    p=22.2917 eps=0.533333 level0=0.25625 level1=0.5 angle=0 angle_step=67.5 spacing=2.56667 tone_blur=1.29167 island=0.5
+best lines: p=22.2917 eps=0.533333 level0=0.25625 level1=0.5 angle=0 angle_step=67.5 spacing=2.56667 tone_blur=1.29167 island=0.5

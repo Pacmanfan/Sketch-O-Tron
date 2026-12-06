@@ -32,7 +32,7 @@ picture's catalog entry lists the looks it demonstrates, which come first (a
 retired look named there is skipped). The difficulty is measured on two
 conversions that do not depend on the recommendation: detail, the movements of
 the Lines look (under 1000: 0, under 4800: 1, else 2), and density, the minutes
-of the Pattern look (under 10.5: 0, under 24: 1, else 2); their sum is Easy
+of the Pattern look (under 11.9: 0, under 27: 1, else 2); their sum is Easy
 (0-1), Medium (2) or Advanced (3-4). The minutes in the index are those of the
 first recommended look.
 
@@ -74,7 +74,9 @@ REF = 480                     # analysis reference, long side
 # Fitted (REQ-CHAT-20261205-017) so that 37 of the 39 pictures keep the difficulty
 # they had when it was measured on the Line art and Photo looks, since retired.
 DETAIL_STEPS = (1000, 4800)   # movements of the Lines look: the picture's outline detail
-DENSITY_STEPS = (10.5, 24.0)  # minutes of the Pattern look: how much tone there is to fill
+# 10.5 and 24 until the Pattern look's marks were drawn at full height (REQ-CHAT-20261205-003):
+# its drawings take 13 % longer, and so do the steps, which keeps 37 of the 39 difficulties.
+DENSITY_STEPS = (11.9, 27.0)  # minutes of the Pattern look: how much tone there is to fill
 
 
 def clean(text):

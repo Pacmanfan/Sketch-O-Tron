@@ -1,0 +1,5 @@
+column	n	failed	balanced	score	accuracy	structure	tone	gradation	minutes	movements	blank_cm	balanced_owner	balanced_graphic	balanced_photo_like	balanced_half_a	balanced_half_b
+lines	50	0	88.69	84.84	90.88	0.8679	0.8289	0.9639	19.89	5569	15.64	90.10	91.29	81.15	88.65	88.73
+lines:p=22.2917,eps=0.533333,level0=0.25625,level1=0.5,angle=0,angle_step=67.5,spacing=2.56667,tone_blur=1.29167,island=0.5	50	0	88.07	84.58	92.35	0.8652	0.8263	0.9506	20.94	6247	23.94	91.08	93.18	72.67	86.17	89.97
+lines:angle=0	50	0	88.81	84.93	90.87	0.8657	0.8330	0.9656	19.58	5456	16.53	90.42	91.47	80.69	88.62	89.00
+lines:eps=0.533333,level1=0.55,angle=0,angle_step=65,spacing=3.06667,tone_blur=1.29167,island=0.5	50	0	88.58	85.00	91.70	0.8724	0.8275	0.9574	20.65	5944	19.06	90.40	92.80	77.45	87.73	89.43
