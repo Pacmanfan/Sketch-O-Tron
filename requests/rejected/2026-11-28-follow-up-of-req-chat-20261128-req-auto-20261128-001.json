@@ -7,7 +7,7 @@
   "created_utc": "2026-11-29T02:43:30+00:00",
   "id_date": "2026-11-28",
   "timezone": "EST (UTC-05:00)",
-  "status": "inbox",
+  "status": "rejected",
   "original_text": "Follow-up of REQ-CHAT-20261128-002 (ADR-000206): implement the motor firmware for the wiring documented in hardware/electrical/. (1) On the resistive board with the backlight on IO27, stop driving IO21 as a second backlight (firmware/include/board.h SOT_TFT_BACKLIGHT / SOT_TFT_BACKLIGHT2) so that P3-1 can serve as I2C SDA; check that IO21 is free on the owner's board. (2) Add an A4988 + MCP23017 stepper driver behind core/hal/hal.h (IStepperDriver): STEP/DIR on IO4/IO16 (X, motor 1) and IO17/IO26 (Y, motor 2); MCP23017 at 0x20 on I2C IO21 SDA / IO22 SCL with INTA on IO35; ENABLE active low on GPA0, MS1-MS3 on GPA1-GPA3. Steps come only from MotionEngine::advance(); the drivers stay disabled until a motion starts; the position is unknown at power-up. Add an I2C scan to the serial console for step 7 of the power-up checklist. Verify on the device, then amend SOT-PROD-003 and SOT-ELEC-007 and, through a PROCESS-CHANGE request, the no-motor-gpio invariant.",
   "file": "requests/inbox/2026-11-28-follow-up-of-req-chat-20261128-req-auto-20261128-001.md",
   "attachments": [],
@@ -130,5 +130,13 @@
       "text": "Follow-up from REQ-CHAT-20261129-002 (V3, ADR-000209): the owner superseded V2. V3 routes every STEP and DIR through the MCP23017, and the V3 request implements the motor firmware: the MCP23017 backend behind IStepperDriver (core/hal/mcp23017.*, core/motion/step_executor.*, core/motion/mcp_stepper.*, firmware/src/esp_mcp.cpp); the item 'stop driving IO21 as a second backlight' (board.h SOT_MOTOR_BUS, IO27 only on the resistive board); and the I2C scan on the serial console (i2cscan). What this request still covers once V3 is built: the on-device verification (checking that IO21 is free, the safe start-up states, waveforms, measured step rate, motor tests; hardware/electrical/v3/README.md section 10, firmware/mcp_check.py). Its V1 STEP/DIR target is withdrawn.",
       "attachments": []
     }
-  ]
+  ],
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "rejected",
+    "at": "2026-12-06T17:06:56.553576+00:00",
+    "by": "agent-dev-20261205143522-fd5e1a",
+    "reason": "Superseded by REQ-CHAT-20261129-002 (V3, ADR-000209), as this request's follow-up of 2026-11-29 records. Its items are delivered there or since. (1) IO21 is no longer driven as a backlight when the motor bus is built in (firmware/include/board.h SOT_MOTOR_BUS: the backlight on IO27 only); IO21 is the MCP23017's SDA on the owner's board (V3 checklist step 7 passes at 100 kHz: 0cb73c8, a01a585, db5feed). (2) The motor driver behind core/hal/hal.h is the MCP23017 backend (core/hal/mcp23017.*, core/motion/step_executor.*, core/motion/mcp_stepper.*, firmware/src/esp_mcp.cpp: 30e660c, WORK-000040, VER-000042; the 100 kHz build db5feed, WORK-000050, VER-000052); the owner withdrew V1's STEP/DIR GPIO target. The I2C scan is the console's i2cscan (and i2cdiag). SOT-PROD-003 and SOT-ELEC-007 are amended. On the device it boots with \"Motion initialized (driver: A4988 via MCP23017)\"; the timing was measured (firmware/mcp_check.py, 2026-12-02); the motors run and drawings were made (ab28506, REQ-AUTO-20261203-001; docs/PERFORMANCE.md). What remains are hardware tests with the owner from hardware/electrical/v3/README.md section 10: step 8 (one driver's ENABLE low at power-up: fails), 8a, 9 (VREF), the logic analyzer of step 10, 13 and 15, and the measured rate limit. These are already REQ-CHAT-20261129-002's open item (1), in needs-review. The invariant wording is REQ-AUTO-20261128-002. Nothing is left that is this request's own."
+  }
 }
