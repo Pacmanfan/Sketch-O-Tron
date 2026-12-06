@@ -99,3 +99,4 @@ WORK-000094 | active | Line drawing step 5: wiring into the pipeline, the Lines 
 WORK-000095 | active | Line drawing step 6: the accuracy of record from the C++ port, per tier, with paper crossed, host time and heap | active/WORK-000095-line-drawing-step-6-the-accuracy-of-reco.md | SOT-GAL-007, SOT-IMG-007, SOT-GAL-006 | VER-000097, VER-000100
 WORK-000096 | completed | Root README within its 80-line limit: one line per paragraph, every word kept | completed/WORK-000096-root-readme-within-its-80-line-limit-one.md | REQ-DEVOPS-011 | VER-000098
 WORK-000097 | completed | Web panel event-stream test announces its settle message: no race with the 60 s wait | completed/WORK-000097-web-panel-event-stream-test-announces-it.md | REQ-DEVOPS-046 | VER-000101
+WORK-000098 | completed | Linked gallery copies with a PNG original get their line drawing (the owner's 22 pictures) | completed/WORK-000098-linked-gallery-copies-with-a-png-origina.md | SOT-GAL-005 | VER-000103

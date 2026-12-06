@@ -330,6 +330,26 @@ void Application::seedArtwork() {
 // (REQ-CHAT-20261205-020). A picture of the owner's own that only shares a
 // name is left alone.
 void Application::linkSeededGalleryPictures() {
+    // A copy the format-1 firmware made has the link (written to its record,
+    // which that firmware did not read back) and a PNG of its gallery picture
+    // as its original. Once the gallery has the picture's line drawing, the
+    // original goes (the gallery holds the picture) if the stored picture is
+    // still the gallery's, and the next step adds the drawing
+    // (REQ-CHAT-20261205-021).
+    std::vector<std::pair<std::string, std::string>> linked;   // artwork id, gallery id
+    for (const auto& a : library_.artworks())
+        if (a.parentId.compare(0, 8, "gallery:") == 0 && !a.originalFormat.empty() && !a.isVector()) linked.emplace_back(a.id, a.parentId.substr(8));
+    for (const auto& c : linked) {
+        GalleryPicture pic;
+        if (!gallery_.find(c.second, pic).ok() || !pic.svg) continue;
+        if (!sameStoredPicture(c.first, pic.id)) {
+            log_.log(LogLevel::Warn, "gallery", c.first + " is linked to the gallery's " + pic.id + " but holds another picture: left as it is");
+            continue;
+        }
+        Status st = library_.dropOriginal(c.first);
+        if (st.ok()) log_.log(LogLevel::Info, "gallery", "'" + pic.name + "' (" + c.first + ") is the gallery's " + pic.id + ": its PNG gives way to the line drawing");
+        else log_.log(LogLevel::Warn, "gallery", "'" + pic.name + "' (" + c.first + ") kept its PNG: " + st.message);
+    }
     struct Candidate {
         std::string id, name;
         int width, height;

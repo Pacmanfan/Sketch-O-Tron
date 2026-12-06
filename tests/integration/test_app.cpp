@@ -1525,6 +1525,68 @@ TEST(app_pictures_seeded_from_the_gallery_files_get_their_line_drawing) {
     }
 }
 
+// The owner's 22 pictures on the board: the format-1 firmware made each copy
+// with a PNG of its gallery picture as its original and wrote the gallery link
+// into its record, which the firmware of that time did not read back. The
+// firmware of today reads the link, so such a copy is linked AND has a raster
+// original: it gives up the original (the gallery holds the picture) and gets
+// the drawing with Lines as its look, once. A linked copy whose stored picture
+// is not its gallery picture's, or whose picture has no drawing, is left alone
+// (REQ-CHAT-20261205-021).
+TEST(app_linked_gallery_copies_with_a_png_original_get_their_line_drawing) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    const std::string same = encodePng(photoImage(160, 120));   // the old gallery's PNG of its stored picture
+    const std::string other = encodePng(discImage(160, 120));
+    std::string copy, changed, plain;
+    {
+        AppRig r(storage);
+        ArtworkMeta m;
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(same.data()), same.size(), "Picture 1", m));
+        copy = m.id;
+        REQUIRE_OK(r.app->library().setParent(copy, "gallery:a1"));
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(other.data()), other.size(), "Picture 2", m));
+        changed = m.id;                                            // its gallery picture is no longer this one
+        REQUIRE_OK(r.app->library().setParent(changed, "gallery:a2"));
+        REQUIRE_OK(r.app->importArtwork(reinterpret_cast<const uint8_t*>(same.data()), same.size(), "Picture 4", m));
+        plain = m.id;                                              // its gallery picture has no line drawing
+        REQUIRE_OK(r.app->library().setParent(plain, "gallery:a4"));
+    }
+    for (const char* id : {"a1", "a2"}) addGalleryLines(*storage, id);   // the newer gallery copied to the card
+    int choice[kLookControls];
+    {
+        AppRig r(storage);
+        const ArtworkMeta* a1 = copyOf(*r.app, "a1");
+        REQUIRE(a1 != nullptr);
+        CHECK_EQ(a1->id, copy);                                    // the copy itself, not a new one
+        CHECK(a1->isVector());
+        CHECK_EQ(findLook(a1->settings, choice), lookIndex("lines"));
+        std::unique_ptr<IReadStream> svg = r.app->library().openOriginal(copy);
+        REQUIRE(svg != nullptr);
+        CHECK_EQ(readAll(*svg), lineDrawingSvg());                 // its PNG gave way to the line drawing
+        for (const std::string& id : {changed, plain}) {
+            const ArtworkMeta* m = r.app->library().find(id);
+            REQUIRE(m != nullptr);
+            CHECK(!m->isVector());
+            CHECK_EQ(m->originalFormat, std::string("png"));       // left as it was
+        }
+        Settings st = r.app->settings();
+        st.machine.margin = 20;
+        REQUIRE_OK(r.app->updateSettings(st));
+        REQUIRE_OK(r.app->selectArtwork(copy));                    // and it is drawn from its lines
+        CHECK(r.app->workspace().settings.algorithm() == Algorithm::Vector);
+        REQUIRE_OK(r.app->startProcessing(true));
+        REQUIRE_OK(r.app->processingStatus());
+        checkInsideMargin(r, 20, 40);
+    }
+    {
+        AppRig r(storage);                                         // once: a restart changes nothing more
+        CHECK_EQ(copyOf(*r.app, "a1")->id, copy);
+        CHECK(copyOf(*r.app, "a1")->isVector());
+        CHECK_EQ(r.app->library().find(changed)->originalFormat, std::string("png"));
+    }
+}
+
 // ADR-000215: every new picture starts on Lines. A picture without an SVG is
 // drawn as the line drawing made here, inside the margin, at the tier the
 // free memory allows, and a reduction is in the note; a gallery copy whose

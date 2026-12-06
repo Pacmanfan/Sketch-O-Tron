@@ -1,0 +1,75 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:4844
+ho 0 tail 12 room 4
+load:0x40078000,len:15784
+ho 0 tail 12 room 4
+load:0x40080400,len:3116
+entry 0x40080584
+E (858) esp_core_dump_flash: No corf"յ��partition found!
+E (858) esp_core_dump_flash: No core dump partition found!
+[   171][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+[   181][E][esp32-hal-i2c-ng.c:275] i2cWrite(): i2c_master_transmit failed: [259] ESP_ERR_INVALID_STATE
+
+Sketch-O-Tron 1.0.0 on ESP32-2432S028R (ILI9341)
+flash 4 MB, free heap 229132, largest block 110580
+storage: LittleFS mounted, 151552 of 1507328 bytes used
+card: SDHC found, 30462 MB, 11 MB used -> artwork and jobs on the card
+motor bus: MCP23017 on IO21 (SDA) / IO22 (SCL) at 100 kHz
+[   0.802] info  app      Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash
+[   3.554] info  app      Artwork and jobs are on the memory card (microSD (FAT))
+[   3.637] info  gallery  Gallery: 39 pictures in 10 categories
+[   3.950] info  gallery  'Flower of Life' (art-0006) is the gallery's flower-of-life: its PNG gives way to the line drawing
+[   4.171] info  gallery  'Saturn' (art-0007) is the gallery's saturn: its PNG gives way to the line drawing
+[   4.394] info  gallery  'Pagoda' (art-0008) is the gallery's pagoda: its PNG gives way to the line drawing
+[   4.602] info  gallery  'Ancient Tree' (art-0009) is the gallery's ancient-tree: its PNG gives way to the line drawing
+[   4.851] info  gallery  'Butterfly' (art-0010) is the gallery's butterfly: its PNG gives way to the line drawing
+[   5.086] info  gallery  'Elephant' (art-0011) is the gallery's elephant: its PNG gives way to the line drawing
+[   5.307] info  gallery  'Cat' (art-0012) is the gallery's cat: its PNG gives way to the line drawing
+[   5.528] info  gallery  'Bird Tessellation' (art-0013) is the gallery's bird-tessellation: its PNG gives way to the line drawing
+[   5.804] info  gallery  'Impossible Triangle' (art-0014) is the gallery's impossible-triangle: its PNG gives way to the line drawing
+[   6.037] info  gallery  'Celtic Knot' (art-0015) is the gallery's celtic-knot: its PNG gives way to the line drawing
+[   6.246] info  gallery  'Profile' (art-0016) is the gallery's profile: its PNG gives way to the line drawing
+[   6.479] info  gallery  'Pocket Watch' (art-0017) is the gallery's pocket-watch: its PNG gives way to the line drawing
+[   6.784] info  gallery  'Spaceship' (art-0018) is the gallery's spaceship: its PNG gives way to the line drawing
+[   7.037] info  gallery  'Full Moon' (art-0019) is the gallery's full-moon: its PNG gives way to the line drawing
+[   7.273] info  gallery  'Gothic Cathedral' (art-0020) is the gallery's gothic-cathedral: its PNG gives way to the line drawing
+[   7.530] info  gallery  'City Skyline' (art-0021) is the gallery's city-skyline: its PNG gives way to the line drawing
+[   7.841] info  gallery  'Pinecone' (art-0022) is the gallery's pinecone: its PNG gives way to the line drawing
+[   8.095] info  gallery  'Seashell' (art-0023) is the gallery's seashell: its PNG gives way to the line drawing
+[   8.371] info  gallery  'Fern' (art-0024) is the gallery's fern: its PNG gives way to the line drawing
+[   8.608] info  gallery  'Roses' (art-0025) is the gallery's roses: its PNG gives way to the line drawing
+[   8.913] info  gallery  'Lone Tree' (art-0026) is the gallery's lone-tree: its PNG gives way to the line drawing
+[   9.156] info  gallery  'Eagle' (art-0027) is the gallery's eagle: its PNG gives way to the line drawing
+[   9.411] info  gallery  'Owl' (art-0028) is the gallery's owl: its PNG gives way to the line drawing
+[  10.176] info  gallery  Added the line drawing of 'Flower of Life' to art-0006
+[  11.149] info  gallery  Added the line drawing of 'Saturn' to art-0007
+[  12.427] info  gallery  Added the line drawing of 'Pagoda' to art-0008
+[  13.472] info  gallery  Added the line drawing of 'Ancient Tree' to art-0009
+[  14.432] info  gallery  Added the line drawing of 'Butterfly' to art-0010
+[  15.458] info  gallery  Added the line drawing of 'Elephant' to art-0011
+[  16.619] info  gallery  Added the line drawing of 'Cat' to art-0012
+[  17.914] info  gallery  Added the line drawing of 'Bird Tessellation' to art-0013
+[  18.423] info  gallery  Added the line drawing of 'Impossible Triangle' to art-0014
+[  20.240] info  gallery  Added the line drawing of 'Celtic Knot' to art-0015
+[  21.142] info  gallery  Added the line drawing of 'Profile' to art-0016
+[  22.203] info  gallery  Added the line drawing of 'Pocket Watch' to art-0017
+[  22.800] info  gallery  Added the line drawing of 'Spaceship' to art-0018
+[  24.083] info  gallery  Added the line drawing of 'Full Moon' to art-0019
+[  25.263] info  gallery  Added the line drawing of 'Gothic Cathedral' to art-0020
+[  25.860] info  gallery  Added the line drawing of 'City Skyline' to art-0021
+[  26.690] info  gallery  Added the line drawing of 'Pinecone' to art-0022
+[  27.758] info  gallery  Added the line drawing of 'Seashell' to art-0023
+[  28.310] info  gallery  Added the line drawing of 'Fern' to art-0024
+[  29.234] info  gallery  Added the line drawing of 'Roses' to art-0025
+[  30.463] info  gallery  Added the line drawing of 'Lone Tree' to art-0026
+[  31.467] info  gallery  Added the line drawing of 'Eagle' to art-0027
+[  33.546] info  gallery  Added the line drawing of 'Owl' to art-0028
+[  33.565] info  motion   Motion initialized (driver: A4988 via MCP23017)
+[  33.568] info  app      Ready: 29 artwork(s), 10 job(s)
+ready: free heap 111828, largest block 61428, min free 80724, loop stack never used 10560 of 16384
+

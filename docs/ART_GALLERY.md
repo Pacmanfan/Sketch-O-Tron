@@ -70,7 +70,11 @@ firmware seeded from the gallery's own files without linking it (the owner's
 pictures first put on the board as PNGs): at a start it is recognised by its
 name, size and picture, linked to its gallery picture and given the drawing; it
 gives up that PNG, which the gallery holds (REQ-CHAT-20261205-020). A picture of
-your own that only shares a name is left alone.
+your own that only shares a name is left alone. The owner's pictures on the
+board turned out to be linked already (the older firmware wrote the link but
+did not read it back) and to hold such a PNG as well: a linked copy with a PNG
+gives it up in the same way when its stored picture is still the gallery's,
+and then gets the drawing (REQ-CHAT-20261205-021).
 
 **Adding pictures needs no new firmware.** Put the picture in
 `examples/artwork/` (or anywhere the catalog can name), add it to

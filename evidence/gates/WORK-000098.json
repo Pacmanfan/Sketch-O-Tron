@@ -1,0 +1,59 @@
+{
+ "work": "WORK-000098",
+ "runs": [
+  {
+   "at": "2026-12-06T02:12:38.827696+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000098",
+   "request": "2026-12-05-i-m-looking-at-the-gallery-art-req-chat-20261205-021.md",
+   "request_id": "REQ-CHAT-20261205-021",
+   "request_fingerprint": "abc247cc8ffcd105f00fbe7045227e11f321900a713f571f404fca78152bc600",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "tests/integration/test_app.cpp"
+   ],
+   "test_runs": [
+    "20261205T210935-2157817"
+   ],
+   "evidence": [
+    "VER-000103"
+   ],
+   "head": "823c05ce62e0e7e7a6cad5ae87c43f798715fc42",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  },
+  {
+   "at": "2026-12-06T02:12:46.649816+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000098",
+   "request": "2026-12-05-i-m-looking-at-the-gallery-art-req-chat-20261205-021.md",
+   "request_id": "REQ-CHAT-20261205-021",
+   "request_fingerprint": "abc247cc8ffcd105f00fbe7045227e11f321900a713f571f404fca78152bc600",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "tests/integration/test_app.cpp"
+   ],
+   "test_runs": [
+    "20261205T210935-2157817"
+   ],
+   "evidence": [
+    "VER-000103"
+   ],
+   "head": "823c05ce62e0e7e7a6cad5ae87c43f798715fc42",
+   "agent_id": "agent-dev-20261205003406-502352",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

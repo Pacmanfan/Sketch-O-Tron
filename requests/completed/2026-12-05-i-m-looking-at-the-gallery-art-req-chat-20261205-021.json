@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261205-021",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "HIGH",
+  "created": "2026-12-05T21:07:43-05:00",
+  "created_utc": "2026-12-06T02:07:43+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I'm looking at the gallery art right now, I chose the the ancient tree - and then line art. This looks nothing like the line art in the web page of evidence",
+  "file": "requests/inbox/2026-12-05-i-m-looking-at-the-gallery-art-req-chat-20261205-021.md",
+  "attachments": [],
+  "context": "After flashing master (a04ca89 code) the boot log showed no 'linked to it' and no 'Added the line drawing' lines: the 22 pictures seeded by the format-1 firmware still carry their gallery:<id> link (written to their record; the loader before 5e05399 only ignored it) AND a PNG original, so linkSeededGalleryPictures (unlinked pictures only) and the start-up upgrade loop (copies without an original only) both skip them. Choosing Ancient Tree in the Gallery opened the existing art-0009 rather than adding a copy, which happens only for a linked copy. Fix: a linked gallery copy with a raster original, whose gallery picture has a line drawing, loses that original (the gallery holds it) and then gets the drawing and the Lines look. Follows REQ-CHAT-20261205-020.",
+  "text_sha256": "63e98468fda7f5cc5a4e3807ff2e0860db0df2f05254d95e84b231e655cee2c0",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000098"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T02:12:53.794864+00:00",
+    "by": "agent-dev-20261205003406-502352",
+    "gates": [
+      {
+        "work": "WORK-000098",
+        "at": "2026-12-06T02:12:46.649816+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "abc247cc8ffcd105f00fbe7045227e11f321900a713f571f404fca78152bc600",
+        "test_runs": [
+          "20261205T210935-2157817"
+        ]
+      }
+    ]
+  }
+}
