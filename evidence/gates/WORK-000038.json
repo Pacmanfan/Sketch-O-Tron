@@ -51,6 +51,31 @@
     "Work file mentions blocker \u2014 ensure resolved or moved to needs-review"
    ],
    "passes": 14
+  },
+  {
+   "at": "2026-12-06T18:52:25.897964+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000038",
+   "request": "2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md",
+   "request_id": "REQ-CHAT-20261128-004",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261128T234937-3156492",
+    "20261206T134503-1977502"
+   ],
+   "evidence": [
+    "VER-000040",
+    "VER-000126"
+   ],
+   "head": "b8bb25d3d829c7f1b816355d7af93dbbb43831ed",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [],
+   "warns": [
+    "Work file mentions blocker \u2014 ensure resolved or moved to needs-review"
+   ],
+   "passes": 17
   }
  ]
 }

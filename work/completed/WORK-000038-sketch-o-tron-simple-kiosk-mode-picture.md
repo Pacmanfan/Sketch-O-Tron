@@ -1,13 +1,14 @@
 # WORK-000038: Sketch-O-Tron simple (kiosk) mode: Picture, Style, Draw from power-on; full mode behind a 2 s gear hold (verified on the board)
 
 **Test-Run:** 20261128T234937-3156492
+**Test-Run:** 20261206T134503-1977502
 **Status:** completed
 **Type:** FEATURE
 **Request:** requests/processing/2026-11-28-owner-2026-11-28-i-want-kiosk--req-chat-20261128-004.md
 **Requirements:** SOT-UI-010, SOT-UI-011, SOT-UI-012, SOT-UI-013, SOT-UI-014, SOT-UI-015, SOT-UI-016, SOT-UI-001, SOT-UI-008
 **Decision:** ADR-000207
 **Supersedes:** WORK-000037 (cancelled: its BLOCKED device evidence VER-000038 could not be retired; the device step was completed, VER-000039)
-**Evidence:** VER-000040
+**Evidence:** VER-000040, VER-000126
 **Test-Suites:** sot_unit, sot_integration, sot_simulator, sot_image_regression, sot_web
 
 ## Scope
