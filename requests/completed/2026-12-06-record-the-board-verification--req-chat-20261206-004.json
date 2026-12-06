@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261206-004",
+  "source": "chat",
+  "type": "DOCUMENTATION",
+  "priority": "NORMAL",
+  "created": "2026-12-06T13:54:56-05:00",
+  "created_utc": "2026-12-06T18:54:56+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Record the board verification of the devtool fix (REQ-CHAT-20261206-003, commit b8bb25d): the repository still says it was host-tested only (VER-000125; docs/BUILD_AND_TEST.md cites the plain-open measurement, not the fixed tool). Add the evidence and correct the two document sentences.",
+  "file": "requests/inbox/2026-12-06-record-the-board-verification--req-chat-20261206-004.md",
+  "attachments": [],
+  "context": "Coordinator's measurements on the real board, firmware b8bb25d, 2026-12-06 13:40-13:58 EST: (1) 'devtool.py busy' on the idle board, 4 runs: exit 0, 'first call 0.15 s | no restart seen on open'; Device() sessions kept RAM state (screen, workspace, access point state). (2) 'devtool.py boot 45' after the flash: one restart, the log ends with 'storage: LittleFS mounted' ... 'ready:', not the boot loader (the new DTR pulse works on this CYD); memtest.fresh() (Device(reset=True)) restarted it correctly too. (3) With job state 'prepared' (the path left by an API conversion, blocker 'Save the job before drawing'): 'busy' prints 'IN USE (job prepared)', exit 1; 'boot' prints 'NOT RESTARTED: the board is in use (job prepared). A restart would end what it is doing for good.'; 'boot --force' restarted it. Log of the conversion run: tmp/memtest/quick-b8bb25d.log. Documentation and evidence only; no code change.",
+  "text_sha256": "93e77842f9af4cc7ce827484ca6179e75528e49aacb633a85273e1f7d01d72c6",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "DOCUMENTATION",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as documentation: docs, document",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Record the board verification of the devtool fix (REQ-CHAT-20261206-003, commit b8bb25d): the repository still says it was host-tested only (VER-000125; docs/BUILD_AND_TEST.md cites the plain-open mea"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "document",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add the evidence and correct the two document sentences."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 4,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000121"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T18:56:58.669195+00:00",
+    "by": "agent-dev-20261205143522-fd5e1a",
+    "gates": [
+      {
+        "work": "WORK-000121",
+        "at": "2026-12-06T18:56:50.487081+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261206T135607-2025822"
+        ]
+      }
+    ]
+  }
+}

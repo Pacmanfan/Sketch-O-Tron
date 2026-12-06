@@ -224,13 +224,28 @@ asserted (`open_port()`), which changes nothing, and the lines are driven in
 one place only, `Device.reset()`: DTR is released for 0.15 s while RTS stays
 asserted, so IO0 stays high and the firmware starts, not the boot loader.
 
-Measured on the board on 2026-12-06 (firmware 88cbcf7, by the session that
-found the defect, with pyserial's plain `serial.Serial(port, 115200)`, which
-leaves the lines as `open_port()` does): 8 of 8 opens left the board running,
-the first `GET /status` answered in 0.10 s and the workspace's selection,
-held in RAM only, was kept. With the old settings the first call took 6.7 s
-and a `ready:` line followed every open. A close after the plain open did
-not restart the board either.
+Measured on the board with this tool on 2026-12-06 (firmware b8bb25d, by
+the coordinating session, which had found the defect; VER-000127):
+
+* Connecting. `devtool.py busy` on the idle board, 4 of 4 runs: exit code 0,
+  `first call 0.15 s`, `no restart seen on open`. `Device()` sessions in
+  between left what the board holds in RAM only as it was: the screen, the
+  workspace and the state of the access point. Before the fix (firmware
+  88cbcf7) the first call after every open took 6.7 s and a `ready:` line
+  followed.
+* Restarting. `devtool.py boot 45`: one restart, and the log ends with
+  `storage: LittleFS mounted` and `ready:`, so the pulse on DTR starts the
+  firmware on this board, not the boot loader. `Device(reset=True)` restarted
+  it the same way.
+* Refusing. With a job prepared (the path an API conversion leaves), `busy`
+  printed `IN USE (job prepared)` and exited with 1, and `boot` printed
+  `NOT RESTARTED: the board is in use (job prepared).`; `boot --force`
+  restarted it.
+
+Earlier the same day, before the tool was changed, pyserial's plain
+`serial.Serial(port, 115200)`, which leaves the lines as `open_port()` does,
+had been tried on firmware 88cbcf7: 8 of 8 opens left the board running, with
+the first `GET /status` answered in 0.10 s, and a close did not restart it.
 
 `boot`, `bench` and `dense`, and the scripts `firmware/kiosk_check.py` and
 `firmware/mcp_check.py`, restart the board on purpose: their figures are

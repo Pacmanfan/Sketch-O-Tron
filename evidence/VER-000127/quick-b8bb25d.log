@@ -1,0 +1,22 @@
+== quick b8bb25d 13:48:49 flash 4 MB, free heap 229892, largest block 110580 | storage: LittleFS mounted, 151552 of 1507328 bytes used | ready: free heap 139560, largest block 57332, min free 107876, loop stack never used 10988 of 16384
+  Pagoda         Lines                ok                                               28.8s free 103348 largest  57332 min  23932 mov  8207  
+  Pagoda         Pattern              ok                                                3.1s free 103348 largest  57332 min  23272 mov  4855  
+  Pagoda         Crosshatch           ok                                                5.2s free 103348 largest  57332 min  23272 mov  2294  This device converts at most 160 px wide; detail level 6 was limited to that.
+  F-1 Jet        Lines                ok                                               14.8s free 103348 largest  57332 min  23272 mov  3082  
+  F-1 Jet        Pattern              ok                                                1.9s free 103348 largest  57332 min  20068 mov  2075  
+  F-1 Jet        Crosshatch           ok                                                1.8s free 103348 largest  57332 min  20068 mov   401  This device converts at most 160 px wide; detail level 6 was limited to that.
+  Cat            Lines                ok                                               17.9s free 103348 largest  57332 min  20068 mov  5632  
+  Cat            Pattern              ok                                                2.2s free 103348 largest  57332 min  20068 mov  2712  
+  Cat            Crosshatch           ok                                                3.3s free 103348 largest  57332 min  20068 mov  1204  This device converts at most 160 px wide; detail level 6 was limited to that.
+  Celtic Knot    Lines                ok                                               40.3s free 103348 largest  57332 min  20068 mov 14394  
+  Celtic Knot    Pattern              ok                                                3.5s free 103348 largest  57332 min  20068 mov  6754  
+  Celtic Knot    Crosshatch           ok                                                6.2s free 103348 largest  57332 min  20068 mov  2733  This device converts at most 160 px wide; detail level 6 was limited to that.
+  Celtic Knot    own SVG settings     ok                                                6.2s free 103348 largest  57332 min  20068 mov  2733  This device converts at most 160 px wide; detail level 6 was limited to that.
+  AP on: True {'free': 67564, 'largest': 45044, 'min': 20068}
+  F-1 Jet        Lines (AP on)        ok                                               10.1s free  67572 largest  45044 min   7236 mov  2684  Memory is low: the picture was read at 133 x 88 px. Less detail: the free memory (18 KB) allowed line drawing 
+  F-1 Jet        Pattern (AP on)      ok                                                1.9s free  67572 largest  45044 min   7220 mov  1027  Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+  F-1 Jet        Crosshatch (AP on)   ok                                                1.5s free  67572 largest  45044 min   7220 mov   178  Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+  AP off: False {'free': 87272, 'largest': 57332, 'min': 7220}
+  F-1 Jet        Lines (AP off)       ok                                               15.3s free  87268 largest  57332 min   7220 mov  3082  
+  failed_allocations 0 last 0
+== done
