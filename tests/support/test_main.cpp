@@ -10,6 +10,7 @@
 #include <new>
 
 #include "alloc_track.h"
+#include <execinfo.h>
 #include "test.h"
 
 // ---- heap accounting (alloc_track.h) ------------------------------------------
@@ -51,6 +52,7 @@ struct Node {
     uint32_t addr, size;                // payload start and size (TLSF block_size)
     int32_t prevPhys, nextPhys;         // neighbours in the region, -1 at its ends
     int32_t prevFree, nextFree;         // free list links (free blocks), or the pool's
+    uint32_t tag;                       // heapModelSetTag() when it was allocated, 0 once free
     uint8_t isFree, region;
 };
 struct Region {
@@ -65,6 +67,7 @@ int32_t pool = -1;                       // unused node slots
 size_t freeBytes = 0, refused = 0;
 size_t lowest = SIZE_MAX;   // the least free since heapModelResetLowest()
 uint64_t generation = 0;
+uint32_t currentTag = 0;
 bool on = false;
 std::atomic_flag busy = ATOMIC_FLAG_INIT;
 struct Lock {
@@ -90,6 +93,7 @@ int32_t takeNode() {
     return i;
 }
 void giveNode(int32_t i) {
+    nodes[i].tag = 0;
     nodes[i].nextFree = pool;
     pool = i;
 }
@@ -99,6 +103,7 @@ void insertFree(int32_t i) {
     int fl, sl;
     mapping(b.size, fl, sl);
     b.isFree = 1;
+    b.tag = 0;
     b.prevFree = -1;
     b.nextFree = r.heads[fl][sl];
     if (b.nextFree >= 0) nodes[b.nextFree].prevFree = i;
@@ -192,6 +197,7 @@ int32_t alloc(size_t n) {
         if (i < 0) continue;
         removeFree(i);
         trim(i, size);
+        nodes[i].tag = currentTag;
         if (freeBytes < lowest) lowest = freeBytes;
         return i;
     }
@@ -279,11 +285,22 @@ int32_t modelNode(void* raw) {
     if (!model::on || !tag || (tag >> 32) != model::generation) return -1;
     return static_cast<int32_t>(static_cast<uint32_t>(tag) - 1);
 }
+// SOT_MEMLAB_TRACE=<bytes>: every allocation and release of at least that
+// many bytes, with its place in the heap model; SOT_MEMLAB_STACK=",<n>,<m>,":
+// with the call stack of each allocation of exactly those sizes (glibc's
+// backtrace; resolve the frames with addr2line -e <test binary>). How the
+// blocks a conversion left behind were found (REQ-CHAT-20261205-017).
 void trace(const char* what, size_t n, void* raw) {
     const size_t min = g_trace.load(std::memory_order_relaxed);
     if (!min || n < min) return;
     const int32_t node = modelNode(raw);
     fprintf(stderr, "HEAP %s %zu at %ld\n", what, n, node >= 0 ? static_cast<long>(model::nodes[node].addr) : -1L);
+    static const char* stackFor = getenv("SOT_MEMLAB_STACK");
+    if (stackFor && what[0] == 'a' && strstr(stackFor, ("," + std::to_string(n) + ",").c_str())) {
+        void* frames[24];
+        const int k = backtrace(frames, 24);
+        backtrace_symbols_fd(frames, k, 2);
+    }
 }
 
 void* trackedAlloc(size_t n, bool nothrow) {
@@ -478,6 +495,24 @@ size_t heapModelFailures() {
     return model::refused;
 }
 void heapTrace(size_t minBytes) { g_trace.store(minBytes); }
+uint32_t heapModelSetTag(uint32_t tag) {
+    model::Lock lock;
+    const uint32_t before = model::currentTag;
+    model::currentTag = tag;
+    return before;
+}
+size_t heapModelTagged(uint32_t tag, size_t* bytes) {
+    model::Lock lock;
+    size_t n = 0, b = 0;
+    if (tag)
+        for (int32_t i = 0; i < model::kMaxNodes; i++)
+            if (model::nodes[i].tag == tag && !model::nodes[i].isFree) {
+                n++;
+                b += model::nodes[i].size;
+            }
+    if (bytes) *bytes = b;
+    return n;
+}
 }  // namespace sot_test
 
 namespace sot_test {

@@ -1,6 +1,7 @@
 #include "common/json.h"
 #include "common/util.h"
 #include "diagnostics/logger.h"
+#include "alloc_track.h"
 #include "test.h"
 
 using namespace sot;
@@ -106,6 +107,45 @@ TEST(logger_ring_keeps_newest_and_counts_errors) {
     CHECK_EQ(log.errorCount(), 1u);
     CHECK_EQ(log.recent(2).size(), static_cast<size_t>(2));
     CHECK_EQ(e.back().seq, 6u);
+}
+
+// The ring's memory is taken when the logger is made: an entry allocates
+// nothing, so a line logged during a conversion cannot stay behind in the
+// heap block the conversion used (REQ-CHAT-20261205-017). Long entries take
+// the room of older ones; what is kept is returned exactly.
+TEST(logger_entries_allocate_nothing_and_long_ones_push_out_older_ones) {
+    Logger log(4);   // 4 x 80 bytes of text
+    const size_t before = sot_test::heapLive();
+    for (int i = 0; i < 50; i++) log.logf(LogLevel::Info, "pipeline", "stage %d: heap free %u, largest block %u", i, 80000u + i, 57332u);
+    log.log(LogLevel::Warn, "app", std::string(40, 'w'));
+    CHECK_EQ(sot_test::heapLive(), before);
+    auto e = log.recent();
+    REQUIRE(!e.empty());
+    CHECK_EQ(e.back().message, std::string(40, 'w'));
+    CHECK_EQ(e.back().tag, std::string("app"));
+    CHECK(e.back().level == LogLevel::Warn);
+    CHECK_EQ(e.back().seq, 51u);
+    CHECK_EQ(e.front().message, std::string("stage ") + std::to_string(e.front().seq - 1) + ": heap free " + std::to_string(80000 + e.front().seq - 1) + ", largest block 57332");
+    // A message longer than the limit is cut, and the older entries keep
+    // only the rest of the ring's text.
+    log.log(LogLevel::Info, "t", std::string(300, 'x'));
+    e = log.recent();
+    CHECK_EQ(e.back().message, std::string(Logger::kMaxMessage, 'x'));
+    size_t text = 0;
+    for (const LogEntry& x : e) text += x.tag.size() + x.message.size();
+    CHECK(text <= 4 * Logger::kTextPerEntry);
+    for (int i = 0; i < 4; i++) log.logf(LogLevel::Info, "t", "m%d", i);
+    e = log.recent();
+    REQUIRE(e.size() == 4u);
+    CHECK_EQ(e.front().message, std::string("m0"));
+    CHECK_EQ(log.warningCount(), 1u);
+    // A ring smaller than the limit cuts an entry to what it holds.
+    Logger one(1);
+    one.log(LogLevel::Info, "tag", std::string(300, 'y'));
+    const std::vector<LogEntry> only = one.recent();
+    REQUIRE(only.size() == 1u);
+    CHECK_EQ(only[0].message, std::string(Logger::kTextPerEntry - 3, 'y'));
+    CHECK_EQ(only[0].tag, std::string("tag"));
 }
 
 // ---- touch calibration ---------------------------------------------------------

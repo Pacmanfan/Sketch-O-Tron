@@ -66,7 +66,7 @@ public:
     unsigned mountCount() const { return mounts_; }
     int openStreams() const { return openStreams_; }
     int mostStreams() const { return mostStreams_; }   // read streams open at once, most since start
-    const std::string& lastMountFor() const { return lastMountFor_; }   // the operation that last had to mount the card (bring-up)
+    const char* lastMountFor() const { return lastMountFor_; }   // the operation that last had to mount the card (bring-up)
     // "SDHC", "SDSC", "MMC" or "none" (as found by begin()).
     const char* cardType() const { return cardType_; }
     // Unmounts after `idleMs` without an operation (call from the main loop).
@@ -105,7 +105,9 @@ private:
     uint32_t lastUseMs_ = 0;
     uint64_t total_ = 0, used_ = 0;
     const char* cardType_ = "none";
-    std::string lastMountFor_;
+    // A fixed buffer: the card may be mounted while a conversion runs, and a
+    // string made then would stay in the block its arena was cut from.
+    char lastMountFor_[64] = {};
 };
 
 class EspClock : public IClock {

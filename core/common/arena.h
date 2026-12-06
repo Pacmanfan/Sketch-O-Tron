@@ -64,6 +64,9 @@ public:
     size_t freeBytes() const { return capacity() - used(); }
     // The largest single allocation that fits now (the largest gap of any segment).
     size_t largestGap() const;
+    // The largest free gaps of the two blocks that have the most room (0 when
+    // there is no such block).
+    void twoLargestGaps(size_t& first, size_t& second) const;
     size_t peak() const;     // most bytes in use at once since reserve() or resetPeak() (kept after release())
     void resetPeak();
     size_t lastCapacity() const { return last_; }   // the size of the last reservation, all segments (kept after release())

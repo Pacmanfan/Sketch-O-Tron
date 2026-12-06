@@ -14,6 +14,7 @@
 // host, so the figures are an upper estimate of the device's.
 #pragma once
 #include <cstddef>
+#include <cstdint>
 
 namespace sot_test {
 
@@ -75,5 +76,10 @@ void heapModelResetLowest();
 // Prints every allocation of at least `minBytes` and its release to stderr
 // with its address in the model (0 = off), for finding who holds what.
 void heapTrace(size_t minBytes);
+// Marks the model's allocations from now on with `tag` (0 = none); returns
+// the tag before. heapModelTagged() counts the blocks with that tag still in
+// use (and their bytes): what a piece of work made and left behind.
+uint32_t heapModelSetTag(uint32_t tag);
+size_t heapModelTagged(uint32_t tag, size_t* bytes = nullptr);
 
 }  // namespace sot_test

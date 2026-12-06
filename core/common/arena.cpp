@@ -140,6 +140,20 @@ size_t ScratchArena::largestGap() const {
     return best;
 }
 
+void ScratchArena::twoLargestGaps(size_t& first, size_t& second) const {
+    Lock l(lock_);
+    first = second = 0;
+    for (int i = 0; i < segCount_; i++) {
+        const size_t g = segs_[i].largestGap();
+        if (g > first) {
+            second = first;
+            first = g;
+        } else if (g > second) {
+            second = g;
+        }
+    }
+}
+
 size_t ScratchArena::peak() const {
     Lock l(lock_);
     return peak_;

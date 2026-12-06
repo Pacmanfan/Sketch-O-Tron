@@ -63,7 +63,9 @@ units); proportions outside 0.2 .. 5.0 are refused with `InvalidArgument`.
 
 ## 3. Import and validation
 
-Import (`core/image/decode.cpp`) accepts PNG, JPEG and BMP, decoded with stb_image built for these three formats only.
+Import (`core/image/decode.cpp`) accepts PNG, JPEG and BMP. A baseline JPEG is decoded with TJpgDec
+(`third_party/tjpgd`, ChaN's R0.03 as LVGL ships it, configured for grey output), everything else with stb_image built
+for these three formats only (REQ-CHAT-20261205-017).
 
 Checks, in this order (`probeImage`), all before any pixel is decoded:
 
@@ -88,7 +90,15 @@ such an artwork with the algorithm `vector` is described in section 6.
 
 Decoding:
 
-- The image is decoded to 8-bit gray, one byte per pixel, or to gray plus alpha (two bytes per pixel) when the file has
+- **Baseline JPEG** (frame SOF0 or SOF1, 8-bit, grey or Y/Cb/Cr with the luma sampled 1x1, 2x1 or 2x2 and the chroma
+  1x1, that is 4:4:4, 4:2:2 or 4:2:0, restart markers allowed): TJpgDec decodes it one MCU at a time in a 5 KB work area
+  and writes the luma (Y) straight into the grey picture, so the decode needs the picture and 5 KB (30,736 bytes at
+  160 x 160 on the host, where stb_image needed 83 KB for a 4:2:0 file and 121 KB for a 4:4:4 one: it holds every
+  component whole and an 18 KB state). Its picture is stb_image's luma within rounding (mean difference 0.5 levels, at
+  most 1 in the tests). A progressive, 12-bit, CMYK or otherwise sampled JPEG, or one TJpgDec refuses as unsupported,
+  goes to stb_image. Browsers' canvases write baseline 4:2:0 JPEGs, and the browser interface always sends a small
+  device such a JPEG (`ui/web/app.js`, `fitForDevice`).
+- Otherwise the image is decoded to 8-bit gray, one byte per pixel, or to gray plus alpha (two bytes per pixel) when the file has
   an alpha channel. The gray value is the one stb_image computes:
   `(77 R + 150 G + 29 B) >> 8`, an integer form of the Rec. 601 weights. `lumaOf()` in `decode.h`
   (`(299 R + 587 G + 114 B + 500) / 1000`) is the reference formula; the decoder does not call it, and the two differ
@@ -97,9 +107,10 @@ Decoding:
 - For JPEG the EXIF orientation tag (0x0112, values 1..8) is read from the APP1 segment and applied (mirror and/or
   quarter turns), so the result is upright. A missing or invalid tag counts as 1. PNG and BMP are never rotated.
 - A decoder failure is `Corrupt`; a failed allocation is `OutOfMemory`.
-- The header is read with the reader of the format the signature names (`stbi__png_info`, `stbi__jpeg_info`,
-  `stbi__bmp_info`). `stbi_info_from_memory` would try JPEG first and allocate the JPEG decoder's state (about 18 KB)
-  for every file.
+- The header is read with the reader of the format the signature names (`stbi__png_info`, `stbi__bmp_info`; for a
+  JPEG the frame header is found by walking the markers, `jpegFrame`, with stb_image's checks: SOF0..2, 8-bit, 1, 3 or
+  4 components, sampling 1..4, the exact segment length). `stbi_info_from_memory` would try JPEG first and allocate the
+  JPEG decoder's state (about 18 KB) for every file, and `stbi__jpeg_info` allocates it for a JPEG.
 - **Decode budget** (REQ-CHAT-20261205-018 step 2.3). `estimateDecodeMemory()` replays from the header alone what
   stb_image 2.30 allocates and frees, in order, for this file: for a PNG the IDAT buffer (grown by doubling from the
   first chunk or 4 KB), the zlib output (a first guess, doubled while an interlaced file needs more; a reallocation
@@ -107,7 +118,8 @@ Decoding:
   conversion to the channels asked for (and from 16 to 8 bits); for a JPEG the decoder's state, every component's
   samples padded to whole MCUs (plus 2 bytes per sample of coefficients when progressive), the line buffers and the
   output; for a BMP the picture at 3 or 4 channels and its reduction. Then the grey picture beside stb's result and
-  an EXIF quarter turn. Each block is charged 16 bytes of heap bookkeeping. The result is the peak held at once and
+  an EXIF quarter turn; for a baseline JPEG TJpgDec's work area, the picture and the turn. Each block is charged 16
+  bytes of heap bookkeeping. The result is the peak held at once and
   the largest single block. On the host it is at most 0.7 % above the counted peak of a real decode for 22 kinds of
   file (`image_decode_memory_estimate_covers_what_the_decode_takes`).
 - When the limits can tell the heap (`ResourceLimits::heapNow`; the firmware reads `MALLOC_CAP_8BIT`), `decodeImage`
@@ -120,7 +132,12 @@ Decoding:
   `OutOfMemory`, so an oversized request does not reset the device.
 
 Storing (`Library::storeImage`): the image is reduced by area averaging so that its long side does not exceed
-`maxNormalizedDim` (never enlarged) and is written in the stored format:
+`maxNormalizedDim` (never enlarged) and is written in the stored format (below). On the device, with the pictures on
+the memory card (`Library::setStaging`), an import writes the picture and its thumbnail to the internal store first
+(`/tmp/import.gray`, `/tmp/import.thumb`), releases them, and only then has the card mounted and copies them to it in
+1 KB pieces (`Library::storeStaged`): the card's mount takes a 22.8 KB block, and with the access point on the
+picture, the upload and the card's buffers do not fit in the heap together. The card rests (`relax`) while the
+picture is decoded. The staged files are removed whether the import succeeds or not.
 
 ```
 "SOTG" | u16 width | u16 height | width*height gray bytes | u32 CRC-32
@@ -653,7 +670,10 @@ On the ESP32 the stored artwork is never larger than the widest working image.
 starts and gives it back when the conversion ends. Its size is what the conversion needs, at most `scratchArenaBytes`:
 for Lines the picture with the canvas, the canvas with stages A-C at Tier 1 (31 KB) and the route at Tier 1 (44 KB),
 the heap keeping 14 KB beside it; for Pattern and Crosshatch the picture with the canvas and then the canvas with the
-mask, at 160 px when the heap keeps 24 KB beside it, else at 112 px (noted). It is made of up to four heap blocks,
+mask, at 160 px when the heap keeps 28 KB beside it, else at 112 px (noted; keeping 28 KB, or 24 KB rather than not
+converting). With the Wi-Fi on the conversion leaves the network 8 KB more (`kWifiHeapKeep`): the arena is that much
+smaller, though not below 25 KB, and the stages' work memory keeps 28 KB of heap instead of 20 KB; should the
+conversion run out of memory so, it is made again without the network's share before the arena is given up. It is made of up to four heap blocks,
 the largest first, when no single block is large enough (after the access point has been on); each allocation is
 placed within one. A block is placed at the top of its free block when 8 KB of heap stay free meanwhile, so that what
 the other tasks allocate during the conversion lands below it. `GrayImage`, `BitImage` and the line stages' arrays are
@@ -664,6 +684,14 @@ largest (`readGrayFileWithin`: the mean of the stored pixels each covers), with 
 are written to `/tmp/work-tone.gray` and `/tmp/work-mask.gray` and read back for a preview
 (`Application::convertedImage`); nothing large stays on the heap between conversions. When the attempt with the arena
 runs out of memory the conversion runs once more without it at the reduced width.
+
+Nothing the conversion allocates may outlive it inside the arena's block: a small block left there splits it, and
+the next conversion finds a smaller largest block (on the board 57,332 bytes fell to 38,900 after the first
+conversion, firmware ecdab20). The log keeps its entries in a text ring allocated once (`core/diagnostics/logger.*`:
+80 bytes of text per entry, an entry allocates nothing), the line tiers' table is made at start-up, a style's dots
+are given back once the path is planned, and the note handed to the workspace is copied out of the block. The host
+model counts what the conversion's task leaves (none, in every model test); the console's `heapmap` shows what
+splits the block on the board.
 
 **Where the path goes.** The planner does not build the path in memory. It hands each point, once it is final, to a
 sink (`IPathSink`, `planPathTo`): repeated points are dropped and collinear segments merged on the way (only the newest

@@ -463,6 +463,42 @@ embedded limits. "Before" is the code of 3689524 on the same model.
 The board's figures will replace these (steps in the commit message of
 REQ-CHAT-20261205-017).
 
+### The access point's share, the import and the decoder on the model (2026-12-06)
+
+Host figures, not board figures, the same model and build kind (`SOT_MEMLAB=1
+sot_unit_tests memory_with_the_access_point memory_a_phone image_baseline`).
+With the access point on a conversion leaves the network 8 KB more of the
+heap (`kWifiHeapKeep`, after the board went down to 2,564 bytes free during a
+line drawing with it on). Lines, Pattern, Lines from the same heap:
+
+| Idle free (model) | Access point | Lines | Pattern | Lines again |
+|---|---|---|---|---|
+| 80 KB | off | Tier 1, lowest free 9,908 | 112 px, 15,920 | Tier 1, 9,600 |
+| 80 KB | on | Tier 1, 14,084 | 112 px, 18,176 | Tier 3, 17,428 |
+| 64 KB | off | Tier 3, 5,392 | 112 px, 13,560 | Tier 3, 8,072 |
+| 64 KB | on | Tier 4, 14,828 | 112 px, 14,440 | Tier 4, 13,916 |
+
+In every run the conversion's task left nothing allocated ("left by the
+task" 0); the largest block after the first conversion is still below the
+idle one (77,824 to 63,488 at 80 KB, access point off) because of the
+model's simulated other tasks, a ring of 24 small blocks they allocate during
+the conversion (calibrated to the board's drift), which land in the arena's
+block. Whether the board has such blocks, and whose they are, `heapmap`
+shows.
+
+A 160 x 120 JPEG of 10,284 bytes uploaded with the access point on and a
+memory card (its mount: one 22,792-byte block): through the internal store it
+imports with 52 KB free (lowest free 12,892) and 48 KB free (8,844);
+written directly it fails at both ("Not enough memory to import this image",
+"The memory card could not be mounted").
+
+Baseline JPEGs through TJpgDec, the heap the decode takes (the picture, its
+5 KB work area, 16 bytes per block counted): 30,736 B at 160 x 160 at 4:4:4
+and 4:2:0 (stb_image: 121,240 B and 82,840 B), 24,336 B at 160 x 120 4:2:0,
+21,000 B at 157 x 101; the picture differs from stb_image's luma by 0.48 to
+0.51 levels on average, 1 at most. A JPEG's header is now read without
+stb_image's 18,568-byte decoder state.
+
 Heap figures are for memory that `malloc`/`new` can actually use
 (`MALLOC_CAP_8BIT`); the larger numbers printed by the boot line include a
 32-bit-only region.
@@ -500,8 +536,8 @@ an upload holds as well. They agree with the audit's separate harness
 | grey PNG 160×160 | 11,854 B | 51,704 B |
 | RGB PNG 160×160 | 17,715 B | 154,744 B |
 | RGBA PNG 160×160 | 18,581 B | 206,264 B |
-| JPEG q95 160×160, 4:4:4 (grey or colour picture) | 5–10 KB | 121,240 B |
-| JPEG q75 160×160, 4:2:0 | 3,153 B | 82,840 B |
+| JPEG q95 160×160, 4:4:4 (grey or colour picture) | 5–10 KB | 121,240 B (TJpgDec since 2026-12-06: 30,736 B) |
+| JPEG q75 160×160, 4:2:0 | 3,153 B | 82,840 B (TJpgDec since 2026-12-06: 30,736 B) |
 | BMP 160×160, 8-bit palette | 26,678 B | 102,416 B |
 
 Every algorithm and style at its densest settings on the four built-in

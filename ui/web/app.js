@@ -132,9 +132,13 @@ async function fitForDevice(file) {
     if (file.size > lim.max_upload_bytes) throw new Error('This SVG is ' + bytes(file.size) + '; this device accepts at most ' + bytes(lim.max_upload_bytes) + ' in one upload. Copy larger drawings to the memory card\'s gallery instead.');
     return file;
   }
+  // A small device decodes a baseline JPEG in little more than the picture's own memory, a PNG
+  // or a progressive JPEG in several times that (more than it has with Wi-Fi on): it always gets
+  // a JPEG made here (canvas JPEGs are baseline). A desktop keeps the file when it fits.
+  const small = lim.max_upload_bytes < 1024 * 1024;
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, lim.max_source_dim / Math.max(bmp.width, bmp.height), Math.sqrt(lim.max_source_pixels / (bmp.width * bmp.height)));
-  if (scale >= 1 && file.size <= lim.max_upload_bytes) return file;
+  if (!small && scale >= 1 && file.size <= lim.max_upload_bytes) return file;
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.floor(bmp.width * scale));
   c.height = Math.max(1, Math.floor(bmp.height * scale));
@@ -142,12 +146,10 @@ async function fitForDevice(file) {
   g.fillStyle = '#fff';
   g.fillRect(0, 0, c.width, c.height);
   g.drawImage(bmp, 0, 0, c.width, c.height);
-  // A small device decodes a JPEG in a fraction of the memory a PNG needs (its luma only, no
-  // full-size inflate buffer), so it gets a JPEG; a desktop keeps the lossless PNG.
-  const small = lim.max_upload_bytes < 1024 * 1024;
+  // A desktop gets the lossless PNG when it fits.
   let blob = small ? null : await new Promise((res) => c.toBlob(res, 'image/png'));
   if (!blob || blob.size > lim.max_upload_bytes) blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
-  $('uploadInfo').textContent = 'Reduced to ' + c.width + ' x ' + c.height + ' for this device';
+  $('uploadInfo').textContent = (scale < 1 ? 'Reduced to ' : 'Sent as ') + c.width + ' x ' + c.height + ' for this device';
   return blob;
 }
 $('upload').onchange = run(async (ev) => {

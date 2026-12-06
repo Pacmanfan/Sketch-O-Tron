@@ -232,7 +232,7 @@ void SdCardFileSystem::streamClosed() {
 #define SOT_CARD_OP(failure, what)                                  \
     if (!present_ || !lock_) return failure;                         \
     CardLock l(lock_);                                               \
-    if (!mounted_) lastMountFor_ = std::string(__func__) + " " + what; \
+    if (!mounted_) snprintf(lastMountFor_, sizeof(lastMountFor_), "%s %s", __func__, (what).c_str()); \
     if (!mount()) return failure;                                    \
     lastUseMs_ = millis();
 

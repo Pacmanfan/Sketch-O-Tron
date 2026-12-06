@@ -1,7 +1,10 @@
 #include "image/decode.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <new>
 
 // stb_image's allocations go through these, so that a decode that fails for
 // want of memory is reported as that and not as a damaged file (stb reports
@@ -48,6 +51,7 @@ void* stbRealloc(void* p, size_t n) {
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
+#include "tjpgd/tjpgd.h"
 
 namespace sot {
 
@@ -137,12 +141,55 @@ namespace {
 // The header of a file whose format the signature has told: dimensions and
 // channels. stbi_info_from_memory would try every format, JPEG first, and
 // allocate the JPEG decoder's state (about 18 KB) for a PNG or a BMP too.
+// A JPEG's frame header (SOF0, SOF1 or SOF2: the ones stb_image decodes),
+// checked as stb_image checks it: `f` points at its precision byte. Read
+// here rather than by stb_image, whose header probe takes its whole 18 KB
+// decoder state from the heap.
+bool jpegFrame(const uint8_t* d, size_t len, uint8_t& marker, const uint8_t*& f) {
+    if (len < 4 || d[0] != 0xFF || d[1] != 0xD8) return false;
+    for (size_t i = 2; i + 4 <= len;) {
+        if (d[i] != 0xFF) return false;
+        const uint8_t m = d[i + 1];
+        if (m == 0xFF) {   // fill byte
+            i++;
+            continue;
+        }
+        if (m == 0xD9 || m == 0xDA) return false;   // no frame header before the image data
+        const size_t seg = (size_t(d[i + 2]) << 8) | d[i + 3];
+        if (seg < 2 || i + 2 + seg > len) return false;
+        if (m >= 0xC0 && m <= 0xCF && m != 0xC4 && m != 0xC8 && m != 0xCC) {
+            if (m > 0xC2 || seg < 8) return false;   // lossless, hierarchical, arithmetic coding
+            const uint8_t* p = d + i + 4;
+            const size_t nf = p[5];
+            if (p[0] != 8 || (nf != 1 && nf != 3 && nf != 4) || seg != 8 + 3 * nf) return false;
+            if (!((p[1] << 8) | p[2]) || !((p[3] << 8) | p[4])) return false;
+            for (size_t c = 0; c < nf; c++) {
+                const unsigned hv = p[6 + 3 * c + 1], tq = p[6 + 3 * c + 2];
+                if ((hv >> 4) < 1 || (hv >> 4) > 4 || (hv & 15) < 1 || (hv & 15) > 4 || tq > 3) return false;
+            }
+            marker = m;
+            f = p;
+            return true;
+        }
+        i += 2 + seg;
+    }
+    return false;
+}
+
 bool headerInfo(const uint8_t* data, size_t len, ImageFormat format, int& w, int& h, int& comp) {
     stbi__context s;
     stbi__start_mem(&s, data, static_cast<int>(len));
     switch (format) {
         case ImageFormat::Png: return stbi__png_info(&s, &w, &h, &comp) != 0;
-        case ImageFormat::Jpeg: return stbi__jpeg_info(&s, &w, &h, &comp) != 0;
+        case ImageFormat::Jpeg: {
+            uint8_t marker = 0;
+            const uint8_t* f = nullptr;
+            if (!jpegFrame(data, len, marker, f)) return false;
+            h = (f[1] << 8) | f[2];
+            w = (f[3] << 8) | f[4];
+            comp = f[5] >= 3 ? 3 : 1;
+            return true;
+        }
         case ImageFormat::Bmp: return stbi__bmp_info(&s, &w, &h, &comp) != 0;
         default: return false;
     }
@@ -322,6 +369,80 @@ bool replayJpeg(const uint8_t* d, size_t len, int want, HeapReplay& m, size_t& r
     return false;
 }
 
+// ---- baseline JPEG in a small work area (TJpgDec, third_party/tjpgd) ------------
+// stb_image holds every component of a JPEG whole and its own 18 KB state:
+// a 160 x 160 picture from the phone (4:2:0, quality 90) needs 83 KB, more
+// than the device ever has free. TJpgDec decodes it block by block in
+// kTinyJpegPool bytes, writing the luma straight into the grey picture, so
+// the decode needs the picture and 5 KB (REQ-CHAT-20261205-017). It reads
+// baseline files with the usual samplings; anything else goes to stb_image.
+const size_t kTinyJpegPool = 5 * 1024;
+
+// True when the frame header is one TJpgDec decodes: baseline (SOF0/SOF1),
+// grey or Y/Cb/Cr, luma sampled 1x1, 2x1 or 2x2, chroma 1x1.
+bool tinyJpegReads(const uint8_t* d, size_t len) {
+    uint8_t marker = 0;
+    const uint8_t* f = nullptr;
+    if (!jpegFrame(d, len, marker, f) || marker == 0xC2) return false;
+    if (f[5] == 1) return true;
+    if (f[5] != 3) return false;
+    const uint8_t ys = f[7];
+    return (ys == 0x11 || ys == 0x21 || ys == 0x22) && f[10] == 0x11 && f[13] == 0x11;
+}
+
+struct TinyJpegSource {
+    const uint8_t* data;
+    size_t len, pos;
+    GrayImage* out;
+};
+size_t tinyJpegInput(JDEC* jd, uint8_t* buf, size_t n) {
+    TinyJpegSource& s = *static_cast<TinyJpegSource*>(jd->device);
+    n = std::min(n, s.len - s.pos);
+    if (buf) memcpy(buf, s.data + s.pos, n);
+    s.pos += n;
+    return n;
+}
+int tinyJpegOutput(JDEC* jd, void* bitmap, JRECT* r) {
+    TinyJpegSource& s = *static_cast<TinyJpegSource*>(jd->device);
+    const uint8_t* src = static_cast<const uint8_t*>(bitmap);
+    const size_t w = static_cast<size_t>(r->right - r->left + 1);
+    for (unsigned y = r->top; y <= r->bottom; y++, src += w) memcpy(&s.out->at(r->left, static_cast<int>(y)), src, w);
+    return 1;
+}
+
+// Decodes into `out` (w x h, from the header). False with `st` set when it
+// cannot: Unsupported when stb_image should try (a frame TJpgDec does not
+// read, too little work area), else the reason.
+bool decodeTinyJpeg(const uint8_t* data, size_t len, int w, int h, GrayImage& out, Status& st) {
+    std::unique_ptr<uint8_t[]> pool(new (std::nothrow) uint8_t[kTinyJpegPool]);
+    if (!pool) {
+        st = makeError(ErrorCode::OutOfMemory, "Not enough memory to decode the image");
+        return false;
+    }
+    TinyJpegSource src{data, len, 0, &out};
+    JDEC jd;
+    JRESULT rc = jd_prepare(&jd, tinyJpegInput, pool.get(), kTinyJpegPool, &src);
+    if (rc == JDR_FMT3 || rc == JDR_MEM1 || rc == JDR_MEM2) {
+        st = makeError(ErrorCode::Unsupported, "");
+        return false;
+    }
+    if (rc != JDR_OK || jd.width != w || jd.height != h) {
+        st = makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged or unsupported file)");
+        return false;
+    }
+    if (!out.create(w, h)) {
+        st = makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+        return false;
+    }
+    rc = jd_decomp(&jd, tinyJpegOutput, 0);
+    if (rc != JDR_OK) {
+        out.clear();
+        st = makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged or unsupported file)");
+        return false;
+    }
+    return true;
+}
+
 // stbi__bmp_load: the picture at 3 or 4 channels, then reduced to `want`.
 bool replayBmp(const uint8_t* d, size_t len, int want, HeapReplay& m, size_t& result) {
     if (len < 30) return false;
@@ -365,6 +486,19 @@ DecodeMemory estimateDecodeMemory(const uint8_t* data, size_t len) {
     switch (format) {
         case ImageFormat::Png: ok = replayPng(data, len, want, m, px); break;
         case ImageFormat::Jpeg:
+            if (tinyJpegReads(data, len)) {   // TJpgDec: its work area, then the picture it writes into
+                m.add(kTinyJpegPool);
+                m.add(static_cast<size_t>(w) * static_cast<size_t>(h));
+                m.sub(kTinyJpegPool);
+                static const int turns[9] = {0, 0, 0, 2, 2, 3, 1, 1, 3};
+                if (turns[jpegOrientation(data, len)]) {
+                    m.add(static_cast<size_t>(w) * static_cast<size_t>(h));
+                    m.sub(static_cast<size_t>(w) * static_cast<size_t>(h));
+                }
+                need.peakBytes = m.peak;
+                need.largestBlock = m.largest;
+                return need;
+            }
             m.add(sizeof(stbi__jpeg));   // the header probes' and stbi__jpeg_test's decoder state, given back at once
             m.sub(sizeof(stbi__jpeg));
             ok = replayJpeg(data, len, want, m, px);
@@ -433,6 +567,17 @@ Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits
                                                          std::to_string((need.peakBytes + 1023) / 1024) + " KB, " +
                                                          std::to_string(freeBytes / 1024) + " KB are free (largest block " +
                                                          std::to_string(largestFree / 1024) + " KB)");
+    }
+    if (info.format == ImageFormat::Jpeg && tinyJpegReads(data, len)) {
+        GrayImage img;
+        if (decodeTinyJpeg(data, len, w, h, img, st)) {
+            st = applyOrientation(img, info.orientation);
+            if (!st.ok()) return st;
+            out = std::move(img);
+            if (infoOut) *infoOut = info;
+            return Status::Ok();
+        }
+        if (st.code != ErrorCode::Unsupported) return st;
     }
     tAllocFailed = false;
     stbi_uc* px = stbi_load_from_memory(data, static_cast<int>(len), &w, &h, &comp, want);

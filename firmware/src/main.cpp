@@ -16,7 +16,10 @@
 //   async_tcp      HTTP/WebSocket; enters the application under appLock
 #include <Arduino.h>
 
+#include <esp_heap_caps.h>
+
 #include <algorithm>
+#include <cstring>
 #include <mutex>
 #include <new>
 
@@ -69,6 +72,113 @@ void bootHeap(const char* phase) {
                   static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
 }
 
+// ---- heapmap (console): what splits the heap's large free blocks ----------------
+// After a conversion the block its arena was cut from should be whole again
+// (REQ-CHAT-20261205-017). This lists, per heap region, every free block of
+// 2 KB or more and, between two of them, the few used blocks that keep them
+// apart, with their address, size and first bytes: text shows what made it
+// (a log line, a file name), a word like 3f4xxxxx or 400dxxxx is a pointer
+// to look up in firmware.elf of the same build (xtensa-esp32-elf-addr2line
+// or nm). Longer runs of used blocks are only counted. The walk holds the
+// heap's lock, so it records into a list on this task's stack and prints
+// afterwards; it allocates nothing.
+struct HeapMapEntry {
+    uint32_t addr, size;
+    uint8_t kind;          // 0 free, 1 used, 2 region (size: its length), 3 a run of used blocks (size: their bytes, head[0]: their number)
+    uint8_t head[32];      // a used block's first bytes (with heap poisoning, 8 of them are the allocator's header)
+};
+struct HeapMap {
+    static const int kRun = 6;
+    HeapMapEntry* out;
+    int cap = 0, count = 0, dropped = 0;
+    HeapMapEntry run[kRun];   // the used (and small free) blocks since the last large free block
+    int runCount = 0;
+    uint32_t runBytes = 0;
+    bool afterLarge = false;  // a large free block came before them
+    intptr_t region = 0;
+    void add(const HeapMapEntry& e) {
+        if (count < cap) out[count++] = e;
+        else dropped++;
+    }
+};
+const uint32_t kMapLargeFree = 2048;
+bool heapMapWalk(walker_heap_into_t heap, walker_block_info_t b, void* user) {
+    HeapMap& m = *static_cast<HeapMap*>(user);
+    if (heap.start != m.region) {
+        m.region = heap.start;
+        m.runCount = 0;
+        m.runBytes = 0;
+        m.afterLarge = false;
+        HeapMapEntry r = {};
+        r.addr = static_cast<uint32_t>(heap.start);
+        r.size = static_cast<uint32_t>(heap.end - heap.start);
+        r.kind = 2;
+        m.add(r);
+    }
+    if (!b.used && b.size >= kMapLargeFree) {
+        if (m.afterLarge && m.runCount <= HeapMap::kRun && m.runBytes <= kMapLargeFree) {
+            for (int i = 0; i < m.runCount; i++) m.add(m.run[i]);   // what splits two large free blocks
+        } else if (m.runCount) {
+            HeapMapEntry r = {};
+            r.addr = m.run[0].addr;
+            r.size = m.runBytes;
+            r.kind = 3;
+            r.head[0] = static_cast<uint8_t>(std::min(m.runCount, 255));
+            m.add(r);
+        }
+        HeapMapEntry f = {};
+        f.addr = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(b.ptr));
+        f.size = static_cast<uint32_t>(b.size);
+        m.add(f);
+        m.afterLarge = true;
+        m.runCount = 0;
+        m.runBytes = 0;
+        return true;
+    }
+    if (m.runCount < HeapMap::kRun) {
+        HeapMapEntry& e = m.run[m.runCount];
+        e = HeapMapEntry();
+        e.addr = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(b.ptr));
+        e.size = static_cast<uint32_t>(b.size);
+        e.kind = b.used ? 1 : 0;
+        if (b.used) memcpy(e.head, b.ptr, std::min<size_t>(sizeof(e.head), b.size));
+    }
+    m.runCount++;
+    m.runBytes += static_cast<uint32_t>(b.size);
+    return true;
+}
+void printHeapMap() {
+    HeapMapEntry list[72];
+    HeapMap m;
+    m.out = list;
+    m.cap = static_cast<int>(sizeof(list) / sizeof(list[0]));
+    heap_caps_walk(MALLOC_CAP_8BIT, heapMapWalk, &m);
+    Serial.printf("heapmap: free %u largest %u (free blocks of %u bytes and more, and the used blocks between them)\n",
+                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+                  static_cast<unsigned>(kMapLargeFree));
+    for (int i = 0; i < m.count; i++) {
+        const HeapMapEntry& e = list[i];
+        if (e.kind == 2) {
+            Serial.printf("region %08x-%08x %u bytes\n", static_cast<unsigned>(e.addr), static_cast<unsigned>(e.addr + e.size), static_cast<unsigned>(e.size));
+        } else if (e.kind == 3) {
+            Serial.printf("  ... %u blocks, %u bytes, from %08x\n", static_cast<unsigned>(e.head[0]), static_cast<unsigned>(e.size), static_cast<unsigned>(e.addr));
+        } else if (e.kind == 0) {
+            Serial.printf("  free %6u at %08x\n", static_cast<unsigned>(e.size), static_cast<unsigned>(e.addr));
+        } else {
+            char text[sizeof(e.head) + 1];
+            const size_t n = std::min<size_t>(sizeof(e.head), e.size);
+            for (size_t k = 0; k < n; k++) text[k] = e.head[k] >= 32 && e.head[k] < 127 ? static_cast<char>(e.head[k]) : '.';
+            text[n] = 0;
+            uint32_t w[6] = {};
+            memcpy(w, e.head, std::min<size_t>(sizeof(w), n));
+            Serial.printf("  used %6u at %08x  %08x %08x %08x %08x %08x %08x  \"%s\"\n", static_cast<unsigned>(e.size), static_cast<unsigned>(e.addr),
+                          static_cast<unsigned>(w[0]), static_cast<unsigned>(w[1]), static_cast<unsigned>(w[2]), static_cast<unsigned>(w[3]),
+                          static_cast<unsigned>(w[4]), static_cast<unsigned>(w[5]), text);
+        }
+    }
+    Serial.printf("heapmap end: %d entries%s\n", m.count, m.dropped ? " (more not shown)" : "");
+}
+
 void logSink(const LogEntry& e, void*) {
     Serial.printf("[%8.3f] %-5s %-8s %s\n", static_cast<double>(e.timeMs) / 1000.0, logLevelName(e.level), e.tag.c_str(), e.message.c_str());
 }
@@ -87,7 +197,7 @@ void motionTask(void*) {
 // Serial console (115200 baud) for bring-up, measurement and automated
 // checks of the real device. It goes through the same validated API as the
 // browser; it is not a second control path.
-//   status | diag | heap | lvmem | where | screen <n> | settings <category> | tap <x> <y>
+//   status | diag | heap | heapmap | lvmem | where | screen <n> | settings <category> | tap <x> <y>
 //   api <METHOD> <path> [json-body]
 bool touchLog = false;   // console "touchlog 1": print raw touch readings
 
@@ -175,7 +285,7 @@ void serialConsole() {
             if (sdCard.present())
                 Serial.printf("sd: %s card, total %llu bytes, used %llu bytes; artwork and jobs are on the card; mounted now: %d, mounts since start: %u (last for: %s); "
                               "read streams open %d, most at once %d, file slots %d\n",
-                              sdCard.cardType(), sdCard.totalBytes(), sdCard.usedBytes(), sdCard.mounted() ? 1 : 0, sdCard.mountCount(), sdCard.lastMountFor().c_str(),
+                              sdCard.cardType(), sdCard.totalBytes(), sdCard.usedBytes(), sdCard.mounted() ? 1 : 0, sdCard.mountCount(), sdCard.lastMountFor(),
                               sdCard.openStreams(), sdCard.mostStreams(), SOT_SD_MAX_FILES);
             else
                 Serial.printf("sd: no card was found at start-up; internal storage in use (%u of %u bytes used)\n",
@@ -191,6 +301,8 @@ void serialConsole() {
             for (const StageHeapInfo& st : d.stages)
                 Serial.printf("  last conversion, %-8s lowest free %u, largest block at its end %u\n", st.stage, static_cast<unsigned>(st.minFreeHeap),
                               static_cast<unsigned>(st.largestBlockAtEnd));
+        } else if (cmd == "heapmap") {
+            printHeapMap();
         } else if (cmd == "tasks") {
             // Every task's stack high-water mark (bytes never used), lowest first.
             RuntimeDiagnostics d = espSystem.runtime();
@@ -231,7 +343,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | heapmap | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }

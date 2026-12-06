@@ -63,8 +63,8 @@ the simulator, the command-line tools and the regression suite all call it.
 
 ## Dependency rules
 
-* `core/` includes nothing outside `core/` and `third_party/stb` (image
-  decoding). It has no Arduino, ESP-IDF, LVGL, POSIX or X11 include.
+* `core/` includes nothing outside `core/`, `third_party/stb` and
+  `third_party/tjpgd` (image decoding; TJpgDec for baseline JPEG, ADR-000219). It has no Arduino, ESP-IDF, LVGL, POSIX or X11 include.
   Checked by invariant `core-portable`.
 * `ui/cyd/` depends on `core/` and LVGL only. It never calls the motion
   engine's step functions or a stepper driver. Checked by invariant
@@ -161,6 +161,7 @@ simulator/       desktop simulator: src/, include/ (platform back ends, workbenc
 tests/           unit/ integration/ simulator/ image_regression/ web/ support/
 examples/        sample artwork, conversion profiles, drawing jobs
 third_party/stb/ pinned stb_image and stb_image_write
+third_party/tjpgd/ TJpgDec R0.03 (baseline JPEG, grey output; README.md has its origin and licence)
 hardware/        reference CAD and the backup of the board's original flash (not part of the build)
 docs/            this documentation; docs/requirements, docs/decisions: process records
 scripts/, tools/ the development-control framework (AGENTS.md), not product code

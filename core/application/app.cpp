@@ -42,7 +42,19 @@ const size_t kMinWorkMemory = 6 * 1024;
 // is not taken at all when it would be smaller than the minimum (the images
 // then come from the heap, as without an arena).
 const size_t kScratchHeapKeep = 14 * 1024;
-const size_t kRasterHeapKeep = 24 * 1024;   // the other looks' planning (dots, hatch runs, the path's buffers) beside their images
+// The other looks' planning (dots, hatch runs, the path's buffers) beside
+// their images: the board went down to 5,584 bytes free with 24 KB here
+// (Pattern of the Celtic Knot, tmp/memtest/looks3-ecdab20.log).
+const size_t kRasterHeapKeep = 28 * 1024;
+const size_t kRasterHeapLeast = 24 * 1024;   // and what it settles for rather than not converting at all
+// While the Wi-Fi is on, its stack and the web server take memory as
+// requests come (received frames, a request's answer): a conversion leaves
+// this much more of the heap alone, beside the reserves above. Without it a
+// line drawing with the access point on took the heap down to 2,564 bytes
+// (tmp/memtest/after-ecdab20.log). Kept only while the conversion can still
+// be made: rather than fail, the arena takes it back, down to the least that
+// is worth taking (reserveScratchFor).
+const size_t kWifiHeapKeep = 8 * 1024;
 const size_t kScratchSlack = 1024;
 const size_t kMinScratch = 24 * 1024;   // the whole arena
 const size_t kMinSegment = 12 * 1024;   // one of its blocks (a canvas, a mask, the route's arrays)
@@ -64,6 +76,7 @@ struct Application::ProcessResult {
     std::string sourceFile;   // read by the task into the arena (when not empty) instead of `source`
     bool useArena = false;
     bool park = false;   // the images are parked on the internal store at the end (the device)
+    bool wifi = false;   // the network was on when it started: the heap keeps kWifiHeapKeep more
     int wantedWidth = 0;
     int sourceW = 0, sourceH = 0;   // the stored picture's size (the arena's sizing)
     uint64_t pathStorage = 0;       // what the path's scratch file may take
@@ -94,6 +107,8 @@ Application::Application(const Platform& platform)
       motion_(position_, log_),
       sim_(platform.simHistory) {
     log_.setTimeSource(logTime, p_.clock);
+    // With the pictures on a memory card, an import goes through the internal store.
+    if (p_.limits.scratchArenaBytes != 0) library_.setStaging(p_.fs);
     if (!p_.power) p_.power = &nullPower_;
     if (!p_.tasks) p_.tasks = &inlineRunner_;
 }
@@ -147,6 +162,10 @@ void Application::applyMachine() {
 Status Application::start() {
     if (!p_.fs || !p_.clock || !p_.system) return makeError(ErrorCode::InvalidArgument, "Platform is incomplete");
     log_.logf(LogLevel::Info, "app", "Sketch-O-Tron %s starting on %s", version(), p_.system->hardwareProfile().c_str());
+    // Tables made on first use are made now, while the heap is still in one
+    // piece, not by the first conversion beside its arena, where they would
+    // stay for good (REQ-CHAT-20261205-017).
+    (void)lineTiers();
 
     Status st = library_.init();
     if (!st.ok()) {
@@ -557,6 +576,9 @@ Status Application::startProcessing(bool withPath) {
     // The arena is sized from the platform's heap figures: none without them.
     job->park = p_.limits.scratchArenaBytes != 0 && p_.system && p_.system->memory().available;
     job->useArena = job->park && ws_.settings.algorithm() != Algorithm::Vector;
+    // The network's share is kept where the conversion sizes itself from the heap.
+    job->wifi = job->useArena && networkStatus().active;
+    wifiKeep_.store(job->wifi ? kWifiHeapKeep : 0);
     if (job->useArena) {
         st = prepareWorkingSource(job->sourceFile);
         if (const ArtworkMeta* am = library_.find(ws_.artworkId)) {
@@ -608,8 +630,12 @@ Status Application::startProcessing(bool withPath) {
         job->limits.workMemory = [](void* ctx) -> size_t {
             Application* self = static_cast<Application*>(ctx);
             const MemoryInfo mi = self->p_.system->memory();
-            const size_t spare = mi.freeHeap > kHeapReserve ? mi.freeHeap - kHeapReserve : 0;
-            return std::max<size_t>(std::min<size_t>(spare, mi.largestBlock), kMinWorkMemory);
+            const size_t wifi = self->wifiKeep_.load();
+            const size_t reserve = kHeapReserve + wifi;
+            const size_t spare = mi.freeHeap > reserve ? mi.freeHeap - reserve : 0;
+            // The least it works with never takes the network's share.
+            const size_t floor = std::min<size_t>(kMinWorkMemory, mi.freeHeap > wifi ? mi.freeHeap - wifi : 0);
+            return std::max<size_t>(std::min<size_t>(spare, mi.largestBlock), floor);
         };
         job->limits.workMemoryCtx = this;
     }
@@ -672,9 +698,24 @@ void Application::runProcessing() {
     // With an arena: a first attempt with the images in it; should that run
     // out of memory beside it, one more at the reduced width with them on the
     // heap, so that a look never fails where it worked without an arena.
-    for (int attempt = 0; attempt < 2; attempt++) {
-        const bool withArena = r.useArena && attempt == 0;
-        if (attempt > 0) {
+    // With the Wi-Fi on the first attempt leaves the network its share
+    // (kWifiHeapKeep); should that leave too little, the conversion is made
+    // again without it before the arena is given up: a look does not fail
+    // for the network's share.
+    const bool keptNetwork = r.wifi;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        if (attempt == 1 && !keptNetwork) continue;
+        const bool withArena = r.useArena && attempt < 2;
+        if (attempt == 1) {
+            out = PipelineOutput();
+            r.source.clear();
+            scratch_.release();
+            r.path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, r.pathStorage);
+            r.progress->percent.store(0);
+            r.wifi = false;
+            wifiKeep_.store(0);
+            log_.logf(LogLevel::Info, "app", "Converting again without the network's reserve: %s", r.status.message.c_str());
+        } else if (attempt == 2) {
             out = PipelineOutput();
             r.source.clear();
             scratch_.release();
@@ -695,12 +736,18 @@ void Application::runProcessing() {
             {
                 const bool inArena = withArena && scratch_.reserved();
                 ScratchScope scope(inArena ? &scratch_ : nullptr, ScratchArena::End::High);
-                r.status = readGrayFile(*p_.fs, r.sourceFile, r.source);
+                // The picture and the canvas made from it are held together
+                // for a moment: when neither the arena nor the heap has room for
+                // the canvas beside the whole picture, the picture is read smaller.
+                const size_t fit = inArena ? sourceRoomBesideCanvas(r) : static_cast<size_t>(-1);
+                r.status = fit == static_cast<size_t>(-1) ? readGrayFile(*p_.fs, r.sourceFile, r.source) : makeError(ErrorCode::OutOfMemory, "");
                 if (r.status.code == ErrorCode::OutOfMemory) {
                     // No free block holds the whole picture (a heap split by a
                     // Wi-Fi cycle): it is read smaller, to fit the largest one.
                     const MemoryInfo mi = p_.system->memory();
-                    const size_t room = inArena ? scratch_.largestGap() : (mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0);
+                    const size_t room = fit != static_cast<size_t>(-1) ? fit
+                                        : inArena                        ? scratch_.largestGap()
+                                                                         : (mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0);
                     r.status = readGrayFileWithin(*p_.fs, r.sourceFile, room, r.source);
                     if (r.status.ok()) {
                         memoryNote += std::string(memoryNote.empty() ? "" : " ") + "Memory is low: the picture was read at " +
@@ -792,6 +839,13 @@ void Application::finishProcessing() {
         return;
     }
     ws_.converted = std::move(r->converted);
+    // A string kept from the conversion was made wherever the heap had room
+    // while it ran, often in the block the arena was cut from; a copy made
+    // now goes where the heap has room now, and that block is whole again.
+    if (!ws_.converted.note.empty()) {
+        std::string copy(ws_.converted.note.data(), ws_.converted.note.size());
+        ws_.converted.note.swap(copy);
+    }
     if (!r->note.empty()) ws_.note += (ws_.note.empty() ? "" : " ") + r->note;
     ws_.hasConversion = true;
     ws_.convertMs = r->convertMs;
@@ -822,6 +876,34 @@ void Application::finishProcessing() {
 // they use for planning (kRasterHeapKeep), else at the reduced width, which
 // is noted. Without room for an arena the images come from the heap (and
 // the width follows lowMemoryThreshold, as without an arena).
+// The canvas a job's picture is framed into, in bytes (8-byte blocks).
+size_t Application::canvasBytesFor(const ProcessResult& job, int width) const {
+    const int m0 = std::max(job.margin, 0);
+    const double aspect = static_cast<double>(std::max(job.drawWidth - 2 * m0, 1)) / std::max(job.drawHeight - 2 * m0, 1);
+    ResourceLimits l = job.limits;
+    l.maxWorkingWidth = width;
+    const FramePlacement p = framePlacement(std::max(job.sourceW, 1), std::max(job.sourceH, 1), job.settings, aspect, l);
+    return (static_cast<size_t>(p.canvasW) * static_cast<size_t>(p.canvasH) + 7) & ~static_cast<size_t>(7);
+}
+
+// How large the picture may be read so that its canvas still finds room
+// beside it, or -1 when the whole picture fits: in the arena (the picture at
+// one end of a block, the canvas in the rest of it or in another block) or,
+// for the canvas, in the heap.
+size_t Application::sourceRoomBesideCanvas(const ProcessResult& job) const {
+    const size_t none = static_cast<size_t>(-1);
+    if (job.sourceW <= 0 || job.sourceH <= 0 || job.vector) return none;
+    const size_t source = (static_cast<size_t>(job.sourceW) * static_cast<size_t>(job.sourceH) + 7) & ~static_cast<size_t>(7);
+    const size_t canvas = canvasBytesFor(job, job.limits.maxWorkingWidth);
+    size_t first = 0, second = 0;
+    scratch_.twoLargestGaps(first, second);
+    const MemoryInfo mi = p_.system->memory();
+    const bool heapHoldsCanvas = mi.available && mi.largestBlock >= canvas + kScratchSlack;
+    if (first >= source + canvas + 64 || (first >= source + 32 && (second >= canvas + 32 || heapHoldsCanvas))) return none;
+    if (first < canvas + 64 + 4096) return none;   // too little to be worth it: the reading's own fallback decides
+    return first - canvas - 64;
+}
+
 std::string Application::reserveScratchFor(ProcessResult& job) {
     const size_t limit = p_.limits.scratchArenaBytes;
     const MemoryInfo mem = p_.system->memory();
@@ -829,6 +911,7 @@ std::string Application::reserveScratchFor(ProcessResult& job) {
     // the heap has one that large, else in up to ScratchArena::kMaxSegments
     // (a heap split by the Wi-Fi's leftovers still lends its free memory).
     auto room = [&](size_t keep) -> size_t { return std::min<size_t>(mem.freeHeap > keep ? mem.freeHeap - keep : 0, limit); };
+    const size_t network = job.wifi ? kWifiHeapKeep : 0;
     // The largest block first: the picture needs one block for itself. A
     // block is taken whole when the arena needs it all (after a Wi-Fi cycle
     // the largest is about the picture's size), else what is still missing.
@@ -869,13 +952,8 @@ std::string Application::reserveScratchFor(ProcessResult& job) {
     // canvas with the mask (8-byte blocks); for Lines the canvas with the
     // line stages' memory at Tier 1, and the route's.
     const bool lines = job.settings.algorithm() == Algorithm::LineDrawing;
-    const int m0 = std::max(job.margin, 0);
-    const double aspect = static_cast<double>(std::max(job.drawWidth - 2 * m0, 1)) / std::max(job.drawHeight - 2 * m0, 1);
     auto need = [&](int width) -> size_t {
-        ResourceLimits l = job.limits;
-        l.maxWorkingWidth = width;
-        const FramePlacement p = framePlacement(std::max(job.sourceW, 1), std::max(job.sourceH, 1), job.settings, aspect, l);
-        const size_t canvas = (static_cast<size_t>(p.canvasW) * static_cast<size_t>(p.canvasH) + 7) & ~static_cast<size_t>(7);
+        const size_t canvas = canvasBytesFor(job, width);
         const size_t source = (static_cast<size_t>(job.sourceW) * static_cast<size_t>(job.sourceH) + 7) & ~static_cast<size_t>(7);
         if (lines) {
             const LineTier& t1 = lineTiers().front();
@@ -886,15 +964,23 @@ std::string Application::reserveScratchFor(ProcessResult& job) {
     if (lines) {
         // Only what Tier 1 needs, so that the heap keeps its reserve beside it;
         // with less, the tier follows what was taken (and the heap's work memory).
-        take(std::min(room(kScratchHeapKeep), need(job.limits.maxWorkingWidth)));
+        // The network's share makes the arena smaller, but not below the least
+        // worth taking: without an arena the line drawing cannot be made.
+        const size_t want = need(job.limits.maxWorkingWidth);
+        size_t target = std::min(room(kScratchHeapKeep + network), want);
+        if (target < kMinScratch + kScratchSlack) target = std::min({room(kScratchHeapKeep), want, kMinScratch + kScratchSlack});
+        take(target);
         return std::string();
     }
-    const size_t avail = room(kRasterHeapKeep);
+    // The full width with every reserve kept, else the reduced width, keeping
+    // the network's share and the raster looks' reserve while that is
+    // possible and less of it rather than not converting.
     const size_t full = need(job.limits.maxWorkingWidth);
-    if (avail >= full && take(full)) return lowerWorkingWidth(job, mem, false);
+    if (room(kRasterHeapKeep + network) >= full && take(full)) return lowerWorkingWidth(job, mem, false);
     const int reduced = std::min(job.limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth > 0 ? p_.limits.lowMemoryWorkingWidth : job.limits.maxWorkingWidth);
     const size_t small = need(reduced);
-    if (avail >= small && take(small)) {
+    for (size_t keep : {kRasterHeapKeep + network, kRasterHeapKeep, kRasterHeapLeast}) {
+        if (room(keep) < small || !take(small)) continue;
         if (reduced >= job.limits.maxWorkingWidth) return lowerWorkingWidth(job, mem, false);
         job.limits.maxWorkingWidth = reduced;
         return "Memory is low" + std::string(networkStatus().active ? " while Wi-Fi is on" : "") + ": converted at reduced size (" +
@@ -966,6 +1052,8 @@ void Application::parkConverted(Converted& c) {
         c.parkedWidth = w;
         c.parkedHeight = h;
     }
+    // The dots (stippling, halftone) were only needed to plan the path.
+    std::vector<Dot>().swap(c.dots);
 }
 
 void Application::removeParked() {

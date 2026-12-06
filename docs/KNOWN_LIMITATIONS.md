@@ -105,9 +105,17 @@ Measured figures are in `docs/PERFORMANCE.md`.
   before decoding, with what it needs and what is free (REQ-CHAT-20261205-018
   step 2.3): a 160 × 160 RGB PNG needs about 155 KB, an RGBA one about
   206 KB, an interlaced RGB one about 200 KB, a progressive JPEG about
-  160 KB; the JPEG the browser sends about 70–85 KB. The estimate is checked
-  against real decodes on the host only; the 8 KB left free beside a decode
-  has not yet been measured on the board.
+  160 KB. The baseline JPEG the browser sends is decoded by TJpgDec in the
+  picture and 5 KB (about 31 KB at 160 × 160, REQ-CHAT-20261205-017), so it
+  fits with the access point on (free about 50 KB, largest block about
+  26 KB on the board); a PNG or progressive JPEG sent by another client is
+  still refused then. With a memory card the import goes through the
+  internal store so that the picture and the card's buffers are never in
+  memory together. On the host model of the heap a phone's 160 × 120 JPEG
+  imports this way with 48 KB free and fails without it; neither has been
+  tried on the board yet. The estimate is checked against real decodes on
+  the host only; the 8 KB left free beside a decode has not yet been
+  measured on the board.
 * An SVG upload is sent as it is and is held to the same 64 KB (the body
   arrives in memory); the gallery's line drawings are up to about 370 KB and
   reach the device on the memory card instead. Streamed uploads would lift
@@ -116,11 +124,19 @@ Measured figures are in `docs/PERFORMANCE.md`.
   ADR-000215) takes its detail from the memory free when it starts: Tier 1
   needs 44 KB of work memory (free heap less 20 KB), Tier 5 7 KB. With the
   access point on it is drawn at a lower tier than on a computer, and the
-  conversion's note says so; with less than 7 KB free it fails. Its time and
-  its tier on the board have not been measured yet. Scaled from the host by
-  how much slower the board runs Photograph, it may take some 20 to 50
-  seconds on the board where Photograph takes 1.5 to 3 (an estimate, not a
-  measurement: `docs/PERFORMANCE.md`); the preview shows its progress and can
+  conversion's note says so; with less than 7 KB free it fails. With Wi-Fi
+  on a conversion leaves the network 8 KB more of the heap (the board went
+  down to 2,564 bytes free during a line drawing with the access point on,
+  firmware ecdab20), which costs about one tier when memory is short: on the
+  host model, 64 KB free gives Tier 3 with Wi-Fi off (lowest free 5.4 KB)
+  and Tier 4 with it on (lowest free 14.8 KB). On the board's 50 KB with the
+  access point on, Tier 3 needs the canvas (18 KB), the task's stack (12 KB)
+  and stage memory (19 KB) at once, leaving nothing: Tier 3 with 8 KB to
+  spare is not possible there. If the share leaves too little the
+  conversion is made again without it rather than fail. On the board
+  (firmware ecdab20, a 160-pixel picture) it took 18.6 to 31.5 s at Tier 1
+  with Wi-Fi off and 13.0 s at Tier 3 with the access point on
+  (`tmp/memtest/after-ecdab20.log`); the preview shows its progress and can
   be cancelled.
 * SVG line drawings (the **Lines** look) are drawn as lines only: fills,
   stroke widths, text and embedded images are not drawn, and `<use>` is not

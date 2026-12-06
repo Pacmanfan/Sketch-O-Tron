@@ -24,7 +24,11 @@ set(SOT_WARNINGS -Wall -Wextra -Wshadow -Wconversion -Wno-sign-conversion)
 # so that an exhausted heap (std::bad_alloc) can be caught at the task
 # boundaries (core/common/guard.h) instead of terminating.
 file(GLOB_RECURSE SOT_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/core/*.cpp)
-add_library(sot_core STATIC ${SOT_CORE_SOURCES})
+# TJpgDec, in C: core/image/decode.cpp decodes baseline JPEG files with it
+# (third_party/tjpgd/README.md). Third-party code: its warnings are not ours.
+set(SOT_TJPGD_SOURCES ${CMAKE_SOURCE_DIR}/third_party/tjpgd/tjpgd.c)
+set_source_files_properties(${SOT_TJPGD_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
+add_library(sot_core STATIC ${SOT_CORE_SOURCES} ${SOT_TJPGD_SOURCES})
 target_include_directories(sot_core PUBLIC ${CMAKE_SOURCE_DIR}/core)
 target_include_directories(sot_core SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
 target_compile_options(sot_core PRIVATE ${SOT_WARNINGS} -fno-rtti)

@@ -1,0 +1,95 @@
+# ADR-000219: Baseline JPEG decoded by TJpgDec, imports staged through the internal store, and the network's share of the heap during a conversion
+
+**Status:** ACCEPTED
+**Date:** 2026-12-06
+**Type:** architecture (memory on the device, a third-party decoder in the portable core)
+**Requirements:** `docs/requirements/sketch_o_tron.md` SOT-STO-003, SOT-DIAG-001 (amended)
+**Request:** REQ-CHAT-20261205-017
+**Amends:** ADR-000215 ("no new decoder"), ADR-000218 (arena sizing)
+
+## Context
+
+The board's run of firmware ecdab20 (`tmp/memtest/after-ecdab20.log`,
+`looks3-ecdab20.log`, `celtic-ecdab20.log`) left three memory problems:
+
+* **Phone flow (a)**: a picture uploaded from the phone with the access
+  point on. stb_image holds every component of a JPEG whole plus an 18 KB
+  decoder state: a 160 x 160 picture needs 83 KB (4:2:0) to 121 KB (4:4:4),
+  a PNG 155 to 206 KB. With the access point on the board has about 50 KB
+  free (largest block 26.6 KB), and 82 to 85 KB with it off: stb_image cannot
+  decode a phone's picture on the device even after the Wi-Fi is switched
+  off, so "store the upload, decode after Wi-Fi is off" would not have been
+  enough on its own. With a memory card, the card's mount (one 22.8 KB block)
+  must also fit beside the upload and the decoded picture.
+* **Headroom with the access point on**: a line drawing went down to 2,564
+  bytes of free heap (Tier 3), the Celtic Knot's Pattern to 4,784 bytes.
+  The network stack and the web server take memory as requests come.
+* **The largest block after a conversion** fell from 57,332 to 38,900 bytes
+  and stayed there: something allocated during the conversion stayed inside
+  the arena's block (handled in code without a decision: the log's fixed text
+  ring, tables made at start-up, the note copied out; and found on the board
+  with the console's `heapmap`).
+
+## Decision
+
+1. **TJpgDec for baseline JPEG.** `core/image/decode.cpp` decodes a baseline
+   JPEG (SOF0/SOF1, 8-bit, grey or Y/Cb/Cr at 4:4:4, 4:2:2 or 4:2:0) with
+   ChaN's TJpgDec R0.03 (`third_party/tjpgd`, taken from LVGL 9.2.2's copy,
+   configured for grey output, its grey output branch restored) in a 5 KB work
+   area, writing the luma straight into the picture: 30,736 bytes at 160 x
+   160. Its picture equals stb_image's luma within rounding (mean 0.5 levels,
+   at most 1). Everything else (PNG, BMP, progressive JPEG) stays with
+   stb_image, with the existing decode budget. A JPEG's frame header is read
+   by walking its markers with stb_image's checks, without stb_image's 18 KB
+   probe. The browser interface always sends a small device a JPEG made in
+   the page (a canvas JPEG is baseline 4:2:0), also when the file would fit.
+   The core still includes nothing platform-specific (rule `core-portable`);
+   its third-party code is `third_party/stb` and `third_party/tjpgd`, both
+   built into `sot_core` and the firmware.
+2. **Imports through the internal store when the pictures are on the card.**
+   `Library::setStaging` (set by the application with the device's limits):
+   the card rests while the picture is decoded; the picture at its stored
+   size and its thumbnail are written to `/tmp/import.gray` and
+   `/tmp/import.thumb` on the internal store and released; only then is the
+   card mounted and the two files copied to it in 1 KB pieces, followed by
+   the original and the metadata as before. The staged files are removed in
+   every case.
+3. **The network's share during a conversion.** With the access point on, a
+   conversion leaves 8 KB more of the heap (`kWifiHeapKeep`): the arena is
+   that much smaller (Lines: not below 25 KB, the least worth taking) and the
+   stages' work memory keeps 28 KB instead of 20 KB. Should the conversion run
+   out of memory so, it is made again without the share before the arena is
+   given up (`runProcessing`'s attempts: share kept, share given back, no
+   arena). The raster looks keep 28 KB beside their arena (was 24 KB),
+   settling for 24 KB rather than not converting.
+
+## Consequences
+
+* A phone's picture is decoded with the access point on, and with a card it
+  is stored without the picture and the card's buffers in memory together
+  (host model: a 160 x 120 JPEG imports with 48 KB free, fails without the
+  staging). Board figures are still to come.
+* Lines with the access point on is made one tier lower when memory is short
+  (host model, 64 KB free: Tier 4 with 14.8 KB lowest free instead of Tier 3
+  with 5.4 KB). On the board's 50 KB, Tier 3 with 8 KB to spare is not
+  possible: the canvas (18 KB), the task's stack (12 KB) and Tier 3's stage
+  memory (19 KB) together leave nothing. A conversion that would fail with
+  the share kept is made again without it, so the share never makes a look
+  fail where it worked before this decision.
+* A PNG or progressive JPEG uploaded by another client is still decoded by
+  stb_image and refused with the figures when it does not fit.
+* An import with a card writes about 30 KB more to the internal flash.
+
+## Rejected
+
+* **Store the upload, decode after the Wi-Fi is off**: stb_image needs 83 KB
+  or more for a phone JPEG, more than the board has free with the Wi-Fi off
+  (82 to 85 KB) beside the 8 KB reserve; it would also leave the picture
+  unusable until the Wi-Fi goes off, and keep a second copy of the upload on
+  flash.
+* **LVGL's own TJpgDec** (`lv_tjpgd`): it is built for LVGL's image cache
+  and RGB output and is not in the portable core the simulator and tests
+  share; the decoder is small, so the core carries its own copy.
+* **A larger reserve for every conversion** instead of a share while the
+  Wi-Fi is on: it would cost Lines its Tier 1 with the Wi-Fi off, the owner's
+  default.

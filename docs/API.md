@@ -638,6 +638,10 @@ job saved on the device (`POST /jobs`) may be larger, and `GET /jobs/{id}/file` 
 An image within the byte limit is still refused with `413` when either side exceeds
 `max_source_dim` or its pixel count exceeds `max_source_pixels`. The bundled browser UI therefore
 reads `limits` from `GET /device` and downsizes images client-side before uploading: as PNG for a
-device with an upload limit of 1 MiB or more (the simulator), otherwise as JPEG (quality 0.9), which
-the device decodes in about a third of the memory a PNG needs. The device validates whatever it receives regardless;
+device with an upload limit of 1 MiB or more (the simulator), and to any device with a smaller limit
+it always sends a JPEG it makes itself (quality 0.9; a canvas JPEG is baseline 4:2:0), also when the
+picture would fit as it is. The device decodes a baseline JPEG in little more than the picture's own
+memory (about 31 KB for 160 x 160, with the access point on as well); a PNG or a progressive JPEG
+takes stb_image's 70 to 210 KB and may be refused with `507` while the access point is on
+(`docs/IMAGE_PROCESSING.md` section 3). The device validates whatever it receives regardless;
 other clients must do their own downsizing or expect `413`.

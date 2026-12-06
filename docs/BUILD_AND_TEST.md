@@ -95,7 +95,7 @@ The firmware has a console on the USB serial port for bring-up and
 measurement. It uses the same validated API as the browser.
 
 ```text
-status | diag | heap | tasks | lvmem | where
+status | diag | heap | heapmap | tasks | lvmem | where
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
 i2cscan | i2cdiag | mcp | mcptest <rate> <s> [...]   V3 motor bus: scan, line and wiring check, state, pulse test
@@ -108,6 +108,22 @@ high-water mark (bytes never used), lowest first, and the conversion task's
 lowest over its runs. After each conversion the console prints
 `sot-process: stack never used N of 12288 bytes` and
 `conversion heap (lowest free / largest block at the end): frame A/B ...`.
+`heapmap` lists, per heap region, every free block of 2 KB or more and the
+used blocks that keep two of them apart (at most six, 2 KB together; longer
+runs are counted), each with its address, size and first 32 bytes (the
+first 24 as words, all as text; with heap poisoning the first 8 are the
+allocator's): a log line or a file name shows what made it, a word such as
+`3f4xxxxx` or `400dxxxx` is a pointer to look up in `firmware.elf` of the same
+build (`xtensa-esp32-elf-addr2line`, `nm`). After a conversion the block its
+arena came from should be whole again; a small used block in the middle of
+it is what keeps the largest block down.
+
+The host tests' heap model has lab switches for the same question:
+`SOT_MEMLAB_TRACE=<bytes>` prints every allocation and release of at least
+that size with its place in the model, `SOT_MEMLAB_STACK=",<n>,"` adds the
+call stack of allocations of exactly `n` bytes (resolve with `addr2line -e`
+the test binary), and the model's runs report what the conversion's task
+left behind ("left by the task").
 
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
 wraps it: `boot`, `cmd`, `api`, and `bench`, which converts every sample

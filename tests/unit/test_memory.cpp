@@ -848,25 +848,35 @@ struct CardFs : IFileSystem {
 // bytes, the oldest given back: about 3.6 KB, what the board's free heap lost
 // across its run, tmp/pagoda: 79,640 at the start, 75,988 with no result
 // held at the end), which lands wherever the heap has room.
+// What the task itself allocates is tagged in the model (heapModelSetTag),
+// the other tasks' blocks are not: whatever of the task's is still there
+// after the conversion is what it left behind (lastTag).
 struct StackRunner : ITaskRunner {
     std::vector<void*> others = std::vector<void*>(24, nullptr);
     size_t calls = 0, next = 0;
+    uint32_t lastTag = 0;
     ~StackRunner() override {
         for (void* p : others) std::free(p);
     }
     bool run(Fn fn, void* ctx) override {
         void* stack = std::malloc(12 * 1024);
         if (!stack) return false;
+        static uint32_t tags = 0;
+        lastTag = ++tags;
+        heapModelSetTag(lastTag);
         fn(ctx);
+        heapModelSetTag(0);
         std::free(stack);
         return true;
     }
     bool busy() const override { return false; }
     void breathe() override {
         if (++calls % 64) return;
+        const uint32_t tag = heapModelSetTag(0);
         std::free(others[next]);
         others[next] = std::malloc(48 + (calls / 64 % 5) * 48);
         next = (next + 1) % others.size();
+        heapModelSetTag(tag);
     }
 };
 // The heap as the device reports it: the model's figures.
@@ -896,6 +906,8 @@ struct ModelRun {
     std::string note;        // what the device said about it
     uint64_t pathBytes = 0;  // the planned path, encoded
     uint32_t points = 0;     // and its points
+    size_t leftBlocks = 0, leftBytes = 0;   // what the conversion's task made and left behind (StackRunner)
+    bool networkRetry = false;   // made again without the network's share (the Wi-Fi on)
 };
 
 // The board's run of 2026-12-05 (tmp/pagoda): a 160 x 160 picture, Lines,
@@ -916,8 +928,9 @@ struct ModelOn {
 // block 26,612): free memory in pieces of that size, kept apart by small
 // blocks that stay.
 // `svg`: the picture is this SVG line drawing (a vector artwork) instead of a photograph.
+// `wifi`: the access point is reported on (the heap's figures stay the given ones).
 void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_t* idleLargest, std::vector<ModelRun>& runs, size_t splitTo = 0,
-                   const std::string* svg = nullptr) {
+                   const std::string* svg = nullptr, bool wifi = false) {
     const std::string root = scratchDir("memmodel");
     (void)system(("rm -rf '" + root + "' && mkdir -p '" + root + "/int' '" + root + "/card'").c_str());
     runs.clear();
@@ -932,7 +945,9 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         DesktopClock clock(true);
         ModelSystem sys;
         StackRunner runner;
+        TestNetwork net;
         Platform p;
+        p.network = &net;
         p.fs = &fs;
         p.content = &card;
         p.clock = &clock;
@@ -943,6 +958,7 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         std::unique_ptr<uint8_t[]> motionStacks(new uint8_t[2 * 4096]);
         std::unique_ptr<Application> app(new Application(p));
         REQUIRE_OK(app->start());
+        if (wifi || getenv("SOT_MEMLAB_WIFI")) net.active = true;   // lab knob as well
         if (getenv("SOT_MEMLAB")) printf("LAB model after start: free %zu largest %zu refused %zu\n", heapModelFree(), heapModelLargest(), heapModelFailures());
         ArtworkMeta meta;
         if (svg)
@@ -956,9 +972,11 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         card.relax();
         std::vector<std::unique_ptr<uint8_t[]>> rest;
         while (heapModelFree() > idleFree + 1024) rest.emplace_back(new uint8_t[1000]);
+        if (!splitTo && getenv("SOT_MEMLAB_SPLIT")) splitTo = static_cast<size_t>(atoi(getenv("SOT_MEMLAB_SPLIT")));   // lab knob
         if (splitTo) heapModelSplit(splitTo);
         if (idleLargest) *idleLargest = heapModelLargest();
         REQUIRE_OK(app->selectArtwork(meta.id));
+        uint32_t logSeq = 0;
         for (ModelRun& r : runs) {
             if (getenv("SOT_MEMLAB_TRACE")) {
                 fprintf(stderr, "HEAP ---- %s\n", r.name.c_str());
@@ -996,8 +1014,12 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             }
             card.relax();   // the card rests between the runs, as on the device after a few seconds
             heapTrace(0);
+            r.leftBlocks = heapModelTagged(runner.lastTag, &r.leftBytes);
             r.freeAfter = heapModelFree();
             r.largestAfter = heapModelLargest();
+            for (const LogEntry& e : app->log().recent(16))
+                if (e.seq > logSeq && e.message.find("without the network's reserve") != std::string::npos) r.networkRetry = true;
+            { const std::vector<LogEntry> last = app->log().recent(1); logSeq = last.empty() ? logSeq : last.back().seq; }
             // Back in the gallery: the card is mounted again.
             r.cardAfter = card.take();
             card.relax();
@@ -1010,9 +1032,10 @@ void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>
     if (!getenv("SOT_MEMLAB")) return;
     printf("LAB model %s, idle: largest %zu\n", what, idleLargest);
     for (const auto& r : runs)
-        printf("LAB model %-20s %-28.28s tier %d width %3d | arena %5zu peak %5zu, heap beside %5zu, lowest free %6zu | after: free %6zu largest %6zu card %s\n",
+        printf("LAB model %-20s %-28.28s tier %d width %3d | arena %5zu peak %5zu, heap beside %5zu, lowest free %6zu | after: free %6zu largest %6zu card %s, "
+               "left by the task %zu (%zu B)%s\n",
                r.name.c_str(), r.status.ok() ? "ok" : r.status.message.c_str(), r.tier, r.width, r.arena, r.arenaPeak, r.heapBeside, r.lowestFree,
-               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS");
+               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.networkRetry ? ", again without the network's share" : "");
 }
 }  // namespace
 
@@ -1041,6 +1064,11 @@ TEST(memory_looks_in_any_order_on_a_model_of_the_device_heap) {
         if (r.name == "look:lines") CHECK_EQ(r.tier, 1);
         else CHECK(r.width == 160 || r.width == ResourceLimits::embedded().lowMemoryWorkingWidth);
         CHECK(r.largestAfter >= 44 * 1024);   // the picture and the canvas of the next conversion fit in one block
+        // Nothing the conversion's task made is left in the heap: whatever it
+        // left would sit where the arena's block was cut, and the next
+        // conversion would find that block split (the board: 57,332 bytes
+        // before the first conversion, 38,900 after it).
+        CHECK_EQ(r.leftBlocks, static_cast<size_t>(0));
     }
 }
 
@@ -1060,6 +1088,135 @@ TEST(memory_lines_after_a_wifi_cycle_on_a_model_of_the_device_heap) {
         CHECK_OK(r.status);
         CHECK(r.cardAfter);
         if (r.name == "look:lines") CHECK_EQ(r.tier, 1);
+        CHECK_EQ(r.leftBlocks, static_cast<size_t>(0));
+    }
+}
+
+// While the access point is on, a conversion leaves the heap kWifiHeapKeep
+// (8 KB) more, for the network's frames and the web server's answers (the
+// board went down to 2,564 bytes free during a line drawing with the access
+// point on, tmp/memtest/after-ecdab20.log): with room to spare the line
+// drawing is still made at Tier 1 in a smaller arena; with less, at a lower
+// tier, the heap's lowest point at least 4 KB higher than with the access
+// point off (the arena is 8 KB smaller; the canvas and the heap beside it
+// are not). Lines, a raster look, Lines again: none fails, and none that
+// kept the share takes the heap below it. Should the share leave too little
+// (the third run at 72 KB: Lines after Pattern runs out of memory beside its
+// arena), the conversion is made again without it, as without this rule;
+// at most one run in each sequence needs that.
+TEST(memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve) {
+    if (!heapCountsMalloc()) return;
+    const std::vector<std::string> order = {"look:lines", "look:pattern", "look:lines"};
+    const size_t kNetworkShare = 8 * 1024;
+    for (size_t idle : {80u * 1024u, 72u * 1024u, 64u * 1024u}) {
+        size_t idleLargest = 0;
+        std::vector<ModelRun> off, on;
+        boardSequence(order, idle, &idleLargest, off);
+        boardSequence(order, idle, &idleLargest, on, 0, nullptr, true);
+        printRuns(("access point off, idle " + std::to_string(idle)).c_str(), idleLargest, off);
+        printRuns(("access point on, idle " + std::to_string(idle)).c_str(), idleLargest, on);
+        int retries = 0;
+        for (size_t i = 0; i < order.size(); i++) {
+            CHECK_OK(off[i].status);
+            CHECK_OK(on[i].status);
+            CHECK_EQ(on[i].leftBlocks, 0u);
+            retries += on[i].networkRetry;
+            if (!on[i].networkRetry) CHECK(on[i].lowestFree >= kNetworkShare);
+        }
+        CHECK(retries <= 1);
+        CHECK(!on[0].networkRetry);   // the first conversion after the access point came on keeps the share
+        if (idle == 80u * 1024u) {
+            CHECK(on[0].arena < off[0].arena);
+            CHECK_EQ(on[0].tier, 1);   // with 80 KB free the line drawing is still made at Tier 1
+        }
+        for (size_t i : {size_t(0), size_t(2)}) {
+            if (on[i].networkRetry) continue;
+            CHECK(on[i].tier >= off[i].tier);
+            if (on[i].tier > off[i].tier) CHECK(on[i].lowestFree >= off[i].lowestFree + kNetworkShare / 2);
+        }
+    }
+}
+
+// A picture from the phone with the access point on (REQ-CHAT-20261205-017,
+// phone flow (a)): the browser sends a 160 x 120 JPEG; the device holds the
+// upload while it decodes the picture (TJpgDec: the picture and 5 KB) and
+// while it stores it on the memory card, whose mount takes a 22.8 KB block.
+// Through the internal store (Library::setStaging) the picture has left
+// memory before the card is mounted: the import fits where the picture,
+// the upload and the card's buffers together do not.
+TEST(memory_a_phone_picture_is_imported_with_the_access_point_on) {
+    if (!heapCountsMalloc()) return;
+    GrayImage photo = photoImage(160, 120);
+    uint32_t seed = 12345;   // with grain, about the size of a photograph's JPEG at this size
+    for (size_t i = 0; i < photo.size(); i++) {
+        seed = seed * 1103515245u + 12345u;
+        photo.data()[i] = static_cast<uint8_t>(std::min(255, std::max(0, photo.data()[i] + static_cast<int>((seed >> 16) % 61) - 30)));
+    }
+    const std::string upload = encodeJpeg(photo, 90);
+    photo.clear();
+    if (getenv("SOT_MEMLAB")) printf("LAB import upload %zu B\n", upload.size());
+    REQUIRE(upload.size() > 8000u);
+    auto attempt = [&](size_t idleFree, bool staged, size_t& lowest, Status& st) {
+        const std::string root = scratchDir("memimport");
+        (void)system(("rm -rf '" + root + "' && mkdir -p '" + root + "/int' '" + root + "/card'").c_str());
+        const size_t regions[] = {6560, 56160, 57440, 15072, 113840};
+        ModelOn model(regions, 5);
+        PosixFileSystem fs(root + "/int");
+        CardFs card(root + "/card");
+        DesktopClock clock(true);
+        ModelSystem sys;
+        StackRunner runner;
+        TestNetwork net;
+        Platform p;
+        p.network = &net;
+        p.fs = &fs;
+        p.content = &card;
+        p.clock = &clock;
+        p.system = &sys;
+        p.tasks = &runner;
+        p.limits = ResourceLimits::embedded();
+        std::unique_ptr<uint8_t[]> display(new uint8_t[9600]);
+        std::unique_ptr<uint8_t[]> motionStacks(new uint8_t[2 * 4096]);
+        std::unique_ptr<Application> app(new Application(p));
+        REQUIRE_OK(app->start());
+        net.active = true;
+        if (!staged) app->library().setStaging(nullptr);
+        std::string body(upload);   // the web server's copy of the upload
+        card.relax();
+        std::vector<std::unique_ptr<uint8_t[]>> rest;
+        while (heapModelFree() > idleFree + 1024) rest.emplace_back(new uint8_t[1000]);
+        heapModelResetLowest();
+        ArtworkMeta meta;
+        st = app->importArtwork(reinterpret_cast<const uint8_t*>(body.data()), body.size(), "phone", meta);
+        lowest = heapModelLowest();
+        if (getenv("SOT_MEMLAB"))
+            printf("LAB import %s, idle free %zu: %s, lowest free %zu, card mounts %zu (failed %zu)\n", staged ? "staged" : "direct", idleFree,
+                   st.ok() ? "ok" : st.message.c_str(), lowest, card.mounts, card.failedMounts);
+        if (st.ok()) {
+            const ArtworkMeta* m = app->library().find(meta.id);
+            REQUIRE(m != nullptr);
+            CHECK_EQ(m->width, 160);
+            CHECK_EQ(m->height, 120);
+            GrayImage back;
+            CHECK_OK(app->library().loadImage(meta.id, back));
+            CHECK_EQ(back.width(), 160);
+            std::vector<FileInfo> left;
+            (void)fs.list("/tmp", left);
+            for (const auto& f : left) CHECK(f.name.find("import.") == std::string::npos);   // nothing staged is left
+        }
+        rest.clear();
+    };
+    // About the board's free heap with the access point on (49,856 bytes,
+    // tmp/memtest/after-ecdab20.log) and a little more: written directly the
+    // card's mount or the picture finds no room (the model's heap is a 64-bit
+    // host's, somewhat fuller than the board's).
+    for (size_t idle : {52u * 1024u, 48u * 1024u}) {
+        size_t lowStaged = 0, lowDirect = 0;
+        Status staged, direct;
+        attempt(idle, true, lowStaged, staged);
+        attempt(idle, false, lowDirect, direct);
+        CHECK_OK(staged);
+        CHECK(!direct.ok());
     }
 }
 
@@ -1123,6 +1280,7 @@ TEST(memory_every_profile_in_turn_on_a_model_of_the_device_heap) {
     for (const ModelRun& r : runs) {
         CHECK_OK(r.status);
         CHECK(r.cardAfter);
+        CHECK_EQ(r.leftBlocks, static_cast<size_t>(0));
     }
     CHECK_EQ(runs.front().tier, 1);
     CHECK_EQ(runs.back().tier, 1);

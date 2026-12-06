@@ -106,6 +106,12 @@ struct StorageUsage {
 class Library {
 public:
     Library(IFileSystem& fs, Logger& log, const ResourceLimits& limits) : fs_(fs), log_(log), limits_(limits) {}
+    // An internal store for an import while the artwork store is a memory
+    // card: the decoded picture and its thumbnail are written there first and
+    // leave memory before the card is mounted to take them (the card's
+    // buffers, the picture and the upload do not fit in the heap together
+    // while the Wi-Fi is on; REQ-CHAT-20261205-017). Null: written directly.
+    void setStaging(IFileSystem* fs) { staging_ = fs != &fs_ ? fs : nullptr; }
 
     // Creates the directories, removes leftovers of interrupted writes and
     // scratch files, and indexes the stored artwork and jobs. Damaged
@@ -199,6 +205,14 @@ private:
     // (meta.originalFormat "svg") is required, any other kept only when there
     // is room for it.
     Status storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen, IReadStream* originalStream = nullptr);
+    // storeImage through the staging store; `img` is released on the way.
+    Status storeStaged(GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen);
+    // The files of an artwork of w x h pixels: `writeImages(grayPath, thumbPath)`
+    // writes the picture and its thumbnail (`imageBytes` together), then the
+    // original and the metadata follow; nothing is left of a failed one.
+    template <typename WriteImages>
+    Status storeFiles(ArtworkMeta& meta, int w, int h, uint64_t imageBytes, WriteImages&& writeImages, const uint8_t* original, size_t originalLen,
+                      IReadStream* originalStream);
     Status indexJob(const std::string& id, JobSummary& out);
     Status adoptJob(const std::string& id, const std::string& artworkId, bool linkArtwork, JobSummary* out);
     std::string newId(const char* prefix, const char* counterKey);
@@ -207,6 +221,7 @@ private:
     Status saveManaged();
 
     IFileSystem& fs_;
+    IFileSystem* staging_ = nullptr;
     // The thumbnail read last (3 KB). The touchscreen shows the selected
     // artwork again and again; the store (a memory card that is released
     // during a conversion) is not asked each time.

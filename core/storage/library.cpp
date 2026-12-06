@@ -355,29 +355,16 @@ std::string Library::newJobId() { return newId("job", "job"); }
 
 Status Library::writeMeta(const ArtworkMeta& m) { return writeSealed(fs_, artPath(m.id, ".meta"), m.toJson().dump()); }
 
-Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen, IReadStream* originalStream) {
-    if (artworks_.size() >= kMaxArtworks) return makeError(ErrorCode::StorageFull, "The library is full (" + std::to_string(kMaxArtworks) + " artworks). Delete some artwork first");
-    // Reduce to the stored size only when needed (no copy otherwise).
-    GrayImage reduced;
-    const GrayImage* norm = &img;
-    Status st;
-    if (std::max(img.width(), img.height()) > limits_.maxNormalizedDim) {
-        st = fitWithin(img, limits_.maxNormalizedDim, reduced);
-        if (!st.ok()) return st;
-        norm = &reduced;
-    }
-    GrayImage thumb;
-    st = makeThumbnail(*norm, thumb);
-    if (!st.ok()) return st;
+template <typename WriteImages>
+Status Library::storeFiles(ArtworkMeta& meta, int w, int h, uint64_t imageBytes, WriteImages&& writeImages, const uint8_t* original, size_t originalLen,
+                           IReadStream* originalStream) {
     uint64_t total = fs_.totalBytes(), used = fs_.usedBytes();
-    if (used + norm->size() + thumb.size() + 1024 + kReserveBytes > total)
-        return makeError(ErrorCode::StorageFull, "Not enough free storage for this artwork");
+    if (used + imageBytes + 1024 + kReserveBytes > total) return makeError(ErrorCode::StorageFull, "Not enough free storage for this artwork");
     meta.id = newId("art", "art");
-    meta.width = norm->width();
-    meta.height = norm->height();
+    meta.width = w;
+    meta.height = h;
     // Data files first, metadata last: an artwork exists once its .meta does.
-    st = writeGrayFile(fs_, artPath(meta.id, ".gray"), *norm);
-    if (st.ok()) st = writeGrayFile(fs_, artPath(meta.id, ".thumb"), thumb);
+    Status st = writeImages(artPath(meta.id, ".gray"), artPath(meta.id, ".thumb"));
     if (st.ok() && meta.isVector()) {
         // An SVG artwork is drawn from its SVG: it is kept, or the artwork is not stored.
         if (originalStream) {
@@ -408,6 +395,82 @@ Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_
     return Status::Ok();
 }
 
+Status Library::storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen, IReadStream* originalStream) {
+    if (artworks_.size() >= kMaxArtworks) return makeError(ErrorCode::StorageFull, "The library is full (" + std::to_string(kMaxArtworks) + " artworks). Delete some artwork first");
+    // Reduce to the stored size only when needed (no copy otherwise).
+    GrayImage reduced;
+    const GrayImage* norm = &img;
+    Status st;
+    if (std::max(img.width(), img.height()) > limits_.maxNormalizedDim) {
+        st = fitWithin(img, limits_.maxNormalizedDim, reduced);
+        if (!st.ok()) return st;
+        norm = &reduced;
+    }
+    GrayImage thumb;
+    st = makeThumbnail(*norm, thumb);
+    if (!st.ok()) return st;
+    return storeFiles(
+        meta, norm->width(), norm->height(), norm->size() + thumb.size(),
+        [&](const std::string& gray, const std::string& small) {
+            Status s = writeGrayFile(fs_, gray, *norm);
+            return s.ok() ? writeGrayFile(fs_, small, thumb) : s;
+        },
+        original, originalLen, originalStream);
+}
+
+namespace {
+const char* kStagedGray = "/tmp/import.gray";
+const char* kStagedThumb = "/tmp/import.thumb";
+const size_t kStagedChunk = 1024;   // copied beside the card's buffers and the upload
+}  // namespace
+
+Status Library::storeStaged(GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen) {
+    if (artworks_.size() >= kMaxArtworks) return makeError(ErrorCode::StorageFull, "The library is full (" + std::to_string(kMaxArtworks) + " artworks). Delete some artwork first");
+    int w = 0, h = 0;
+    uint64_t bytes = 0;
+    {
+        GrayImage reduced;
+        if (std::max(img.width(), img.height()) > limits_.maxNormalizedDim) {
+            Status st = fitWithin(img, limits_.maxNormalizedDim, reduced);
+            if (!st.ok()) return st;
+            img = std::move(reduced);
+        }
+        GrayImage thumb;
+        Status st = makeThumbnail(img, thumb);
+        if (!st.ok()) return st;
+        (void)staging_->makeDir("/tmp");
+        st = writeGrayFile(*staging_, kStagedGray, img);
+        if (st.ok()) st = writeGrayFile(*staging_, kStagedThumb, thumb);
+        w = img.width();
+        h = img.height();
+        bytes = img.size() + thumb.size();
+        img.clear();
+        if (!st.ok()) {
+            (void)staging_->remove(kStagedGray);
+            (void)staging_->remove(kStagedThumb);
+            return st;
+        }
+    }
+    // Only now the memory card: its buffers take the picture's place.
+    Status st = storeFiles(
+        meta, w, h, bytes,
+        [&](const std::string& gray, const std::string& small) {
+            const char* from[2] = {kStagedGray, kStagedThumb};
+            const std::string* to[2] = {&gray, &small};
+            for (int k = 0; k < 2; k++) {
+                std::unique_ptr<IReadStream> in = staging_->openRead(from[k]);
+                if (!in) return makeError(ErrorCode::IoError, "The imported picture could not be read back");
+                Status s = copyToFile(fs_, *in, *to[k], 0, kStagedChunk);
+                if (!s.ok()) return s;
+            }
+            return Status::Ok();
+        },
+        original, originalLen, nullptr);
+    (void)staging_->remove(kStagedGray);
+    (void)staging_->remove(kStagedThumb);
+    return st;
+}
+
 Status Library::importImage(const uint8_t* data, size_t len, const std::string& name, int64_t now, ArtworkMeta& out) {
     if (looksLikeSvg(data, len)) {
         // Read once: checked, and its lines drawn as its picture at the stored size.
@@ -427,6 +490,9 @@ Status Library::importImage(const uint8_t* data, size_t len, const std::string& 
         out = m;
         return Status::Ok();
     }
+    // Through the internal store when the artwork store is a memory card:
+    // the card rests while the picture is decoded (REQ-CHAT-20261205-017).
+    if (staging_) fs_.relax();
     GrayImage img;
     ImageInfo info;
     Status st = decodeImage(data, len, limits_, img, &info);
@@ -435,7 +501,7 @@ Status Library::importImage(const uint8_t* data, size_t len, const std::string& 
     m.name = sanitizeName(name);
     m.created = now;
     m.originalFormat = imageFormatName(info.format);
-    st = storeImage(img, m, data, len);
+    st = staging_ ? storeStaged(img, m, data, len) : storeImage(img, m, data, len);
     if (!st.ok()) return st;
     log_.logf(LogLevel::Info, "storage", "Imported '%s' (%dx%d %s) as %s", m.name.c_str(), info.width, info.height, imageFormatName(info.format), m.id.c_str());
     out = m;
