@@ -91,6 +91,12 @@ record, which stays active until the owner decides.
 
 REQ-CHAT-20261205-017 -> SOT-STO-003, SOT-DIAG-001 -> WORK-000106 -> evidence (pending)
 
+## Resolution
+
+Not completed through `scripts/work.py`: it requires a PASS gate record and has no waiver. REQ-CHAT-20261205-017 was completed with the owner's recorded gate waiver (2026-12-06):
+
+> Owner waived the completion gate for this request; both decisions are recorded as follow-ups in the request. 2026-12-05 ("Waive all three"): WORK-000094 and WORK-000095, whose gates fail only on old linked t2 runs (20261205T172356-1223248, 20261205T173805-1317101, 20261205T181226-1440788, 20261205T181730-1482349) that failed on the README length and a racy panel test, both since fixed (a04ca89, f6e6d89). 2026-12-06 ("yes, waive should cover the WORK-000106"): WORK-000106, whose own code passes (VER-000116), while its gate fails on the old BLOCKED VER-000111 (run 20261206T010642-3355219, another request's work in progress in the shared tree). The request's other 12 work records completed with PASS gates. work.py has no waiver, so WORK-000094/095/106 stay active with this resolution noted in each.
+
 ## Transitions
 
 - 2026-12-06T06:02:13.820340+00:00 created in active by agent-dev-20261205143522-fd5e1a

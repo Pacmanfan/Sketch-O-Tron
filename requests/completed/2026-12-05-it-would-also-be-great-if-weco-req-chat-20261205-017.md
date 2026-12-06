@@ -5,7 +5,7 @@
 **Type:** FEATURE
 **Priority:** NORMAL
 **Created:** 2026-12-05T13:40:19-05:00
-**Status:** processing
+**Status:** completed
 **Attachments:** - none
 
 ## Original User Statement
@@ -35,6 +35,12 @@ Conversational context: Follows REQ-CHAT-20261205-016 (to be done after it is co
 - Observed: see original statement above.
 - Unknown: exact scope — agent to derive
 - Follow-ups will be appended under ## Follow-up Context
+
+
+### Follow-up 2026-12-06T15:55:08.084811+00:00
+
+> yes, waive should cover the WORK-000106
+
 
 
 ### Follow-up 2026-12-06T02:37:18.373549+00:00
