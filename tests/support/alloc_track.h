@@ -88,5 +88,7 @@ void heapTrace(size_t minBytes);
 // use (and their bytes): what a piece of work made and left behind.
 uint32_t heapModelSetTag(uint32_t tag);
 size_t heapModelTagged(uint32_t tag, size_t* bytes = nullptr);
+// Lists those blocks on stderr ("LAB kept <label> <bytes asked> (block) at <addr>").
+void heapModelListTagged(uint32_t tag, const char* label);
 
 }  // namespace sot_test

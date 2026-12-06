@@ -185,3 +185,44 @@ the picture into different blocks of a split arena (no change on the
 model in any sequence tried, and none expected for the board's case); a
 fixed wait after the access point goes off (its memory comes back when it
 stops; the delay seen on the board was the card's).
+
+## Addendum: after the board run of e694f8e (2026-12-06)
+
+The board's heap maps after an access point cycle (`tmp/memtest/
+apcycle-e694f8e.log`) named the blocks that keep the Picture screen's
+buffer out of its place: not other tasks' blocks but the application's own,
+made by the conversions while the access point was on (the conversion's
+note, the path's scratch file name, the job header's coordinate system),
+and the main loop's C++ exception record (the 24-byte thread-specific entry
+{1, 0x3ffbd91c, 0} that the toolchain's library makes with a task's first
+exception, here the first lack of memory the main loop caught). One block in
+the 20,480-byte place is enough: the buffer (20,160 bytes) needs a block of
+that class. Decided:
+
+1. **A conversion leaves no block of its own on the heap.** The workspace's
+   notes are buffers reserved at start-up and filled in place (kept when the
+   workspace is emptied), the path store keeps its scratch file name in the
+   object (at most 47 characters, a longer one is refused), and the job
+   header's coordinate system is the constant (the job format is
+   unchanged). On the host model the conversions keep no block, and the
+   place reads free 20,480 bytes after Lines, Pattern, Lines and Crosshatch
+   with the access point on (16,012-19,992 before), the buffer being made in
+   it again when the access point goes off.
+2. **The main loop's exception record is made at start-up**
+   (`std::uncaught_exceptions()` first in `setup()`), not with its first
+   caught lack of memory.
+3. **The console names the last failed allocation's task and return
+   addresses** (`heap`), so that a failure during a conversion can be told
+   apart as the conversion's planned attempt (its task) or the radio's.
+
+Open: during Lines with the access point on the board went down to
+3,760-4,532 bytes free. The host model's 5.3 KB was for a square picture;
+with the board's 3:2 picture the line stages' edge mask (14,628 bytes at
+Tier 4) is more than the tier's measured needs and is taken from the heap
+beside the arena, and at the idle heap where the picture is read at the
+board's size the model's first attempt fails and the conversion is made
+again without the network's share (0.9 KB free, radio frames refused).
+`kRadioHeapKeep` is not raised for it: the stages size their work memory
+from the free heap, so a smaller arena would be taken back beside it.
+Rejected: keeping the UI's per-screen handlers out of the heap as well
+(none was in the place on the board; each screen rebuilds them).

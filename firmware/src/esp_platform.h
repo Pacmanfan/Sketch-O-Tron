@@ -129,6 +129,13 @@ public:
     static void stageMark(void* ctx, const char* stage);
     // The lowest free heap since start; internal RAM when `internal`.
     static uint32_t minFreeSinceStart(bool internal);
+    // Where the last failed allocation was asked for: the task's name and
+    // the first return addresses ("sot-process at 0x400d1234 0x400e5678 ...";
+    // decode them with the toolchain's addr2line against firmware.elf of the
+    // same build). Empty before the first failure. Whether a failure was one
+    // of the conversion's planned attempts (its task, sot-process, trying a
+    // tier or a picture size) or the radio's (the Wi-Fi and IP tasks).
+    static const char* lastFailedAllocWhere();
     MemoryInfo memory() override;
     RuntimeDiagnostics runtime() override;
     std::string hardwareProfile() override;

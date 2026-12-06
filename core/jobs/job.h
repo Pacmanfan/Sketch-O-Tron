@@ -49,7 +49,12 @@ struct JobHeader {
     ConversionSettings settings;         // algorithm, style and every parameter used
     int width = 0;                       // drawing size in drawing units
     int height = 0;
-    std::string coordinates = kJobCoordinateSystem;
+    // The one coordinate system there is (a file with another is refused):
+    // the constant itself, so that a header holds no copy of it on the heap
+    // (the application makes a new header for every conversion, and with the
+    // access point on the 44-character copy stayed in the Picture screen's
+    // buffer's place, REQ-CHAT-20261205-017).
+    const char* coordinates = kJobCoordinateSystem;
     uint32_t pointCount = 0;
     uint32_t movements = 0;
     double pathLength = 0;               // drawing units

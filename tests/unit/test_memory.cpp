@@ -877,9 +877,9 @@ struct StackRunner : ITaskRunner {
         if (!stack) return false;
         static uint32_t tags = 0;
         lastTag = ++tags;
-        heapModelSetTag(lastTag);
+        const uint32_t before = heapModelSetTag(lastTag);
         fn(ctx);
-        heapModelSetTag(0);
+        heapModelSetTag(before);   // the main loop's tag (the conversion's, boardSequence)
         std::free(stack);
         return true;
     }
@@ -893,6 +893,8 @@ struct StackRunner : ITaskRunner {
             heapModelSetTag(tag);
         }
         if (++calls % 64) return;
+        static const bool quiet = getenv("SOT_MEMLAB_NOOTHERS") != nullptr;   // lab knob: the other tasks take nothing new
+        if (quiet) return;
         const uint32_t tag = heapModelSetTag(0);
         std::free(others[next]);
         others[next] = std::malloc(48 + (calls / 64 % 5) * 48);
@@ -928,6 +930,7 @@ struct ModelRun {
     uint64_t pathBytes = 0;  // the planned path, encoded
     uint32_t points = 0;     // and its points
     size_t leftBlocks = 0, leftBytes = 0;   // what the conversion's task made and left behind (StackRunner)
+    size_t keptBlocks = 0, keptBytes = 0;   // what the main loop made during the conversion and still holds
     bool networkRetry = false;   // made again without the network's share (the Wi-Fi on)
 };
 
@@ -956,8 +959,16 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
     (void)system(("rm -rf '" + root + "' && mkdir -p '" + root + "/int' '" + root + "/card'").c_str());
     runs.clear();
     runs.reserve(order.size());
-    for (const auto& n : order) runs.push_back(ModelRun{n, Status::Ok()});
-    const std::string png = encodePng(photoImage(160, 160));
+    for (const auto& n : order) {
+        runs.push_back(ModelRun{n, Status::Ok()});
+        runs.back().note.reserve(400);   // made before the model starts: the lab's copy of a note takes nothing from the model's heap
+    }
+    int picW = 160, picH = 160;   // lab knob SOT_MEMLAB_PICTURE=<w>x<h>: another photograph's size (the board's F-1 Jet is 3:2)
+    if (const char* pic = getenv("SOT_MEMLAB_PICTURE")) {
+        picW = std::max(16, atoi(pic));
+        if (const char* x = strchr(pic, 'x')) picH = std::max(16, atoi(x + 1));
+    }
+    const std::string png = encodePng(photoImage(picW, picH));
     const size_t regions[] = {6560, 56160, 57440, 15072, 113840};
     ModelOn model(regions, 5);
     {
@@ -1033,8 +1044,8 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             if (!getenv("SOT_MEMLAB_CARDSTAYS")) card.relax();
         };
         for (ModelRun& r : runs) {
-            if (r.name == "map") {   // the model's heapmap here
-                heapModelMap(2048);
+            if (r.name == "map" || r.name.compare(0, 4, "map:") == 0) {   // the model's heapmap here ("map:<bytes>": blocks from that size listed)
+                heapModelMap(r.name == "map" ? 2048 : static_cast<size_t>(atoi(r.name.c_str() + 4)));
                 r.freeAfter = heapModelFree();
                 r.largestAfter = heapModelLargest();
                 r.cardAfter = true;
@@ -1087,7 +1098,11 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             heapModelResetLowest();
             const size_t before = heapLive();
             const size_t arenasBefore = app->scratch().lastCapacity();
+            static uint32_t conversions = 0;
+            const uint32_t convTag = 0x80000000u + ++conversions;   // the main loop's part (the task's is the runner's)
+            heapModelSetTag(convTag);
             if (r.status.ok()) r.status = app->startProcessing(true);
+            heapModelSetTag(0);
             r.lowestFree = heapModelLowest();
             r.arena = app->scratch().lastCapacity() != arenasBefore || app->scratch().peak() ? app->scratch().lastCapacity() : 0;
             r.arenaPeak = app->scratch().peak();
@@ -1107,6 +1122,11 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             runner.radioIdle();   // the frames taken during the run are sent
             heapTrace(0);
             r.leftBlocks = heapModelTagged(runner.lastTag, &r.leftBytes);
+            r.keptBlocks = heapModelTagged(convTag, &r.keptBytes);
+            if (getenv("SOT_MEMLAB_KEPT")) {
+                heapModelListTagged(runner.lastTag, (r.name + " task").c_str());
+                heapModelListTagged(convTag, (r.name + " main").c_str());
+            }
             r.freeAfter = heapModelFree();
             r.largestAfter = heapModelLargest();
             for (const LogEntry& e : app->log().recent(16)) {
@@ -1132,9 +1152,9 @@ void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>
     printf("LAB model %s, idle: largest %zu\n", what, idleLargest);
     for (const auto& r : runs)
         printf("LAB model %-20s %-28.28s tier %d width %3d | arena %5zu peak %5zu, heap beside %5zu, lowest free %6zu | after: free %6zu largest %6zu card %s, "
-               "left by the task %zu (%zu B)%s\n",
+               "left by the task %zu (%zu B), kept %zu (%zu B)%s\n",
                r.name.c_str(), r.status.ok() ? "ok" : r.status.message.c_str(), r.tier, r.width, r.arena, r.arenaPeak, r.heapBeside, r.lowestFree,
-               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.networkRetry ? ", again without the network's share" : "");
+               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.keptBlocks, r.keptBytes, r.networkRetry ? ", again without the network's share" : "");
     if (getenv("SOT_MEMLAB_NOTES"))
         for (const auto& r : runs)
             if (!r.note.empty()) printf("LAB note  %-20s %s\n", r.name.c_str(), r.note.c_str());
@@ -1288,6 +1308,12 @@ TEST(memory_line_drawings_go_through_an_access_point_cycle) {
             }
             CHECK_OK(r.status);
             CHECK_EQ(r.leftBlocks, 0u);
+            // Nor does the main loop keep a block of its own from a conversion
+            // (the notes, the job header's coordinate system, the path's
+            // scratch file name): made while the access point was on, one
+            // stayed in the Picture screen's buffer's place on the board and
+            // the buffer could not be made there again (apcycle-e694f8e.log).
+            CHECK_EQ(r.keptBlocks, 0u);
             if (apOn && r.name == "look:lines" && !r.networkRetry) CHECK(r.lowestFree >= 4u * 1024u);
         }
         CHECK_EQ(runs[0].tier, 1);   // before the access point came on

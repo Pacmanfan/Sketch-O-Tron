@@ -147,6 +147,31 @@ Application::Application(const Platform& platform)
     if (p_.limits.scratchArenaBytes != 0) library_.setStaging(p_.fs);
     if (!p_.power) p_.power = &nullPower_;
     if (!p_.tasks) p_.tasks = &inlineRunner_;
+    // The notes' buffers, made once (resetWorkspace(), finishProcessing()):
+    // the longest note, a reduced size, a picture read smaller and the line
+    // drawing's tier, is about 260 characters; a longer one still fits (the
+    // string grows), it is only not placed in advance.
+    ws_.note.reserve(320);
+    ws_.converted.note.reserve(192);
+}
+
+void Application::resetWorkspace() {
+    std::string note, convertedNote;
+    note.swap(ws_.note);
+    convertedNote.swap(ws_.converted.note);
+    ws_ = Workspace();
+    note.clear();
+    convertedNote.clear();
+    ws_.note.swap(note);
+    ws_.converted.note.swap(convertedNote);
+}
+
+void Application::clearConverted() {
+    std::string convertedNote;
+    convertedNote.swap(ws_.converted.note);
+    ws_.converted = Converted();
+    convertedNote.clear();
+    ws_.converted.note.swap(convertedNote);
 }
 
 Application::~Application() {
@@ -308,7 +333,7 @@ Status Application::deleteArtwork(const std::string& id) {
     if (!st.ok()) return st;
     if (ws_.artworkId == id) {
         std::string keepJob = ws_.savedJobId;
-        ws_ = Workspace();
+        resetWorkspace();
         ws_.savedJobId = keepJob;
     }
     revision_++;
@@ -622,7 +647,7 @@ Status Application::selectArtwork(const std::string& id) {
     if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
     if (ws_.artworkId == id) return Status::Ok();
     uint32_t rev = ws_.revision + 1;
-    ws_ = Workspace();
+    resetWorkspace();
     ws_.revision = rev;
     ws_.artworkId = id;
     if (m->processed) {
@@ -669,7 +694,7 @@ Status Application::startProcessing(bool withPath) {
     // The previous previews are released first: a constrained device cannot
     // hold the old and the new result at the same time.
     ws_.hasConversion = ws_.hasPath = false;
-    ws_.converted = Converted();
+    clearConverted();
     ws_.path.clear();
     ws_.revision++;
     removeParked();
@@ -717,7 +742,7 @@ Status Application::startProcessing(bool withPath) {
     MemoryInfo mem = p_.system->memory();
     // Without an arena the size is chosen now (with one, by the task once it
     // holds the arena: lowerWorkingWidth()).
-    if (!job->useArena) ws_.note = lowerWorkingWidth(*job, mem, true);
+    if (!job->useArena) ws_.note.assign(lowerWorkingWidth(*job, mem, true));   // into the reserved buffer
     // The path is written out as it is planned. What does not fit in the
     // small memory allowance goes to a scratch file, which may take half of
     // the free storage: saving the path as a job needs the other half.
@@ -965,22 +990,26 @@ void Application::finishProcessing() {
     ws_.revision++;
     if (!r->status.ok()) {
         ws_.hasConversion = ws_.hasPath = false;
-        ws_.converted = Converted();
+        clearConverted();
         ws_.path.clear();
         job_.transition(JobState::Empty);
         if (r->status.code != ErrorCode::Cancelled) notify(LogLevel::Warn, "Processing failed: " + r->status.message);
         else revision_++;
         return;
     }
+    // The notes go into the buffers reserved at start-up, not into blocks
+    // made now or while the conversion ran: those were made wherever the heap
+    // had room at the time (the arena's block, or with the access point on the
+    // Picture screen's buffer's place) and would stay there.
+    std::string noteBuffer;
+    noteBuffer.swap(ws_.converted.note);
+    noteBuffer.assign(r->converted.note);
     ws_.converted = std::move(r->converted);
-    // A string kept from the conversion was made wherever the heap had room
-    // while it ran, often in the block the arena was cut from; a copy made
-    // now goes where the heap has room now, and that block is whole again.
-    if (!ws_.converted.note.empty()) {
-        std::string copy(ws_.converted.note.data(), ws_.converted.note.size());
-        ws_.converted.note.swap(copy);
+    ws_.converted.note.swap(noteBuffer);   // the conversion's own string goes with noteBuffer
+    if (!r->note.empty()) {
+        if (!ws_.note.empty()) ws_.note += ' ';
+        ws_.note += r->note;
     }
-    if (!r->note.empty()) ws_.note += (ws_.note.empty() ? "" : " ") + r->note;
     ws_.hasConversion = true;
     ws_.convertMs = r->convertMs;
     ws_.drawWidth = r->drawWidth;
@@ -1217,7 +1246,7 @@ bool Application::releaseScratch() {
         if (img->empty() || !scratch_.owns(img->data())) continue;
         GrayImage copy = *img;
         if (copy.empty()) {
-            ws_.converted = Converted();
+            clearConverted();
             ws_.hasConversion = false;
             ws_.revision++;
             revision_++;
@@ -1393,7 +1422,7 @@ Status Application::loadJob(const std::string& id) {
         // The workspace previews belong to another conversion.
         std::string art = library_.find(h.artworkId) ? h.artworkId : std::string();
         uint32_t rev = ws_.revision + 1;
-        ws_ = Workspace();
+        resetWorkspace();
         ws_.revision = rev;
         ws_.artworkId = art;
         ws_.settings = h.settings;
@@ -1836,7 +1865,7 @@ Status Application::factoryReset() {
     if (p_.contentFs()->exists(kGallerySeededFlag)) p_.contentFs()->remove(kGallerySeededFlag);
     if (p_.contentFs()->exists(kGalleryStarters)) p_.contentFs()->remove(kGalleryStarters);
     Status st = settings_.factoryReset();
-    ws_ = Workspace();
+    resetWorkspace();
     jobHeader_ = JobHeader();
     job_.restore(JobState::Empty);
     position_.invalidate("Factory reset: set a drawing origin");

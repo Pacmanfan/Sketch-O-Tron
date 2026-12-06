@@ -53,6 +53,7 @@ struct Node {
     int32_t prevPhys, nextPhys;         // neighbours in the region, -1 at its ends
     int32_t prevFree, nextFree;         // free list links (free blocks), or the pool's
     uint32_t tag;                       // heapModelSetTag() when it was allocated, 0 once free
+    uint32_t req;                       // the bytes asked for (heapModelListTagged)
     uint8_t isFree, region;
 };
 struct Region {
@@ -319,6 +320,7 @@ void* trackedAlloc(size_t n, bool nothrow) {
         model::Lock lock;
         if (model::on) {
             node = model::alloc(c);
+            if (node >= 0) model::nodes[node].req = static_cast<uint32_t>(n);
             if (node < 0) {   // no block large enough: refused as on the device
                 g_refused.fetch_add(1, std::memory_order_relaxed);
                 if (g_trace.load(std::memory_order_relaxed)) fprintf(stderr, "HEAP refused %zu (largest %zu)\n", n, model::largest());
@@ -546,9 +548,9 @@ void heapModelMap(size_t minFree) {
                 if (b.isFree && b.size >= minFree) {
                     flush();
                     put("MAP   free %6u at %u\n", b.size, b.addr);
-                } else if (!b.isFree && b.size >= 1024) {
+                } else if (!b.isFree && b.size >= (minFree < 1024 ? minFree : 1024)) {
                     flush();
-                    put("MAP   used %6u at %u tag %u\n", b.size, b.addr, b.tag);
+                    put("MAP   used %6u at %u tag %u (asked %u)\n", b.size, b.addr, b.tag, b.req);
                 } else {
                     runBlocks++;
                     runBytes += b.size + model::kOverhead;
@@ -582,6 +584,18 @@ uint32_t heapModelSetTag(uint32_t tag) {
     const uint32_t before = model::currentTag;
     model::currentTag = tag;
     return before;
+}
+void heapModelListTagged(uint32_t tag, const char* label) {
+    static char out[8192];   // written under the model's lock, printed after it
+    size_t len = 0;
+    {
+        model::Lock lock;
+        for (int32_t i = 0; tag && i < model::kMaxNodes && len < sizeof out - 96; i++)
+            if (model::nodes[i].tag == tag && !model::nodes[i].isFree)
+                len += static_cast<size_t>(snprintf(out + len, sizeof out - len, "LAB kept  %-20s %6u bytes (block %u) at %u\n", label,
+                                                    model::nodes[i].req, model::nodes[i].size, model::nodes[i].addr));
+    }
+    fwrite(out, 1, len, stderr);
 }
 size_t heapModelTagged(uint32_t tag, size_t* bytes) {
     model::Lock lock;

@@ -1,5 +1,7 @@
 #include "jobs/path_store.h"
 
+#include <cstring>
+
 #include "common/util.h"
 #include "drawing/planner.h"
 
@@ -15,7 +17,7 @@ PathStore& PathStore::operator=(PathStore&& o) noexcept {
     if (this == &o) return *this;
     clear();
     fs_ = o.fs_;
-    scratch_ = std::move(o.scratch_);
+    std::memcpy(scratch_, o.scratch_, sizeof scratch_);
     memoryBytes_ = o.memoryBytes_;
     storageBytes_ = o.storageBytes_;
     buf_ = std::move(o.buf_);
@@ -36,7 +38,13 @@ PathStore& PathStore::operator=(PathStore&& o) noexcept {
 void PathStore::begin(IFileSystem* fs, const std::string& scratchPath, size_t memoryBytes, uint64_t storageBytes) {
     clear();
     fs_ = fs;
-    scratch_ = scratchPath;
+    scratch_[0] = '\0';
+    if (scratchPath.size() > kScratchNameMax) {
+        fs_ = nullptr;
+        status_ = makeError(ErrorCode::InvalidArgument, "Scratch path too long: " + scratchPath);
+        return;
+    }
+    std::memcpy(scratch_, scratchPath.c_str(), scratchPath.size() + 1);
     memoryBytes_ = fs ? memoryBytes : static_cast<size_t>(-1);
     storageBytes_ = storageBytes;
     // One block of the allowance at once: a string that grows doubles past

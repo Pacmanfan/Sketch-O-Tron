@@ -23,6 +23,12 @@ namespace sot {
 
 class PathStore : public IPathSink {
 public:
+    // The longest scratch file name: it is kept in the object, not on the
+    // heap. The workspace's path is kept from one conversion to the next,
+    // and a name on the heap was made while the conversion ran, wherever the
+    // heap had room (with the access point on, in the Picture screen's
+    // buffer's place, REQ-CHAT-20261205-017).
+    static constexpr size_t kScratchNameMax = 47;
     PathStore() = default;
     ~PathStore() { clear(); }
     PathStore(const PathStore&) = delete;
@@ -32,7 +38,8 @@ public:
 
     // Empties the store and sets where a long path goes. Without a
     // filesystem the path stays in memory whatever its size. `storageBytes`
-    // is the most the scratch file may take.
+    // is the most the scratch file may take. A scratch path longer than
+    // kScratchNameMax characters is refused (failure()).
     void begin(IFileSystem* fs, const std::string& scratchPath, size_t memoryBytes, uint64_t storageBytes);
     // Releases the memory and removes the scratch file.
     void clear();
@@ -71,7 +78,8 @@ public:
 
 private:
     IFileSystem* fs_ = nullptr;
-    std::string scratch_;
+    // The scratch file's name, in the object (kScratchNameMax).
+    char scratch_[kScratchNameMax + 1] = {};
     size_t memoryBytes_ = static_cast<size_t>(-1);
     uint64_t storageBytes_ = 0;
     std::string buf_;          // the path (in memory) or the write buffer (on storage)

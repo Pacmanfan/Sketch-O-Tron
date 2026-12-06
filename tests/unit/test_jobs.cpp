@@ -1,6 +1,8 @@
 #include "common/util.h"
 #include "jobs/job.h"
 #include "jobs/job_state.h"
+#include "jobs/path_store.h"
+#include "storage/filesystem.h"
 #include "test.h"
 
 using namespace sot;
@@ -277,4 +279,43 @@ TEST(job_validation_rejects_foreign_files_and_trailing_path_data) {
     data[lenPos + 1] = static_cast<char>((pathLen >> 8) & 0xFF);
     fixCrc(data);
     CHECK_CODE(deserializeJob(data, out), ErrorCode::Corrupt);
+}
+
+// The path's scratch file name is kept in the store itself, not on the heap
+// (the workspace's path lives from one conversion to the next, and a name
+// made while a conversion ran stayed where the heap had room then,
+// REQ-CHAT-20261205-017): a name of up to kScratchNameMax characters is
+// used as given, a longer one is refused rather than cut.
+TEST(pathstore_keeps_its_scratch_name_in_the_store) {
+    MemFileSystem fs(512 * 1024);
+    fs.makeDir("/tmp");
+    const std::string longest = "/tmp/" + std::string(PathStore::kScratchNameMax - 5, 'n');
+    PathStore store;
+    store.begin(&fs, longest, 64, 64 * 1024);
+    for (int i = 0; i < 200; i++) REQUIRE(store.add(IPt(i, i % 7)));
+    REQUIRE_OK(store.finish());
+    CHECK(store.onStorage());
+    CHECK(fs.exists(longest));
+    PathStore moved(std::move(store));   // the file and its name go with the move
+    store.clear();
+    CHECK(fs.exists(longest));
+    moved.clear();
+    CHECK(!fs.exists(longest));
+
+    PathStore tooLong;
+    tooLong.begin(&fs, longest + "x", 64, 64 * 1024);
+    CHECK(tooLong.failure().code == ErrorCode::InvalidArgument);
+    CHECK(!tooLong.add(IPt(1, 1)));
+    tooLong.begin(&fs, "/tmp/path.scratch", 64, 64 * 1024);   // begin() again starts afresh
+    CHECK_OK(tooLong.failure());
+    CHECK(tooLong.add(IPt(1, 1)));
+}
+
+// The job header names its coordinate system with the constant itself: no
+// copy of it is made per header (a job read back has it too,
+// job_creation_and_serialization_roundtrip), and it is what a job file records.
+TEST(job_header_coordinate_system_is_the_constant) {
+    JobHeader h;
+    CHECK(h.coordinates == kJobCoordinateSystem);
+    CHECK_EQ(h.toJson().get("coordinates").asString(""), std::string(kJobCoordinateSystem));
 }

@@ -658,6 +658,64 @@ On a heap carved into blocks of 17.4 KB and less (83 KB free) the line
 drawing failed on 44e3399 and is now made at 112 px, Tier 4
 (`memory_a_line_drawing_on_a_split_heap_is_made_at_the_reduced_width`).
 
+### After the board run of e694f8e, on the model (host, 2026-12-06)
+
+The board's heap maps after an access point cycle (`tmp/memtest/apcycle-e694f8e.log`)
+showed what kept the Picture screen's buffer out of its place (free 20,480
+bytes at 3ffebb98 once the access point was on): after the conversions with
+the access point on, a 160-byte block with the conversion's note, a 44-byte
+one with the path's scratch file name, a 60-byte one with the job header's
+coordinate system, and a 24-byte one {1, 0x3ffbd91c, 0}: ESP-IDF's
+thread-specific entry for key 1, which the toolchain's C++ library makes
+with a task's first exception (its exception record, `eh_globals.o` calls
+`pthread_setspecific`; the main loop catches a lack of memory in the
+browser's requests and the console). The buffer was made again inside the
+50,392-byte block (largest block 29,684 after the access point went off).
+
+The model was given what it lacked to show this: each conversion's
+main-loop blocks are tagged and counted ("kept", `SOT_MEMLAB_KEPT=1`
+lists them), the lab's own copies of the notes no longer take model heap,
+and `SOT_MEMLAB_NOOTHERS=1` leaves out the other tasks' blocks (the board's
+maps have none in that place). On HEAD's application (e694f8e) each
+conversion kept 2-4 blocks on the main loop, and the Picture place read
+free 19,992 / 19,208 / 16,012 bytes at 86 / 91 / 94 KB idle after Lines,
+Pattern, Lines and Crosshatch with the access point on (a 143-byte note and
+a 90-byte one in it at 91 KB), so the buffer (20,160 bytes, class 20,480)
+was made elsewhere. With the notes in buffers reserved at start-up and
+filled in place, the scratch file name in the path store and the
+coordinate system as the constant, the conversions keep no block, the place
+reads free 20,480 after the same looks and the buffer is made in it again
+when the access point goes off (largest block afterwards 51,192 / 57,336 /
+59,384 on the model; the board's plain access point cycle left 57,332).
+The firmware makes the main loop's exception record at start-up
+(`std::uncaught_exceptions()` first thing in `setup()`), which the model
+cannot show: the board is to confirm it.
+`memory_line_drawings_go_through_an_access_point_cycle` checks that no
+conversion keeps a block (2-4 per conversion on e694f8e's application).
+
+The board's lowest free heap during Lines with the access point on
+(3,760-4,532 bytes) is below the model's 5.3 KB because that figure is for a
+160 x 160 picture. With the board's picture shape (`SOT_MEMLAB_PICTURE=160x106`,
+3:2, filling the drawing area; F-1 Jet was read at 151 x 100) the model goes
+lower. Lines after Lines with the access point switched on in between
+(`look:lines,apon,look:lines`), the second one's tier and lowest free heap:
+
+| idle | 160 x 160 | 160 x 106 |
+|---|---|---|
+| 86 KB | Tier 4 / 7.7 KB | Tier 4 / 5.4 KB |
+| 90 KB | Tier 4 / 10.3 KB | Tier 4 / 10.7 KB |
+| 92 KB | Tier 3 / 7.3 KB | Tier 4 / 0.9 KB (made again without the network's share, 40 radio frames refused) |
+| 94 KB | Tier 3 / 7.7 KB | Tier 3 / 0.9 KB (made again without the network's share, 42 radio frames refused) |
+
+At 92 KB the picture is read at 146 x 96, then 156 x 103 (the board: 151 x
+100). The line
+stages' edge mask (`lineEdgeMask`, 14,628 bytes at Tier 4 for the full
+drawing area) is more than the tier's measured needs allow for (13 KB, from
+pictures that leave part of the area blank) and is taken from the heap
+beside the arena; the first attempt then fails and the conversion is made
+again without the network's share. Open: the tiers' needs are to follow the
+picture's shape.
+
 ### What a decode and a conversion need (host, 2026-12-05)
 
 Host figures, 64-bit, from the test runner's heap accounting, which counts

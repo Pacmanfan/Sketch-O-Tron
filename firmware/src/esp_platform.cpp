@@ -2,6 +2,8 @@
 
 #include <LittleFS.h>
 #include <SD.h>
+#include <esp_cpu_utils.h>
+#include <esp_debug_helpers.h>
 #include <esp_heap_caps.h>
 
 #include <atomic>
@@ -312,9 +314,25 @@ StageHeapInfo gStages[kMaxStages];
 size_t gStageCount = 0;
 const char* gOpenStage = nullptr;
 
+// Who asked for the last allocation that failed (EspSystem::lastFailedAllocWhere()).
+// Written by the failing task; nothing here may allocate.
+constexpr int kFailedPcs = 8;
+char gLastFailedTask[16] = {};
+uint32_t gLastFailedPc[kFailedPcs] = {};
+
 void onAllocFailed(size_t size, uint32_t, const char*) {
     gAllocFailures.fetch_add(1, std::memory_order_relaxed);
     gLastFailedSize.store(static_cast<uint32_t>(size), std::memory_order_relaxed);
+    const char* task = pcTaskGetName(nullptr);
+    strncpy(gLastFailedTask, task ? task : "?", sizeof gLastFailedTask - 1);
+    esp_backtrace_frame_t frame = {};
+    esp_backtrace_get_start(&frame.pc, &frame.sp, &frame.next_pc);
+    int n = 0;
+    while (n < kFailedPcs) {
+        gLastFailedPc[n++] = esp_cpu_process_stack_pc(frame.pc);
+        if (!frame.next_pc || !esp_backtrace_get_next_frame(&frame)) break;
+    }
+    while (n < kFailedPcs) gLastFailedPc[n++] = 0;
 }
 void lowerTo(std::atomic<uint32_t>& v, uint32_t x) {
     uint32_t cur = v.load();
@@ -329,6 +347,15 @@ void restartLocalMinimum() {
 }  // namespace
 
 void EspSystem::begin() { heap_caps_register_failed_alloc_callback(onAllocFailed); }
+
+const char* EspSystem::lastFailedAllocWhere() {
+    static char out[16 + kFailedPcs * 11 + 8];
+    if (!gLastFailedTask[0]) return "";
+    int len = snprintf(out, sizeof out, "%s at", gLastFailedTask);
+    for (int i = 0; i < kFailedPcs && gLastFailedPc[i] && len > 0 && static_cast<size_t>(len) < sizeof out; i++)
+        len += snprintf(out + len, sizeof out - len, " 0x%08x", static_cast<unsigned>(gLastFailedPc[i]));
+    return out;
+}
 
 void EspSystem::startHeapMonitor() {
     if (gMonitoring.load()) return;

@@ -277,6 +277,14 @@ private:
     static void processEntry(void* ctx);
     void runProcessing();
     void finishProcessing();
+    // The workspace emptied (another picture, a job loaded, a reset) and its
+    // converted images dropped, keeping the notes' buffers: they are reserved
+    // once, at start-up, and filled in place, so that no conversion leaves a
+    // string of its own on the heap (with the access point on, one landed in
+    // the Picture screen's buffer's place and kept it from being made there
+    // again, tmp/memtest/apcycle-e694f8e.log; REQ-CHAT-20261205-017).
+    void resetWorkspace();
+    void clearConverted();
     std::string reserveScratchFor(ProcessResult& job);
     std::atomic<size_t> wifiKeep_{0};   // heap the running conversion leaves to the network (kWifiHeapKeep while it is on)
     size_t canvasBytesFor(const ProcessResult& job, int width) const;

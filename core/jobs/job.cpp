@@ -72,8 +72,8 @@ Status JobHeader::fromJson(const Json& j, JobHeader& out) {
     h.width = static_cast<int>(j.get("width").asInt(0));
     h.height = static_cast<int>(j.get("height").asInt(0));
     if (h.width < 1 || h.height < 1 || h.width > 32000 || h.height > 32000) return corrupt("Job has invalid drawing dimensions");
-    h.coordinates = j.get("coordinates").asString("");
-    if (h.coordinates != kJobCoordinateSystem) return makeError(ErrorCode::Unsupported, "Job uses an unknown coordinate system");
+    if (j.get("coordinates").asString("") != kJobCoordinateSystem) return makeError(ErrorCode::Unsupported, "Job uses an unknown coordinate system");
+    h.coordinates = kJobCoordinateSystem;
     long long pc = j.get("point_count").asInt(-1);
     if (pc < 2 || pc > static_cast<long long>(kMaxJobPoints)) return corrupt("Job has an invalid point count");
     h.pointCount = static_cast<uint32_t>(pc);

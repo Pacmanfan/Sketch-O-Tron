@@ -102,7 +102,12 @@ i2cscan | i2cdiag | mcp | mcptest <rate> <s> [...]   V3 motor bus: scan, line an
 ```
 
 `heap` prints the heap malloc can use and internal RAM (free, largest block,
-lowest since start), the failed allocations since start and the last
+lowest since start), the failed allocations since start (with the size of
+the last; after the first failure a line `last failed allocation in <task>
+at 0x... 0x...` names the task that asked and its first return addresses,
+to decode with the toolchain's `addr2line -e build/pio/cyd/firmware.elf`
+of the same build: `sot-process` is the conversion trying a tier or a
+picture size, the Wi-Fi and IP tasks are the radio) and the last
 conversion's lowest free heap per stage; `tasks` prints every task's stack
 high-water mark (bytes never used), lowest first, and the conversion task's
 lowest over its runs. After each conversion the console prints
@@ -139,8 +144,16 @@ board (16 KB kept from its first start, the radio's 37 KB given back, the
 Picture screen's buffer given up and made again, the picture read from the
 card; `SOT_MEMLAB_CARDSTAYS=1` leaves the card mounted after that read),
 `map` prints the model's heap map at that point (like the board's
-`heapmap`), and `SOT_MEMLAB_NOTES=1` adds each run's note and the arena and
-picture-read log lines.
+`heapmap`; `map:<bytes>` lists the free blocks from that size and every
+used one from it, with the bytes asked for), and `SOT_MEMLAB_NOTES=1` adds
+each run's note and the arena and picture-read log lines.
+`SOT_MEMLAB_KEPT=1` lists the blocks each conversion left on the main loop
+and on its task (the runs report them as "kept"; a conversion keeps none),
+`SOT_MEMLAB_NOOTHERS=1` stops the other tasks' small blocks the model makes
+as a conversion goes on (the board's heap maps show none of them in the
+Picture screen's buffer's place), and `SOT_MEMLAB_PICTURE=<w>x<h>` converts
+a photograph of that size instead of 160 x 160 (the board's F-1 Jet is
+3:2, `160x106`).
 Like ESP-IDF's TLSF (16 classes per power of two), the model gives a request
 the size of its class: on the board a 25,600-byte picture takes a block of
 26,624 and a 3,072-byte thumbnail one of 3,200.

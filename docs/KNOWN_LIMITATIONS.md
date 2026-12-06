@@ -142,7 +142,16 @@ Measured figures are in `docs/PERFORMANCE.md`.
   the lowest free heap during Lines with the access point on is 5.3 KB or
   more from 64 to 96 KB idle, at the cost of Tier 4 instead of Tier 3 for
   some Lines at 72 KB (the board's figure with the access point on) and
-  Tier 3 instead of Tier 1 between about 80 and 88 KB. On the board
+  Tier 3 instead of Tier 1 between about 80 and 88 KB. The board (e694f8e)
+  went down to 3,760-4,532 bytes free: the host model's 5.3 KB is for a
+  square picture. With a 3:2 picture filling the drawing area (the board's
+  F-1 Jet and phone pictures, `SOT_MEMLAB_PICTURE=160x106`) the line stages'
+  edge mask outgrows the tier's measured needs (14,628 bytes at Tier 4) and
+  is taken from the heap beside the arena; on the model, at the idle heap
+  where the picture is read at the board's size (92-94 KB), the first
+  attempt then fails, the conversion is made again without the network's
+  share, and the lowest free heap is 0.4-1.2 KB with the radio's frames
+  refused. Open (REQ-CHAT-20261205-017). On the board
   (firmware ecdab20, a 160-pixel picture) it took 18.6 to 31.5 s at Tier 1
   with Wi-Fi off and 13.0 s at Tier 3 with the access point on
   (`tmp/memtest/after-ecdab20.log`); the preview shows its progress and can
@@ -211,9 +220,17 @@ Measured figures are in `docs/PERFORMANCE.md`.
   the next ones. On the host model (the access point's 53 KB simulated) the
   Lines after the access point went off is at Tier 1 from about 90 KB idle
   and at Tier 3 or 4 below (sometimes at 112 px wide, where it failed
-  before); it never fails. Which blocks stay on the device is to be
-  measured with heap maps after the access point goes off
-  (`tmp/memtest/apcycle.py`, REQ-CHAT-20261205-017).
+  before); it never fails. The board's heap maps after the access point
+  went off (e694f8e, `tmp/memtest/apcycle-e694f8e.log`) named the blocks:
+  not other tasks' but the application's own, made by the conversions while
+  the access point was on (the conversion's note, the path's scratch file
+  name, the job header's coordinate system) and the main loop's C++
+  exception record (24 bytes, made with its first caught lack of memory).
+  Those are now made once at start-up or kept in place, and on the host
+  model the Picture screen's buffer is made again in its own place after an
+  access point cycle; the board is to confirm it (the place read free
+  20,480 bytes after the conversions). Other tasks' blocks made while the
+  access point is on could still land there.
 * **Blank paper is crossed only between parts no ink connects**
   (SOT-DRAW-002, REQ-CHAT-20261206-001, ADR-000220), and every crossing is
   counted (`PathStats::blankLength`). Measured on the owner's machine under

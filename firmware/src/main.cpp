@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <mutex>
 #include <new>
 
@@ -298,6 +299,7 @@ void serialConsole() {
                           static_cast<unsigned>(m.freeHeap), static_cast<unsigned>(m.largestBlock), static_cast<unsigned>(m.minFreeHeap),
                           static_cast<unsigned>(d.internal.freeHeap), static_cast<unsigned>(d.internal.largestBlock), static_cast<unsigned>(d.internal.minFreeHeap),
                           static_cast<unsigned>(d.allocFailures), static_cast<unsigned>(d.lastFailedSize));
+            if (*EspSystem::lastFailedAllocWhere()) Serial.printf("  last failed allocation in %s\n", EspSystem::lastFailedAllocWhere());
             for (const StageHeapInfo& st : d.stages)
                 Serial.printf("  last conversion, %-8s lowest free %u, largest block at its end %u\n", st.stage, static_cast<unsigned>(st.minFreeHeap),
                               static_cast<unsigned>(st.largestBlockAtEnd));
@@ -372,6 +374,14 @@ extern "C" void sot_lvgl_assert_failed(void) {
 
 void setup() {
     espSystem.begin();   // counts failed allocations from the start
+    // This task's exception record, made now. The C++ library makes it with
+    // the task's first exception (8 bytes, and 12 for its thread-local entry),
+    // and it stays as long as the task: made the first time the main loop
+    // caught a lack of memory, with the access point on and the heap at its
+    // tightest, it landed in the Picture screen's buffer's place and kept the
+    // buffer from being made there again (the 24-byte block {1, 0x3ffbd91c,
+    // 0} in tmp/memtest/apcycle-e694f8e.log, REQ-CHAT-20261205-017).
+    (void)std::uncaught_exceptions();
     Serial.begin(115200);
     delay(50);
     Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, cydBoard().profile);
