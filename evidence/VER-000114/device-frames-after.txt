@@ -1,0 +1,26 @@
+1520	core/drawing/planner.cpp:352:8:sot::Status sot::planPathTo
+1440	core/application/pipeline.cpp:235:8:sot::Status sot::runConversionPipeline
+1360	core/drawing/line_route.cpp:2295:8:sot::Status sot::{anonymous}::Router::routeTile
+1136	core/application/app.cpp:710:6:void sot::Application::runProcessing
+896	core/drawing/planner.cpp:615:6:void sot::DrawingTimeEstimator::window
+736	core/drawing/line_route.cpp:2650:8:sot::Status sot::routeLineDrawing
+688	core/drawing/line_route.cpp:2329:8:sot::Status sot::{anonymous}::Router::split
+624	core/drawing/line_route.cpp:918:8:sot::Status sot::{anonymous}::TileRouter::route
+400	core/drawing/planner.cpp:418:24:sot::planPathTo>]
+288	core/drawing/planner.cpp:312:10:void sot::{anonymous}::PathWriter::out
+224	core/drawing/planner.cpp:442:22:sot::planPathTo>
+176	core/drawing/line_route.cpp:2417:8:sot::Status sot::{anonymous}::Router::splitCells
+80	core/drawing/line_route.cpp:2659:8:sot::Status sot::routeLineDrawing
+64	core/drawing/planner.cpp:402:17:sot::planPathTo>
+64	core/application/pipeline.cpp:172:9:sot::{anonymous}::lineDrawingSet>&]
+64	core/application/app.cpp:821:20:static constexpr void sot::Application::runProcessing
+48	/home/dev/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/c++/14.4.0/bits/std_function.h:288:7:) [with _Res = bool; _Functor = sot::{anonymous}::routeSet<sot::planPathTo>; _ArgTypes = {const std::vector<sot::Pt, std::allocator<sot::Pt> >&}]
+48	core/application/app.cpp:774:33:sot::Application::runProcessing>
+32	/home/dev/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/c++/14.4.0/bits/std_function.h:288:7:) [with _Res = double; _Functor = sot::{anonymous}::routeSet<sot::planPathTo>; _ArgTypes = {const sot::Pt&}]
+32	/home/dev/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/c++/14.4.0/bits/std_function.h:288:7:) [with _Res = bool; _Functor = sot::routeLineDrawing>; _ArgTypes = {const std::vector<sot::Pt, std::allocator<sot::Pt> >&}]
+32	/home/dev/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/c++/14.4.0/bits/std_function.h:267:7:), _Functor>::_M_manager>; _ArgTypes = {const std::vector<sot::Pt, std::allocator<sot::Pt> >&}]
+32	/home/dev/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/c++/14.4.0/bits/std_function.h:267:7:), _Functor>::_M_manager>; _ArgTypes = {const std::vector<sot::Pt, std::allocator<sot::Pt> >&}]
+32	/home/dev/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf/include/c++/14.4.0/bits/std_function.h:267:7:), _Functor>::_M_manager>; _ArgTypes = {const sot::Pt&}]
+32	core/drawing/planner.cpp:624:16:sot::DrawingTimeEstimator::window>
+32	core/application/pipeline.cpp:255:9:sot::runConversionPipeline
+32	core/application/pipeline.cpp:247:18:sot::runConversionPipeline>

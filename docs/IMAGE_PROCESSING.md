@@ -382,8 +382,16 @@ first shortest predecessor, union-find roots are the smallest member, so a secon
 line and the blank paper the line crosses, measured against the strokes, is within the route's counted bridges
 (`line_route_tile_goes_back_over_ink_and_crosses_blank_paper_only_on_its_bridges`). Memory: the
 nodes, edges and search arrays of a tile are counted against the route's memory (the tier's need less the ink map,
-`lineRouteMemory`); a tile that does not fit is routed in two parts (in the IR's order), each entered from where the
-line stands. On the nine regression pictures the route's peak with the ink map is 44.6, 31.3, 19.1, 13.0 and 6.7 KB at
+`lineRouteMemory`); a tile that does not fit is routed in two halves, each entered from where the line stands, and so
+on: its strokes ordered along the longer side of the box of their ends' midpoints (noted when the tile's strokes are
+gathered; an in-place heap sort, nothing read and nothing held), the first half first. The parts still to route are a
+list, not recursion, so the stack a conversion uses does not depend on how often a part is halved (the device's
+conversion task has 12,288 bytes; REQ-CRASH-20261206-001, ADR-000221). A part one and a half times as large as one that
+did not fit is halved without being tried. Each tile keeps the strokes it reads in a cache in the scratch arena's far
+end (at most a quarter of the route's free memory and 8 KB; never the heap; given back first when memory is short), so
+each stroke is read from the store about once: on the device the store is a scratch file on the memory card, each read a
+seek (`line_route_reads_each_stroke_about_once_with_an_arena`: Portrait at Tier 2, 13,856 reads without the cache and
+1,142 with it; the line is the same). On the nine regression pictures the route's peak with the ink map is 44.6, 31.3, 19.1, 13.0 and 6.7 KB at
 tiers 1-5 (within 44, 31, 19, 13 and 7 KB; 2026-12-06, with the strict joins), the IR read 1-19 times at tiers 1-2 and up to 211 times at Tier 5 for
 the densest texture (`line_route_memory_stays_within_the_tier`, `SOT_MEMLAB=1`). Every segment of every stroke is in
 the line, the records continue one another, all points lie in the frame and a second run writes the same line
@@ -574,8 +582,11 @@ in floating point.
    * The ink map has one bit per cell for every stroke of the set and every bridge drawn; for the planner's sets on
      cells that keep it within `min(8 KB, memory / 4)`, for the Lines look on cells of about 2 drawing units.
    * Memory: the planner gives the route the work memory free (`PlanOptions::routeMemoryBytes`); a way's search takes
-     3 bytes a cell while it is open (`memory / 24` cells, within 256 .. 4,096). A tile that does not fit is routed in
-     halves. When the memory cannot be had at all, the conversion is refused with "The drawing's lines cannot be
+     3 bytes a cell while it is open (`memory / 24` cells, within 256 .. 4,096). A tile holds at most `memory / 64`
+     ends (384 in 24 KB, 96 in 6 KB); one that does not fit is routed in halves, as the line drawing's (section 6). At
+     the least work memory a conversion is given (6 KB) the gallery's pictures convert in every look
+     (`join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack`); a 160-pixel picture's
+     ink map is then in 2-pixel cells. When the memory cannot be had at all, the conversion is refused with "The drawing's lines cannot be
      joined without crossing blank paper in the memory free now; lower the detail or try again with fewer apps
      running": the joins are never made straight for want of memory.
 

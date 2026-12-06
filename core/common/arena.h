@@ -144,6 +144,12 @@ ScratchArena::End scratchEnd(ScratchArena::End end);
 
 // The arena's allocation functions (malloc/free semantics; never throw).
 void* scratchAllocate(size_t n);
+// From the thread's arena only: nullptr when the thread holds none or it has
+// no room. farEnd: from the end opposite the scope's, so that the block,
+// when it is freed, leaves no hole among the others (memory that only saves
+// time, such as the line route's cache of strokes, never takes the heap's
+// and never splits the arena, REQ-CRASH-20261206-001).
+void* scratchAllocateInArena(size_t n, bool farEnd = false);
 void scratchFree(void* p);
 // realloc semantics: a block in an arena moves to a new block (at the
 // current scope's end, else the heap) and is copied; any other is realloc'ed.

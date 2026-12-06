@@ -48,16 +48,28 @@ class Budget {
 public:
     explicit Budget(size_t limit) : limit_(limit) {}
     bool take(size_t b) {
-        if (b > limit_ || used_ > limit_ - b) return false;
+        // memory held only to save time (StrokeCache) is given back before anything is refused
+        while (b > limit_ || used_ > limit_ - b)
+            if (!short_ || !short_(shortCtx_)) return false;
         used_ += b;
         peak_ = std::max(peak_, used_);
         return true;
     }
     void give(size_t b) { used_ -= std::min(b, used_); }
     size_t peak() const { return peak_; }
+    size_t room() const { return used_ < limit_ ? limit_ - used_ : 0; }
+    // Memory held only to save time is given back (true: some was).
+    bool reclaim() { return short_ && short_(shortCtx_); }
+    // Called when a take() does not fit: true when it gave memory back (then the take is tried again).
+    void onShort(bool (*fn)(void*), void* ctx) {
+        short_ = fn;
+        shortCtx_ = ctx;
+    }
 
 private:
     size_t limit_, used_ = 0, peak_ = 0;
+    bool (*short_)(void*) = nullptr;
+    void* shortCtx_ = nullptr;
 };
 
 // A fixed array of plain values taken from a Budget (not initialised).
@@ -70,12 +82,18 @@ public:
     Buf(const Buf&) = delete;
     Buf& operator=(const Buf&) = delete;
     ~Buf() { release(); }
-    bool alloc(Budget& b, size_t n) {
+    // aside: from the thread's scratch arena, at its far end, or not at all
+    // (a cache: never the heap's memory, and no hole among the other blocks once given back).
+    bool alloc(Budget& b, size_t n, bool aside = false) {
         release();
         if (n == 0) n = 1;
         if (!b.take(charge(n))) return false;
-        // Plain values: raw memory, from the scratch arena when the thread holds one (common/arena.h).
-        p_ = static_cast<T*>(scratchAllocate(n * sizeof(T)));
+        // Plain values: raw memory, from the scratch arena when the thread holds one
+        // (common/arena.h); when the arena is full, a cache in it makes room first,
+        // then the heap.
+        p_ = static_cast<T*>(scratchAllocateInArena(n * sizeof(T), aside));
+        while (!p_ && !aside && b.reclaim()) p_ = static_cast<T*>(scratchAllocateInArena(n * sizeof(T)));
+        if (!p_ && !aside) p_ = static_cast<T*>(scratchAllocate(n * sizeof(T)));
         if (!p_) {
             b.give(charge(n));
             return false;
@@ -645,6 +663,119 @@ double lengthBetween(const Stroke& s, double u0, double u1) {
     return L;
 }
 
+// The strokes of a tile as they were read, kept so that a stroke read again
+// comes from memory. The store is a scratch file on the device (on the
+// memory card, where each read is a seek and a read), and the contact sweep
+// reads each stroke beside each of its neighbours: about sixteen reads a
+// stroke without this (the line drawing took 77 s instead of 30 s on the
+// board, REQ-CRASH-20261206-001). Points are kept as the store keeps them,
+// 1/8 pixel in 16 bits, so what comes back is exactly what the store gives.
+// A ring of points, the oldest stroke out first. It takes only memory the
+// tile does not use, only in the thread's scratch arena (never the heap's;
+// without an arena there is no cache), and gives half of it back each time
+// the budget or the arena is short (Budget::onShort, Buf::alloc): it never
+// makes a tile not fit.
+class StrokeCache {
+public:
+    StrokeCache() = default;
+    StrokeCache(const StrokeCache&) = delete;
+    StrokeCache& operator=(const StrokeCache&) = delete;
+    ~StrokeCache() { close(); }
+    // Room for strokes 0..n-1, at most `bytes` of points.
+    void open(Budget& b, size_t n, size_t bytes) {
+        close();
+        const size_t points = std::min<size_t>(bytes / (2 * sizeof(int16_t)), kAbsent - 1);
+        if (points < 64 || n == 0 || n >= kAbsent) return;
+        b_ = &b;
+        opening_ = true;
+        const bool ok = at_.alloc(b, n, true) && queue_.alloc(b, n, true) && ring_.alloc(b, 2 * points, true);
+        opening_ = false;
+        if (!ok) {
+            close();
+            return;
+        }
+        n_ = n;
+        cap_ = points;
+        at_.fill(kAbsent);
+        b.onShort(&StrokeCache::drop, this);
+    }
+    void close() {
+        if (b_) b_->onShort(nullptr, nullptr);
+        ring_.release();
+        queue_.release();
+        at_.release();
+        b_ = nullptr;
+        n_ = cap_ = head_ = held_ = write_ = 0;
+    }
+    bool isOpen() const { return cap_ > 0; }
+    // Stroke k (of `count` points) when it is held.
+    bool get(size_t k, size_t count, Stroke& out) const {
+        if (k >= n_ || at_[k] == kAbsent) return false;
+        out.resize(count);
+        const int16_t* q = ring_.data() + 2 * static_cast<size_t>(at_[k]);
+        for (size_t i = 0; i < count; i++) out[i] = Pt(static_cast<float>(q[2 * i]) / kStrokeIrScale, static_cast<float>(q[2 * i + 1]) / kStrokeIrScale);
+        return true;
+    }
+    // Stroke k as the store gave it; not kept when it does not fit or its values do not.
+    void put(size_t k, const Stroke& s) {
+        const size_t c = s.size();
+        if (k >= n_ || at_[k] != kAbsent || c == 0 || c > cap_) return;
+        for (const Pt& p : s)
+            if (!exact(p.x) || !exact(p.y)) return;
+        if (write_ + c > cap_) {   // round to the start: the strokes after the head (the oldest) go
+            while (held_ && at_[queue_[head_]] >= write_) evict();
+            write_ = 0;
+        }
+        while (held_ && at_[queue_[head_]] >= write_ && at_[queue_[head_]] < write_ + c) evict();
+        int16_t* q = ring_.data() + 2 * write_;
+        for (size_t i = 0; i < c; i++) {
+            q[2 * i] = static_cast<int16_t>(std::lround(s[i].x * kStrokeIrScale));
+            q[2 * i + 1] = static_cast<int16_t>(std::lround(s[i].y * kStrokeIrScale));
+        }
+        at_[k] = static_cast<uint16_t>(write_);
+        queue_[(head_ + held_) % n_] = static_cast<uint16_t>(k);
+        held_++;
+        write_ += c;
+    }
+
+private:
+    static constexpr uint16_t kAbsent = 0xFFFF;
+    static bool exact(float v) {
+        const float r = std::nearbyint(v * kStrokeIrScale);
+        return std::fabs(r) <= 32767.0f && r / kStrokeIrScale == v;
+    }
+    void evict() {
+        at_[queue_[head_]] = kAbsent;
+        head_ = (head_ + 1) % n_;
+        held_--;
+    }
+    // The budget is short: half the ring is given back (what it held is
+    // forgotten), all of it when it is small.
+    static bool drop(void* self) {
+        StrokeCache* c = static_cast<StrokeCache*>(self);
+        if (c->opening_ || !c->isOpen()) return false;
+        const size_t half = c->cap_ / 2;
+        c->ring_.release();
+        c->opening_ = true;
+        const bool ok = half >= 64 && c->ring_.alloc(*c->b_, 2 * half, true);
+        c->opening_ = false;
+        if (!ok) {
+            c->close();
+            return true;
+        }
+        c->cap_ = half;
+        c->at_.fill(kAbsent);
+        c->head_ = c->held_ = c->write_ = 0;
+        return true;
+    }
+    Budget* b_ = nullptr;
+    Buf<uint16_t> at_;      // per stroke: its first point in the ring, or kAbsent
+    Buf<uint16_t> queue_;   // the strokes held, oldest first (a ring from head_)
+    Buf<int16_t> ring_;     // x, y of the points held
+    size_t n_ = 0, cap_ = 0, head_ = 0, held_ = 0, write_ = 0;
+    bool opening_ = false;
+};
+
 class TileRouter {
 public:
     TileRouter(StrokeStore::Reader& rd, InkMap& ink, InkPath* paths, const LineRouteOptions& o, int w, int h, Budget& b, Progress* p)
@@ -674,7 +805,16 @@ private:
         }
         return true;
     }
-    bool load(uint16_t k, Stroke& into) { return rd_.loadAt(off_[k], into) && trackPts(); }
+    // stroke k (of the drawable ones), from the cache when it holds it
+    bool load(uint16_t k, Stroke& into) {
+        if (cache_.get(k, snp_[k], into)) return trackPts();
+        reads_++;
+        if (!rd_.loadAt(off_[k], into) || !trackPts()) return false;
+        cache_.put(k, into);
+        return true;
+    }
+    // the cache takes at most a quarter of what the budget has left, 8 KB at most
+    void openCache(size_t n) { cache_.open(b_, n, std::min<size_t>(8192, b_.room() / 4)); }
     // A bridge's cost: the blank paper it crosses, and a little for its length.
     double cost(uint16_t a, uint16_t b) const {
         const Pt pa(px_[a], py_[a]), pb(px_[b], py_[b]);
@@ -702,6 +842,7 @@ public:
     size_t bridges_ = 0;       // bridges drawn (joins of parts and the way in, when not over ink)
     size_t contacts_ = 0;      // strokes cut where they touch another
     size_t gaps_ = 0;          // parts joined across a narrow gap (counted as bridges over blank paper)
+    size_t reads_ = 0;         // strokes read from the store (not from the cache)
 
 private:
     // Dijkstra over the pieces and bridges (edges < gEdges_), settling one node at a time.
@@ -724,6 +865,7 @@ private:
     int w_, h_;
     Budget& b_;
     Progress* p_;
+    StrokeCache cache_;   // destroyed (its memory given back) before ptsCharged_ is
     Stroke pts_, other_;
     size_t ptsCharged_ = 0, otherCharged_ = 0;
 
@@ -806,13 +948,16 @@ Status TileRouter::build(uint32_t* off, size_t count) {
     if (!slen_.alloc(b_, count) || !snp_.alloc(b_, count) || !ex.alloc(b_, 2 * count) || !ey.alloc(b_, 2 * count) || !box.alloc(b_, 4 * count))
         return tooLarge();
     size_t n = 0;
+    openCache(count);
     for (size_t k = 0; k < count; k++) {
         if (cancelled(k)) return cancelledStatus();
+        reads_++;
         if (!rd_.loadAt(off[k], pts_)) return readFailed();
         if (!trackPts()) return tooLarge();
         if (pts_.size() < 2 || pts_.size() > 0xFFFF) continue;
         const float L = polylen(pts_);
         if (static_cast<double>(L) < 1e-3) continue;
+        cache_.put(n, pts_);
         maxPoints_ = std::max(maxPoints_, pts_.size());
         off[n] = off[k];
         slen_[n] = L;
@@ -923,6 +1068,7 @@ Status TileRouter::contacts(Buf<int16_t>& box, Vec<Pt>& made) {
     if (!order.alloc(b_, n_)) return tooLarge();
     for (size_t k = 0; k < n_; k++) order[k] = static_cast<uint16_t>(k);
     std::sort(order.data(), order.data() + n_, [&](uint16_t a, uint16_t b) { return box[4 * a] != box[4 * b] ? box[4 * a] < box[4 * b] : a < b; });
+    if (!cache_.isOpen()) openCache(n_);   // the sweeps read each stroke beside each of its neighbours
     size_t checks = 0;
     for (size_t oi = 0; oi < n_; oi++) {
         const uint16_t i = order[oi];
@@ -1826,6 +1972,7 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
     ptr.release();
     aStart.release();
     used.release();
+    if (!cache_.isOpen()) openCache(n_);   // given back to a stage before: the walk reads each stroke once more
     // the line: the way in, the start, then each edge's points in the walk's direction
     // (consecutive points closer than 1e-4 are one)
     Pt prevPt;
@@ -2040,7 +2187,9 @@ private:
     size_t nearest(const TileList& list) const;
     Status routeTile(TileList& list, size_t t);
     Status gather(TileList& list, size_t t);
-    Status routePart(uint32_t* off, size_t n);
+    Status routePart(size_t start, size_t n);
+    Status routeOnce(uint32_t* off, size_t n, bool& outOfMemory);
+    size_t halve(size_t start, size_t n);
     void pass() {
         st_.passes++;
         rd_.rewind();
@@ -2067,6 +2216,8 @@ private:
     Vec<Slice> batch_;
     const TileList* batchList_ = nullptr;
     Buf<uint32_t> gathered_;
+    size_t tooMany_ = static_cast<size_t>(-1);   // the fewest strokes of a part that did not fit
+    Buf<uint16_t> gatheredMid_;   // per gathered stroke: its ends' midpoint (x, y; 1/16 pixel), to halve a part without reading it
     size_t gatherCap_ = 0;
 };
 
@@ -2102,8 +2253,8 @@ Status Router::run() {
     if (!(s = split(root, all, regionCap, regions)).ok()) return s;
     // the gathering buffer: a part's strokes at least, an eighth of the memory if more
     const size_t part = std::min<size_t>(kMaxPartStrokes, std::max<size_t>(1, static_cast<size_t>(o_.tileCap) / 2));
-    gatherCap_ = std::max(part, std::min<size_t>(kMaxPartStrokes, o_.memoryBytes / 8 / sizeof(uint32_t)));
-    if (!gathered_.alloc(budget_, gatherCap_)) return tooLarge();
+    gatherCap_ = std::max(part, std::min<size_t>(kMaxPartStrokes, o_.memoryBytes / 8 / (sizeof(uint32_t) + 2 * sizeof(uint16_t))));
+    if (!gathered_.alloc(budget_, gatherCap_) || !gatheredMid_.alloc(budget_, 2 * gatherCap_)) return tooLarge();
     for (size_t r; (r = nearest(regions)) < regions.leaves.size();) {
         const Leaf reg = regions.leaves[r];
         if (2ull * reg.count <= static_cast<uint64_t>(o_.tileCap)) {
@@ -2156,7 +2307,7 @@ Status Router::routeTile(TileList& list, size_t t) {
         }
         Slice& slice = batch_[sl];
         if (slice.count == 0) return Status(ErrorCode::InvalidState, "The route lost strokes of a tile");
-        if (!(s = routePart(gathered_.data() + slice.start, slice.count)).ok()) return s;
+        if (!(s = routePart(slice.start, slice.count)).ok()) return s;
         curDone_ += slice.count;
         routed_ += slice.count;
         if (p_) p_->set(static_cast<int>(routed_ * 100 / std::max<uint64_t>(in_.count(), 1)));
@@ -2362,7 +2513,12 @@ Status Router::gather(TileList& list, size_t t) {
             if (!inside(l, mx, my)) continue;
             const uint32_t idx = seen[j]++;
             const size_t room = (j + 1 < batch_.size() ? batch_[j + 1].start : used) - batch_[j].start;
-            if (idx >= (batch_[j].tile == t ? curDone_ : 0) && batch_[j].count < room) gathered_[batch_[j].start + batch_[j].count++] = si.offset;
+            if (idx >= (batch_[j].tile == t ? curDone_ : 0) && batch_[j].count < room) {
+                const size_t at = batch_[j].start + batch_[j].count++;
+                gathered_[at] = si.offset;
+                gatheredMid_[2 * at] = static_cast<uint16_t>(mx);
+                gatheredMid_[2 * at + 1] = static_cast<uint16_t>(my);
+            }
             break;
         }
     }
@@ -2370,71 +2526,127 @@ Status Router::gather(TileList& list, size_t t) {
     return Status::Ok();
 }
 
-// One part of a tile; when it does not fit, its two halves (in the order of
-// the IR), each entered from where the line stands.
-Status Router::routePart(uint32_t* off, size_t n) {
+// One part of a tile: routed at once when it fits the memory; else in two
+// halves in space, each entered from where the line stands, and so on. The
+// parts still to route are a list, not recursion: the stack stays the same
+// however often a part is halved (the device's conversion task has 12 KB;
+// three halvings deep, the recursion of before overflowed it,
+// REQ-CRASH-20261206-001).
+Status Router::routePart(size_t start, size_t n) {
+    struct Range {
+        size_t start, n;
+    };
+    // A part waits for each halving above it: as many as log2(n) + 1.
+    constexpr size_t kMostWaiting = 40;
+    Range todo[kMostWaiting];
+    size_t waiting = 0;
+    todo[waiting++] = Range{start, n};
+    while (waiting) {
+        const Range r = todo[--waiting];
+        // A part half as large again as one that did not fit is halved
+        // without trying: each attempt reads its strokes and works on them
+        // until the memory runs out (the strict route needs more memory a
+        // stroke than the tiers' tile sizes were set for). Not a part as large
+        // as that one: parts of the same count differ in what they need, and
+        // each part more is another bridge (on the device model, 4.2 reads a
+        // stroke so, 3.3 with every part as large halved, 9.3 with none; the
+        // blank paper at Tier 1 is that of every part tried, at Tier 5 5 %
+        // more, against 8 %).
+        bool outOfMemory = tooMany_ != static_cast<size_t>(-1) && 2 * r.n >= 3 * tooMany_ && waiting + 2 <= kMostWaiting;
+        Status s;
+        if (!outOfMemory) {
+            s = routeOnce(gathered_.data() + r.start, r.n, outOfMemory);
+            if (!outOfMemory) {
+                if (!s.ok()) return s;
+                continue;
+            }
+            tooMany_ = std::min(tooMany_, r.n);
+        }
+        if (r.n < 2 || waiting + 2 > kMostWaiting) return s;
+        st_.parts++;
+        const size_t h = halve(r.start, r.n);
+        todo[waiting++] = Range{r.start + h, r.n - h};   // the second half after the first
+        todo[waiting++] = Range{r.start, h};
+    }
+    return Status::Ok();
+}
+
+// The strokes off[0..n) routed as one tile. outOfMemory: they did not fit
+// the memory and nothing was drawn (the part may be halved).
+Status Router::routeOnce(uint32_t* off, size_t n, bool& outOfMemory) {
+    outOfMemory = false;
+    TileRouter tr(rd_, ink_, &paths_, o_, w_, h_, budget_, p_);
+    LineTileStats ts;
+    const Pt entry = writer_.any() ? writer_.last() : (o_.entry ? *o_.entry : Pt());
+    bool emitted = false;
     Status s;
-    {
-        TileRouter tr(rd_, ink_, &paths_, o_, w_, h_, budget_, p_);
-        LineTileStats ts;
-        const Pt entry = writer_.any() ? writer_.last() : (o_.entry ? *o_.entry : Pt());
-        bool emitted = false;
-        try {
-            s = tr.route(off, n, writer_.any() || o_.entry ? &entry : nullptr, [&](const Pt& q) {
-                emitted = true;
-                return writer_.add(q);
-            }, ts);
-        } catch (const std::bad_alloc&) {
-            s = tooLarge();
-        }
-        if (s.ok()) {
-            st_.strokes += ts.edgesDrawn;
-            st_.nodesMax = std::max(st_.nodesMax, ts.nodes);
-            st_.oddMax = std::max(st_.oddMax, ts.odd);
-            st_.edgesMax = std::max(st_.edgesMax, ts.edgesTotal);
-            st_.componentsMax = std::max(st_.componentsMax, ts.components);
-            st_.retraced += ts.retraced;
-            st_.joins += ts.joins;
-            st_.paper += ts.paper;
-            st_.bridges += ts.bridges;
-            st_.bridgeLength += ts.bridgeLength;
-            st_.retracedLength += ts.retracedLength;
-            st_.contacts += ts.contacts;
-            st_.gaps += ts.gaps;
-            return s;
-        }
-        if (s.code != ErrorCode::OutOfMemory || emitted || n < 2) return s;
+    try {
+        s = tr.route(off, n, writer_.any() || o_.entry ? &entry : nullptr, [&](const Pt& q) {
+            emitted = true;
+            return writer_.add(q);
+        }, ts);
+    } catch (const std::bad_alloc&) {
+        s = tooLarge();
     }
-    st_.parts++;
-    // two halves in space: the strokes ordered along the longer side of their midpoints' box
-    {
-        Buf<uint64_t> keyed;
-        if (!keyed.alloc(budget_, n)) return tooLarge();
-        ChargedStroke cs(budget_);
-        Stroke& k = cs.k;
-        float x0 = 1e30f, y0 = 1e30f, x1 = -1e30f, y1 = -1e30f;
-        for (size_t i = 0; i < n; i++) {
-            if (!rd_.loadAt(off[i], k) || k.empty()) return readFailed();
-            if (!cs.track()) return tooLarge();
-            const float mx = (k.front().x + k.back().x) * 0.5f, my = (k.front().y + k.back().y) * 0.5f;
-            x0 = std::min(x0, mx);
-            y0 = std::min(y0, my);
-            x1 = std::max(x1, mx);
-            y1 = std::max(y1, my);
-        }
-        const bool alongX = x1 - x0 >= y1 - y0;
-        for (size_t i = 0; i < n; i++) {
-            if (!rd_.loadAt(off[i], k) || k.empty()) return readFailed();
-            const float m = alongX ? (k.front().x + k.back().x) * 0.5f : (k.front().y + k.back().y) * 0.5f;
-            keyed[i] = (static_cast<uint64_t>(std::max(0L, std::lround(m * 16.0f))) << 32) | off[i];
-        }
-        std::sort(keyed.data(), keyed.data() + n);
-        for (size_t i = 0; i < n; i++) off[i] = static_cast<uint32_t>(keyed[i] & 0xFFFFFFFFu);
+    st_.reads += tr.reads_;
+    if (!s.ok()) {
+        outOfMemory = s.code == ErrorCode::OutOfMemory && !emitted;
+        return s;
     }
-    const size_t h = n / 2;
-    s = routePart(off, h);
-    if (!s.ok()) return s;
-    return routePart(off + h, n - h);
+    st_.strokes += ts.edgesDrawn;
+    st_.nodesMax = std::max(st_.nodesMax, ts.nodes);
+    st_.oddMax = std::max(st_.oddMax, ts.odd);
+    st_.edgesMax = std::max(st_.edgesMax, ts.edgesTotal);
+    st_.componentsMax = std::max(st_.componentsMax, ts.components);
+    st_.retraced += ts.retraced;
+    st_.joins += ts.joins;
+    st_.paper += ts.paper;
+    st_.bridges += ts.bridges;
+    st_.bridgeLength += ts.bridgeLength;
+    st_.retracedLength += ts.retracedLength;
+    st_.contacts += ts.contacts;
+    st_.gaps += ts.gaps;
+    return s;
+}
+
+// The gathered strokes [start, start + n) in two halves in space, in place:
+// ordered along the longer side of their ends' midpoints' box (as the
+// halving of before ordered them: by the midpoint, then by the stroke's
+// place in the store), the first n / 2 the first half. The midpoints were
+// noted when the strokes were gathered and the order is a heap sort in
+// place: nothing is read and nothing is held (the sort keys of before, 8
+// bytes a stroke, did not fit when the memory was short and the part was
+// refused, REQ-CRASH-20261206-001).
+size_t Router::halve(size_t start, size_t n) {
+    uint32_t* off = gathered_.data() + start;
+    uint16_t* mid = gatheredMid_.data() + 2 * start;
+    int x0 = 0x7FFFFFFF, y0 = 0x7FFFFFFF, x1 = -1, y1 = -1;
+    for (size_t i = 0; i < n; i++) {
+        x0 = std::min<int>(x0, mid[2 * i]);
+        x1 = std::max<int>(x1, mid[2 * i]);
+        y0 = std::min<int>(y0, mid[2 * i + 1]);
+        y1 = std::max<int>(y1, mid[2 * i + 1]);
+    }
+    const size_t axis = x1 - x0 >= y1 - y0 ? 0 : 1;
+    auto key = [&](size_t i) { return (static_cast<uint64_t>(mid[2 * i + axis]) << 32) | off[i]; };
+    auto swapAt = [&](size_t a, size_t b) {
+        std::swap(off[a], off[b]);
+        std::swap(mid[2 * a], mid[2 * b]);
+        std::swap(mid[2 * a + 1], mid[2 * b + 1]);
+    };
+    auto sift = [&](size_t root, size_t end) {   // the heap [0, end) with the largest key at 0
+        for (size_t child; (child = 2 * root + 1) < end; root = child) {
+            if (child + 1 < end && key(child + 1) > key(child)) child++;
+            if (key(root) >= key(child)) return;
+            swapAt(root, child);
+        }
+    };
+    for (size_t i = n / 2; i-- > 0;) sift(i, n);
+    for (size_t end = n; end > 1; end--) {
+        swapAt(0, end - 1);
+        sift(0, end - 1);
+    }
+    return n / 2;
 }
 
 }  // namespace

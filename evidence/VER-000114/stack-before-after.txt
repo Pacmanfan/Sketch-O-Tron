@@ -1,0 +1,11 @@
+Host stack of one conversion (tests/support/stack_probe.h, runOnProbedStack; bytes beyond an empty function):
+                         Debug before (HEAD 44e3399)    Debug after    Release after
+Crosshatch, 24 KB work   13,904                         11,872-11,904  11,792-11,928
+Crosshatch, 13 KB work   16,912                         11,872-11,904  -
+Crosshatch,  6 KB work   13,904 (F-1 Jet; others refused) 11,872-11,904 11,952-12,040
+Lines (Tier 1 / 5)       -                              9,616-9,648    10,496-10,560
+Pattern                  -                              5,152          6,280
+Device (xtensa, -fstack-usage, cyd-i2c100): before, routePart 880 B a level (3 levels on the board: 2,640 B),
+DrawingTimeEstimator::window 1,664 B, the crash chain about 12.4 KB of 12,288. After: no recursion (routeTile 1,360 B
+including the part list), window 896 B, the chain about 9 KB (device-frames-after.txt). The firmware prints the measured
+figure after each conversion: "sot-process: stack never used X of 12288".

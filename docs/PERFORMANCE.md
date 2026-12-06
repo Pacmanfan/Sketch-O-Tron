@@ -1290,6 +1290,36 @@ path to scratch storage): Tier 1 64.1 KB, Tier 2 54.6 KB, Tiers 3-5 42.4 KB, wit
 source, stages A-C 17 KB (the canvas, held to the end as the preview) plus up to the tier's need (25-53 KB in all),
 the route 26-62 KB, the planning 24-41 KB.
 
+### The route's reads and stack after the board run of 214c9e0 (host, 2026-12-06)
+
+On the board, 214c9e0's Lines took 77 s on Pagoda (30 s before), 124 s on Celtic Knot (68 s), 40 s on Cat (29 s) and
+24 s on F-1 Jet (18 s), Wi-Fi off, first conversion (5,219 to 8,207 movements on Pagoda: the strict joins go back over
+ink). Crosshatch rebooted the board on Pagoda and Cat. The host measurements below cover the fix
+(REQ-CRASH-20261206-001, ADR-000221); the board has not measured it yet.
+
+Store reads of the route. On the device the stroke IR is a scratch file on the memory card, so each read is a seek and
+a read. `line_route_reads_each_stroke_about_once_with_an_arena` routes in a scratch arena, as the device does, with
+and without the cache; the line is the same:
+
+| Picture, tier | Strokes | Reads without the cache | Reads with it |
+|---|---:|---:|---:|
+| Portrait, Tier 2 | 571 | 13,856 | 1,142 |
+| Portrait, Tier 4 | 620 | 11,542 | 951 |
+| Portrait, Tier 5 | 680 | 6,924 | 1,014 |
+| Fine texture, Tier 2 | 12,057 | 92,404 | 12,207 |
+| Fine texture, Tier 4 | 12,474 | 113,733 | 13,911 |
+| Fine texture, Tier 5 | 17,892 | 149,393 | 18,008 |
+
+On the model of the device heap (`memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve`, every
+route of its sequence) the route makes 4.2 reads a stroke. With every part as large as a failed one halved it makes
+3.3, but Lines at Tier 5 then draws 8 % more blank paper; with no such halving it makes 9.3.
+
+Stack of one conversion (`tests/support/stack_probe.h`, the same at 24, 13 and 6 KB of work memory): Crosshatch
+11.9 KB in the Debug build and 12.0 KB in the Release build (13.9 KB at 24 KB and 16.9 KB at 13 KB before, Debug),
+Lines 9.6 KB, Pattern 5.2 KB. On the device (`-fstack-usage`, cyd-i2c100) the frames along the board's crash chain now
+add up to about 9 KB of the task's 12,288 bytes, against about 12.4 KB before; the firmware prints the measured figure
+after each conversion ("sot-process: stack never used X of 12288").
+
 * Slowest desktop case: about 33 ms for 44,000 movements.
 * Simulator speed: a complete 4-minute drawing runs in about 30 ms of host
   time in the headless tests; the interactive simulator offers 0.25× to 64×

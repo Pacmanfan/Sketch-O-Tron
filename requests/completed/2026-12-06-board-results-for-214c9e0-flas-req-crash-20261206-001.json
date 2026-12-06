@@ -1,0 +1,116 @@
+{
+  "request_id": "REQ-CRASH-20261206-001",
+  "source": "crash",
+  "type": "CRASH",
+  "priority": "NORMAL",
+  "created": "2026-12-06T02:49:33-05:00",
+  "created_utc": "2026-12-06T07:49:33+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Board results for 214c9e0 (flashed, env cyd-i2c100), reported by the coordinator (follows REQ-CHAT-20261206-001). (1) CRASH: Crosshatch reboots the board on Pagoda and on Cat, reproducibly: 'Guru Meditation Error: Core 0 panic'ed (Unhandled debug exception). Debug exception reason: Stack canary watchpoint triggered (sot-process)' during the plan stage. Decoded backtrace (firmware.elf of the same build), innermost first: DrawingTimeEstimator::window (planner.cpp:618) <- add <- PathWriter::out (325) <- PathWriter::add (292) <- planPathTo lambda (399) <- routeSet std::function <- line_route.cpp:1912 flush <- Router::routePart lambda (2385) <- TileRouter::walk lambda <- TileRouter::emitEdge lambda <- TileRouter::route (791/1858) <- Router::routePart (2383) <- routePart (2435) x3 <- Router::routeTile (2159) <- routeLineDrawing <- planPathTo <- runConversionPipeline (pipeline.cpp:340) <- Application::runProcessing (app.cpp:793): the halving recursion plus nested std::function callbacks overflow the 12,288 B sot-process stack. Make the halving iterative, shrink the frames, add a host test that runs every look's conversion with a bounded stack, report the stack high-water mark. (2) REFUSAL: Celtic Knot (art-0015) in the Crosshatch look (Portrait profile) gives 'The drawing's lines cannot be joined without crossing blank paper in the memory free now'; a common picture in a kiosk look must not be refused at idle memory: route in smaller pieces instead. (3) Device conversion time for Lines went up (Wi-Fi off, first conversion): Pagoda 30 -> 77 s (movements 5,219 -> 8,207), Celtic Knot in Lines 68 -> 124 s, Cat 29 -> 40 s, F-1 Jet 18 -> 24 s; report it and reduce it if possible without relaxing the no-lift rule.",
+  "file": "requests/inbox/2026-12-06-board-results-for-214c9e0-flas-req-crash-20261206-001.md",
+  "attachments": [
+    "tmp/memtest/crash-214c9e0.log"
+  ],
+  "context": "",
+  "text_sha256": "a5651df3035f57079bbf6d90eb60527a03a1b890448161ed682fff60c6511b83",
+  "classification": {
+    "proposed_type": "CRASH",
+    "proposed_source": "override",
+    "normalized_type": "CRASH",
+    "heuristic_type": "CRASH",
+    "final_type": "CRASH",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "reported fatal runtime failure: CRASH, backtrace",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "CRASH",
+        "where": "head",
+        "phrase": "CRASH",
+        "strength": "weak",
+        "note": "",
+        "sentence": "(1) CRASH: Crosshatch reboots the board on Pagoda and on Cat, reproducibly: 'Guru Meditation Error: Core 0 panic'ed (Unhandled debug exception)."
+      },
+      {
+        "category": "CRASH",
+        "where": "head",
+        "phrase": "backtrace",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Decoded backtrace (firmware.elf of the same build), innermost first: DrawingTimeEstimator::window (planner.cpp:618) <- add <- PathWriter::out (325) <- PathWriter::add (292) <- planPathTo lambda (399) "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 4,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 2,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 7,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000109"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T09:36:26.208288+00:00",
+    "by": "agent-dev-20261206000835-7a5092",
+    "gates": [
+      {
+        "work": "WORK-000109",
+        "at": "2026-12-06T09:36:19.993885+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "6c0a71820dcd8035cb7f6a5731f61abe32c8688ed0b04f69281d63b450be919b",
+        "test_runs": [
+          "20261206T041325-4184873",
+          "20261206T043514-112350"
+        ]
+      }
+    ]
+  }
+}

@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "alloc_track.h"
+#include "common/arena.h"
 #include "common/util.h"
 #include "drawing/line_drawing.h"
 #include "drawing/line_route.h"
@@ -418,6 +419,64 @@ TEST(line_route_memory_stays_within_the_tier) {
     if (getenv("SOT_MEMLAB")) {
         printf("LAB stage D peaks per tier (with the ink map): %zu %zu %zu %zu %zu\n", worst[0], worst[1], worst[2], worst[3], worst[4]);
         printf("LAB stage D host time per tier, nine pictures: %.0f %.0f %.0f %.0f %.0f ms\n", ms[0], ms[1], ms[2], ms[3], ms[4]);
+    }
+}
+
+// The route reads each stroke from the store about once (REQ-CRASH-
+// 20261206-001). On the device the store is a scratch file on the memory
+// card, where each read is a seek and a read: the contact sweep, which reads
+// each stroke beside each of its neighbours, made the line drawing 77 s on
+// the board instead of 30. With a scratch arena (as on the device) the tile
+// keeps the strokes it read in a cache in the arena's far end: the line is
+// the same to the point, the reads a fraction, the route's memory within its
+// budget, and nothing is left in the arena. Without an arena there is no
+// cache (the heap is never taken for it).
+TEST(line_route_reads_each_stroke_about_once_with_an_arena) {
+    for (const char* name : {"portrait", "fine_texture"}) {
+        const GrayImage canvas = regressionCanvas(name);
+        REQUIRE(canvas.width() > 0);
+        for (int tn : {2, 4, 5}) {
+            const LineTier& tier = lineTiers()[static_cast<size_t>(tn - 1)];
+            int w, h;
+            lineWorkingSize(canvas.width(), canvas.height(), tier.K, 519, 348, w, h);
+            PosixFileSystem fs(scratchDir("line_route_reads"));
+            (void)fs.makeDir("/tmp");
+            StrokeStore in;
+            in.begin(&fs, "/tmp/in.scratch", 2048);   // as on the device: past 2 KB, a file
+            InkMap ink;
+            REQUIRE_OK(lineDrawingStrokes(canvas.data(), canvas.width(), canvas.height(), canvas.width(), w, h, tier, LineDrawingParams(), in, ink));
+            REQUIRE_OK(in.finish());
+            LineRouteOptions o = tierOptions(tier);
+            o.memoryBytes = lineRouteMemory(tier, ink);
+            std::vector<Stroke> lines[2];
+            LineRouteStats st[2];
+            ScratchArena arena;
+            REQUIRE(arena.reserve(tier.needs + 4096));
+            for (int withArena = 0; withArena < 2; withArena++) {
+                StrokeStore out;
+                out.begin(&fs, "/tmp/out.scratch", 2048);
+                out.describe(w, h, true);
+                {
+                    ScratchScope scope(withArena ? &arena : nullptr, ScratchArena::End::Low);
+                    REQUIRE_OK(routeLineDrawing(in, ink, o, out, &st[withArena]));
+                }
+                REQUIRE_OK(out.finish());
+                lines[withArena] = readAll(out);
+            }
+            bool same = lines[0].size() == lines[1].size();
+            for (size_t i = 0; same && i < lines[0].size(); i++) {
+                same = lines[0][i].size() == lines[1][i].size();
+                for (size_t k = 0; same && k < lines[0][i].size(); k++) same = samePt(lines[0][i][k], lines[1][i][k]);
+            }
+            CHECK(same);
+            ink.clear();   // the route made the ink map again, in the arena (the caller's map)
+            CHECK_EQ(arena.used(), 0u);
+            CHECK(st[1].peakBytes <= o.memoryBytes);
+            printf("    %s tier %d: %zu strokes, %zu tiles (%zu parts): %zu reads without the cache, %zu with it\n", name, tn, st[1].strokes, st[1].tiles,
+                   st[1].parts, st[0].reads, st[1].reads);
+            CHECK(st[1].reads * 4 <= st[0].reads);
+            CHECK(st[1].reads <= 4 * st[1].strokes + 64);
+        }
     }
 }
 

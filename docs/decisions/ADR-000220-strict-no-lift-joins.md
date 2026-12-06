@@ -6,6 +6,7 @@
 **Requirements:** `docs/requirements/sketch_o_tron.md` SOT-DRAW-002, SOT-IMG-007 (extended), SOT-STO-003 (its straight-join fallback removed)
 **Request:** REQ-CHAT-20261206-001
 **Amends:** ADR-000215 (the route's pairing), ADR-000218 (the fallback "straight joins when the join routing has no memory")
+**Amended by:** ADR-000221 (REQ-CRASH-20261206-001): a tile that does not fit is halved in a loop, not by recursion (on the board the recursion overflowed the conversion task's stack in Crosshatch), without sort keys (their memory refused Celtic Knot), and each stroke is read about once
 
 ## Context
 
@@ -70,7 +71,7 @@
    crossing of blank paper; the pipeline adds the line drawing's route to the
    path's figures.
 6. **Never relaxed for memory.** A tile that does not fit its memory is routed
-   in halves. A set whose route or ink path cannot have its memory refuses the
+   in halves (in a loop, ADR-000221). A set whose route or ink path cannot have its memory refuses the
    conversion: "The drawing's lines cannot be joined without crossing blank
    paper in the memory free now; lower the detail or try again with fewer apps
    running". There is no straight fallback. The planner gives the route the

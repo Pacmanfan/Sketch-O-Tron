@@ -1,0 +1,39 @@
+{
+ "work": "WORK-000109",
+ "runs": [
+  {
+   "at": "2026-12-06T09:36:19.993885+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000109",
+   "request": "2026-12-06-board-results-for-214c9e0-flas-req-crash-20261206-001.md",
+   "request_id": "REQ-CRASH-20261206-001",
+   "request_fingerprint": "6c0a71820dcd8035cb7f6a5731f61abe32c8688ed0b04f69281d63b450be919b",
+   "request_code_paths": [
+    "core/common/arena.cpp",
+    "core/common/arena.h",
+    "core/drawing/line_route.cpp",
+    "core/drawing/line_route.h",
+    "core/drawing/planner.cpp",
+    "core/drawing/planner.h",
+    "tests/support/stack_probe.h",
+    "tests/unit/test_join_rule.cpp",
+    "tests/unit/test_line_route.cpp"
+   ],
+   "test_runs": [
+    "20261206T041325-4184873",
+    "20261206T043514-112350"
+   ],
+   "evidence": [
+    "VER-000114"
+   ],
+   "head": "059e096d7480979974eed10eccac61b31f7c19e2",
+   "agent_id": "agent-dev-20261206000835-7a5092",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 15
+  }
+ ]
+}

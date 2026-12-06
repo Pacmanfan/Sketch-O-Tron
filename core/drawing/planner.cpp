@@ -124,6 +124,10 @@ Status routeSet(const StrokeStore& store, int w, int h, const PlanOptions& opt, 
     ro.frameHeight = h;
     ro.memoryBytes = memory;
     ro.inkCell = inkCellFor(w, h, memory);
+    // Tiles the memory holds at once (as the line drawing's tiers: 64 ends in
+    // 7 KB, 256 in 13 KB): a tile that does not fit is halved until it does,
+    // and each attempt that does not fit costs time.
+    if (memory != static_cast<size_t>(-1)) ro.tileCap = clampT<int>(static_cast<int>(std::min<size_t>(memory / 64, 1 << 20)), 32, ro.tileCap);
     const double perUnit = static_cast<double>(std::max(w, h)) / std::max(1, std::max(opt.drawWidth, opt.drawHeight));   // working pixels per drawing unit
     ro.reach = 500.0 * perUnit;                       // 500 drawing units
     ro.gapReach = std::max(ro.gap, 12.0 * perUnit);  // parts up to 12 drawing units apart joined at their closest points
@@ -613,21 +617,27 @@ void DrawingTimeEstimator::window(bool final) {
     // the result slightly conservative.
     if (n_ < 2) return;
     const size_t last = n_ - 1;   // index of the window's last vertex
-    double v[kWindow + 1], len[kWindow];
-    for (size_t i = 0; i < last; i++)
-        len[i] = std::hypot(static_cast<double>(pts_[i + 1].x - pts_[i].x), static_cast<double>(pts_[i + 1].y - pts_[i].y));
+    // The segments' lengths are worked out where they are needed rather than
+    // kept: this runs at the deepest point of a conversion's calls, below
+    // the route, and its frame is kept small (the device's conversion task
+    // has 12 KB, REQ-CRASH-20261206-001). The figures are the same.
+    auto len = [this](size_t i) {
+        return std::hypot(static_cast<double>(pts_[i + 1].x - pts_[i].x), static_cast<double>(pts_[i + 1].y - pts_[i].y));
+    };
+    double v[kWindow + 1];
     v[0] = vStart_;
     v[last] = k_.minSpeed;
     for (size_t i = 1; i < last; i++) {
         v[i] = k_.minSpeed;
-        if (len[i - 1] <= 0 || len[i] <= 0) continue;
+        const double l0 = len(i - 1), l1 = len(i);
+        if (l0 <= 0 || l1 <= 0) continue;
         const IPt &a = pts_[i - 1], &b = pts_[i], &c = pts_[i + 1];
-        v[i] = junctionSpeed((b.x - a.x) / len[i - 1], (b.y - a.y) / len[i - 1], (c.x - b.x) / len[i], (c.y - b.y) / len[i], k_);
+        v[i] = junctionSpeed((b.x - a.x) / l0, (b.y - a.y) / l0, (c.x - b.x) / l1, (c.y - b.y) / l1, k_);
     }
-    for (size_t i = last; i-- > 1;) v[i] = std::min(v[i], std::sqrt(v[i + 1] * v[i + 1] + 2.0 * k_.decel * len[i]));
-    for (size_t i = 1; i <= last; i++) v[i] = std::min(v[i], std::sqrt(v[i - 1] * v[i - 1] + 2.0 * k_.accel * len[i - 1]));
+    for (size_t i = last; i-- > 1;) v[i] = std::min(v[i], std::sqrt(v[i + 1] * v[i + 1] + 2.0 * k_.decel * len(i)));
+    for (size_t i = 1; i <= last; i++) v[i] = std::min(v[i], std::sqrt(v[i - 1] * v[i - 1] + 2.0 * k_.accel * len(i - 1)));
     const size_t commit = final ? last : std::min<size_t>(kCommit, last);
-    for (size_t i = 0; i < commit; i++) total_ += segmentTime(len[i], v[i], v[i + 1], k_);
+    for (size_t i = 0; i < commit; i++) total_ += segmentTime(len(i), v[i], v[i + 1], k_);
     vStart_ = v[commit];
     // Keep the uncommitted tail as the start of the next window.
     for (size_t i = commit; i < n_; i++) pts_[i - commit] = pts_[i];

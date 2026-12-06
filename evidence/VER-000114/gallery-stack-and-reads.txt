@@ -1,0 +1,42 @@
+    pagoda       lines      tier      1 B: ok, 0.61 s, stack 9600 B, 8225 points, blank 307 u (counted 526 u, 96 bridges), length 81847 u
+    pagoda       lines      tier      5 B: ok, 0.40 s, stack 9632 B, 9528 points, blank 1048 u (counted 1246 u, 153 bridges), length 84959 u
+    pagoda       pattern    work  24576 B: ok, 0.16 s, stack 5152 B, 4869 points, blank 0 u (counted 0 u, 0 bridges), length 37705 u
+    pagoda       pattern    work  13312 B: ok, 0.17 s, stack 5152 B, 4869 points, blank 0 u (counted 0 u, 0 bridges), length 37705 u
+    pagoda       pattern    work   6144 B: ok, 0.17 s, stack 5152 B, 4869 points, blank 0 u (counted 0 u, 0 bridges), length 37705 u
+    pagoda       crosshatch work  24576 B: ok, 0.22 s, stack 11856 B, 2287 points, blank 339 u (counted 508 u, 42 bridges), length 37830 u
+    pagoda       crosshatch work  13312 B: ok, 0.20 s, stack 11856 B, 2286 points, blank 426 u (counted 691 u, 60 bridges), length 36518 u
+    pagoda       crosshatch work   6144 B: ok, 0.22 s, stack 11856 B, 2217 points, blank 812 u (counted 705 u, 82 bridges), length 36603 u
+    cat          lines      tier      1 B: ok, 0.28 s, stack 9600 B, 5530 points, blank 199 u (counted 440 u, 104 bridges), length 41320 u
+    cat          lines      tier      5 B: ok, 0.20 s, stack 9600 B, 6261 points, blank 953 u (counted 1146 u, 150 bridges), length 45583 u
+    cat          pattern    work  24576 B: ok, 0.13 s, stack 5152 B, 2706 points, blank 0 u (counted 0 u, 0 bridges), length 27725 u
+    cat          pattern    work  13312 B: ok, 0.13 s, stack 5152 B, 2706 points, blank 0 u (counted 0 u, 0 bridges), length 27725 u
+    cat          pattern    work   6144 B: ok, 0.14 s, stack 5152 B, 2706 points, blank 0 u (counted 0 u, 0 bridges), length 27725 u
+    cat          crosshatch work  24576 B: ok, 0.12 s, stack 11856 B, 1169 points, blank 170 u (counted 233 u, 24 bridges), length 15386 u
+    cat          crosshatch work  13312 B: ok, 0.12 s, stack 11856 B, 1142 points, blank 224 u (counted 327 u, 33 bridges), length 15070 u
+    cat          crosshatch work   6144 B: ok, 0.12 s, stack 11856 B, 1107 points, blank 399 u (counted 294 u, 39 bridges), length 15421 u
+    celtic-knot  lines      tier      1 B: ok, 0.48 s, stack 9632 B, 14186 points, blank 364 u (counted 717 u, 159 bridges), length 93337 u
+    celtic-knot  lines      tier      5 B: ok, 0.38 s, stack 9632 B, 15624 points, blank 2522 u (counted 3211 u, 431 bridges), length 103688 u
+    celtic-knot  pattern    work  24576 B: ok, 0.15 s, stack 5152 B, 6757 points, blank 0 u (counted 0 u, 0 bridges), length 38216 u
+    celtic-knot  pattern    work  13312 B: ok, 0.16 s, stack 5152 B, 6757 points, blank 0 u (counted 0 u, 0 bridges), length 38216 u
+    celtic-knot  pattern    work   6144 B: ok, 0.16 s, stack 5152 B, 6757 points, blank 0 u (counted 0 u, 0 bridges), length 38216 u
+    celtic-knot  crosshatch work  24576 B: ok, 0.15 s, stack 11856 B, 2666 points, blank 831 u (counted 1748 u, 220 bridges), length 29207 u
+    celtic-knot  crosshatch work  13312 B: ok, 0.18 s, stack 11856 B, 2666 points, blank 1192 u (counted 2120 u, 227 bridges), length 29182 u
+    celtic-knot  crosshatch work   6144 B: ok, 0.17 s, stack 11856 B, 2471 points, blank 2037 u (counted 1962 u, 243 bridges), length 30270 u
+    f1-jet       lines      tier      1 B: ok, 0.24 s, stack 9600 B, 4725 points, blank 870 u (counted 1063 u, 75 bridges), length 25068 u
+    f1-jet       lines      tier      5 B: ok, 0.16 s, stack 9600 B, 5724 points, blank 1976 u (counted 1822 u, 59 bridges), length 36952 u
+    f1-jet       pattern    work  24576 B: ok, 0.09 s, stack 5152 B, 2009 points, blank 0 u (counted 0 u, 0 bridges), length 22980 u
+    f1-jet       pattern    work  13312 B: ok, 0.10 s, stack 5152 B, 2009 points, blank 0 u (counted 0 u, 0 bridges), length 22980 u
+    f1-jet       pattern    work   6144 B: ok, 0.08 s, stack 5152 B, 2009 points, blank 0 u (counted 0 u, 0 bridges), length 22980 u
+    f1-jet       crosshatch work  24576 B: ok, 0.04 s, stack 11888 B, 130 points, blank 658 u (counted 721 u, 33 bridges), length 2449 u
+    f1-jet       crosshatch work  13312 B: ok, 0.04 s, stack 11888 B, 130 points, blank 658 u (counted 721 u, 33 bridges), length 2449 u
+    f1-jet       crosshatch work   6144 B: ok, 0.03 s, stack 11856 B, 113 points, blank 815 u (counted 758 u, 33 bridges), length 2443 u
+PASS join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack (6.198s)
+    portrait tier 2: 571 strokes, 4 tiles (2 parts): 13856 reads without the cache, 1142 with it
+    portrait tier 4: 620 strokes, 8 tiles (6 parts): 12598 reads without the cache, 1134 with it
+    portrait tier 5: 680 strokes, 34 tiles (18 parts): 7155 reads without the cache, 942 with it
+    fine_texture tier 2: 12057 strokes, 104 tiles (0 parts): 92404 reads without the cache, 12207 with it
+    fine_texture tier 4: 12474 strokes, 145 tiles (5 parts): 120155 reads without the cache, 14738 with it
+    fine_texture tier 5: 17892 strokes, 863 tiles (0 parts): 149393 reads without the cache, 18008 with it
+PASS line_route_reads_each_stroke_about_once_with_an_arena (3.218s)
+
+2 test(s), 0 failed

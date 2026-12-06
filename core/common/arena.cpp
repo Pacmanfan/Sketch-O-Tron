@@ -275,6 +275,13 @@ void* scratchAllocate(size_t n) {
     return std::malloc(n);
 }
 
+void* scratchAllocateInArena(size_t n, bool farEnd) {
+    ScratchArena* a = t_arena;
+    if (!a) return nullptr;
+    const ScratchArena::End end = !farEnd ? t_end : t_end == ScratchArena::End::Low ? ScratchArena::End::High : ScratchArena::End::Low;
+    return a->allocate(n, end);
+}
+
 void* scratchReallocate(void* p, size_t n) {
     if (!p) return scratchAllocate(n);
     for (auto& slot : g_arenas) {

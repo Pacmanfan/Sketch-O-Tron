@@ -115,6 +115,8 @@ struct LineRouteStats {
     size_t contacts = 0;     // places where strokes touch, made nodes
     size_t gaps = 0;         // parts joined across a narrow gap at their closest points (counted in paper and bridges)
     size_t peakBytes = 0;    // highest work memory taken (the route's own count)
+    size_t reads = 0;        // strokes read from the store at random (on the device a scratch file:
+                             // a seek and a read each); the tiles' cache keeps it near one a stroke
 };
 
 // The route's own memory at a tier: the tier's need less the ink map and

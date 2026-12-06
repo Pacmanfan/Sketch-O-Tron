@@ -23,6 +23,7 @@
 // each look, the vector gallery's SVGs, Lines at Tier 1 and Tier 5) and
 // writes it as TSV; without it a small set runs.
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -43,6 +44,7 @@
 #include "image/decode.h"
 #include "image/looks.h"
 #include "platform/posix_fs.h"
+#include "stack_probe.h"
 #include "test.h"
 
 using namespace sot;
@@ -233,8 +235,27 @@ GrayImage regressionPicture(const std::string& name) {
     return stored;
 }
 
+// A picture of the gallery as the device stores it (160 pixels on the long
+// side): the owner's photographs from examples/artwork, the vector pictures
+// rasterized.
+GrayImage galleryPicture(const std::string& id) {
+    std::string file;
+    GrayImage full, stored;
+    if (readHostFile(std::string(SOT_SOURCE_DIR) + "/examples/artwork/" + id + ".jpeg", file)) {
+        if (!decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), full).ok()) return stored;
+        if (!fitWithin(full, ResourceLimits::embedded().maxNormalizedDim, stored).ok()) return GrayImage();
+        return stored;
+    }
+    if (!readHostFile(std::string(SOT_SOURCE_DIR) + "/examples/gallery/vector/" + id + ".svg", file)) return stored;
+    StringReadStream rs(file);
+    if (!renderSvg(rs, ResourceLimits::embedded().maxNormalizedDim, 20000, stored).ok()) return GrayImage();
+    return stored;
+}
+
 // A picture in one of the three looks; Lines at `tier` (its work memory).
-JoinCase convertLook(const std::string& picture, const GrayImage& source, size_t lookIndex, int tier) {
+// `workMemory`, when not 0, is the work memory of the other looks (the
+// device's: the free heap less a reserve, at most its largest block).
+JoinCase convertLook(const std::string& picture, const GrayImage& source, size_t lookIndex, int tier, size_t workMemory = 0) {
     JoinCase c;
     const Look& look = looks()[lookIndex];
     c.look = look.key;
@@ -245,6 +266,7 @@ JoinCase convertLook(const std::string& picture, const GrayImage& source, size_t
     const ConversionSettings s = applyLook(look, ConversionSettings(), start, false);
     PipelineInput in = machineInput(source, s);
     if (lookIndex == 0) in.limits.workMemoryBytes = lineTiers()[static_cast<size_t>(tier - 1)].needs;
+    else if (workMemory) in.limits.workMemoryBytes = workMemory;
     heapResetPeak();
     const size_t base = heapLive();
     c.status = runConversionPipeline(in, c.out);
@@ -348,9 +370,13 @@ void report(FILE* out, const JoinCase& c) {
 // connects), within what the ink map's cells and the simplification let a
 // way over ink stray: 1 % of the path (the most measured: 0.9 %, Lines at
 // Tier 5 on the line drawing). The way in (along the border) is apart.
-void checkCounted(const JoinCase& c) {
+// `cell`: the ink map's cell in working pixels when it is coarser than one
+// (the planner's map takes a quarter of the work memory, inkCellFor: at the
+// least work memory, 6 KB, a 160-pixel picture's map is in 2-pixel cells and
+// a way over its ink strays further: 1 % of the path a pixel of cell).
+void checkCounted(const JoinCase& c, int cell = 1) {
     if (!c.status.ok()) return;
-    const double slack = 0.01 * c.fig.length + 25;
+    const double slack = 0.01 * cell * c.fig.length + 25;
     if (c.fig.blank > c.out.stats.blankLength + slack)
         fail(__FILE__, __LINE__, c.look + " / " + c.picture + ": " + std::to_string(c.fig.blank) + " u of blank paper, counted " +
                                      std::to_string(c.out.stats.blankLength));
@@ -468,4 +494,56 @@ TEST(join_rule_blank_paper_of_every_look_is_measured) {
         CHECK_EQ(outsideMargin(c.out.path), 0u);
     }
     if (out) fclose(out);
+}
+
+// The pictures of the gallery the board showed in every look, as the board
+// converts them when memory is short (REQ-CRASH-20261206-001). On the board
+// (214c9e0) the Crosshatch look rebooted it on Pagoda and on Cat: the route
+// halved a part that did not fit its memory by calling itself, a frame of
+// 880 bytes a level, and with the planner's frames the conversion task's
+// stack (12,288 bytes) overflowed. Celtic Knot in Crosshatch was refused
+// ("cannot be joined ... in the memory free now") at idle memory. Now:
+// every look converts each picture in the least work memory the device
+// gives a conversion (6 KB, Application's kMinWorkMemory; Lines at its
+// smallest tier), within the margin, with its blank paper counted; and the
+// stack a conversion uses does not grow when memory is short (the route
+// routes in more, smaller parts, one after another). The host's frames are
+// not the device's (64-bit, another compiler): the bound below is the host's
+// figure with room, and the device's own figure is printed by the firmware
+// after each conversion ("sot-process: stack never used").
+TEST(join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack) {
+    const char* ids[] = {"pagoda", "cat", "celtic-knot", "f1-jet"};
+    // Host Debug and Release builds use 11.7-12.1 KB; before the fix 13.9 KB
+    // at 24 KB of work memory and 16.9 KB at 13 KB.
+    const size_t kHostStackBound = 13 * 1024;
+    const size_t kMemories[] = {24 * 1024, 13 * 1024, 6 * 1024};
+    for (const char* id : ids) {
+        const GrayImage src = galleryPicture(id);
+        REQUIRE(!src.empty());
+        for (size_t look = 0; look < looks().size(); look++) {
+            size_t first = 0;
+            for (size_t m = 0; m < sizeof(kMemories) / sizeof(kMemories[0]); m++) {
+                const int tier = m == 0 ? 1 : 5;   // Lines: its largest and its smallest tier
+                if (look == 0 && m == 1) continue;
+                JoinCase c;
+                const auto t0 = std::chrono::steady_clock::now();
+                const size_t stack = runOnProbedStack([&] { c = convertLook(id, src, look, tier, kMemories[m]); });
+                const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+                printf("    %-12s %-10s %s %6zu B: %s, %.2f s, stack %zu B, %zu points, blank %.0f u (counted %.0f u, %u bridges), length %.0f u\n", id,
+                       looks()[look].key, look == 0 ? "tier" : "work", look == 0 ? static_cast<size_t>(tier) : kMemories[m],
+                       c.status.ok() ? "ok" : c.status.message.c_str(), sec, stack, c.out.path.size(), c.fig.blank, c.out.stats.blankLength,
+                       c.out.stats.bridges, c.fig.length);
+                CHECK_OK(c.status);
+                if (!c.status.ok()) continue;
+                CHECK_EQ(outsideMargin(c.out.path), 0u);
+                checkCounted(c, look != 0 && kMemories[m] < 8 * 1024 ? 2 : 1);
+#if !defined(__SANITIZE_ADDRESS__)
+                CHECK(stack > 0);
+                CHECK(stack <= kHostStackBound);
+#endif
+                if (m == 0) first = stack;
+                else CHECK(stack <= first + 512);   // no deeper when the route splits more
+            }
+        }
+    }
 }

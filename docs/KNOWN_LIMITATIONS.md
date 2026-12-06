@@ -220,7 +220,7 @@ Measured figures are in `docs/PERFORMANCE.md`.
   the device's limits (`join_rule_blank_paper_of_every_look_is_measured`,
   nine regression pictures; 1 unit = 0.256 mm): Lines at Tier 1 crosses
   2,808 units in all (6,467 before the rule; about 8 cm a picture), at
-  Tier 5 9,098 (10,536; about 26 cm a picture), Crosshatch 2,943 (42,448),
+  Tier 5 9,558 (10,536; about 27 cm a picture), Crosshatch 2,633 (42,448),
   the vector gallery 1,467 (5,546); the 24 SVG line drawings 1,005 units
   against their own strokes (4,382 before). What remains:
   * the line drawing's parts are often apart (the tracer leaves gaps, Tier 5
@@ -238,8 +238,21 @@ Measured figures are in `docs/PERFORMANCE.md`.
     and the gallery's SVG line drawings take 48 % longer (367 to 542
     minutes for the 24);
   * a drawing whose joins cannot have their memory is refused with a message
-    rather than joined straight; on the model of the device heap every look
-    converts, but the board has not confirmed it yet.
+    rather than joined straight. Before that, a tile that does not fit is
+    routed in smaller parts, down to the least work memory a conversion is
+    given (6 KB), where the gallery's pictures convert in every look
+    (REQ-CRASH-20261206-001, ADR-000221). On 214c9e0 the board refused
+    Celtic Knot in Crosshatch and rebooted in Crosshatch on Pagoda and Cat
+    (the route's recursion overflowed the conversion task's stack). Both are
+    fixed on the host, but the board has not confirmed the fix yet;
+  * every extra part is another bridge: to save failed attempts, which on
+    the board are reads from the memory card, a part one and a half times
+    as large as one that did not fit is halved without being tried, which
+    costs Lines at Tier 5 about 5 % more blank paper (9,098 to 9,558 units);
+  * at 6 KB of work memory the planner's ink map of a 160-pixel picture is
+    in 2-pixel cells, so a way over ink can stray onto the paper beside the
+    lines: up to about 1.2 % of the path beyond the counted bridges, against
+    under 1 % with more memory.
 * **Going back to an older firmware** after this one: jobs are written as
   format version 2 and the settings as version 2, which older firmware
   refuses (jobs reported as unsupported; the settings file kept as

@@ -1,0 +1,15 @@
+Device heap model (sot_unit_tests memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve,
+every look of its sequence, Debug build, temporary instrumentation printing LineRouteStats per route; summed):
+pre-split at        reads   strokes  reads/stroke  parts
+ 100 % (as large)   29533   8963     3.29          339
+ 125 %              33053   8941     3.70          288
+ 150 % (chosen)     37723   8934     4.22          261
+ 200 %              51088   8953     5.71          212
+ none               83025   8888     9.34          190
+Blank paper, nine regression pictures (join_rule_blank_paper_of_every_look_is_measured, SOT_JOIN_REPORT), units:
+pre-split at        Lines Tier 1   Lines Tier 5   (214c9e0: 2808 / 9098)
+ 100 %              2903           9844
+ 150 % (chosen)     2808           9558
+ 200 %              2808           9402
+ none               2808           9048
+Halving at the box's middle instead of the median (with 100 %): Lines Tier 1 3229, Tier 5 10519, vector 1646 (1467).
