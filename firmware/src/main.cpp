@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <mutex>
+#include <new>
 
 #include "application/app.h"
 #include "board.h"
@@ -196,6 +197,17 @@ void serialConsole() {
                 Serial.printf("task %-16s prio %2d core %2d stack never used %u\n", t.name.c_str(), t.priority, t.core, static_cast<unsigned>(t.stackFreeMin));
             Serial.printf("sot-process (ends with each conversion): %u run(s), stack never used %u of %u bytes at the lowest\n",
                           static_cast<unsigned>(d.processRuns), static_cast<unsigned>(d.processStackFreeMin), static_cast<unsigned>(FreeRtosTaskRunner::kStackBytes));
+        } else if (cmd == "wifi on" || cmd == "wifi off") {
+            // Switches the access point through the settings, as the touchscreen
+            // and PUT /settings do: also when the browser cannot be reached.
+            Status ws;
+            try {
+                ws = app->setNetworkEnabled(cmd == "wifi on");
+            } catch (const std::bad_alloc&) {
+                ws = makeError(ErrorCode::OutOfMemory, "not enough memory");
+            }
+            const NetworkLinkStatus n = app->networkStatus();
+            Serial.printf("wifi: %s%s%s\n", n.active ? "access point on" : "access point off", ws.ok() ? "" : " - ", ws.ok() ? "" : ws.message.c_str());
         } else if (cmd == "status") {
             Serial.println(api->statusText().c_str());
         } else if (cmd == "diag") {
@@ -309,7 +321,11 @@ void setup() {
         return;
     }
     api = new Api(*app);
-    webServerBegin(*api, appLock);
+    webServerBegin(*api);
+    // From the second start of the access point on, the web server's task (it
+    // stays once created) is made before the radio's buffers, so that they
+    // are given back in one piece when the access point is switched off.
+    wifiLink.setBeforeRadio([] { webServerSetActive(true); });
     bootHeap("api");
     ui = new Ui(*app, &panel);
     if (!cydBoard().capacitive) ui->setTouchCalibrator(&touchCalibrator);   // a capacitive panel needs none
@@ -332,6 +348,7 @@ void loop() {
             app->tick();
             ui->tick();
             webServerSetActive(wifiLink.active());
+            webServerService();   // the browser's request, if one is waiting
             webServerPushStatus(millis());
             serialConsole();
         }

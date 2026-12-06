@@ -818,6 +818,25 @@ owner decision) or rejected (with the reason). Device figures marked
 | A2 | crc32 table made by the compiler (flash) | — | −1,024 B static (83,004 → 81,980) | done, WORK-000101 |
 | A3 | Motion queue as a fixed ring inside the engine | no allocation while drawing (test) | +2.0 KB resident against an idle deque, −0.5 KB at a full queue; no chunk allocated on the loop task and freed on the motion task during a drawing | done, WORK-000101 |
 | A4 | Heap line after each boot step | — | measurement | done, WORK-000101 |
+| B1 | Browser requests run on the main loop's task; the web server's task only moves bytes. Its stack 16 KB → 8 KB | — | expected −8,192 B, kept from the first access point on | done, WORK-000103 |
+| B2 | The access point on ESP-IDF directly: Arduino's network event task (4,096 B stack and a 32-entry queue) is never created | — | expected about −4.5 KB, kept from the first access point on | done, WORK-000103 |
+| B3 | The default event loop, when the access point made it, is deleted when it is switched off | — | expected about −2.5 KB after an access-point cycle | done, WORK-000103 |
+| B4 | The radio set up for one phone: static receive buffers 4 → 3, dynamic receive and send buffers at most 10 each (32 each before), no frame aggregation (reorder buffers), management short buffers 32 → 10, nothing kept in flash | — | expected −1.6 KB and the aggregation buffers while on; the peak under load bounded at about 16 KB each way instead of about 51 KB | done, WORK-000103 |
+| B5 | At most 2 stations instead of 4 | — | per-station state; small | done, WORK-000103 |
+| B6 | The web server's task (it never ends) is made before the radio's buffers, so they come back in one piece when the access point goes off | — | the largest block after an access-point cycle; to be measured | done, WORK-000103 |
+| B7 | Switching the access point off from the serial console (`wifi off`), when the browser cannot be served | — | recovery without rewriting `/cfg/settings` | done, WORK-000103 |
+| B8 | The socket greeting is written on the main loop with the next push, not on the web server's task | — | no status and no wait on the web server's task | done, WORK-000103 |
+| B9 | `updateSettings` stops the access point before it writes the settings file (with 8.5 KB free, `PUT /settings` failed before anything was switched off) | — | the off request needs no memory beyond its parse | asked of REQ-CHAT-20261205-017, which holds `core/application/app.cpp` |
+| — | Arduino's Wi-Fi and network layer is no longer linked | — | image −44,768 B (2,143,520 → 2,098,752), static RAM −336 B | WORK-000103 |
+
+Proposed, needing board figures (`tasks` with the access point on and after
+a few uploads):
+
+* The radio's task stack (ESP-IDF's default 6,656 B, sized for WPA3, which an
+  open access point does not use): lower it to the figure used plus 1.5 KB.
+* The web server's task: 8 KB → 6 KB if more than 5 KB is never used after
+  uploads and page loads.
+* Static receive buffers 3 → 2 (the minimum) if uploads stay fast.
 
 ### 16.7 Board steps for the coordinator
 
@@ -835,3 +854,22 @@ then `firmware/devtool.py boot`):
 4. A drawing of a few hundred moves: `GET /diagnostics` → `motion`
    (`queue_low_water`, `queue_near_underruns`) as before; the heap's lowest
    point during the drawing no longer moves with the queue.
+
+With WORK-000103 (the access point):
+
+5. Wi-Fi off after a reset: `boot heap:` lines, `ready:`, `heap`, `tasks`
+   (no `async_tcp`, `tiT`, `sys_evt` or `wifi` task yet).
+6. `wifi on` on the console: the `wifi heap: before on` and `on` lines, then
+   `heap` and `tasks`. Expected: about 30 KB less used than the d9e9888
+   baseline's 71 KB (B1–B5); `async_tcp` with an 8 KB stack.
+7. The phone joins, opens the page, uploads a photo, makes Lines (the
+   memtest flow): `heap` during it, then `tasks`: the never-used figures of
+   `loopTask` (the decode now runs there; it must stay above 2 KB),
+   `async_tcp` and `wifi`.
+8. `PUT /settings {"network":{"ap_enabled":false}}` from the browser (or
+   `wifi off` on the console): the `wifi heap: before off` and `off` lines,
+   then `heap`. Expected: free and largest block back to step 5's figures
+   less about 12.5 KB (the IP stack's task and the web server's task, which
+   ESP-IDF and the library cannot end).
+9. `wifi on` / `wifi off` three more times: the `off` line must not fall
+   after the first cycle.

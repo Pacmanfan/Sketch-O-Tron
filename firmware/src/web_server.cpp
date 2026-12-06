@@ -1,10 +1,23 @@
 // Sketch-O-Tron firmware — HTTP + WebSocket transport for the browser API.
-// A thin adapter: complete requests are handed to the portable Api router
-// under the application lock; nothing here touches motion or storage.
+// A thin adapter: complete requests are handed to the portable Api router,
+// which runs on the main loop's task under the application lock; nothing here
+// touches motion or storage.
+//
+// Where a request runs (REQ-CHAT-20261205-018). The web server's task
+// (async_tcp) receives a request, hands it to the main loop and waits until
+// the loop has answered it; then it sends the answer. The work of a request
+// (an upload's decode, a settings save) is therefore done on the loop's stack,
+// which is there anyway, and the web server's task, which is created with the
+// first access point and never ends, needs only a small stack of its own
+// (CONFIG_ASYNC_TCP_STACK_SIZE in platformio.ini). It waited for the
+// application lock before, so nothing runs more or less in parallel than then.
 #include "web_server.h"
 
 #include <ESPAsyncWebServer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -18,11 +31,43 @@ namespace {
 AsyncWebServer server(80);
 AsyncWebSocket socket("/ws");
 Api* g_api = nullptr;
-std::mutex* g_lock = nullptr;
 std::string g_lastStatus;
 uint32_t g_lastPushMs = 0;
 bool g_started = false;
 bool g_resend = false;   // a client was still busy with an earlier status: send the current one again
+std::atomic<bool> g_greet{false};   // a socket has connected: it gets the current status with the next push
+
+// One call from the web server's task to the main loop at a time: the web
+// server's task is a single task and waits for each one.
+using LoopFn = void (*)(void*);
+std::atomic<LoopFn> g_callFn{nullptr};
+void* g_callCtx = nullptr;
+SemaphoreHandle_t g_callDone = nullptr;
+
+// On the web server's task: runs fn(ctx) on the main loop and returns when it is done.
+void onLoop(LoopFn fn, void* ctx) {
+    g_callCtx = ctx;
+    g_callFn.store(fn, std::memory_order_release);
+    xSemaphoreTake(g_callDone, portMAX_DELAY);
+}
+
+struct ApiCall {
+    const ApiRequest* req;
+    ApiResponse* resp;
+};
+void runApi(void* p) {
+    ApiCall* c = static_cast<ApiCall*>(p);
+    *c->resp = g_api->handle(*c->req);
+}
+
+struct ManualCall {
+    const char* url;
+    ApiResponse* resp;
+};
+void runManual(void* p) {
+    ManualCall* c = static_cast<ManualCall*>(p);
+    g_api->userManual(c->url, *c->resp);
+}
 // At most this many browser connections keep a status socket; the oldest
 // beyond it are closed. Each costs a TCP connection and its send buffers.
 constexpr uint16_t kMaxSocketClients = 2;
@@ -135,10 +180,9 @@ void onRequest(AsyncWebServerRequest* request) {
         if (b) req.setBodyView(b->data, b->length);
         if (request->hasHeader("X-SOT-Session")) req.session = request->header("X-SOT-Session").c_str();
         ApiResponse r;
-        {
-            std::lock_guard<std::mutex> lock(*g_lock);
-            r = g_api->handle(req);
-        }
+        r.status = 500;   // kept only if the call ends in an exception other than a lack of memory
+        ApiCall call{&req, &r};
+        onLoop(runApi, &call);
         if (b) {   // released before the response is sent, not when the connection closes
             req.setBodyView(nullptr, 0);
             free(request->_tempObject);
@@ -154,10 +198,9 @@ void onRequest(AsyncWebServerRequest* request) {
     // The user manual, when its folder is on the memory card (Api::userManual).
     if (url == "/manual" || url.startsWith("/manual/")) {
         ApiResponse r;
-        {
-            std::lock_guard<std::mutex> lock(*g_lock);
-            g_api->userManual(url.c_str(), r);
-        }
+        r.status = 500;
+        ManualCall call{url.c_str(), &r};
+        onLoop(runManual, &call);
         sendApi(request, r);
         return;
     }
@@ -175,26 +218,34 @@ void onRequest(AsyncWebServerRequest* request) {
     request->send(404, "text/plain", "Not found");
 }
 
-void onSocket(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, void*, uint8_t*, size_t) {
-    if (type == WS_EVT_CONNECT) {
-        // A (re)connecting browser gets the current status at once.
-        std::string status;
-        {
-            std::lock_guard<std::mutex> lock(*g_lock);
-            status = g_api->statusText();
-        }
-        client->text(status.c_str(), status.size());
-    }
+void onSocket(AsyncWebSocket*, AsyncWebSocketClient*, AwsEventType type, void*, uint8_t*, size_t) {
+    // A (re)connecting browser gets the current status with the next push,
+    // within a quarter of a second. It is written on the main loop: this
+    // handler runs on the web server's task, which must not wait here.
+    if (type == WS_EVT_CONNECT) g_greet.store(true);
 }
 }  // namespace
 
-void webServerBegin(Api& api, std::mutex& appLock) {
+void webServerBegin(Api& api) {
     g_api = &api;
-    g_lock = &appLock;
+    if (!g_callDone) g_callDone = xSemaphoreCreateBinary();
     socket.onEvent(onSocket);
     server.addHandler(&socket);
     server.onNotFound(onRequest);
     server.onRequestBody(onBody);
+}
+
+void webServerService() {
+    LoopFn fn = g_callFn.load(std::memory_order_acquire);
+    if (!fn) return;
+    try {
+        fn(g_callCtx);
+    } catch (...) {
+        // Api::handle answers a lack of memory itself; anything else leaves the
+        // response at 500. The web server's task must be released in any case.
+    }
+    g_callFn.store(nullptr, std::memory_order_relaxed);
+    xSemaphoreGive(g_callDone);
 }
 
 void webServerSetActive(bool active) {
@@ -222,7 +273,8 @@ void webServerPushStatus(uint32_t nowMs) {
     if (socket.count() == 0) return;
     // Written as text, never as a tree: it is made four times a second.
     std::string status = g_api->statusText();
-    if (status == g_lastStatus && !g_resend) return;
+    const bool greet = g_greet.exchange(false);
+    if (status == g_lastStatus && !g_resend && !greet) return;
     g_lastStatus.swap(status);
     AsyncWebSocketSharedBuffer buf = std::make_shared<std::vector<uint8_t>>(g_lastStatus.begin(), g_lastStatus.end());
     bool skipped = false;

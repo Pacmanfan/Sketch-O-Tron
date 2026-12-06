@@ -10,7 +10,10 @@
 #include <mutex>
 #include <new>
 #include <SPI.h>
-#include <WiFi.h>
+#include <esp_event.h>
+#include <esp_netif.h>
+#include <esp_wifi.h>
+#include <esp_wifi_default.h>
 #include <time.h>
 
 #include "board.h"
@@ -414,24 +417,112 @@ std::string EspSystem::hardwareProfile() {
     return buf;
 }
 
+namespace {
+void wifiHeap(const char* what) {
+    Serial.printf("wifi heap: %-10s free %u largest %u | internal free %u\n", what, static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
+                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+}
+}  // namespace
+
 Status WifiApLink::start(const std::string& ssid) {
-    WiFi.mode(WIFI_AP);
-    // Open network by design (V1): no passphrase. 192.168.4.1 is the soft-AP default.
-    if (!WiFi.softAP(ssid.c_str(), nullptr, 6, 0, 4)) {
-        WiFi.mode(WIFI_OFF);
-        active_ = false;
-        return makeError(ErrorCode::IoError, "The access point could not be started");
+    if (active_) stop();
+    wifiHeap("before on");
+    esp_err_t e = ESP_OK;
+    const char* step = "IP stack";
+    do {
+        if (!stackUp_) {
+            if ((e = esp_netif_init()) != ESP_OK) break;
+            stackUp_ = true;
+        }
+        step = "event loop";
+        e = esp_event_loop_create_default();
+        if (e == ESP_OK)
+            ownLoop_ = true;
+        else if (e == ESP_ERR_INVALID_STATE)
+            e = ESP_OK;   // made by someone else: theirs to keep
+        else
+            break;
+        if (beforeRadio_) beforeRadio_();
+        // The interface as esp_netif_create_default_wifi_ap() makes it
+        // (192.168.4.1/24, DHCP server), with every failure an error instead of an abort.
+        step = "interface";
+        esp_netif_config_t ncfg = ESP_NETIF_DEFAULT_WIFI_AP();
+        esp_netif_t* nif = esp_netif_new(&ncfg);
+        if (!nif) {
+            e = ESP_ERR_NO_MEM;
+            break;
+        }
+        netif_ = nif;
+        if ((e = esp_netif_attach_wifi_ap(nif)) != ESP_OK) break;
+        if ((e = esp_wifi_set_default_wifi_ap_handlers()) != ESP_OK) break;
+        // One phone (Arduino's defaults were 4 static and up to 32 + 32
+        // dynamic buffers, and aggregation, sized for throughput). A full
+        // buffer drops a frame and TCP sends it again: slower, never wrong.
+        step = "radio";
+        wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+        cfg.static_rx_buf_num = 3;     // about 1.6 KB each, held while the radio is on
+        cfg.dynamic_rx_buf_num = 10;   // the most received frames waiting for the IP stack at once
+        cfg.tx_buf_type = 1;           // dynamic: allocated per frame sent
+        cfg.static_tx_buf_num = 0;
+        cfg.dynamic_tx_buf_num = 10;   // the most frames waiting to be sent at once
+        cfg.ampdu_rx_enable = 0;       // no aggregation: no reorder buffers per station
+        cfg.ampdu_tx_enable = 0;
+        cfg.amsdu_tx_enable = 0;
+        cfg.nvs_enable = 0;            // nothing of the radio's state is kept in flash
+        cfg.mgmt_sbuf_num = 10;        // management short buffers (6..32)
+        if ((e = esp_wifi_init(&cfg)) != ESP_OK) break;
+        radioUp_ = true;
+        esp_wifi_set_storage(WIFI_STORAGE_RAM);
+        if ((e = esp_wifi_set_mode(WIFI_MODE_AP)) != ESP_OK) break;
+        // Open network by design (V1): no passphrase.
+        wifi_config_t ap = {};
+        const size_t n = ssid.size() < sizeof(ap.ap.ssid) ? ssid.size() : sizeof(ap.ap.ssid);
+        memcpy(ap.ap.ssid, ssid.data(), n);
+        ap.ap.ssid_len = static_cast<uint8_t>(n);
+        ap.ap.channel = 6;
+        ap.ap.authmode = WIFI_AUTH_OPEN;
+        ap.ap.max_connection = kMaxStations;
+        ap.ap.beacon_interval = 100;
+        if ((e = esp_wifi_set_config(WIFI_IF_AP, &ap)) != ESP_OK) break;
+        e = esp_wifi_start();
+    } while (false);
+    if (e != ESP_OK) {
+        Serial.printf("wifi: %s failed: %s\n", step, esp_err_to_name(e));
+        teardown();
+        wifiHeap("failed");
+        return makeError(e == ESP_ERR_NO_MEM ? ErrorCode::OutOfMemory : ErrorCode::IoError, std::string("The access point could not be started (") + step + ")");
     }
     ssid_ = ssid;
     active_ = true;
+    wifiHeap("on");
     return Status::Ok();
 }
 
+void WifiApLink::teardown() {
+    if (radioUp_) {
+        esp_wifi_stop();
+        // The event loop's task stops the interface's DHCP server on the
+        // radio's stop event: let it do so before the interface goes.
+        vTaskDelay(pdMS_TO_TICKS(30));
+        esp_wifi_deinit();
+        radioUp_ = false;
+    }
+    if (netif_) {
+        esp_netif_destroy_default_wifi(netif_);
+        netif_ = nullptr;
+    }
+    if (ownLoop_) {
+        esp_event_loop_delete_default();
+        ownLoop_ = false;
+    }
+}
+
 void WifiApLink::stop() {
-    if (!active_) return;
-    WiFi.softAPdisconnect(true);
-    WiFi.mode(WIFI_OFF);
+    if (!active_ && !radioUp_ && !netif_ && !ownLoop_) return;
+    wifiHeap("before off");
+    teardown();
     active_ = false;
+    wifiHeap("off");
 }
 
 NetworkLinkStatus WifiApLink::status() {
@@ -439,9 +530,15 @@ NetworkLinkStatus WifiApLink::status() {
     s.supported = true;
     s.active = active_;
     s.ssid = ssid_;
-    if (active_) {
-        s.address = WiFi.softAPIP().toString().c_str();
-        s.clients = WiFi.softAPgetStationNum();
+    if (active_ && netif_) {
+        esp_netif_ip_info_t ip;
+        if (esp_netif_get_ip_info(static_cast<esp_netif_t*>(netif_), &ip) == ESP_OK) {
+            char buf[16];
+            snprintf(buf, sizeof(buf), IPSTR, IP2STR(&ip.ip));
+            s.address = buf;
+        }
+        wifi_sta_list_t list;
+        if (esp_wifi_ap_get_sta_list(&list) == ESP_OK) s.clients = list.num;
     }
     return s;
 }

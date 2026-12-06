@@ -17,7 +17,9 @@ router, so the routes, bodies and status codes below are identical on both.
 | User manual | `GET /manual/...` (outside the API): the files of `docs/manual` when that folder has been copied as `manual` to the root of the content storage (the memory card, else the internal store; the simulator: `--card DIR`, else the data folder). Only `GET`; `/manual` redirects to `/manual/`, a folder serves its `index.html`; names of `[A-Za-z0-9._-]`, at most three folders deep, no name starting with a dot; HTML, CSS, JS, SVG, PNG, JPEG, GIF, WebP, MP4, WebM, JSON and text only. Anything else, or a missing file, is `404` (plain text; for the index an HTML page saying how to copy the manual). `GET /api/v1/device` reports `manual: true` when `manual/index.html` is there |
 
 The access point is off by default (`network.ap_enabled` is `false`) and is switched on from the
-touchscreen or with `PUT /settings`. The device accepts at most 4 Wi-Fi stations. The simulator
+touchscreen or with `PUT /settings` (on the device also with `wifi on` / `wifi off` on the serial
+console). The device accepts at most 2 Wi-Fi stations (a phone and one more): its radio is set up
+for one phone, and switching the access point off gives its memory back. The simulator
 accepts connections only while its simulated access point is enabled, and at most 12 at a time.
 
 Content types:
@@ -47,8 +49,8 @@ Content types:
 - The simulator closes the connection after each response, requires `Content-Length` for a body,
   rejects headers over 8192 bytes with `431`, and drops idle HTTP connections after 15 s.
 
-WebSocket `/ws`: on connect the server sends the current status document (section 6) at once, then
-again whenever it changes, checked at most every 250 ms (device) or 200 ms (simulator). The device
+WebSocket `/ws`: on connect the server sends the current status document (section 6) at once (the
+device with its next check, within 250 ms), then again whenever it changes, checked at most every 250 ms (device) or 200 ms (simulator). The device
 keeps at most two sockets (the oldest beyond that are closed) and sends a new status only to a
 client that has sent everything queued before; one that has fallen behind gets the latest status
 when it catches up, so a client that stops reading never makes statuses pile up in memory. Commands

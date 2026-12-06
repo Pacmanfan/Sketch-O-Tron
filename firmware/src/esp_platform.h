@@ -132,15 +132,30 @@ public:
 };
 
 // Open Wi-Fi access point (no password), fixed address 192.168.4.1.
+// The access point, on ESP-IDF directly (REQ-CHAT-20261205-018). The radio
+// is configured for one phone: few buffers, no frame aggregation, its state
+// kept in RAM rather than in flash. stop() gives everything back: radio,
+// interface, and the event loop if it was made here. Only what ESP-IDF
+// cannot end stays after the first start: the IP stack's task, and the web
+// server's task (made by the beforeRadio hook before the radio, so that what
+// the radio frees joins the rest of the free heap).
 class WifiApLink : public INetworkLink {
 public:
+    static constexpr int kMaxStations = 2;   // the owner's phone and one more
     Status start(const std::string& ssid) override;
     void stop() override;
     NetworkLinkStatus status() override;
     bool active() const { return active_; }
+    void setBeforeRadio(void (*fn)()) { beforeRadio_ = fn; }
 
 private:
+    void teardown();
     bool active_ = false;
+    bool stackUp_ = false;   // esp_netif_init() done: lwIP's task stays from here on
+    bool ownLoop_ = false;   // the default event loop was created by start()
+    bool radioUp_ = false;   // esp_wifi_init() done
+    void* netif_ = nullptr;  // esp_netif_t*
+    void (*beforeRadio_)() = nullptr;
     std::string ssid_;
 };
 
