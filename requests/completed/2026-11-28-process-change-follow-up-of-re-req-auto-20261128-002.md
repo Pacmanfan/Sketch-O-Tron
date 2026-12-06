@@ -5,7 +5,7 @@
 **Type:** PROCESS-CHANGE
 **Priority:** NORMAL
 **Created:** 2026-11-28T21:43:30-05:00
-**Status:** needs-review
+**Status:** completed
 **Attachments:** - none
 
 ## Original User Statement
@@ -35,6 +35,12 @@ Conversational context: Follow-up of REQ-CHAT-20261128-002 (ADR-000206, section 
 - Observed: see original statement above.
 - Unknown: exact scope — agent to derive
 - Follow-ups will be appended under ## Follow-up Context
+
+
+### Follow-up 2026-12-06T22:10:54.021892+00:00
+
+> Owner, 2026-12-06, answering the coordinator's question on ADR-000222. Question: 'The agents' rule "no motor driver chip is assumed anywhere" is out of date since V3 drives the A4988 drivers through the MCP23017. ADR-000222 proposes: the CYD drives no STEP or DIR pin; V3's drivers are driven only by the MCP23017 backend behind the hardware layer; any other motor or battery hardware needs a request that builds and verifies it. Approve this wording for AGENTS.md and devsys.json?' Options offered: 'Approve as written (Recommended)' and 'Reject'. The owner chose: 'Approve as written (Recommended)'. The wording approved is exactly the AGENTS.md bullet and the devsys.json no-motor-gpio message in ADR-000222's 'Decision (proposed)' section; nothing else in either file is approved for change.
+
 
 
 ### Follow-up 2026-11-29T17:05:32.850908+00:00

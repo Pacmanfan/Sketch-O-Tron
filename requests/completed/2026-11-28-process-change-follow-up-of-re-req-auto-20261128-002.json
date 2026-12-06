@@ -7,7 +7,7 @@
   "created_utc": "2026-11-29T02:43:30+00:00",
   "id_date": "2026-11-28",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "completed",
   "original_text": "Process change, follow-up of REQ-CHAT-20261128-002 (ADR-000206, 'Conflict recorded'): AGENTS.md, Repository Constraints, says 'No motor GPIO, driver chip or battery hardware is assigned or assumed anywhere'. The owner has since selected the motor electronics, and hardware/electrical/ documents their wiring and a GPIO plan (SOT-ELEC-001..007; SOT-PROD-003 amended: the software assumes none of it and the firmware assigns no motor pin until a motor-driver request implements and verifies it). Proposed AGENTS.md wording: 'The firmware assigns no motor GPIO and assumes no driver chip or battery hardware until a motor-driver request implements and verifies it; the selected electronics and their wiring plan are documented in hardware/electrical/ (ADR-000206).' Also update the message of the devsys.json invariant no-motor-gpio from 'until the hardware is selected' to 'until a motor-driver request implements it (SOT-ELEC-007)'. Both files are protected: human review required.",
   "file": "requests/inbox/2026-11-28-process-change-follow-up-of-re-req-auto-20261128-002.md",
   "attachments": [],
@@ -132,6 +132,11 @@
       "timestamp": "2026-11-29T17:05:32.850908+00:00",
       "text": "Follow-up from REQ-CHAT-20261129-002 (V3, ADR-000209): the owner's V3 decision has the firmware drive the A4988 drivers through the MCP23017 (only through core/hal/hal.h; the CYD assigns no STEP/DIR GPIO, so the no-motor-gpio invariant still holds and a missing chip reports the motors unavailable). The AGENTS.md sentence 'No motor GPIO, driver chip or battery hardware is assigned or assumed anywhere' now conflicts with implemented, owner-approved code (recorded in ADR-000209). The wording proposed here ('until a motor-driver request implements and verifies it') fits; suggested addition: 'V3 (hardware/electrical/v3/, ADR-000209): the drivers take every signal from an MCP23017; the CYD drives no STEP/DIR pin.' Human review still required.",
       "attachments": []
+    },
+    {
+      "timestamp": "2026-12-06T22:10:54.021892+00:00",
+      "text": "Owner, 2026-12-06, answering the coordinator's question on ADR-000222. Question: 'The agents' rule \"no motor driver chip is assumed anywhere\" is out of date since V3 drives the A4988 drivers through the MCP23017. ADR-000222 proposes: the CYD drives no STEP or DIR pin; V3's drivers are driven only by the MCP23017 backend behind the hardware layer; any other motor or battery hardware needs a request that builds and verifies it. Approve this wording for AGENTS.md and devsys.json?' Options offered: 'Approve as written (Recommended)' and 'Reject'. The owner chose: 'Approve as written (Recommended)'. The wording approved is exactly the AGENTS.md bullet and the devsys.json no-motor-gpio message in ADR-000222's 'Decision (proposed)' section; nothing else in either file is approved for change.",
+      "attachments": []
     }
   ],
   "links": {
@@ -142,9 +147,20 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-12-06T17:08:15.785579+00:00",
-    "by": "agent-dev-20261205143522-fd5e1a",
-    "reason": "Process change prepared, waiting for the owner's review (docs/process/process-protection.md): ADR-000222 (PROPOSED) gives the exact new AGENTS.md bullet on motor hardware (the CYD drives no STEP or DIR pin; V3's A4988 drivers take every signal from an MCP23017 through core/hal/hal.h; any other motor GPIO, driver chip or battery hardware only once a motor-driver request implements and verifies it) and the new message of devsys.json's no-motor-gpio invariant (pattern and files unchanged). Work record WORK-000117 (Type: process-change, needs-review). AGENTS.md and devsys.json are not edited. Owner: approve, change or reject the wording in ADR-000222; after approval an agent registers both files, makes exactly those two edits, runs invariant_check --strict and t2, sets the ADR to ACCEPTED and completes WORK-000117 through the gate."
+    "to": "completed",
+    "at": "2026-12-06T22:24:14.910956+00:00",
+    "by": "agent-dev-20261206171247-a00da1",
+    "reason": "Owner approved ADR-000222's wording as written (follow-up 2026-12-06T22:10:54Z). Applied exactly the two edits (AGENTS.md hardware bullet; devsys.json no-motor-gpio message, pattern and files unchanged). invariant_check --strict PASS; t2 run 20261206T171446-2625350 PASS; ADR-000222 ACCEPTED; WORK-000117 completed through the gate (PASS, VER-000128).",
+    "gates": [
+      {
+        "work": "WORK-000117",
+        "at": "2026-12-06T22:24:09.146913+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "0a9695dd8a80f4b1d1826cc2cbaa7f16638586458e58e0472e3f77a4db5c2916",
+        "test_runs": [
+          "20261206T171446-2625350"
+        ]
+      }
+    ]
   }
 }

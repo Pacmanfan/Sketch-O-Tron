@@ -149,10 +149,15 @@ the checkable ones are rules in `devsys.json` `invariants`):
   the same touchscreen code (`ui/cyd/`) and the same pipeline
   (`core/application/pipeline.*`) as the device. Do not add a simplified
   copy of image processing, planning or the UI for any host (SOT-UI-009).
-* **Hardware only through `core/hal/hal.h`.** No motor GPIO, driver chip or
-  battery hardware is assigned or assumed anywhere; missing hardware reports
-  itself as unavailable and is never given invented readings (SOT-PROD-003,
-  SOT-HAL-001).
+* **Hardware only through `core/hal/hal.h`.** The CYD drives no STEP or
+  DIR pin. In V3 (`hardware/electrical/v3/`, ADR-000209) the A4988
+  drivers take every signal from an MCP23017 on the I2C bus, driven only
+  by the motor backend behind `core/hal/hal.h` when the "V3 hardware"
+  machine profile is chosen. Any other motor GPIO, driver chip or
+  battery hardware is assigned or assumed only once a motor-driver
+  request implements and verifies it. Missing hardware reports itself
+  as unavailable and is never given invented readings (SOT-PROD-003,
+  SOT-ELEC-007, SOT-HAL-001).
 * **Steps come from one place.** Only `MotionEngine::advance()` in the motion
   context calls a stepper driver. UI, HTTP/WebSocket handlers and image code
   never do (SOT-HAL-002, rules `ui-no-step-generation`,

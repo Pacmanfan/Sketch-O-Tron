@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000117",
+ "runs": [
+  {
+   "at": "2026-12-06T22:24:09.146913+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000117",
+   "request": "2026-11-28-process-change-follow-up-of-re-req-auto-20261128-002.md",
+   "request_id": "REQ-AUTO-20261128-002",
+   "request_fingerprint": "0a9695dd8a80f4b1d1826cc2cbaa7f16638586458e58e0472e3f77a4db5c2916",
+   "request_code_paths": [
+    "devsys.json"
+   ],
+   "test_runs": [
+    "20261206T171446-2625350"
+   ],
+   "evidence": [
+    "VER-000128"
+   ],
+   "head": "d2f4aedcc2739394b049604ff80c67b4b7b6c79d",
+   "agent_id": "agent-dev-20261206171247-a00da1",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

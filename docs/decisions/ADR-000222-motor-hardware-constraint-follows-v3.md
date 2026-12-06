@@ -1,6 +1,6 @@
 # ADR-000222: The repository constraint on motor hardware follows V3
 
-**Status:** PROPOSED (needs the owner's review: protected artifacts)
+**Status:** ACCEPTED (human review 2026-12-06: the owner approved the wording as written; recorded in the request, follow-up 2026-12-06T22:10:54Z)
 **Date:** 2026-12-06
 **Type:** process change (protected artifacts: `AGENTS.md`, `devsys.json`)
 **Requirements:** `docs/requirements/sketch_o_tron.md` SOT-PROD-003, SOT-HAL-001; `docs/requirements/sketch_o_tron_electrical.md` SOT-ELEC-007; `docs/requirements/development_operations.md` REQ-DEVOPS-023 (process protection)
@@ -9,14 +9,14 @@
 
 ## Context
 
-`AGENTS.md`, Repository Constraints, says:
+`AGENTS.md`, Repository Constraints, said before this change:
 
 > **Hardware only through `core/hal/hal.h`.** No motor GPIO, driver chip or
 > battery hardware is assigned or assumed anywhere; missing hardware reports
 > itself as unavailable and is never given invented readings (SOT-PROD-003,
 > SOT-HAL-001).
 
-`devsys.json` holds the matching invariant:
+`devsys.json` held the matching invariant:
 
 ```json
 {"id": "no-motor-gpio", "kind": "forbid_pattern", "files": ["firmware/**"],
@@ -37,15 +37,15 @@ Both were written before the owner chose the motor electronics. Since then:
   "Motion initialized (driver: A4988 via MCP23017)", and the owner draws
   with it (`docs/PERFORMANCE.md`).
 
-The sentence "no driver chip is assumed anywhere" is now false for
+The sentence "no driver chip is assumed anywhere" had become false for
 implemented, owner-approved code. ADR-000206 and ADR-000209 recorded the
 conflict and left the wording to this request, because `AGENTS.md` and
 `devsys.json` are protected (`docs/process/process-protection.md`).
 
 The invariant itself still holds: the CYD assigns no STEP or DIR GPIO. Only
-its message ("until the hardware is selected") is out of date.
+its message ("until the hardware is selected") was out of date.
 
-## Decision (proposed)
+## Decision
 
 1. **`AGENTS.md`, Repository Constraints**: the bullet becomes
 
@@ -86,14 +86,22 @@ its message ("until the hardware is selected") is out of date.
 
 * Process-change work record WORK-000117, `Type: process-change`, with this
   ADR as its decision.
-* `AGENTS.md` and `devsys.json` are **not changed** until the owner approves
-  the wording above. The request waits in needs-review.
-* After approval, the agent that applies it:
-  1. registers both files (`scripts/claim.py --own`);
-  2. makes exactly the two edits above;
-  3. runs `scripts/invariant_check.py --strict` and the t2 tier;
-  4. sets this ADR to ACCEPTED;
-  5. completes WORK-000117 through the gate.
+* `AGENTS.md` and `devsys.json` were not changed while this ADR was
+  PROPOSED; the request waited in needs-review for the owner's review
+  (`docs/process/process-protection.md`).
+* **Approved 2026-12-06.** The owner was asked whether to approve the
+  wording of the section above (then headed "Decision (proposed)") for
+  `AGENTS.md` and `devsys.json`, and chose "Approve as written". The answer
+  is recorded in the request (REQ-AUTO-20261128-002, follow-up
+  2026-12-06T22:10:54Z): exactly the bullet and the message above, nothing
+  else in either file.
+* Applied after the approval, in this order:
+  1. both files registered (`scripts/claim.py --own`);
+  2. exactly the two edits above made;
+  3. `scripts/invariant_check.py --strict` and the t2 tier run;
+  4. this ADR set to ACCEPTED;
+  5. WORK-000117 completed through the gate (the run and the gate record
+     are in WORK-000117 and its evidence).
 * Rejected: the request's first wording without the V3 sentence. It is
   correct, but it leaves an agent to find out from ADR-000209 that a driver
   chip is now assumed.

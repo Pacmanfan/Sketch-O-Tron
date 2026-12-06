@@ -83,7 +83,7 @@
         "firmware/**"
       ],
       "pattern": "(STEP|DIR|MOTOR|STEPPER)_?(PIN|GPIO)\\s+\\d",
-      "message": "no motor GPIO is assigned until the hardware is selected (SOT-PROD-003)"
+      "message": "the CYD assigns no motor GPIO: V3 drives the motors through the MCP23017; any other motor pin needs a motor-driver request that implements and verifies it (SOT-PROD-003, SOT-ELEC-007)"
     }
   ],
   "_examples": {
