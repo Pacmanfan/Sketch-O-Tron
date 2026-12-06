@@ -1,0 +1,407 @@
+{
+  "request_id": "REQ-CHAT-20261205-023",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-05T23:05:32-05:00",
+  "created_utc": "2026-12-06T04:05:32+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "# SKETCH-O-TRON \u2014 V2 COMPLETE MECHANICAL REDESIGN\n## 1950s Atomic-Age Industrial Design, Improved Clamping, Motor/Gear Optimization, and Cable Integration\n\n### Project Mission\n\nRedesign the existing Sketch-O-Tron prototype into a slimmer, more rounded, mechanically robust, and visually cohesive machine.\n\nThe new design should evoke **1950s American automotive styling and atomic-age industrial design**: rounded bodywork, flowing transitions, compact proportions, carefully integrated details, and a deliberate sense of mechanical craftsmanship.\n\nThis is not simply a cosmetic enclosure revision. The redesign must improve:\n\n- Mechanical attachment to the Etch-A-Sketch.\n- Motor placement and gear reduction.\n- Structural rigidity.\n- Assembly and disassembly.\n- Cable routing and connector access.\n- Electronics accessibility.\n- Display positioning.\n- Portability and presentation.\n\nThe overall objective is to make the machine look and feel like a purpose-built product rather than an Etch-A-Sketch with a collection of attachments.\n\n**Important: Begin with an audit of the existing implementation. Do not immediately replace working designs or make assumptions about dimensions, interfaces, or hardware.**\n\n---\n\n# 1. REQUIRED DESIGN CONSTRAINTS\n\nPreserve these existing project requirements unless a change is explicitly authorized below.\n\n- The Etch-A-Sketch must not be permanently modified.\n- All custom structural and enclosure components must remain 3D printable.\n- Permitted printed materials: PLA or ABS.\n- Do not use TPU.\n- Gear-only mechanical transmission. No belts.\n- Preserve the press-fit knob gear interface where practical.\n- Retain the existing ESP32-2432S028 CYD display/controller unless the audit identifies a genuine incompatibility.\n- Preserve the MCP23017-based motor-control architecture.\n- Maintain the existing drawing, image-processing, and control functionality.\n- The device must continue to operate from external barrel-jack power.\n- Preserve serviceability: motors, electronics, wiring, and the Etch-A-Sketch must remain accessible.\n- Do not introduce unnecessary permanent modifications to the Etch-A-Sketch.\n\nThe existing prototype is functional. Treat its proven mechanical and electrical behavior as valuable baseline evidence.\n\nDo not sacrifice existing functionality for cosmetic improvements.\n\n---\n\n# 2. PHASE ONE \u2014 AUDIT THE EXISTING PROTOTYPE\n\nBefore making changes, inspect the complete project.\n\nIdentify:\n\n1. Existing CAD models and their source files.\n2. Current enclosure dimensions and component locations.\n3. Existing Etch-A-Sketch mounting and clamping geometry.\n4. Current motor type, dimensions, mounting pattern, shaft dimensions, and orientation.\n5. Current gear dimensions, tooth counts, module or pitch, center distances, and gear ratios.\n6. Press-fit gear interfaces and their tolerances.\n7. CYD board dimensions, mounting points, connector locations, and SD card access.\n8. MCP23017 wiring and motor-control implementation.\n9. Power input, switch, and USB connector arrangements.\n10. Existing kickstand or support geometry, if any.\n11. Known problems or limitations identified during the first prototype.\n\nEstablish the existing mechanical baseline.\n\nWhere possible, compare the actual printed prototype against the CAD model. Identify discrepancies, interference, weak points, and areas where tolerances need adjustment.\n\nCreate a short audit report containing:\n\n- Existing component inventory.\n- Current mechanical layout.\n- Existing gear ratios.\n- Known dimensional constraints.\n- Existing successful design decisions.\n- Problems that this redesign must address.\n\nDo not guess missing measurements. Mark them as measurements required and identify how they should be obtained.\n\n---\n\n# 3. PHASE TWO \u2014 NEW EXTERIOR DESIGN\n\n## 3.1 Industrial Design Direction\n\nEstablish a complete new exterior silhouette before engineering individual removable components.\n\nStylistic direction:\n\n**1950s American automobile meets atomic-age industrial appliance.**\n\nDesired characteristics:\n\n- Rounded corners and continuous curves.\n- Slimmer overall body.\n- A lower, wider visual stance.\n- Smooth transitions between the display housing and lower chassis.\n- Sculpted rather than box-like surfaces.\n- Subtle horizontal trim lines reminiscent of automotive beltlines.\n- Integrated circular knob bezels.\n- Recessed details rather than protruding hardware.\n- Carefully controlled surface transitions.\n- Optional contrasting trim elements that can be printed separately.\n\nAvoid:\n- Sharp, unnecessarily angular corners.\n- Excessively thick front fascia.\n- Exposed fasteners where they can be concealed.\n- Randomly added decorative features.\n- A generic rectangular electronics enclosure appearance.\n\nThe design should be visually cohesive from every viewing angle, including the sides, rear, bottom, and deployed kickstand.\n\n## 3.2 Slim the Front Fascia\n\nThe existing front frame above and around the knobs is too thick.\n\nRedesign this area to be substantially slimmer while maintaining adequate rigidity.\n\nRequirements:\n\n- Reduce unnecessary material around the knobs.\n- Integrate the knob surrounds into the overall body styling.\n- Avoid large flat vertical surfaces.\n- Use curved transitions and sculpted surfaces.\n- Maintain sufficient clearance for knob rotation.\n- Preserve access to the Etch-A-Sketch controls.\n- Ensure the front housing does not interfere with the drawing window.\n\nDo not simply scale down the existing fascia. Rework its cross-section and supporting structure.\n\n## 3.3 Overall Enclosure Proportions\n\nThe new enclosure should be slimmer and more rounded than the existing prototype.\n\nInvestigate:\n- A crowned or gently curved upper housing.\n- Rounded side profiles.\n- A slimmer lower chassis.\n- Integrated feet.\n- Concealed structural seams.\n- A clean transition between the display housing and the Etch-A-Sketch mounting area.\n\nStructural requirements take priority over cosmetic thinness. Do not weaken motor mounts, clamp structures, or the main chassis to achieve a thinner appearance.\n\n---\n\n# 4. PHASE THREE \u2014 REDESIGN THE ETCH-A-SKETCH CLAMPING SYSTEM\n\nThis is one of the most important mechanical improvements.\n\n## 4.1 Clamping Objective\n\nThe device must capture and securely clamp the Etch-A-Sketch over as much of its available external housing as possible.\n\nThe clamping region begins at the **front edge of the Etch-A-Sketch and extends rearward toward the beginning of the drawing window**.\n\nThe clamp must stop at the drawing-window boundary.\n\nIt must not:\n- Cover the screen.\n- Intrude into the usable drawing area.\n- Interfere with the knobs or their shafts.\n- Apply clamping loads to the knob shafts.\n- Damage or permanently modify the original Etch-A-Sketch.\n\nThe goal is to secure the Etch-A-Sketch as a substantial structural component of the assembly rather than relying on a few small attachment points.\n\n## 4.2 Preferred Structural Concept\n\nInvestigate an integrated perimeter clamping collar.\n\nThe preferred starting concept consists of:\n\n**Bottom structural plate**\n- Supports the front portion of the Etch-A-Sketch.\n- Provides a broad, stable bearing surface.\n- Includes locating features and structural shoulders.\n- Integrates with the lower chassis.\n\n**Side retaining walls**\n- Capture the sides of the Etch-A-Sketch housing.\n- Prevent lateral movement.\n- Provide structural alignment.\n- Blend into the exterior enclosure.\n\n**Upper retaining section**\n- Closes over the Etch-A-Sketch housing.\n- Provides distributed clamping pressure.\n- Must not obstruct the screen or controls.\n- Should appear as an intentional part of the exterior styling.\n\n**Rear boundary**\n- Terminates at the beginning of the drawing-window area.\n- Uses a carefully designed stop or shoulder.\n- Must not intrude into the drawing window.\n\nThe result should resemble an integrated structural collar surrounding the front portion of the original machine.\n\n## 4.3 Locking Mechanism\n\nInvestigate a hybrid locking design using:\n\n- Bottom locating plate.\n- Side rails or channels.\n- Upper locating lip.\n- Two or more captive locking mechanisms.\n\nEvaluate these alternatives:\n\n**A. Captive swing hooks**\n\n- Thick printed hooks.\n- Metal pivot pins or bolts.\n- Captive threaded fasteners.\n- Printed hand knobs.\n- Controlled clamping force.\n\n**B. Eccentric cam locks**\n\n- Oval or offset rotating cam surfaces.\n- Approximately quarter-turn locking action.\n- Positive locked and unlocked positions.\n- Visually integrated into the side styling.\n\n**C. Sliding rail retention**\n\n- Structural dovetails or guided rails.\n- Captive tightening screws.\n- Positive mechanical stops.\n- No dependence on friction alone.\n\nA hybrid solution is encouraged.\n\nThe locking hardware should be:\n- Accessible for assembly and removal.\n- Resistant to vibration and loosening.\n- Strong enough to maintain alignment during motor operation.\n- Designed to distribute loads rather than concentrate pressure at a few small points.\n- Integrated into the exterior appearance.\n\nUse metal threaded inserts, bolts, or pivot hardware where they materially improve durability.\n\nDo not use the Etch-A-Sketch housing as a surface to be crushed by excessive clamp force. Establish positive locating surfaces and controlled mechanical stops.\n\n## 4.4 Clamp Validation\n\nDesign the clamp around measured dimensions of the actual Etch-A-Sketch.\n\nVerify:\n- Insertion and removal.\n- Repeatable positioning.\n- No screen obstruction.\n- No knob interference.\n- No housing damage.\n- No unwanted movement during rapid direction reversals.\n- No deformation of the printed chassis under clamp preload.\n\nThe Etch-A-Sketch should be removable without dismantling the electronics or motor assemblies.\n\n---\n\n# 5. PHASE FOUR \u2014 MOTOR REPOSITIONING AND GEAR REDUCTION\n\n## 5.1 Design Objective\n\nInvestigate smaller NEMA 14 stepper motors as an alternative to the current motors.\n\nThe purpose is not simply to reduce motor size.\n\n**The primary objective is to move each motor closer to its corresponding Etch-A-Sketch knob, allowing a more favorable gear layout and potentially a higher reduction ratio.**\n\nThe smaller motor may provide additional space for:\n- Smaller motor pinions.\n- Larger knob-side gears.\n- Greater gear reduction.\n- More compact motor housings.\n- A slimmer overall enclosure.\n\n## 5.2 Motor Evaluation\n\nCompare the existing motor against suitable NEMA 14 alternatives.\n\nEvaluate:\n\n- Physical dimensions.\n- Mounting-hole pattern.\n- Motor depth.\n- Shaft diameter and length.\n- Holding torque.\n- Operating torque at the intended speed.\n- Rated current.\n- Thermal characteristics.\n- Step angle.\n- Rotor inertia.\n- Available compatible drivers.\n\nDo not select a motor based solely on its nominal holding torque or physical size.\n\nDetermine the actual torque requirements of the existing mechanism.\n\nMeasure or estimate:\n- Normal drawing torque.\n- Peak torque during direction reversal.\n- Breakaway torque.\n- Acceleration requirements.\n- Mechanical friction.\n- Gear-train losses.\n\nUse these measurements to establish an appropriate safety margin.\n\n## 5.3 Gear-Train Redesign\n\nRecalculate the gear train around the proposed motor positions.\n\nThe design should investigate:\n\n- Smaller motor pinions.\n- Larger knob-side gears.\n- Increased reduction ratios.\n- Alternative center distances.\n- One-stage versus compound reduction.\n- Tooth engagement and backlash.\n- Gear strength.\n- Print orientation and material considerations.\n\nFor a simple gear pair:\n\nReduction ratio = driven gear tooth count / driving gear tooth count.\n\nFor compound stages, calculate the overall ratio as the product of the individual stage ratios.\n\nAnalyze how the new ratio affects:\n\n- Effective angular resolution at the Etch-A-Sketch knob.\n- Available output torque.\n- Maximum drawing speed.\n- Reversal response.\n- Backlash.\n- Motor step frequency.\n\nDo not assume that a larger reduction ratio is automatically better.\n\nThe desired result is a balance of:\n- Fine control.\n- Adequate torque.\n- Acceptable drawing speed.\n- Low backlash.\n- Reliable operation.\n\nPreserve the gear-only transmission. No belts.\n\nPreserve the existing press-fit knob gear interface where possible. Any change to that interface must be justified by measurable mechanical benefits.\n\n## 5.4 Modular Motor Mounts\n\nDesign the motor mounting system so that different motor sizes can be tested without redesigning the complete enclosure.\n\nWhere practical:\n- Separate motor brackets from the main chassis.\n- Maintain common mounting references.\n- Allow replacement between the current motor and NEMA 14.\n- Keep the gear alignment geometry controlled.\n- Make motor replacement possible without removing the Etch-A-Sketch clamp.\n\nIf NEMA 14 motors cannot meet the required torque or reliability targets, retain the existing motor option.\n\nDo not commit the project to a smaller motor before validating the mechanical performance.\n\n---\n\n# 6. PHASE FIVE \u2014 ELECTRONICS, CONNECTORS, AND CABLE ROUTING\n\nAll external connections must be deliberately incorporated into the new enclosure.\n\nThere must be no front-facing power or USB plugs.\n\n## 6.1 Left-Side Layout\n\nThe **left side of the device** must contain:\n\n1. Power on/off button.\n2. USB connection immediately adjacent to the power button.\n\nThe USB connector must exit through the left side of the enclosure.\n\nThe power button and USB connection should be positioned forward of the motors where practical, without interfering with the motor assemblies or clamping mechanism.\n\nThe side should have a clean, integrated appearance.\n\nDo not place the USB connector on the front face.\n\n## 6.2 Right-Side Layout\n\nThe external barrel-jack power input must exit through the **right side of the device**.\n\nDo not place the power input on the front face.\n\nProvide:\n- Connector clearance.\n- Plug insertion clearance.\n- Cable bend radius.\n- Internal strain relief.\n- Adequate wall thickness around the connector.\n- Access without removing the enclosure.\n\n## 6.3 USB Cable Routing\n\nThe existing design does not adequately account for USB routing. This must be corrected as part of the enclosure architecture.\n\nInspect the actual CYD USB connector position and orientation.\n\nModel:\n- USB connector opening.\n- Actual plug-body dimensions.\n- Insertion and removal clearance.\n- Cable exit direction.\n- Cable bend radius.\n- Internal routing channel.\n- Strain relief.\n- Cable access for service.\n\nThe cable must not:\n- Contact moving gears.\n- Interfere with motor movement or brackets.\n- Be pinched by enclosure sections.\n- Interfere with the Etch-A-Sketch clamp.\n- Be forced into a sharp bend.\n- Place mechanical stress on the CYD USB connector.\n\nProvide a deliberate cable path from the CYD to the left-side opening.\n\nWhere necessary, use a removable cable guide or internal strain-relief bracket.\n\nThe USB cable must be installable and removable without dismantling the main mechanical assembly.\n\n## 6.4 CYD Connector Clearance\n\nDo not design the enclosure around the nominal dimensions of the CYD alone.\n\nAccount for the actual plugs and cables connected to it.\n\nProvide sufficient room for:\n- USB cable connection.\n- Connector insertion and removal.\n- Cable bend radius.\n- Finger access.\n- SD card insertion and removal.\n- Internal wiring.\n- Service access.\n\nCreate a dedicated connector-clearance envelope in the CAD model.\n\nThe CYD should not be pressed tightly against the enclosure merely to achieve a slimmer exterior.\n\n## 6.5 SD Card Access\n\nThe SD card opening should be more recessed than in the original prototype.\n\nRequirements:\n- Protect the SD card from accidental contact.\n- Prevent it from protruding unnecessarily.\n- Preserve easy insertion and removal.\n- Avoid requiring enclosure disassembly.\n- Ensure the recessed opening does not interfere with the card or user's fingers.\n\nA small recessed access pocket or sculpted side opening is preferred.\n\n## 6.6 Preserve Electronics Architecture\n\nPreserve the existing:\n- ESP32-2432S028 CYD.\n- MCP23017 motor-control architecture.\n- Existing motor-driver arrangement.\n- Power regulation.\n- Firmware functionality.\n\nDo not redesign working electronics unnecessarily.\n\nIf the new cable routing requires changes to wiring or PCB placement, document them and make the smallest necessary modifications.\n\n---\n\n# 7. PHASE SIX \u2014 KICKSTAND\n\nAdd an integrated kickstand that allows the machine to be propped up for display and demonstration.\n\nThe preferred starting concept is a wide folding rear support.\n\nRequirements:\n- Positive deployed position.\n- Positive stowed position.\n- Stable support.\n- No accidental collapse during use.\n- No interference with the USB or power cables.\n- No obstruction of service panels or SD access.\n- No interference with the motor housings.\n- Must be printable using PLA or ABS, with metal hardware permitted where appropriate.\n\nInvestigate:\n- Wide folding support.\n- Printed articulated support.\n- Metal-wire-style support using appropriate mechanical pivots.\n\nThe deployed stand must support the complete machine without excessive stress on the hinge or mounting points.\n\nThe device must remain stable when the knobs are operating.\n\nThe kickstand should look integrated into the enclosure, not like an afterthought.\n\n---\n\n# 8. PHASE SEVEN \u2014 STRUCTURAL AND ASSEMBLY ENGINEERING\n\nThe new design must remain practical to manufacture, assemble, and service.\n\nRequirements:\n\n- Minimize unnecessary part count.\n- Avoid unsupported thin walls.\n- Use sensible wall thicknesses and structural ribs.\n- Avoid excessive material around the front fascia.\n- Maintain adequate rigidity around motor mounts.\n- Ensure printed gear geometry is manufacturable.\n- Account for material shrinkage and print tolerances.\n- Use captive hardware where practical.\n- Avoid inaccessible nuts and screws.\n- Ensure removable panels can be removed without damaging printed features.\n\nConsider using metal fasteners and inserts at high-stress locations.\n\nDo not use metal components where printed parts are sufficient, but do not compromise durability to avoid inexpensive hardware.\n\nProvide:\n- Assembly sequence.\n- Disassembly sequence.\n- Fastener inventory.\n- Printed part inventory.\n- Recommended print orientation.\n- Critical tolerances.\n- Areas requiring physical fit testing.\n\n---\n\n# 9. PHASE EIGHT \u2014 CAD ORGANIZATION AND IMPLEMENTATION\n\nKeep the CAD architecture maintainable.\n\nWhere possible, organize the model into logical assemblies:\n\n1. Main lower chassis.\n2. Upper enclosure.\n3. Etch-A-Sketch clamping collar.\n4. Removable upper clamp section.\n5. Left-side connector and switch assembly.\n6. Right-side power input assembly.\n7. Motor brackets.\n8. Gear assemblies.\n9. CYD mounting assembly.\n10. Cable guides and strain relief.\n11. Kickstand.\n12. Decorative trim and knob bezels.\n\nUse shared parameters for important dimensions.\n\nAvoid hardcoding the same dimension in multiple unrelated files.\n\nEstablish reference geometry for:\n- Etch-A-Sketch position.\n- Drawing-window boundary.\n- Knob shaft locations.\n- Motor shaft locations.\n- CYD mounting.\n- External connector positions.\n- Clamp contact surfaces.\n\nThe complete assembly should be editable without manually adjusting dozens of unrelated dimensions.\n\nPreserve the original prototype CAD and make the V2 redesign a distinct, clearly identified revision.\n\nDo not overwrite the only known-good version.\n\n---\n\n# 10. PHASE NINE \u2014 VALIDATION AND TESTING\n\nThe redesign must be validated before being considered complete.\n\n## Mechanical Fit\n\nVerify:\n- Etch-A-Sketch fits correctly.\n- Clamp engages securely.\n- No screen obstruction.\n- No knob interference.\n- Motor brackets align.\n- Gears mesh correctly.\n- Enclosure halves close without interference.\n- Kickstand deploys and retracts.\n- All external connectors are accessible.\n\n## Cable and Connector Validation\n\nVerify:\n- USB plug can be inserted and removed.\n- USB cable exits on the left next to the power button.\n- Barrel-jack power exits on the right.\n- No plugs are present on the front face.\n- Cables have appropriate bend radii.\n- No cable contacts gears or moving parts.\n- SD card can be accessed.\n- CYD connector clearance is sufficient.\n\n## Motor and Gear Validation\n\nVerify:\n- Motor torque is sufficient.\n- No missed steps under normal operating load.\n- Direction reversals are reliable.\n- Gear backlash is acceptable.\n- Gear teeth do not skip.\n- Motors remain within acceptable operating temperature.\n- Drawing speed remains practical.\n\nCompare the NEMA 14 configuration against the existing motor configuration.\n\n## Structural Validation\n\nVerify:\n- Clamp maintains alignment.\n- No excessive deformation occurs.\n- Fasteners remain secure.\n- No printed component cracks during normal operation.\n- Kickstand remains stable.\n- Device does not rock or slide during operation.\n\n## Functional Validation\n\nRun the existing software and drawing workflows.\n\nConfirm that:\n- Existing drawing functionality is preserved.\n- Motor control remains operational.\n- Start/stop functionality remains operational.\n- Existing image rendering modes remain available.\n- Power switching functions correctly.\n- USB connectivity works through the new left-side routing.\n\nDo not claim a physical fit or mechanical test has passed unless it has actually been performed.\n\nClearly distinguish:\n- CAD validation.\n- Simulation.\n- Printed-part fit testing.\n- Physical operational testing.\n\n---\n\n# 11. DEVELOPMENT PROCESS AND DELIVERABLES\n\nUse an audit-first, evidence-driven development process.\n\nWork in the following order:\n\n**Milestone 1 \u2014 Existing Design Audit**\n- Inspect existing CAD, firmware, and mechanical documentation.\n- Establish the current dimensions and baseline.\n- Identify missing measurements.\n\n**Milestone 2 \u2014 New Industrial Design and Packaging**\n- Establish the complete exterior silhouette.\n- Establish the main assembly layout.\n- Position motors, CYD, connectors, and kickstand.\n- Define the Etch-A-Sketch clamping envelope.\n\n**Milestone 3 \u2014 Clamp and Structural Design**\n- Implement the perimeter clamping collar.\n- Implement locating features and locking mechanisms.\n- Validate access and clearance.\n\n**Milestone 4 \u2014 Motor and Gear Redesign**\n- Evaluate NEMA 14 options.\n- Recalculate gear ratios.\n- Create modular motor mounts.\n- Compare performance against the existing configuration.\n\n**Milestone 5 \u2014 Electronics and Cable Integration**\n- Relocate power switch and USB to the left side.\n- Relocate barrel-jack power input to the right side.\n- Implement USB routing and strain relief.\n- Improve SD access.\n- Validate CYD connector clearance.\n\n**Milestone 6 \u2014 Kickstand and Exterior Refinement**\n- Implement the integrated kickstand.\n- Complete rounded exterior surfaces.\n- Add intentional trim and detailing.\n\n**Milestone 7 \u2014 Final Assembly and Validation**\n- Check clearances.\n- Validate gear engagement.\n- Check assembly and disassembly.\n- Run existing software tests.\n- Document physical tests still required.\n\n## Required Deliverables\n\nProduce:\n\n1. Updated CAD source files.\n2. Complete V2 assembly model.\n3. Individual printable component files.\n4. Updated mechanical drawings.\n5. Exploded assembly view.\n6. Assembly and disassembly instructions.\n7. Fastener and hardware list.\n8. Updated motor and gear calculations.\n9. Motor comparison report.\n10. USB and power cable routing documentation.\n11. Clamp mechanism documentation.\n12. Kickstand documentation.\n13. Validation report.\n14. List of measurements or physical tests still required.\n\nInclude clear screenshots or rendered views of:\n\n- Front.\n- Rear.\n- Left side.\n- Right side.\n- Top.\n- Bottom.\n- Three-quarter perspective.\n- Etch-A-Sketch clamping interface.\n- Clamp cross-section.\n- Motor and gear arrangement.\n- CYD and cable routing.\n- Kickstand deployed and stowed.\n\n---\n\n# 12. IMPORTANT DESIGN DECISIONS \u2014 DO NOT CHANGE WITHOUT JUSTIFICATION\n\nThe following are explicit design requirements:\n\n| Feature | Required direction |\n|---|---|\n| Overall appearance | Rounded 1950s atomic-age / automotive styling |\n| Front fascia | Slimmer |\n| Enclosure | Slimmer and more rounded |\n| Etch-A-Sketch attachment | Broad perimeter clamping |\n| Clamp extent | Front edge to beginning of drawing window |\n| Screen | Must remain completely unobstructed |\n| Motors | Investigate NEMA 14 |\n| Motor placement | Move closer to knobs where feasible |\n| Gear transmission | Gear-only |\n| Gear ratio | Optimize for torque and effective resolution |\n| Motor mounting | Modular where practical |\n| Power button | Left side, forward of motors |\n| USB connector | Left side, immediately next to power button |\n| USB cable | Routed internally to left-side exit |\n| Power input | Right side |\n| Front-facing connectors | None |\n| SD card | More recessed, accessible |\n| CYD | Preserve existing board and allow connector clearance |\n| Kickstand | Integrated folding rear support |\n| Printed materials | PLA or ABS |\n| Permanent Etch-A-Sketch modifications | None |\n\n---\n\n# 13. ENGINEERING PRINCIPLES\n\nThroughout implementation:\n\n- Preserve working behavior.\n- Measure before modifying.\n- Prefer root-cause solutions over cosmetic workarounds.\n- Avoid unnecessary architectural changes.\n- Keep mechanical and electrical interfaces explicit.\n- Use modularity where it reduces future redesign effort.\n- Do not hide unresolved interference behind cosmetic geometry.\n- Do not claim physical validation based on CAD alone.\n- Maintain a clear distinction between implemented, simulated, and physically verified features.\n\nIf a design decision cannot be made confidently without physical measurements, stop and document the required measurement rather than inventing a value.\n\nIf a proposed change threatens an existing working capability, identify the risk and provide an alternative.\n\n**The final result should be a coherent V2 product design: a compact, rounded, atomic-age drawing machine with a secure integrated Etch-A-Sketch clamp, optimized motor gearing, clean side-mounted connections, proper cable management, and an integrated display kickstand.**",
+  "file": "requests/inbox/2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.md",
+  "attachments": [],
+  "context": "Owner pasted the V2 mechanical redesign brief in chat; saved verbatim at tmp/v2-brief.md. Audit first (Milestone 1); later milestones need the owner's measurements.",
+  "text_sha256": "ecc0bbd9be7b61377e5d68fb8fd840dae1ffe127095bb43db09417a66d41bb5a",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no framing in the request statement; body suggests feature: Add, Allow, Create, Design",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "objective",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The overall objective is to make the machine look and feel like a purpose-built product rather than an Etch-A-Sketch with a collection of attachments."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Preserve serviceability: motors, electronics, wiring, and the Etch-A-Sketch must remain accessible."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "introduce",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Do not introduce unnecessary permanent modifications to the Etch-A-Sketch."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "MCP23017 wiring and motor-control implementation."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create a short audit report containing:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "added",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Randomly added decorative features."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "features",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Randomly added decorative features."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Integrate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Integrate the knob surrounds into the overall body styling."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "extends",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The clamping region begins at the **front edge of the Etch-A-Sketch and extends rearward toward the beginning of the drawing window**."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provides",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provides a broad, stable bearing surface."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "features",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Includes locating features and structural shoulders."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Integrates",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Integrates with the lower chassis."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide structural alignment."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provides",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provides distributed clamping pressure."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Design",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Design the clamp around measured dimensions of the actual Etch-A-Sketch."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "objective",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**The primary objective is to move each motor closer to its corresponding Etch-A-Sketch knob, allowing a more favorable gear layout and potentially a higher reduction ratio.**"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allowing",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**The primary objective is to move each motor closer to its corresponding Etch-A-Sketch knob, allowing a more favorable gear layout and potentially a higher reduction ratio.**"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The smaller motor may provide additional space for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Design",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Design the motor mounting system so that different motor sizes can be tested without redesigning the complete enclosure."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Allow",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Allow replacement between the current motor and NEMA 14."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Make motor replacement possible",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Make motor replacement possible without removing the Etch-A-Sketch clamp."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide a deliberate cable path from the CYD to the left-side opening."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide sufficient room for:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Internal wiring."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Create",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Create a dedicated connector-clearance envelope in the CAD model."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wiring",
+        "strength": "strong",
+        "note": "",
+        "sentence": "If the new cable routing requires changes to wiring or PCB placement, document them and make the smallest necessary modifications."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add an integrated kickstand that allows the machine to be propped up for display and demonstration."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "allows",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add an integrated kickstand that allows the machine to be propped up for display and demonstration."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "wire",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Metal-wire-style support using appropriate mechanical pivots."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "must support",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The deployed stand must support the complete machine without excessive stress on the hinge or mounting points."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "features",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Ensure removable panels can be removed without damaging printed features."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Provide",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Provide:"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Milestone",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**Milestone 1"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Milestone",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**Milestone 2"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Milestone",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**Milestone 3"
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement the perimeter clamping collar."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement locating features and locking mechanisms."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "features",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Implement locating features and locking mechanisms."
+      },
+      {
+        "category": "FEATURE",
+        "where": "body",
+        "phrase": "Milestone",
+        "strength": "strong",
+        "note": "",
+        "sentence": "**Milestone 4"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 54
+      },
+      "BUG": {
+        "head": 0,
+        "body": 6
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 2
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 3
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 12
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 26
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 1
+      }
+    },
+    "evidence_total": 104,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000105"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-06T04:42:06.807748+00:00",
+    "by": "agent-dev-20261205230530-32ad18",
+    "reason": "V2 Milestone 1 (the audit), the measurement list, the gear and motor calculations and the V2 reference skeleton are done. Milestones 2-7 (layout, collar, motors and gears, enclosure, kickstand, printable parts) need the owner's measurements and decisions (hardware/cad_v2/documentation/measurements_required.md). Measurements: (1) the drawing-window boundary from the front and side edges, M-A5; (2) the toy's width, depth, thickness at 6 points, side profile, face map and back, M-A1..A4, A9, A10; (3) the knob position, diameter, height and play, M-A6..A8; (4) the knob torques per knob and direction (breakaway, running, near the edges, after a reversal), the dead zone and the travel per knob turn, M-B1..B6; (5) the motor label, coil resistance, A4988 VREF and sense resistor, and the hole pattern, M-C1..C5; (6) which printed parts are fitted, the case stand-off on the face, the gear backlash, M-D1, D2, D4; (7) the CYD USB connector, the USB cable plug and bend, the microSD protrusion, M-E1..E3; (8) the switch and jack nuts and the adapter plug, M-F1, F2; (9) the display angle, the mass and the centre of gravity, M-G1, G2; (10) the printer bed size, material and shrinkage, M-H1. Decisions: which way the USB reaches the left side (layout_options.md section 4: turn the board, a panel-mount extension, or a channel); adopting V2 supersedes SOT-MECH-002, -004 and -007."
+  }
+}

@@ -1,0 +1,30 @@
+{
+ "work": "WORK-000105",
+ "runs": [
+  {
+   "at": "2026-12-06T04:41:53.681246+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000105",
+   "request": "2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.md",
+   "request_id": "REQ-CHAT-20261205-023",
+   "request_fingerprint": "586a6988767596b4acb50a10e7fd321db6d24145d270f8216603b68fba2c78f4",
+   "request_code_paths": [
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [
+    "20261205T234104-2975910"
+   ],
+   "evidence": [
+    "VER-000110"
+   ],
+   "head": "ecdab202d890aa455e9bb71c0d0297ed87ae0744",
+   "agent_id": "agent-dev-20261205230530-32ad18",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

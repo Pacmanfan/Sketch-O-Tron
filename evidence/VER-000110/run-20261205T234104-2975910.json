@@ -1,0 +1,242 @@
+{
+ "run_id": "20261205T234104-2975910",
+ "runner_version": 2,
+ "started_at": "2026-12-06T04:41:08.064754+00:00",
+ "wall_seconds": 3.7,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.md",
+ "changed": [
+  "docs/PHYSICAL_DESIGN_SPEC_V2.md",
+  "docs/README.md",
+  "docs/requirements/requirements.txt",
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad_v2/README.md",
+  "hardware/cad_v2/build_v2.py",
+  "hardware/cad_v2/config_v2.scad",
+  "hardware/cad_v2/documentation/audit_v1_baseline.md",
+  "hardware/cad_v2/documentation/gear_calculations.md",
+  "hardware/cad_v2/documentation/layout_options.md",
+  "hardware/cad_v2/documentation/measurements_required.md",
+  "hardware/cad_v2/documentation/motor_comparison.md",
+  "hardware/cad_v2/exports/previews/v2_motor_options.png",
+  "hardware/cad_v2/exports/previews/v2_reference_iso.png",
+  "hardware/cad_v2/exports/previews/v2_reference_top.png",
+  "hardware/cad_v2/lib/reference_v2.scad",
+  "hardware/cad_v2/lib/report_v2.scad",
+  "hardware/cad_v2/main_v2.scad",
+  "requests/inbox/2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.json",
+  "requests/inbox/2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.md",
+  "requests/processing/2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.json",
+  "requests/processing/2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.md",
+  "scripts/test_manifest.json",
+  "work/active/WORK-000105-v2-mechanical-redesign-milestone-1-audit.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "ecdab202d890aa455e9bb71c0d0297ed87ae0744",
+ "describe": "ecdab20",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 4,
+  "diff_sha256": "c996c7f9cc90acccce8b0ac477a5040a529f2758abdb74a5f4610695a263c008",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "444761a0c68255b7bc513794d183f3dd352efc39fa5352908d1567015720bdb6",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-05-sketch-o-tron-v2-complete-mech-req-chat-20261205-023.md",
+ "request_fingerprint": "586a6988767596b4acb50a10e7fd321db6d24145d270f8216603b68fba2c78f4",
+ "request_code_paths": [
+  "scripts/test_manifest.json"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.117533277021721,
+   "wall": 0.117533277021721,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 1.0203920151107013,
+   "wall": 1.0203920151107013,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1650007078424096,
+   "wall": 0.1650007078424096,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.31662577600218356,
+   "wall": 0.31662577600218356,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "scripts",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261205T233312-2922486 (2026-12-06T04:37:42)"
+   ],
+   "reasons": [
+    "input scripts/test_manifest.json"
+   ],
+   "command": "python3 -m unittest discover -s scripts/tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_cad_v2",
+   "group": "cad_v2",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 3.6776798949576914,
+   "wall": 3.6776798949576914,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/cad_v2/README.md (+13)",
+    "requested by WORK-000105"
+   ],
+   "command": "python3 hardware/cad_v2/build_v2.py check",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/04-2975910/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 1.02,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/04-2975910/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/04-2975910/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.32,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/04-2975910/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "scripts/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261205T233312-2922486 (2026-12-06T04:37:42)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_cad_v2/cad_v2",
+   "status": "PASS",
+   "seconds": 3.68,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/04-2975910/001/output.log",
+   "cases": []
+  }
+ ]
+}

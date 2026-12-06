@@ -416,6 +416,36 @@
    }
   },
   {
+   "id": "sot_cad_v2",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "python3",
+    "hardware/cad_v2/build_v2.py",
+    "check"
+   ],
+   "sources": [
+    "hardware/cad_v2/**",
+    "hardware/cad/config.scad",
+    "hardware/cad/build.py",
+    "hardware/cad/frozen_parts.json",
+    "hardware/cad/lib/**",
+    "hardware/cad/modules/**",
+    "hardware/cad/components/**",
+    "core/hal/mcp23017.h",
+    "core/configuration/settings.h",
+    "core/motion/mcp_stepper.h"
+   ],
+   "groups": {
+    "cad_v2": {
+     "tiers": [
+      "t1"
+     ],
+     "expected_seconds": 10
+    }
+   }
+  },
+  {
    "id": "sot_firmware",
    "kind": "command",
    "results": "exit",

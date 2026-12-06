@@ -4,10 +4,11 @@
 `docs/PHYSICAL_DESIGN_SPEC_REV2.md` and, for the clamps,
 `docs/PHYSICAL_DESIGN_SPEC_CLAMP.md`, then
 `docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP.md` and
-`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md` (all are the user's texts, kept verbatim;
+`docs/PHYSICAL_DESIGN_SPEC_SCREW_CLAMP_V2.md`, and for the V2 redesign
+`docs/PHYSICAL_DESIGN_SPEC_V2.md` (all are the user's texts, kept verbatim;
 where they differ, the later text applies) ·
 **Implementation:** `hardware/cad/` (OpenSCAD) ·
-**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label), REQ-CHAT-20261201-002 (name label: Racing Sans One chosen), REQ-CHAT-20261204-002 (knob gear socket 4 mm longer, tighter grip)
+**Requests:** REQ-CHAT-20261124-006 (first concept), REQ-CHAT-20261124-008 (revision 2), REQ-CHAT-20261126-001 (clamps), REQ-CHAT-20261126-002 (screw clamps), REQ-CHAT-20261126-003 (compact screw clamps), REQ-CHAT-20261126-007 (jaw pads, captive foot), REQ-CHAT-20261127-001 (knob socket depth, printed parts frozen), REQ-CHAT-20261128-001 (clamp frame keyed into the body's rail, gear covers that clip, re-audit), REQ-CHAT-20261128-002 (electronics selected: wiring reference), REQ-CHAT-20261201-001 (name label), REQ-CHAT-20261201-002 (name label: Racing Sans One chosen), REQ-CHAT-20261204-002 (knob gear socket 4 mm longer, tighter grip), REQ-CHAT-20261205-023 (V2 redesign: audit first, separate revision)
 
 These requirements cover the printable attachment only. Software behaviour is
 owned by `sketch_o_tron.md`. The CAD model is at **concept stage**: every
@@ -336,3 +337,58 @@ remains the frozen, printed body.
 *Verification:* `python3 hardware/cad/build.py views` renders the concept
 in the owner's colours (`exports/previews/r3_*.png`); `build.py check`
 passes with it in the model (the printed parts unchanged).
+
+## SOT-MECH-011 — V2 redesign: audit first, a separate revision, no guessed dimensions
+
+The V2 redesign of `docs/PHYSICAL_DESIGN_SPEC_V2.md` (REQ-CHAT-20261205-023)
+asks for a 1950s atomic-age body with a slimmer front fascia, a perimeter
+clamping collar from the toy's front edge to the drawing window, NEMA 14
+motors investigated so that the motors sit closer to the knobs with a better
+gear ratio, the power button and USB on the left side, the barrel jack on the
+right, a more recessed microSD and an integrated folding kickstand. It is
+developed as follows:
+
+* **Separate revision.** V2 is modelled in `hardware/cad_v2/` with its own
+  configuration (`config_v2.scad`), every value tagged as SOT-MECH-005
+  requires. The V1 model in `hardware/cad/` stays the current, buildable
+  design and V2 work does not change it: the frozen printed parts
+  (SOT-MECH-006) stay as printed and `hardware/cad/build.py check` keeps
+  passing. A V2 value that restates a V1 measurement or reference names its
+  V1 parameter, and the V2 check fails when the two differ.
+* **Audit first.** The baseline of the printed prototype (parts, layout, gear
+  ratio, interfaces, dimensional constraints, what works, what V2 must fix,
+  where the CAD, the documents and the firmware disagree) is recorded in
+  `hardware/cad_v2/documentation/audit_v1_baseline.md` before V2 geometry is
+  designed.
+* **Measurements before geometry.** A V2 decision that rests on a dimension or
+  a force not yet measured waits for it. The measurements, each with where
+  and how to take it, are listed in
+  `hardware/cad_v2/documentation/measurements_required.md`. Until they exist
+  V2 holds reference geometry, layout studies and calculations only, and
+  exports no printable part.
+* **Motors and gears from evidence.** Gear ratios, angular resolution and
+  step rates are calculated from verified values; motor candidates are
+  compared on published data and chosen only after the knob torques are
+  measured. The existing motor stays an option: the motor mounts are
+  modular.
+* **What V2 changes in the V1 requirements.** By the owner's brief, adopting
+  V2 supersedes SOT-MECH-002 (the toy lies flat: V2 adds a kickstand),
+  SOT-MECH-004 (switch and jack in the front face, no outside USB access: V2
+  has the power button and USB on the left side, the barrel jack on the right
+  and no front connectors) and SOT-MECH-007 (two printed screw clamps with no
+  metal: V2 investigates a perimeter collar and permits metal pins, bolts and
+  inserts). The revision 3 concept of SOT-MECH-010 is an input to the V2
+  exterior. These requirements stay in force for V1 until the owner adopts
+  V2; they are then amended explicitly in the same change.
+* **Kinds of validation kept apart.** CAD checks, calculations and simulation,
+  printed fit tests and physical operating tests are reported separately;
+  nothing is called physically validated that was not tried on the parts.
+
+*Verification:* `python3 hardware/cad_v2/build_v2.py check`, test suite
+`sot_cad_v2` (status tags; V1-mirrored values equal to V1; firmware-tagged
+values equal to the firmware sources; the calculations of
+`documentation/gear_calculations.md` regenerated with no failed row; the
+reference geometry renders without a warning; no printable export; the V1
+frozen parts unchanged);
+`python3 hardware/cad/build.py check`; the audit and the measurement list are
+reviewed by the owner.
