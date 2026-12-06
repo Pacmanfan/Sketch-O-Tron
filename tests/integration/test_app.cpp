@@ -2246,3 +2246,276 @@ TEST(app_position_is_saved_only_on_start_and_stop) {
     Api api(*r.app);
     CHECK_EQ(api.diagnosticsJson().get("position_writes").asInt(-1), 7);
 }
+
+// ---- shapes around the stylus (SOT-UI-005, ADR-000223) ---------------------------------------------
+
+namespace {
+// The owner's layout on the default machine: a 20-unit safe zone, the stylus at (x, y), at rest.
+Status shapeRig(AppRig& r, double x, double y, int margin = 20) {
+    Settings s = r.app->settings();
+    s.machine.margin = margin;
+    Status st = r.app->updateSettings(s);
+    if (!st.ok()) return st;
+    st = r.originHere();
+    if (!st.ok()) return st;
+    st = r.app->jog(x, y, 100, kTouch);
+    if (!st.ok()) return st;
+    return comeToRest(r) ? Status::Ok() : makeError(ErrorCode::Busy, "the machine did not come to rest");
+}
+// The executed path (the simulated motors' polyline) in logical units.
+std::vector<std::pair<double, double>> drawnPath(AppRig& r) {
+    std::vector<std::pair<double, double>> out;
+    for (const auto& v : r.app->simDriver().history()) {
+        double x, y;
+        r.app->position().physicalToLogical(v.x, v.y, x, y);
+        out.push_back({x, y});
+    }
+    return out;
+}
+}  // namespace
+
+TEST(app_shape_is_drawn_around_the_stylus_in_one_movement_and_ends_at_its_centre) {
+    AppRig r;
+    REQUIRE_OK(shapeRig(r, 200, 150));
+    const int32_t px = r.app->position().physicalX(), py = r.app->position().physicalY();
+    const MotionEngine::QueueStats before = r.app->motion().queueStats();
+    r.app->simDriver().clearHistory();
+    REQUIRE_OK(r.app->drawShape(ShapeKind::Circle, 40, kTouch));   // 40 mm at 0.25 mm per unit: 160 units wide
+    CHECK(r.app->shapeActive());
+    CHECK(r.app->savedPosition().state == SavedMotion::Moving);    // a restart now leaves the position invalid
+    ShapeStatus st = r.app->shapeStatus();
+    CHECK(st.active);
+    CHECK_EQ(std::string(st.result), std::string("drawing"));
+    CHECK_NEAR(st.sizeUnits, 160, 1e-9);
+    CHECK_NEAR(st.radiusLineUnits, 80, 1e-9);                      // the extra ink: one radius, out and back over itself
+    CHECK_EQ(st.total, 42u);                                       // 40 chords (one step of tolerance), the line out and back
+    CHECK(st.estimatedSeconds > 5 && st.estimatedSeconds < 30);
+    // While it draws: nothing else moves the stylus or changes the frame.
+    r.run(300);
+    CHECK_CODE(r.app->jog(5, 0, 50, kTouch), ErrorCode::Busy);
+    CHECK_CODE(r.app->drawShape(ShapeKind::Square, 10, kTouch), ErrorCode::Busy);
+    CHECK_CODE(r.app->goToOrigin(kTouch), ErrorCode::Busy);
+    CHECK_CODE(r.app->setOrigin(kTouch), ErrorCode::Busy);
+    CHECK_CODE(r.app->clearOrigin(kTouch), ErrorCode::InvalidState);
+    Settings changed = r.app->settings();
+    changed.machine.margin = 24;
+    CHECK_CODE(r.app->updateSettings(changed), ErrorCode::InvalidState);
+    CHECK(!r.app->sleepAllowed());
+    REQUIRE(r.runUntil([&] { return !r.app->shapeActive(); }, 120000));
+    st = r.app->shapeStatus();
+    CHECK_EQ(std::string(st.result), std::string("completed"));
+    CHECK_EQ(st.done, st.total);
+    CHECK_EQ(st.percent, 100);
+    // Back exactly where it started, to the step.
+    CHECK_EQ(r.app->position().physicalX(), px);
+    CHECK_EQ(r.app->position().physicalY(), py);
+    CHECK_NEAR(r.app->position().logicalX(), 200, 1e-9);
+    // One continuous movement through the planner: the motion went from idle to running once and
+    // never ran dry on the way (not a string of separate moves).
+    const MotionEngine::QueueStats after = r.app->motion().queueStats();
+    CHECK_EQ(after.runs, before.runs + 1);
+    CHECK_EQ(after.nearUnderruns, before.nearUnderruns);
+    // What was drawn: out to the top of the circle, around it, back down the same line.
+    const auto path = drawnPath(r);
+    REQUIRE(path.size() > 40);
+    double far = 0;
+    bool top = false;
+    for (const auto& p : path) {
+        CHECK(p.first >= 20 && p.first <= 540 && p.second >= 20 && p.second <= 380);   // inside the safe zone
+        const double d = std::hypot(p.first - 200, p.second - 150);
+        far = std::max(far, d);
+        top = top || (std::fabs(p.first - 200) < 0.3 && std::fabs(p.second - 70) < 0.3);
+    }
+    CHECK_NEAR(far, 80, 0.3);                                      // a circle of radius 80 units, nothing beyond
+    CHECK(top);
+    CHECK_NEAR(path.front().first, 200, 1e-9);
+    CHECK_NEAR(path.back().second, 150, 1e-9);
+    // Concentric shapes from the same centre.
+    for (ShapeKind k : {ShapeKind::Square, ShapeKind::Triangle, ShapeKind::Star, ShapeKind::Heart}) {
+        REQUIRE_OK(r.app->drawShape(k, 30, kTouch));
+        REQUIRE(r.runUntil([&] { return !r.app->shapeActive(); }, 120000));
+        CHECK_EQ(std::string(r.app->shapeStatus().result), std::string("completed"));
+        CHECK_EQ(r.app->position().physicalX(), px);
+        CHECK_EQ(r.app->position().physicalY(), py);
+    }
+    // At rest the position is saved again; no job or history was written.
+    REQUIRE(comeToRest(r));
+    CHECK(r.app->savedPosition().state == SavedMotion::Idle);
+    CHECK(r.app->jobState() == JobState::Empty);
+    CHECK(r.app->library().history().empty());
+}
+
+TEST(app_shape_that_would_leave_the_safe_zone_is_refused_with_the_largest_that_fits) {
+    AppRig r;
+    REQUIRE_OK(shapeRig(r, 100, 150));                             // 80 units from the zone's left edge
+    const int32_t px = r.app->position().physicalX();
+    // Left room 80 units: a circle 160 units (40 mm) wide just touches the zone's edge.
+    CHECK_EQ(r.app->largestShapeMm(ShapeKind::Circle), 40);
+    Status st = r.app->drawShape(ShapeKind::Circle, 60, kTouch);
+    CHECK(st.code == ErrorCode::OutOfRange);
+    CHECK(st.message.find("60 mm circle does not fit") != std::string::npos);
+    CHECK(st.message.find("the largest that fits around this point is 40 mm") != std::string::npos);
+    CHECK_CODE(r.app->shapeFits(ShapeKind::Circle, 60), ErrorCode::OutOfRange);
+    r.run(200);
+    CHECK_EQ(r.app->position().physicalX(), px);                   // nothing moved, nothing clipped
+    CHECK(!r.app->shapeActive());
+    CHECK(r.app->savedPosition().state == SavedMotion::Idle);      // a refused shape writes nothing
+    CHECK_CODE(r.app->shapeFits(ShapeKind::Circle, 41), ErrorCode::OutOfRange);
+    // The size it names is drawn.
+    r.app->simDriver().clearHistory();
+    REQUIRE_OK(r.app->drawShape(ShapeKind::Circle, 40, kTouch));
+    REQUIRE(r.runUntil([&] { return !r.app->shapeActive(); }, 120000));
+    CHECK_EQ(std::string(r.app->shapeStatus().result), std::string("completed"));
+    for (const auto& p : drawnPath(r)) CHECK(p.first >= 20);
+    // Each shape has its own largest size (a triangle reaches farther up than down).
+    for (ShapeKind k : {ShapeKind::Square, ShapeKind::Triangle, ShapeKind::Star, ShapeKind::Heart}) {
+        const int mm = r.app->largestShapeMm(k);
+        CHECK(mm > 0);
+        CHECK_OK(r.app->shapeFits(k, mm));
+        CHECK_CODE(r.app->shapeFits(k, mm + 1), ErrorCode::OutOfRange);
+    }
+    // The travel limits count too: narrower than the drawing area, they bound the zone.
+    Settings s = r.app->settings();
+    s.machine.travelMaxY = 200;                                   // the zone ends at 180, 30 units below the stylus
+    REQUIRE_OK(r.app->updateSettings(s));
+    CHECK_EQ(r.app->largestShapeMm(ShapeKind::Square), 15);       // 60 units
+    CHECK_CODE(r.app->drawShape(ShapeKind::Square, 16, kTouch), ErrorCode::OutOfRange);
+    // On the edge of the zone nothing fits.
+    REQUIRE_OK(r.app->jog(-80, 0, 100, kTouch));
+    REQUIRE(comeToRest(r));
+    CHECK_EQ(r.app->largestShapeMm(ShapeKind::Circle), 0);
+    st = r.app->drawShape(ShapeKind::Circle, 5, kTouch);
+    CHECK(st.code == ErrorCode::OutOfRange);
+    CHECK(st.message.find("No circle fits here") != std::string::npos);
+}
+
+TEST(app_shape_needs_control_a_valid_position_and_a_machine_at_rest) {
+    AppRig r;
+    // No origin: the position is not known, nothing can be placed.
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, 20, kTouch), ErrorCode::InvalidState);
+    CHECK_EQ(r.app->largestShapeMm(ShapeKind::Circle), 0);
+    REQUIRE_OK(shapeRig(r, 200, 150));
+    // Sizes it cannot draw.
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, 0.5, kTouch), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, 1001, kTouch), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, std::nan(""), kTouch), ErrorCode::InvalidArgument);
+    CHECK_CODE(r.app->drawShape(ShapeKind::Count, 20, kTouch), ErrorCode::InvalidArgument);
+    // A browser session without control; then with it.
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, 20, "web-1"), ErrorCode::Forbidden);
+    REQUIRE_OK(r.app->acquireControl("web-1", true));
+    REQUIRE_OK(r.app->drawShape(ShapeKind::Circle, 20, "web-1"));
+    REQUIRE(r.runUntil([&] { return !r.app->shapeActive(); }, 120000));
+    // Not while a drawing runs, and a shape keeps a drawing from starting.
+    REQUIRE_OK(r.app->acquireControl(kTouch, true));
+    std::string jobId;
+    REQUIRE_OK(r.prepareJob(r.addArtwork(), "Logo", &jobId));
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    REQUIRE(comeToRest(r));
+    REQUIRE_OK(r.app->jog(150, 150, 100, kTouch));
+    REQUIRE(comeToRest(r));
+    REQUIRE_OK(r.app->drawShape(ShapeKind::Star, 20, kTouch));
+    CHECK(r.app->startBlocker().code == ErrorCode::Busy);
+    REQUIRE(r.runUntil([&] { return !r.app->shapeActive(); }, 120000));
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    REQUIRE(comeToRest(r));
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, 20, kTouch), ErrorCode::InvalidState);
+    REQUIRE_OK(r.app->stopDrawing());
+    REQUIRE(comeToRest(r));
+    // No motors: unavailable, never simulated.
+    Settings s = r.app->settings();
+    s.machine.driver = "none";
+    s.machine.name = "Hardware (not configured)";
+    REQUIRE_OK(r.app->updateSettings(s));
+    CHECK_CODE(r.app->drawShape(ShapeKind::Circle, 20, kTouch), ErrorCode::Unsupported);
+}
+
+TEST(app_stopped_or_interrupted_shape_is_never_continued) {
+    auto storage = std::make_shared<MemFileSystem>();
+    {
+        AppRig r(storage);
+        REQUIRE_OK(shapeRig(r, 280, 200));
+        // Stop: decelerates, ends the shape for good; nothing more is queued afterwards.
+        REQUIRE_OK(r.app->drawShape(ShapeKind::Star, 80, kTouch));
+        r.run(1500);
+        REQUIRE(r.app->shapeActive());
+        REQUIRE_OK(r.app->stopDrawing());
+        CHECK(!r.app->shapeActive());
+        CHECK_EQ(std::string(r.app->shapeStatus().result), std::string("stopped"));
+        CHECK(r.app->shapeStatus().done < r.app->shapeStatus().total);
+        REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 5000));
+        const int32_t x = r.app->position().physicalX(), y = r.app->position().physicalY();
+        r.run(3000);
+        CHECK_EQ(r.app->position().physicalX(), x);
+        CHECK_EQ(r.app->position().physicalY(), y);
+        CHECK(r.app->position().valid());                         // every step was counted
+        // Releasing a held arrow (stopManual) ends a shape the same way.
+        REQUIRE_OK(r.app->goToOrigin(kTouch));
+        REQUIRE(comeToRest(r));
+        REQUIRE_OK(r.app->jog(280, 200, 100, kTouch));
+        REQUIRE(comeToRest(r));
+        REQUIRE_OK(r.app->drawShape(ShapeKind::Heart, 80, kTouch));
+        r.run(1000);
+        r.app->stopManual();
+        CHECK(!r.app->shapeActive());
+        REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 5000));
+        // A stop from elsewhere (the motion engine itself) is noticed too: nothing is fed after it.
+        REQUIRE_OK(r.app->goToOrigin(kTouch));
+        REQUIRE(comeToRest(r));
+        REQUIRE_OK(r.app->jog(280, 200, 100, kTouch));
+        REQUIRE(comeToRest(r));
+        REQUIRE_OK(r.app->drawShape(ShapeKind::Circle, 80, kTouch));
+        r.run(1000);
+        r.app->motion().stop();
+        r.run(20);
+        CHECK(!r.app->shapeActive());
+        CHECK_EQ(std::string(r.app->shapeStatus().result), std::string("stopped"));
+        REQUIRE(r.runUntil([&] { return r.app->motion().state() == MotionState::Idle; }, 5000));
+        const int32_t sx = r.app->position().physicalX();
+        r.run(2000);
+        CHECK_EQ(r.app->position().physicalX(), sx);
+        // Now the plug is pulled in the middle of a shape.
+        REQUIRE_OK(r.app->drawShape(ShapeKind::Square, 20, kTouch));
+        r.run(300);
+        REQUIRE(r.app->shapeActive());
+        CHECK(r.app->savedPosition().state == SavedMotion::Moving);
+    }
+    AppRig r(storage);
+    CHECK(!r.app->position().valid());                             // the "moving" mark: never restored
+    CHECK(r.app->position().invalidReason().find("while it was moving") != std::string::npos);
+    CHECK(!r.app->shapeActive());
+    CHECK_EQ(std::string(r.app->shapeStatus().result), std::string(""));   // nothing of it is kept, so nothing resumes
+    r.run(2000);
+    CHECK(r.app->motion().state() == MotionState::Idle);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0u);
+    CHECK_CODE(r.app->drawShape(ShapeKind::Square, 20, kTouch), ErrorCode::InvalidState);
+}
+
+TEST(app_shape_keeps_its_orientation_on_a_machine_with_swapped_and_inverted_axes) {
+    // The owner's machine: the motors' X and Y swapped and X inverted. A shape
+    // is placed in the drawing's frame (Y down), so the triangle still points
+    // up and the heart's dip is still above its centre on the paper.
+    AppRig r;
+    Settings s = r.app->settings();
+    s.machine.swapXY = true;
+    s.machine.invertX = true;
+    REQUIRE_OK(r.app->updateSettings(s));
+    REQUIRE_OK(shapeRig(r, 250, 180));                              // travel limits are in the drawing's frame
+    const double cx = r.app->position().logicalX(), cy = r.app->position().logicalY();
+    r.app->simDriver().clearHistory();
+    REQUIRE_OK(r.app->drawShape(ShapeKind::Triangle, 30, kTouch));   // 120 units
+    REQUIRE(r.runUntil([&] { return !r.app->shapeActive(); }, 120000));
+    REQUIRE(std::string(r.app->shapeStatus().result) == "completed");
+    double top = 1e9, bottom = -1e9, left = 1e9, right = -1e9;
+    for (const auto& p : drawnPath(r)) {
+        top = std::min(top, p.second);
+        bottom = std::max(bottom, p.second);
+        left = std::min(left, p.first);
+        right = std::max(right, p.first);
+    }
+    CHECK_NEAR(top, cy - 120 / std::sqrt(3.0), 0.3);           // the point up
+    CHECK_NEAR(bottom, cy + 60 / std::sqrt(3.0), 0.3);         // the flat side down
+    CHECK_NEAR(right - left, 120, 0.5);
+    CHECK_NEAR(r.app->position().logicalX(), cx, 1e-9);
+    CHECK_NEAR(r.app->position().logicalY(), cy, 1e-9);
+}

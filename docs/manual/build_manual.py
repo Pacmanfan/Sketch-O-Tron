@@ -47,11 +47,11 @@ SCREENS = [
     "kiosk-6-phone-waiting", "kiosk-6-phone-received", "kiosk-7-unlock-confirm", "kiosk-7-full-mode-main",
     "kiosk-look-1", "kiosk-look-4",
     "main-empty", "main-ready", "browser", "detail", "convert-after", "convert-path", "params",
-    "prepare-unsaved", "prepare-ready", "manual-no-origin", "manual-origin-set",
+    "prepare-unsaved", "prepare-ready", "manual-no-origin", "manual-origin-set", "manual-shapes",
     "drawing-running", "drawing-paused", "drawing-completed", "jobs", "import",
-    "settings", "settings-machine", "settings-machine-2", "settings-machine-3", "settings-motion", "settings-motion-2",
+    "settings", "settings-machine", "settings-machine-2", "settings-machine-3", "settings-machine-4", "settings-motion", "settings-motion-2",
     "settings-drawing", "settings-display", "settings-network", "settings-storage", "settings-power", "settings-system",
-    "diagnostics", "touch-calibration-target", "workbench-drawing", "workbench-completed",
+    "diagnostics", "touch-calibration-target", "workbench-drawing", "workbench-completed", "workbench-shapes",
 ]
 # The built-in gallery's screens (need a gallery bundle, see --gallery).
 GALLERY_SCREENS = ["kiosk-8-gallery-subjects", "kiosk-8-gallery-pictures", "kiosk-8-gallery-picture"]

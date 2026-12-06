@@ -1,6 +1,9 @@
 // Sketch-O-Tron touchscreen UI — conversion workstation, parameter list,
 // drawing preparation, manual control and drawing execution screens.
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "common/util.h"
@@ -370,6 +373,9 @@ void Ui::buildManual() {
     button(c, LV_SYMBOL_STOP, 58, 58, 48, 50, [this] { app_.stopDrawing(); }, 2);
     arrow(LV_SYMBOL_RIGHT, 110, 58, 1, 0);
     arrow(LV_SYMBOL_DOWN, 58, 112, 0, 1);
+    // Shapes around the stylus (SOT-UI-005): in the pad's free corner, beside the arrows that place it.
+    lv_obj_t* shapes = button(c, "Shape", 110, 112, 48, 50, [this] { go(Screen::Shapes); });
+    lv_obj_set_style_text_font(shapes, &lv_font_montserrat_12, 0);
 
     const int x = 164, w = 152;
     live_[0] = label(c, "", x, 2, 74, &lv_font_montserrat_16);
@@ -415,6 +421,128 @@ void Ui::holdEnd() {
     if (!holdButton_) return;
     holdButton_ = nullptr;
     app_.stopManual();
+}
+
+// ---- shapes around the stylus (SOT-UI-005, ADR-000223) -----------------------------------------------
+
+namespace {
+const int kShapePrevW = 104, kShapePrevH = 72;
+const int kShapeMinMm = 5, kShapeMaxMm = 200, kShapeStepMm = 5;
+
+// A line of value v in the image (Bresenham), clipped to it.
+void plot(GrayImage& img, int x0, int y0, int x1, int y1, uint8_t v) {
+    const int dx = std::abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -std::abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy;
+    for (int guard = 0; guard < 4096; guard++) {
+        if (x0 >= 0 && y0 >= 0 && x0 < img.width() && y0 < img.height()) img.at(x0, y0) = v;
+        if (x0 == x1 && y0 == y1) break;
+        const int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+}  // namespace
+
+// The drawing area (grey, the edge safe zone's border darker), the stylus and
+// the chosen shape around it, as drawShape would draw it.
+void Ui::shapePreview(GrayImage& out) {
+    if (!out.create(kShapePrevW, kShapePrevH, 0x6A)) return;
+    const MachineProfile& m = app_.settings().machine;
+    const double w = std::max(1, std::min(m.drawWidth, m.travelMaxX)), h = std::max(1, std::min(m.drawHeight, m.travelMaxY));
+    const double f = std::min((kShapePrevW - 1) / w, (kShapePrevH - 1) / h);
+    const int ox = static_cast<int>((kShapePrevW - 1 - w * f) / 2), oy = static_cast<int>((kShapePrevH - 1 - h * f) / 2);
+    auto px = [&](double x) { return ox + static_cast<int>(std::lround(x * f)); };
+    auto py = [&](double y) { return oy + static_cast<int>(std::lround(y * f)); };
+    for (int y = py(0); y <= py(h); y++)
+        for (int x = px(0); x <= px(w); x++)
+            if (x >= 0 && y >= 0 && x < kShapePrevW && y < kShapePrevH) out.at(x, y) = 0xC9;   // the screen
+    if (m.margin > 0) {
+        const double a = m.margin, b = w - m.margin, c = h - m.margin;
+        plot(out, px(a), py(a), px(b), py(a), 0xA8);
+        plot(out, px(b), py(a), px(b), py(c), 0xA8);
+        plot(out, px(b), py(c), px(a), py(c), 0xA8);
+        plot(out, px(a), py(c), px(a), py(a), 0xA8);
+    }
+    PositionManager& pos = app_.position();
+    if (!pos.valid()) return;
+    const double cx = pos.logicalX(), cy = pos.logicalY();
+    ShapePath path;
+    const double tolerance = 2.0 / (m.stepsPerUnitX + m.stepsPerUnitY);
+    if (path.init(static_cast<ShapeKind>(shapeKind_), shapeSizeMm_ / m.mmPerUnit, clampT(tolerance, 0.01, 10.0)).ok()) {
+        const uint8_t ink = app_.shapeActive() || app_.shapeFits(static_cast<ShapeKind>(shapeKind_), shapeSizeMm_).ok() ? 0x10 : 0x58;
+        for (uint32_t i = 1; i < path.count(); i++) {
+            const ShapePoint a = path.at(i - 1), b = path.at(i);
+            plot(out, px(cx + a.x), py(cy + a.y), px(cx + b.x), py(cy + b.y), ink);
+        }
+    }
+    const int sx = px(cx), sy = py(cy);   // the stylus: a small cross
+    plot(out, sx - 2, sy, sx + 2, sy, 0x30);
+    plot(out, sx, sy - 2, sx, sy + 2, 0x30);
+}
+
+void Ui::buildShapes() {
+    header("Shapes", true);
+    lv_obj_t* c = content();
+    const ShapeKind kind = static_cast<ShapeKind>(clampT(shapeKind_, 0, kShapeKinds - 1));
+    shapeKind_ = static_cast<int>(kind);
+    const ShapeStatus st = app_.shapeStatus();
+    shapeSeenActive_ = st.active;
+    for (int i = 0; i < kShapeKinds; i++) {
+        lv_obj_t* b = button(c, shapeTitle(static_cast<ShapeKind>(i)), 6 + i * 62, 4, 58, 40, [this, i] {
+            shapeKind_ = i;
+            rebuild();
+        }, i == shapeKind_ ? 1 : 0);
+        lv_obj_set_style_text_font(b, &lv_font_montserrat_12, 0);
+    }
+    images_.emplace_back(new GrayImage());
+    dscs_.emplace_back(new lv_image_dsc_t());
+    shapePreview(*images_.back());
+    if (!images_.back()->empty()) grayImage(c, images_.back().get(), dscs_.back().get(), 6, 50);
+
+    // The size: the shape's width.
+    button(c, LV_SYMBOL_MINUS, 116, 50, 44, 34, [this] {
+        shapeSizeMm_ = clampT(shapeSizeMm_ - kShapeStepMm, kShapeMinMm, kShapeMaxMm);
+        rebuild();
+    });
+    char text[64];
+    snprintf(text, sizeof(text), "%d mm", shapeSizeMm_);
+    lv_obj_t* size = label(c, text, 162, 56, 106, &lv_font_montserrat_16);
+    lv_obj_set_style_text_align(size, LV_TEXT_ALIGN_CENTER, 0);
+    button(c, LV_SYMBOL_PLUS, 270, 50, 44, 34, [this] {
+        shapeSizeMm_ = clampT(shapeSizeMm_ + kShapeStepMm, kShapeMinMm, kShapeMaxMm);
+        rebuild();
+    });
+
+    const MachineProfile& m = app_.settings().machine;
+    const Status fits = app_.shapeFits(kind, shapeSizeMm_);
+    const int largest = app_.largestShapeMm(kind);
+    std::string fit = fits.message;   // e.g. no motors, a drawing in progress
+    if (st.active) {
+        fit = "Stop ends it for good";   // a stopped shape is never continued
+    } else if (!app_.position().valid()) {
+        fit = "Set an origin first";
+    } else if (fits.ok() || fits.code == ErrorCode::OutOfRange) {
+        if (fits.ok()) snprintf(text, sizeof(text), "Fits here (up to %d mm)", largest);
+        else if (largest > 0) snprintf(text, sizeof(text), "Too big here: up to %d mm", largest);
+        else snprintf(text, sizeof(text), "Too close to the edge");
+        fit = text;
+    }
+    live_[0] = label(c, fit, 116, 90, 198, &lv_font_montserrat_12, st.active ? kMuted : fits.ok() ? kOk : kWarn);
+    // The radius line: the one line over blank paper, drawn out and back.
+    snprintf(text, sizeof(text), "Centre line %.0f mm, retraced", shapeRadiusLine(kind) * shapeSizeMm_);
+    label(c, text, 116, 108, 198, &lv_font_montserrat_12, kMuted);
+    snprintf(text, sizeof(text), "%.0f units, %.3g mm per unit", shapeSizeMm_ / m.mmPerUnit, m.mmPerUnit);
+    label(c, text, 116, 124, 198, &lv_font_montserrat_12, kMuted);
+    live_[1] = label(c, "", 6, 146, 308, &lv_font_montserrat_12);
+
+    button(c, LV_SYMBOL_LEFT " Move", 6, 172, 100, 38, [this] { back(); });
+    lv_obj_t* stop = button(c, LV_SYMBOL_STOP " Stop", 110, 172, 100, 38, [this] { report(app_.stopDrawing()); }, 2);
+    setDisabled(stop, !st.active);
+    lv_obj_t* draw = button(c, "Draw", 214, 172, 100, 38, [this] {
+        report(app_.drawShape(static_cast<ShapeKind>(shapeKind_), shapeSizeMm_, kTouchController));
+        rebuild();
+    }, 1);
+    setDisabled(draw, st.active || !fits.ok());
 }
 
 // ---- drawing execution -----------------------------------------------------------------------------------
@@ -527,6 +655,30 @@ void Ui::refreshLive() {
                             : std::string("Motion ") + motionStateName(ms) + (app_.settings().machine.simulated() ? " (simulated)" : "");
         if (!p.valid() && ms == MotionState::Idle) mtext = "No limits without origin";
         lv_label_set_text(live_[4], mtext.c_str());
+    }
+    if (current_ == Screen::Shapes && live_[1]) {
+        const ShapeStatus s = app_.shapeStatus();
+        if (s.active != shapeSeenActive_) {   // started or ended: other buttons and the fit
+            rebuild();
+            return;
+        }
+        std::string text;
+        uint32_t color = kText;
+        if (s.active) {
+            snprintf(buf, sizeof(buf), "Drawing the %s... %d%%", shapeName(s.kind), s.percent);
+            text = buf;
+        } else if (!strcmp(s.result, "completed")) {
+            snprintf(buf, sizeof(buf), "%s %g mm drawn; the stylus is back at its centre", shapeTitle(s.kind), s.sizeMm);
+            text = buf;
+            color = kOk;
+        } else if (!strcmp(s.result, "stopped") || !strcmp(s.result, "fault")) {
+            text = !strcmp(s.result, "fault") ? "The shape was stopped by a fault" : "The shape was stopped; it is not continued";
+            color = kWarn;
+        }
+        if (strcmp(lv_label_get_text(live_[1]), text.c_str()) != 0) {
+            lv_label_set_text(live_[1], text.c_str());
+            lv_obj_set_style_text_color(live_[1], col(color), 0);
+        }
     }
     if (current_ == Screen::Drawing && live_[0]) {
         const JobState s = app_.jobState();

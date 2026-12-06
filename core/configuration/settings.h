@@ -58,6 +58,11 @@ struct MachineProfile {
     // assembly, set once through the settings API; not a touchscreen control.
     bool swapXY = false;
     bool calibrated = false;        // false until a physical calibration was stored
+    // Millimetres on the paper per drawing unit: only for sizes the user
+    // gives in millimetres (the shapes of the Manual screen, SOT-UI-005);
+    // nothing else uses it and it does not change the frame. 0.25 (4 units per
+    // mm) until set from a measured drawing; files without it load with 0.25.
+    double mmPerUnit = 0.25;
 
     bool simulated() const { return driver == "simulated"; }
     bool hasMotors() const { return driver != "none"; }

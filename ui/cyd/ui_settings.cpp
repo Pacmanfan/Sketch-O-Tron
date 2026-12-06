@@ -1,6 +1,7 @@
 // Sketch-O-Tron touchscreen UI — settings, diagnostics and the first-run
 // setup wizard. Controls that depend on hardware which is not configured
 // are shown as unavailable, never as working.
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -108,6 +109,14 @@ void Ui::buildSettingsPage() {
             actionRow("Y axis direction", cur.machine.invertY ? "Inverted" : "Normal", "Flip", edit([](Settings& s) { s.machine.invertY = !s.machine.invertY; }), 0);
             settingRow(list, "X steps per unit", num(cur.machine.stepsPerUnitX), edit([](Settings& s) { s.machine.stepsPerUnitX -= 0.5; }), edit([](Settings& s) { s.machine.stepsPerUnitX += 0.5; }));
             settingRow(list, "Y steps per unit", num(cur.machine.stepsPerUnitY), edit([](Settings& s) { s.machine.stepsPerUnitY -= 0.5; }), edit([](Settings& s) { s.machine.stepsPerUnitY += 0.5; }));
+            {
+                // Millimetres per unit: the scale of the sizes given in mm (the Shapes screen). Set it from a
+                // measured shape: a 40 mm circle that measures 41 mm needs 41/40 of the value.
+                char mm[24];
+                snprintf(mm, sizeof(mm), "%.3f", cur.machine.mmPerUnit);
+                auto stepMm = [](Settings& s, int dir) { s.machine.mmPerUnit = std::round((s.machine.mmPerUnit + dir * 0.005) * 1000) / 1000; };
+                settingRow(list, "Millimetres per unit", mm, edit([stepMm](Settings& s) { stepMm(s, -1); }), edit([stepMm](Settings& s) { stepMm(s, 1); }));
+            }
             infoRow(list, "Axis calibration", cur.machine.calibrated ? "Calibrated" : "UNCALIBRATED - placeholder scale", cur.machine.calibrated ? kOk : kWarn);
             infoRow(list, "Logical origin", "Stylus position at 'Set Drawing Origin'");
             break;

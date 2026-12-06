@@ -698,3 +698,59 @@ TEST(api_workspace_text_is_the_workspace_tree_byte_for_byte) {
         CHECK(textPeak < textSize + 1024);   // the text and a few small strings, nothing more
     }
 }
+
+TEST(api_manual_shape_draws_around_the_stylus_and_names_the_largest_that_fits) {
+    ApiRig a;
+    // Before any origin: no shape yet, nothing can be placed.
+    Json doc = a.json("GET", "/manual/shape");
+    CHECK(!doc.get("active").asBool(true));
+    CHECK_EQ(doc.get("result").asString("x"), std::string(""));
+    CHECK(doc.get("shape").isNull());
+    CHECK(doc.get("largest_mm").isNull());
+    CHECK_NEAR(doc.get("mm_per_unit").asDouble(0), 0.25, 1e-12);
+    // Control is needed, as for every motion command.
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"circle\",\"size_mm\":20}", "alpha").status, 403);
+    REQUIRE(a.call("POST", "/control/acquire", "{}", "alpha").status == 200);
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"circle\",\"size_mm\":20}", "alpha").status, 409);   // no origin
+    REQUIRE(a.call("PUT", "/settings", "{\"machine\":{\"margin\":20}}", "alpha").status == 200);
+    REQUIRE(a.call("POST", "/manual/origin", "", "alpha").status == 200);
+    REQUIRE(a.call("POST", "/manual/jog", "{\"dx\":100,\"dy\":150,\"speed\":100}", "alpha").status == 200);
+    REQUIRE(a.rig.runUntil([&] { return a.rig.app->motion().state() == MotionState::Idle; }, 20000));
+    // Input validation.
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"hexagon\",\"size_mm\":20}", "alpha").status, 400);
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"circle\"}", "alpha").status, 400);
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"circle\",\"size_mm\":\"big\"}", "alpha").status, 400);
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"circle\",\"size_mm\":0}", "alpha").status, 400);
+    // Too big here: 422 with the largest size that fits, and nothing moves.
+    doc = a.json("GET", "/manual/shape");
+    CHECK_EQ(doc.get("largest_mm").get("circle").asInt(-1), 40);
+    CHECK(doc.get("largest_mm").get("triangle").asInt(-1) > 0);
+    int status = 0;
+    Json e = a.json("POST", "/manual/shape", "{\"shape\":\"circle\",\"size_mm\":60}", "alpha", &status);
+    CHECK_EQ(status, 422);
+    CHECK(e.get("error").get("message").asString("").find("40 mm") != std::string::npos);
+    CHECK(!a.rig.app->shapeActive());
+    // Drawn: the shape document while it draws, and when it is done.
+    doc = a.json("POST", "/manual/shape", "{\"shape\":\"star\",\"size_mm\":30}", "alpha", &status);
+    CHECK_EQ(status, 200);
+    CHECK(doc.get("active").asBool(false));
+    CHECK_EQ(doc.get("result").asString(""), std::string("drawing"));
+    CHECK_EQ(doc.get("shape").asString(""), std::string("star"));
+    CHECK_NEAR(doc.get("size_mm").asDouble(0), 30, 1e-9);
+    CHECK_NEAR(doc.get("size_units").asDouble(0), 120, 1e-9);
+    CHECK_EQ(doc.get("movements").asInt(0), 12);                     // ten sides, the line out and back
+    CHECK_NEAR(doc.get("radius_line_units").asDouble(0), shapeRadiusLine(ShapeKind::Star) * 120, 1e-3);   // JSON keeps six digits
+    CHECK(doc.get("estimated_seconds").asDouble(0) > 0);
+    CHECK_EQ(a.call("POST", "/manual/shape", "{\"shape\":\"circle\",\"size_mm\":10}", "alpha").status, 409);   // busy
+    REQUIRE(a.rig.runUntil([&] { return !a.rig.app->shapeActive(); }, 120000));
+    doc = a.json("GET", "/manual/shape");
+    CHECK_EQ(doc.get("result").asString(""), std::string("completed"));
+    CHECK_EQ(doc.get("percent").asInt(0), 100);
+    CHECK_EQ(doc.get("done").asInt(0), 12);
+    // Stop ends a shape for good (the stop of the job API stops any movement).
+    REQUIRE(a.call("POST", "/manual/shape", "{\"shape\":\"heart\",\"size_mm\":30}", "alpha").status == 200);
+    a.rig.run(500);
+    CHECK_EQ(a.call("POST", "/job/stop", "", "beta").status, 200);   // stop is accepted from anyone
+    CHECK_EQ(a.json("GET", "/manual/shape").get("result").asString(""), std::string("stopped"));
+    CHECK_EQ(a.call("PUT", "/manual/shape", "{}", "alpha").status, 404);
+}

@@ -491,6 +491,39 @@ TEST(config_margin_defaults_to_zero_round_trips_and_is_validated) {
     CHECK_CODE(badS.validate(), ErrorCode::InvalidArgument);
 }
 
+TEST(config_mm_per_unit_defaults_round_trips_and_is_validated) {
+    // The scale of sizes given in millimetres (the Shapes screen, SOT-UI-005).
+    Settings s;
+    CHECK_EQ(s.machine.mmPerUnit, 0.25);
+    s.machine.mmPerUnit = 0.2547;
+    REQUIRE_OK(s.validate());
+    Settings back;
+    REQUIRE_OK(Settings::fromJson(s.toJson(), back));
+    CHECK_EQ(back.machine.mmPerUnit, 0.2547);
+    CHECK(back.machine.sameFrame(Settings().machine));            // not part of the coordinate frame
+    // A file written before the key existed loads with 0.25, without a version change.
+    Json old = Settings().toJson();
+    Json m = Json::object();
+    m.set("draw_width", 588);
+    old.set("machine", m);
+    Settings fromOld;
+    REQUIRE_OK(Settings::fromJson(old, fromOld));
+    CHECK_EQ(fromOld.machine.mmPerUnit, 0.25);
+    CHECK_EQ(fromOld.version, kSettingsVersion);
+    // Out of 0.01..10, or not a number, is refused.
+    Settings badS;
+    badS.machine.mmPerUnit = 0.005;
+    CHECK_CODE(badS.validate(), ErrorCode::InvalidArgument);
+    badS.machine.mmPerUnit = 11;
+    CHECK_CODE(badS.validate(), ErrorCode::InvalidArgument);
+    Json text = Settings().toJson();
+    Json tm = Json::object();
+    tm.set("mm_per_unit", "a quarter");
+    text.set("machine", tm);
+    Settings out;
+    CHECK_CODE(Settings::fromJson(text, out), ErrorCode::InvalidArgument);
+}
+
 TEST(storage_managed_job_list_persists_and_never_names_a_missing_job) {
     LibRig r;
     const std::string art = r.add("A");

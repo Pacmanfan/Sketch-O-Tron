@@ -557,6 +557,32 @@ int fullModeScreens(const std::string& outDir, const std::string& dataDir, std::
         count++;
         if (names) names->push_back("workbench-completed");
     }
+    // Shapes around the stylus (SOT-UI-005): the screen, one drawing, then
+    // concentric shapes around the same centre on a clean surface.
+    app.jog(240 - app.position().logicalX(), 170 - app.position().logicalY(), 100, kTouchController);
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(200);
+    sim.step(6000);   // at rest, the drawing's notice gone
+    sim.resetSurface();
+    ui.goNow(Screen::Shapes);
+    shot("manual-shapes");
+    const struct {
+        ShapeKind kind;
+        double mm;
+    } shapes[] = {{ShapeKind::Circle, 76}, {ShapeKind::Triangle, 60}, {ShapeKind::Square, 40}, {ShapeKind::Star, 36}, {ShapeKind::Heart, 20}};
+    for (const auto& s : shapes) {
+        if (!app.drawShape(s.kind, s.mm, kTouchController).ok()) break;
+        if (s.kind == ShapeKind::Circle) {
+            sim.step(1200);
+            shot("manual-shapes-drawing");
+        }
+        for (int i = 0; i < 600 && app.shapeActive(); i++) sim.step(200);
+    }
+    sim.step(6000);   // the notice gone: the screen's own line says it
+    shot("manual-shapes-done");
+    if (sim.workbenchScreenshot(outDir + "/workbench-shapes.png")) {
+        count++;
+        if (names) names->push_back("workbench-shapes");
+    }
     ui.goNow(Screen::Jobs);
     shot("jobs");
     ui.goNow(Screen::Import);

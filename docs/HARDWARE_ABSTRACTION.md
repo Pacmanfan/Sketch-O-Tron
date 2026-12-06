@@ -154,8 +154,9 @@ tool drives every look through the backend on the modeled bus.
    * the true drawing area.
 3. **Calibration values** in the machine profile (`swap_xy` when motor X
    turns the vertical knob, `invert_*`, `steps_per_unit_*`, travel limits,
-   `calibrated = true`), and backlash compensation, which is shown as
-   unavailable today.
+   `calibrated = true`; `mm_per_unit`, the millimetres per drawing unit that
+   sizes given in millimetres use, measured from a drawn 40 mm circle), and
+   backlash compensation, which is shown as unavailable today.
 4. **Optional limit switches or homing** on the reserved expander inputs
    (GPB4/GPB5). They would be polled by the executor between edges; the
    worst-case latency is the poll period plus one step interval. They would

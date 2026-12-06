@@ -49,6 +49,7 @@ is no second, simplified implementation of anything for the simulator.
 | Image Processing Engine | `core/image/*` | Import/validation, framing, adjustments, threshold, Floyd-Steinberg, Bayer, halftone, stippling, edge detection, conversion settings and profiles. |
 | Drawing Style Engine | `core/drawing/styles.*` | Marks to strokes: raster, connected path, outline, crosshatch, sketch, outline plus shading. |
 | Path Planner and Optimizer | `core/drawing/planner.*`, `core/motion/profile.*` | Stroke ordering, simplification, joining into one continuous path, quantization, bounds, statistics, time estimate. |
+| Shapes around the stylus | `core/drawing/shapes.*`, `Application::drawShape` | Circle, square, triangle, star and heart, computed point by point from their kind, size and chord tolerance (no point array), out from the centre along the radius line, around, and back. `Application` checks every point against the safe zone and the travel limits, then feeds the points to the motion queue from `tick()` as it feeds a job's path. A shape is a manual movement, not a job (ADR-000223). |
 | Drawing Job Manager | `core/jobs/*`, `core/storage/library.*`, `Application` | Job format, validation, state machine, persistence, history, execution coordination. |
 | Position Manager | `core/position/*` | Physical step counters, logical origin, validity, travel limits, coordinate conversion. |
 | Motion Engine | `core/motion/motion_engine.*`, `sim_stepper.*` | Queued coordinated moves with look-ahead, trapezoidal speed, pause/resume/stop, step generation through `IStepperDriver`. |
@@ -123,7 +124,7 @@ which is explicitly marked uncalibrated until hardware exists.
   `IStepperDriver::outputPending()` 0, then 1 s) `Application::tick` writes
   `/cfg/position` on the internal store: the stylus minus the origin in steps,
   a fingerprint of the machine profile and the state `idle`; before a move
-  starts (`jog`, `goToOrigin`, `startDrawing`) a saved `idle` record becomes
+  starts (`jog`, `goToOrigin`, `startDrawing`, `drawShape`) a saved `idle` record becomes
   `moving`; without an origin the file is removed. Writes happen only on
   those transitions. At start-up, after the profile is applied, the position
   is restored only from an `idle` record of the same profile that lies inside

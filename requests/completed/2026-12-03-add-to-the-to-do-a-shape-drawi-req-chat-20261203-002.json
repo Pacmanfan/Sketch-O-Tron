@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261203-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-03T00:31:26-05:00",
+  "created_utc": "2026-12-03T05:31:26+00:00",
+  "id_date": "2026-12-03",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Add to the to-do - a shape drawing mode - where a user can move the cursor manually, then choose a shape and draw it centered around thier position.",
+  "file": "requests/inbox/2026-12-03-add-to-the-to-do-a-shape-drawi-req-chat-20261203-002.md",
+  "attachments": [],
+  "context": "Owner, during V3 calibration on the real machine (2026-12-03): after a 40 mm test circle drawn around the centre of the area. The shapes should be drawn as continuous motion (a path through the motion planner), not as separate jogs.",
+  "text_sha256": "830a263956f501e4667b7bcbcff3a0f432fedc3a47d98ad1f60ded033c5f9124",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Add, user can",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add to the to-do - a shape drawing mode - where a user can move the cursor manually, then choose a shape and draw it centered around thier position."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "user can",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add to the to-do - a shape drawing mode - where a user can move the cursor manually, then choose a shape and draw it centered around thier position."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000119"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T17:42:24.220559+00:00",
+    "by": "agent-dev-20261206115848-234580",
+    "gates": [
+      {
+        "work": "WORK-000119",
+        "at": "2026-12-06T17:42:18.829125+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "ac3dc31bf284852eb217ec93151468aa7977495afdd308bbebe4a82c1e254182",
+        "test_runs": [
+          "20261206T123441-1734564"
+        ]
+      }
+    ]
+  }
+}

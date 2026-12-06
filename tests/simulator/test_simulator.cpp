@@ -244,6 +244,59 @@ TEST(sim_manual_go_to_origin_returns_to_the_origin) {
     CHECK_NEAR(app.position().logicalY(), 0, 0.01);
 }
 
+// Shapes around the stylus (SOT-UI-005, ADR-000223): from the Manual screen's
+// Shape button, a star drawn by touch, the stylus back at its centre.
+TEST(sim_shape_is_drawn_around_the_stylus_from_the_manual_screen) {
+    const Tap kManualShape{134, 163}, kShapesStar{221, 50}, kShapesPlus{292, 93}, kShapesDraw{264, 217};
+    Simulator sim(headless("shapes"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(300);
+    sim.click(kMainManual.x, kMainManual.y);
+    REQUIRE(sim.ui().current() == Screen::Manual);
+    sim.click(kManualShape.x, kManualShape.y);
+    REQUIRE(sim.ui().current() == Screen::Shapes);
+    sim.click(kShapesDraw.x, kShapesDraw.y);                   // no origin yet: Draw is disabled, nothing moves
+    sim.step(300);
+    CHECK(!app.shapeActive());
+    CHECK_EQ(app.simDriver().stepCount(), 0ull);
+    sim.click(kBack.x, kBack.y);
+    REQUIRE(sim.ui().current() == Screen::Manual);
+    sim.click(kManualSetOrigin.x, kManualSetOrigin.y);
+    REQUIRE(app.position().valid());
+    REQUIRE_OK(app.jog(200, 150, 100, kTouchController));     // the arrows' work, faster
+    for (int i = 0; i < 200 && app.motion().moving(); i++) sim.step(50);
+    sim.step(1200);
+    const int32_t px = app.position().physicalX(), py = app.position().physicalY();
+    sim.resetSurface();
+    sim.click(kManualShape.x, kManualShape.y);
+    REQUIRE(sim.ui().current() == Screen::Shapes);
+    sim.click(kShapesStar.x, kShapesStar.y);
+    sim.click(kShapesPlus.x, kShapesPlus.y);                   // 40 -> 45 mm
+    sim.click(kShapesDraw.x, kShapesDraw.y);
+    REQUIRE(app.shapeActive());
+    ShapeStatus st = app.shapeStatus();
+    CHECK(st.kind == ShapeKind::Star);
+    CHECK_NEAR(st.sizeMm, 45, 1e-9);
+    sim.setSpeed(8);
+    for (int i = 0; i < 400 && app.shapeActive(); i++) sim.step(100);
+    REQUIRE(!app.shapeActive());
+    CHECK_EQ(std::string(app.shapeStatus().result), std::string("completed"));
+    CHECK_EQ(app.position().physicalX(), px);                   // back at the centre, to the step
+    CHECK_EQ(app.position().physicalY(), py);
+    // The star is on the virtual surface: its top point, 0.526 x 180 units above the centre.
+    const MachineProfile& m = app.settings().machine;
+    int sx, sy;
+    sim.physicalToSurface(px, py - static_cast<int32_t>(std::lround(0.5257311121191336 * 180 * m.stepsPerUnitY)), sx, sy);
+    uint8_t darkest = 0xFF;
+    for (int dy = -2; dy <= 2; dy++)
+        for (int dx = -2; dx <= 2; dx++)
+            darkest = std::min(darkest, sim.surface().get(sx + dx, sy + dy));
+    CHECK(darkest < 0x60);
+    sim.step(500);
+    CHECK(sim.ui().current() == Screen::Shapes);
+}
+
 TEST(sim_manual_arrows_move_while_held_and_stop_on_release) {
     Simulator sim(headless("manual-hold"));
     REQUIRE_OK(sim.start());

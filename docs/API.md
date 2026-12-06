@@ -415,7 +415,7 @@ All operations are `POST /job/{op}`, ignore the body and return `200` job doc on
 | `start` | yes | Performs `ready`, re-validates the whole job file, starts drawing (`running`) | `403`; as `ready`; `404` job file missing; `400 corrupt` |
 | `pause` | yes | `paused`; no-op when already paused | `403`; `409` not running |
 | `resume` | yes | `running` | `403`; `409` not paused or position no longer valid |
-| `stop` | no | Always `200`. Stops a drawing (`stopped`, not resumable) or any manual movement; no-op otherwise | |
+| `stop` | no | Always `200`. Stops a drawing (`stopped`, not resumable) or any manual movement, a shape included (its `result` becomes `stopped`; it is never continued); no-op otherwise | |
 | `clear` | no | Unloads the current job (`empty`) | `409` drawing in progress or processing |
 
 A drawing continues when the browser disconnects or the access point is switched off. After
@@ -452,6 +452,61 @@ next start when that is safe (SOT-POS-003, ADR-000217; `docs/ARCHITECTURE.md`, s
 model): after a restart `source` is then `"restored"` and Home is enough to be ready to draw. The body is parsed and `dx`/`dy`/`speed` types are checked before the control check,
 so a malformed jog returns `400` even without control. Use `POST /job/stop` to stop a jog.
 
+#### Shapes around the stylus
+
+A circle, square, triangle, star or heart drawn centred on the stylus (SOT-UI-005, ADR-000223).
+The stylus cannot lift, so the path does three things:
+
+1. It goes straight from the centre to the outline's nearest point. This
+   is the radius line, the only line over blank paper.
+2. It goes once around the closed outline.
+3. It comes back over the radius line to the centre, where the stylus ends.
+
+A shape is one continuous movement at the drawing speed of `drawing.quality`. No job or history
+is written, and the loaded job is not changed.
+
+`GET /manual/shape` -> `200` shape doc (no control needed):
+
+| Field | Type | Notes |
+|---|---|---|
+| `active` | bool | A shape is being drawn now |
+| `result` | string | `""` (none since start-up), `drawing`, `completed`, `stopped` (Stop, a released arrow, a motion stop or a lost position), `fault` |
+| `shape` | string or null | `circle`, `square`, `triangle`, `star`, `heart`; `null` when `result` is `""` (the fields up to `estimated_seconds` are then absent) |
+| `size_mm`, `size_units` | number | The shape's width, in millimetres and drawing units (`size_mm / mm_per_unit`) |
+| `movements`, `done`, `percent` | int | Movements of the path (the outline's chords, plus the radius line out and back), finished ones, percent |
+| `radius_line_units` | number | The radius line's length: the blank paper crossed, out and back over the same line. Per unit of size: circle and square 0.5, triangle 0.289, star 0.201, heart 0.236 |
+| `length_units`, `estimated_seconds` | number | The whole path (the outline plus twice the radius line) and its estimated time |
+| `mm_per_unit` | number | `machine.mm_per_unit` |
+| `largest_mm` | object or null | For each shape name, the largest whole size in millimetres that fits around the stylus now (0: none); `null` without a valid position |
+
+`POST /manual/shape` requires control. The body is `{"shape": string, "size_mm": number}`:
+`shape` is one of the names above, and `size_mm` is the width in millimetres, 1..1000. It
+returns `200` with the shape doc once the movement is queued; follow `active` and `percent`.
+Every point of the path, the radius line included, must lie inside the safe zone of the
+machine's `margin` and the travel limits. Otherwise the shape is refused before any step. It is
+never clipped.
+
+Errors:
+
+* `400` — `shape` unknown or missing, `size_mm` missing, not a number or out of range.
+* `403` — no control.
+* `409 invalid_state` — the position is not valid (no origin), a drawing is active, or there is a fault.
+* `409 busy` — the machine is moving or another shape is being drawn.
+* `415` — no motor hardware.
+* `422 out_of_range` — the shape does not fit here. The message names the largest size that
+  fits around this point ("A 60 mm circle does not fit here: the largest that fits around this
+  point is 40 mm …"), or says that no shape of that kind fits.
+
+While a shape is being drawn the following are refused:
+
+* jogs and Home (`409`);
+* setting or clearing the origin (`409`);
+* changes to `machine` or `motion` settings (`409`);
+* `/job/ready` and `/job/start` (`409`).
+
+`POST /job/stop` ends the shape for good. The saved position is marked as moving while it draws,
+so a power cut leaves the position invalid.
+
 ### 5.8 Settings
 
 `GET /settings` -> `200` settings object plus `machine_profiles` (array of `{name, driver}`).
@@ -475,6 +530,7 @@ invalid nothing changes.
 | | `steps_per_unit_x`, `steps_per_unit_y` | number | 0.05..1000 |
 | | `swap_xy` | bool | `true`: motor X drives the drawing's Y axis and motor Y its X axis (how the machine is assembled). `invert_*` and `steps_per_unit_*` stay per drawing axis. Default `false`; a stored file without the key loads with `false`. Not shown on the touchscreen |
 | | `calibrated` | bool | |
+| | `mm_per_unit` | number | Millimetres per drawing unit, 0.01..10, default 0.25 (an estimate until measured). Converts sizes given in millimetres (shapes, section 5.7) into drawing units. It is not part of the coordinate frame: changing it never invalidates the position. A stored file without the key loads with 0.25. To calibrate, draw a 40 mm circle, measure its width, and multiply the value by the width over 40. On the touchscreen: Settings, Machine, *Millimetres per unit* (0.005 per press) |
 | `motion` | `max_speed` | number | 5..2000 units/s |
 | | `default_speed` | number | 5..`max_speed` |
 | | `acceleration`, `deceleration` | number | 10..20000 units/s2 |

@@ -739,9 +739,39 @@ void Api::writePosition(JsonWriter& w) {
     w.endObject();
 }
 
+// The shape being drawn around the stylus, or the last one (SOT-UI-005,
+// ADR-000223), and the largest size of each shape that fits around the
+// stylus now.
+std::string Api::shapeText() {
+    const ShapeStatus s = app_.shapeStatus();
+    std::string text;
+    text.reserve(420);
+    JsonWriter w(text);
+    w.beginObject();
+    w.field("active", s.active).field("result", s.result);
+    if (s.result[0]) {
+        w.field("shape", shapeName(s.kind)).field("size_mm", s.sizeMm).field("size_units", s.sizeUnits);
+        w.field("movements", s.total).field("done", s.done).field("percent", s.percent);
+        w.field("radius_line_units", s.radiusLineUnits).field("length_units", s.lengthUnits).field("estimated_seconds", s.estimatedSeconds);
+    } else {
+        w.key("shape").null();
+    }
+    w.field("mm_per_unit", app_.settings().machine.mmPerUnit);
+    if (app_.position().valid()) {
+        w.key("largest_mm").beginObject();
+        for (int k = 0; k < kShapeKinds; k++) w.field(shapeName(static_cast<ShapeKind>(k)), app_.largestShapeMm(static_cast<ShapeKind>(k)));
+        w.endObject();
+    } else {
+        w.key("largest_mm").null();   // no valid position: nothing can be placed
+    }
+    w.endObject();
+    return text;
+}
+
 ApiResponse Api::manual(const ApiRequest& req, const std::vector<std::string>& seg) {
     if (seg[0] == "position") return (seg.size() == 1 && req.method == "GET") ? okJson(positionJson()) : notFound();
     if (seg.size() != 2) return notFound();
+    if (seg[1] == "shape" && req.method == "GET") return okText(shapeText());
     const std::string c = controller(req);
     Json body;
     ApiResponse err;
@@ -757,6 +787,13 @@ ApiResponse Api::manual(const ApiRequest& req, const std::vector<std::string>& s
         st = app_.clearOrigin(c);
     } else if (seg[1] == "goto-origin" && req.method == "POST") {
         st = app_.goToOrigin(c);
+    } else if (seg[1] == "shape" && req.method == "POST") {
+        ShapeKind kind;
+        if (!body.get("shape").isString() || !shapeFromName(body.get("shape").asString(), kind))
+            return error(ErrorCode::InvalidArgument, "'shape' must be one of circle, square, triangle, star, heart");
+        if (!body.get("size_mm").isNumber()) return error(ErrorCode::InvalidArgument, "'size_mm' (the shape's width in millimetres) is required");
+        st = app_.drawShape(kind, body.get("size_mm").asDouble(), c);
+        if (st.ok()) return okText(shapeText());
     } else {
         return notFound();
     }

@@ -377,7 +377,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 
 <h3>Manual control</h3>
 <div class="two">
-  <figure class="screen"><img src="img/manual-origin-set.png" alt="Manual Control: four arrows around a stop button, position, speed, Go to Origin, Set Origin, Clear Origin and Prepare"></figure>
+  <figure class="screen"><img src="img/manual-origin-set.png" alt="Manual Control: four arrows around a stop button, a Shape button, position, speed, Go to Origin, Set Origin, Clear Origin and Prepare"></figure>
   <div>
     <ul>
       <li><b>Hold an arrow</b> and the stylus moves smoothly until you let go. Use <b>Speed</b> (− / +) for big or careful moves.</li>
@@ -385,9 +385,26 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
       <li><span class="kbd">Set Origin</span> makes the stylus position the drawing's top-left corner (the start point). <b>Clear Origin</b> removes it.</li>
       <li><span class="kbd">Go to Origin</span> (Home) drives the stylus straight back to the origin (it draws that line), also to an origin remembered from the last stop. Without an origin it says so and nothing moves. A remembered origin shows as <i>Restored from last stop</i> until you set one again.</li>
       <li>On the right: the position in drawing units, the motor step counts, whether the origin is set, and the travel limits. Once an origin is set, the stylus will not move beyond the limits.</li>
+      <li><span class="kbd">Shape</span> (beside the arrows) draws a shape around the stylus, see below.</li>
     </ul>
   </div>
 </div>
+
+<h3>Shapes around the stylus</h3>
+<div class="two">
+  <figure class="screen"><img src="img/manual-shapes.png" alt="Shapes screen: Circle, Square, Triangle, Star and Heart buttons, a preview of the drawing area with the shape around the stylus, the size in millimetres with minus and plus, whether it fits, and Move, Stop and Draw"></figure>
+  <div>
+    <p>Move the stylus with the arrows to where the shape's centre should be, then tap <span class="kbd">Shape</span>.</p>
+    <ul>
+      <li>Choose <b>Circle</b>, <b>Square</b>, <b>Triangle</b>, <b>Star</b> or <b>Heart</b>, and the size with − / + (the shape's width, 5 to 200 mm). The preview shows the shape on the drawing area.</li>
+      <li>The green line says it fits and how large it could be here. If it is too big, or the stylus is too close to the edge, the line turns amber, gives the largest size that fits and <b>Draw</b> stays grey. A shape never goes into the edge safe zone, and it is never cut off.</li>
+      <li><span class="kbd">Draw</span> draws it in one smooth movement. The stylus cannot lift, so it goes from the centre straight out to the shape, around it, and back along the same line. The only extra line is that one line from the centre (its length is shown, e.g. <i>Centre line 20 mm</i>). The stylus ends exactly where it started, so you can draw more shapes around the same point.</li>
+      <li><span class="kbd">Stop</span> ends the shape. A stopped shape is not continued; tap Draw to draw it again from the start.</li>
+    </ul>
+  </div>
+</div>
+<figure class="web"><img src="img/workbench-shapes.png" alt="The simulator's virtual screen with a circle, triangle, square, star and heart drawn around the same centre, their centre lines overlapping"><figcaption>Five shapes around one point, in the simulator. The circle, square and heart start at the top; the triangle and star start straight down. Their centre lines lie on top of each other.</figcaption></figure>
+<p>The sizes are only as true as <b>Millimetres per unit</b> (Settings, Machine, see <a href="#calibration">Scale</a> in section 10). Shapes can also be drawn from the browser's API (<code>POST /api/v1/manual/shape</code>).</p>
 
 <h3>Drawing</h3>
 <div class="screens">
@@ -406,7 +423,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <figure class="screen"><img class="screen" src="img/settings.png" alt="Settings menu: Machine, Motors and Motion, Drawing, Display, Wi-Fi and Network, Storage, Power, System"></figure>
 <div class="tablewrap"><table>
   <tr><th>Category</th><th>What is in it</th></tr>
-  <tr><td><b>Machine</b></td><td>The machine profile (V3 hardware, Demonstration, not configured), drawing width and height, the edge safe zone that no drawing enters, travel limits, axis directions, steps per unit, and whether the machine is calibrated. See section 10.</td></tr>
+  <tr><td><b>Machine</b></td><td>The machine profile (V3 hardware, Demonstration, not configured), drawing width and height, the edge safe zone that no drawing enters, travel limits, axis directions, steps per unit, millimetres per unit (the scale of shape sizes), and whether the machine is calibrated. See section 10.</td></tr>
   <tr><td><b>Motors &amp; Motion</b></td><td>Maximum and default speed, acceleration and deceleration, movement smoothing (how much corners are rounded at speed), and whether the motors hold when idle (released by default, so the knobs turn freely).</td></tr>
   <tr><td><b>Drawing</b></td><td>The default conversion profile, algorithm and style, quality and path optimization for new pictures.</td></tr>
   <tr><td><b>Display</b></td><td>Brightness, screen timeout, theme, and <b>touch calibration</b> (page 2) if taps land in the wrong place.</td></tr>
@@ -476,6 +493,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 </ol>
 <h3>4. Scale</h3>
 <p>One drawing unit is a fixed number of motor half-steps: <b>steps per unit</b>, set for X and Y separately. With the standard gears, 4 half-steps is about a quarter of a millimetre. Both axes should give the same distance per unit, or circles come out as ovals. The aspect test below sets this without a ruler.</p>
+<p><b>Millimetres per unit</b> (Settings, Machine, page 3) turns shape sizes in millimetres into units. It starts at 0.250, which is an estimate. To set it, draw a <b>40 mm circle</b> (Manual, Shape), measure its width with a ruler, and multiply the value by your measurement ÷ 40. For example, a circle that comes out 41 mm wide at 0.250 gives 0.256. Each press of − or + changes it by 0.005. Changing it does not move the origin.</p>
 <h3>5. Machine tests</h3>
 <p>Three test drawings show how well the machine draws. They start and end at the origin and draw the same small corner mark at the inner corner of the edge safe zone, so if any steps are lost on the way, the mark comes out doubled. They are run from a computer connected by USB (the script restarts the board, so you set the origin first):</p>
 <pre><code>~/.platformio/penv/bin/python firmware/machine_test.py</code></pre>

@@ -112,6 +112,7 @@ private:
     Json positionJson();
     void writeJob(JsonWriter& w);        // jobJson() as text
     void writePosition(JsonWriter& w);   // positionJson() as text
+    std::string shapeText();             // the shape document (GET /manual/shape)
     std::string controller(const ApiRequest& req) const;
 
     Application& app_;

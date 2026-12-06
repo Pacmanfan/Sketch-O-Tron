@@ -38,6 +38,16 @@
   board with the motors: set the origin, jog, switch off and on, Home, draw;
   and unplug during a move (the position must then be invalid). The
   microstep error at power-up (below) is not measured.
+* **Shapes around the stylus on the board** (SOT-UI-005, ADR-000223,
+  REQ-CHAT-20261203-002). Verified in the tests and the simulator, not yet
+  with the motors. Not yet seen on paper:
+  * whether the corners and the radius line drawn twice stay sharp;
+  * whether the heart's tip comes out clean at the drawing speed.
+* **Millimetre sizes are an estimate.** `mm_per_unit` (Settings, Machine)
+  starts at 0.25, from the gears, not from a measurement. A shape asked for
+  in millimetres is only as true as this value. Calibrate it with a 40 mm
+  circle (`docs/manual/index.html` section 10, Scale). The owner's scripts
+  used 0.2547, which is not measured either.
 * **Simple-mode jobs** are tidied automatically (SOT-UI-016). When storage
   is full of protected drawings (full-mode ones, or those of favourite
   pictures), the simple mode says so and does not draw until some are
@@ -324,6 +334,11 @@ Measured figures are in `docs/PERFORMANCE.md`.
   (`docs/IMAGE_PROCESSING.md` section 8). Going back over a line darkens it
   slightly where it is drawn twice. The "artistic" mode of the full
   interface still joins strokes by curves across the paper.
+* **A shape's centre line.** A shape drawn around the stylus (Manual,
+  Shape) starts and ends at its centre. The line from the centre to the
+  outline is drawn out and back (0.2 to 0.5 times the size, depending on
+  the shape), and the centre itself is a dot of ink. The simple mode has
+  no shapes.
 * **Raster styles draw every scan line**, so even white areas show the
   scan lines. This is inherent to raster drawing on this toy.
 * **Estimated drawing time** is computed from the configured speed and

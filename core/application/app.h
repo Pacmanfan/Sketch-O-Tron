@@ -18,6 +18,7 @@
 #include "configuration/settings.h"
 #include "diagnostics/logger.h"
 #include "drawing/planner.h"
+#include "drawing/shapes.h"
 #include "drawing/test_patterns.h"
 #include "hal/hal.h"
 #include "image/convert.h"
@@ -81,6 +82,22 @@ struct JobProgress {
     double elapsedSeconds = 0;
     double remainingSeconds = 0;
     double speed = 0;          // drawing units per second
+};
+
+// A shape drawn around the stylus (SOT-UI-005, ADR-000223): the one being
+// drawn, else the last one since start-up.
+struct ShapeStatus {
+    bool active = false;
+    const char* result = "";       // "" none yet, "drawing", "completed", "stopped", "fault"
+    ShapeKind kind = ShapeKind::Circle;
+    double sizeMm = 0;
+    double sizeUnits = 0;
+    uint32_t done = 0;             // movements completed
+    uint32_t total = 0;
+    int percent = 0;
+    double radiusLineUnits = 0;    // the radius line: the blank paper crossed (out once; drawn over again on the way back)
+    double lengthUnits = 0;        // the whole path, the radius line both ways included
+    double estimatedSeconds = 0;
 };
 
 struct Notice {
@@ -230,6 +247,31 @@ public:
     Status setOrigin(const std::string& controller);
     Status clearOrigin(const std::string& controller);
     bool atOrigin() const;
+
+    // ---- shapes around the stylus (SOT-UI-005, ADR-000223) ----------------------------------
+    // Draws a shape centred on the stylus as one continuous movement through
+    // the motion queue, fed from tick() like a job's points but computed from
+    // the shape's description (drawing/shapes.h) instead of read from a file:
+    // out along the radius line, once around the outline, back along the same
+    // line, so the stylus ends at the centre. The size is the shape's width in
+    // millimetres (the machine's mm_per_unit) and it is drawn at the default
+    // drawing quality's speed. Needs control, motors, a valid position, idle
+    // motion and no drawing. Refused (OutOfRange, naming the largest size that
+    // fits there) when any point would enter the edge safe zone or leave the
+    // travel limits: a shape is never clipped. stopDrawing() and stopManual()
+    // end it for good: a stopped or interrupted shape is never continued
+    // (SOT-PROD-004); a restart during one leaves the position invalid (its
+    // saved position is marked moving first, SOT-POS-003). No job, history or
+    // run record is written.
+    Status drawShape(ShapeKind kind, double sizeMm, const std::string& controller);
+    // The size and place checks of drawShape (ok: it fits around the stylus now). Nothing moves.
+    Status shapeFits(ShapeKind kind, double sizeMm) const;
+    // The largest size in whole millimetres that fits around the stylus now;
+    // 0 when none does or the position is not valid.
+    int largestShapeMm(ShapeKind kind) const;
+    bool shapeActive() const { return shapeActive_; }
+    ShapeStatus shapeStatus() const;
+
     // The saved position (SOT-POS-003, ADR-000217): what /cfg/position on the
     // internal store holds now, and how many times it was written (or removed)
     // since start-up. A start restores it when it is a clean rest record of
@@ -261,7 +303,7 @@ public:
     const char* version() const;
     void requestRestart();
     // False while a drawing is active (section 18).
-    bool sleepAllowed() const { return !drawingActive() && !motion_.moving(); }
+    bool sleepAllowed() const { return !drawingActive() && !shapeActive_ && !motion_.moving(); }
     Status clearMotionFault();
 
     const Notice& notice() const { return notice_; }
@@ -297,6 +339,11 @@ private:
     void endRun(JobState finalState, const char* result);
     void feedMotion();
     Status requireIdleMotion() const;
+    // Shapes: the place and size checks (filling `path`), the feed from tick(), the end.
+    Status prepareShape(ShapeKind kind, double sizeMm, ShapePath& path) const;
+    bool shapeInside(const ShapePath& path) const;
+    void feedShape();
+    void endShape(const char* result);
     // The saved position (SOT-POS-003): restore at start-up, the "moving" mark
     // before a movement starts, the rest record from tick(), the write itself.
     void restorePosition();
@@ -351,6 +398,14 @@ private:
     uint64_t runStartMs_ = 0, runPausedMs_ = 0, pauseStartMs_ = 0;
     double runCruiseSteps_ = 0;
     double runEstimate_ = 0;
+
+    // the shape being drawn (no point array: computed as the queue drains)
+    ShapePath shape_;
+    bool shapeActive_ = false;
+    uint32_t shapeNext_ = 0;              // next point to queue
+    int32_t shapeX0_ = 0, shapeY0_ = 0;   // the centre in motor steps
+    double shapeCruise_ = 0;
+    ShapeStatus shapeLast_;
 
     std::string controlOwner_;
     uint64_t controlActivityMs_ = 0;

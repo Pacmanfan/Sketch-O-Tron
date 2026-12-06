@@ -52,6 +52,7 @@ Status MachineProfile::validate() const {
     if (travelMaxX <= travelMinX || travelMaxY <= travelMinY) return bad("Travel limits are empty");
     if (travelMinX < -20000 || travelMinY < -20000 || travelMaxX > 20000 || travelMaxY > 20000) return bad("Travel limits must be within +-20000 units");
     if (!(stepsPerUnitX >= 0.05 && stepsPerUnitX <= 1000) || !(stepsPerUnitY >= 0.05 && stepsPerUnitY <= 1000)) return bad("Steps per unit must be 0.05..1000");
+    if (!(mmPerUnit >= 0.01 && mmPerUnit <= 10)) return bad("Millimetres per unit must be 0.01..10");
     return Status::Ok();
 }
 
@@ -102,6 +103,7 @@ Json Settings::toJson() const {
     m.set("steps_per_unit_x", machine.stepsPerUnitX).set("steps_per_unit_y", machine.stepsPerUnitY);
     m.set("swap_xy", machine.swapXY);
     m.set("calibrated", machine.calibrated);
+    m.set("mm_per_unit", machine.mmPerUnit);
     j.set("machine", m);
     Json mo = Json::object();
     mo.set("max_speed", motion.maxSpeed).set("default_speed", motion.defaultSpeed);
@@ -143,6 +145,7 @@ Status Settings::fromJson(const Json& j, Settings& out) {
               readNum(m, "steps_per_unit_x", s.machine.stepsPerUnitX, st) && readNum(m, "steps_per_unit_y", s.machine.stepsPerUnitY, st) &&
               readBool(m, "swap_xy", s.machine.swapXY, st) &&   // absent in files written before it: false
               readBool(m, "calibrated", s.machine.calibrated, st) &&
+              readNum(m, "mm_per_unit", s.machine.mmPerUnit, st) &&   // absent in files written before it: 0.25
               readNum(mo, "max_speed", s.motion.maxSpeed, st) && readNum(mo, "default_speed", s.motion.defaultSpeed, st) &&
               readNum(mo, "acceleration", s.motion.acceleration, st) && readNum(mo, "deceleration", s.motion.deceleration, st) &&
               readInt(mo, "smoothing", s.motion.smoothing, st) && readBool(mo, "hold_motors_when_idle", s.motion.holdMotorsWhenIdle, st) &&

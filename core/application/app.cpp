@@ -1478,6 +1478,7 @@ Status Application::startBlocker(bool allowUnsavedPath) const {
     if (!settings_.get().machine.hasMotors()) return makeError(ErrorCode::Unsupported, "No motor hardware is configured");
     if (motion_.state() == MotionState::Uninitialized) return makeError(ErrorCode::InvalidState, "Motion is not initialized");
     if (!position_.valid()) return makeError(ErrorCode::InvalidState, "The position is not valid: jog to the start and set a drawing origin");
+    if (shapeActive_) return makeError(ErrorCode::Busy, "A shape is being drawn");
     if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
     if (!atOrigin()) return makeError(ErrorCode::InvalidState, "The stylus is not at the origin: return to it or set a new origin");
     return unsavedPath ? position_.checkDrawingFits(ws_.drawWidth, ws_.drawHeight) : position_.checkDrawingFits(jobHeader_.width, jobHeader_.height);
@@ -1627,6 +1628,10 @@ Status Application::stopDrawing() {
         notify(LogLevel::Info, "Drawing stopped");
         return Status::Ok();
     }
+    if (shapeActive_) {
+        endShape("stopped");   // first: nothing more is queued
+        notify(LogLevel::Info, "Shape stopped");
+    }
     if (motion_.moving() || motion_.state() == MotionState::Paused) {
         motion_.stop();
         revision_++;
@@ -1666,6 +1671,7 @@ JobProgress Application::progress() const {
 
 Status Application::requireIdleMotion() const {
     if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    if (shapeActive_) return makeError(ErrorCode::Busy, "A shape is being drawn");
     if (!settings_.get().machine.hasMotors()) return makeError(ErrorCode::Unsupported, "No motor hardware is configured");
     if (motion_.state() == MotionState::Fault) return makeError(ErrorCode::InvalidState, "Motion fault: " + motion_.faultMessage());
     if (motion_.state() == MotionState::Uninitialized) return makeError(ErrorCode::InvalidState, "Motion is not initialized");
@@ -1730,6 +1736,7 @@ Status Application::jogToward(int dirX, int dirY, int speedPercent, const std::s
 
 void Application::stopManual() {
     if (job_.active()) return;
+    if (shapeActive_) endShape("stopped");   // a shape is a manual movement: it ends here, for good
     if (motion_.moving()) {
         motion_.stop();
         revision_++;
@@ -1769,9 +1776,180 @@ Status Application::clearOrigin(const std::string& controller) {
     Status st = checkControl(controller);
     if (!st.ok()) return st;
     if (job_.active()) return makeError(ErrorCode::InvalidState, "A drawing is in progress");
+    if (shapeActive_) return makeError(ErrorCode::InvalidState, "A shape is being drawn");
     position_.clearOrigin();
     notify(LogLevel::Info, "Drawing origin cleared");
     return Status::Ok();
+}
+
+// ---- shapes around the stylus (SOT-UI-005, ADR-000223) -------------------------------------------
+
+Status Application::prepareShape(ShapeKind kind, double sizeMm, ShapePath& path) const {
+    if (static_cast<int>(kind) >= kShapeKinds) return makeError(ErrorCode::InvalidArgument, "Unknown shape");
+    if (!std::isfinite(sizeMm) || sizeMm < 1 || sizeMm > 1000) return makeError(ErrorCode::InvalidArgument, "The shape's size must be 1..1000 mm");
+    const MachineProfile& m = settings_.get().machine;
+    Status st = m.validate();
+    if (!st.ok()) return makeError(ErrorCode::InvalidState, "The machine settings are invalid: " + st.message);
+    if (!position_.valid()) return makeError(ErrorCode::InvalidState, "The position is not valid: set a drawing origin first");
+    // Chords no farther than one motor step from the curve: round at the machine's resolution.
+    const double tolerance = clampT(2.0 / (m.stepsPerUnitX + m.stepsPerUnitY), 0.01, 10.0);
+    st = path.init(kind, sizeMm / m.mmPerUnit, tolerance);
+    if (!st.ok()) return st;
+    if (shapeInside(path)) return Status::Ok();
+    char text[200];
+    const int largest = largestShapeMm(kind);
+    if (largest > 0)
+        snprintf(text, sizeof(text), "A %g mm %s does not fit here: the largest that fits around this point is %d mm (a shape stays inside the edge safe zone and the travel limits)",
+                 sizeMm, shapeName(kind), largest);
+    else
+        snprintf(text, sizeof(text), "No %s fits here: move the stylus away from the edge (a shape stays inside the edge safe zone and the travel limits)", shapeName(kind));
+    return makeError(ErrorCode::OutOfRange, text);
+}
+
+bool Application::shapeInside(const ShapePath& path) const {
+    // Every point exactly as it will be queued (its motor steps from the
+    // centre), back in the logical frame: inside the drawing area less the
+    // margin, which lies inside the travel limits (as for a job). The lines
+    // between points stay inside too: the zone is a rectangle.
+    const MachineProfile& m = settings_.get().machine;
+    const double x0 = m.margin, y0 = m.margin;
+    const double x1 = std::min(m.drawWidth, m.travelMaxX) - m.margin, y1 = std::min(m.drawHeight, m.travelMaxY) - m.margin;
+    const int32_t px = position_.physicalX(), py = position_.physicalY();
+    const double eps = 1e-6;
+    for (uint32_t i = 0; i < path.count(); i++) {
+        const ShapePoint p = path.at(i);
+        int32_t sx, sy;
+        m.unitsToSteps(p.x, p.y, sx, sy);
+        double lx, ly;
+        position_.physicalToLogical(px + sx, py + sy, lx, ly);
+        if (lx < x0 - eps || ly < y0 - eps || lx > x1 + eps || ly > y1 + eps) return false;
+        if (position_.checkPhysicalTarget(px + sx, py + sy, false).code == ErrorCode::OutOfRange) return false;
+    }
+    return true;
+}
+
+int Application::largestShapeMm(ShapeKind kind) const {
+    if (static_cast<int>(kind) >= kShapeKinds || !position_.valid()) return 0;
+    const MachineProfile& m = settings_.get().machine;
+    if (!m.validate().ok()) return 0;
+    const double x0 = m.margin, y0 = m.margin;
+    const double x1 = std::min(m.drawWidth, m.travelMaxX) - m.margin, y1 = std::min(m.drawHeight, m.travelMaxY) - m.margin;
+    // An upper bound first: points are rounded to motor steps (two steps of
+    // room more) and the heart's chords lie inside its curve (1 % more). Then
+    // whole millimetres downwards, checked point by point as drawShape will:
+    // the first that passes is the largest.
+    const double step = 1.0 / std::min(m.stepsPerUnitX, m.stepsPerUnitY);
+    const double units = 1.01 * largestShapeSize(kind, position_.logicalX(), position_.logicalY(), x0, y0, x1, y1, -2 * step);
+    const double tolerance = clampT(2.0 / (m.stepsPerUnitX + m.stepsPerUnitY), 0.01, 10.0);
+    const int top = static_cast<int>(std::min(1000.0, std::floor(units * m.mmPerUnit)));
+    for (int mm = top; mm >= 1 && mm > top - 16; mm--) {
+        ShapePath path;
+        if (!path.init(kind, mm / m.mmPerUnit, tolerance).ok()) {
+            if (mm / m.mmPerUnit > kMaxShapeUnits) continue;   // too large for any shape: smaller ones next
+            return 0;                                         // smaller than a shape can be
+        }
+        if (shapeInside(path)) return mm;
+    }
+    return 0;
+}
+
+Status Application::shapeFits(ShapeKind kind, double sizeMm) const {
+    ShapePath path;
+    return prepareShape(kind, sizeMm, path);
+}
+
+Status Application::drawShape(ShapeKind kind, double sizeMm, const std::string& controller) {
+    Status st = checkControl(controller);
+    if (!st.ok()) return st;
+    st = requireIdleMotion();   // no drawing, no other shape, motors, no fault
+    if (!st.ok()) return st;
+    if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
+    ShapePath path;
+    st = prepareShape(kind, sizeMm, path);   // valid position; every point inside the safe zone and the limits
+    if (!st.ok()) return st;
+    st = markMoving();   // a restart during the shape leaves the position invalid (SOT-POS-003)
+    if (!st.ok()) return st;
+    const Quality q = static_cast<Quality>(clampT(settings_.get().drawing.quality, 0, static_cast<int>(Quality::Count) - 1));
+    const Kinematics k = stepKinematics(qualitySpeedFactor(q));
+    motion_.setKinematics(k);
+    shape_ = path;
+    shapeActive_ = true;
+    shapeNext_ = 0;
+    shapeX0_ = position_.physicalX();
+    shapeY0_ = position_.physicalY();
+    shapeCruise_ = k.maxSpeed;
+    ShapeStatus& last = shapeLast_;
+    last = ShapeStatus();
+    last.active = true;
+    last.result = "drawing";
+    last.kind = kind;
+    last.sizeMm = sizeMm;
+    last.sizeUnits = path.size();
+    last.total = path.movements();
+    last.radiusLineUnits = path.radiusLine();
+    last.lengthUnits = path.length();
+    {
+        // The estimate the jobs get, over the points in whole units.
+        DrawingTimeEstimator est(settings_.get().motion.kinematics(qualitySpeedFactor(q)));
+        const double cx = position_.logicalX(), cy = position_.logicalY();
+        for (uint32_t i = 0; i < path.count(); i++) {
+            const ShapePoint p = path.at(i);
+            est.add(IPt(static_cast<int>(std::lround(cx + p.x)), static_cast<int>(std::lround(cy + p.y))));
+        }
+        last.estimatedSeconds = est.finish();
+    }
+    log_.logf(LogLevel::Info, "shape", "%s %g mm (%.1f units) around %.1f, %.1f: %u movements, radius line %.1f units", shapeName(kind), sizeMm,
+              path.size(), position_.logicalX(), position_.logicalY(), static_cast<unsigned>(path.movements()), path.radiusLine());
+    feedShape();
+    revision_++;
+    return Status::Ok();
+}
+
+void Application::feedShape() {
+    const MachineProfile& m = settings_.get().machine;
+    while (shapeActive_ && shapeNext_ < shape_.count() && motion_.queueFree() > 0) {
+        const ShapePoint p = shape_.at(shapeNext_);
+        int32_t sx, sy;
+        m.unitsToSteps(p.x, p.y, sx, sy);   // from the centre: no rounding accumulates, and the last point is the centre itself
+        MotionCommand cmd;
+        cmd.x = shapeX0_ + sx;
+        cmd.y = shapeY0_ + sy;
+        cmd.cruise = shapeCruise_;
+        cmd.tag = shapeNext_ + 1;
+        Status st = motion_.enqueue(cmd);
+        if (!st.ok()) {
+            if (st.code == ErrorCode::Busy) return;
+            motion_.stop();
+            endShape("fault");
+            notify(LogLevel::Error, "A movement of the shape was refused (" + st.message + "); the shape was stopped");
+            return;
+        }
+        shapeNext_++;
+    }
+}
+
+void Application::endShape(const char* result) {
+    if (!shapeActive_) return;
+    shapeLast_ = shapeStatus();
+    shapeActive_ = false;
+    shapeLast_.active = false;
+    shapeLast_.result = result;
+    if (std::strcmp(result, "completed") == 0) {
+        shapeLast_.done = shapeLast_.total;
+        shapeLast_.percent = 100;
+    }
+    motion_.setKinematics(stepKinematics(1.0));
+    revision_++;
+}
+
+ShapeStatus Application::shapeStatus() const {
+    ShapeStatus s = shapeLast_;
+    if (shapeActive_ && s.total > 0) {
+        const uint32_t tag = motion_.completedTag();   // point i has tag i + 1; movement i ends at point i
+        s.done = tag > 1 ? std::min(tag - 1, s.total) : 0;
+        s.percent = static_cast<int>(static_cast<uint64_t>(s.done) * 100 / s.total);
+    }
+    return s;
 }
 
 // ---- control authority -------------------------------------------------------------------
@@ -1818,7 +1996,7 @@ Status Application::updateSettings(const Settings& s) {
     const bool motionChanged = s.motion.maxSpeed != cur.motion.maxSpeed || s.motion.defaultSpeed != cur.motion.defaultSpeed ||
                                s.motion.acceleration != cur.motion.acceleration || s.motion.deceleration != cur.motion.deceleration ||
                                s.motion.smoothing != cur.motion.smoothing || s.motion.holdMotorsWhenIdle != cur.motion.holdMotorsWhenIdle;
-    if ((machineChanged || motionChanged) && (job_.active() || motion_.moving()))
+    if ((machineChanged || motionChanged) && (job_.active() || shapeActive_ || motion_.moving()))
         return makeError(ErrorCode::InvalidState, "Machine and motion settings cannot change while the machine is moving");
     const bool apChanged = s.network.apEnabled != cur.network.apEnabled || s.network.ssid != cur.network.ssid;
     if (s.network.apEnabled && !p_.network) return makeError(ErrorCode::Unsupported, "Wi-Fi is not available on this platform");
@@ -1857,7 +2035,7 @@ Status Application::setNetworkEnabled(bool enabled) {
 }
 
 Status Application::factoryReset() {
-    if (job_.active() || motion_.moving()) return makeError(ErrorCode::InvalidState, "Stop the machine before a factory reset");
+    if (job_.active() || shapeActive_ || motion_.moving()) return makeError(ErrorCode::InvalidState, "Stop the machine before a factory reset");
     if (processing_.load()) return makeError(ErrorCode::Busy, "Processing is in progress");
     if (p_.network) p_.network->stop();
     library_.eraseAll();
@@ -1923,6 +2101,32 @@ void Application::tick() {
                 endRun(JobState::Completed, "completed");
                 notify(LogLevel::Info, "Drawing '" + jobHeader_.name + "' completed");
             }
+        }
+    } else if (shapeActive_) {
+        if (ms == MotionState::Fault) {
+            notify(LogLevel::Error, "Motion fault: " + motion_.faultMessage());
+            endShape("fault");
+        } else if (!position_.valid()) {
+            // The position became uncertain: never keep drawing blind.
+            motion_.stop();
+            endShape("stopped");
+            notify(LogLevel::Error, "The position became uncertain; the shape was stopped. " + position_.invalidReason());
+        } else if (ms == MotionState::Stopping ||
+                   (ms == MotionState::Idle && motion_.queueDepth() == 0 && motion_.completedTag() != shapeNext_)) {
+            endShape("stopped");   // stopped from elsewhere: what was queued is gone, nothing more is queued
+        } else {
+            feedShape();
+            if (shapeActive_ && shapeNext_ >= shape_.count() && motion_.state() == MotionState::Idle && motion_.queueDepth() == 0 &&
+                motion_.completedTag() == shapeNext_) {
+                endShape("completed");
+                char text[96];
+                snprintf(text, sizeof(text), "%s %g mm drawn, back at its centre", shapeTitle(shapeLast_.kind), shapeLast_.sizeMm);
+                notify(LogLevel::Info, text);
+            }
+        }
+        if (job_.state() == JobState::Ready) {   // the stylus has left the origin
+            job_.transition(JobState::Prepared);
+            revision_++;
         }
     } else if (job_.state() == JobState::Ready && !startBlocker().ok()) {
         job_.transition(JobState::Prepared);   // e.g. the origin was cleared or the stylus moved
@@ -2004,7 +2208,7 @@ void Application::trackPosition() {
     // At rest: no drawing, nothing moving or queued, every event sent to the motors.
     const MotionState ms = motion_.state();
     const IStepperDriver* driver = motion_.driver();
-    const bool moving = job_.active() || ms == MotionState::Running || ms == MotionState::Pausing || ms == MotionState::Stopping ||
+    const bool moving = job_.active() || shapeActive_ || ms == MotionState::Running || ms == MotionState::Pausing || ms == MotionState::Stopping ||
                         ms == MotionState::Paused || motion_.queueDepth() > 0 || (driver && driver->outputPending() > 0);
     const uint64_t now = p_.clock->nowMs();
     if (moving) {
@@ -2013,7 +2217,7 @@ void Application::trackPosition() {
         restingSeen_ = true;
         restingSinceMs_ = now;
     }
-    if (job_.active()) return;   // a drawing keeps its "moving" record until it has ended
+    if (job_.active() || shapeActive_) return;   // a drawing or a shape keeps its "moving" record until it has ended
     PositionRecord want;         // no origin: no record
     if (position_.valid()) {
         want.state = SavedMotion::Idle;

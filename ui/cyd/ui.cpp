@@ -43,7 +43,8 @@ std::string dateText(int64_t t) {
 const char* screenName(Screen s) {
     static const char* names[] = {"main", "browser", "detail", "convert", "params", "prepare", "manual", "drawing",
                                   "jobs", "import", "settings", "settings_page", "diagnostics", "wizard",
-                                  "kiosk_picture", "kiosk_phone", "kiosk_gallery", "kiosk_style", "kiosk_draw", "kiosk_start", "kiosk_drawing"};
+                                  "kiosk_picture", "kiosk_phone", "kiosk_gallery", "kiosk_style", "kiosk_draw", "kiosk_start", "kiosk_drawing",
+                                  "shapes"};
     return static_cast<int>(s) < static_cast<int>(Screen::Count) ? names[static_cast<int>(s)] : "?";
 }
 
@@ -375,6 +376,7 @@ void Ui::build() {
         case Screen::KioskDraw: buildKioskDraw(); break;
         case Screen::KioskStart: buildKioskStart(); break;
         case Screen::KioskDrawing: buildKioskDrawing(); break;
+        case Screen::Shapes: buildShapes(); break;
         default: buildMain();
     }
     refreshLive();
@@ -493,6 +495,7 @@ std::string Ui::statusLine() const {
     if (ms == MotionState::Fault || js == JobState::Fault) return "FAULT";
     if (js == JobState::Running) return "Drawing";
     if (js == JobState::Paused) return "Paused";
+    if (app_.shapeActive()) return "Shape";
     if (app_.processing()) return "Working";
     if (ms == MotionState::Uninitialized) return "No motors";
     if (ms != MotionState::Idle) return "Moving";

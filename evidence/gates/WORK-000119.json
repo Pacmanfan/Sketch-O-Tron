@@ -1,0 +1,47 @@
+{
+ "work": "WORK-000119",
+ "runs": [
+  {
+   "at": "2026-12-06T17:42:18.829125+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000119",
+   "request": "2026-12-03-add-to-the-to-do-a-shape-drawi-req-chat-20261203-002.md",
+   "request_id": "REQ-CHAT-20261203-002",
+   "request_fingerprint": "ac3dc31bf284852eb217ec93151468aa7977495afdd308bbebe4a82c1e254182",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/drawing/shapes.cpp",
+    "core/drawing/shapes.h",
+    "core/network/api.cpp",
+    "core/network/api.h",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/unit/test_shapes.cpp",
+    "tests/unit/test_storage.cpp",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_settings.cpp",
+    "ui/cyd/ui_work.cpp"
+   ],
+   "test_runs": [
+    "20261206T123441-1734564"
+   ],
+   "evidence": [
+    "VER-000123"
+   ],
+   "head": "fce036d1bf570c205e0293c81d65452d67f34865",
+   "agent_id": "agent-dev-20261206115848-234580",
+   "fails": [],
+   "warns": [
+    "Work file mentions blocker \u2014 ensure resolved or moved to needs-review"
+   ],
+   "passes": 14
+  }
+ ]
+}

@@ -39,6 +39,8 @@ enum class Screen {
     KioskDraw,
     KioskStart,
     KioskDrawing,
+    // Full interface: shapes around the stylus, opened from Manual (SOT-UI-005, ADR-000223)
+    Shapes,
     Count
 };
 
@@ -119,6 +121,9 @@ private:
     // and decelerates to a stop when it is released (stopManual).
     void holdStart(lv_obj_t* button, int dx, int dy, bool reportErrors);
     void holdEnd();
+    // Shapes: pick a shape and a size, draw it around the stylus (Application::drawShape).
+    void buildShapes();
+    void shapePreview(GrayImage& out);
     void buildDrawing();
     void buildJobs();
     void buildImport();
@@ -194,6 +199,9 @@ private:
     int previewMode_ = 1;               // 0 before, 1 after, 2 path
     lv_obj_t* holdButton_ = nullptr;    // the manual arrow held down while its move runs
     int jogSpeed_ = 60;
+    int shapeKind_ = 0;                 // ShapeKind chosen on the Shapes screen
+    int shapeSizeMm_ = 40;              // its size (width) in millimetres
+    bool shapeSeenActive_ = false;      // the Shapes screen was built while a shape was being drawn
     int settingsCategory_ = 0;
     int wizardStep_ = 0;
     // Paged lists: long lists are shown four rows at a time, which bounds the
