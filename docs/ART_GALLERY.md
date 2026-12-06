@@ -76,6 +76,19 @@ did not read it back) and to hold such a PNG as well: a linked copy with a PNG
 gives it up in the same way when its stored picture is still the gallery's,
 and then gets the drawing (REQ-CHAT-20261205-021).
 
+**A newer gallery's drawings.** When a rebuilt gallery is copied to the card
+with drawings made again (for example the 24 drawings remade for the strict
+no-lift joins, REQ-CHAT-20261206-002), a copy drawn from its gallery picture's
+drawing gets the new one at the next start. Its look and settings are kept,
+and the log says "The line drawing of '<name>' (<id>) was replaced by the
+gallery's newer one (<old> -> <new> bytes)". A drawing of another size is
+noticed at every start. A drawing of the same size is compared byte by byte
+once for each gallery index; a rebuilt index changes with its drawings, and
+`/cfg/gallery-lines` keeps the index's fingerprint. A copy whose drawing
+could not be copied (a full card) keeps its old one and is tried again at the
+next start. The first start after the 7.4 MB of remade drawings are copied to
+the card writes them all into the library on the card, once.
+
 **Adding pictures needs no new firmware.** Put the picture in
 `examples/artwork/` (or anywhere the catalog can name), add it to
 `examples/gallery/catalog.json` (with `"starter": true` to have it among the
@@ -157,7 +170,7 @@ the first recommended look. Every score is in
 | `index.tsv` | the index, UTF-8 text, tab-separated, one record per line |
 | `<id>.gray` | the picture: 8-bit grey, 160 pixels on the long side (the device's stored size), in the stored image format |
 | `<id>.t.gray` | its thumbnail, at most 64 × 48, the same format |
-| `<id>.svg` | its line drawing, when it has one (flag `svg`): read by the device as a stream, never whole (the largest is about 370 KB) |
+| `<id>.svg` | its line drawing, when it has one (flag `svg`): read by the device as a stream, never whole (the largest, Celtic Knot, is 732 KB of the 24 drawings' 7.4 MB; it is copied whole and drawn under the device's limits, `app_largest_gallery_line_drawing_is_drawn_under_the_device_limits`) |
 | `PROVENANCE.md` | copied from `examples/gallery/` |
 
 The stored image format is the one the library keeps its pictures in

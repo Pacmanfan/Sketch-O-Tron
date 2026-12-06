@@ -1,0 +1,9 @@
+PASS app_gallery_copies_get_the_gallery_s_newer_line_drawing_and_keep_their_look (0.017s)
+    largest of 24 line drawings (7447317 bytes in all): celtic-knot.svg, 731998 bytes
+    23076 points, 46153 path bytes, 60 ms on this host
+PASS app_largest_gallery_line_drawing_is_drawn_under_the_device_limits (0.078s)
+
+2 test(s), 0 failed
+
+39 pictures, 8180 KB in /home/dev/Sketch-O-Tron/build/gallery; analysis in /home/dev/Sketch-O-Tron/build/gallery-analysis/report.md
+exit 0

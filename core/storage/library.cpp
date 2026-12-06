@@ -682,6 +682,13 @@ Status Library::attachSvg(const std::string& id, IReadStream& svg) {
     return Status::Ok();
 }
 
+Status Library::replaceSvg(const std::string& id, IReadStream& svg) {
+    const ArtworkMeta* m = find(id);
+    if (!m) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (!m->isVector()) return makeError(ErrorCode::InvalidState, "The artwork is not drawn from an SVG");
+    return copyToFile(fs_, svg, artPath(id, ".orig"), kReserveBytes, kCopyChunk);
+}
+
 Status Library::dropOriginal(const std::string& id) {
     ArtworkMeta* m = findMutable(id);
     if (!m) return makeError(ErrorCode::NotFound, "No such artwork");

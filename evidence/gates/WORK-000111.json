@@ -1,0 +1,36 @@
+{
+ "work": "WORK-000111",
+ "runs": [
+  {
+   "at": "2026-12-06T09:46:20.233978+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000111",
+   "request": "2026-12-06-gallery-pictures-on-the-board--req-chat-20261206-002.md",
+   "request_id": "REQ-CHAT-20261206-002",
+   "request_fingerprint": "3637642be5e538e11fb3b60c7608bb1097ec2ce48f4f985b3a4142c778dd98f2",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/storage/gallery.cpp",
+    "core/storage/gallery.h",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "tests/integration/test_app.cpp"
+   ],
+   "test_runs": [
+    "20261206T044254-144651"
+   ],
+   "evidence": [
+    "VER-000117"
+   ],
+   "head": "ea42a9ee802f8f85ee5806067d1fd032df9320f2",
+   "agent_id": "agent-dev-20261206000835-7a5092",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

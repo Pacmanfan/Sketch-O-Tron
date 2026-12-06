@@ -137,6 +137,11 @@ public:
     // Gives an artwork that has no original the SVG drawing made of its picture
     // (a gallery copy made before the gallery had it).
     Status attachSvg(const std::string& id, IReadStream& svg);
+    // Replaces the SVG an artwork is drawn from with `svg` (a gallery copy
+    // whose gallery holds a newer line drawing, REQ-CHAT-20261206-002): written
+    // beside it and renamed over it, so the old one stays if the copy fails;
+    // the record, its settings and its picture are not changed.
+    Status replaceSvg(const std::string& id, IReadStream& svg);
     // Forgets an artwork's raster original, the file and its format (a
     // picture the gallery seeded from its own files: the gallery keeps it).
     // An SVG original, which the artwork is drawn from, is never dropped.

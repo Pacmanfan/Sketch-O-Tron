@@ -1,11 +1,13 @@
 // End-to-end tests of the application core: the standalone workflow of
 // section 26, the safety rules of section 22 and restart behaviour.
 #include <algorithm>
+#include <chrono>
 
 #include "common/util.h"
 #include "fixtures.h"
 #include "image/looks.h"
 #include "network/api.h"
+#include "platform/posix_fs.h"
 #include "test.h"
 
 using namespace sot;
@@ -1537,6 +1539,143 @@ TEST(app_gallery_copies_made_before_their_line_drawing_get_it_at_the_next_start)
         CHECK_EQ(findLook(a0->settings, choice), lookIndex("pattern"));
         CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(2));
     }
+}
+
+// A newer gallery copied to the card, its line drawings made again
+// (REQ-CHAT-20261206-002: on the board the owner's copies kept the old
+// vectorizer's drawings, the board only attached one to a copy without).
+// A copy drawn from its gallery picture's SVG gets the gallery's when the two
+// differ, with a line in the log, its look and settings kept, and no new
+// copy; one that is the same is not written. A drawing of another size is
+// seen at every start; one of the same size once for each gallery index
+// (a rebuilt gallery's index changes with its drawings).
+TEST(app_gallery_copies_get_the_gallery_s_newer_line_drawing_and_keep_their_look) {
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    addGalleryLines(*storage, "a0");
+    std::string a0id;
+    int choice[kLookControls];
+    {
+        AppRig r(storage);
+        const ArtworkMeta* a0 = copyOf(*r.app, "a0");               // a starter: copied with its line drawing
+        REQUIRE(a0 != nullptr);
+        REQUIRE(a0->isVector());
+        a0id = a0->id;
+        REQUIRE_OK(r.app->selectArtwork(a0id));                     // the owner picks Pattern for it
+        int start[kLookControls];
+        const Look& pattern = looks()[static_cast<size_t>(lookIndex("pattern"))];
+        lookStartChoices(pattern, start);
+        REQUIRE_OK(r.app->setWorkingSettings(applyLook(pattern, r.app->workspace().settings, start, true)));
+        REQUIRE_OK(r.app->saveConversion());
+    }
+    auto svgOf = [&](AppRig& r) {
+        std::unique_ptr<IReadStream> in = r.app->library().openOriginal(a0id);
+        return in ? readAll(*in) : std::string();
+    };
+    auto replacements = [](AppRig& r) {
+        size_t n = 0;
+        for (const auto& e : r.app->log().recent())
+            if (std::string(e.message).find("was replaced by the gallery's newer one") != std::string::npos) n++;
+        return n;
+    };
+    auto check = [&](AppRig& r, const std::string& svg, size_t replaced) {
+        const ArtworkMeta* a0 = copyOf(*r.app, "a0");
+        REQUIRE(a0 != nullptr);
+        CHECK_EQ(a0->id, a0id);                                     // the same artwork, not a new copy
+        CHECK(a0->isVector());
+        CHECK(svgOf(r) == svg);
+        CHECK_EQ(findLook(a0->settings, choice), lookIndex("pattern"));   // its look kept
+        CHECK_EQ(replacements(r), replaced);
+        CHECK_EQ(r.app->library().artworks().size(), static_cast<size_t>(2));
+    };
+    // The gallery's drawing made again, another size.
+    std::string newer = lineDrawingSvg();
+    newer.insert(newer.find("</svg>"), "<path d=\"M20 100 L140 20\"/>\n");
+    REQUIRE_OK(storage->writeFile("/gallery/a0.svg", newer.data(), newer.size()));
+    {
+        AppRig r(storage);
+        check(r, newer, 1);
+    }
+    {
+        AppRig r(storage);                                          // the same now: left alone
+        check(r, newer, 0);
+    }
+    // Made again at the same size: seen with the index of the gallery it came with.
+    std::string same = newer;
+    same[same.find("M20 100")] = 'L';                               // "L20 100": as long, another drawing
+    REQUIRE(same.size() == newer.size());
+    REQUIRE_OK(storage->writeFile("/gallery/a0.svg", same.data(), same.size()));
+    {
+        AppRig r(storage);                                          // the index unchanged: sizes only
+        check(r, newer, 0);
+    }
+    std::string* index = storage->raw("/gallery/index.tsv");
+    REQUIRE(index != nullptr);
+    index->insert(index->find('\n', index->find("P\ta0\t")), " (rebuilt)");   // the rebuilt gallery's index
+    {
+        AppRig r(storage);
+        check(r, same, 1);
+    }
+    {
+        AppRig r(storage);
+        check(r, same, 0);
+    }
+}
+
+// The gallery's largest line drawing (the 24 were made again for the strict
+// no-lift joins, 3.6 to 7.4 MB in all; REQ-CHAT-20261206-002) is copied
+// whole and drawn under the device's limits: the Lines look reads it as it
+// is planned, never whole, and the path stays within the device's budget
+// and inside the margin.
+TEST(app_largest_gallery_line_drawing_is_drawn_under_the_device_limits) {
+    PosixFileSystem examples(std::string(SOT_SOURCE_DIR) + "/examples/gallery/svg");
+    std::vector<FileInfo> files;
+    REQUIRE_OK(examples.list("/", files));
+    std::string largest;
+    uint64_t bytes = 0, total = 0;
+    size_t count = 0;
+    for (const auto& f : files)
+        if (!f.isDir && f.name.size() > 4 && f.name.compare(f.name.size() - 4, 4, ".svg") == 0) {
+            count++;
+            total += f.size;
+            if (f.size > bytes) {
+                bytes = f.size;
+                largest = f.name;
+            }
+        }
+    REQUIRE(!largest.empty());
+    std::string svg;
+    REQUIRE(readHostFile(std::string(SOT_SOURCE_DIR) + "/examples/gallery/svg/" + largest, svg));
+    printf("    largest of %zu line drawings (%llu bytes in all): %s, %llu bytes\n", count, static_cast<unsigned long long>(total),
+           largest.c_str(), static_cast<unsigned long long>(bytes));
+    auto storage = std::make_shared<MemFileSystem>();
+    writeTestGallery(*storage);
+    addGalleryLines(*storage, "a1", "lines,pattern", false);
+    REQUIRE_OK(storage->writeFile("/gallery/a1.svg", svg.data(), svg.size()));
+    const ResourceLimits limits = ResourceLimits::embedded();
+    AppRig r(storage, true, nullptr, &limits);
+    Settings s = r.app->settings();
+    s.machine.margin = 20;
+    REQUIRE_OK(r.app->updateSettings(s));
+    ArtworkMeta m;
+    REQUIRE_OK(r.app->useGalleryPicture("a1", &m));
+    REQUIRE(m.isVector());
+    std::unique_ptr<IReadStream> in = r.app->library().openOriginal(m.id);
+    REQUIRE(in != nullptr);
+    CHECK_EQ(in->size(), bytes);                                   // copied whole
+    in.reset();
+    REQUIRE_OK(r.app->selectArtwork(m.id));
+    REQUIRE(r.app->workspace().settings.algorithm() == Algorithm::Vector);
+    const auto t0 = std::chrono::steady_clock::now();
+    REQUIRE_OK(r.app->startProcessing(true));
+    CHECK_OK(r.app->processingStatus());
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const Workspace& ws = r.app->workspace();
+    REQUIRE(ws.hasPath);
+    printf("    %zu points, %llu path bytes, %.0f ms on this host\n", static_cast<size_t>(ws.path.points()),
+           static_cast<unsigned long long>(ws.path.bytes()), ms);
+    CHECK(ws.path.bytes() < 700 * 1024);                            // the scratch file leaves room to save the job
+    checkInsideMargin(r, 20, 1000);
 }
 
 // The owner's pictures that an older firmware seeded from the gallery's own

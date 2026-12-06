@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <vector>
 
 #include "application/pipeline.h"
 #include "common/guard.h"
@@ -20,6 +23,7 @@ const uint64_t kControlHoldMs = 15000;   // a controller idle this long can be r
 const char* kSeededFlag = "/cfg/seeded";
 const char* kGalleryStarters = "/cfg/gallery-starters";   // ids of the gallery's starter pictures added so far
 const char* kGallerySeededFlag = "/cfg/seeded-gallery";   // before: "1" once the first starters were added
+const char* kGalleryLinesChecked = "/cfg/gallery-lines";  // the fingerprint of the gallery index whose line drawings were compared
 // A long planned path continues here; /tmp is emptied at every start.
 const char* kPathScratch = "/tmp/path.scratch";
 const uint64_t kStorageReserve = 32 * 1024;   // storage left alone by the path scratch file
@@ -400,7 +404,75 @@ void Application::seedArtwork() {
             log_.log(s2.ok() ? LogLevel::Info : LogLevel::Warn, "gallery",
                      "Added the line drawing of '" + pic.name + "' to " + c.first + (s2.ok() ? "" : " (its look was not changed: " + s2.message + ")"));
         }
+        refreshGalleryLineDrawings();
     }
+}
+
+namespace {
+// Reads up to n bytes (fewer only at the end).
+size_t readFull(IReadStream& in, uint8_t* buf, size_t n) {
+    size_t got = 0;
+    for (size_t k; got < n && (k = in.read(buf + got, n - got)) > 0;) got += k;
+    return got;
+}
+// The two streams hold the same bytes (read from where they stand, in small pieces).
+bool sameBytes(IReadStream& a, IReadStream& b) {
+    std::vector<uint8_t> buf(1024);
+    uint8_t* pa = buf.data();
+    uint8_t* pb = buf.data() + 512;
+    for (;;) {
+        const size_t na = readFull(a, pa, 512), nb = readFull(b, pb, 512);
+        if (na != nb || std::memcmp(pa, pb, na) != 0) return false;
+        if (na < 512) return true;
+    }
+}
+}  // namespace
+
+// A newer gallery copied to the card, its line drawings made again
+// (tools/vectorize; REQ-CHAT-20261206-002): a copy drawn from its gallery
+// picture's SVG gets the gallery's when the two differ, its look and
+// settings kept, with a line in the log. Another size is seen at every
+// start (two file sizes a copy); files of the same size are compared byte
+// by byte once for each gallery index (its fingerprint is kept in
+// kGalleryLinesChecked when every copy was compared).
+void Application::refreshGalleryLineDrawings() {
+    IFileSystem& fs = *p_.contentFs();
+    char mark[16];
+    snprintf(mark, sizeof(mark), "%08x", static_cast<unsigned>(gallery_.fingerprint()));
+    std::string seen;
+    if (fs.exists(kGalleryLinesChecked)) (void)fs.readFile(kGalleryLinesChecked, seen, 64);
+    const bool compareBytes = seen != mark;
+    std::vector<std::pair<std::string, std::string>> drawn;   // artwork id, gallery id
+    for (const auto& a : library_.artworks())
+        if (a.parentId.compare(0, 8, "gallery:") == 0 && a.isVector()) drawn.emplace_back(a.id, a.parentId.substr(8));
+    bool complete = true;
+    for (const auto& c : drawn) {
+        GalleryPicture pic;
+        if (!gallery_.find(c.second, pic).ok() || !pic.svg) continue;
+        std::unique_ptr<IReadStream> theirs = gallery_.openSvg(pic.id);
+        std::unique_ptr<IReadStream> mine = library_.openOriginal(c.first);
+        if (!theirs || !mine) {
+            complete = false;
+            continue;
+        }
+        const uint64_t before = mine->size(), after = theirs->size();
+        bool differs = before != after;
+        if (!differs && compareBytes) differs = !sameBytes(*mine, *theirs);
+        mine.reset();
+        if (!differs) continue;
+        Status st = theirs->seek(0) ? library_.replaceSvg(c.first, *theirs) : makeError(ErrorCode::IoError, "the gallery's file could not be read again");
+        theirs.reset();
+        if (st.ok()) {
+            log_.log(LogLevel::Info, "gallery",
+                     "The line drawing of '" + pic.name + "' (" + c.first + ") was replaced by the gallery's newer one (" + std::to_string(before) +
+                         " -> " + std::to_string(after) + " bytes); its look and settings are kept");
+        } else {
+            log_.log(LogLevel::Warn, "gallery", "'" + pic.name + "' (" + c.first + ") kept its line drawing, the gallery's newer one was not copied: " + st.message);
+            complete = false;
+            if (st.code == ErrorCode::StorageFull) break;
+        }
+    }
+    if (complete && compareBytes) (void)fs.writeFile(kGalleryLinesChecked, mark, std::strlen(mark));
 }
 
 // An older firmware seeded the gallery's pictures from its own files (the

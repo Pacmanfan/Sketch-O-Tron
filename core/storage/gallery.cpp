@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <memory>
 
+#include "common/util.h"
 #include "storage/library.h"
 
 namespace sot {
@@ -123,6 +124,7 @@ void Gallery::problem(const std::string& text) {
 
 Status Gallery::open() {
     available_ = false;
+    fingerprint_ = 0;
     categories_.clear();
     entries_.clear();
     problems_.clear();
@@ -140,6 +142,7 @@ Status Gallery::open() {
     size_t lineNo = 0;
     auto handle = [&](const std::string& line, uint64_t start, bool tooLong) {
         lineNo++;
+        fingerprint_ = crc32("\n", 1, crc32(line.data(), line.size(), fingerprint_));
         const std::string where = "line " + std::to_string(lineNo) + ": ";
         if (lineNo == 1) {
             const std::vector<std::string> f = split(line, '\t');

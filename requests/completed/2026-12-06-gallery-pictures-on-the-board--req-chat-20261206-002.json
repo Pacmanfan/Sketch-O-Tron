@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261206-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-06T02:49:40-05:00",
+  "created_utc": "2026-12-06T07:49:40+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Gallery pictures on the board don't get the no-lift rule (follows REQ-CHAT-20261206-001), reported by the coordinator after flashing 214c9e0. The owner's 24 pictures on the board carry SVGs attached from the card's gallery (REQ-020/021, Application::linkSeededGalleryPictures), made by the OLD vectorizer and drawn as written: Celtic Knot with its own settings on 214c9e0 gives 17,154 movements, 71,556 units, exactly as before. build/gallery is stale (Dec 5 23:15, before 214c9e0), and the board only attaches an SVG when a linked artwork has none. Needed: rebuild build/gallery from the new examples/gallery/svg; make the board replace a linked artwork's SVG when the card's gallery holds a different one for that picture (content hash or version), keeping its settings, with a log line and a test; check the new SVG sizes against the device's limits (the gallery went from 3.6 MB to 7.4 MB) and test the largest one under the embedded limits. The owner will then copy build/gallery to the card.",
+  "file": "requests/inbox/2026-12-06-gallery-pictures-on-the-board--req-chat-20261206-002.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "bb85c69e0ba0285f56848f953bb9dae0ba2de3d46b49491383bc94e5b7a22009",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "BUG",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests BUG: request statement is framed as bug: stale)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "stale",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "The owner's 24 pictures on the board carry SVGs attached from the card's gallery (REQ-020/021, Application::linkSeededGalleryPictures), made by the OLD vectorizer and drawn as written: Celtic Knot wit"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000111"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T09:46:20.478296+00:00",
+    "by": "agent-dev-20261206000835-7a5092",
+    "gates": [
+      {
+        "work": "WORK-000111",
+        "at": "2026-12-06T09:46:20.233978+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "3637642be5e538e11fb3b60c7608bb1097ec2ce48f4f985b3a4142c778dd98f2",
+        "test_runs": [
+          "20261206T044254-144651"
+        ]
+      }
+    ]
+  }
+}

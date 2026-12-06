@@ -301,6 +301,7 @@ private:
     ConversionSettings linesConversion(bool hasSvg) const;
     Status galleryCopy(const std::string& galleryId, ArtworkMeta& out);
     void linkSeededGalleryPictures();
+    void refreshGalleryLineDrawings();
     bool sameStoredPicture(const std::string& artworkId, const std::string& galleryId);
     void seedArtwork();
 

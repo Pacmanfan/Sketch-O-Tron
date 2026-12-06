@@ -89,6 +89,9 @@ public:
     Status page(int category, size_t first, size_t n, std::vector<GalleryPicture>& out) const;
     Status find(const std::string& id, GalleryPicture& out) const;
     std::vector<std::string> starters() const;   // ids, in index order
+    // CRC-32 of the index's lines as read (0 without a gallery): another
+    // gallery copied to the card has another one (REQ-CHAT-20261206-002).
+    uint32_t fingerprint() const { return fingerprint_; }
 
     // The picture (at most limits.maxNormalizedDim on each side) and its thumbnail.
     Status loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
@@ -116,6 +119,7 @@ private:
     IFileSystem& fs_;
     std::string dir_;
     bool available_ = false;
+    uint32_t fingerprint_ = 0;
     std::vector<GalleryCategory> categories_;
     std::vector<Entry> entries_;
     std::vector<std::string> problems_;
