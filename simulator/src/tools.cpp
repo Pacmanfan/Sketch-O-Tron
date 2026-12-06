@@ -1,6 +1,10 @@
 #include "sim/tools.h"
 
+#include <arpa/inet.h>
 #include <dirent.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
@@ -137,6 +141,36 @@ int toolConvert(const std::string& imagePath, const std::string& profile, const 
 }
 
 namespace {
+// A browser that opens the simulator's page: it holds the status socket of
+// the simulator's own server (a real loopback connection), which is what the
+// simulator's network link counts as a phone on the access point
+// (LoopbackNetworkLink). Gone when the object is.
+struct LoopbackBrowser {
+    int fd = -1;
+    explicit LoopbackBrowser(Simulator& sim) {
+        if (!sim.server()) return;
+        fd = socket(AF_INET, SOCK_STREAM, 0);
+        sockaddr_in a;
+        memset(&a, 0, sizeof(a));
+        a.sin_family = AF_INET;
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        a.sin_port = htons(static_cast<uint16_t>(sim.server()->port()));
+        const std::string hello = "GET /ws HTTP/1.1\r\nHost: sim\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                                  "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
+        if (fd < 0 || connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof(a)) != 0 ||
+            send(fd, hello.data(), hello.size(), MSG_NOSIGNAL) != static_cast<ssize_t>(hello.size())) {
+            close();
+            return;
+        }
+        for (int i = 0; i < 400 && sim.app().networkStatus().clients == 0; i++) sim.step(5);   // the server answers on its next polls
+    }
+    ~LoopbackBrowser() { close(); }
+    void close() {
+        if (fd >= 0) ::close(fd);
+        fd = -1;
+    }
+};
+
 // A complete simple-mode session driven by touches only, as a person would:
 // Picture, Style (every look), Draw, start point, erase, Start, Drawing,
 // Finished, New picture; then an upload from a phone; then full mode by the
@@ -219,7 +253,12 @@ int kioskSession(const std::string& outDir, const std::string& dataDir, std::vec
     shot("kiosk-1-picture-again");
     // Upload from a phone: the browser's POST /artworks ends in Application::importArtwork.
     sim.click(120, 213);                        // From phone
-    shot("kiosk-6-phone-waiting");
+    shot("kiosk-6-phone-waiting");              // nobody on the access point yet: the code that joins it
+    {
+        LoopbackBrowser phone(sim);             // a phone has joined: the code of the address
+        shot("kiosk-6-phone-joined");
+    }
+    for (int i = 0; i < 400 && app.networkStatus().clients > 0; i++) sim.step(5);   // and has left again
     GrayImage img;
     if (img.create(200, 150, 0xF0)) {
         for (int y = 30; y < 120; y++)

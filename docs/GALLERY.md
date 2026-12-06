@@ -89,9 +89,9 @@ tapping the picture (REQ-CHAT-20261205-017):
 |---|---|
 | ![pattern](images/kiosk/kiosk-look-1.png) | ![crosshatch](images/kiosk/kiosk-look-4.png) |
 
-| From phone | Picture received | Full mode (gear held) |
-|---|---|---|
-| ![phone](images/kiosk/kiosk-6-phone-waiting.png) | ![received](images/kiosk/kiosk-6-phone-received.png) | ![unlock](images/kiosk/kiosk-7-unlock-confirm.png) |
+| From phone: the code that joins the Wi-Fi | A phone has joined: the code of the address | Picture received | Full mode (gear held) |
+|---|---|---|---|
+| ![phone](images/kiosk/kiosk-6-phone-waiting.png) | ![joined](images/kiosk/kiosk-6-phone-joined.png) | ![received](images/kiosk/kiosk-6-phone-received.png) | ![unlock](images/kiosk/kiosk-7-unlock-confirm.png) |
 
 ### Full mode
 

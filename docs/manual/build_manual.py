@@ -44,7 +44,7 @@ SCREENS = [
     "kiosk-1-picture", "kiosk-1-picture-next", "kiosk-2-style", "kiosk-2-style-control",
     "kiosk-3-draw-start-point", "kiosk-3b-start-point", "kiosk-3c-go-to-start", "kiosk-3-draw-erase", "kiosk-3-draw-ready",
     "kiosk-4-drawing", "kiosk-4-drawing-paused", "kiosk-5-finished",
-    "kiosk-6-phone-waiting", "kiosk-6-phone-received", "kiosk-7-unlock-confirm", "kiosk-7-full-mode-main",
+    "kiosk-6-phone-waiting", "kiosk-6-phone-joined", "kiosk-6-phone-received", "kiosk-7-unlock-confirm", "kiosk-7-full-mode-main",
     "kiosk-look-1", "kiosk-look-4",
     "main-empty", "main-ready", "browser", "detail", "convert-after", "convert-path", "params",
     "prepare-unsaved", "prepare-ready", "manual-no-origin", "manual-origin-set", "manual-shapes",

@@ -333,15 +333,18 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <section id="phone">
 <h2><span class="n">7</span> A picture from your phone</h2>
 <div class="screens">
-  <figure class="screen"><img src="img/kiosk-6-phone-waiting.png" alt="Send a picture from your phone: join the Wi-Fi network Sketch-O-Tron and open the address shown, or scan the QR code beside it"><figcaption>The network name, the address to open and its QR code.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-6-phone-waiting.png" alt="Send a picture from your phone: step 1, join the Wi-Fi Sketch-O-Tron, with a QR code that joins it"><figcaption>First: the QR code that joins the Wi-Fi.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-6-phone-joined.png" alt="Phone joined: step 2, open the address shown in the browser, with a QR code of the address"><figcaption>Phone joined: now the QR code of the address.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-6-phone-received.png" alt="Picture received"><figcaption>Picture received: <span class="kbd">Continue</span>.</figcaption></figure>
 </div>
 <ol class="steps">
   <li>In step 1, tap <span class="btn2">Phone</span>. Sketch-O-Tron switches on its own Wi-Fi network, called <b>Sketch-O-Tron</b>. It has no password and no internet.</li>
-  <li>On your phone, join that network, then open the address shown on the screen in the browser (normally <code>http://192.168.4.1/</code>). Or, once the phone is on that network, point its camera at the QR code beside the address: it holds the same address.</li>
+  <li>Point your phone's camera at the QR code on the screen and accept joining the network. (Or join the network by hand in the phone's Wi-Fi settings.)</li>
+  <li>When the phone has joined, the screen says <i>Phone joined</i> and shows a new QR code. Scan that one too: it opens the address shown on the screen in the browser (normally <code>http://192.168.4.1</code>). (Or type the address.)</li>
   <li>Choose a picture (PNG, JPEG or BMP) and upload it. Large photos are made smaller automatically.</li>
   <li><i>Picture received</i> appears. Tap <span class="kbd">Continue</span>: the Wi-Fi switches off and the picture opens in Style.</li>
 </ol>
+<p>The screen shows one QR code at a time: the first joins the Wi-Fi, the second opens the address. If the phone leaves the network, the first code comes back. The network name and the address stay on the screen all the time.</p>
 <p><span class="btn2">Cancel</span> also switches the Wi-Fi off. Your phone may warn that the network has no internet; stay connected anyway.</p>
 </section>
 

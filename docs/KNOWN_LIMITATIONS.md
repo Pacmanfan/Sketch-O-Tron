@@ -15,6 +15,16 @@
   phone sending requests over mobile data while joined to an access point
   without internet (diagnosed, not confirmed). The automated browser tests run
   against the simulator (headless Chrome).
+* **The QR codes of the simple mode's phone screen, from the real display.**
+  The Wi-Fi join code and the address code (SOT-UI-011) are checked on the
+  simulator's pixels against their texts' encodings and decoded from its
+  screenshots (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` 6.2). Not yet done on the
+  board since the join code was added (REQ-CHAT-20261206-005): a phone's
+  camera reading each code from the display, the phone joining the access
+  point from the join code, the screen changing to the address code when it
+  has joined, and LVGL's pool (`lvmem`) with the join code shown. The codes of names longer than 24 characters (a narrower quiet
+  zone, or modules of 2 px for the longest) have not been read by a camera
+  either.
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
   The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
@@ -218,6 +228,15 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Software limitations
 
+* **The phone screen's join code comes back late when a phone leaves
+  silently.** The simple mode's phone screen shows the code that joins the
+  Wi-Fi again when no phone is on the access point any more (SOT-UI-011).
+  A phone that leaves the network or switches its Wi-Fi off says so, and
+  the code changes at once. A phone that only goes out of range is dropped
+  by the radio after its inactivity time (300 s, ESP-IDF's default, not
+  changed); until then the screen keeps the address code. The network name
+  and the address are on the screen all the time, so a second phone can
+  always be joined by hand.
 * **The line drawing is the default, not the best for every picture.**
   Lines is the look of every new picture (ADR-000215). In the design study a
   person in profile, a full moon and a ringed planet were judged better in

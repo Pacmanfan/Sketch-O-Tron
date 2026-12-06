@@ -10,6 +10,7 @@
 #include <cstring>
 #include <thread>
 
+#include "configuration/settings.h"
 #include "fixtures.h"
 #include "image/decode.h"
 #include "image/looks.h"
@@ -1213,63 +1214,109 @@ TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
     removeHostTree(sim.options().dataDir);
 }
 
-// SOT-UI-011 (REQ-CHAT-20261205-004): beside the address, a QR code of
-// exactly the text shown, checked on the screen's pixels against that text's
-// own encoding (ECC medium, the smallest version, as LVGL's widget makes it):
-// every module 3 x 3 px, black on white, a white quiet zone of 4 modules. Its
-// buffer is 1 bit a pixel; it is there while the address is, and goes with
-// the screen. (An independent decode of the screenshot is in the evidence.)
+namespace {
+// The QR code widgets on the screen.
+std::vector<lv_obj_t*> qrCodes(Simulator& sim) {
+    std::vector<lv_obj_t*> out;
+    collect(sim.ui().rootObject(), &lv_qrcode_class, out);
+    return out;
+}
+// The screen shows exactly one QR code, and it is `text`'s own encoding (ECC
+// medium, in `version`, as LVGL's widget makes it), checked on the screen's
+// pixels (a screenshot read back): its buffer 1 bit a pixel, every module
+// `px` x `px` black on white, inside a white quiet zone of `quiet` modules.
+// Returns the number of wrong pixels; -1 when there is not exactly one code,
+// or not one of that version and module size.
+int qrPixelsWrong(Simulator& sim, const std::string& text, int version, int px, int quiet) {
+    const std::vector<lv_obj_t*> qrs = qrCodes(sim);
+    if (qrs.size() != 1 || version < 1 || version > 6) return -1;
+    const lv_draw_buf_t* buf = lv_canvas_get_draw_buf(qrs[0]);
+    const int n = 17 + 4 * version;
+    if (!buf || buf->header.cf != LV_COLOR_FORMAT_I1 || static_cast<int>(buf->header.w) != n * px) return -1;
+    uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(6)], work[qrcodegen_BUFFER_LEN_FOR_VERSION(6)];
+    if (text.size() > sizeof(work)) return -1;
+    memcpy(work, text.data(), text.size());
+    if (!qrcodegen_encodeBinary(work, text.size(), qr, qrcodegen_Ecc_MEDIUM, version, version, qrcodegen_Mask_AUTO, true)) return -1;
+    if (qrcodegen_getSize(qr) != n) return -1;
+    const std::string png = sim.options().dataDir + "/phone-qr.png";
+    std::string file;
+    GrayImage screen;
+    if (!sim.screenshot(png) || !readHostFile(png, file)) return -1;
+    if (!decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), screen).ok()) return -1;
+    lv_area_t a;
+    lv_obj_get_coords(qrs[0], &a);
+    const int q = quiet * px;
+    if (screen.width() != 320 || screen.height() != 240 || a.x1 - q < 0 || a.y1 - q < 0 || a.x1 + n * px + q > 320 || a.y1 + n * px + q > 240) return -1;
+    int wrong = 0;
+    for (int y = -q; y < n * px + q; y++)
+        for (int x = -q; x < n * px + q; x++) {
+            const bool dark = x >= 0 && y >= 0 && qrcodegen_getModule(qr, x / px, y / px);   // outside the code: light
+            const uint8_t v = screen.at(a.x1 + x, a.y1 + y);
+            if (dark ? v > 32 : v < 223) wrong++;
+        }
+    return wrong;
+}
+// How many labels on the screen show exactly `text`.
+int labelsShowing(Simulator& sim, const std::string& text) {
+    std::vector<lv_obj_t*> labels;
+    collect(sim.ui().rootObject(), &lv_label_class, labels);
+    int shown = 0;
+    for (lv_obj_t* l : labels) shown += text == lv_label_get_text(l);
+    return shown;
+}
+// A phone on the access point, as the simulator has one: a browser that
+// holds the status socket of the simulator's server (LoopbackNetworkLink
+// reports those as the link's clients). It leaves when the object goes.
+struct JoinedPhone {
+    Client ws;
+    explicit JoinedPhone(Simulator& sim) : ws(sim, sim.server()->port()) {
+        ws.sendAll("GET /ws HTTP/1.1\r\nHost: sim\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                   "Sec-WebSocket-Version: 13\r\n\r\n");
+        for (int i = 0; i < 1000 && sim.app().networkStatus().clients == 0; i++) sim.step(2);
+    }
+};
+// Steps until the access point reports nobody (the server has noticed a closed socket).
+void untilNobodyIsJoined(Simulator& sim) {
+    for (int i = 0; i < 1000 && sim.app().networkStatus().clients > 0; i++) sim.step(2);
+}
+// Bytes of LVGL's pool in use.
+size_t poolUsed() {
+    lv_mem_monitor_t m;
+    lv_mem_monitor(&m);
+    return m.total_size - m.free_size;
+}
+}  // namespace
+
+// SOT-UI-011 (REQ-CHAT-20261205-004): once a phone is on the access point,
+// beside the address a QR code of exactly the text shown, checked on the
+// screen's pixels against that text's own encoding (ECC medium, the smallest
+// version, as LVGL's widget makes it): every module 3 x 3 px, black on white,
+// a white quiet zone of 4 modules. Its buffer is 1 bit a pixel; it is there
+// while the address is, and goes with the screen. (An independent decode of
+// the screenshot is in the evidence.)
 TEST(sim_kiosk_phone_shows_a_qr_code_of_the_address) {
     Simulator sim(kioskOptions("kiosk_phone_qr", 0));
     REQUIRE_OK(sim.start());
     Application& app = sim.app();
     sim.step(100);
-    auto codes = [&sim] {
-        std::vector<lv_obj_t*> out;
-        collect(sim.ui().rootObject(), &lv_qrcode_class, out);
-        return out;
-    };
-    CHECK(codes().empty());
+    CHECK(qrCodes(sim).empty());
     sim.click(kKPhone.x, kKPhone.y);
     REQUIRE(sim.ui().current() == Screen::KioskPhone);
     REQUIRE(app.networkStatus().active);
+    JoinedPhone phone(sim);                                              // the address code is the joined phone's
+    REQUIRE(app.networkStatus().clients == 1);
+    sim.step(300);
     const std::string url = "http://" + app.networkStatus().address;
-    std::vector<lv_obj_t*> labels;
-    collect(sim.ui().rootObject(), &lv_label_class, labels);
-    int shown = 0;
-    for (lv_obj_t* l : labels) shown += url == lv_label_get_text(l);
-    CHECK_EQ(shown, 1);                                                  // the address, as it is shown
-    const std::vector<lv_obj_t*> qrs = codes();
+    CHECK_EQ(labelsShowing(sim, url), 1);                                // the address, as it is shown
+    const std::vector<lv_obj_t*> qrs = qrCodes(sim);
     REQUIRE(qrs.size() == 1);
     const lv_draw_buf_t* buf = lv_canvas_get_draw_buf(qrs[0]);
     REQUIRE(buf != nullptr);
     CHECK(buf->header.cf == LV_COLOR_FORMAT_I1);                         // 1 bit a pixel
     CHECK_EQ(static_cast<int>(buf->header.w), 75);                       // version 2: 25 modules of 3 px
     CHECK_EQ(static_cast<int>(buf->data_size), 75 * 10 + 8);             // 10 bytes a row and the 2-colour palette
-    uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(2)], work[qrcodegen_BUFFER_LEN_FOR_VERSION(2)];
-    REQUIRE(url.size() <= sizeof(work));
-    memcpy(work, url.data(), url.size());
-    REQUIRE(qrcodegen_encodeBinary(work, url.size(), qr, qrcodegen_Ecc_MEDIUM, 2, 2, qrcodegen_Mask_AUTO, true));
-    const int n = qrcodegen_getSize(qr), px = 3, quiet = 4 * px;
-    CHECK_EQ(n, 25);
-    const std::string png = sim.options().dataDir + "/phone-qr.png";
-    REQUIRE(sim.screenshot(png));
-    std::string file;
-    REQUIRE(readHostFile(png, file));
-    GrayImage screen;
-    REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), screen));
-    REQUIRE(screen.width() == 320 && screen.height() == 240);
-    lv_area_t a;
-    lv_obj_get_coords(qrs[0], &a);
-    REQUIRE(a.x1 - quiet >= 0 && a.y1 - quiet >= 0 && a.x1 + n * px + quiet <= 320 && a.y1 + n * px + quiet <= 240);
-    int wrong = 0;
-    for (int y = -quiet; y < n * px + quiet; y++)
-        for (int x = -quiet; x < n * px + quiet; x++) {
-            const bool dark = x >= 0 && y >= 0 && qrcodegen_getModule(qr, x / px, y / px);   // outside the code: light
-            const uint8_t v = screen.at(a.x1 + x, a.y1 + y);
-            if (dark ? v > 32 : v < 223) wrong++;
-        }
-    CHECK_EQ(wrong, 0);
+    CHECK_EQ(qrPixelsWrong(sim, url, 2, 3, 4), 0);
+    CHECK(qrPixelsWrong(sim, url + "/", 2, 3, 4) > 0);                   // the check can fail: another text is another code
     checkGeometry(sim, "phone-qr");
     // A picture that could not be used: the reason fits beside the code.
     ArtworkMeta meta;
@@ -1277,12 +1324,143 @@ TEST(sim_kiosk_phone_shows_a_qr_code_of_the_address) {
     CHECK(!app.importArtwork(reinterpret_cast<const uint8_t*>(bad.data()), bad.size(), "bad", meta).ok());
     sim.step(200);
     CHECK(screenHas(sim, "That picture could not be used"));
-    CHECK_EQ(codes().size(), static_cast<size_t>(1));
+    CHECK_EQ(qrCodes(sim).size(), static_cast<size_t>(1));
     checkGeometry(sim, "phone-qr-problem");
     // Gone with the screen.
     sim.click(kKLeft.x, kKLeft.y);                                       // Cancel
     CHECK(sim.ui().current() == Screen::KioskPicture);
-    CHECK(codes().empty());
+    CHECK(qrCodes(sim).empty());
+    removeHostTree(sim.options().dataDir);
+}
+
+// SOT-UI-011 (REQ-CHAT-20261206-005, the owner's "join code, then address"):
+// one QR code at a time. While the access point reports nobody, the code
+// that joins a phone to it: the Wi-Fi QR text of the name the access point
+// reports (open: "nopass", no password field). While it reports a phone, the
+// code of the address. When the phone has left, the join code again. The
+// screen is not built again under a finger. Every valid name has a code: a
+// longer text keeps 3 px modules with a narrower quiet zone, the longest has
+// modules of 2 px. Each is checked on the screen's pixels against its text's
+// own encoding. (An independent decode of the screenshots is in the evidence.)
+TEST(sim_kiosk_phone_shows_the_join_code_until_a_phone_has_joined) {
+    Simulator sim(kioskOptions("kiosk_phone_join", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    sim.click(kKPhone.x, kKPhone.y);
+    REQUIRE(sim.ui().current() == Screen::KioskPhone);
+    REQUIRE(app.networkStatus().active);
+    CHECK_EQ(app.networkStatus().clients, 0);
+    const std::string name = app.networkStatus().ssid, url = "http://" + app.networkStatus().address;
+    const std::string join = "WIFI:T:nopass;S:Sketch-O-Tron;;";
+    CHECK_EQ(wifiJoinText(name), join);                                  // built from the name the access point reports
+    // Nobody has joined: the join code (version 3, 29 modules of 3 px, quiet zone 4), step 1 the bright one.
+    CHECK_EQ(qrPixelsWrong(sim, join, 3, 3, 4), 0);
+    CHECK(qrPixelsWrong(sim, url, 3, 3, 4) > 0);                         // and not the address in that size
+    REQUIRE(qrCodes(sim).size() == 1);
+    CHECK_EQ(static_cast<int>(lv_canvas_get_draw_buf(qrCodes(sim)[0])->data_size), 87 * 11 + 8);   // 965 bytes in LVGL's pool
+    CHECK_EQ(labelsShowing(sim, "1  Join the Wi-Fi"), 1);
+    CHECK_EQ(labelsShowing(sim, name), 1);                               // the name and the address stay readable in both states
+    CHECK_EQ(labelsShowing(sim, url), 1);
+    CHECK_EQ(labelsShowing(sim, "Scan the code to join."), 1);
+    checkGeometry(sim, "phone-join");
+    const size_t usedJoin = poolUsed();
+    size_t usedAddress = 0;
+    {
+        JoinedPhone phone(sim);                                          // a phone joins: the address code takes its place
+        REQUIRE(app.networkStatus().clients == 1);
+        sim.step(300);
+        CHECK_EQ(qrPixelsWrong(sim, url, 2, 3, 4), 0);                   // one code, version 2 as before
+        CHECK(screenHas(sim, "Phone joined"));
+        CHECK_EQ(labelsShowing(sim, name), 1);
+        CHECK_EQ(labelsShowing(sim, url), 1);
+        CHECK_EQ(labelsShowing(sim, "Now scan to open the page."), 1);
+        CHECK_EQ(labelsShowing(sim, "Scan the code to join."), 0);
+        checkGeometry(sim, "phone-joined");
+        usedAddress = poolUsed();
+        sim.press(160, 100);                                             // a finger on the screen while the phone leaves
+    }
+    untilNobodyIsJoined(sim);
+    sim.step(600);
+    CHECK_EQ(app.networkStatus().clients, 0);
+    CHECK_EQ(qrPixelsWrong(sim, url, 2, 3, 4), 0);                       // nothing is built again under a finger
+    sim.release(160, 100);
+    sim.step(300);
+    CHECK_EQ(qrPixelsWrong(sim, join, 3, 3, 4), 0);                      // the phone has left: the join code again
+    CHECK_EQ(labelsShowing(sim, "Scan the code to join."), 1);
+    CHECK(!screenHas(sim, "Phone joined"));
+    // One code at a time, and nothing of the other one is kept: the pool is
+    // used as it was in each state, however often the phone comes and goes.
+    CHECK_EQ(poolUsed(), usedJoin);
+    for (int i = 0; i < 6; i++) {
+        {
+            JoinedPhone again(sim);
+            sim.step(300);
+            CHECK_EQ(qrCodes(sim).size(), static_cast<size_t>(1));
+            CHECK_EQ(static_cast<int>(lv_canvas_get_draw_buf(qrCodes(sim)[0])->header.w), 75);
+            CHECK_EQ(poolUsed(), usedAddress);
+        }
+        untilNobodyIsJoined(sim);
+        sim.step(300);
+        CHECK_EQ(qrCodes(sim).size(), static_cast<size_t>(1));
+        CHECK_EQ(static_cast<int>(lv_canvas_get_draw_buf(qrCodes(sim)[0])->header.w), 87);
+        CHECK_EQ(poolUsed(), usedJoin);
+    }
+    printf("    LVGL pool on this (64-bit) host: join code shown %u bytes used, address code shown %u\n", static_cast<unsigned>(usedJoin),
+           static_cast<unsigned>(usedAddress));
+    // A picture that could not be used: the reason fits beside the larger code too.
+    ArtworkMeta meta;
+    const std::string bad = "this is not a picture";
+    CHECK(!app.importArtwork(reinterpret_cast<const uint8_t*>(bad.data()), bad.size(), "bad", meta).ok());
+    sim.step(200);
+    CHECK(screenHas(sim, "That picture could not be used"));
+    CHECK_EQ(qrPixelsWrong(sim, join, 3, 3, 4), 0);
+    checkGeometry(sim, "phone-join-problem");
+    // A received picture takes the screen: no code, with or without a phone on the access point.
+    const std::string png = encodePng(photoImage(160, 120));
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Phone picture", meta));
+    sim.step(300);
+    CHECK(screenHas(sim, "Picture received"));
+    CHECK(qrCodes(sim).empty());
+    {
+        JoinedPhone late(sim);
+        sim.step(300);
+        CHECK(screenHas(sim, "Picture received"));
+        CHECK(qrCodes(sim).empty());
+    }
+    untilNobodyIsJoined(sim);
+    sim.click(kKLeft.x, kKLeft.y);                                       // Cancel: Wi-Fi off, the code gone with the screen
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    CHECK(!app.networkStatus().active);
+    CHECK(qrCodes(sim).empty());
+    // Every valid name has a join code. 32 characters: version 4, 3 px modules, a quiet zone of 3 modules.
+    Settings s = app.settings();
+    s.network.ssid = "Sketch-O-Tron in the living room";
+    REQUIRE(s.network.ssid.size() == 32);
+    REQUIRE_OK(app.updateSettings(s));
+    sim.step(100);
+    sim.click(kKPhone.x, kKPhone.y);
+    REQUIRE(sim.ui().current() == Screen::KioskPhone);
+    CHECK_EQ(app.networkStatus().ssid, s.network.ssid);
+    CHECK_EQ(qrPixelsWrong(sim, "WIFI:T:nopass;S:Sketch-O-Tron in the living room;;", 4, 3, 3), 0);
+    CHECK_EQ(static_cast<int>(lv_canvas_get_draw_buf(qrCodes(sim)[0])->data_size), 99 * 13 + 8);
+    CHECK_EQ(labelsShowing(sim, url), 1);                                // the address is still whole beside it
+    checkGeometry(sim, "phone-join-long-name");
+    sim.click(kKLeft.x, kKLeft.y);
+    // The longest text, 32 characters that each need a backslash: version 5, modules of 2 px, quiet zone 4.
+    s.network.ssid = "\\;,:\"\\;,:\"\\;,:\"\\;,:\"\\;,:\"\\;,:\"\\;";
+    REQUIRE(s.network.ssid.size() == 32);
+    REQUIRE_OK(app.updateSettings(s));
+    sim.step(100);
+    sim.click(kKPhone.x, kKPhone.y);
+    REQUIRE(sim.ui().current() == Screen::KioskPhone);
+    const std::string longest = wifiJoinText(app.networkStatus().ssid);
+    CHECK_EQ(longest.size(), static_cast<size_t>(82));
+    CHECK_EQ(qrPixelsWrong(sim, longest, 5, 2, 4), 0);
+    CHECK_EQ(static_cast<int>(lv_canvas_get_draw_buf(qrCodes(sim)[0])->data_size), 74 * 10 + 8);
+    checkGeometry(sim, "phone-join-longest-name");
+    sim.click(kKLeft.x, kKLeft.y);
+    CHECK(qrCodes(sim).empty());
     removeHostTree(sim.options().dataDir);
 }
 

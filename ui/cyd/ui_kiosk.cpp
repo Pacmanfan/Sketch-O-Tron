@@ -19,8 +19,9 @@
 #include <cstring>
 
 #include "common/util.h"
+#include "configuration/settings.h"   // wifiJoinText: the join code of the phone screen
 #include "image/looks.h"
-#include "src/libs/qrcode/qrcodegen.h"   // LVGL's QR encoder (LV_USE_QRCODE): the version an address needs
+#include "src/libs/qrcode/qrcodegen.h"   // LVGL's QR encoder (LV_USE_QRCODE): the version a text needs
 #include "ui.h"
 
 namespace sot {
@@ -73,33 +74,53 @@ lv_obj_t* textBlock(lv_obj_t* parent, const std::string& text, int x, int y, int
     return l;
 }
 
-// A QR code of `text` (SOT-UI-011, REQ-CHAT-20261205-004) whose light square
-// ends at `right` and starts at `y`, at most `maxSide` px: LVGL's qrcode
-// widget, black modules of kQrModulePx px on white, inside a quiet zone of 4
-// modules (2 when 4 do not fit). The widget is sized to the smallest version
-// that holds the text, so it never picks a larger one. Its pixels are one
-// bit each in LVGL's pool (an address of up to 26 characters: version 2,
-// 25 modules, a 75 x 75 px buffer of 758 bytes), and they go with the widget
-// when the screen is rebuilt or left. Returns the square's left edge, or -1
-// (nothing shown) when the text does not fit or cannot be encoded.
-const int kQrModulePx = 3;
+// The font of a name or an address in a column `width` px wide: 16 px where
+// the text fits, else 14 px (a simulator's address with its port beside the
+// larger join code). A text too long for that too ends in dots.
+const lv_font_t* valueFont(const std::string& text, int width) {
+    return lv_text_get_width(text.c_str(), static_cast<uint32_t>(text.size()), &lv_font_montserrat_16, 0) <= width ? &lv_font_montserrat_16
+                                                                                                                   : &lv_font_montserrat_14;
+}
+
+// A QR code of `text` (SOT-UI-011, REQ-CHAT-20261205-004, -20261206-005)
+// whose light square ends at `right` and starts at `y`, at most `maxSide`
+// px: LVGL's qrcode widget, black modules on white inside a quiet zone. The
+// modules are 3 px and the quiet zone 4 modules wide where that fits; a
+// larger code keeps its 3 px modules with a quiet zone of 3 or 2 modules,
+// and only then has modules of 2 px (quiet zone 4). The widget is sized to
+// the smallest version that holds the text, so it never picks a larger one:
+//   up to 26 characters (every address)         version 2   99 x 99 px
+//   up to 42 (the join text of the default
+//   name, of any name of 9 to 24 characters)    version 3  111 x 111 px
+//   up to 62 (a name of up to 44 characters,
+//   its backslashes counted)                    version 4  117 x 117 px (quiet zone 3)
+//   up to 82, the longest join text             version 5   90 x 90 px (2 px modules)
+// Its pixels are one bit each in LVGL's pool (version 3: 87 x 87 px, 965
+// bytes) and go with the widget when the screen is rebuilt or left: there
+// is one code at a time, and nothing of it on the system heap. Returns the
+// square's left edge, or -1 (nothing shown) when the text does not fit or
+// cannot be encoded.
 int qrCode(lv_obj_t* parent, const std::string& text, int right, int y, int maxSide) {
     const int version = qrcodegen_getMinFitVersion(qrcodegen_Ecc_MEDIUM, text.size());
     if (version <= 0) return -1;
     const int modules = qrcodegen_version2size(version);
-    int quiet = 4;
-    if ((modules + 2 * quiet) * kQrModulePx > maxSide) quiet = 2;
-    const int side = (modules + 2 * quiet) * kQrModulePx;
+    int px = 3, quiet = 4;
+    while (quiet > 2 && (modules + 2 * quiet) * px > maxSide) quiet--;
+    if ((modules + 2 * quiet) * px > maxSide) {
+        px = 2;
+        quiet = 4;
+    }
+    const int side = (modules + 2 * quiet) * px;
     if (side > maxSide) return -1;
     lv_obj_t* square = lv_obj_create(parent);
     flat(square, 0xFFFFFF);
     lv_obj_set_pos(square, right - side, y);
     lv_obj_set_size(square, side, side);
     lv_obj_t* qr = lv_qrcode_create(square);
-    lv_qrcode_set_size(qr, modules * kQrModulePx);
+    lv_qrcode_set_size(qr, modules * px);
     lv_qrcode_set_dark_color(qr, lv_color_black());
     lv_qrcode_set_light_color(qr, lv_color_white());
-    lv_obj_set_pos(qr, quiet * kQrModulePx, quiet * kQrModulePx);
+    lv_obj_set_pos(qr, quiet * px, quiet * px);
     if (lv_qrcode_update(qr, text.data(), static_cast<uint32_t>(text.size())) != LV_RESULT_OK) {
         lv_obj_delete(square);
         return -1;
@@ -430,6 +451,7 @@ void Ui::buildKioskPhone() {
             net = app_.networkStatus();
         }
     }
+    kioskPhoneJoined_ = net.active && net.clients > 0;   // a station is on the access point: the address code, not the join code
     const ImportEvent& ev = app_.lastImport();
     if (ev.seq != kioskImportSeen_) {
         kioskImportSeen_ = ev.seq;
@@ -454,23 +476,36 @@ void Ui::buildKioskPhone() {
         label(box, got->name, 120, 40, 184, &lv_font_montserrat_14);
         textBlock(box, "Continue switches Wi-Fi off and shows the styles.", 120, 64, 184, 60, &lv_font_montserrat_12, kMuted);
     } else {
-        // The address, and beside it a QR code of exactly that text
-        // (REQ-CHAT-20261205-004): the steps and the status take the column
-        // left of it, the status three lines (a reason why a picture could
-        // not be used).
+        // The two steps, and beside them one QR code at a time (SOT-UI-011,
+        // REQ-CHAT-20261206-005): until a phone has joined the access
+        // point, the code that joins it (the name shown, as the access
+        // point reports it); while one is joined, the code of exactly the
+        // address text shown (REQ-CHAT-20261205-004); the join code again
+        // when the last one has left (tick() builds the screen again). The
+        // step the code belongs to is the bright one, and the line below
+        // says what scanning does. The steps and that line take the column
+        // left of the code, the line three rows (a reason why a picture
+        // could not be used).
+        const bool joined = kioskPhoneJoined_;
+        const std::string name = net.active ? net.ssid : std::string("(starting...)");
         const std::string address = net.active && !net.address.empty() ? "http://" + net.address : std::string("-");
+        const std::string code = !net.active ? std::string() : !joined ? wifiJoinText(net.ssid) : address != "-" ? address : std::string();
         const int qrRight = 306, qrY = 28;
-        const int qrX = address != "-" ? qrCode(box, address, qrRight, qrY, 152 - qrY - 4) : -1;
+        const int qrX = !code.empty() ? qrCode(box, code, qrRight, qrY, 152 - qrY - 4) : -1;
         const int colEnd = qrX >= 0 ? qrX - 8 : 302;
+        const uint32_t step1 = joined ? kMuted : kText, step2 = joined || qrX < 0 ? kText : kMuted;
         label(box, "Send a picture from your phone", 12, 6, 290, &lv_font_montserrat_16, kAccent);
-        label(box, "1  Join the Wi-Fi network", 12, 28, colEnd - 12, &lv_font_montserrat_14);
-        label(box, net.active ? net.ssid : std::string("(starting...)"), 26, 44, colEnd - 26, &lv_font_montserrat_16);
-        label(box, "2  Open in the browser", 12, 68, colEnd - 12, &lv_font_montserrat_14);
-        label(box, address, 26, 84, colEnd - 26, &lv_font_montserrat_16);
+        if (joined) label(box, "1  " LV_SYMBOL_OK " Phone joined", 12, 28, colEnd - 12, &lv_font_montserrat_14, kOk);
+        else label(box, "1  Join the Wi-Fi", 12, 28, colEnd - 12, &lv_font_montserrat_14, step1);
+        label(box, name, 26, 44, colEnd - 26, valueFont(name, colEnd - 26), step1);
+        label(box, "2  Open in the browser", 12, 68, colEnd - 12, &lv_font_montserrat_14, step2);
+        label(box, address, 26, 84, colEnd - 26, valueFont(address, colEnd - 26), step2);
         const std::string status = !kioskProblem_.empty() ? kioskProblem_ + " Try another picture."
-                                   : net.active          ? std::string("Waiting for a picture...")
-                                                         : std::string("Wi-Fi is not on yet.");
-        textBlock(box, status, 12, 106, colEnd - 12, 45, &lv_font_montserrat_12, kioskProblem_.empty() ? kMuted : kWarn);
+                                   : !net.active         ? std::string("Wi-Fi is not on yet.")
+                                   : qrX < 0             ? std::string("Waiting for a picture...")
+                                   : joined              ? std::string("Now scan to open the page.")
+                                                         : std::string("Scan the code to join.");
+        textBlock(box, status, 12, 106, colEnd - 12, 45, &lv_font_montserrat_12, !kioskProblem_.empty() ? kWarn : qrX >= 0 ? kText : kMuted);
     }
     kioskButton(c, LV_SYMBOL_LEFT " Cancel", 4, kBarY, kPrimW, kBtnH, [this] {
         kioskLeavePhone();   // Wi-Fi off before going back

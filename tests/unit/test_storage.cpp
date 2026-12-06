@@ -403,6 +403,45 @@ TEST(config_defaults_are_valid_and_roundtrip) {
     CHECK(!back.machine.calibrated);                            // never claimed without a calibration
 }
 
+// SOT-UI-011 (REQ-CHAT-20261206-005): the text of the QR code that joins a
+// phone to the access point. The common "WIFI:" form: type "nopass" (the
+// access point is open) and the name, with `\ ; , : "` each preceded by a
+// backslash; no password field. Read back the way a phone reads it (fields
+// end at a ';' that no backslash precedes), it gives the name again for
+// every printable character.
+TEST(config_wifi_join_text_names_the_open_access_point) {
+    CHECK_EQ(wifiJoinText(Settings().network.ssid), std::string("WIFI:T:nopass;S:Sketch-O-Tron;;"));   // the default name
+    CHECK_EQ(wifiJoinText("My Etch A Sketch"), std::string("WIFI:T:nopass;S:My Etch A Sketch;;"));     // spaces as they are
+    CHECK_EQ(wifiJoinText("a\\b;c,d:e\"f"), std::string("WIFI:T:nopass;S:a\\\\b\\;c\\,d\\:e\\\"f;;"));
+    CHECK_EQ(wifiJoinText("100% 'home' <1/2>"), std::string("WIFI:T:nopass;S:100% 'home' <1/2>;;"));  // nothing else is escaped
+    CHECK_EQ(wifiJoinText(std::string(32, ';')).size(), static_cast<size_t>(82));                      // the longest: QR version 5
+    auto fields = [](const std::string& text) {   // the fields of a WIFI: text, unescaped
+        std::vector<std::string> out;
+        if (text.compare(0, 5, "WIFI:") != 0) return out;
+        std::string cur;
+        for (size_t i = 5; i < text.size(); i++) {
+            if (text[i] == '\\' && i + 1 < text.size()) cur += text[++i];
+            else if (text[i] == ';') out.push_back(cur), cur.clear();
+            else cur += text[i];
+        }
+        if (!cur.empty()) out.push_back("unterminated: " + cur);
+        return out;
+    };
+    std::string all;   // every printable ASCII character, in valid names of 32
+    for (char c = 0x20; c < 0x7F; c++) all += c;
+    for (size_t at = 0; at < all.size(); at += 32) {
+        const std::string name = all.substr(at, 32);
+        REQUIRE(isValidSsid(name));
+        const std::string text = wifiJoinText(name);
+        CHECK(text.size() <= 82);
+        const std::vector<std::string> f = fields(text);
+        REQUIRE(f.size() == 3);
+        CHECK_EQ(f[0], std::string("T:nopass"));
+        CHECK_EQ(f[1], "S:" + name);
+        CHECK_EQ(f[2], std::string());             // the closing ";;"
+    }
+}
+
 TEST(config_simple_mode_flag_defaults_on_round_trips_and_old_files_load) {
     Settings s;
     CHECK(s.system.kiosk);                                       // the simple mode at power-on by default

@@ -137,6 +137,14 @@ const std::vector<MachineProfile>& builtinMachineProfiles();
 // Valid access point name: 1..32 printable ASCII characters.
 bool isValidSsid(const std::string& ssid);
 
+// The text of a QR code that joins a phone to the access point of that name
+// (SOT-UI-011, REQ-CHAT-20261206-005): the common "WIFI:" form phone cameras
+// read, `WIFI:T:nopass;S:<name>;;`, the name's `\ ; , : "` each preceded by a
+// backslash. The access point is open (INetworkLink::start, SOT-SEC-001), so
+// the type is "nopass" and there is no password field; the name is the one
+// the network link reports. At most 82 characters for a valid name.
+std::string wifiJoinText(const std::string& ssid);
+
 class SettingsStore {
 public:
     SettingsStore(IFileSystem& fs, const Settings& defaults) : fs_(fs), defaults_(defaults), current_(defaults) {}

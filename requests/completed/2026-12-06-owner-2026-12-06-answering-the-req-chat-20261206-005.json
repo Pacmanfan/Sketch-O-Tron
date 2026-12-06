@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261206-005",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-06T17:10:53-05:00",
+  "created_utc": "2026-12-06T22:10:53+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Owner, 2026-12-06, answering the coordinator's question about the simple mode's From phone screen (follow-up of REQ-CHAT-20261205-004, the QR code of the browser address, fce036d). Question: 'The phone screen shows one QR code with the board's address. It only works after the phone has joined the board's Wi-Fi by hand. Should the screen first show a code that joins the Wi-Fi?' Options offered: (1) 'Join code, then address (Recommended)': the screen shows a Wi-Fi join code until a phone has joined, then switches to the address code; one code at a time, so no extra memory. (2) 'Both codes side by side'. (3) 'Keep the address code only'. The owner chose: 'Join code, then address (Recommended)'. Add this: on the From phone screen show a QR code that joins the phone to the device's access point (the standard Wi-Fi QR text for the access point's name and security) until a phone has joined the access point, then show the QR code of the browser address as today. One code at a time; no extra system heap; measure the screen memory (lvmem) on the device.",
+  "file": "requests/inbox/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-005.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "57f0048e64c320a1c917070a7f16eae7b7e48931a3d70742cd152190c76f7c0f",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: Add",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "Add",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Add this: on the From phone screen show a QR code that joins the phone to the device's access point (the standard Wi-Fi QR text for the access point's name and security) until a phone has joined the a"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000122"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T22:44:20.590665+00:00",
+    "by": "agent-dev-20261206171205-5b1086",
+    "gates": [
+      {
+        "work": "WORK-000122",
+        "at": "2026-12-06T22:44:16.987039+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "4f90bf86bc89f128088cb96a1a746ac9c9452bb0ef348851d5376d1aea1aa4bc",
+        "test_runs": [
+          "20261206T173914-2782021"
+        ]
+      }
+    ]
+  }
+}

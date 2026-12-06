@@ -476,6 +476,14 @@ void Ui::tick() {
         if (current_ == Screen::KioskPicture && !modal_ && !pressed &&
             ((kioskPicWaiting_ && allowed) || (!preview_.empty() && app_.networkStatus().active)))
             build();
+        // The phone screen's code follows the access point's stations
+        // (SOT-UI-011, REQ-CHAT-20261206-005): the screen is built again
+        // when a phone has joined (the address code) and when the last one
+        // has left (the join code), so there is one code at a time.
+        if (current_ == Screen::KioskPhone && kioskPhoneActive_ && kioskReceived_.empty() && !modal_ && !pressed) {
+            const NetworkLinkStatus net = app_.networkStatus();
+            if ((net.active && net.clients > 0) != kioskPhoneJoined_) build();
+        }
     }
 
     // Backlight: dim after the configured idle time; drawing continues regardless.

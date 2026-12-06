@@ -33,16 +33,24 @@ add it.
 
 ### From phone
 
-![From phone](images/kiosk/kiosk-6-phone-waiting.png) ![Received](images/kiosk/kiosk-6-phone-received.png)
+![From phone: the code that joins the Wi-Fi](images/kiosk/kiosk-6-phone-waiting.png) ![A phone has joined: the code of the address](images/kiosk/kiosk-6-phone-joined.png) ![Received](images/kiosk/kiosk-6-phone-received.png)
 
 1. Tap **Phone**. Sketch-O-Tron switches on its own Wi-Fi network (no
    password, no internet).
-2. On your phone, join the network shown and open the address shown. Once
-   the phone is on that network, the QR code beside the address opens it
-   too: point the phone's camera at it. It holds exactly the address shown.
-3. Upload a picture in the page that opens.
-4. "Picture received" appears. Tap **Continue**: the Wi-Fi switches off and
+2. Point your phone's camera at the QR code on the screen and accept
+   joining the network. (Or join the network shown, in the phone's Wi-Fi
+   settings.)
+3. When the phone has joined, the screen says "Phone joined" and shows a
+   new QR code. Scan it too: it opens the address shown. (Or type the
+   address in the phone's browser.)
+4. Upload a picture in the page that opens.
+5. "Picture received" appears. Tap **Continue**: the Wi-Fi switches off and
    the picture opens in Style.
+
+There is one code at a time. The first one joins the Wi-Fi; it holds the
+network's name and that it has no password. The second one holds exactly
+the address shown. If the phone leaves the network, the first code comes
+back. The name and the address stay on the screen all the time.
 
 **Cancel** also switches the Wi-Fi off. Sketch-O-Tron never needs Wi-Fi for
 anything else.

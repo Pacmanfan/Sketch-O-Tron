@@ -927,6 +927,24 @@ host; the board's figure (`lvmem` with the screen shown) is not yet taken.
 | Flash (`pio run -e cyd-i2c100`, de928db with and without the change) | +7,268 bytes (2,092,074 to 2,099,342; `firmware.bin` 2,164,272 to 2,172,336 of 2,621,440); the QR encoder and widget about 5.5 KB, the canvas they need 0.5 KB |
 | Static RAM | unchanged, 81,884 bytes |
 
+### The Wi-Fi join code of the upload screen (REQ-CHAT-20261206-005, 2026-12-06)
+
+The phone screen shows one code at a time: the code that joins the access
+point until a phone has joined, then the code of the address (above), the
+join code again when the phone has left. Measured on the host and by two
+firmware builds; the board's figures (`lvmem` and `heap` with each code
+shown) are not yet taken, the board being in use.
+
+| Item | Value |
+|---|---|
+| System heap | no buffer: the code is in LVGL's pool as before. Its text (`WIFI:T:nopass;S:Sketch-O-Tron;;`, 31 characters; 82 at most) is a temporary string while the screen is built. The screen reads the network status once more every 200 ms while it is shown (the station count) |
+| The join code's pixels | 965 bytes: 87 x 87 px at 1 bit (11 bytes a row) and a 2-colour palette, for the default name (version 3, 29 modules of 3 px); 207 bytes more than the address code's 758, in its place, never beside it |
+| LVGL pool with the join code shown, against the address code shown, simulator (64-bit) | 200 bytes more used (27,176 against 26,976, `lv_mem_monitor` in `sim_kiosk_phone_shows_the_join_code_until_a_phone_has_joined`), and both figures the same after six rounds of a phone joining and leaving |
+| LVGL pool for a moment (from the widget's code and the buffer sizes, not measured) | as for the address code, with the larger code's figures: the widget's default 140 px buffer (2,528 bytes) while it is made, 2 x 107 bytes while the text is encoded (version 3; 2 x 80 for version 2), a 348-byte line while it is drawn. The screen is deleted before it is built again, so the two codes never exist together |
+| Other names | version 2 (758 bytes) for a name of up to 8 characters; version 4 for a name of up to 44 characters with its backslashes (99 x 99 px, 1,295 bytes, quiet zone 3 modules); version 5 for the longest text (74 x 74 px at 2 px a module, 748 bytes) |
+| Flash (`pio run -e cyd-i2c100`, d2f4aed with and without the change) | +848 bytes (2,116,050 to 2,116,898; `firmware.bin` 2,189,584 to 2,190,464 of 2,621,440) |
+| Static RAM | unchanged, 81,884 bytes |
+
 ## Conversion on the device
 
 `firmware/devtool.py bench`: every built-in profile on each of the four

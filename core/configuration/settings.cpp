@@ -200,6 +200,17 @@ bool isValidSsid(const std::string& ssid) {
     return true;
 }
 
+std::string wifiJoinText(const std::string& ssid) {
+    std::string text = "WIFI:T:nopass;S:";
+    text.reserve(text.size() + 2 * ssid.size() + 2);
+    for (char c : ssid) {
+        if (c == '\\' || c == ';' || c == ',' || c == ':' || c == '"') text += '\\';
+        text += c;
+    }
+    text += ";;";
+    return text;
+}
+
 Status SettingsStore::load() {
     problem_.clear();
     current_ = defaults_;

@@ -221,16 +221,49 @@ mark shows while the access point is on. The gear's touch area is
 
 ### 6.2 From phone
 
-1. On entry, `setNetworkEnabled(true)`. The screen shows the network name
-   and `http://<address>` from `networkStatus()`, and "Waiting for a
-   picture...". Beside the address, at the right of the box, a QR code of
-   exactly that text (REQ-CHAT-20261205-004): LVGL's qrcode widget sized to
-   the smallest version that holds it (version 2, 25 modules, for any IPv4
-   address with or without a port), black modules of 3 px on a white square
-   with a quiet zone of 4 modules (99 x 99 px). The steps and the status
-   (three lines of 12 px text, for a reason) take the column left of it.
-   The code's pixels are one bit each in LVGL's pool (758 bytes) and go with
-   the screen; nothing is kept on the heap.
+1. On entry, `setNetworkEnabled(true)`. The screen shows two steps with
+   the values from `networkStatus()`: "1 Join the Wi-Fi" with the network
+   name, "2 Open in the browser" with `http://<address>`. Both stay shown
+   whatever the code is, so a phone can always be joined and the page
+   opened by hand. At the right of the box there is one QR code at a time
+   (REQ-CHAT-20261206-005, the owner's "join code, then address"):
+   * while the access point reports no station (`NetworkLinkStatus::clients`
+     is 0): the code that joins the phone to the access point, the text
+     `WIFI:T:nopass;S:<name>;;` from `wifiJoinText()` (the name as the
+     access point reports it; `\ ; , : "` each preceded by a backslash;
+     `nopass` and no password field, the access point being open). Step 1
+     is the bright one, step 2 dimmed, and the line under the steps says
+     "Scan the code to join.";
+   * while it reports at least one: the code of exactly the address text
+     shown (REQ-CHAT-20261205-004). Step 1 reads "Phone joined" with a
+     check mark, step 2 is the bright one, and the line says "Now scan to
+     open the page.";
+   * when the last station has left: the join code again. A phone that
+     leaves without saying so is dropped by the radio after its inactivity
+     time (300 s in ESP-IDF), and the join code comes back then.
+
+   `Ui::tick()` compares the count with the state the screen was built for
+   every 200 ms and builds the screen again on a change, never under a
+   finger or a dialog: the previous code is deleted with the screen before
+   the next one is made, so there is never a second one.
+
+   The code is LVGL's qrcode widget sized to the smallest version that
+   holds its text, black on a white square, 3 px a module inside a quiet
+   zone of 4 modules where that fits the 120 px beside the steps:
+
+   | Text | Version | Modules | Quiet zone | Square |
+   |---|---|---|---|---|
+   | up to 26 characters: every address | 2 (25 modules) | 3 px | 4 | 99 px |
+   | up to 42: the join text of the default name, of a name of 9 to 24 characters | 3 (29) | 3 px | 4 | 111 px |
+   | up to 62: a name of up to 44 characters, its backslashes counted | 4 (33) | 3 px | 3 | 117 px |
+   | up to 82, the longest join text | 5 (37) | 2 px | 4 | 90 px |
+
+   The steps and the line under them (three lines of 12 px text, for a
+   reason) take the column left of the code; a name or an address that does
+   not fit that column at 16 px is shown at 14 px (the simulator's address
+   with its port, beside the join code). The code's pixels are one bit each
+   in LVGL's pool (965 bytes for version 3, 758 for version 2) and go with
+   the screen; no buffer is kept on the heap.
 2. A new `lastImport()` event:
    * success: "Picture received", its thumbnail and name;
    * failure: "That picture could not be used: <reason>. Try another
@@ -395,7 +428,7 @@ Full mode keeps its toasts.
 | Requirement | Implementation | Verified by |
 |---|---|---|
 | SOT-UI-010 | `ui_kiosk.cpp`, `ui.cpp` (`begin`, `build`, `tick`), `settings.*` | `sim_kiosk_starts_at_power_on_and_full_mode_is_optional`, `sim_kiosk_workflow_by_touch_only`, `config_simple_mode_flag_defaults_on_round_trips_and_old_files_load` |
-| SOT-UI-011 | `buildKioskPicture`, `buildKioskPhone`, `qrCode`, `kioskLeavePhone`, `Application::lastImport` | `sim_kiosk_workflow_by_touch_only`, `sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off` (real HTTP upload, failed upload, Continue, Cancel, leaving by the gear), `sim_kiosk_phone_shows_a_qr_code_of_the_address` (the code on the screen's pixels against the address's encoding, a reason beside it, gone with the screen) |
+| SOT-UI-011 | `buildKioskPicture`, `buildKioskPhone`, `qrCode`, `wifiJoinText`, `Ui::tick` (the station count), `kioskLeavePhone`, `Application::lastImport` | `sim_kiosk_workflow_by_touch_only`, `sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off` (real HTTP upload, failed upload, Continue, Cancel, leaving by the gear), `sim_kiosk_phone_shows_a_qr_code_of_the_address` (with a phone joined: the code on the screen's pixels against the address's encoding, a reason beside it, gone with the screen), `sim_kiosk_phone_shows_the_join_code_until_a_phone_has_joined` (the join code's pixels against its text's encoding, the address code when a phone joins, the join code again when it leaves, nothing built again under a finger, the pool's use the same after six rounds, the reason beside the larger code, no code once a picture is received, a 32-character name and the longest text), `config_wifi_join_text_names_the_open_access_point` (the text, its escapes, read back for every printable character) |
 | SOT-UI-012 | `looks.*`, `buildKioskStyle`, `kioskSetLook`, `kioskApplyPending` | `looks_*` (5), `sim_kiosk_tapping_the_picture_cycles_the_looks` (all looks, every control, rapid taps in the background, the preview equals the planned path) |
 | SOT-UI-013 | `buildKioskDraw`, `buildKioskStart`, `buildKioskDrawing`, `startBlocker(true)` | `sim_kiosk_workflow_by_touch_only` (start point, jog tap/hold, erase withdrawn, pause/resume, confirmed stop, draw again, return to start, finished, new picture), `sim_kiosk_travel_limits_and_an_interrupted_drawing`, `app_kiosk_start_blocker_accepts_the_unsaved_path_and_nothing_else` |
 | SOT-UI-014 | layout constants in `ui_kiosk.cpp`; `confirm()` | `sim_kiosk_touch_targets_are_large_and_do_not_overlap` (every screen and state, both dialogs, the empty library; text overflow), `sim_kiosk_geometry_check_finds_small_targets` (the check can fail) |

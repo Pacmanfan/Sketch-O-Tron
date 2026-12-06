@@ -239,6 +239,7 @@ private:
     bool kioskErased_ = false;             // "the screen is shaken clean" (the user's word, not a measurement)
     int32_t kioskErasedAt_[2] = {0, 0};    // motor position when it was given: any movement withdraws it
     bool kioskPhoneActive_ = false;        // the upload screen switched Wi-Fi on
+    bool kioskPhoneJoined_ = false;        // the upload screen was built for a phone on the access point (the address code, not the join code)
     uint32_t kioskImportSeen_ = 0;         // last import event already handled on the upload screen
     std::string kioskReceived_;            // artwork received on the upload screen
     std::string kioskProblem_;             // a reason shown on the current kiosk screen

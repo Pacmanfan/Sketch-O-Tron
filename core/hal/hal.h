@@ -251,6 +251,9 @@ struct NetworkLinkStatus {
     bool active = false;
     std::string ssid;
     std::string address;          // e.g. "192.168.4.1"
+    // Stations joined to the access point right now (the simulator: browsers
+    // holding the status socket). 0 while it is off. The simple mode's phone
+    // screen shows its Wi-Fi join code while this is 0 (SOT-UI-011).
     int clients = 0;
 };
 
