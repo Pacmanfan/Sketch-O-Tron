@@ -192,10 +192,32 @@ Measured figures are in `docs/PERFORMANCE.md`.
   may have no block that holds a 160 x 160 picture (25,600 bytes); it is then
   read slightly smaller (159 px on the model) and the note says so. These are
   host figures until the board confirms them.
-* **The line drawing crosses bare paper** where the picture's parts are
-  apart: its one line joins them by the cheapest straight joins it finds.
-  On the 24 gallery pictures that is 25 cm on average at Tier 1 and up to
-  76 cm (saturn), 44 cm on average at Tier 5; the PC's drawings cross 8 cm.
+* **Blank paper is crossed only between parts no ink connects**
+  (SOT-DRAW-002, REQ-CHAT-20261206-001, ADR-000220), and every crossing is
+  counted (`PathStats::blankLength`). Measured on the owner's machine under
+  the device's limits (`join_rule_blank_paper_of_every_look_is_measured`,
+  nine regression pictures; 1 unit = 0.256 mm): Lines at Tier 1 crosses
+  2,808 units in all (6,467 before the rule; about 8 cm a picture), at
+  Tier 5 9,098 (10,536; about 26 cm a picture), Crosshatch 2,943 (42,448),
+  the vector gallery 1,467 (5,546); the 24 SVG line drawings 1,005 units
+  against their own strokes (4,382 before). What remains:
+  * the line drawing's parts are often apart (the tracer leaves gaps, Tier 5
+    more of them): parts up to 12 units apart are joined at their closest
+    points, each gap a short counted crossing;
+  * parts farther apart are bridged between stroke ends and the places where
+    strokes touch, not at their closest points: an outline far from
+    everything is reached at its starting point, which can make a bridge
+    longer than the gap (two outlines 100 units apart can be bridged by 118);
+  * a way over ink follows the ink map's cells (about 2 units in Lines; the
+    planner's map is kept within 8 KB, so its cells are larger on a large
+    frame) and can run up to a cell beside the strokes it goes back over;
+  * going back takes time: the paths are 42 % longer at Tier 1 (142 to 207
+    minutes for the nine pictures), 27 % at Tier 5 and 3 % in Crosshatch,
+    and the gallery's SVG line drawings take 48 % longer (367 to 542
+    minutes for the 24);
+  * a drawing whose joins cannot have their memory is refused with a message
+    rather than joined straight; on the model of the device heap every look
+    converts, but the board has not confirmed it yet.
 * **Going back to an older firmware** after this one: jobs are written as
   format version 2 and the settings as version 2, which older firmware
   refuses (jobs reported as unsupported; the settings file kept as
@@ -218,13 +240,12 @@ Measured figures are in `docs/PERFORMANCE.md`.
   * the place is saved one second after the machine comes to rest; power
     lost before that (or while moving) leaves the position invalid, which is
     the safe side.
-* **Joining lines.** The stylus cannot lift, so strokes are joined by
-  straight (or, in "artistic" mode, curved) lines. In styles with many
-  separate strokes (crosshatch, sketch, outline) these lines are a visible
-  part of the result. The planner orders strokes by how much of their join
-  is seen and routes a join that would cross open paper along ink and the
-  border (`docs/IMAGE_PROCESSING.md` section 8); the route follows a coarse
-  grid, so it can still cross a little paper, and it lengthens the drawing.
+* **Joining lines.** The stylus cannot lift, so the path goes back over
+  lines already drawn (or still to come) to reach the next stroke, and
+  crosses blank paper only between parts no ink connects
+  (`docs/IMAGE_PROCESSING.md` section 8). Going back over a line darkens it
+  slightly where it is drawn twice. The "artistic" mode of the full
+  interface still joins strokes by curves across the paper.
 * **Raster styles draw every scan line**, so even white areas show the
   scan lines. This is inherent to raster drawing on this toy.
 * **Estimated drawing time** is computed from the configured speed and

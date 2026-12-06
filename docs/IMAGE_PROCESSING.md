@@ -16,8 +16,10 @@ An Etch A Sketch stylus cannot lift. Every movement draws.
   picture's area at its corner (with a margin, a short diagonal across the margin), walks along the area's border (the
   margin's line, never the screen's edge) to the border point nearest the first stroke, and only then goes in, so no
   line crosses the picture on the way to its start (REQ-CHAT-20261205-009).
-- Inside the drawing, a join that would cross open paper goes along ink (lines drawn before or still to come) and the
-  border when that is clearly less visible (REQ-CHAT-20261205-010; planning step 5).
+- Inside the drawing no join draws a new line over blank paper where ink connects its ends: the path goes back over
+  lines drawn before (or strokes still to come) to a common point, and crosses blank paper only between parts no ink
+  connects, by the shortest bridges it finds, each counted (`PathStats::blankLength`; SOT-DRAW-002,
+  REQ-CHAT-20261206-001; planning steps 2 and 5).
 
 ## 2. Pipeline
 
@@ -322,9 +324,11 @@ pictures, with a 2 KB stroke buffer spilling to a file, are 28.3, 28.3, 17.7, 10
 lets the device's other tasks run.
 
 **Line drawing, stage D: the route** (`core/drawing/line_route.h`; ADR-000215). The strokes of stages A-C come out
-unordered; the route orders them into one line (an Etch A Sketch cannot lift the stylus) that crosses as little bare
-paper as it can, and writes it as an ordered stroke IR (records of at most 64 points, each starting where the one before
-ended, every point kept in the working frame). It ports the prototype's `route_tiled` / `route_postman` (without cuts):
+unordered; the route orders them into one line (an Etch A Sketch cannot lift the stylus) that goes back over its own
+strokes wherever they connect and crosses blank paper only between parts no stroke connects (SOT-DRAW-002,
+REQ-CHAT-20261206-001, ADR-000220), and writes it as an ordered stroke IR (records of at most 64 points, each starting
+where the one before ended, every point kept in the working frame). It grew from the prototype's `route_tiled` /
+`route_postman`; the planner routes every other unordered set with it too (section 8):
 
 * **Tiles.** The strokes are split by their midpoints (the mean of the two ends, in 1/16 pixel) into tiles of at most
   `tileCap` ends (1024, 384, 384, 256, 64 at tiers 1-5): a region is counted on a grid of up to 1024 cells by one read of
@@ -335,29 +339,38 @@ ended, every point kept in the working frame). It ports the prototype's `route_t
   first (their centre from the grid) from where the line stands, starting at the top-left corner; a tile's strokes are
   gathered by another read of the heads (with those of the nearest tiles that fit an eighth of the memory).
 * **Graph.** In a tile, ends within 1 pixel are one node (numbered by its smallest end; the position, the mean of its
-  ends, kept in single precision). The parts are joined by the cheapest straight joins, a join costing the bare paper
-  it crosses (24 samples on the ink map) plus 0.05 x its length: the minimum spanning tree over each node's 12 nearest
-  nodes in other parts (Borůvka, the same tree as the prototype's Kruskal under the same order of
-  (cost, node, node), without its list of candidates); parts still apart are joined smallest first to their cheapest
-  of 32, 128, ... nearest nodes.
-* **Pairs.** Nodes of odd degree are paired: each with its `candidates` (4, then 2) nearest by way along the lines
-  (Dijkstra up to 500 units, cost 0.05 x the way) and as many nearest straight joins, in the order (cost, node, node,
-  kind); a node's candidates are made again when it needs its next one (a merge equal to sorting them all, which is
-  what the prototype does), in up to six rounds, the rest each to its nearest. The most expensive pair is left open as
-  the line's ends; in a later tile the one of the 64 most expensive whose end is cheapest to reach from where the line
-  stands. Straight pairs become joins; a retrace pair adds the edges of its way again.
+  ends, kept in single precision). Strokes are cut where they touch another within 1 pixel (`contact`): the contact
+  is a node of both (one per run of touching segments; every contact that joins two parts, at most a quarter of the
+  strokes' count more). Parts that nearly touch are then joined across the gap at their closest points, in passes of
+  growing reach (`gap` 3 pixels, then 1.5 times more up to `gapReach`, 12 drawing units in the pipeline): the line
+  jumps the gap there, counted as blank paper. The parts still apart are joined by the cheapest bridges, a bridge
+  costing the blank paper it crosses on the ink map plus 0.05 x its length: the minimum spanning tree over each node's
+  12 nearest nodes in other parts (Borůvka); parts still apart are joined smallest first to their cheapest of 32, 128,
+  ... nearest nodes. A bridge whose straight line crosses blank paper follows the ink map's inked cells when they
+  connect its ends (section 8: every segment of the way on inked cells), else it is drawn straight and counted.
+* **Pairs.** Nodes of odd degree are paired only by retracing: each with its `candidates` (4, then 2) nearest by way
+  along the lines and bridges (Dijkstra up to `reach`, 500 units, cost 0.05 x the way), in the order (cost, node,
+  node); a node's candidates are made again when it needs its next one, in up to six rounds, then without the reach
+  limit until every node is paired (the graph is connected). The most expensive pair is left open as the line's ends;
+  in a later tile the one of the 64 most expensive whose end is cheapest to reach from where the line stands. A pair
+  adds the edges of its way again: no straight line ever pairs two ends.
 * **Line.** An Euler walk (Hierholzer, edges in their order) from the open end nearer the frame's border (first tile)
-  or nearer where the line stands; each stroke's points are read back from the IR in the walk's direction; consecutive
-  points closer than 1e-4 pixel are one.
+  or nearer where the line stands; the way in from where the line stands goes over the ink map's inked cells, or is a
+  counted bridge; each stroke's points are read back from the IR in the walk's direction; consecutive points closer
+  than 1e-4 pixel are one.
+* **Ink map.** The route's own: one bit a cell for every stroke of the IR and every bridge drawn; in the pipeline on
+  cells of about 2 drawing units (`round(2 K)` pixels, at least 1), taken from the tier's memory after the stages'
+  map of the picture is given back.
 
-Every order the prototype's libraries leave open is fixed: nearest nodes by (squared distance, index), Dijkstra settles
-by (distance, index) and keeps the first shortest predecessor, union-find roots are the smallest member. With the same
-rules applied to the prototype (`tests/unit/line_route/make_fixtures.py`), one tile of 654, 200 and 354 strokes of a
-gallery picture gives the prototype's line point for point (`line_route_tile_matches_the_prototype`). Memory: the
+Every order is fixed: nearest nodes by (squared distance, index), Dijkstra settles by (distance, index) and keeps the
+first shortest predecessor, union-find roots are the smallest member, so a second run writes the same line. On tiles of
+654, 200 and 354 strokes of a gallery picture (`tests/unit/line_route/fixtures.txt`) every stroke segment is in the
+line and the blank paper the line crosses, measured against the strokes, is within the route's counted bridges
+(`line_route_tile_goes_back_over_ink_and_crosses_blank_paper_only_on_its_bridges`). Memory: the
 nodes, edges and search arrays of a tile are counted against the route's memory (the tier's need less the ink map,
 `lineRouteMemory`); a tile that does not fit is routed in two parts (in the IR's order), each entered from where the
-line stands. On the nine regression pictures the route's peak with the ink map is 44.6, 30.2, 19.0, 12.9 and 6.4 KB at
-tiers 1-5 (within 44, 31, 19, 13 and 7 KB), the IR read 1-19 times at tiers 1-2 and up to 211 times at Tier 5 for
+line stands. On the nine regression pictures the route's peak with the ink map is 44.6, 31.3, 19.1, 13.0 and 6.7 KB at
+tiers 1-5 (within 44, 31, 19, 13 and 7 KB; 2026-12-06, with the strict joins), the IR read 1-19 times at tiers 1-2 and up to 211 times at Tier 5 for
 the densest texture (`line_route_memory_stays_within_the_tier`, `SOT_MEMLAB=1`). Every segment of every stroke is in
 the line, the records continue one another, all points lie in the frame and a second run writes the same line
 (`line_route_draws_every_stroke_once_in_one_line_in_the_frame`). Cancel is checked every 64 nodes, candidates and
@@ -375,7 +388,7 @@ ADR-000215). Every picture can use it; it is the default look of every new pictu
    a line drawing: it needs 7 KB, N KB is free"). A tier below 1 is reported in the conversion's note ("Less detail:
    the free memory (N KB) allowed line drawing tier T of 5 (K px per unit).").
 
-   | Tier | K (px per unit) | Tile cap | Candidates | Ink cell (units) | Need |
+   | Tier | K (px per unit) | Tile cap | Candidates | Stages' ink cell (units) | Need |
    |---|---:|---:|---:|---:|---:|
    | 1 | 1 | 1024 | 4 | 2 | 44 KB |
    | 2 | 1 | 384 | 2 | 2 | 31 KB |
@@ -390,7 +403,8 @@ ADR-000215). Every picture can use it; it is the default look of every new pictu
    in that area, unrounded until it is a whole number of working pixels. The strokes go into an unordered stroke IR
    (scratch file `lines.scratch` with the stroke buffer of `strokeMemoryBytes`), with the ink map.
 4. `route`: stage D into an ordered stroke set (scratch file `0.scratch`), with the tier's tile cap and candidates,
-   `reach` 500 K pixels and the tier's route memory; the unordered IR and the ink map are freed after it. The route
+   `reach` 500 K pixels, `gapReach` 12 K pixels and the tier's route memory; the stages' ink map is freed before it
+(the route makes its own of the strokes) and the unordered IR after it. The route
    works in the picture's frame and writes its line at the picture's offset in the working frame: centred as
    framing centres it, exactly (the canvas holds it only to a whole canvas pixel, about 3 drawing units, which put
    a picture up to 1.6 units to one side), plus half a pixel, because the stages give a pixel's centre as its index
@@ -499,40 +513,65 @@ both styles `outline_density = 0` draws no outlines.
 in floating point.
 
 1. The path starts with `(0,0)` and, with a margin `m`, the area's corner `(m,m)`.
-2. An unordered set is ordered greedily: the next stroke is the one whose nearer end is closest to the current
-   position; it is reversed when its far end is the nearer one. Ordered and generated sets are taken as they come.
-   Sets are never mixed. With Shortest joins the measure is the join's *seen cost* (below, step 5) rather than its
-   length: a stroke reachable over ink comes before a nearer one across open paper (a candidate no nearer than the
-   best so far is not measured, since the seen cost is never below the length). While nothing has been drawn yet,
-   the first stroke is instead the one with the best **way in**: the end with the lowest `distance to the nearest border point + walk along the border / 10` (a pixel of line
-   going in weighs as much as ten along the edge).
+2. With Shortest joins (and `PlanOptions::routeJoins`, default on) an unordered set is drawn as one **route** over
+   its own strokes (below): the stylus cannot lift, so the route goes back over drawn lines instead of drawing new ones
+   over blank paper (SOT-DRAW-002, REQ-CHAT-20261206-001). Otherwise (Artistic joins, or routing off) an unordered set
+   is ordered greedily: the next stroke is the one whose nearer end is closest to the current position; it is reversed
+   when its far end is the nearer one; while nothing has been drawn yet, the first stroke is instead the one with the
+   best **way in**: the end with the lowest `distance to the nearest border point + walk along the border / 10` (a
+   pixel of line going in weighs as much as ten along the edge). Ordered and generated sets are taken as they come.
+   Sets are never mixed.
 3. Each stroke is simplified with Ramer-Douglas-Peucker. The tolerance in working pixels is
    `simplify / 10 * quality tolerance factor`.
 4. Points are clamped to the working canvas. The first stroke of the drawing, when it is closed (an outline: first
-   and last point within 0.5 pixel), is turned to start at its point with the best way in. The path then walks along
-   the canvas border from the corner to the border point nearest the stroke's start (clockwise: top, right, bottom,
-   left; or anticlockwise when that is shorter; of equally near border points the one the shorter walk reaches) and
-   joins the stroke from there.
-5. The stroke is joined to the current position. *Shortest*: a straight line, or a route that avoids open paper
-   (below). *Artistic*: joins of at least 6 pixels become a quadratic curve bulging 10..22 % of their length to a
-   random side (seeded from `seed`), in `clamp(length / 4, 2, 24)` segments, clamped to the canvas. Shorter joins stay
-   straight.
+   and last point within 0.5 pixel) and not part of a route (a route chooses its own start, below), is turned to start
+   at its point with the best way in. The path then walks along the canvas border from the corner to the border point
+   nearest the stroke's start (clockwise: top, right, bottom, left; or anticlockwise when that is shorter; of equally
+   near border points the one the shorter walk reaches) and joins the stroke from there.
+5. The stroke is joined to the current position. *Shortest*: a route's strokes continue one another (its joins are
+   its own); any other join (between sets, or inside an ordered set whose strokes do not continue one another) goes
+   back over ink when ink connects its ends (below, **joins over ink**), else it is a straight bridge, counted.
+   *Artistic*: joins of at least 6 pixels become a quadratic curve bulging 10..22 % of their length to a random side
+   (seeded from `seed`), in `clamp(length / 4, 2, 24)` segments, clamped to the canvas. Shorter joins stay straight.
+   Artistic joins are never routed (a setting of the full interface).
 
-   **Routing (movement planner, REQ-CHAT-20261205-010).** The planner keeps a grid over the canvas of at most
-   48 x 36 cells (cell = `max(ceil(W / 48), ceil(H / 36))` pixels) that marks where ink is: before the first point,
-   every stroke of the stored and in-memory sets (ink still to come; generated raster sets are not known in advance),
-   then every segment as it is drawn, joins included. Each inked cell keeps one point of a line in it. The border
-   cells count as ink (the margin's line). The *seen cost* of a segment is its length with every part over a blank
-   cell counted 5 times (sampled every quarter cell). A join longer than 1.5 cells that crosses more than about a cell
-   of blank paper is searched on the grid (A*, 8 neighbours, the same costs); the route passes through each cell's
-   ink point, or its border point, or its centre. It replaces the straight join only when its seen cost is at most
-   60 % of the straight line's and it is at most 4 times as long. The first join (the way in) is not routed.
-   `PlanOptions::routeJoins` (default on) switches routing off; Artistic joins are never routed, and neither is a
-   drawing made only of generated sets (raster scan lines, the connected path), whose joins are scan-line steps or the
-   tour's own edges. Memory: 7 KB for the grid, 12 KB while searching, 26 KB at most (the search gives up past
-   2 x cells open entries). The routing is optional: when its memory cannot be had (the grid, or a search's tables,
-   made once at their bound) it gives itself up and the remaining joins are straight; the conversion goes on
-   (REQ-CHAT-20261205-017, the owner's Celtic Knot).
+   **Routes (REQ-CHAT-20261206-001, ADR-000220).** `routeLineDrawing()` (`core/drawing/line_route.h`), the router
+   of the Lines look, turns the set into one line in its working frame:
+
+   * The strokes are split in space into tiles of at most `tileCap` stroke ends (1,024 for the planner's sets).
+   * In a tile, stroke ends within 1 pixel are one node, and strokes are cut where they touch another (within
+     `contact`, 1 pixel): the contact is a node of both.
+   * Parts that nearly touch are joined across the gap at their closest points: within `gap` (3 pixels), then in
+     passes of 1.5 times the reach up to `gapReach` (12 drawing units). The line jumps the gap there; the gap is
+     counted as blank paper.
+   * The remaining parts are joined by a minimum spanning tree over the nodes (Boruvka), a bridge costing the blank
+     paper it crosses on the ink map plus 0.05 x its length: the fewest and shortest bridges. A bridge whose straight
+     line crosses blank paper goes over the ink map's inked cells when they connect its ends (a breadth-first search,
+     4 neighbours, in a window around the ends, then their distance, then the whole map; a window too large for the
+     memory is searched on coarser cells first and each step is then found on the map's own cells; the way is pulled
+     straight wherever the straight line stays on inked cells, and no segment of it leaves them); else it is drawn
+     straight and counted.
+   * Odd nodes are paired only by going back over the drawn lines (Dijkstra over the pieces and bridges, nearest pairs
+     first within `reach`, 500 drawing units, then however far: the graph is connected); a straight line never pairs
+     two ends. The dearest pair is left open; its node with the best way in starts the line (the tile the line starts
+     with also has its point with the best way in as a node, so an outline starts there).
+   * The line is the Euler walk of the result (Hierholzer). The way in from the tile before goes over ink, or is a
+     counted bridge.
+   * The ink map has one bit per cell for every stroke of the set and every bridge drawn; for the planner's sets on
+     cells that keep it within `min(8 KB, memory / 4)`, for the Lines look on cells of about 2 drawing units.
+   * Memory: the planner gives the route the work memory free (`PlanOptions::routeMemoryBytes`); a way's search takes
+     3 bytes a cell while it is open (`memory / 24` cells, within 256 .. 4,096). A tile that does not fit is routed in
+     halves. When the memory cannot be had at all, the conversion is refused with "The drawing's lines cannot be
+     joined without crossing blank paper in the memory free now; lower the detail or try again with fewer apps
+     running": the joins are never made straight for want of memory.
+
+   **Joins over ink.** When the drawing has an ordered set whose strokes do not continue one another, or two or more
+   sets that are not generated, the planner keeps one ink map of every stroke of the stored and in-memory sets (ink
+   still to come; generated raster sets are not known in advance) and of everything drawn, joins included. Such a join
+   goes over the inked cells (`inkWay()`, the same search) when they connect its ends, else it is a straight bridge,
+   counted. The first join (the way in) walks the border (step 4). Generated sets (Pattern's scan lines, the connected
+   path) are joined by their own scan-line steps along the edge and the tour's own edges.
+
 6. Points are scaled to drawing units (`m + x * (drawWidth - 2m) / W`, `m + y * (drawHeight - 2m) / H`), rounded,
    clamped to `[m, drawWidth - m] x [m, drawHeight - m]`; a point equal to its predecessor is dropped. The canvas
    border is therefore the margin's line.
@@ -551,10 +590,13 @@ The speed factor multiplies the configured default drawing speed (`MotionSetting
 for the actual run.
 
 **Statistics** (`PathStats`): points, movements (points - 1), total length in drawing units, connector length,
-direction changes (every vertex that is not a straight continuation), stroke count and bounding box. The connector
-length is the sum of the straight distances between the end of one stroke and the start of the next (including the
-walk along the border and the line in to the first stroke; not the diagonal across the margin; a routed join by its
-own length), measured in working pixels and multiplied by the mean of the two scale factors. For
+blank paper crossed and bridges, direction changes (every vertex that is not a straight continuation), stroke count
+and bounding box. The connector length is the sum of the straight distances between the end of one stroke and the
+start of the next (including the walk along the border and the line in to the first stroke; not the diagonal across
+the margin; a join over ink by its own length; for a route, what it goes back over and its bridges), measured in
+working pixels and multiplied by the mean of the two scale factors. `blankLength` is the blank paper crossed inside
+the drawing by bridges between parts no ink connects (gaps, bridges, straight joins, the line drawing's route
+included), in drawing units, and `bridges` their number (REQ-CHAT-20261206-001). For
 Artistic joins it is the chord, not the curve, so it understates slightly. For the Connected path it only counts the
 tour edges between the 48-point pieces and is not meaningful.
 
@@ -804,19 +846,19 @@ the threshold, nothing to draw).
 
 ## 13. Limitations
 
-- **Joins can dominate.** Strokes are joined by straight (or curved) visible lines, and nothing avoids crossing empty
-  areas. In the references the joins are 13..93 % of the path length for Portrait (crosshatch; 93 % on `line_drawing`,
-  60 % on `geometric`), 12..63 % for Landscape, 11..53 % for Crosshatched Sketch and 12..38 % for Line Art and Logo.
-  Raster and connected path profiles stay at 0..2 %.
-- **No travel along existing lines.** The planner never routes a join along a line that is already drawn, and never
-  retraces a stroke to get somewhere.
-- **Ordering is greedy and per set.** Only unordered sets are reordered, by a nearest-end heuristic (the seen cost
-  with Shortest joins); hatch lines and layers are drawn in generation order. Outlines and shading are never
-  interleaved.
-- **Routed joins are coarse.** The router's cells are 3 to 5 pixels (about 2 mm on the device). A route passes
-  through one point of the line in each cell, so it can run beside a line, not exactly on it, and it may round a
-  corner across a blank cell. Ink of generated raster sets is not known in advance. Routing costs drawing time: in
-  the regression suite +3 to +29 % on crosshatched pictures.
+- **Joins take a large share of the path.** Joins are now mostly lines gone back over rather than new lines on
+  paper. In the references (2026-12-06, REQ-CHAT-20261206-001) the joins, retraces included, are 42..84 % of the path
+  length for Portrait, 12..66 % for Landscape, 8..31 % for Crosshatched Sketch, 24..48 % for Line Art and 12..49 % for
+  Logo. Raster and connected path profiles stay at 0..2 %. The Lines look's retraces are inside its route's line. Going
+  back costs drawing time: Lines +42 % path at Tier 1, Crosshatch +3 % on the nine regression pictures.
+- **Bridges between far parts start at stroke ends.** Parts up to 12 drawing units apart are joined at their closest
+  points; farther parts are bridged between stroke ends and the places where strokes touch, so a bridge can be
+  longer than the gap (an outline far from everything is reached at its starting point).
+- **Ways over ink follow cells.** A way over ink keeps to the ink map's inked cells (about 2 drawing units in Lines;
+  within 8 KB for the planner's sets, so coarser on a large frame) and can run up to a cell beside the line it goes
+  back over. Ink of generated raster sets is not known in advance.
+- **Sets are not mixed.** Hatch layers and outlines of different sets are never interleaved; each unordered set is
+  one route.
 - **Raster shows every scan line.** Each scan line is drawn across the whole canvas, including white areas and the
   framing margins; tone is carried only by the teeth. The length is therefore nearly independent of image content.
 - **Outlines are open chains.** A closed contour is not closed again, and every branch point splits the contour into

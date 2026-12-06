@@ -1,0 +1,113 @@
+{
+  "request_id": "REQ-CHAT-20261206-001",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-06T00:08:29-05:00",
+  "created_utc": "2026-12-06T05:08:29+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "so - the device cannot 'lift' and stop drawing - so it is important that the algorithm retrace it's steps to a common point before mving in another direction - we need to preserve not drawing in areas that have not been drawn in already.",
+  "file": "requests/inbox/2026-12-06-so-the-device-cannot-lift-and--req-chat-20261206-001.md",
+  "attachments": [],
+  "context": "Owner chat 2026-12-06. Make the no-lift join rule strict: retrace over existing ink to a common point instead of drawing new lines over blank paper; blank paper only between truly disconnected parts (minimal bridges, counted); no memory fallback may relax it (replaces the straight-join fallback of REQ-CHAT-20261205-017); applies to Lines, Pattern, Crosshatch and vector drawings. Extends SOT-DRAW-002 and SOT-IMG-007.",
+  "text_sha256": "649c84f2271c07c039323184db6de8326b8172407bcadeef9554d612a909fcdd",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "BUG",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests BUG: request statement is framed as bug: cannot)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "cannot",
+        "strength": "strong",
+        "note": "",
+        "sentence": "so - the device cannot 'lift' and stop drawing - so it is important that the algorithm retrace it's steps to a common point before mving in another direction - we need to preserve not drawing in areas"
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "need to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "so - the device cannot 'lift' and stop drawing - so it is important that the algorithm retrace it's steps to a common point before mving in another direction - we need to preserve not drawing in areas"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000107"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T07:28:23.049069+00:00",
+    "by": "agent-dev-20261206000835-7a5092",
+    "gates": [
+      {
+        "work": "WORK-000107",
+        "at": "2026-12-06T07:28:15.168221+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "3c1e6562f6ca9e7ce218e2f68a09865773f24519d4f03c474ab6c164ed3f7e7c",
+        "test_runs": [
+          "20261206T022403-3726243"
+        ]
+      }
+    ]
+  }
+}

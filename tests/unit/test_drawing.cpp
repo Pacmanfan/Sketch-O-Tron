@@ -87,7 +87,8 @@ TEST(drawing_margin_keeps_the_picture_inside_it_and_starts_at_the_origin) {
 TEST(drawing_the_way_in_walks_the_border_to_the_stroke_nearest_it) {
     // REQ-CHAT-20261205-009: from the corner the path runs along the border of
     // the area to the border point nearest the first stroke, and only then goes
-    // in; of an unordered set the stroke with the best way in is drawn first.
+    // in; an unordered set's line (one route over its own ink, SOT-DRAW-002)
+    // starts at its open end with the best way in.
     PlanOptions opt;
     opt.drawWidth = 100;
     opt.drawHeight = 100;
@@ -102,9 +103,12 @@ TEST(drawing_the_way_in_walks_the_border_to_the_stroke_nearest_it) {
     loose.ordered = false;
     loose.strokes = {{Pt(50, 50), Pt(55, 50)}, {Pt(95, 60), Pt(95, 70)}};   // the middle one is nearer the corner
     REQUIRE_OK(plan(loose));
-    std::vector<IPt> expectedStart = {{0, 0}, {100, 0}, {100, 60}, {95, 60}, {95, 70}};
-    REQUIRE(path.size() >= expectedStart.size());
-    CHECK(std::vector<IPt>(path.begin(), path.begin() + 5) == expectedStart);   // along the top, down the right, 5 in
+    // the two strokes are one line joined by the shortest bridge, (95,60)-(55,50):
+    // its open ends are (95,70) and (50,50), and (95,70) has the better way in
+    std::vector<IPt> expectedStart = {{0, 0}, {100, 0}, {100, 70}, {95, 70}, {95, 60}, {55, 50}, {50, 50}};
+    CHECK(path == expectedStart);                                // along the top, down the right, 5 in, then the line
+    CHECK_EQ(stats.bridges, 1u);                                 // the bridge over blank paper is counted
+    CHECK_NEAR(stats.blankLength, std::hypot(40.0, 10.0), 2.0);
     CHECK_EQ(stats.strokes, 2u);
     CHECK(stats.connectorLength >= 160);                         // the walk is a joining line too
 
@@ -114,8 +118,9 @@ TEST(drawing_the_way_in_walks_the_border_to_the_stroke_nearest_it) {
     outline.ordered = false;
     outline.strokes = {{Pt(30, 40), Pt(70, 40), Pt(70, 90), Pt(30, 90), Pt(30, 40)}};
     REQUIRE_OK(plan(outline));
-    std::vector<IPt> expectedOutline = {{0, 0}, {0, 100}, {30, 100}, {30, 40}, {70, 40}, {70, 90}, {30, 90}};
-    CHECK(path == expectedOutline);                               // (30,100)-(30,90)-(30,40) is one straight line
+    std::vector<IPt> expectedOutline = {{0, 0}, {0, 100}, {30, 100}, {30, 90}, {70, 90}, {70, 40}, {30, 40}, {30, 90}};
+    CHECK(path == expectedOutline);
+    CHECK_EQ(stats.bridges, 0u);
 
     // An ordered set keeps its order; its first stroke is still reached along the border.
     StrokeSet ordered;
@@ -138,18 +143,18 @@ TEST(drawing_the_way_in_walks_the_border_to_the_stroke_nearest_it) {
     opt.drawHeight = 140;
     opt.margin = 20;
     REQUIRE_OK(plan(loose));
-    expectedStart = {{0, 0}, {20, 20}, {120, 20}, {120, 80}, {115, 80}, {115, 90}};
+    expectedStart = {{0, 0}, {20, 20}, {120, 20}, {120, 90}, {115, 90}, {115, 80}};
     REQUIRE(path.size() >= expectedStart.size());
     CHECK(std::vector<IPt>(path.begin(), path.begin() + 6) == expectedStart);
     for (size_t i = 1; i < path.size(); i++) CHECK(path[i].x >= 20 && path[i].y >= 20 && path[i].x <= 120 && path[i].y <= 120);
 }
 
 TEST(drawing_joins_go_along_ink_instead_of_across_open_paper) {
-    // REQ-CHAT-20261205-010: a join that would cross open paper follows lines
-    // drawn before (or still to come, which will draw over it) when that is
-    // clearly less visible. Here: a bracket drawn first, its right side last;
-    // the straight join from the end of the left side to the start of the
-    // right one would cross the open middle.
+    // REQ-CHAT-20261205-010, REQ-CHAT-20261206-001 (SOT-DRAW-002): a join of
+    // an ordered set whose ends ink connects (lines drawn before, or still to
+    // come) goes back over that ink, never across open paper. Here: a bracket
+    // drawn first, its right side last; the straight join from the end of the
+    // left side to the start of the right one would cross the open middle.
     StrokeSet set;
     set.ordered = true;
     set.strokes = {{Pt(80, 20), Pt(20, 20), Pt(20, 40)}, {Pt(80, 40), Pt(80, 20)}};

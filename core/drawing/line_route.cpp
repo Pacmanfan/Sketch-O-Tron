@@ -288,12 +288,274 @@ private:
     Buf<uint16_t> head_, next_;
 };
 
+// ---- ink: where a join may run without a new line -------------------------------------------
+//
+// The route keeps, one bit per cell of the ink map, where the drawing has ink:
+// every stroke (drawn or still to come) and every join drawn. A join between
+// two points goes back over that ink wherever ink connects them (REQ-CHAT-
+// 20261206-001): InkPath finds the path over inked cells; only where none
+// exists is a straight bridge drawn over blank paper.
+
+// Length of the straight segment a -> b over cells without ink, sampled every
+// half cell.
+double blankLength(const InkMap& ink, const Pt& a, const Pt& b) {
+    const double len = std::hypot(static_cast<double>(b.x) - a.x, static_cast<double>(b.y) - a.y);
+    if (ink.width() <= 0 || len <= 0) return len;
+    const int n = std::max(1, static_cast<int>(std::ceil(len / (0.5 * ink.cell()))));
+    int bare = 0;
+    for (int i = 0; i < n; i++) {
+        const double t = (i + 0.5) / n;
+        const int x = clampT(static_cast<int>(a.x + (b.x - a.x) * t), 0, ink.width() - 1);
+        const int y = clampT(static_cast<int>(a.y + (b.y - a.y) * t), 0, ink.height() - 1);
+        if (!ink.dark(x, y)) bare++;
+    }
+    return len * bare / n;
+}
+
+// Marks the cells a segment passes through as ink.
+void markInk(InkMap& ink, const Pt& a, const Pt& b) {
+    if (ink.width() <= 0) return;
+    const double len = std::hypot(static_cast<double>(b.x) - a.x, static_cast<double>(b.y) - a.y);
+    const int n = std::max(1, static_cast<int>(std::ceil(len / (0.5 * ink.cell()))));
+    for (int i = 0; i <= n; i++) {
+        const double t = static_cast<double>(i) / n;
+        ink.markPixel(clampT(static_cast<int>(a.x + (b.x - a.x) * t), 0, ink.width() - 1),
+                      clampT(static_cast<int>(a.y + (b.y - a.y) * t), 0, ink.height() - 1));
+    }
+}
+
+// A path over ink: a breadth-first search over the inked cells (8
+// neighbours) of a window around the two ends, its cells then pulled
+// straight wherever the straight line stays on inked cells. The window has
+// at most `cells` cells; a larger one is searched on coarser cells (each the
+// union of f x f cells of the map). Its memory is taken while it is open:
+// when a tile has made its graph's parts and when it is entered, not while
+// the graph's searches hold theirs.
+class InkPath {
+public:
+    InkPath(const InkMap& ink, size_t cells) : ink_(ink), cap_(std::max<size_t>(64, std::min<size_t>(cells, 0xFFFE))) {}
+    bool open(Budget& b) {
+        if (ready()) return true;
+        if (state_.alloc(b, cap_) && queue_.alloc(b, cap_)) return true;   // a cell is queued once at most: the frontier never overflows
+        close();
+        return false;
+    }
+    void close() {
+        state_.release();
+        queue_.release();
+    }
+    bool ready() const { return state_.capacity() > 0 && queue_.capacity() > 0 && ink_.width() > 0; }
+
+    // A path over ink from a to b (both themselves anywhere): true with its
+    // inner points in `out` (a and b not included), every segment of it on
+    // inked cells of the map (blankLength() 0). Searched in a window around
+    // the ends (a quarter of their distance around them, then their
+    // distance, then the whole map); a window too large for the memory is
+    // searched on coarser cells first, and each step between two of its
+    // cells is then found on the map's own cells (or the way is refused).
+    bool find(const Pt& a, const Pt& b, Vec<Pt>& out, Budget& budget) {
+        out.clear();
+        if (!ready()) return false;
+        if (straightOnInk(a, b)) return true;
+        gw_ = (ink_.width() + ink_.cell() - 1) / ink_.cell();
+        gh_ = (ink_.height() + ink_.cell() - 1) / ink_.cell();
+        int ax, ay, bx, by;
+        cellOf(a, ax, ay);
+        cellOf(b, bx, by);
+        const int span = std::max(std::abs(ax - bx), std::abs(ay - by));
+        const int pads[3] = {std::max(8, (span + 3) / 4), std::max(16, span), std::max(gw_, gh_)};
+        for (int attempt = 0; attempt < 3; attempt++) {
+            int f = 1;
+            for (; f <= 64; f *= 2)
+                if (window(ax, ay, bx, by, pads[attempt], f)) break;
+            if (f > 64) return false;
+            const int found = search(a, b, ax, ay, bx, by, out, budget);
+            if (found == 1) return f_ == 1 || refine(a, b, out, budget);
+            if (found == 0) return false;
+            const bool whole = x0_ == 0 && y0_ == 0 && (x0_ + ww_) * f_ >= gw_ && (y0_ + wh_) * f_ >= gh_;
+            if (whole) return false;
+        }
+        return false;
+    }
+
+private:
+    void cellOf(const Pt& p, int& x, int& y) const {
+        x = clampT(static_cast<int>(p.x) / ink_.cell(), 0, gw_ - 1);
+        y = clampT(static_cast<int>(p.y) / ink_.cell(), 0, gh_ - 1);
+    }
+    // The window around cells (ax, ay) and (bx, by), `pad` map cells more on
+    // each side, on cells of f x f map cells: false when it has more than cap_.
+    bool window(int ax, int ay, int bx, int by, int pad, int f) {
+        x0_ = std::max(0, std::min(ax, bx) - pad) / f;
+        y0_ = std::max(0, std::min(ay, by) - pad) / f;
+        const int x1 = std::min(gw_ - 1, std::max(ax, bx) + pad) / f, y1 = std::min(gh_ - 1, std::max(ay, by) + pad) / f;
+        ww_ = x1 - x0_ + 1;
+        wh_ = y1 - y0_ + 1;
+        f_ = f;
+        return static_cast<size_t>(ww_) * static_cast<size_t>(wh_) <= cap_;
+    }
+    // A path found on coarse cells: its points (inked map cells of its
+    // coarse cells) joined on the map's own cells, in a small window around
+    // each step, then pulled straight. False when a step has no path there.
+    bool refine(const Pt& a, const Pt& b, Vec<Pt>& out, Budget& budget) {
+        Vec<Pt> coarse, part, fine;
+        const bool ok = [&] {
+            if (!coarse.reserve(budget, out.size() + 1)) return false;
+            for (size_t i = 0; i < out.size(); i++) (void)coarse.push(budget, out[i]);
+            out.clear();
+            Pt p = a;
+            for (size_t k = 0; k <= coarse.size(); k++) {
+                const Pt q = k < coarse.size() ? coarse[k] : b;
+                if (!straightOnInk(p, q)) {
+                    int px, py, qx, qy;
+                    cellOf(p, px, py);
+                    cellOf(q, qx, qy);
+                    int r = -1;
+                    for (int pad = 2; pad <= 16 && r < 0; pad *= 2) {
+                        if (!window(px, py, qx, qy, pad, 1)) break;
+                        part.clear();
+                        r = search(p, q, px, py, qx, qy, part, budget);
+                    }
+                    if (r != 1) return false;
+                    for (size_t i = 0; i < part.size(); i++)
+                        if (!fine.push(budget, part[i])) return false;
+                }
+                if (k < coarse.size() && !fine.push(budget, q)) return false;
+                p = q;
+            }
+            // pulled straight over the whole way: from each anchor to the farthest point (of the next 64) on ink
+            Pt anchor = a;
+            size_t i = 0;
+            while (i < fine.size()) {
+                size_t best = i;
+                for (size_t j = i; j < fine.size() && j < i + 64; j++)
+                    if (straightOnInk(anchor, fine[j])) best = j;
+                if (best + 1 >= fine.size() && straightOnInk(anchor, b)) break;
+                anchor = fine[best];
+                if (!out.push(budget, anchor)) return false;
+                i = best + 1;
+            }
+            return true;
+        }();
+        coarse.release();
+        part.release();
+        fine.release();
+        return ok;
+    }
+    // One window: 1 found (out filled), 0 found nothing and nothing will be found (memory), -1 not reached.
+    int search(const Pt& a, const Pt& b, int ax, int ay, int bx, int by, Vec<Pt>& out, Budget& budget) {
+        const int s = (ay / f_ - y0_) * ww_ + (ax / f_ - x0_), t = (by / f_ - y0_) * ww_ + (bx / f_ - x0_);
+        if (s == t) return f_ > 1 || straightOnInk(a, b) ? 1 : -1;   // one cell: on it (a coarse one: refine() looks closer)
+        const size_t n = static_cast<size_t>(ww_) * static_cast<size_t>(wh_);
+        std::fill(state_.data(), state_.data() + n, static_cast<uint8_t>(0));
+        // breadth first from s; state: bit 3 seen, bits 0-1 the step that reached it
+        const size_t qcap = queue_.capacity();
+        size_t qh = 0, qn = 0;
+        queue_[0] = static_cast<uint16_t>(s);
+        qn = 1;
+        state_[static_cast<size_t>(s)] = 8;
+        bool reached = false;
+        while (qn && !reached) {
+            const int c = queue_[qh];
+            qh = (qh + 1) % qcap;
+            qn--;
+            const int cx = c % ww_, cy = c / ww_;
+            for (int d = 0; d < 4; d++) {   // the four sides: the straight line between two cells' centres stays on them
+                const int nx = cx + kDx[d], ny = cy + kDy[d];
+                if (nx < 0 || ny < 0 || nx >= ww_ || ny >= wh_) continue;
+                const int nc = ny * ww_ + nx;
+                if (state_[static_cast<size_t>(nc)]) continue;
+                if (nc != t && !inked(nx, ny)) continue;
+                state_[static_cast<size_t>(nc)] = static_cast<uint8_t>(8 | d);
+                if (nc == t) {
+                    reached = true;
+                    break;
+                }
+                if (qn == qcap) return 0;   // cannot happen: a cell is queued once
+                queue_[(qh + qn) % qcap] = static_cast<uint16_t>(nc);
+                qn++;
+            }
+        }
+        if (!reached) return -1;
+        // the cells from t back to s, as centres in the map's pixels (the queue is free now)
+        size_t m = 0;
+        for (int c = t; c != s;) {
+            const int d = state_[static_cast<size_t>(c)] & 7;
+            c -= kDx[d] + kDy[d] * ww_;
+            if (c == s) break;
+            if (m == qcap) return 0;
+            queue_[m++] = static_cast<uint16_t>(c);
+        }
+        if (f_ > 1) {
+            // coarse cells: their points, for refine() to join on the map's cells
+            for (size_t i = m; i > 0; i--)
+                if (!out.push(budget, centre(queue_[i - 1]))) return 0;
+            return 1;
+        }
+        // pulled straight: from each anchor to the farthest cell the straight line reaches over ink
+        Pt anchor = a;
+        size_t i = m;   // the cells run from queue_[m - 1] (next to s) down to queue_[0] (next to t)
+        while (i > 0) {
+            size_t best = i - 1;
+            for (size_t j = i - 1, k = 0;; j--, k++) {
+                if (k >= 64) break;
+                if (straightOnInk(anchor, centre(queue_[j]))) best = j;
+                if (j == 0) break;
+            }
+            if (straightOnInk(anchor, b) && best == 0) break;
+            anchor = centre(queue_[best]);
+            if (!out.push(budget, anchor)) return 0;
+            i = best;
+        }
+        return 1;
+    }
+
+    bool inked(int x, int y) const {   // a window cell: any map cell of its f x f
+        const int mx0 = (x0_ + x) * f_, my0 = (y0_ + y) * f_;
+        for (int yy = my0; yy < std::min(my0 + f_, gh_); yy++)
+            for (int xx = mx0; xx < std::min(mx0 + f_, gw_); xx++)
+                if (ink_.dark(xx * ink_.cell(), yy * ink_.cell())) return true;
+        return false;
+    }
+    // A window cell's point: the centre of its map cell, or of a coarse
+    // cell the inked map cell nearest its centre.
+    Pt centre(int c) const {
+        const int wx = x0_ + c % ww_, wy = y0_ + c / ww_;
+        int mx = wx * f_ + f_ / 2, my = wy * f_ + f_ / 2;
+        if (f_ > 1) {
+            int best = 1 << 30;
+            for (int yy = wy * f_; yy < std::min((wy + 1) * f_, gh_); yy++)
+                for (int xx = wx * f_; xx < std::min((wx + 1) * f_, gw_); xx++) {
+                    const int d = (2 * xx + 1 - (2 * wx + 1) * f_) * (2 * xx + 1 - (2 * wx + 1) * f_) + (2 * yy + 1 - (2 * wy + 1) * f_) * (2 * yy + 1 - (2 * wy + 1) * f_);
+                    if (d < best && ink_.dark(xx * ink_.cell(), yy * ink_.cell())) {
+                        best = d;
+                        mx = xx;
+                        my = yy;
+                    }
+                }
+        }
+        const double cx = (mx + 0.5) * ink_.cell(), cy = (my + 0.5) * ink_.cell();
+        return Pt(static_cast<float>(std::min(cx, static_cast<double>(ink_.width()))), static_cast<float>(std::min(cy, static_cast<double>(ink_.height()))));
+    }
+    // On ink as blankLength() samples it (the map's own cells).
+    bool straightOnInk(const Pt& p, const Pt& q) const { return blankLength(ink_, p, q) <= 0; }
+    static constexpr int kDx[8] = {1, -1, 0, 0, 1, 1, -1, -1};
+    static constexpr int kDy[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+    const InkMap& ink_;
+    size_t cap_;
+    Buf<uint8_t> state_;
+    Buf<uint16_t> queue_;
+    int f_ = 1, x0_ = 0, y0_ = 0, ww_ = 1, wh_ = 1, gw_ = 1, gh_ = 1;
+};
+constexpr int InkPath::kDx[8];
+constexpr int InkPath::kDy[8];
+
 // ---- one tile ------------------------------------------------------------------------------------
 
-struct Cand {   // a pair candidate of odd node a: (c, a, b, kind) as the prototype sorts them
+struct Cand {   // a pair candidate of odd node a: (c, a, b) as the prototype sorts them
     double c;
     uint16_t a, b;
-    uint8_t kind;   // 0 retrace, 1 straight
+    uint8_t kind;   // 0 retrace (the only kind: odd ends are never paired by a straight join)
     uint8_t rank;   // its place in a's own sorted list
 };
 bool candLess(const Cand& x, const Cand& y) {
@@ -315,11 +577,82 @@ bool pairLess(const Pair& x, const Pair& y) {
     return x.kind < y.kind;
 }
 
+// Where a contact cuts a stroke: at u (segment index + fraction), onto node.
+struct Cut {
+    uint16_t stroke, node;
+    float u;
+};
+bool cutLess(const Cut& x, const Cut& y) {
+    if (x.stroke != y.stroke) return x.stroke < y.stroke;
+    if (x.u != y.u) return x.u < y.u;
+    return x.node < y.node;
+}
+
+// Closest points of segments p0-p1 and q0-q1 (Ericson, Real-Time Collision
+// Detection 5.1.9): their squared distance, with s and t along each.
+double segmentDistance2(const Pt& p0, const Pt& p1, const Pt& q0, const Pt& q1, double& s, double& t) {
+    const double d1x = p1.x - p0.x, d1y = p1.y - p0.y, d2x = q1.x - q0.x, d2y = q1.y - q0.y, rx = p0.x - q0.x, ry = p0.y - q0.y;
+    const double a = d1x * d1x + d1y * d1y, e = d2x * d2x + d2y * d2y, f = d2x * rx + d2y * ry;
+    if (a <= 1e-12 && e <= 1e-12) {
+        s = t = 0;
+    } else if (a <= 1e-12) {
+        s = 0;
+        t = clampT(f / e, 0.0, 1.0);
+    } else {
+        const double c = d1x * rx + d1y * ry;
+        if (e <= 1e-12) {
+            t = 0;
+            s = clampT(-c / a, 0.0, 1.0);
+        } else {
+            const double b = d1x * d2x + d1y * d2y, den = a * e - b * b;
+            s = den > 1e-12 ? clampT((b * f - c * e) / den, 0.0, 1.0) : 0.0;
+            t = (b * s + f) / e;
+            if (t < 0) {
+                t = 0;
+                s = clampT(-c / a, 0.0, 1.0);
+            } else if (t > 1) {
+                t = 1;
+                s = clampT((b - c) / a, 0.0, 1.0);
+            }
+        }
+    }
+    const double dx = p0.x + d1x * s - (q0.x + d2x * t), dy = p0.y + d1y * s - (q0.y + d2y * t);
+    return dx * dx + dy * dy;
+}
+
+// The point of a polyline at u (segment index + fraction).
+Pt pointAt(const Stroke& s, double u) {
+    if (u <= 0) return s.front();
+    const size_t i = static_cast<size_t>(u);
+    if (i + 1 >= s.size()) return s.back();
+    const double t = u - static_cast<double>(i);
+    if (t <= 0) return s[i];
+    return Pt(static_cast<float>(s[i].x + (s[i + 1].x - s[i].x) * t), static_cast<float>(s[i].y + (s[i + 1].y - s[i].y) * t));
+}
+
+// Length of a polyline from u0 to u1.
+double lengthBetween(const Stroke& s, double u0, double u1) {
+    if (u1 <= u0 || s.size() < 2) return 0;
+    const size_t i0 = static_cast<size_t>(u0), i1 = std::min(static_cast<size_t>(u1), s.size() - 1);
+    double L = 0;
+    Pt prev = pointAt(s, u0);
+    for (size_t k = i0 + 1; k <= i1; k++) {
+        L += std::hypot(static_cast<double>(s[k].x) - prev.x, static_cast<double>(s[k].y) - prev.y);
+        prev = s[k];
+    }
+    const Pt last = pointAt(s, u1);
+    L += std::hypot(static_cast<double>(last.x) - prev.x, static_cast<double>(last.y) - prev.y);
+    return L;
+}
+
 class TileRouter {
 public:
-    TileRouter(StrokeStore::Reader& rd, const InkMap& ink, const LineRouteOptions& o, int w, int h, Budget& b, Progress* p)
-        : rd_(rd), ink_(ink), o_(o), w_(w), h_(h), b_(b), p_(p) {}
-    ~TileRouter() { b_.give(ptsCharged_); }
+    TileRouter(StrokeStore::Reader& rd, InkMap& ink, InkPath* paths, const LineRouteOptions& o, int w, int h, Budget& b, Progress* p)
+        : rd_(rd), ink_(ink), paths_(paths), o_(o), w_(w), h_(h), b_(b), p_(p) {}
+    ~TileRouter() {
+        if (paths_) paths_->close();   // a tile that stopped early gives the ink paths' memory back too
+        b_.give(ptsCharged_ + otherCharged_);
+    }
 
     // Routes the strokes at off[0..count) (compacted in place to the drawable
     // ones). Nothing is emitted unless everything fitted the budget.
@@ -327,27 +660,34 @@ public:
 
 private:
     bool cancelled(size_t i) const { return p_ && (i & 63) == 0 && p_->cancelled(); }
-    // the stroke buffer's memory, counted after it grew
+    // the stroke buffers' memory, counted after they grew
     bool trackPts() {
         const size_t cap = pts_.capacity() * sizeof(Pt);
-        if (cap <= ptsCharged_) return true;
-        if (!b_.take(cap - ptsCharged_)) return false;
-        ptsCharged_ = cap;
+        if (cap > ptsCharged_) {
+            if (!b_.take(cap - ptsCharged_)) return false;
+            ptsCharged_ = cap;
+        }
+        const size_t other = other_.capacity() * sizeof(Pt);
+        if (other > otherCharged_) {
+            if (!b_.take(other - otherCharged_)) return false;
+            otherCharged_ = other;
+        }
         return true;
     }
+    bool load(uint16_t k, Stroke& into) { return rd_.loadAt(off_[k], into) && trackPts(); }
+    // A bridge's cost: the blank paper it crosses, and a little for its length.
     double cost(uint16_t a, uint16_t b) const {
-        const double ax = px_[a], ay = py_[a], bx = px_[b], by = py_[b];
-        return kPaperWeight * ink_.paper(ax, ay, bx, by) + kTimeWeight * std::hypot(bx - ax, by - ay);
+        const Pt pa(px_[a], py_[a]), pb(px_[b], py_[b]);
+        return kPaperWeight * blankLength(ink_, pa, pb) + kTimeWeight * std::hypot(static_cast<double>(px_[b]) - px_[a], static_cast<double>(py_[b]) - py_[a]);
     }
     uint16_t endA(size_t e) const { return e < base_ ? ea_[e] : ea_[copy_[e - base_]]; }
     uint16_t endB(size_t e) const { return e < base_ ? eb_[e] : eb_[copy_[e - base_]]; }
-    // V.polylen of an edge of the graph the pairs are found on (strokes and joins)
-    float edgeLen(size_t e) const {
-        if (e < n_) return len_[e];
-        return std::hypot(px_[eb_[e]] - px_[ea_[e]], py_[eb_[e]] - py_[ea_[e]]);
-    }
+    // Length of an edge of the graph the pairs are found on (pieces of strokes and bridges).
+    float edgeLen(size_t e) const { return len_[e]; }
 
     Status build(uint32_t* off, size_t count);
+    Status contacts(Buf<int16_t>& box, Vec<Pt>& made);
+    Status pieces();
     Status components();
     Status joins();
     Status pairs(const Pt* entry);
@@ -355,10 +695,16 @@ private:
     Status walk(const Pt* entry, const std::function<bool(const Pt&)>& emit);
 
 public:
-    double paper_ = 0;   // bare paper the joins of the line cross
+    double blank_ = 0;         // blank paper the bridges and the way in cross
+    double bridgeLength_ = 0;  // length of the bridges and the way in
+    bool firstLine_ = false;   // the tile the line starts with (no way in)
+    double retraced_ = 0;      // length drawn a second time
+    size_t bridges_ = 0;       // bridges drawn (joins of parts and the way in, when not over ink)
+    size_t contacts_ = 0;      // strokes cut where they touch another
+    size_t gaps_ = 0;          // parts joined across a narrow gap (counted as bridges over blank paper)
 
 private:
-    // Dijkstra over the strokes and joins (edges < gEdges_), settling one node at a time.
+    // Dijkstra over the pieces and bridges (edges < gEdges_), settling one node at a time.
     bool dijkstraAlloc();
     void dijkstraStart(uint16_t s);
     uint16_t dijkstraNext(double& d);
@@ -368,29 +714,42 @@ private:
 
     // pair candidates of odd node a among the nodes still to pair
     int candidates(uint16_t a, Cand* out);
+    // the points of edge e (a piece or a bridge), in the walk's direction, after its first
+    bool emitEdge(size_t e, bool forward, const std::function<bool(const Pt&)>& put);
 
     StrokeStore::Reader& rd_;
-    const InkMap& ink_;
+    InkMap& ink_;
+    InkPath* paths_;
     const LineRouteOptions& o_;
     int w_, h_;
     Budget& b_;
     Progress* p_;
-    Stroke pts_;
-    size_t ptsCharged_ = 0;
+    Stroke pts_, other_;
+    size_t ptsCharged_ = 0, otherCharged_ = 0;
 
     const uint32_t* off_ = nullptr;
-    size_t n_ = 0;          // strokes (edges 0 .. n-1)
+    size_t n_ = 0;          // strokes
     size_t N_ = 0;          // nodes
+    size_t P_ = 0;          // pieces of strokes (edges 0 .. P-1)
     size_t ncomp_ = 0;
     size_t maxPoints_ = 0;
-    Buf<float> len_;        // per stroke
+    Buf<float> slen_;       // per stroke: its length
+    Buf<uint16_t> snp_;     // per stroke: its points
+    Buf<uint16_t> send_;    // per stroke: its two end nodes
+    Vec<Cut> cuts_;         // contacts, sorted by stroke and place
     Buf<float> px_, py_;    // node positions
     Buf<uint16_t> comp_;    // per node: its part before the joins
-    Buf<uint16_t> ea_, eb_;  // edges' nodes: strokes, joins, pair joins
+    Buf<uint16_t> pk_;      // per piece: its stroke
+    Buf<float> pu0_, pu1_;  // per piece: where it starts and ends on the stroke
+    Buf<float> len_;        // per edge: its length
+    Buf<uint16_t> ea_, eb_;  // edges' nodes: pieces, then bridges
     size_t edges_ = 0;      // edges in ea_/eb_
-    size_t gEdges_ = 0;     // strokes + joins: the graph of the retraces
+    size_t gEdges_ = 0;     // pieces + bridges: the graph of the retraces
     size_t base_ = 0;       // first retraced edge (= edges_ when they are added)
     Vec<uint16_t> copy_;    // retraced edges: the edge drawn again
+    Vec<uint32_t> bStart_;  // per bridge: its first inner point in bPts_ (and one past the last)
+    Vec<uint8_t> bBlank_;   // per bridge: 1 when it crosses blank paper (no ink connects its ends), counted
+    Vec<Pt> bPts_;          // the bridges' inner points (a bridge over ink follows it)
     Vec<Pair> pairs_;
     Buf<uint16_t> deg_;
     NodeGrid grid_;
@@ -409,12 +768,13 @@ private:
     Buf<uint16_t> matched_;
     Buf<uint8_t> inTodo_;
     size_t todoN_ = 0;
-    int per_ = 1, kStraight_ = 1;
+    int per_ = 1;
 };
 
 constexpr uint16_t kSettled = 0xFFFE;
 
 Status TileRouter::route(uint32_t* off, size_t count, const Pt* entry, const std::function<bool(const Pt&)>& emit, LineTileStats& st) {
+    firstLine_ = entry == nullptr;
     Status s = build(off, count);
     if (!s.ok() || n_ == 0) return s;
     st.edgesDrawn = n_;
@@ -427,31 +787,51 @@ Status TileRouter::route(uint32_t* off, size_t count, const Pt* entry, const std
     if (!(s = retrace()).ok()) return s;
     st.retraced = copy_.size();
     st.edgesTotal = edges_ + copy_.size();
+    st.joins = edges_ - P_;
     s = walk(entry, emit);
-    st.paper = paper_;
+    st.paper = blank_;
+    st.bridges = bridges_;
+    st.bridgeLength = bridgeLength_;
+    st.retracedLength = retraced_;
+    st.contacts = contacts_;
+    st.gaps = gaps_;
     return s;
 }
 
-// Reads the strokes, merges their ends into nodes, makes the stroke edges.
+// Reads the strokes, merges their ends into nodes, cuts them where they touch
+// one another (a contact is a node), and makes the pieces between the nodes.
 Status TileRouter::build(uint32_t* off, size_t count) {
-    // lengths and ends (1/8 pixel); strokes the prototype leaves out are dropped
-    Buf<int16_t> ex, ey;
-    if (!len_.alloc(b_, count) || !ex.alloc(b_, 2 * count) || !ey.alloc(b_, 2 * count)) return tooLarge();
+    // ends (1/8 pixel) and boxes (1/8 pixel); strokes shorter than 0.001 pixel are dropped
+    Buf<int16_t> ex, ey, box;
+    if (!slen_.alloc(b_, count) || !snp_.alloc(b_, count) || !ex.alloc(b_, 2 * count) || !ey.alloc(b_, 2 * count) || !box.alloc(b_, 4 * count))
+        return tooLarge();
     size_t n = 0;
     for (size_t k = 0; k < count; k++) {
         if (cancelled(k)) return cancelledStatus();
         if (!rd_.loadAt(off[k], pts_)) return readFailed();
         if (!trackPts()) return tooLarge();
-        if (pts_.size() < 2) continue;
+        if (pts_.size() < 2 || pts_.size() > 0xFFFF) continue;
         const float L = polylen(pts_);
         if (static_cast<double>(L) < 1e-3) continue;
         maxPoints_ = std::max(maxPoints_, pts_.size());
         off[n] = off[k];
-        len_[n] = L;
+        slen_[n] = L;
+        snp_[n] = static_cast<uint16_t>(pts_.size());
         ex[2 * n] = static_cast<int16_t>(eighths(pts_.front().x));
         ey[2 * n] = static_cast<int16_t>(eighths(pts_.front().y));
         ex[2 * n + 1] = static_cast<int16_t>(eighths(pts_.back().x));
         ey[2 * n + 1] = static_cast<int16_t>(eighths(pts_.back().y));
+        float x0 = pts_[0].x, y0 = pts_[0].y, x1 = x0, y1 = y0;
+        for (const Pt& q : pts_) {
+            x0 = std::min(x0, q.x);
+            y0 = std::min(y0, q.y);
+            x1 = std::max(x1, q.x);
+            y1 = std::max(y1, q.y);
+        }
+        box[4 * n] = static_cast<int16_t>(std::floor(x0 * kStrokeIrScale));
+        box[4 * n + 1] = static_cast<int16_t>(std::floor(y0 * kStrokeIrScale));
+        box[4 * n + 2] = static_cast<int16_t>(std::ceil(x1 * kStrokeIrScale));
+        box[4 * n + 3] = static_cast<int16_t>(std::ceil(y1 * kStrokeIrScale));
         n++;
     }
     off_ = off;
@@ -481,8 +861,21 @@ Status TileRouter::build(uint32_t* off, size_t count) {
     size_t N = 0;
     for (size_t i = 0; i < ends; i++) parent[i] = parent[i] == i ? static_cast<uint16_t>(N++) : parent[parent[i]];
     N_ = N;
-    // positions: the mean of the ends
+    if (!send_.alloc(b_, ends)) return tooLarge();
+    for (size_t i = 0; i < ends; i++) send_[i] = parent[i];
+    parent.release();
+    Vec<Pt> made;   // the contact nodes' positions (nodes N_ ...)
+    Status s = contacts(box, made);
+    if (!s.ok()) return s;
+    box.release();
+    // the second stroke's buffer is only for the contacts: given back now
+    Stroke().swap(other_);
+    b_.give(otherCharged_);
+    otherCharged_ = 0;
+    // positions: the mean of the ends, then the contacts
     {
+        const size_t Nall = N_ + made.size();
+        if (!px_.alloc(b_, Nall) || !py_.alloc(b_, Nall)) return tooLarge();
         Buf<int32_t> sx, sy;
         Buf<uint16_t> cnt;
         if (!sx.alloc(b_, N) || !sy.alloc(b_, N) || !cnt.alloc(b_, N)) return tooLarge();
@@ -490,25 +883,320 @@ Status TileRouter::build(uint32_t* off, size_t count) {
         sy.fill(0);
         cnt.fill(0);
         for (size_t i = 0; i < ends; i++) {
-            sx[parent[i]] += ex[i];
-            sy[parent[i]] += ey[i];
-            cnt[parent[i]]++;
+            sx[send_[i]] += ex[i];
+            sy[send_[i]] += ey[i];
+            cnt[send_[i]]++;
         }
-        ex.release();
-        ey.release();
-        if (!px_.alloc(b_, N) || !py_.alloc(b_, N)) return tooLarge();
         for (size_t i = 0; i < N; i++) {
             px_[i] = static_cast<float>(static_cast<double>(sx[i]) / kStrokeIrScale / cnt[i]);
             py_[i] = static_cast<float>(static_cast<double>(sy[i]) / kStrokeIrScale / cnt[i]);
         }
+        for (size_t i = 0; i < made.size(); i++) {
+            px_[N + i] = made[i].x;
+            py_[N + i] = made[i].y;
+        }
+        N_ = Nall;
     }
-    // stroke edges (room for the joins, fewer than N, and the pair joins, at most N / 2)
-    if (!ea_.alloc(b_, n + N + N / 2 + 1) || !eb_.alloc(b_, n + N + N / 2 + 1)) return tooLarge();
-    for (size_t k = 0; k < n; k++) {
-        ea_[k] = parent[2 * k];
-        eb_[k] = parent[2 * k + 1];
+    ex.release();
+    ey.release();
+    made.release();
+    return pieces();
+}
+
+// Where strokes touch one another away from their ends (they cross, or one's
+// end lies on the other, within o_.contact pixels), both are cut there and
+// the cuts are one node, so that the graph is connected wherever the ink is.
+// The strokes are compared pairwise where their boxes overlap. Every contact
+// that connects what was apart is kept; of the others (shortcuts for the
+// retraces) at most a quarter as many as there are strokes.
+Status TileRouter::contacts(Buf<int16_t>& box, Vec<Pt>& made) {
+    const double eps = std::max(0.25, o_.contact), eps2 = eps * eps;
+    const int pad = static_cast<int>(std::ceil(eps * kStrokeIrScale));
+    const size_t optionalCap = n_ / 4, nodeCap = kNone - 2;
+    size_t optional = 0;
+    // the parts so far (union-find over the nodes; grows with the contact nodes)
+    Vec<uint16_t> part;
+    if (!part.reserve(b_, N_ + 16)) return tooLarge();
+    for (size_t i = 0; i < N_; i++) (void)part.push(b_, static_cast<uint16_t>(i));
+    for (size_t k = 0; k < n_; k++) MinUnion{part.begin()}.join(send_[2 * k], send_[2 * k + 1]);
+    Buf<uint16_t> order;
+    if (!order.alloc(b_, n_)) return tooLarge();
+    for (size_t k = 0; k < n_; k++) order[k] = static_cast<uint16_t>(k);
+    std::sort(order.data(), order.data() + n_, [&](uint16_t a, uint16_t b) { return box[4 * a] != box[4 * b] ? box[4 * a] < box[4 * b] : a < b; });
+    size_t checks = 0;
+    for (size_t oi = 0; oi < n_; oi++) {
+        const uint16_t i = order[oi];
+        bool loadedI = false;
+        for (size_t oj = oi + 1; oj < n_; oj++) {
+            const uint16_t j = order[oj];
+            if (box[4 * j] > box[4 * i + 2] + pad) break;
+            if (box[4 * j + 1] > box[4 * i + 3] + pad || box[4 * j + 3] < box[4 * i + 1] - pad) continue;
+            if (cancelled(++checks)) return cancelledStatus();
+            if (!loadedI) {
+                if (!load(i, pts_)) return rd_.failed() ? readFailed() : tooLarge();
+                loadedI = true;
+            }
+            if (!load(j, other_)) return rd_.failed() ? readFailed() : tooLarge();
+            const Stroke& A = pts_;
+            const Stroke& B = other_;
+            const float bx0 = static_cast<float>(box[4 * j]) / kStrokeIrScale - static_cast<float>(eps), bx1 = static_cast<float>(box[4 * j + 2]) / kStrokeIrScale + static_cast<float>(eps);
+            const float by0 = static_cast<float>(box[4 * j + 1]) / kStrokeIrScale - static_cast<float>(eps), by1 = static_cast<float>(box[4 * j + 3]) / kStrokeIrScale + static_cast<float>(eps);
+            Pt lastHit;
+            bool haveLast = false;
+            for (size_t a = 0; a + 1 < A.size(); a++) {
+                const Pt &p0 = A[a], &p1 = A[a + 1];
+                if (std::max(p0.x, p1.x) < bx0 || std::min(p0.x, p1.x) > bx1 || std::max(p0.y, p1.y) < by0 || std::min(p0.y, p1.y) > by1) continue;
+                for (size_t c = 0; c + 1 < B.size(); c++) {
+                    const Pt &q0 = B[c], &q1 = B[c + 1];
+                    if (std::max(q0.x, q1.x) < std::min(p0.x, p1.x) - eps || std::min(q0.x, q1.x) > std::max(p0.x, p1.x) + eps ||
+                        std::max(q0.y, q1.y) < std::min(p0.y, p1.y) - eps || std::min(q0.y, q1.y) > std::max(p0.y, p1.y) + eps)
+                        continue;
+                    double sa, tb;
+                    if (segmentDistance2(p0, p1, q0, q1, sa, tb) > eps2) continue;
+                    const Pt pa(static_cast<float>(p0.x + (p1.x - p0.x) * sa), static_cast<float>(p0.y + (p1.y - p0.y) * sa));
+                    const Pt pb(static_cast<float>(q0.x + (q1.x - q0.x) * tb), static_cast<float>(q0.y + (q1.y - q0.y) * tb));
+                    // one contact for a run of touching segments (strokes that run together)
+                    if (haveLast && dist(lastHit, pa) < 4 * eps) continue;
+                    lastHit = pa;
+                    haveLast = true;
+                    // a contact at a stroke's end is that end's node
+                    double ua = static_cast<double>(a) + sa, ub = static_cast<double>(c) + tb;
+                    int na = -1, nb = -1;
+                    if (dist(pa, A.front()) <= eps) na = send_[2 * i], ua = 0;
+                    else if (dist(pa, A.back()) <= eps) na = send_[2 * i + 1], ua = static_cast<double>(A.size() - 1);
+                    if (dist(pb, B.front()) <= eps) nb = send_[2 * j], ub = 0;
+                    else if (dist(pb, B.back()) <= eps) nb = send_[2 * j + 1], ub = static_cast<double>(B.size() - 1);
+                    if (na >= 0 && na == nb) continue;
+                    const uint16_t ra = MinUnion{part.begin()}.find(na >= 0 ? static_cast<uint16_t>(na) : send_[2 * i]);
+                    const uint16_t rb = MinUnion{part.begin()}.find(nb >= 0 ? static_cast<uint16_t>(nb) : send_[2 * j]);
+                    const bool connects = ra != rb;
+                    if (!connects && optional >= optionalCap) continue;
+                    uint16_t node;
+                    if (na >= 0) node = static_cast<uint16_t>(na);
+                    else if (nb >= 0) node = static_cast<uint16_t>(nb);
+                    else {
+                        if (part.size() >= nodeCap) continue;
+                        node = static_cast<uint16_t>(part.size());
+                        if (!part.push(b_, node) || !made.push(b_, Pt((pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f))) return tooLarge();
+                    }
+                    if (na >= 0 && nb >= 0) {
+                        // two ends: one node (B's end cut onto A's end node)
+                        if (!cuts_.push(b_, Cut{j, node, static_cast<float>(ub)})) return tooLarge();
+                    } else {
+                        if (na < 0 && !cuts_.push(b_, Cut{i, node, static_cast<float>(ua)})) return tooLarge();
+                        if (nb < 0 && !cuts_.push(b_, Cut{j, node, static_cast<float>(ub)})) return tooLarge();
+                    }
+                    const MinUnion u{part.begin()};
+                    u.join(node, ra);
+                    u.join(node, rb);
+                    if (!connects) optional++;
+                    contacts_++;
+                }
+            }
+        }
     }
-    edges_ = n;
+    // Parts that nearly touch (strokes traced from one line of the picture
+    // that the tracer left apart, a hatch ending short of its outline, a
+    // ray beside its sun) are joined across the gap at their closest points:
+    // the line jumps the gap there (counted as blank paper, the shortest
+    // bridge between the two) and goes on over the strokes, instead of a
+    // bridge between two stroke ends or a way over the ink map's cells,
+    // which strays from the strokes by up to a cell.
+    // Passes of growing reach (o_.gap, then 1.5 times more up to
+    // o_.gapReach): a part is joined to a near one first, and each pass
+    // sweeps only the pairs of strokes still apart. Parts farther apart are
+    // bridged by joins().
+    const double reach = std::max(o_.gap, o_.gapReach);
+    for (double near = o_.gap; o_.gap > eps; near = std::min(reach, near * 1.5)) {
+        const double near2 = near * near;
+        const int npad = static_cast<int>(std::ceil(near * kStrokeIrScale));
+        {
+            // one sweep: each pair of strokes of different parts it meets is joined at its closest points
+            for (size_t oi = 0; oi < n_; oi++) {
+                const uint16_t i = order[oi];
+                bool loadedI = false;
+                for (size_t oj = oi + 1; oj < n_; oj++) {
+                    const uint16_t j = order[oj];
+                    if (box[4 * j] > box[4 * i + 2] + npad) break;
+                    if (box[4 * j + 1] > box[4 * i + 3] + npad || box[4 * j + 3] < box[4 * i + 1] - npad) continue;
+                    const MinUnion u{part.begin()};
+                    if (u.find(send_[2 * i]) == u.find(send_[2 * j])) continue;
+                    if (cancelled(++checks)) return cancelledStatus();
+                    if (!loadedI) {
+                        if (!load(i, pts_)) return rd_.failed() ? readFailed() : tooLarge();
+                        loadedI = true;
+                    }
+                    if (!load(j, other_)) return rd_.failed() ? readFailed() : tooLarge();
+                    const Stroke& A = pts_;
+                    const Stroke& B = other_;
+                    double best = near2, bua = 0, bub = 0;
+                    bool found = false;
+                    for (size_t a = 0; a + 1 < A.size(); a++) {
+                        const Pt &p0 = A[a], &p1 = A[a + 1];
+                        for (size_t c = 0; c + 1 < B.size(); c++) {
+                            const Pt &q0 = B[c], &q1 = B[c + 1];
+                            if (std::max(q0.x, q1.x) < std::min(p0.x, p1.x) - near || std::min(q0.x, q1.x) > std::max(p0.x, p1.x) + near ||
+                                std::max(q0.y, q1.y) < std::min(p0.y, p1.y) - near || std::min(q0.y, q1.y) > std::max(p0.y, p1.y) + near)
+                                continue;
+                            double sa, tb;
+                            const double d2 = segmentDistance2(p0, p1, q0, q1, sa, tb);
+                            if (d2 < best) {
+                                best = d2;
+                                bua = static_cast<double>(a) + sa;
+                                bub = static_cast<double>(c) + tb;
+                                found = true;
+                            }
+                        }
+                    }
+                    if (!found) continue;
+                    // the two closest points become nodes (a stroke's end is its node), joined as one
+                    const Pt pa = pointAt(A, bua), pb = pointAt(B, bub);
+                    int na = -1, nb = -1;
+                    if (dist(pa, A.front()) <= eps) na = send_[2 * i], bua = 0;
+                    else if (dist(pa, A.back()) <= eps) na = send_[2 * i + 1], bua = static_cast<double>(A.size() - 1);
+                    if (dist(pb, B.front()) <= eps) nb = send_[2 * j], bub = 0;
+                    else if (dist(pb, B.back()) <= eps) nb = send_[2 * j + 1], bub = static_cast<double>(B.size() - 1);
+                    uint16_t node;
+                    if (na >= 0) node = static_cast<uint16_t>(na);
+                    else if (nb >= 0) node = static_cast<uint16_t>(nb);
+                    else {
+                        if (part.size() >= nodeCap) continue;
+                        node = static_cast<uint16_t>(part.size());
+                        if (!part.push(b_, node) || !made.push(b_, Pt((pa.x + pb.x) * 0.5f, (pa.y + pb.y) * 0.5f))) return tooLarge();
+                    }
+                    if (na < 0 && !cuts_.push(b_, Cut{i, node, static_cast<float>(bua)})) return tooLarge();
+                    if (nb < 0 && !cuts_.push(b_, Cut{j, node, static_cast<float>(bub)})) return tooLarge();
+                    if (na >= 0 && nb >= 0 && !cuts_.push(b_, Cut{j, node, static_cast<float>(bub)})) return tooLarge();
+                    const uint16_t ra = MinUnion{part.begin()}.find(send_[2 * i]), rb = MinUnion{part.begin()}.find(send_[2 * j]);
+                    const MinUnion uu{part.begin()};
+                    uu.join(node, ra);
+                    uu.join(node, rb);
+                    const double g = std::sqrt(best);
+                    if (g > eps) {
+                        // the jump across the gap: blank paper, counted
+                        gaps_++;
+                        bridges_++;
+                        bridgeLength_ += g;
+                        blank_ += g;
+                    }
+                    contacts_++;
+                }
+            }
+        }
+        if (near >= reach) break;
+    }
+    // The line's very start: the point of the strokes with the best way in
+    // (o_.entryCost) is made a node, so a tile whose line is closed (an
+    // outline) starts there instead of at a stroke's end.
+    if (firstLine_ && o_.entryCost && part.size() < nodeCap) {
+        double best = kInf;
+        uint16_t bs = 0;
+        size_t bi = 0;
+        for (size_t k = 0; k < n_; k++) {
+            if (!load(static_cast<uint16_t>(k), pts_)) return rd_.failed() ? readFailed() : tooLarge();
+            for (size_t i = 0; i < pts_.size(); i++) {
+                const double c = o_.entryCost(pts_[i]);
+                if (c < best) {
+                    best = c;
+                    bs = static_cast<uint16_t>(k);
+                    bi = i;
+                }
+            }
+        }
+        if (best < kInf && load(bs, pts_) && bi > 0 && bi + 1 < pts_.size() && dist(pts_[bi], pts_.front()) > 1.0f && dist(pts_[bi], pts_.back()) > 1.0f) {
+            const uint16_t node = static_cast<uint16_t>(part.size());
+            if (!part.push(b_, node) || !made.push(b_, pts_[bi]) || !cuts_.push(b_, Cut{bs, node, static_cast<float>(bi)})) return tooLarge();
+        }
+    }
+    std::sort(cuts_.begin(), cuts_.end(), cutLess);
+    return Status::Ok();
+}
+
+// The pieces: each stroke cut at its contacts. A cut at a stroke's end (two
+// ends that touch) makes that end's node the cut's: the nodes are merged.
+Status TileRouter::pieces() {
+    // nodes merged where a cut lies on a stroke's end, or two cuts lie on one place
+    Buf<uint16_t> same;
+    if (!same.alloc(b_, N_)) return tooLarge();
+    for (size_t i = 0; i < N_; i++) same[i] = static_cast<uint16_t>(i);
+    MinUnion u{same.data()};
+    size_t pieces = 0;
+    for (size_t k = 0, c = 0; k < n_; k++) {
+        const double end = static_cast<double>(snp_[k] - 1);
+        double at = 0;
+        uint16_t from = send_[2 * k];
+        for (; c < cuts_.size() && cuts_[c].stroke == k; c++) {
+            const Cut& q = cuts_[c];
+            if (q.u <= 1e-6) {
+                u.join(from, q.node);
+                continue;
+            }
+            if (q.u >= end - 1e-6) {
+                u.join(send_[2 * k + 1], q.node);
+                continue;
+            }
+            if (q.u - at <= 1e-6) {
+                u.join(from, q.node);
+                continue;
+            }
+            pieces++;
+            at = q.u;
+            from = q.node;
+        }
+        pieces++;
+    }
+    // renumber the merged nodes by their smallest member
+    Buf<uint16_t> to;
+    if (!to.alloc(b_, N_)) return tooLarge();
+    size_t N = 0;
+    for (size_t i = 0; i < N_; i++) {
+        const uint16_t r = u.find(static_cast<uint16_t>(i));
+        to[i] = r == i ? static_cast<uint16_t>(N++) : to[r];
+    }
+    for (size_t i = 0; i < N_; i++)
+        if (u.find(static_cast<uint16_t>(i)) == i) {
+            px_[to[i]] = px_[i];
+            py_[to[i]] = py_[i];
+        }
+    // pieces (room for the bridges, fewer than N)
+    P_ = pieces;
+    const size_t edgeRoom = P_ + N + 1;
+    if (edgeRoom >= kNone) return tooLarge();
+    if (!pk_.alloc(b_, P_) || !pu0_.alloc(b_, P_) || !pu1_.alloc(b_, P_) || !len_.alloc(b_, edgeRoom) || !ea_.alloc(b_, edgeRoom) || !eb_.alloc(b_, edgeRoom))
+        return tooLarge();
+    size_t e = 0;
+    for (size_t k = 0, c = 0; k < n_; k++) {
+        const double end = static_cast<double>(snp_[k] - 1);
+        double at = 0;
+        uint16_t from = to[send_[2 * k]];
+        const bool cut = c < cuts_.size() && cuts_[c].stroke == k;
+        if (cut && !load(static_cast<uint16_t>(k), pts_)) return rd_.failed() ? readFailed() : tooLarge();
+        for (; c < cuts_.size() && cuts_[c].stroke == k; c++) {
+            const Cut& q = cuts_[c];
+            if (q.u <= 1e-6 || q.u >= end - 1e-6 || q.u - at <= 1e-6) continue;
+            pk_[e] = static_cast<uint16_t>(k);
+            pu0_[e] = static_cast<float>(at);
+            pu1_[e] = q.u;
+            len_[e] = static_cast<float>(lengthBetween(pts_, at, q.u));
+            ea_[e] = from;
+            eb_[e] = to[q.node];
+            e++;
+            at = q.u;
+            from = to[q.node];
+        }
+        pk_[e] = static_cast<uint16_t>(k);
+        pu0_[e] = static_cast<float>(at);
+        pu1_[e] = static_cast<float>(end);
+        len_[e] = at == 0 ? slen_[k] : static_cast<float>(lengthBetween(pts_, at, end));
+        ea_[e] = from;
+        eb_[e] = to[send_[2 * k + 1]];
+        e++;
+    }
+    N_ = N;
+    edges_ = P_;
+    cuts_.release();
+    send_.release();
+    slen_.release();
     return Status::Ok();
 }
 
@@ -517,7 +1205,7 @@ Status TileRouter::components() {
     if (!p.alloc(b_, N_) || !comp_.alloc(b_, N_)) return tooLarge();
     for (size_t i = 0; i < N_; i++) p[i] = static_cast<uint16_t>(i);
     MinUnion u{p.data()};
-    for (size_t e = 0; e < n_; e++) u.join(ea_[e], eb_[e]);
+    for (size_t e = 0; e < P_; e++) u.join(ea_[e], eb_[e]);
     size_t c = 0;
     for (size_t i = 0; i < N_; i++) {
         const uint16_t r = u.find(static_cast<uint16_t>(i));
@@ -527,9 +1215,11 @@ Status TileRouter::components() {
     return Status::Ok();
 }
 
-// The cheapest joins between the parts (the prototype's Kruskal over each
-// node's 12 nearest, then the smallest group joined to its cheapest
-// neighbour until one is left).
+// The parts that no ink connects in this tile are joined by the bridges that
+// cross the least blank paper (a minimum spanning tree over each node's 12
+// nearest, then the smallest group joined to its cheapest neighbour until one
+// is left). A bridge goes over ink when ink outside the tile connects its ends
+// (InkPath); only otherwise is it a straight line over blank paper.
 Status TileRouter::joins() {
     if (!grid_.build(b_, px_.data(), py_.data(), N_, w_, h_)) return tooLarge();
     Buf<uint16_t> cuP;
@@ -577,28 +1267,9 @@ Status TileRouter::joins() {
             }
             if (!any) break;
         }
-        // in the order Kruskal took them
-        {
-            Buf<double> c;
-            Buf<uint16_t> ord;
-            if (!c.alloc(b_, found.size()) || !ord.alloc(b_, found.size())) return tooLarge();
-            for (size_t i = 0; i < found.size(); i++) {
-                c[i] = cost(static_cast<uint16_t>(found[i] >> 16), static_cast<uint16_t>(found[i] & 0xFFFF));
-                ord[i] = static_cast<uint16_t>(i);
-            }
-            std::sort(ord.data(), ord.data() + found.size(), [&](uint16_t x, uint16_t y) {
-                if (c[x] != c[y]) return c[x] < c[y];
-                return found[x] < found[y];   // (a, b)
-            });
-            Buf<uint32_t> sorted;
-            if (!sorted.alloc(b_, found.size())) return tooLarge();
-            for (size_t i = 0; i < found.size(); i++) sorted[i] = found[ord[i]];
-            for (size_t i = 0; i < found.size(); i++) found[i] = sorted[i];
-        }
     }
     // groups still apart: the smallest (first on a tie) joined to its cheapest neighbour
     {
-        // groups in the prototype's dict order, members in its list order
         Buf<uint16_t> next, gKey, gHead, gTail, gSize, gOrder;
         size_t groups = 0;
         if (!next.alloc(b_, N_) || !gKey.alloc(b_, ncomp_) || !gHead.alloc(b_, ncomp_) || !gTail.alloc(b_, ncomp_) ||
@@ -625,7 +1296,7 @@ Status TileRouter::joins() {
             next[a] = kNone;
             gSize[g]++;
         }
-        size_t live = groups;   // gOrder[0..live) in dict order
+        size_t live = groups;
         Buf<uint16_t> nb;
         Buf<double> nd;
         while (live > 1) {
@@ -660,7 +1331,6 @@ Status TileRouter::joins() {
             if (!found.push(b_, (static_cast<uint32_t>(ba) << 16) | bb)) return tooLarge();
             const uint16_t gb = slotOf[cu.find(comp_[bb])];
             cu.join(key, gKey[gb]);
-            // merged = ga's members then gb's, appended at the end of the order
             next[gTail[g]] = gHead[gb];
             gTail[g] = gTail[gb];
             gSize[g] = static_cast<uint16_t>(gSize[g] + gSize[gb]);
@@ -676,17 +1346,61 @@ Status TileRouter::joins() {
             live = w;
         }
     }
-    for (size_t i = 0; i < found.size(); i++) {
-        ea_[edges_] = static_cast<uint16_t>(found[i] >> 16);
-        eb_[edges_] = static_cast<uint16_t>(found[i] & 0xFFFF);
-        edges_++;
+    // the bridges, in the order of their cost; each over ink where ink connects its ends
+    {
+        Buf<double> c;
+        Buf<uint16_t> ord;
+        if (!c.alloc(b_, found.size()) || !ord.alloc(b_, found.size())) return tooLarge();
+        for (size_t i = 0; i < found.size(); i++) {
+            c[i] = cost(static_cast<uint16_t>(found[i] >> 16), static_cast<uint16_t>(found[i] & 0xFFFF));
+            ord[i] = static_cast<uint16_t>(i);
+        }
+        std::sort(ord.data(), ord.data() + found.size(), [&](uint16_t x, uint16_t y) {
+            if (c[x] != c[y]) return c[x] < c[y];
+            return found[x] < found[y];
+        });
+        if (!bStart_.reserve(b_, found.size() + 1) || !bBlank_.reserve(b_, found.size() + 1)) return tooLarge();
+        // the ink paths' memory: a tile that cannot have it is routed in parts, its bridges never made straight for want of it
+        if (paths_ && !found.empty() && !paths_->open(b_)) return tooLarge();
+        Vec<Pt> way;
+        for (size_t i = 0; i < found.size(); i++) {
+            const uint32_t f = found[ord[i]];
+            const uint16_t a = static_cast<uint16_t>(f >> 16), b = static_cast<uint16_t>(f & 0xFFFF);
+            const Pt pa(px_[a], py_[a]), pb(px_[b], py_[b]);
+            if (!bStart_.push(b_, static_cast<uint32_t>(bPts_.size()))) return tooLarge();
+            double L = dist(pa, pb);
+            const double blank = blankLength(ink_, pa, pb);
+            const bool overInk = blank > 0 && paths_ && paths_->find(pa, pb, way, b_);
+            if (!bBlank_.push(b_, blank > 0 && !overInk ? 1 : 0)) return tooLarge();
+            if (blank > 0 && !overInk) {
+                bridges_++;
+                bridgeLength_ += L;
+            }
+            if (overInk) {
+                L = 0;
+                Pt prev = pa;
+                for (size_t q = 0; q < way.size(); q++) {
+                    if (!bPts_.push(b_, way[q])) return tooLarge();
+                    L += dist(prev, way[q]);
+                    prev = way[q];
+                }
+                L += dist(prev, pb);
+            }
+            ea_[edges_] = a;
+            eb_[edges_] = b;
+            len_[edges_] = static_cast<float>(L);
+            edges_++;
+        }
+        if (!bStart_.push(b_, static_cast<uint32_t>(bPts_.size()))) return tooLarge();
+        way.release();
+        if (paths_) paths_->close();
     }
     gEdges_ = edges_;
     return Status::Ok();
 }
 
 bool TileRouter::dijkstraAlloc() {
-    // the graph: every stroke and join, loops left out
+    // the graph: every piece and bridge, loops left out
     if (!gStart_.alloc(b_, N_ + 1)) return false;
     gStart_.fill(0);
     size_t m = 0;
@@ -791,8 +1505,7 @@ uint16_t TileRouter::dijkstraNext(double& d) {
     return u;
 }
 
-// Odd node a's candidates among the nodes to pair, sorted as the prototype's
-// list sorts them: its per nearest along the lines, then its straight ones.
+// Odd node a's candidates among the nodes to pair: its per_ nearest along the lines.
 int TileRouter::candidates(uint16_t a, Cand* out) {
     int m = 0;
     const int k2 = static_cast<int>(std::min<size_t>(static_cast<size_t>(per_), todoN_ - 1));
@@ -806,21 +1519,13 @@ int TileRouter::candidates(uint16_t a, Cand* out) {
             got++;
         }
     }
-    if (todoN_ > 1) {
-        const int kq = static_cast<int>(std::min<size_t>(static_cast<size_t>(kStraight_), todoN_));
-        uint16_t nb[8];
-        double nd[8];
-        const int c = grid_.nearest(px_[a], py_[a], kq, [this](uint16_t i) { return inTodo_[i] != 0; }, nb, nd);
-        for (int j = 0; j < c; j++)
-            if (nb[j] != a) out[m++] = Cand{cost(a, nb[j]), a, nb[j], 1, 0};
-    }
     std::sort(out, out + m, candLess);
     for (int i = 0; i < m; i++) out[i].rank = static_cast<uint8_t>(i);
     return m;
 }
 
-// The odd nodes paired: retrace or straight join, cheapest first; the pair
-// left open; the straight pair joins added.
+// The odd nodes paired, each pair by going back along the lines (a retrace),
+// cheapest first: first within o_.reach, then however far; the pair left open.
 Status TileRouter::pairs(const Pt* entry) {
     if (!deg_.alloc(b_, N_)) return tooLarge();
     deg_.fill(0);
@@ -839,8 +1544,6 @@ Status TileRouter::pairs(const Pt* entry) {
         if (deg_[i] & 1) todo[t++] = static_cast<uint16_t>(i);
     todoN_ = t;
     per_ = clampT(o_.candidates, 1, 8);
-    kStraight_ = std::min(8, per_);
-    limit_ = o_.reach;
     if (!dijkstraAlloc()) return tooLarge();
     if (!pairs_.reserve(b_, odd / 2 + 1)) return tooLarge();
     auto match = [&](const Cand& c) {
@@ -853,7 +1556,12 @@ Status TileRouter::pairs(const Pt* entry) {
         Cand list[16];
         if (!heap.alloc(b_, std::max<size_t>(1, odd))) return tooLarge();
         auto after = [](const Cand& x, const Cand& y) { return candLess(y, x); };
-        for (int round = 0; round < 6 && todoN_ >= 2; round++) {
+        // rounds within the reach, then rounds without a limit until every odd node is paired
+        // (the graph is connected: its parts are joined)
+        limit_ = o_.reach;
+        for (int round = 0; todoN_ >= 2; round++) {
+            if (p_ && p_->cancelled()) return cancelledStatus();
+            if (round == 6) limit_ = kInf;
             for (size_t i = 0; i < todoN_; i++) inTodo_[todo[i]] = 1;
             size_t hn = 0;
             for (size_t i = 0; i < todoN_; i++) {
@@ -881,47 +1589,11 @@ Status TileRouter::pairs(const Pt* entry) {
             size_t r = 0;
             for (size_t i = 0; i < todoN_; i++)
                 if (matched_[todo[i]] == kNone) todo[r++] = todo[i];
-            const bool progress = r != todoN_;
+            if (r == todoN_) {
+                if (limit_ == kInf) return Status(ErrorCode::InvalidState, "The route could not pair the ends of a part along its lines");
+                limit_ = kInf;
+            }
             todoN_ = r;
-            if (!progress) break;
-        }
-    }
-    // what is left: each to its nearest, straight
-    {
-        size_t left = 0;
-        for (size_t i = 0; i < N_; i++)
-            if ((deg_[i] & 1) && matched_[i] == kNone) todo[left++] = static_cast<uint16_t>(i);
-        Vec<Pair> near;
-        while (left > 1) {
-            if (p_ && p_->cancelled()) return cancelledStatus();
-            for (size_t i = 0; i < left; i++) inTodo_[todo[i]] = 1;
-            near.clear();
-            for (size_t i = 0; i < left; i++) {
-                const uint16_t a = todo[i];
-                uint16_t nb[2];
-                double nd[2];
-                const int c = grid_.nearest(px_[a], py_[a], 2, [this](uint16_t v) { return inTodo_[v] != 0; }, nb, nd);
-                if (c < 2 || nb[1] == a) continue;
-                const uint16_t b = nb[1];
-                if (!near.push(b_, Pair{cost(a, b), std::min(a, b), std::max(a, b), 1})) return tooLarge();
-            }
-            for (size_t i = 0; i < left; i++) inTodo_[todo[i]] = 0;
-            std::sort(near.begin(), near.end(), pairLess);
-            size_t matchedNow = 0;
-            for (size_t i = 0; i < near.size(); i++) {
-                const Pair& q = near[i];
-                if (matched_[q.a] != kNone || matched_[q.b] != kNone) continue;
-                if (!match(Cand{q.c, q.a, q.b, 1, 0})) return tooLarge();
-                matchedNow++;
-            }
-            if (!matchedNow) {
-                const uint16_t a = todo[0], b = todo[1];
-                if (!match(Cand{cost(a, b), std::min(a, b), std::max(a, b), 1, 0})) return tooLarge();
-            }
-            size_t r = 0;
-            for (size_t i = 0; i < left; i++)
-                if (matched_[todo[i]] == kNone) todo[r++] = todo[i];
-            left = r;
         }
     }
     inTodo_.release();
@@ -934,8 +1606,8 @@ Status TileRouter::pairs(const Pt* entry) {
         bool have = false;
         for (size_t kk = 0; kk < std::min<size_t>(64, pairs_.size()); kk++) {
             for (const uint16_t nd : {pairs_[kk].a, pairs_[kk].b}) {
-                const double ex = entry->x, ey = entry->y, bx = px_[nd], by = py_[nd];
-                const double c = kPaperWeight * ink_.paper(ex, ey, bx, by) + kTimeWeight * std::hypot(bx - ex, by - ey) - pairs_[kk].c;
+                const Pt pn(px_[nd], py_[nd]);
+                const double c = kPaperWeight * blankLength(ink_, *entry, pn) + kTimeWeight * dist(*entry, pn) - pairs_[kk].c;
                 if (!have || c < bestC) {
                     have = true;
                     bestC = c;
@@ -945,22 +1617,16 @@ Status TileRouter::pairs(const Pt* entry) {
         }
         std::rotate(pairs_.begin(), pairs_.begin() + bestK, pairs_.begin() + bestK + 1);
     }
-    for (size_t i = 1; i < pairs_.size(); i++) {
-        if (pairs_[i].kind != 1) continue;
-        ea_[edges_] = pairs_[i].a;
-        eb_[edges_] = pairs_[i].b;
-        edges_++;
-    }
     base_ = edges_;
     return Status::Ok();
 }
 
 // The retraced pairs: the way along the lines drawn again, edge by edge.
 Status TileRouter::retrace() {
+    limit_ = kInf;
     for (size_t i = 1; i < pairs_.size(); i++) {
         if (cancelled(i)) return cancelledStatus();
         const Pair& q = pairs_[i];
-        if (q.kind != 0) continue;
         dijkstraStart(q.a);
         double d;
         bool reached = false;
@@ -969,7 +1635,7 @@ Status TileRouter::retrace() {
                 reached = true;
                 break;
             }
-        if (!reached) continue;
+        if (!reached) return Status(ErrorCode::InvalidState, "The route found no way back along the lines");
         for (uint16_t cur = q.b; cur != q.a;) {
             const uint16_t prv = pred_[cur];
             if (prv == kNone) break;
@@ -987,14 +1653,61 @@ Status TileRouter::retrace() {
                 }
             }
             if (be == kNone || !copy_.push(b_, be)) return be == kNone ? Status(ErrorCode::InvalidState, "The route lost an edge of a retrace") : tooLarge();
+            retraced_ += bl;
             cur = prv;
         }
     }
     return Status::Ok();
 }
 
+// The points of edge e after its first, in the walk's direction.
+bool TileRouter::emitEdge(size_t e, bool forward, const std::function<bool(const Pt&)>& put) {
+    const size_t orig = e < base_ ? e : copy_[e - base_];
+    const uint16_t a = ea_[orig], b = eb_[orig];
+    if (orig < P_) {
+        if (!load(pk_[orig], pts_)) return false;
+        const double u0 = pu0_[orig], u1 = pu1_[orig];
+        const size_t i0 = static_cast<size_t>(u0) + 1, i1 = static_cast<size_t>(std::ceil(u1));   // inner points [i0, i1)
+        if (forward) {
+            if (!put(pointAt(pts_, u0))) return false;
+            for (size_t k = i0; k < i1 && k < pts_.size(); k++)
+                if (!put(pts_[k])) return false;
+            return put(pointAt(pts_, u1));
+        }
+        if (!put(pointAt(pts_, u1))) return false;
+        for (size_t k = std::min(i1, pts_.size()); k-- > i0;)
+            if (!put(pts_[k])) return false;
+        return put(pointAt(pts_, u0));
+    }
+    // a bridge: its inner points (over ink), then its far end
+    const size_t k = orig - P_;
+    const uint32_t s0 = bStart_[k], s1 = bStart_[k + 1];
+    const Pt pa(px_[a], py_[a]), pb(px_[b], py_[b]);
+    Pt prev = forward ? pa : pb;
+    const bool first = e < base_;   // drawn the first time: marked as ink
+    const bool straight = bBlank_[k] != 0;   // a bridge over blank paper, counted
+    auto step = [&](const Pt& q) {
+        if (first) {
+            if (straight) blank_ += blankLength(ink_, prev, q);
+            markInk(ink_, prev, q);
+        }
+        prev = q;
+        return put(q);
+    };
+    if (!put(prev)) return false;
+    if (forward) {
+        for (uint32_t q = s0; q < s1; q++)
+            if (!step(bPts_[q])) return false;
+        return step(pb);
+    }
+    for (uint32_t q = s1; q-- > s0;)
+        if (!step(bPts_[q])) return false;
+    return step(pa);
+}
+
 // The Euler walk (Hierholzer, from the open end nearer the way in or the
-// border) and the line.
+// border) and the line; the way in from the line before goes over ink where
+// ink connects it.
 Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& emit) {
     // what the walk does not need goes first
     gStart_.release();
@@ -1007,12 +1720,12 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
     matched_.release();
     grid_.release();
     comp_.release();
-    len_.release();
     const size_t E = edges_ + copy_.size();
     if (E >= kNone) return tooLarge();
     // start
     uint16_t start = 0;
     auto border = [&](uint16_t v) {
+        if (o_.entryCost) return o_.entryCost(Pt(px_[v], py_[v]));
         return std::min(std::min(static_cast<double>(px_[v]), static_cast<double>(py_[v])),
                         std::min(w_ - static_cast<double>(px_[v]), h_ - static_cast<double>(py_[v])));
     };
@@ -1040,6 +1753,25 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
     }
     pairs_.release();
     deg_.release();
+    // the way in from where the line stands: over ink where ink connects them, else a bridge
+    const Pt startPt(px_[start], py_[start]);
+    Vec<Pt> way;
+    bool wayBridge = false;
+    if (entry) {
+        const double blank = blankLength(ink_, *entry, startPt);
+        if (blank > 0 && paths_) {
+            if (!paths_->open(b_)) return tooLarge();
+            if (!paths_->find(*entry, startPt, way, b_)) wayBridge = true;
+            paths_->close();
+        } else if (blank > 0) {
+            wayBridge = true;
+        }
+        if (wayBridge) {
+            way.clear();
+            bridges_++;
+            bridgeLength_ += dist(*entry, startPt);
+        }
+    }
     // adjacency of every edge, in edge order
     Buf<uint32_t> aStart, ptr;
     Buf<uint16_t> adj;
@@ -1094,7 +1826,7 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
     ptr.release();
     aStart.release();
     used.release();
-    // the line: the start, then each edge's points in the walk's direction
+    // the line: the way in, the start, then each edge's points in the walk's direction
     // (consecutive points closer than 1e-4 are one)
     Pt prevPt;
     bool havePrev = false;
@@ -1104,23 +1836,26 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
         havePrev = true;
         return !keep || emit(q);
     };
-    if (!put(Pt(px_[start], py_[start]))) return Status(ErrorCode::IoError, "The route could not be written");
+    if (entry) {
+        Pt prev = *entry;
+        auto step = [&](const Pt& q) {
+            if (wayBridge) blank_ += blankLength(ink_, prev, q);   // over ink (the way's cells) is not counted
+            markInk(ink_, prev, q);
+            prev = q;
+            return put(q);
+        };
+        for (size_t q = 0; q < way.size(); q++)
+            if (!step(way[q])) return Status(ErrorCode::IoError, "The route could not be written");
+        if (!step(startPt)) return Status(ErrorCode::IoError, "The route could not be written");
+    } else if (!put(startPt)) {
+        return Status(ErrorCode::IoError, "The route could not be written");
+    }
+    way.release();
     uint16_t prev = start;
     for (size_t i = wp + 1; i <= E; i++) {
         const uint16_t v = static_cast<uint16_t>(steps[i] >> 16), e = static_cast<uint16_t>(steps[i] & 0xFFFF);
-        const size_t orig = e < base_ ? e : copy_[e - base_];
         const bool forward = endA(e) == prev;
-        if (orig < n_) {
-            if (!rd_.loadAt(off_[orig], pts_)) return readFailed();
-            const size_t np = pts_.size();
-            for (size_t k = 0; k < np; k++)
-                if (!put(pts_[forward ? k : np - 1 - k])) return Status(ErrorCode::IoError, "The route could not be written");
-        } else {
-            const uint16_t a = ea_[orig], b = eb_[orig];
-            const Pt pa(px_[a], py_[a]), pb(px_[b], py_[b]);
-            paper_ += ink_.paper(pa, pb);
-            if (!put(forward ? pa : pb) || !put(forward ? pb : pa)) return Status(ErrorCode::IoError, "The route could not be written");
-        }
+        if (!emitEdge(e, forward, put)) return rd_.failed() ? readFailed() : Status(ErrorCode::IoError, "The route could not be written");
         prev = v;
         if (cancelled(i)) return cancelledStatus();
     }
@@ -1131,7 +1866,7 @@ Status TileRouter::walk(const Pt* entry, const std::function<bool(const Pt&)>& e
 
 class LineWriter {
 public:
-    LineWriter(StrokeStore& out, const InkMap& ink, LineRouteStats& st) : out_(out), ink_(ink), st_(st) {}
+    LineWriter(const std::function<bool(const Stroke&)>& out, LineRouteStats& st) : out_(out), st_(st) {}
     void frame(int w, int h, float ox, float oy) {
         w_ = static_cast<float>(w);
         h_ = static_cast<float>(h);
@@ -1155,42 +1890,102 @@ public:
             if (!flush()) return false;
             rec_.push_back(last_);
         }
-        if (any_) {
-            st_.length += std::hypot(static_cast<double>(p.x) - last_.x, static_cast<double>(p.y) - last_.y);
-            if (tileStart_) st_.paper += ink_.paper(last_, p);   // the way from the tile before
-        }
-        tileStart_ = false;
+        if (any_) st_.length += std::hypot(static_cast<double>(p.x) - last_.x, static_cast<double>(p.y) - last_.y);
         rec_.push_back(p);
         last_ = p;
         any_ = true;
         st_.points++;
         return true;
     }
-    void newTile() { tileStart_ = true; }
     bool finish() { return rec_.empty() || flush(); }
     bool any() const { return any_; }
     const Pt& last() const { return last_; }
 
 private:
-    StrokeStore& out_;
+    const std::function<bool(const Stroke&)>& out_;
     // A record goes out in the larger frame (the offset); the route goes on in its own.
     bool flush() {
         for (Pt& p : rec_) {
             p.x += ox_;
             p.y += oy_;
         }
-        const bool ok = out_.add(rec_);
+        const bool ok = out_(rec_);
         rec_.clear();
         return ok;
     }
 
-    const InkMap& ink_;
     LineRouteStats& st_;
     Stroke rec_;
     Pt last_;
     float w_ = 0, h_ = 0, ox_ = 0, oy_ = 0;
-    bool any_ = false, tileStart_ = false;
+    bool any_ = false;
 };
+
+// A stroke read for a moment (its points on the heap, as the tiles' are),
+// the vector's capacity charged to the budget.
+class ChargedStroke {
+public:
+    explicit ChargedStroke(Budget& b) : b_(b) {}
+    ~ChargedStroke() { b_.give(charged_); }
+    ChargedStroke(const ChargedStroke&) = delete;
+    ChargedStroke& operator=(const ChargedStroke&) = delete;
+    // Room for n points, charged before it is taken.
+    bool reserve(size_t n) {
+        const size_t want = n * sizeof(Pt);
+        if (want <= charged_) return true;
+        if (!b_.take(want - charged_)) return false;
+        charged_ = want;
+        try {
+            k.reserve(n);
+        } catch (const std::bad_alloc&) {
+            return false;
+        }
+        return true;
+    }
+    // What the vector has grown to since, charged after the fact (false: over the budget).
+    bool track() {
+        const size_t cap = k.capacity() * sizeof(Pt);
+        if (cap <= charged_) return true;
+        if (!b_.take(cap - charged_)) return false;
+        charged_ = cap;
+        return true;
+    }
+    Stroke k;
+
+private:
+    Budget& b_;
+    size_t charged_ = 0;
+};
+
+// The route's ink map made again from the strokes: one bit per cell of the
+// map's cell (o.inkCell pixels for a map not made yet, its memory then taken
+// from the budget), every segment of every stroke marked.
+Status markStrokes(StrokeStore::Reader& rd, int w, int h, InkMap& ink, const LineRouteOptions& o, Budget& budget, Progress* p) {
+    const int cell = ink.width() > 0 ? ink.cell() : std::max(1, o.inkCell);
+    const bool own = ink.width() <= 0;
+    if (own && !budget.take(BitImage::bytesFor((w + cell - 1) / cell, (h + cell - 1) / cell) + 16)) return tooLarge();
+    if (!ink.create(w, h, cell)) return tooLarge();
+    rd.rewind();
+    ChargedStroke cs(budget);
+    Stroke& k = cs.k;
+    StrokeInfo info;
+    size_t i = 0;
+    while (rd.nextInfo(info)) {
+        if (p && (++i & 255) == 0 && p->cancelled()) return cancelledStatus();
+        if (!cs.reserve(info.count)) return tooLarge();
+        if (!rd.load(info, k)) break;
+        if (k.size() == 1) markInk(ink, k[0], k[0]);
+        for (size_t q = 1; q < k.size(); q++) markInk(ink, k[q - 1], k[q]);
+    }
+    if (rd.failed()) return readFailed();
+    return Status::Ok();
+}
+
+// The cells an ink path's window may have (three bytes each while it is
+// open): a twenty-fourth of the route's memory, within o.pathCells.
+size_t pathCells(const LineRouteOptions& o) {
+    return clampT<size_t>(o.memoryBytes / 24, 256, static_cast<size_t>(std::max(256, o.pathCells)));
+}
 
 // ---- the tiles ---------------------------------------------------------------------------------
 
@@ -1228,8 +2023,8 @@ struct TileList {
 
 class Router {
 public:
-    Router(const StrokeStore& in, const InkMap& ink, const LineRouteOptions& o, StrokeStore& out, LineRouteStats& st, Progress* p)
-        : in_(in), ink_(ink), o_(o), budget_(o.memoryBytes), st_(st), p_(p), writer_(out, ink, st) {}
+    Router(const StrokeStore& in, InkMap& ink, const LineRouteOptions& o, const std::function<bool(const Stroke&)>& out, LineRouteStats& st, Progress* p)
+        : in_(in), ink_(ink), o_(o), budget_(o.memoryBytes), st_(st), p_(p), writer_(out, st), paths_(ink, pathCells(o)) {}
     Status run();
 
 private:
@@ -1252,12 +2047,13 @@ private:
     }
 
     const StrokeStore& in_;
-    const InkMap& ink_;
+    InkMap& ink_;
     const LineRouteOptions& o_;
     Budget budget_;
     LineRouteStats& st_;
     Progress* p_;
     LineWriter writer_;
+    InkPath paths_;
     StrokeStore::Reader rd_;
     int w_ = 0, h_ = 0;
     int gridCells_ = kGridCells;
@@ -1280,12 +2076,21 @@ private:
 Status Router::run() {
     Status s = in_.open(rd_);
     if (!s.ok()) return s;
-    w_ = in_.frameWidth();
-    h_ = in_.frameHeight();
+    w_ = o_.frameWidth > 0 ? o_.frameWidth : in_.frameWidth();
+    h_ = o_.frameHeight > 0 ? o_.frameHeight : in_.frameHeight();
     if (w_ <= 0 || h_ <= 0 || w_ > 2000 || h_ > 2000) return makeError(ErrorCode::InvalidArgument, "The strokes have no working frame");
     writer_.frame(w_, h_, o_.offsetX, o_.offsetY);
     if (!writer_.init(budget_)) return tooLarge();
     if (in_.empty()) return Status::Ok();
+    // where the ink is: every stroke (the joins are added as they are drawn)
+    if (!o_.inkGiven && !(s = markStrokes(rd_, w_, h_, ink_, o_, budget_, p_)).ok()) return s;
+    if (o_.inkGiven && ink_.width() <= 0) return makeError(ErrorCode::InvalidArgument, "The route was given no ink map");
+    if (o_.entry) {
+        cx_ = o_.entry->x;
+        cy_ = o_.entry->y;
+    }
+    st_.passes++;
+
     // counting grids: a sixteenth of the memory (64 to 1024 cells)
     gridCells_ = static_cast<int>(std::min<size_t>(kGridCells, std::max<size_t>(64, o_.memoryBytes / 16 / sizeof(uint32_t))));
     const uint32_t all = in_.count();
@@ -1570,13 +2375,12 @@ Status Router::gather(TileList& list, size_t t) {
 Status Router::routePart(uint32_t* off, size_t n) {
     Status s;
     {
-        TileRouter tr(rd_, ink_, o_, w_, h_, budget_, p_);
+        TileRouter tr(rd_, ink_, &paths_, o_, w_, h_, budget_, p_);
         LineTileStats ts;
-        const Pt entry = writer_.last();
+        const Pt entry = writer_.any() ? writer_.last() : (o_.entry ? *o_.entry : Pt());
         bool emitted = false;
-        writer_.newTile();
         try {
-            s = tr.route(off, n, writer_.any() ? &entry : nullptr, [&](const Pt& q) {
+            s = tr.route(off, n, writer_.any() || o_.entry ? &entry : nullptr, [&](const Pt& q) {
                 emitted = true;
                 return writer_.add(q);
             }, ts);
@@ -1590,13 +2394,43 @@ Status Router::routePart(uint32_t* off, size_t n) {
             st_.edgesMax = std::max(st_.edgesMax, ts.edgesTotal);
             st_.componentsMax = std::max(st_.componentsMax, ts.components);
             st_.retraced += ts.retraced;
-            st_.joins += ts.edgesTotal - ts.edgesDrawn - ts.retraced;
+            st_.joins += ts.joins;
             st_.paper += ts.paper;
+            st_.bridges += ts.bridges;
+            st_.bridgeLength += ts.bridgeLength;
+            st_.retracedLength += ts.retracedLength;
+            st_.contacts += ts.contacts;
+            st_.gaps += ts.gaps;
             return s;
         }
         if (s.code != ErrorCode::OutOfMemory || emitted || n < 2) return s;
     }
     st_.parts++;
+    // two halves in space: the strokes ordered along the longer side of their midpoints' box
+    {
+        Buf<uint64_t> keyed;
+        if (!keyed.alloc(budget_, n)) return tooLarge();
+        ChargedStroke cs(budget_);
+        Stroke& k = cs.k;
+        float x0 = 1e30f, y0 = 1e30f, x1 = -1e30f, y1 = -1e30f;
+        for (size_t i = 0; i < n; i++) {
+            if (!rd_.loadAt(off[i], k) || k.empty()) return readFailed();
+            if (!cs.track()) return tooLarge();
+            const float mx = (k.front().x + k.back().x) * 0.5f, my = (k.front().y + k.back().y) * 0.5f;
+            x0 = std::min(x0, mx);
+            y0 = std::min(y0, my);
+            x1 = std::max(x1, mx);
+            y1 = std::max(y1, my);
+        }
+        const bool alongX = x1 - x0 >= y1 - y0;
+        for (size_t i = 0; i < n; i++) {
+            if (!rd_.loadAt(off[i], k) || k.empty()) return readFailed();
+            const float m = alongX ? (k.front().x + k.back().x) * 0.5f : (k.front().y + k.back().y) * 0.5f;
+            keyed[i] = (static_cast<uint64_t>(std::max(0L, std::lround(m * 16.0f))) << 32) | off[i];
+        }
+        std::sort(keyed.data(), keyed.data() + n);
+        for (size_t i = 0; i < n; i++) off[i] = static_cast<uint32_t>(keyed[i] & 0xFFFFFFFFu);
+    }
     const size_t h = n / 2;
     s = routePart(off, h);
     if (!s.ok()) return s;
@@ -1610,8 +2444,8 @@ size_t lineRouteMemory(const LineTier& tier, const InkMap& ink) {
     return tier.needs > outside ? tier.needs - outside : 0;
 }
 
-Status routeLineDrawing(const StrokeStore& in, const InkMap& ink, const LineRouteOptions& opt, StrokeStore& out, LineRouteStats* stats,
-                        Progress* progress) {
+Status routeLineDrawing(const StrokeStore& in, InkMap& ink, const LineRouteOptions& opt, const std::function<bool(const Stroke&)>& out,
+                        LineRouteStats* stats, Progress* progress) {
     LineRouteStats local;
     LineRouteStats& st = stats ? *stats : local;
     st = LineRouteStats();
@@ -1619,15 +2453,49 @@ Status routeLineDrawing(const StrokeStore& in, const InkMap& ink, const LineRout
     return r.run();
 }
 
-Status routeLineTile(const StrokeStore& in, uint32_t* offsets, size_t count, const InkMap& ink, const LineRouteOptions& opt,
+Status routeLineDrawing(const StrokeStore& in, InkMap& ink, const LineRouteOptions& opt, StrokeStore& out, LineRouteStats* stats,
+                        Progress* progress) {
+    const std::function<bool(const Stroke&)> add = [&out](const Stroke& r) { return out.add(r); };
+    return routeLineDrawing(in, ink, opt, add, stats, progress);
+}
+
+void markInkLine(InkMap& ink, const Pt& a, const Pt& b) { markInk(ink, a, b); }
+
+double blankPaper(const InkMap& ink, const Pt& a, const Pt& b) { return blankLength(ink, a, b); }
+
+Status inkWay(const InkMap& ink, const Pt& a, const Pt& b, size_t cells, std::vector<Pt>& out, bool& overInk) {
+    out.clear();
+    overInk = false;
+    if (blankLength(ink, a, b) <= 0) {
+        overInk = true;   // the straight line is on ink
+        return Status::Ok();
+    }
+    Budget budget(static_cast<size_t>(-1));
+    InkPath paths(ink, cells);
+    if (!paths.open(budget)) return tooLarge();
+    Vec<Pt> way;
+    overInk = paths.find(a, b, way, budget);
+    try {
+        if (overInk) out.assign(way.begin(), way.begin() + way.size());
+    } catch (const std::bad_alloc&) {
+        return tooLarge();
+    }
+    return Status::Ok();
+}
+
+Status routeLineTile(const StrokeStore& in, uint32_t* offsets, size_t count, InkMap& ink, const LineRouteOptions& opt,
                      const Pt* entry, const std::function<bool(const Pt&)>& emit, LineTileStats* stats, Progress* progress) {
     StrokeStore::Reader rd;
     Status s = in.open(rd);
     if (!s.ok()) return s;
     if (count > kMaxPartStrokes) return tooLarge();
     Budget budget(opt.memoryBytes);
+    const int w = opt.frameWidth > 0 ? opt.frameWidth : in.frameWidth(), h = opt.frameHeight > 0 ? opt.frameHeight : in.frameHeight();
+    if (w <= 0 || h <= 0 || w > 2000 || h > 2000) return makeError(ErrorCode::InvalidArgument, "The strokes have no working frame");
+    if (!(s = markStrokes(rd, w, h, ink, opt, budget, progress)).ok()) return s;
+    InkPath paths(ink, pathCells(opt));
     LineTileStats local;
-    TileRouter tr(rd, ink, opt, in.frameWidth(), in.frameHeight(), budget, progress);
+    TileRouter tr(rd, ink, &paths, opt, w, h, budget, progress);
     try {
         return tr.route(offsets, count, entry, emit, stats ? *stats : local);
     } catch (const std::bad_alloc&) {

@@ -191,7 +191,15 @@ Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const Stroke
     opt.tileCap = tier->tileCap;
     opt.candidates = tier->candidates;
     opt.reach = 500 * tier->K;
-    opt.memoryBytes = lineRouteMemory(*tier, ink);   // the tier's, on every platform: the same line everywhere
+    opt.gapReach = std::max(opt.gap, 12.0 * tier->K);   // parts up to 12 drawing units apart joined at their closest points
+    // The route's own ink map, of the strokes, on cells of about two drawing
+    // units (a way over ink strays from the strokes by up to a cell): the
+    // picture's map is given back first, and the route's is taken from the
+    // tier's memory (SOT-DRAW-002).
+    opt.inkCell = std::max(1, static_cast<int>(std::lround(2.0 * tier->K)));
+    ink.clear();
+    InkMap routeInk;
+    opt.memoryBytes = lineRouteMemory(*tier, routeInk);   // the tier's, on every platform: the same line everywhere
     // Centred, as framing centres the picture. The stages give a pixel's
     // centre as its index; the frame (like every other style) has pixel i
     // over [i, i + 1): half a pixel more.
@@ -200,10 +208,10 @@ Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const Stroke
     {
         SubProgress p(in.progress, 50, 90);
         if (in.progress) in.progress->set(50);
-        st = routeLineDrawing(raw, ink, opt, *set.store, &out.route, p.get());
+        st = routeLineDrawing(raw, routeInk, opt, *set.store, &out.route, p.get());
     }
     raw.clear();
-    ink.clear();
+    routeInk.clear();
     if (parked.fs) {
         const Status back = readGrayFile(*parked.fs, parked.path, out.converted.tone);
         if (st.ok() && !back.ok()) st = back;
@@ -319,9 +327,12 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
     // no join to route and the router's ink grid is not needed.
     if (out.lineTier > 0) opt.routeJoins = false;
     opt.maxPoints = in.limits.maxPathPoints;
-    {   // the index of an unordered set may take half the working memory
+    {   // the route of an unordered set (or its index, unrouted) may take half the working memory
         const size_t work = in.limits.workBudget();
-        if (work != static_cast<size_t>(-1)) opt.orderBatch = std::max<size_t>(work / 2 / sizeof(StrokeInfo), 32);
+        if (work != static_cast<size_t>(-1)) {
+            opt.orderBatch = std::max<size_t>(work / 2 / sizeof(StrokeInfo), 32);
+            opt.routeMemoryBytes = work;
+        }
     }
     opt.seed = static_cast<uint32_t>(in.settings.get(Param::Seed));
     trace("plan");
@@ -333,6 +344,11 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
         if (!st.ok()) return st;
         trace("estimate");
         out.estimatedSeconds = estimateDrawingTime(out.path, in.kinematics);
+    }
+    // The line drawing's route crossed its blank paper before the planner: counted with the rest (SOT-DRAW-002).
+    if (out.lineTier > 0) {
+        out.stats.blankLength += out.route.paper / lineTiers()[static_cast<size_t>(out.lineTier - 1)].K;
+        out.stats.bridges += static_cast<uint32_t>(out.route.bridges);
     }
     trace("done");
     out.pathMs = in.clock ? static_cast<double>(in.clock->nowMs() - t1) : 0;

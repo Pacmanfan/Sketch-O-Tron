@@ -1,25 +1,25 @@
 id	accuracy	precision	recall	chamfer_mm	tone	structure	minutes	movements	parameters
-cat	95.1	0.985	0.988	0.133	0.887	0.906	14.5	7785	{"angle": 45, "cross": 0.3, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.5}
-elephant	97.3	0.996	0.997	0.046	0.929	0.948	16.1	7424	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
-butterfly	97.0	0.992	1.000	0.063	0.925	0.939	15.3	7122	{"angle": 45, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.65}
-owl	90.8	0.997	0.975	0.055	0.831	0.750	32.3	18132	{"angle": 90, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 7.0, "threshold": 0.5}
-eagle	97.2	0.992	0.986	0.095	0.937	0.955	13.4	7259	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.65}
-ancient-tree	92.0	0.988	0.968	0.153	0.857	0.809	12.6	7650	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
-lone-tree	93.6	0.995	0.969	0.072	0.810	0.923	17.9	8186	{"angle": 30, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.55}
-roses	95.9	0.991	0.990	0.142	0.893	0.929	10.1	6070	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}
-fern	89.1	0.971	0.964	0.462	0.697	0.858	3.5	2221	{"angle": 0, "edge": 0.5, "eps": 0.5, "levels": [0.35, 0.6], "method": "tone", "sigma": 0.8, "spacing": 2.5, "spur": 6, "tone_blur": 1.5}
-seashell	94.3	0.989	0.946	0.177	0.886	0.931	13.0	8477	{"angle": 45, "cross": 0.0, "eps": 0.5, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
-pinecone	92.9	0.983	0.982	0.189	0.830	0.869	10.6	6055	{"angle": 30, "cross": 0.0, "eps": 0.5, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
-pagoda	97.2	0.995	0.999	0.048	0.917	0.951	20.6	10605	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
-city-skyline	93.2	0.982	0.969	0.181	0.864	0.869	6.3	2283	{"angle": -45, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.2, "spacing": 4.5, "spur": 6, "tone_blur": 1.5}
-stone-bridge	92.9	0.997	0.976	0.046	0.837	0.850	21.9	10382	{"angle": 45, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
-gothic-cathedral	94.3	0.995	0.996	0.098	0.868	0.861	14.6	7700	{"angle": 45, "cross": 0.0, "eps": 0.2, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
-saturn	95.4	0.990	0.957	0.124	0.907	0.944	14.7	5594	{"angle": 45, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}
-full-moon	94.5	0.999	0.983	0.020	0.875	0.877	24.0	7459	{"angle": 90, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 7.0, "threshold": 0.5}
-spaceship	93.1	0.960	0.987	0.239	0.850	0.886	5.4	2369	{"angle": 90, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.2, "spacing": 3.4, "spur": 6, "tone_blur": 1.5}
-pocket-watch	92.5	0.992	0.993	0.127	0.835	0.813	11.9	6770	{"angle": 0, "cross": 0.0, "eps": 0.2, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
-profile	96.1	0.994	1.000	0.132	0.942	0.873	22.8	1422	{"angle": 45, "edge": 0.5, "eps": 0.3, "levels": [0.25, 0.45, 0.65], "method": "tone", "sigma": 0.8, "spacing": 1.6, "spur": 6, "tone_blur": 1.5}
-celtic-knot	95.9	0.997	0.995	0.042	0.901	0.905	27.6	17042	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.5}
-impossible-triangle	95.8	0.958	1.000	0.523	0.900	0.955	3.2	917	{"angle": 0, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
-flower-of-life	95.9	0.989	1.000	0.151	0.903	0.907	11.2	5108	{"angle": 30, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.8, "spacing": 4.5, "spur": 6, "tone_blur": 1.5}
-bird-tessellation	97.2	0.995	0.999	0.027	0.922	0.945	23.6	10546	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 1.6, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}
+cat	95.4	0.988	0.988	0.120	0.896	0.911	22.9	11761	{"angle": 45, "cross": 0.3, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.5}
+elephant	96.0	0.982	0.997	0.224	0.900	0.930	25.4	10741	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
+butterfly	97.0	0.992	1.000	0.078	0.923	0.939	24.9	10943	{"angle": 45, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.65}
+owl	90.7	0.998	0.974	0.055	0.814	0.763	45.3	23961	{"angle": 90, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 7.0, "threshold": 0.5}
+eagle	96.8	0.984	0.986	0.160	0.936	0.949	18.9	9655	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.65}
+ancient-tree	91.5	0.978	0.966	0.268	0.863	0.796	15.7	9587	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
+lone-tree	93.7	0.996	0.968	0.079	0.809	0.928	26.3	10943	{"angle": 30, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.55}
+roses	96.2	0.990	0.990	0.144	0.905	0.935	14.0	7788	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}
+fern	87.5	0.946	0.962	0.950	0.694	0.820	4.0	2566	{"angle": 0, "edge": 0.5, "eps": 0.5, "levels": [0.35, 0.6], "method": "tone", "sigma": 0.8, "spacing": 2.5, "spur": 6, "tone_blur": 1.5}
+seashell	94.2	0.983	0.945	0.207	0.889	0.929	17.2	10849	{"angle": 45, "cross": 0.0, "eps": 0.5, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
+pinecone	93.7	0.989	0.980	0.179	0.853	0.880	15.5	8196	{"angle": 30, "cross": 0.0, "eps": 0.5, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
+pagoda	96.8	0.991	0.999	0.100	0.908	0.946	30.6	14103	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
+city-skyline	92.5	0.972	0.970	0.332	0.859	0.856	9.4	3242	{"angle": -45, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.2, "spacing": 4.5, "spur": 6, "tone_blur": 1.5}
+stone-bridge	92.9	0.999	0.973	0.046	0.832	0.857	34.3	14993	{"angle": 45, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.6, "speck": 0.6, "spur": 6, "thick": 2.0, "threshold": 0.5}
+gothic-cathedral	93.4	0.983	0.996	0.241	0.855	0.846	20.8	10620	{"angle": 45, "cross": 0.0, "eps": 0.2, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
+saturn	94.9	0.983	0.955	0.220	0.902	0.939	24.6	8403	{"angle": 45, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}
+full-moon	94.0	0.997	0.982	0.043	0.863	0.868	34.5	10482	{"angle": 90, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 7.0, "threshold": 0.5}
+spaceship	93.6	0.963	0.987	0.239	0.863	0.893	7.4	3127	{"angle": 90, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.2, "spacing": 3.4, "spur": 6, "tone_blur": 1.5}
+pocket-watch	92.5	0.991	0.993	0.126	0.838	0.812	16.6	9165	{"angle": 0, "cross": 0.0, "eps": 0.2, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
+profile	96.1	0.994	1.000	0.132	0.942	0.875	35.5	2476	{"angle": 45, "edge": 0.5, "eps": 0.3, "levels": [0.25, 0.45, 0.65], "method": "tone", "sigma": 0.8, "spacing": 1.6, "spur": 6, "tone_blur": 1.5}
+celtic-knot	96.0	0.997	0.995	0.043	0.908	0.903	37.4	22810	{"angle": 45, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.5}
+impossible-triangle	93.9	0.923	1.000	1.442	0.877	0.934	5.2	1563	{"angle": 0, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
+flower-of-life	96.5	0.993	1.000	0.097	0.927	0.909	17.9	7783	{"angle": 30, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.8, "spacing": 4.5, "spur": 6, "tone_blur": 1.5}
+bird-tessellation	97.4	0.998	0.999	0.025	0.926	0.948	37.5	15378	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 1.6, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}

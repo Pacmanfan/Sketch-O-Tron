@@ -44,6 +44,7 @@ and the device's best raster look of the same picture, with their measures.
     python3 tools/vectorize/vectorize.py                       # the owner's pictures (catalog kind "raster")
     python3 tools/vectorize/vectorize.py --ids cat,fern        # some
     python3 tools/vectorize/vectorize.py --rounds 3 --minutes 30
+    python3 tools/vectorize/vectorize.py --reroute             # the chosen parameters again (after a change of the route)
 
 Needs numpy, scipy, OpenCV (cv2) and Pillow, and build/debug/sot-art-lab.
 """
@@ -63,7 +64,7 @@ from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CATALOG = os.path.join(ROOT, "examples", "gallery", "catalog.json")
-LAB = os.path.join(ROOT, "build", "debug", "sot-art-lab")
+LAB = os.environ.get("SOT_ART_LAB", os.path.join(ROOT, "build", "debug", "sot-art-lab"))
 OUT_SVG = os.path.join(ROOT, "examples", "gallery", "svg")
 WORK = os.path.join(ROOT, "build", "vectorize")
 
@@ -422,29 +423,111 @@ def densify(s, seg):
     return np.array(out, np.float32)
 
 
-def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=1000.0):
-    """The strokes as ONE continuous line, crossing as little bare paper as possible
-    (a route problem known as the Chinese postman problem; TekaSketch draws its
-    Etch A Sketch pictures the same way):
+def stroke_ink(strokes, shape):
+    """Where the strokes are: a mask of the picture's size with every stroke drawn one pixel wide."""
+    m = np.zeros(shape, np.uint8)
+    for st in strokes:
+        st = np.asarray(st, np.float32)
+        if len(st) >= 2:
+            cv2.polylines(m, [np.round(st).astype(np.int32).reshape(-1, 1, 2)], False, 1, 1)
+        elif len(st) == 1:
+            x, y = int(round(float(st[0][0]))), int(round(float(st[0][1])))
+            if 0 <= y < shape[0] and 0 <= x < shape[1]:
+                m[y, x] = 1
+    return m.astype(bool)
 
-      1. The strokes become a graph: cut into pieces of at most `seg` pixels, the
-         piece ends are its nodes (ends within a pixel are one node).
-      2. Separate parts are joined by the cheapest straight joins (a minimum
-         spanning tree): a join over ink is unseen and costs only its length in
-         time; one over bare paper is a stray line and costs far more.
+
+def cut_at_contacts(strokes, eps=1.0):
+    """Where strokes touch one another away from their ends (they cross, or one
+    ends on the other, within `eps` pixels), a point is put into both, so the
+    graph below has a node there and is connected wherever the ink is."""
+    from scipy.spatial import cKDTree
+    segs, owner, index = [], [], []
+    for k, st in enumerate(strokes):
+        for i in range(len(st) - 1):
+            segs.append((st[i][0], st[i][1], st[i + 1][0], st[i + 1][1]))
+            owner.append(k)
+            index.append(i)
+    if len(segs) < 2:
+        return strokes
+    S = np.asarray(segs, np.float64)
+    owner = np.asarray(owner)
+    index = np.asarray(index)
+    mid = (S[:, :2] + S[:, 2:]) / 2
+    half = np.hypot(S[:, 2] - S[:, 0], S[:, 3] - S[:, 1]) / 2
+    pairs = cKDTree(mid).query_pairs(r=2 * float(half.max()) + eps, output_type="ndarray")
+    if len(pairs) == 0:
+        return strokes
+    i, j = pairs[:, 0], pairs[:, 1]
+    keep = (owner[i] != owner[j]) & (np.hypot(*(mid[i] - mid[j]).T) <= half[i] + half[j] + eps)
+    i, j = i[keep], j[keep]
+    # closest points of the two segments (clamped parameters)
+    p0, p1, q0, q1 = S[i, :2], S[i, 2:], S[j, :2], S[j, 2:]
+    d1, d2, r = p1 - p0, q1 - q0, p0 - q0
+    a = (d1 * d1).sum(1)
+    e = (d2 * d2).sum(1)
+    f = (d2 * r).sum(1)
+    c = (d1 * r).sum(1)
+    bb = (d1 * d2).sum(1)
+    den = a * e - bb * bb
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sp = np.where(den > 1e-12, np.clip((bb * f - c * e) / den, 0, 1), 0.0)
+        tp = np.where(e > 1e-12, (bb * sp + f) / e, 0.0)
+        sp = np.where(tp < 0, np.where(a > 1e-12, np.clip(-c / a, 0, 1), 0.0), np.where(tp > 1, np.where(a > 1e-12, np.clip((bb - c) / a, 0, 1), 0.0), sp))
+        tp = np.clip(tp, 0, 1)
+    pa = p0 + d1 * sp[:, None]
+    pb = q0 + d2 * tp[:, None]
+    near = np.hypot(*(pa - pb).T) <= eps
+    i, j, sp, tp, pa, pb = i[near], j[near], sp[near], tp[near], pa[near], pb[near]
+    meet = (pa + pb) / 2
+    # the points each stroke gets, at its segment and parameter
+    add = {}
+    for k_seg, t, m in zip(np.concatenate([i, j]).tolist(), np.concatenate([sp, tp]).tolist(), np.concatenate([meet, meet]).tolist()):
+        add.setdefault(int(owner[k_seg]), []).append((int(index[k_seg]) + t, m))
+    out = []
+    for k, st in enumerate(strokes):
+        if k not in add:
+            out.append(st)
+            continue
+        pts = [(float(n), (float(p[0]), float(p[1]))) for n, p in enumerate(st)]
+        pts += [(u, (m[0], m[1])) for u, m in add[k]]
+        pts.sort(key=lambda x: x[0])
+        line = [pts[0][1]]
+        for _, q in pts[1:]:
+            if abs(q[0] - line[-1][0]) > 1e-6 or abs(q[1] - line[-1][1]) > 1e-6:
+                line.append(q)
+        out.append(np.asarray(line, np.float32))
+    return out
+
+
+def route(strokes, gray, time_weight=0.05, seg=24.0, reach=1000.0, stats=None):
+    """The strokes as ONE continuous line that never draws a new line over blank
+    paper where ink connects (a route problem known as the Chinese postman
+    problem; SOT-DRAW-002, REQ-CHAT-20261206-001: the stylus cannot lift):
+
+      1. The strokes become a graph: cut where they touch one another (so it
+         is connected wherever the ink is) and into pieces of at most `seg`
+         pixels; the piece ends are its nodes (ends within a pixel are one).
+      2. Parts no ink connects are joined by bridges over blank paper, the
+         fewest and shortest (a minimum spanning tree; a bridge costs the
+         blank paper it crosses, judged on the strokes' own ink, plus
+         `time_weight` x its length).
       3. A line can cover every edge once only if at most two nodes have an odd
-         number of edges. Odd nodes are paired, each pair by the cheaper of going
-         back along drawn ink (unseen, costs time) or a straight join.
+         number of edges. Odd nodes are paired, each pair by going back along
+         drawn lines (a retrace), never by a new straight line: nearest first,
+         within `reach`, then however far (the graph is connected).
       4. The result is walked as one Euler path (Hierholzer), from the end
          nearest the edge of the picture (the way in comes along the border).
 
-    Costs: paper_weight per pixel of paper crossed, time_weight per pixel drawn."""
+    `stats` (a dict) gets the bridges' count and their blank paper in pixels."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components, dijkstra
     from scipy.spatial import cKDTree
 
-    dark = ink_mask(gray)
     H, W = gray.shape
+    strokes = [np.asarray(st, np.float32) for st in strokes if len(st) >= 2 and polylen(np.asarray(st, np.float32)) >= 1e-3]
+    dark = stroke_ink(strokes, gray.shape)
+    strokes = cut_at_contacts(strokes)
     # 1. the graph
     ends, polys = [], []
     for st in strokes:
@@ -476,9 +559,11 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
     edges = []   # (u, v, polyline from u to v)
     for k, poly in enumerate(polys):
         edges.append((int(node_of[2 * k]), int(node_of[2 * k + 1]), poly))
+    bridges = []
 
     def add_join(a, b):
         edges.append((a, b, np.array([pos[a], pos[b]], np.float32)))
+        bridges.append((a, b))
 
     # 2. join the parts
     def components():
@@ -500,7 +585,7 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
         a_i, b_i = a_i[ok], b_i[ok]
         if len(a_i):
             pc, ln = paper(dark, pos[a_i], pos[b_i])
-            cost = paper_weight * pc + time_weight * ln
+            cost = pc + time_weight * ln
             for c, a, b in sorted(zip(cost.tolist(), a_i.tolist(), b_i.tolist())):
                 if cu.join(comp[a], comp[b]):
                     joins.append((a, b))
@@ -525,7 +610,7 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
             a_i, b_i = a_i[other], b_i[other]
             if len(a_i):
                 pc, ln = paper(dark, pos[a_i], pos[b_i])
-                j = int(np.argmin(paper_weight * pc + time_weight * ln))
+                j = int(np.argmin(pc + time_weight * ln))
                 best = (int(a_i[j]), int(b_i[j]))
             elif kq >= N:
                 break
@@ -540,8 +625,12 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
         groups[cu.find(ga)] = merged
     for a, b in joins:
         add_join(a, b)
+    if stats is not None:
+        pc, _ = paper(dark, pos[[a for a, _ in bridges]], pos[[b for _, b in bridges]]) if bridges else (np.zeros(0), None)
+        stats["bridges"] = int(np.count_nonzero(pc > 1e-9))
+        stats["blank_px"] = float(pc.sum())
 
-    # 3. pair the odd nodes
+    # 3. pair the odd nodes, each pair by a retrace
     deg = np.zeros(N, int)
     for a, b, _ in edges:
         deg[a] += 1
@@ -559,13 +648,13 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
     jj = [k[1] for k in best_edge] + [k[0] for k in best_edge]
     ww = [v[1] + 1e-6 for v in best_edge.values()] * 2
     G = coo_matrix((ww, (ii, jj)), shape=(N, N)).tocsr()
-    def candidates(nodes, per=12):
-        """(cost, a, b, kind) for each node and its nearest partners among `nodes`:
-        kind 0 back along the ink (unseen), kind 1 a straight join."""
+
+    def candidates(nodes, limit, per=12):
+        """(cost, a, b) for each node and its nearest partners among `nodes` along the lines."""
         out = []
         for i in range(0, len(nodes), 256):
             src = nodes[i:i + 256]
-            d = dijkstra(G, indices=src, limit=reach)[:, nodes]
+            d = dijkstra(G, indices=src, limit=limit)[:, nodes]
             d[np.arange(len(src)), np.arange(i, i + len(src))] = np.inf   # not itself
             k = min(per, d.shape[1] - 1)
             if k < 1:
@@ -575,75 +664,37 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
             ok = np.isfinite(dist)
             a_i = np.repeat(src, k).reshape(len(src), k)[ok]
             b_i = nodes[near[ok]]
-            out += list(zip((time_weight * dist[ok]).tolist(), a_i.tolist(), b_i.tolist(), [0] * len(a_i)))
-        if len(nodes) > 1:
-            kq = min(8, len(nodes))
-            _, idx = cKDTree(pos[nodes]).query(pos[nodes], k=kq)
-            idx = np.atleast_2d(idx)
-            a_i = np.repeat(nodes, kq)
-            b_i = nodes[idx.reshape(-1)]
-            ok = a_i != b_i
-            a_i, b_i = a_i[ok], b_i[ok]
-            if len(a_i):
-                pc, ln = paper(dark, pos[a_i], pos[b_i])
-                out += list(zip((paper_weight * pc + time_weight * ln).tolist(), a_i.tolist(), b_i.tolist(), [1] * len(a_i)))
+            out += list(zip(dist[ok].tolist(), a_i.tolist(), b_i.tolist()))
         return out
 
     # Greedy matching, cheapest pairs first; the nodes left over are matched
-    # again among themselves (their nearest partners were taken), a few times.
+    # again among themselves, first within `reach`, then however far.
     matched = {}
     todo = odd
-    for _ in range(6):
+    for rnd in range(64):
         if len(todo) < 2:
             break
-        cands = candidates(todo)
+        cands = candidates(todo, reach if rnd < 6 else np.inf)
         cands.sort()
-        for c, a, b, kind in cands:
+        for c, a, b in cands:
             if a in matched or b in matched:
                 continue
-            matched[a] = matched[b] = (c, min(a, b), max(a, b), kind)
+            matched[a] = matched[b] = (c, min(a, b), max(a, b))
         rest = np.array([a for a in todo.tolist() if a not in matched], dtype=todo.dtype)
-        if len(rest) == len(todo):
-            break
+        if len(rest) == len(todo) and rnd >= 6:
+            raise RuntimeError("odd nodes left unpaired in a connected graph")
         todo = rest
-    # Whatever is still unmatched: straight joins to the nearest (the last one in
-    # order if that finds nothing new).
-    left = [a for a in odd.tolist() if a not in matched]
-    while len(left) > 1:
-        _, idx = cKDTree(pos[left]).query(pos[left], k=2)
-        pairs = []
-        for i, j in enumerate(idx[:, 1].tolist()):
-            if i == j:
-                continue
-            a, b = left[i], left[j]
-            pc, ln = paper(dark, pos[a], pos[b])
-            pairs.append((float(paper_weight * pc[0] + time_weight * ln[0]), min(a, b), max(a, b)))
-        pairs.sort()
-        before = len(left)
-        for c, a, b in pairs:
-            if a in matched or b in matched:
-                continue
-            matched[a] = matched[b] = (c, a, b, 1)
-        left = [a for a in left if a not in matched]
-        if len(left) == before:
-            a, b = left[0], left[1]
-            pc, ln = paper(dark, pos[a], pos[b])
-            matched[a] = matched[b] = (float(paper_weight * pc[0] + time_weight * ln[0]), min(a, b), max(a, b), 1)
-            left = left[2:]
     pairs = sorted({v for v in matched.values()}, reverse=True)
     # the dearest pair is left open: the line starts at one of its nodes and ends at the other
     opened = pairs[0][1:3] if pairs else None
-    back = [p for p in pairs[1:] if p[3] == 0]
-    for c, a, b, kind in pairs[1:]:
-        if kind == 1:
-            add_join(a, b)
+    back = pairs[1:]
     if back:
         src = np.array(sorted({p[1] for p in back}))
         for i in range(0, len(src), 256):
             ss = src[i:i + 256]
-            _, pred = dijkstra(G, indices=ss, limit=reach, return_predecessors=True)
+            _, pred = dijkstra(G, indices=ss, return_predecessors=True)
             row_of = {a: r for r, a in enumerate(ss.tolist())}
-            for c, a, b, kind in back:
+            for c, a, b in back:
                 if a not in row_of:
                     continue
                 pr = pred[row_of[a]]
@@ -694,7 +745,11 @@ def route(strokes, gray, paper_weight=1.0, time_weight=0.05, seg=24.0, reach=100
     line = np.vstack(out)
     keep = np.ones(len(line), bool)
     keep[1:] = np.any(np.abs(np.diff(line, axis=0)) > 1e-4, axis=1)
-    return line[keep]
+    line = line[keep]
+    # the points the contacts and pieces put on straight runs, dropped (within 0.15 pixel)
+    if len(line) > 2:
+        line = cv2.approxPolyDP(line.reshape(-1, 1, 2).astype(np.float32), 0.15, False).reshape(-1, 2)
+    return line
 
 
 # ---- SVG ----------------------------------------------------------------------------
@@ -725,10 +780,11 @@ def make_candidate(job):
     pid, src, params, svg_path = job
     gray = fit(load_gray(src))
     strokes = METHODS[params["method"]](gray, params)
-    line = route(strokes, gray)
+    st = {}
+    line = route(strokes, gray, stats=st)
     h, w = gray.shape
     write_svg(svg_path, line, w, h, f"Sketch-O-Tron line drawing of {pid}, one continuous line; tools/vectorize/vectorize.py {json.dumps(params, sort_keys=True)}")
-    return svg_path, len(strokes)
+    return svg_path, len(strokes), st
 
 
 def measure(jobs, work):
@@ -893,12 +949,55 @@ img{{width:100%;border:1px solid #ccc}}figcaption{{font-size:.85rem;color:#444}}
 """
 
 
+def write_measures(rows):
+    """rows: [(id, params, measured row)] in the order of the file."""
+    with open(os.path.join(OUT_SVG, "measures.tsv"), "w") as f:
+        f.write("id\taccuracy\tprecision\trecall\tchamfer_mm\ttone\tstructure\tminutes\tmovements\tparameters\n")
+        for pid, params, r in rows:
+            f.write(f"{pid}\t{accuracy(r):.1f}\t{float(r['precision']):.3f}\t{float(r['recall']):.3f}\t{float(r['chamfer_mm']):.3f}\t"
+                    f"{float(r['tone']):.3f}\t{float(r['structure']):.3f}\t{float(r['minutes']):.1f}\t{r['movements']}\t{json.dumps(params, sort_keys=True)}\n")
+
+
+def reroute(pictures):
+    """The chosen pictures made again with the parameters measures.tsv records
+    (the search is not run again): for a change of the route alone. The SVGs
+    and measures.tsv are replaced; the measures before and after are printed."""
+    path = os.path.join(OUT_SVG, "measures.tsv")
+    old = {}
+    order = []
+    with open(path) as f:
+        head = f.readline().rstrip("\n").split("\t")
+        for line in f:
+            r = dict(zip(head, line.rstrip("\n").split("\t")))
+            old[r["id"]] = r
+            order.append(r["id"])
+    srcs = {pid: src for pid, src, _ in pictures}
+    jobs = [(pid, srcs[pid], json.loads(old[pid]["parameters"]), os.path.join(OUT_SVG, f"{pid}.svg")) for pid in order if pid in srcs]
+    for pid, _, _, _ in jobs:
+        os.makedirs(os.path.join(WORK, pid), exist_ok=True)
+    with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
+        made = list(ex.map(make_candidate, jobs))
+    rows = measure([(svg, src, os.path.join(WORK, pid, "chosen.png")) for pid, src, _, svg in jobs], WORK)
+    done = {}
+    print(f"{'picture':20s} {'bridges':>7s} {'blank mm':>8s}   accuracy        minutes")
+    for (pid, src, params, svg), (_, _, st) in zip(jobs, made):
+        r = rows[svg]
+        done[pid] = (params, r)
+        o = old[pid]
+        print(f"{pid:20s} {st.get('bridges', 0):7d} {st.get('blank_px', 0.0) / K * 0.256:8.1f}   {float(o['accuracy']):5.1f} -> {accuracy(r):5.1f}   "
+              f"{float(o['minutes']):5.1f} -> {float(r['minutes']):5.1f}")
+    write_measures([(pid, done[pid][0], done[pid][1]) if pid in done else (pid, json.loads(old[pid]["parameters"]), old[pid]) for pid in order])
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ids", default="")
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--minutes", type=float, default=30.0, help="drawing time above which a candidate is penalized")
     ap.add_argument("--no-page", action="store_true")
+    ap.add_argument("--reroute", action="store_true",
+                    help="no search: each picture of measures.tsv made again with its recorded parameters (a change of the route)")
     args = ap.parse_args()
     if not os.path.isfile(LAB):
         raise SystemExit(f"{LAB} is missing: build it (cmake --build build/debug --target sot-art-lab)")
@@ -920,6 +1019,8 @@ def main():
         raise SystemExit("no pictures")
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(OUT_SVG, exist_ok=True)
+    if args.reroute:
+        return reroute(pictures)
     chosen = search(pictures, args.rounds, args.minutes, WORK)
     # The chosen ones, drawn once more with their renders, into the catalog's folder.
     final = []
@@ -933,12 +1034,7 @@ def main():
         r = rows[svg]
         r["_png"] = png
         chosen[pid] = (chosen[pid][0], r)
-    with open(os.path.join(OUT_SVG, "measures.tsv"), "w") as f:
-        f.write("id\taccuracy\tprecision\trecall\tchamfer_mm\ttone\tstructure\tminutes\tmovements\tparameters\n")
-        for pid, _, _ in pictures:
-            params, r = chosen[pid]
-            f.write(f"{pid}\t{accuracy(r):.1f}\t{float(r['precision']):.3f}\t{float(r['recall']):.3f}\t{float(r['chamfer_mm']):.3f}\t"
-                    f"{float(r['tone']):.3f}\t{float(r['structure']):.3f}\t{float(r['minutes']):.1f}\t{r['movements']}\t{json.dumps(params, sort_keys=True)}\n")
+    write_measures([(pid, chosen[pid][0], chosen[pid][1]) for pid, _, _ in pictures])
     for pid, _, _ in pictures:
         params, r = chosen[pid]
         print(f"{pid:20s} {params['method']:5s} accuracy {accuracy(r):5.1f}  precision {float(r['precision']):.2f}  recall {float(r['recall']):.2f}  "

@@ -1,0 +1,4 @@
+pio run -e cyd-i2c100 (python3 firmware/build_check.py cyd-i2c100), 2026-12-06, shared tree at 3d4bf56 + this request's changes (and other agents' uncommitted UI edits)
+Total image size: 2157687 bytes (.bin may be padded larger)
+PASS firmware build (cyd-i2c100)
+Warnings: only in ui/cyd/ui_kiosk.cpp (snprintf truncation; REQ-CHAT-20261205-017's file), none in this request's files.

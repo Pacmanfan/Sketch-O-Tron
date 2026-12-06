@@ -24,10 +24,15 @@ struct PlanOptions {
     int drawHeight = 400;
     int margin = 0;               // drawing units kept clear at each edge: the picture fills the area inside it
     Connect connect = Connect::Shortest;
-    // With Shortest: a join that would cross open paper goes along ink (drawn
-    // or still to come) and the border when that is clearly less visible
-    // (REQ-CHAT-20261205-010). Off: straight joins (tests, comparisons).
+    // With Shortest: an unordered set becomes one line that goes back over
+    // its own ink to reach the next stroke and crosses blank paper only
+    // between parts no ink connects (SOT-DRAW-002, REQ-CHAT-20261206-001;
+    // drawing/line_route.h). Off: the greedy order with straight joins
+    // (tests and comparisons only).
     bool routeJoins = true;
+    // The work memory of that route (its tiles are split into parts to fit;
+    // a drawing that does not fit even so is refused, never joined straight).
+    size_t routeMemoryBytes = static_cast<size_t>(-1);
     Quality quality = Quality::Balanced;
     int simplifyTenths = 5;       // tolerance in 0.1 working pixels (before the quality factor)
     size_t maxPoints = 400000;
@@ -44,6 +49,8 @@ struct PathStats {
     uint32_t movements = 0;           // line segments = points - 1
     double length = 0;                // total stylus travel, drawing units
     double connectorLength = 0;       // part of length spent joining strokes
+    double blankLength = 0;           // blank paper crossed by bridges between parts no ink connects, drawing units (SOT-DRAW-002)
+    uint32_t bridges = 0;             // those bridges
     uint32_t directionChanges = 0;
     uint32_t strokes = 0;
     int minX = 0, minY = 0, maxX = 0, maxY = 0;

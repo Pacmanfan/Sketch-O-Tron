@@ -1,0 +1,50 @@
+image          profile                conv         moves          length          join         seconds
+fine_texture   Crosshatched Sketch    same    434->252      22590->17909     7366->2774     323.5->258.7  
+fine_texture   Landscape              same    133->150       2964->3216      1883->2129      43.3->47.0   
+fine_texture   Lines                  same  31214->35447   159437->226382     131->145     3401.1->4563.0 
+fine_texture   Logo                   same   7572->13379    46749->74264     8296->33404   1021.2->1716.8 
+fine_texture   Portrait               same    621->1543     48175->62485    16075->29939    688.1->1028.1 
+geometric      Crosshatched Sketch    same   4038->3093     70815->49500    33287->12297   1033.1->848.1  
+geometric      Landscape              same   2465->2443     41804->41797     7790->7780     643.9->648.2  
+geometric      Line Art               same    870->1523     18475->29411     2446->12894    286.0->468.3  
+geometric      Lines                  same   9741->14999   107610->141172      82->17      2097.8->3094.0 
+geometric      Logo                   same    900->1165     20015->25432     3412->8473     305.8->385.1  
+geometric      Portrait               same   2052->6587    100514->80918    60274->33830   1440.1->1739.4 
+high_contrast  Crosshatched Sketch    same    750->554      36199->31754     7074->2680     523.9->469.0  
+high_contrast  Landscape              same    418->423       8690->8728      2195->2233     127.8->129.1  
+high_contrast  Line Art               same    130->118       2593->2662      1100->1168      38.9->40.0   
+high_contrast  Lines                  same   1033->1875     68651->120528     712->342     1017.9->1825.8 
+high_contrast  Logo                   same    144->126       2916->2914       622->625       42.7->42.4   
+high_contrast  Portrait               same   1055->901      63908->89562    12524->37329    932.3->1329.1 
+landscape      Crosshatched Sketch    same    715->519      18451->14624     7250->3483     277.4->223.8  
+landscape      Landscape              same    568->563       9369->9307      2057->1997     148.6->147.8  
+landscape      Line Art               same    127->147       2356->3108       746->1484      37.7->48.7   
+landscape      Lines                  same    893->1432     34914->51334      524->223      535.4->812.4  
+landscape      Logo                   same     93->94        1680->1682       207->208       24.5->24.5   
+landscape      Portrait               same    354->609      22405->25828     9150->12322    336.7->421.1  
+line_drawing   Crosshatched Sketch    same    464->395       8279->7204      3310->2258     125.5->110.1  
+line_drawing   Line Art               same    246->399       5959->8414      1151->3513      90.7->130.2  
+line_drawing   Lines                  same    973->1277      7313->8218       695->245      144.2->182.0  
+line_drawing   Logo                   same    215->221       4177->4844      1495->2061      65.4->76.1   
+line_drawing   Portrait               same    299->97        6354->1881      6037->1573      95.8->31.4   
+logo           Crosshatched Sketch    same   1580->760      39593->24534    17693->2884     568.9->381.2  
+logo           Landscape              same    579->522      12563->11744     3318->2516     181.6->173.1  
+logo           Line Art               same    139->128       4451->4694       906->1140      64.7->68.2   
+logo           Lines                  same   1795->3267     50677->81275      188->235      814.5->1360.1 
+logo           Logo                   same    108->167       4377->5603       848->2067      62.6->81.0   
+logo           Portrait               same   2534->1603     73679->61425    39882->26496   1082.5->1007.4 
+low_contrast   Crosshatched Sketch    same    131->147      16619->16646     1875->1895     237.3->237.4  
+low_contrast   Lines                  same    403->522      68443->82274       89->40       978.2->1182.3 
+low_contrast   Portrait               same    159->302      24351->39772     3082->18505    348.4->583.5  
+photo_detail   Crosshatched Sketch    same   2572->1532     50651->32370    26353->8430     747.6->515.5  
+photo_detail   Landscape              same   1848->1746     26008->24492     8077->6589     419.2->400.2  
+photo_detail   Line Art               same    640->1035     10297->13549     3445->6381     165.8->229.6  
+photo_detail   Lines                  same   7426->10638    95132->132756      78->67      1664.2->2452.9 
+photo_detail   Logo                   same    881->1313     10772->14297     3094->6437     178.2->243.5  
+photo_detail   Portrait               same   1469->2458     76073->61148    45892->29366   1104.7->1091.1 
+portrait       Crosshatched Sketch    same    722->467      22303->17503     8541->3807     326.0->263.9  
+portrait       Landscape              same    459->435       8357->7932      2927->2516     126.3->120.6  
+portrait       Line Art               same    147->119       2738->2380      1318->934       41.2->36.7   
+portrait       Lines                  same   1331->1896     36330->53813      800->267      574.1->871.6  
+portrait       Logo                   same    149->162       3127->3377      1390->1638      46.8->51.4   
+portrait       Portrait               same    934->872      45226->44192    22741->21144    663.3->698.1  

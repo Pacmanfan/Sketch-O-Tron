@@ -1,0 +1,6 @@
+look         n blank before    after  counted   length minutes before   after heap max before    after
+lines-t1     9         6467     2808     4379   +42.0%          142.0   206.9          407320   467736
+lines-t5     9        10536     9098    14654   +26.8%          205.4   258.0          451040   453120
+pattern      9            0        0        0    +0.0%          175.8   175.8          143296   143296
+crosshatch   9        42448     2943     4442    +3.2%           78.1    94.4           61712    95480
+vector       9         5546     1467     1595    -4.4%           28.2    27.2           60816    54752

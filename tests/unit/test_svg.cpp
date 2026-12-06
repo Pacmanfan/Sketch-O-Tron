@@ -299,7 +299,10 @@ TEST(svg_pipeline_on_the_device_limits_spills_and_draws_the_same) {
     Status a, b;
     MemFileSystem fs;
     (void)fs.makeDir("/tmp");
-    PipelineOutput desk = drawSvg(text, ResourceLimits::desktop(), nullptr, &a);
+    // the same work memory (the route's tiles depend on it), in memory and spilled to storage
+    ResourceLimits desktop = ResourceLimits::desktop();
+    desktop.workMemoryBytes = ResourceLimits::embedded().workMemoryBytes;
+    PipelineOutput desk = drawSvg(text, desktop, nullptr, &a);
     PipelineOutput dev = drawSvg(text, ResourceLimits::embedded(), &fs, &b);
     REQUIRE_OK(a);
     REQUIRE_OK(b);
@@ -328,17 +331,21 @@ TEST(svg_a_route_marked_as_written_keeps_its_order) {
     PipelineOutput kept = drawSvg(svg(body, "viewBox='0 0 200 100' data-sot-order='as-written'"), ResourceLimits::desktop(), nullptr, &b);
     REQUIRE_OK(a);
     REQUIRE_OK(b);
+    // The segment that first passes within a unit of (x, y) (collinear points merge, so a stroke's end may be no point of its own).
     auto firstVisit = [](const std::vector<IPt>& path, int x, int y) {
-        for (size_t i = 0; i < path.size(); i++)
-            if (std::abs(path[i].x - x) <= 1 && std::abs(path[i].y - y) <= 1) return static_cast<long>(i);
+        for (size_t i = 1; i < path.size(); i++) {
+            const double ax = path[i - 1].x, ay = path[i - 1].y, dx = path[i].x - ax, dy = path[i].y - ay;
+            const double l2 = dx * dx + dy * dy;
+            const double t = l2 > 0 ? std::max(0.0, std::min(1.0, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0.0;
+            if (std::hypot(ax + t * dx - x, ay + t * dy - y) <= 1.0) return static_cast<long>(i);
+        }
         return -1L;
     };
     // as written: the right stroke (ending at x 487), then the left one (46 to
-    // 72), then the middle one (from y 116 down); a stroke's start may merge
-    // into the line before it, its end cannot.
+    // 72), then the middle one (from y 116 down).
     const long r1 = firstVisit(kept.path, 487, 194), l1 = firstVisit(kept.path, 72, 194), m0 = firstVisit(kept.path, 280, 116),
                m1 = firstVisit(kept.path, 280, 272);
-    CHECK(r1 >= 0 && l1 > r1 && m0 > l1 && m1 > m0);
-    // free: the planner starts elsewhere (nearest the way in), so the order differs
-    CHECK(firstVisit(free.path, 46, 194) < firstVisit(free.path, 513, 194));
+    CHECK(r1 >= 0 && l1 >= r1 && m0 > l1 && m1 > m0);
+    // free: routed as one line from the way in nearest the corner (the left stroke first), so the order differs
+    CHECK(firstVisit(free.path, 46, 194) >= 0 && firstVisit(free.path, 46, 194) < firstVisit(free.path, 513, 194));
 }

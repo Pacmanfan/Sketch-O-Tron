@@ -38,15 +38,31 @@ fills 519 x 348 units inside the 20-unit margin. Two methods are tried for every
   each layer where the picture is darker than its level, at its own angle.
 
 **One continuous line.** The toy never lifts its stylus, so every join between strokes is
-drawn. The route is a Chinese-postman tour: the strokes are a graph; components are
-joined by a minimum spanning tree whose cost is the paper a join would mark; odd ends are
-paired, preferably by **retracing along ink already drawn** (Dijkstra over the strokes,
-up to 1000 units, 12 candidates per end, repeated rounds) or by a straight join; the
-dearest pair is left as the two ends; a Hierholzer walk gives one path. The SVG's root
-says `data-sot-order="as-written"`, so the device draws the shapes in that order and
-direction instead of re-planning them. Paths hold at most 400 points (the device reads
-up to 1024 per shape). Paper crossed by joins, greedy order against this route:
-spaceship 26.3 → 10.2 cm, cat 12.1 → 5.1 cm, elephant 4.3 → 1.5 cm.
+drawn, and where ink connects two places the line goes back over it instead of drawing a
+new line over blank paper (SOT-DRAW-002, REQ-CHAT-20261206-001). The route is a
+Chinese-postman tour:
+
+* the strokes are a graph, cut where they touch one another (so it is connected wherever
+  the ink is) and into pieces of at most 24 pixels;
+* parts no ink connects are joined by a minimum spanning tree of bridges, costed by the
+  blank paper they cross (judged on the strokes themselves); the bridges are counted;
+* odd ends are paired **only by retracing along the strokes**: Dijkstra over the graph,
+  12 candidates per end, nearest first within 1000 units, then however far. A straight
+  line never pairs two ends;
+* the dearest pair is left as the two ends, and a Hierholzer walk gives one path;
+* points on straight runs are dropped (within 0.15 pixel).
+
+The SVG's root says `data-sot-order="as-written"`, so the device draws the shapes in that
+order and direction instead of re-planning them. Paths hold at most 400 points (the device
+reads up to 1024 per shape).
+
+Blank paper crossed against the strokes (24 pictures): 4,382 units with the earlier route,
+which paired ends by straight joins too, and 1,005 units now (1 unit = 0.256 mm). For
+example, owl 15.6 → 2.5 cm, spaceship 6.8 → 4.1 cm, cat 5.1 → 1.3 cm. Going back costs
+time: the 24 take 542 minutes instead of 367.
+
+`--reroute` makes the committed pictures again with the parameters `measures.tsv` records,
+without a new search, for a change of the route alone.
 
 ## How it is measured
 
@@ -64,18 +80,19 @@ Accuracy = 100 × (0.6 F1 + 0.2 tone + 0.2 structure). The search (coordinate de
 threshold, spacing, angle, crossing, simplification, XDoG sigma and edge, tone levels)
 keeps the best accuracy, less 0.5 per minute of drawing over `--minutes`.
 
-## Results (committed drawings, `--rounds 3`)
+## Results (committed drawings, `--rounds 3`, rerouted for REQ-CHAT-20261206-001)
 
-Mean accuracy 94.6 after three rounds of search (93.3 at the start values); every
-picture has precision ≥ 0.958 (the lowest: impossible-triangle) and recall ≥ 0.946 (the lowest: seashell). (An earlier run, with a reference
-picture reduced to the conversion's working size, measured 90.8 and 92.7 after its search;
-those figures are not comparable.) The full table is `measures.tsv`.
+Mean accuracy 94.3: 94.6 after three rounds of search with the earlier route, 93.3 at the
+start values. Every picture has precision ≥ 0.923 (the lowest: impossible-triangle) and
+recall ≥ 0.945 (the lowest: seashell). (An earlier run, with a reference picture reduced
+to the conversion's working size, measured 90.8 and 92.7 after its search; those figures
+are not comparable.) The full table is `measures.tsv`.
 
 | Picture | Method | Accuracy | Precision | Recall | Chamfer mm | Minutes |
 |---|---|---:|---:|---:|---:|---:|
-| owl (lowest) | ink | 90.8 | 1.00 | 0.98 | 0.06 | 32.3 |
-| fern | tone | 89.1 | 0.97 | 0.96 | 0.46 | 3.5 |
-| elephant (highest) | ink | 97.3 | 1.00 | 1.00 | 0.05 | 16.1 |
+| fern (lowest) | tone | 87.5 | 0.95 | 0.96 | 0.95 | 4.0 |
+| owl | ink | 90.7 | 1.00 | 0.97 | 0.06 | 45.3 |
+| bird-tessellation (highest) | ink | 97.4 | 1.00 | 1.00 | 0.03 | 37.5 |
 
 ## Sources
 

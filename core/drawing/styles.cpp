@@ -523,7 +523,10 @@ Status traceOutlines(const GrayImage& mask, bool maskIsEdges, int simplifyTenths
 Status crosshatch(const GrayImage& tone, int layers, int baseAngleDeg, int spacing, bool adaptive, int tonePercent, StrokeSet& out) {
     if (tone.empty()) return makeError(ErrorCode::InvalidArgument, "Crosshatching needs an image");
     out.strokes.clear();
-    out.ordered = true;
+    // Unordered: the planner joins the hatch lines into one line that goes
+    // back over the hatching (where layers cross) instead of joining row
+    // ends straight across blank paper (SOT-DRAW-002, REQ-CHAT-20261206-001).
+    out.ordered = false;
     const float w = static_cast<float>(tone.width()), h = static_cast<float>(tone.height());
     const int L = clampT(layers, 1, 4);
     static const int offsets[4] = {0, 90, 45, 135};
@@ -558,7 +561,7 @@ Status crosshatch(const GrayImage& tone, int layers, int baseAngleDeg, int spaci
             }
             if (run.size() == 2 && dist(run[0], run[1]) >= 2.0f) segs.push_back(run);
             if (segs.empty()) continue;
-            if (lineNo++ & 1) {   // serpentine: alternate the direction line by line
+            if (lineNo++ & 1) {   // alternate the direction line by line (kept: the stored order is the route's tie-break)
                 std::reverse(segs.begin(), segs.end());
                 for (auto& s : segs) std::reverse(s.begin(), s.end());
             }
@@ -697,7 +700,7 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
                 newSet(roughHatch);
                 st = roughenStrokes(hatch, 1, s.get(Param::SketchIrregularity), static_cast<uint32_t>(s.get(Param::Seed)) + 17u, maxX, maxY, roughHatch);
                 if (!st.ok()) break;
-                roughHatch.ordered = true;
+                roughHatch.ordered = false;   // routed over its own ink like the outlines (SOT-DRAW-002)
                 hatch = StrokeSet();
                 st = keep(roughHatch);
             }

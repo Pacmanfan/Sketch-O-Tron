@@ -6,6 +6,8 @@
 #include <new>
 
 #include "common/util.h"
+#include "drawing/line_drawing.h"
+#include "drawing/line_route.h"
 #include "drawing/stroke_store.h"
 #include "drawing/styles.h"
 
@@ -14,9 +16,6 @@ namespace sot {
 namespace {
 const Status kCancelled(ErrorCode::Cancelled, "Processing was cancelled");
 
-// Greedy ordering of an unordered stroke set: always continue with the
-// stroke whose nearer end is closest to the current position, reversing it
-// when its far end is the nearer one.
 // ---- the way in (REQ-CHAT-20261205-009) ----
 // The drawing enters the picture's area at its corner (working pixel (0,0)),
 // walks along the area's border (the edge of the margin, never the screen's
@@ -95,255 +94,98 @@ void startClosedStrokeNearBorder(Stroke& s, float w, float h) {
     s.swap(turned);
 }
 
-// ---- joins that avoid open paper (REQ-CHAT-20261205-010) ----
-// A straight join across paper the drawing leaves blank is a stray line in the
-// picture. InkGrid keeps, on a coarse grid over the canvas, where ink already
-// is (everything drawn so far, joins included) and where the border is, and
-// routes a join through those cells when that is clearly less visible than
-// the straight line: an A* search where a step over blank paper costs
-// kBlankCost times a step over ink or along the border. Ink still to come
-// counts as well (the strokes are marked before the drawing starts): a join
-// laid along a line the drawing will draw anyway is drawn over by it. In an
-// inked cell the route goes through a point of that line, so it retraces it
-// instead of drawing a new one beside it.
-class InkGrid {
-public:
-    static constexpr int kMaxW = 48, kMaxH = 36;   // at most 1728 cells: 7 KB, 12 KB while searching, 26 KB at most
-    static constexpr int kBlankCost = 5;
-
-    // Without `on` nothing is held and nothing is routed. The routing is
-    // optional: when its memory cannot be had (here or in a search) it is
-    // given up and the joins are straight, the conversion goes on.
-    InkGrid(float w, float h, bool on) : w_(w), h_(h), on_(on) {
-        cell_ = std::max(1.0f, std::max(std::ceil(w / kMaxW), std::ceil(h / kMaxH)));
-        gw_ = std::max(1, static_cast<int>(std::ceil(w / cell_)));
-        gh_ = std::max(1, static_cast<int>(std::ceil(h / cell_)));
-        if (on_ && !tryAssign(rep_, static_cast<size_t>(gw_) * static_cast<size_t>(gh_), kBlank)) off();
-    }
-    bool routing() const { return on_; }
-
-    void markStroke(const Stroke& s) {
-        for (size_t i = 0; i + 1 < s.size(); i++) mark(s[i], s[i + 1]);
-        if (s.size() == 1) mark(s[0], s[0]);
-    }
-
-    // Everything the stylus draws: a segment of the path, in working pixels.
-    void mark(const Pt& a, const Pt& b) {
-        if (!on_) return;
-        const float len = dist(a, b);
-        const int steps = std::max(1, static_cast<int>(std::ceil(len / (cell_ * 0.5f))));
-        for (int i = 0; i <= steps; i++) {
-            const float t = static_cast<float>(i) / static_cast<float>(steps);
-            const Pt p(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-            const size_t c = index(p);
-            if (rep_[c] == kBlank) {
-                rep_[c] = pack(p);   // a point of the line in this cell: routes pass through it
-            }
-        }
-    }
-
-    // The join from `from` to `to`: true with the points in between in `out`
-    // when a route over ink and border is clearly less visible than the
-    // straight line; false (and `out` unchanged) to join straight.
-    bool route(const Pt& from, const Pt& to, Stroke& out) {
-#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
-        try {
-            return routeIn(from, to, out);
-        } catch (const std::bad_alloc&) {
-            off();
-            return false;
-        }
-#else
-        return routeIn(from, to, out);
-#endif
-    }
-
-private:
-    bool routeIn(const Pt& from, const Pt& to, Stroke& out) {
-        if (!on_) return false;
-        const float straight = dist(from, to);
-        if (straight < cell_ * 1.5f) return false;                       // too short to be seen
-        const float straightCost = visibleCost(from, to);
-        if (straightCost - straight < cell_ * (kBlankCost - 1)) return false;   // crosses less than a cell of paper
-        const int start = static_cast<int>(index(from)), goal = static_cast<int>(index(to));
-        if (start == goal || !search(start, goal)) return false;
-        // The cells of the route, start and goal excluded, as points.
-        std::vector<int> cells;
-        for (int c = parentOf(goal); c != start && c >= 0; c = parentOf(c)) cells.push_back(c);
-        std::reverse(cells.begin(), cells.end());
-        Stroke way;
-        way.reserve(cells.size());
-        for (int c : cells) way.push_back(pointOf(c));
-        float cost = 0, length = 0;
-        Pt prev = from;
-        for (const Pt& p : way) {
-            cost += visibleCost(prev, p);
-            length += dist(prev, p);
-            prev = p;
-        }
-        cost += visibleCost(prev, to);
-        length += dist(prev, to);
-        // Only a clear gain, and never a long way round for a little.
-        if (cost > 0.6f * straightCost || length > 4.0f * straight) return false;
-        out.insert(out.end(), way.begin(), way.end());
-        return true;
-    }
-
-public:
-    // Length of a segment, each part over blank paper counted kBlankCost times.
-    float visibleCost(const Pt& a, const Pt& b) const {
-        const float len = dist(a, b);
-        if (!on_) return len;
-        const int steps = std::max(1, static_cast<int>(std::ceil(len / (cell_ * 0.25f))));
-        const float part = len / static_cast<float>(steps);
-        float cost = 0;
-        for (int i = 0; i < steps; i++) {
-            const float t = (static_cast<float>(i) + 0.5f) / static_cast<float>(steps);
-            cost += cheap(static_cast<int>(index(Pt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)))) ? part : part * kBlankCost;
-        }
-        return cost;
-    }
-
-private:
-    size_t index(const Pt& p) const {
-        const int cx = clampT(static_cast<int>(p.x / cell_), 0, gw_ - 1), cy = clampT(static_cast<int>(p.y / cell_), 0, gh_ - 1);
-        return static_cast<size_t>(cy) * static_cast<size_t>(gw_) + static_cast<size_t>(cx);
-    }
-    bool border(int c) const {
-        const int cx = c % gw_, cy = c / gw_;
-        return cx == 0 || cy == 0 || cx == gw_ - 1 || cy == gh_ - 1;
-    }
-    bool inked(int c) const { return rep_[static_cast<size_t>(c)] != kBlank; }
-    bool cheap(int c) const { return inked(c) || border(c); }
-    // Where a route crosses cell c: on its ink, else on the border, else at its centre.
-    Pt pointOf(int c) const {
-        if (inked(c)) return unpack(rep_[static_cast<size_t>(c)]);
-        const int cx = c % gw_, cy = c / gw_;
-        Pt p(std::min((static_cast<float>(cx) + 0.5f) * cell_, w_), std::min((static_cast<float>(cy) + 0.5f) * cell_, h_));
-        if (cx == 0) p.x = 0;
-        else if (cx == gw_ - 1) p.x = w_;
-        if (cy == 0) p.y = 0;
-        else if (cy == gh_ - 1) p.y = h_;
-        return p;
-    }
-    // A point in quarter pixels, 16 bits each (canvases up to 16383 pixels).
-    static constexpr uint32_t kBlank = 0xFFFFFFFFu;   // a cell without ink (no point packs to it)
-    static uint32_t pack(const Pt& p) {
-        const uint32_t x = static_cast<uint32_t>(clampT(std::lround(p.x * 4.0f), 0L, 65534L));
-        const uint32_t y = static_cast<uint32_t>(clampT(std::lround(p.y * 4.0f), 0L, 65534L));
-        return x | (y << 16);
-    }
-    static Pt unpack(uint32_t v) { return Pt(static_cast<float>(v & 0xFFFFu) / 4.0f, static_cast<float>(v >> 16) / 4.0f); }
-    int parentOf(int c) const {
-        const uint8_t d = parent_[static_cast<size_t>(c)];
-        if (d >= 8) return -1;
-        return c - kDx[d] - kDy[d] * gw_;
-    }
-    // A* over the cells, 8 neighbours; costs in tenths of a cell.
-    // Gives the routing up: everything it holds goes back to the heap.
-    void off() {
-        on_ = false;
-        std::vector<uint32_t>().swap(rep_);
-        std::vector<uint16_t>().swap(g_);
-        std::vector<uint8_t>().swap(parent_);
-        std::vector<uint32_t>().swap(open_);
-    }
-    template <typename T, typename V>
-    static bool tryAssign(std::vector<T>& v, size_t n, V value) {
-#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
-        try {
-            v.assign(n, static_cast<T>(value));
-        } catch (const std::bad_alloc&) {
-            std::vector<T>().swap(v);
-            return false;
-        }
-#else
-        v.assign(n, static_cast<T>(value));
-#endif
-        return true;
-    }
-
-    bool search(int start, int goal) {
-        const size_t n = rep_.size();   // the search's own tables are made on its first use, the open list at its bound
-        const size_t cap = 2 * n + 64;  // bounded memory: a search that grows past it is given up
-        if (g_.size() != n) {
-            if (!tryAssign(g_, n, 0xFFFF) || !tryAssign(parent_, n, 0xFF)) {
-                off();
-                return false;
-            }
-#if defined(__cpp_exceptions) || defined(__EXCEPTIONS)
-            try {
-                open_.reserve(cap + 1);
-            } catch (const std::bad_alloc&) {
-                off();
-                return false;
-            }
-#else
-            open_.reserve(cap + 1);
-#endif
-        }
-        std::fill(g_.begin(), g_.end(), static_cast<uint16_t>(0xFFFF));
-        std::fill(parent_.begin(), parent_.end(), static_cast<uint8_t>(0xFF));
-        open_.clear();
-        const int gx = goal % gw_, gy = goal / gw_;
-        auto h = [&](int c) {
-            const int dx = std::abs(c % gw_ - gx), dy = std::abs(c / gw_ - gy);
-            return 10 * std::max(dx, dy) + 4 * std::min(dx, dy);   // octile distance at the cheapest cost
-        };
-        auto push = [&](int c) {
-            const uint32_t f = std::min<uint32_t>(0xFFFFu, static_cast<uint32_t>(g_[static_cast<size_t>(c)] + h(c)));
-            open_.push_back((f << 16) | static_cast<uint32_t>(c));
-            std::push_heap(open_.begin(), open_.end(), std::greater<uint32_t>());
-        };
-        g_[static_cast<size_t>(start)] = 0;
-        push(start);
-        while (!open_.empty()) {
-            std::pop_heap(open_.begin(), open_.end(), std::greater<uint32_t>());
-            const uint32_t top = open_.back();
-            open_.pop_back();
-            const int c = static_cast<int>(top & 0xFFFFu);
-            if (c == goal) return true;
-            if ((top >> 16) > static_cast<uint32_t>(g_[static_cast<size_t>(c)] + h(c))) continue;   // an outdated entry
-            const int cx = c % gw_, cy = c / gw_;
-            for (int d = 0; d < 8; d++) {
-                const int nx = cx + kDx[d], ny = cy + kDy[d];
-                if (nx < 0 || ny < 0 || nx >= gw_ || ny >= gh_) continue;
-                const int nc = ny * gw_ + nx;
-                const int step = (kDx[d] && kDy[d] ? 14 : 10) * (cheap(nc) ? 1 : kBlankCost);
-                const int ng = g_[static_cast<size_t>(c)] + step;
-                if (ng >= g_[static_cast<size_t>(nc)]) continue;
-                g_[static_cast<size_t>(nc)] = static_cast<uint16_t>(ng);
-                parent_[static_cast<size_t>(nc)] = static_cast<uint8_t>(d);
-                if (open_.size() >= cap) return false;
-                push(nc);
-            }
-        }
-        return false;
-    }
-
-    static constexpr int kDx[8] = {1, -1, 0, 0, 1, 1, -1, -1};
-    static constexpr int kDy[8] = {0, 0, 1, -1, 1, -1, 1, -1};
-    float w_, h_, cell_ = 1;
-    bool on_;
-    int gw_ = 1, gh_ = 1;
-    std::vector<uint32_t> rep_;
-    std::vector<uint16_t> g_;
-    std::vector<uint8_t> parent_;
-    std::vector<uint32_t> open_;
-};
-constexpr int InkGrid::kDx[8];
-constexpr int InkGrid::kDy[8];
-
-// What a join from `from` to `to` costs the order: its length, or with an ink
-// grid how much of it is seen (open paper counted kBlankCost times). A
-// candidate no nearer than the best so far cannot be cheaper (the seen cost is
-// never below the length) and is not sampled.
-float joinCost(const InkGrid* ink, const Pt& from, const Pt& to, float best) {
-    const float d = dist(from, to);
-    if (!ink || d >= best) return d;
-    return ink->visibleCost(from, to);
+// ---- an unordered set: one line over its own ink (SOT-DRAW-002) ----
+Status noRoomToJoin() {
+    return makeError(ErrorCode::TooLarge, "The drawing's lines cannot be joined without crossing blank paper in the memory free now; "
+                                          "lower the detail or try again with fewer apps running");
 }
 
+// An ink map's cell (whole working pixels): the map at most 8 KB and a quarter of `memory`.
+int inkCellFor(int w, int h, size_t memory) {
+    const size_t most = std::min<size_t>(8192, memory / 4);
+    int cell = 1;
+    while (cell < 16 && BitImage::bytesFor((w + cell - 1) / cell, (h + cell - 1) / cell) > most) cell++;
+    return cell;
+}
+
+// The strokes of `store` (working pixels of a w x h frame) are ordered by the
+// line route into one line that goes back over ink to reach the next stroke
+// and crosses blank paper only between parts that no ink connects. Each
+// record of the line goes to `add` as it is made. The route's memory is
+// opt.routeMemoryBytes; it splits what does not fit into parts, and when
+// even that is not enough the conversion is refused (TooLarge): never
+// straight joins instead.
+template <typename Add>
+Status routeSet(const StrokeStore& store, int w, int h, const PlanOptions& opt, size_t memory, InkMap* given, const Pt* entry, Add& add,
+                LineRouteStats& rs, Progress* progress) {
+    if (store.empty()) return Status::Ok();
+    LineRouteOptions ro;
+    ro.frameWidth = w;
+    ro.frameHeight = h;
+    ro.memoryBytes = memory;
+    ro.inkCell = inkCellFor(w, h, memory);
+    const double perUnit = static_cast<double>(std::max(w, h)) / std::max(1, std::max(opt.drawWidth, opt.drawHeight));   // working pixels per drawing unit
+    ro.reach = 500.0 * perUnit;                       // 500 drawing units
+    ro.gapReach = std::max(ro.gap, 12.0 * perUnit);  // parts up to 12 drawing units apart joined at their closest points
+    ro.entry = entry;
+    ro.inkGiven = given != nullptr;
+    const float fw = static_cast<float>(w), fh = static_cast<float>(h);
+    ro.entryCost = [fw, fh](const Pt& p) { return static_cast<double>(entryCost(p, fw, fh)); };
+    InkMap own;
+    const std::function<bool(const Stroke&)> put = [&](const Stroke& r) {
+        Stroke k(r);
+        return add(k, true);
+    };
+    Status st = routeLineDrawing(store, given ? *given : own, ro, put, &rs, progress);
+    own.clear();
+    if (st.code == ErrorCode::OutOfMemory || st.code == ErrorCode::TooLarge) return noRoomToJoin();
+    return st;
+}
+
+// True when a stroke of an ordered set does not start where the one before ended.
+bool hasGaps(const StrokeSet& set) {
+    bool any = false;
+    Pt last;
+    auto gap = [&](const Pt& first, const Pt& end) {
+        const bool g = any && dist(last, first) > 0.5f;
+        last = end;
+        any = true;
+        return g;
+    };
+    if (set.store) {
+        StrokeStore::Reader r;
+        if (!set.store->open(r).ok()) return false;
+        StrokeInfo info;
+        while (r.nextInfo(info))
+            if (gap(info.first, info.last)) return true;
+        return false;
+    }
+    for (const auto& st : set.strokes)
+        if (!st.empty() && gap(st.front(), st.back())) return true;
+    return false;
+}
+
+// Marks every stroke of the drawing's sets (not the generated ones) in `ink`.
+Status markSets(const std::vector<StrokeSet>& sets, InkMap& ink) {
+    Stroke raw;
+    for (const auto& set : sets) {
+        if (set.generator) continue;
+        auto mark = [&](const Stroke& k) {
+            if (k.size() == 1) markInkLine(ink, k[0], k[0]);
+            for (size_t i = 1; i < k.size(); i++) markInkLine(ink, k[i - 1], k[i]);
+        };
+        if (set.store) {
+            StrokeStore::Reader r;
+            Status so = set.store->open(r);
+            if (!so.ok()) return so;
+            while (r.next(raw)) mark(raw);
+            if (r.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
+            continue;
+        }
+        for (const auto& k : set.strokes) mark(k);
+    }
+    return Status::Ok();
+}
 
 // Joins `from` to `to`. Shortest: a straight line (nothing to add).
 // Artistic: a gentle arc with a deterministic bulge, kept inside the canvas.
@@ -521,36 +363,42 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
     // -> integer drawing units) and written out point by point, so only the
     // strokes still to be joined are held in memory.
     PathWriter writer(sink, opt, kinematics);
-    // A drawing made only of generated sets (raster scan lines, the connected
-    // path) is not routed: its joins are scan-line steps or the tour's own
-    // edges, and the router's memory is better left to them.
-    bool known = false;
-    for (const auto& set : sets) known = known || !set.generator;
-    const bool routing = opt.connect == Connect::Shortest && opt.routeJoins && known;
-    InkGrid ink(maxX, maxY, routing);
-    const InkGrid* inkOrder = routing ? &ink : nullptr;   // the order prefers joins over ink
-    Pt drawnTo(0, 0);
+    // An unordered set is made one line that goes back over its own ink
+    // instead of drawing new lines over blank paper (SOT-DRAW-002,
+    // REQ-CHAT-20261206-001): the strict line route of drawing/line_route.h.
+    // Off (Artistic, or routeJoins false: tests and comparisons): the greedy
+    // nearest-end order with straight joins.
+    const bool routing = opt.connect == Connect::Shortest && opt.routeJoins;
+    // Joins outside a route (between sets, and between the strokes of an
+    // ordered set that do not continue one another) go over ink as well:
+    // then a map of every stroke of the drawing (ink still to come) and of
+    // everything drawn is kept, a quarter of the route's memory at most. The
+    // routes use that map; their memory is the rest.
+    InkMap shared;
+    size_t routeMemory = opt.routeMemoryBytes;
+    const size_t wayCells = clampT<size_t>(opt.routeMemoryBytes / 24, 256, 4096);
     if (routing) {
-        // The ink still to come: every stroke the drawing holds (generated sets,
-        // made one stroke at a time while drawing, are not known in advance).
-        for (auto& set : sets) {
+        size_t known = 0;
+        bool gaps = false;
+        for (const auto& set : sets) {
             if (set.generator) continue;
-            if (set.store) {
-                StrokeStore::Reader reader;
-                if (!set.store->open(reader).ok()) continue;
-                StrokeInfo info;
-                Stroke raw;
-                while (reader.nextInfo(info))
-                    if (reader.load(info, raw)) ink.markStroke(raw);
-                continue;
-            }
-            for (const auto& st : set.strokes) ink.markStroke(st);
+            known++;
+            gaps = gaps || (set.ordered && hasGaps(set));
+        }
+        if (known >= 2 || gaps) {
+            const int cell = inkCellFor(workWidth, workHeight, opt.routeMemoryBytes);
+            if (!shared.create(workWidth, workHeight, cell)) return noRoomToJoin();
+            if (routeMemory != static_cast<size_t>(-1)) routeMemory -= std::min(routeMemory, shared.bytes() + 16);
+            Status ms = markSets(sets, shared);
+            if (!ms.ok()) return ms;
         }
     }
+    const bool overInk = shared.width() > 0;
+    Pt drawnTo(0, 0);
     auto emit = [&](const Pt& p) {
         writer.add(IPt(clampT(m + static_cast<int>(std::lround(p.x * sx)), m, opt.drawWidth - m),
                        clampT(m + static_cast<int>(std::lround(p.y * sy)), m, opt.drawHeight - m)));
-        ink.mark(drawnTo, p);
+        if (overInk) markInkLine(shared, drawnTo, p);
         drawnTo = p;
     };
     writer.add(IPt(0, 0));         // the stylus starts at the logical origin
@@ -558,7 +406,24 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                                    // ... and walks along its border to the first stroke (addStroke)
     Pt cursor(0, 0);
     double connectorPx = 0;
-    uint32_t strokeCount = 0;
+    uint32_t strokeCount = 0;     // strokes drawn (a routed line's records each count)
+    int64_t routedExtra = 0;      // strokes a routed line holds less the records it was drawn in
+    double blankPx = 0;           // blank paper the routes' bridges cross, working pixels
+    uint32_t bridges = 0;
+    // An unordered set routed into one line (below), its statistics kept.
+    auto routeStored = [&](const StrokeStore& store, auto& add) -> Status {
+        LineRouteStats rst;
+        const uint32_t before = strokeCount;
+        const Pt at = cursor;
+        Status rs = routeSet(store, workWidth, workHeight, opt, routeMemory, overInk ? &shared : nullptr, strokeCount > 0 ? &at : nullptr, add, rst,
+                             progress);
+        if (!rs.ok()) return rs;
+        routedExtra += static_cast<int64_t>(store.count()) - static_cast<int64_t>(strokeCount - before);
+        blankPx += rst.paper;
+        bridges += static_cast<uint32_t>(rst.bridges);
+        connectorPx += rst.retracedLength + rst.bridgeLength;   // what joins the strokes: drawn again, or bridged
+        return Status::Ok();
+    };
     size_t estimate = 0;
     for (const auto& set : sets) estimate += set.estimatedPoints;
     // A generated set knows its size in advance: refuse an oversized drawing
@@ -567,7 +432,10 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         return makeError(ErrorCode::TooLarge, "This drawing needs about " + std::to_string(estimate) + " points, more than the limit of " +
                                                   std::to_string(opt.maxPoints) + "; lower the detail level or widen the line spacing");
     Stroke s, connector;
-    auto addStroke = [&](Stroke& raw) {
+    Status joinStatus;   // a join over ink that could not have its memory
+    // `routed`: a record of a routed line, which continues the one before
+    // (a closed one is not turned to start elsewhere).
+    auto addStroke = [&](Stroke& raw, bool routed = false) {
         if (raw.empty()) return true;
         simplifyStroke(raw, tol, s);
         Stroke().swap(raw);    // release the source stroke right away
@@ -577,7 +445,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         }
         if (strokeCount == 0) {
             // The way in: along the border to the point nearest the start, then in.
-            startClosedStrokeNearBorder(s, maxX, maxY);
+            if (!routed) startClosedStrokeNearBorder(s, maxX, maxY);
             const Pt b = nearestBorderPoint(s.front(), maxX, maxY);
             connector.clear();
             borderWalk(b, maxX, maxY, connector);
@@ -586,9 +454,21 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
             cursor = b;
         }
         connector.clear();
-        // Joins inside the drawing avoid open paper (Shortest); the way in is the border walk above.
-        if (!(strokeCount > 0 && routing && ink.route(cursor, s.front(), connector)))
+        if (strokeCount > 0 && overInk && !routed) {
+            // over ink where ink connects them; else straight, counted (a route's records continue one another)
+            bool found = false;
+            Status ws = inkWay(shared, cursor, s.front(), wayCells, connector, found);
+            if (!ws.ok()) {
+                joinStatus = noRoomToJoin();
+                return false;
+            }
+            if (!found) {
+                blankPx += blankPaper(shared, cursor, s.front());
+                bridges++;
+            }
+        } else {
             addConnector(connector, cursor, s.front(), opt.connect, rng, maxX, maxY);
+        }
         {
             Pt prev = cursor;
             for (const Pt& p : connector) {
@@ -608,7 +488,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         if (set.generator) {
             Stroke raw;
             while (set.generator(raw)) {
-                if (!addStroke(raw)) return writer.status();
+                if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
                 if (progress && progress->cancelled()) return kCancelled;
             }
             set.generator = nullptr;
@@ -622,9 +502,12 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
             Stroke raw;
             if (set.ordered) {
                 while (reader.next(raw)) {
-                    if (!addStroke(raw)) return writer.status();
+                    if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
                     if (progress && progress->cancelled()) return kCancelled;
                 }
+            } else if (routing) {
+                Status rs = routeStored(*set.store, addStroke);
+                if (!rs.ok()) return writer.ok() ? rs : writer.status();
             } else {
                 // Greedy order over an index of stroke ends, one batch at a
                 // time; the points of a stroke are fetched when it is drawn.
@@ -646,9 +529,9 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                         const bool entry = strokeCount == 0;   // nothing drawn yet: the best way in
                         for (size_t i = 0; i < batch.size(); i++) {
                             if (batch[i].count == 0) continue;   // used
-                            float d0 = entry ? entryCost(batch[i].first, maxX, maxY) : joinCost(inkOrder, c, batch[i].first, best);
+                            float d0 = entry ? entryCost(batch[i].first, maxX, maxY) : dist(c, batch[i].first);
                             if (d0 < best) { best = d0; bi = i; rev = false; }
-                            float d1 = entry ? entryCost(batch[i].last, maxX, maxY) : joinCost(inkOrder, c, batch[i].last, best);
+                            float d1 = entry ? entryCost(batch[i].last, maxX, maxY) : dist(c, batch[i].last);
                             if (d1 < best) { best = d1; bi = i; rev = true; }
                         }
                         if (best > 1e29f) break;
@@ -656,7 +539,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                         batch[bi].count = 0;
                         if (rev) std::reverse(raw.begin(), raw.end());
                         c = raw.back();
-                        if (!addStroke(raw)) return writer.status();
+                        if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
                         if (progress && progress->cancelled()) return kCancelled;
                     }
                 }
@@ -669,12 +552,21 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         }
         if (set.ordered) {
             for (auto& raw : set.strokes) {
-                if (!addStroke(raw)) return writer.status();
+                if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
                 if (progress && progress->cancelled()) return kCancelled;
             }
+        } else if (routing) {
+            // a hand-made set: into a store of its own, routed like the others
+            StrokeStore tmp;
+            tmp.begin(nullptr, std::string(), static_cast<size_t>(-1));
+            for (const auto& raw : set.strokes)
+                if (!tmp.add(raw)) return tmp.failure();
+            std::vector<Stroke>().swap(set.strokes);
+            Status rs = tmp.finish();
+            if (rs.ok()) rs = routeStored(tmp, addStroke);
+            if (!rs.ok()) return writer.ok() ? rs : writer.status();
         } else {
-            // Greedy, one stroke at a time, like a stored set: each choice sees
-            // the ink drawn so far.
+            // Greedy, one stroke at a time, like a stored set.
             Pt c = cursor;
             for (size_t done = 0; done < set.strokes.size(); done++) {
                 float best = 1e30f;
@@ -684,9 +576,9 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                 for (size_t i = 0; i < set.strokes.size(); i++) {
                     const Stroke& st = set.strokes[i];
                     if (st.empty()) continue;   // used
-                    float d0 = entry ? entryCost(st.front(), maxX, maxY) : joinCost(inkOrder, c, st.front(), best);
+                    float d0 = entry ? entryCost(st.front(), maxX, maxY) : dist(c, st.front());
                     if (d0 < best) { best = d0; bi = i; rev = false; }
-                    float d1 = entry ? entryCost(st.back(), maxX, maxY) : joinCost(inkOrder, c, st.back(), best);
+                    float d1 = entry ? entryCost(st.back(), maxX, maxY) : dist(c, st.back());
                     if (d1 < best) { best = d1; bi = i; rev = true; }
                 }
                 if (best > 1e29f) break;
@@ -694,7 +586,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                 raw.swap(set.strokes[bi]);
                 if (rev) std::reverse(raw.begin(), raw.end());
                 c = raw.back();
-                if (!addStroke(raw)) return writer.status();
+                if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
                 if (progress && progress->cancelled()) return kCancelled;
             }
         }
@@ -707,8 +599,10 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         return makeError(ErrorCode::TooLarge, "The drawing path has " + std::to_string(writer.count()) + " points, more than the limit of " +
                                                   std::to_string(opt.maxPoints) + "; lower the detail or raise the simplification");
     stats = writer.stats();
-    stats.strokes = strokeCount;
+    stats.strokes = static_cast<uint32_t>(std::max<int64_t>(0, static_cast<int64_t>(strokeCount) + routedExtra));
     stats.connectorLength = connectorPx * (sx + sy) * 0.5;
+    stats.blankLength = blankPx * (sx + sy) * 0.5;
+    stats.bridges = bridges;
     if (estimatedSeconds) *estimatedSeconds = writer.seconds();
     if (progress) progress->set(100);
     return Status::Ok();
