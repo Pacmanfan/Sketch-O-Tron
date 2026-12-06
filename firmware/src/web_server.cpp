@@ -181,7 +181,7 @@ void onSocket(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, 
         std::string status;
         {
             std::lock_guard<std::mutex> lock(*g_lock);
-            status = g_api->statusJson().dump();
+            status = g_api->statusText();
         }
         client->text(status.c_str(), status.size());
     }
@@ -220,7 +220,8 @@ void webServerPushStatus(uint32_t nowMs) {
     g_lastPushMs = nowMs;
     socket.cleanupClients(kMaxSocketClients);
     if (socket.count() == 0) return;
-    std::string status = g_api->statusJson().dump();
+    // Written as text, never as a tree: it is made four times a second.
+    std::string status = g_api->statusText();
     if (status == g_lastStatus && !g_resend) return;
     g_lastStatus.swap(status);
     AsyncWebSocketSharedBuffer buf = std::make_shared<std::vector<uint8_t>>(g_lastStatus.begin(), g_lastStatus.end());

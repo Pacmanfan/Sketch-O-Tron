@@ -72,6 +72,11 @@ public:
     size_t maxBodyFor(const std::string& method, const std::string& path) const;
 
     // The status document, also pushed over the WebSocket when it changes.
+    // statusText() writes it as text without a tree (it is made four times a
+    // second while a browser is connected; REQ-CHAT-20261205-018), with
+    // control.yours when `controller` is given (GET /status); statusJson()
+    // is the same document parsed.
+    std::string statusText(const std::string* controller = nullptr);
     Json statusJson();
     Json diagnosticsJson();
     // The platform's run-time figures as diagnosticsJson() reports them under
@@ -103,6 +108,8 @@ private:
     Json workspaceJson();
     Json jobJson();
     Json positionJson();
+    void writeJob(JsonWriter& w);        // jobJson() as text
+    void writePosition(JsonWriter& w);   // positionJson() as text
     std::string controller(const ApiRequest& req) const;
 
     Application& app_;

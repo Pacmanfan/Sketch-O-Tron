@@ -1,0 +1,42 @@
+{
+ "work": "WORK-000101",
+ "runs": [
+  {
+   "at": "2026-12-06T03:06:54.748568+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000101",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "e59de6ef25c8a25ae148cc03ce1d36e48d2f418f75f3dccd13ef8d497d195062",
+   "request_code_paths": [
+    "core/common/json.cpp",
+    "core/common/json.h",
+    "core/common/util.cpp",
+    "core/motion/motion_engine.cpp",
+    "core/motion/motion_engine.h",
+    "core/network/api.cpp",
+    "core/network/api.h",
+    "firmware/src/main.cpp",
+    "firmware/src/web_server.cpp",
+    "simulator/src/platform/http_server.cpp",
+    "tests/integration/test_status_text.cpp",
+    "tests/unit/test_common.cpp",
+    "tests/unit/test_motion.cpp"
+   ],
+   "test_runs": [
+    "20261205T220303-2328596"
+   ],
+   "evidence": [
+    "VER-000104"
+   ],
+   "head": "d9e9888110231d590e59e2a853483008ff94860b",
+   "agent_id": "agent-dev-20261205143528-44238c",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

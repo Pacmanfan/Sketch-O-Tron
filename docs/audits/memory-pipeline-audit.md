@@ -10,7 +10,8 @@ measurement harness and its output).
 (resource limits) and SOT-PERF-001 (performance is measured).
 **Code basis:** commit `673fa25`, read in a clean worktree. All `file:line`
 references point to that commit.
-**Date:** 2026-12-05.
+**Date:** 2026-12-05. §16 (2026-12-06) records the memory optimization pass
+that followed (WORK-000101 and later); its code basis is `d9e9888` and later.
 
 > **Status of this document.** It is an audit and a plan, not a requirement.
 > It does not change any behaviour or limit. Where it recommends a change,
@@ -663,3 +664,174 @@ Line numbers are at `673fa25`.
 | `docs/PERFORMANCE.md:466-468` (incident C) | the free heap fell "to 1 KB" | lowest in that log: 7,284 B (`evidence/device/dense-conversions-memory-2026-11-24.txt:47`) |
 | `docs/PERFORMANCE.md:449`, `docs/CYD_CONFIGURATION.md:170` (incident E) | "15 of the first 51" failed | the log lists 17 failures (`evidence/device/memory-card-2026-11-25.txt:71-72`) |
 | `core/storage/filesystem.h:1-4` (comment) | a microSD implementation "can be added later" | `SdCardFileSystem` exists (`firmware/src/esp_platform.cpp:162-280`) |
+
+---
+
+## 16. Memory optimization pass (follow-up of 2026-12-06)
+
+The owner asked for a full memory pass: reclaim as many bytes as possible from
+every area, find buffers that can serve several purposes, and be creative.
+The target flow is a phone upload over the access point, then Lines made on
+the device. Work records WORK-000101 and later. The conversion pipeline's
+own memory (the workspace between conversions, the scratch arena, the looks
+removal) belongs to REQ-CHAT-20261205-017 (WORK-000099, WORK-000100); this
+section covers everything else and the sharing between the two.
+
+### 16.1 Board baseline at `d9e9888` (Verified (board, recorded by the coordinator))
+
+Script `tmp/memtest/memtest.py`, log `tmp/memtest/before-d9e9888.log`; the
+owner's run `tmp/pagoda/repro-d9e9888.log`. "Internal" is the `ready:` line's
+basis (`ESP.getFreeHeap()`, which includes the 32-bit-only IRAM region);
+"8-bit" is what `malloc` can use (console `heap`, `GET /diagnostics`).
+
+| State | Free | Largest block | Notes |
+|---|---|---|---|
+| Wi-Fi off, `ready:` (internal) | 116,040 | 61,428 | loop stack never used 11,584 of 16,384 |
+| Wi-Fi off, idle (8-bit) | 79,644 | 61,428 | the difference, 36,396 B, is the IRAM region (§16.2) |
+| Access point on after a reset, `ready:` (internal) | 63,120 | 34,804 | |
+| Access point on, idle (8-bit) | **8,500** | **7,412** | every API call answers 507; the access point cannot be switched off remotely |
+| After the failed calls | 32,392 | | lowest 1,720 |
+| Owner's run, after a few conversions (8-bit) | about 76,000 | 20,468 | four failed allocations of 25,600 B (the 160 × 160 picture) |
+
+Stack never used, lowest since start (bytes, Wi-Fi off): loopTask 10,884 of
+16,384; sot-step 2,768 of 4,096; sot-motion 3,164 of 4,096; tiT (lwIP)
+3,688 of 4,096; async_tcp 15,820 of 16,384 (no upload was made); sys_evt
+3,244. Five of eleven conversions of the pagoda were refused (507, failed
+allocations of 25,600 and 22,792 B); Lines reached only tier 3 or 4 with
+18–29 KB free at the line stage, in 10–26 s.
+
+**Reading.** The access point and its server take about 71 KB of the 8-bit
+heap (79,644 → 8,500). That, not the pipeline, is why the owner's flow
+cannot work: an upload, a conversion or even a settings change has no room
+left. With Wi-Fi off the total is enough, but the largest block falls from
+61 KB to 20 KB after a few conversions (fragmentation, §7).
+
+### 16.2 Static RAM at `d9e9888` (Verified (build), `pio run -e cyd-i2c100`)
+
+`.dram0.data` 25,732 B + `.dram0.bss` 57,272 B = **83,004 B**. IRAM:
+`.iram0.text` 93,163 B + vectors 1,028 B of the 128 KB IRAM; the rest,
+about 36.9 KB, is given to the heap as a **32-bit-only** region
+(`MALLOC_CAP_32BIT | MALLOC_CAP_EXEC`, word access only: a byte or 16-bit
+access raises LoadStoreError). That region is the 36,396 B difference
+between the two bases above, and no code of ours uses it today.
+
+Every RAM object of 512 B or more (`xtensa-esp32-elf-nm -S --size-sort`,
+DRAM addresses only; flash constants such as fonts are not RAM):
+
+| Object | Bytes | Owner | Can it shrink? |
+|---|---|---|---|
+| `work_mem_int` (LVGL pool) | 28,672 | LVGL, `ui/cyd/lv_conf.h` | recorded peak 15 KB (§2.2); a smaller pool needs the board's `lvmem` after every screen (§16.6, L1) |
+| `port_IntStack` | 4,192 | FreeRTOS interrupt stack | no (framework) |
+| `g_cnxMgr` | 4,040 | Wi-Fi driver (libnet80211) | no (precompiled) |
+| `exec` (StepExecutor and its 256-event ring) | 2,280 | `firmware/src/esp_mcp.cpp` | timing-critical; left alone |
+| `s_wifi_nvs` | 1,356 | Wi-Fi driver | no |
+| `bus` | 1,064 | Arduino I2C (`esp32-hal-i2c-ng`) | no |
+| `crc32` table | 1,024 | `core/common/util.cpp` | **moved to flash (WORK-000101)** |
+| `TxRxCxt` | 972 | Wi-Fi (libpp) | no |
+| `gWpaSm` | 828 | WPA supplicant | no |
+| `g_ic` | 712 | Wi-Fi | no |
+| `pins` | 640 | Arduino peripheral manager | no |
+| `gChmCxt`, `s_reg_dump`, `s_dp`, `g_pm` | 592, 588, 548, 544 | Wi-Fi, PHY | no |
+
+By library: LVGL 28,672; libnet80211 9,681; libfreertos 5,308; libspi_flash
+4,758; libbt 4,532 (static data of the Bluetooth stack: the controller's
+memory is released at start, its static data is not); libpp 4,183; libphy
+3,491; liblwip 3,466; Arduino core 2,770; `esp_mcp.cpp` 2,730; `util.cpp`
+1,025 (now 1). Our own code holds little static RAM: the LVGL pool is the
+only large object.
+
+### 16.3 Dynamic allocations of 512 B or more
+
+| Owner | Bytes (device) | Lifetime | Label / source |
+|---|---|---|---|
+| Wi-Fi access point and its server | about 71,000 | from the first start; most stays after it is switched off (§16.1, F6) | Verified (board, recorded) |
+| Memory card mounted | 24–26 KB: FATFS window 4 KB, a 4 KB buffer for each of the 4 files that may be open (`CONFIG_FATFS_PER_FILE_CACHE=y`, sector 4,096), card and SPI | mounted on demand, released before a conversion and after 3 s idle | Verified (board, recorded); split Verified (sdkconfig) |
+| Loop task stack | 16,384 | permanent (created before `setup()`) | Verified (code); 10,884 never used |
+| async_tcp stack | 16,384 | from the first server start, never freed (the library cannot stop its task) | Verified (build flag, library source) |
+| sot-process stack | 12,288 | each conversion | Verified (code) |
+| Display draw buffer | 9,600 (DMA-capable) | permanent | Verified (code) |
+| esp_timer task stack | 8,192 | permanent | sdkconfig |
+| tcpip (tiT), arduino_events, sys_evt stacks | 4,096 + 4,096 + 2,048 | from the first Wi-Fi start, never freed | sdkconfig, Arduino source |
+| sot-motion, sot-step stacks | 4,096 each | permanent | Verified (code) |
+| Library: artworks | 360 × N in one vector (64 at most: 23,040; capacity doubles) | permanent | Verified (target sizeof, §14) |
+| Library: jobs | 168 × N (≤ 10,752) | permanent | Verified (target sizeof) |
+| Library: history | 96 × 30 = 2,880 | permanent | Verified |
+| Library: thumbnail cache | 3,072 | permanent | Verified (code) |
+| Logger ring | 48 × 72 = 3,456 plus messages over 15 characters | permanent | Verified (code) |
+| Gallery index | 16 × pictures (≤ 4,096) | permanent | Verified (code comment) |
+| Built-in profiles | about 200 × profiles, made at first use | permanent | Verified (target sizeof); REQ-017 is removing looks |
+| UI preview picture | 20,160 (168 × 120) | while the full-mode Convert screen exists | Verified (code) |
+| Workspace after a conversion | pictures and path, REQ-017's | between conversions | REQ-017 (WORK-000099) |
+| Upload body | ≤ 65,536 | one request | Verified (code); held once since step 2.4 |
+| Picture decode | 37–206 KB above the file at the device's limits | one import | Verified (host, step 2.3) |
+| Status document | tree 15,744, text 1,736 (host) | four times a second while a browser is connected | **Verified (host), WORK-000101** |
+| Motion queue | deque: 512 B chunk + map when idle, about 3.1 KB full, allocated and freed while drawing; ring: 2,568 inside the engine | while drawing / permanent | Verified (code, computed: `Block` is 80 B on the ESP32) |
+
+### 16.4 Where the heap goes between boot and `ready:`
+
+The boot line's "free heap 229,132" and the `ready:` line's 111–116 KB are both
+on the internal basis. The loop task's 16 KB is taken before the boot line.
+From WORK-000101 the firmware prints one line after each start-up step:
+
+```
+boot heap: boot      free <8-bit> largest <8-bit> | internal free <internal>
+boot heap: display   ...   (draw buffer 9,600 B)
+boot heap: littlefs  ...
+boot heap: card | no card
+boot heap: app made  ...   (Application, MotionEngine with its ring)
+boot heap: start | start+AP ... (settings, library and gallery index, Wi-Fi when enabled)
+boot heap: api       ...
+boot heap: ui        ...   (screens: LVGL is in its own pool; preview and thumbnails are heap)
+boot heap: motion    ...   (sot-motion stack)
+```
+
+The differences between consecutive lines are the breakdown. **Board
+measurement pending** (§16.7).
+
+### 16.5 Which buffers can share
+
+* **One scratch arena, lent in turn** (REQ-017's `core/common/arena.*`,
+  WORK-000099). An upload with its decode, a conversion, a thumbnail and the
+  previews never need their large blocks at the same time. Images
+  (`GrayImage`, `BitImage`) and the line route already take their memory from
+  the arena when the calling thread holds it. The upload body, stb_image's
+  buffers and the thumbnail of an import join it once its API is committed.
+* **Cannot share:** the card's FAT buffers and the Wi-Fi driver's buffers
+  (the drivers own them), task stacks while their task lives, the display
+  draw buffer (DMA, used by every refresh), the LVGL pool (all screens).
+* **The 32-bit-only IRAM region (about 36 KB)** can hold buffers that are
+  only ever read and written as 32-bit words: bit sets of `uint32_t`,
+  `int32_t` or `float` arrays (the line route's nodes), never through
+  `memset`/`memcpy` (byte stores at the edges). These are REQ-017's buffers;
+  the offer has been made to its agent. RTC slow memory (8 KB, both cores)
+  is free for small long-lived tables.
+
+### 16.6 Items, by bytes
+
+Status: done (with its work record), proposed (needs a board figure or an
+owner decision) or rejected (with the reason). Device figures marked
+"expected" are not measured yet.
+
+| # | Item | Host | Device | Status |
+|---|---|---|---|---|
+| A1 | Live status written as text instead of a tree (`Api::statusText`, `JsonWriter`), also for `GET /status`, the WebSocket greeting and the console | peak 15,744 → 1,736 B per status | expected about 9 KB → 1.7 KB, four times a second while a browser is connected | done, WORK-000101 |
+| A2 | crc32 table made by the compiler (flash) | — | −1,024 B static (83,004 → 81,980) | done, WORK-000101 |
+| A3 | Motion queue as a fixed ring inside the engine | no allocation while drawing (test) | +2.0 KB resident against an idle deque, −0.5 KB at a full queue; no chunk allocated on the loop task and freed on the motion task during a drawing | done, WORK-000101 |
+| A4 | Heap line after each boot step | — | measurement | done, WORK-000101 |
+
+### 16.7 Board steps for the coordinator
+
+After flashing a build with WORK-000101 (`pio run -e cyd-i2c100 -t upload`,
+then `firmware/devtool.py boot`):
+
+1. Wi-Fi off (`ap_enabled` false), reset: copy every `boot heap:` line and
+   the `ready:` line. The differences are §16.4's breakdown.
+2. Console `heap` and `tasks` at idle.
+3. Access point on (`api PUT /settings {"network":{"ap_enabled":true}}` on
+   the console), a phone connected to the status page: console `heap` every
+   few seconds for a minute. With A1 the status no longer costs a tree four
+   times a second; the lowest free heap should stop falling while the page
+   is open.
+4. A drawing of a few hundred moves: `GET /diagnostics` → `motion`
+   (`queue_low_water`, `queue_near_underruns`) as before; the heap's lowest
+   point during the drawing no longer moves with the queue.

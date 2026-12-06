@@ -6,7 +6,7 @@
 **Type:** FEATURE
 **Priority:** NORMAL
 **Created:** 2026-12-05T13:46:57-05:00
-**Status:** needs-review
+**Status:** processing
 **Attachments:** - none
 
 ## Original User Statement
@@ -1326,6 +1326,18 @@ Conversational context: Pasted by the owner on 2026-12-05 while REQ-CHAT-2026120
 - Follow-ups will be appended under ## Follow-up Context
 
 
+### Follow-up 2026-12-06T02:40:06.641071+00:00
+
+> run a full memory optimization pass on the application, reclaim as many byte as possible from all areas of the program. run a full code analysis, determine if you can re-use buffers for multiple purposes / get creative with memory conservation
+
+
+
+### Follow-up 2026-12-06T01:55:15.902713+00:00
+
+> Waive all three (the owner's answer, 2026-12-05, to: three work records can't close because an old linked test run failed only on the README length and a racy panel test, both fixed; their tests pass on the current code; waive, change the gate, or leave them open?)
+
+
+
 ### Follow-up 2026-12-05T19:23:19.854916+00:00
 
 > the board that we have been using is the one we will continue to use - ignore the prompts' board id - it is inaccurate. go with other recommendations. Do what you need to do to make room and to optimize for memory. I very much want the more accurate drawings and the supporting algorithm on the board.
@@ -1345,5 +1357,5 @@ Pasted by the owner on 2026-12-05 while REQ-CHAT-20261205-016 (SVG gallery) was 
 
 - Intent: pending (created from this request)
 - Requirement: pending
-- Work: WORK-000080, WORK-000084, WORK-000085, WORK-000086, WORK-000088, WORK-000089
+- Work: WORK-000080, WORK-000084, WORK-000085, WORK-000086, WORK-000088, WORK-000089, WORK-000101
 - Evidence: pending

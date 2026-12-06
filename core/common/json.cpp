@@ -172,6 +172,78 @@ struct Parser {
 
 void jsonAppendString(std::string& out, const std::string& s) { escapeTo(out, s); }
 
+void jsonAppendNumber(std::string& out, double v) {
+    char buf[32];
+    if (std::isfinite(v) && v == std::floor(v) && std::fabs(v) < 9e15) {
+        snprintf(buf, sizeof(buf), "%lld", static_cast<long long>(v));
+    } else if (std::isfinite(v)) {
+        snprintf(buf, sizeof(buf), "%.6g", v);
+    } else {
+        snprintf(buf, sizeof(buf), "null");
+    }
+    out += buf;
+}
+
+// ---- JsonWriter -----------------------------------------------------------------------
+
+void JsonWriter::separate() {
+    if (afterKey_) {
+        afterKey_ = false;
+        return;
+    }
+    if (depth_ > 0) {
+        const uint32_t bit = 1u << (depth_ - 1);
+        if (used_ & bit) out_ += ',';
+        used_ |= bit;
+    }
+}
+JsonWriter& JsonWriter::open(char c) {
+    separate();
+    out_ += c;
+    if (depth_ < 32) {
+        depth_++;
+        used_ &= ~(1u << (depth_ - 1));
+    }
+    return *this;
+}
+JsonWriter& JsonWriter::close(char c) {
+    out_ += c;
+    if (depth_ > 0) depth_--;
+    return *this;
+}
+JsonWriter& JsonWriter::key(const char* k) {
+    separate();
+    escapeTo(out_, k);
+    out_ += ':';
+    afterKey_ = true;
+    return *this;
+}
+JsonWriter& JsonWriter::null() {
+    separate();
+    out_ += "null";
+    return *this;
+}
+JsonWriter& JsonWriter::value(bool b) {
+    separate();
+    out_ += b ? "true" : "false";
+    return *this;
+}
+JsonWriter& JsonWriter::number(double v) {
+    separate();
+    jsonAppendNumber(out_, v);
+    return *this;
+}
+JsonWriter& JsonWriter::value(const char* s) {
+    separate();
+    escapeTo(out_, s ? std::string(s) : std::string());
+    return *this;
+}
+JsonWriter& JsonWriter::value(const std::string& s) {
+    separate();
+    escapeTo(out_, s);
+    return *this;
+}
+
 long long Json::asInt(long long def) const {
     if (type_ != Type::Number) return def;
     return static_cast<long long>(std::llround(num_));
@@ -218,18 +290,7 @@ void Json::dumpTo(std::string& out, bool pretty, int indent) const {
     switch (type_) {
         case Type::Null: out += "null"; break;
         case Type::Bool: out += (num_ != 0 ? "true" : "false"); break;
-        case Type::Number: {
-            char buf[32];
-            if (std::isfinite(num_) && num_ == std::floor(num_) && std::fabs(num_) < 9e15) {
-                snprintf(buf, sizeof(buf), "%lld", static_cast<long long>(num_));
-            } else if (std::isfinite(num_)) {
-                snprintf(buf, sizeof(buf), "%.6g", num_);
-            } else {
-                snprintf(buf, sizeof(buf), "null");
-            }
-            out += buf;
-            break;
-        }
+        case Type::Number: jsonAppendNumber(out, num_); break;
         case Type::String: escapeTo(out, str_); break;
         case Type::Array:
             out += '[';

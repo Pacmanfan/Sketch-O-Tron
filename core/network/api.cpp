@@ -318,11 +318,10 @@ ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& se
     }
     if (top == "status" && seg.size() == 1) {
         if (!get) return badMethod();
-        Json j = statusJson();
-        Json control = j.get("control");
-        control.set("yours", !controller(req).empty() && app_.controlOwner() == controller(req));
-        j.set("control", control);
-        return okJson(j);
+        const std::string c = controller(req);
+        ApiResponse r;
+        r.body = statusText(&c);
+        return r;
     }
     if (top == "artworks") return artworks(req, seg);
     if (top == "workspace") return workspace(req, seg);
@@ -530,25 +529,34 @@ ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>
 // ---- jobs ---------------------------------------------------------------------------------
 
 Json Api::jobJson() {
-    Json j = Json::object();
-    j.set("state", jobStateName(app_.jobState()));
+    std::string text;
+    JsonWriter w(text);
+    writeJob(w);
+    Json j;
+    Json::parse(text, j);
+    return j;
+}
+
+void Api::writeJob(JsonWriter& w) {
+    w.beginObject();
+    w.field("state", jobStateName(app_.jobState()));
     const JobHeader& h = app_.currentJob();
-    j.set("id", h.id).set("name", h.name).set("artwork_id", h.artworkId);
+    w.field("id", h.id).field("name", h.name).field("artwork_id", h.artworkId);
     if (!h.id.empty()) {
-        j.set("width", h.width).set("height", h.height).set("movements", h.movements);
-        j.set("estimated_seconds", h.estimatedSeconds);
-        j.set("algorithm", algorithmKey(h.settings.algorithm())).set("style", styleKey(h.settings.style()));
-        j.set("quality", static_cast<int>(h.settings.quality()));
+        w.field("width", h.width).field("height", h.height).field("movements", h.movements);
+        w.field("estimated_seconds", h.estimatedSeconds);
+        w.field("algorithm", algorithmKey(h.settings.algorithm())).field("style", styleKey(h.settings.style()));
+        w.field("quality", static_cast<int>(h.settings.quality()));
     }
     JobProgress p = app_.progress();
-    Json pr = Json::object();
-    pr.set("percent", p.percent).set("done", p.done).set("total", p.total);
-    pr.set("elapsed_seconds", p.elapsedSeconds).set("remaining_seconds", p.remainingSeconds).set("speed", p.speed);
-    j.set("progress", pr);
+    w.key("progress").beginObject();
+    w.field("percent", p.percent).field("done", p.done).field("total", p.total);
+    w.field("elapsed_seconds", p.elapsedSeconds).field("remaining_seconds", p.remainingSeconds).field("speed", p.speed);
+    w.endObject();
     Status blocker = app_.startBlocker();
-    j.set("can_start", blocker.ok());
-    j.set("blocker", blocker.ok() ? std::string() : blocker.message);
-    return j;
+    w.field("can_start", blocker.ok());
+    w.field("blocker", blocker.ok() ? std::string() : blocker.message);
+    w.endObject();
 }
 
 ApiResponse Api::jobs(const ApiRequest& req, const std::vector<std::string>& seg) {
@@ -685,16 +693,25 @@ ApiResponse Api::currentJob(const ApiRequest& req, const std::vector<std::string
 // ---- manual control / position ------------------------------------------------------------
 
 Json Api::positionJson() {
+    std::string text;
+    JsonWriter w(text);
+    writePosition(w);
+    Json j;
+    Json::parse(text, j);
+    return j;
+}
+
+void Api::writePosition(JsonWriter& w) {
     PositionManager& p = app_.position();
     const MachineProfile& m = app_.settings().machine;
-    Json j = Json::object();
-    j.set("valid", p.valid()).set("origin_set", p.originSet()).set("reason", p.invalidReason());
-    j.set("physical", Json::object().set("x", p.physicalX()).set("y", p.physicalY()));
-    if (p.valid()) j.set("logical", Json::object().set("x", p.logicalX()).set("y", p.logicalY()));
-    else j.set("logical", Json());      // unknown: never a made-up number
-    j.set("at_origin", app_.atOrigin());
-    j.set("travel", Json::object().set("min_x", m.travelMinX).set("max_x", m.travelMaxX).set("min_y", m.travelMinY).set("max_y", m.travelMaxY));
-    return j;
+    w.beginObject();
+    w.field("valid", p.valid()).field("origin_set", p.originSet()).field("reason", p.invalidReason());
+    w.key("physical").beginObject().field("x", p.physicalX()).field("y", p.physicalY()).endObject();
+    if (p.valid()) w.key("logical").beginObject().field("x", p.logicalX()).field("y", p.logicalY()).endObject();
+    else w.key("logical").null();      // unknown: never a made-up number
+    w.field("at_origin", app_.atOrigin());
+    w.key("travel").beginObject().field("min_x", m.travelMinX).field("max_x", m.travelMaxX).field("min_y", m.travelMinY).field("max_y", m.travelMaxY).endObject();
+    w.endObject();
 }
 
 ApiResponse Api::manual(const ApiRequest& req, const std::vector<std::string>& seg) {
@@ -887,45 +904,56 @@ ApiResponse Api::system(const ApiRequest& req, const std::vector<std::string>& s
 
 // ---- status and diagnostics -----------------------------------------------------------------
 
-Json Api::statusJson() {
-    Json j = Json::object();
-    j.set("revision", app_.revision());
-    j.set("device", Json::object().set("name", "Sketch-O-Tron").set("version", app_.version()).set("hardware", app_.hardwareProfile()));
-    j.set("job", jobJson());
-    j.set("position", positionJson());
+std::string Api::statusText(const std::string* controller) {
+    std::string out;
+    out.reserve(1600);
+    JsonWriter w(out);
+    w.beginObject();
+    w.field("revision", app_.revision());
+    w.key("device").beginObject().field("name", "Sketch-O-Tron").field("version", app_.version()).field("hardware", app_.hardwareProfile()).endObject();
+    w.key("job");
+    writeJob(w);
+    w.key("position");
+    writePosition(w);
     MotionEngine& me = app_.motion();
     const MachineProfile& m = app_.settings().machine;
-    Json mo = Json::object();
-    mo.set("state", motionStateName(me.state())).set("driver", me.driver() ? me.driver()->name() : "none");
-    mo.set("simulated", m.simulated()).set("available", me.state() != MotionState::Uninitialized && me.state() != MotionState::Fault);
-    mo.set("fault", me.faultMessage()).set("calibrated", m.calibrated);
-    j.set("motion", mo);
-    Json mach = Json::object();
-    mach.set("name", m.name).set("draw_width", m.drawWidth).set("draw_height", m.drawHeight);
-    j.set("machine", mach);
+    w.key("motion").beginObject();
+    w.field("state", motionStateName(me.state())).field("driver", me.driver() ? me.driver()->name() : "none");
+    w.field("simulated", m.simulated()).field("available", me.state() != MotionState::Uninitialized && me.state() != MotionState::Fault);
+    w.field("fault", me.faultMessage()).field("calibrated", m.calibrated);
+    w.endObject();
+    w.key("machine").beginObject().field("name", m.name).field("draw_width", m.drawWidth).field("draw_height", m.drawHeight).endObject();
     const Workspace& ws = app_.workspace();
-    Json w = Json::object();
-    w.set("artwork_id", ws.artworkId).set("has_conversion", ws.hasConversion).set("has_path", ws.hasPath).set("revision", ws.revision);
-    w.set("processing", app_.processing()).set("percent", app_.processingPercent());
-    j.set("workspace", w);
+    w.key("workspace").beginObject();
+    w.field("artwork_id", ws.artworkId).field("has_conversion", ws.hasConversion).field("has_path", ws.hasPath).field("revision", ws.revision);
+    w.field("processing", app_.processing()).field("percent", app_.processingPercent());
+    w.endObject();
     NetworkLinkStatus n = app_.networkStatus();
-    j.set("network", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients).set("secured", false));
+    w.key("network").beginObject().field("supported", n.supported).field("active", n.active).field("ssid", n.ssid).field("address", n.address).field("clients", n.clients).field("secured", false).endObject();
     StorageUsage u = app_.library().usage();
-    j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
-                         .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
-                         .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("medium", app_.platform().contentOnCard() ? "card" : "internal"));
+    w.key("storage").beginObject().field("total", static_cast<unsigned long long>(u.total)).field("used", static_cast<unsigned long long>(u.used))
+        .field("free", static_cast<unsigned long long>(u.free)).field("artworks", static_cast<unsigned long long>(u.artworkCount))
+        .field("jobs", static_cast<unsigned long long>(u.jobCount)).field("medium", app_.platform().contentOnCard() ? "card" : "internal").endObject();
     const std::string& owner = app_.controlOwner();
-    j.set("control", Json::object().set("owner", owner.empty() ? "none" : (owner == kTouchController ? "touch" : "browser")));
+    w.key("control").beginObject().field("owner", owner.empty() ? "none" : (owner == kTouchController ? "touch" : "browser"));
+    if (controller) w.field("yours", !controller->empty() && owner == *controller);
+    w.endObject();
     PowerStatus pw = app_.powerStatus();
-    Json power = Json::object();
-    power.set("available", pw.available);
+    w.key("power").beginObject().field("available", pw.available);
     if (pw.available) {
-        power.set("battery_present", pw.batteryPresent).set("charging", pw.charging).set("external_power", pw.externalPower).set("low_battery", pw.lowBattery);
-        if (pw.batteryPercent >= 0) power.set("battery_percent", pw.batteryPercent);
+        w.field("battery_present", pw.batteryPresent).field("charging", pw.charging).field("external_power", pw.externalPower).field("low_battery", pw.lowBattery);
+        if (pw.batteryPercent >= 0) w.field("battery_percent", pw.batteryPercent);
     }
-    j.set("power", power);
+    w.endObject();
     const Notice& nt = app_.notice();
-    j.set("notice", Json::object().set("seq", nt.seq).set("level", logLevelName(nt.level)).set("text", nt.text));
+    w.key("notice").beginObject().field("seq", nt.seq).field("level", logLevelName(nt.level)).field("text", nt.text).endObject();
+    w.endObject();
+    return out;
+}
+
+Json Api::statusJson() {
+    Json j;
+    Json::parse(statusText(), j);
     return j;
 }
 

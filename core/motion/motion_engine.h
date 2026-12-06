@@ -11,8 +11,8 @@
 // resume and stop decelerate along the path so no step is lost. The same
 // engine drives real and simulated motors through IStepperDriver.
 #pragma once
+#include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <mutex>
 
 #include "common/status.h"
@@ -113,6 +113,34 @@ private:
         uint32_t tag;
         bool started;
     };
+    // The queue: a fixed ring inside the engine. A std::deque allocated a
+    // chunk in enqueue() (loop task) and freed it in advance() (motion task)
+    // for every few moves of a drawing, which split the heap while a
+    // conversion needed it whole (REQ-CHAT-20261205-018). enqueue() refuses a
+    // move when it is full, so push_back() never finds it full.
+    class Ring {
+    public:
+        size_t size() const { return count_; }
+        bool empty() const { return count_ == 0; }
+        void clear() { head_ = count_ = 0; }
+        Block& operator[](size_t i) { return buf_[(head_ + i) % kQueueCapacity]; }
+        Block& front() { return buf_[head_]; }
+        Block& back() { return (*this)[count_ - 1]; }
+        void push_back(const Block& b) {
+            if (count_ == kQueueCapacity) return;
+            buf_[(head_ + count_) % kQueueCapacity] = b;
+            count_++;
+        }
+        void pop_front() {
+            if (count_ == 0) return;
+            head_ = (head_ + 1) % kQueueCapacity;
+            count_--;
+        }
+
+    private:
+        Block buf_[kQueueCapacity];
+        size_t head_ = 0, count_ = 0;
+    };
     void replan();
     void finishStop();
     void goIdle();
@@ -121,7 +149,7 @@ private:
     Logger& log_;
     IStepperDriver* driver_ = nullptr;
     mutable std::mutex mu_;
-    std::deque<Block> queue_;
+    Ring queue_;
     Kinematics k_;
     MotionState state_ = MotionState::Uninitialized;
     int32_t planX_ = 0, planY_ = 0;     // end of the queued plan

@@ -1,5 +1,8 @@
 #include "motion/motion_engine.h"
 #include "motion/sim_stepper.h"
+#include <vector>
+
+#include "alloc_track.h"
 #include "test.h"
 
 using namespace sot;
@@ -323,4 +326,38 @@ TEST(motion_queue_low_water_mark_ignores_the_final_drain_and_counts_near_underru
     CHECK_EQ(q.runs, 2u);
     CHECK_EQ(q.lastRunLowWater, 0);
     CHECK(q.nearUnderruns >= 3u);
+}
+
+// The queue is a fixed ring inside the engine: feeding and running a drawing
+// takes nothing from the heap (a std::deque allocated a chunk every few moves
+// on the loop task and freed it on the motion task, REQ-CHAT-20261205-018).
+TEST(motion_queue_feeds_and_runs_a_drawing_without_the_heap) {
+    Rig r;
+    SimStepperDriver quiet(0);   // as on the device: no path history (it grows a vector)
+    r.engine.setDriver(&quiet);
+    REQUIRE_OK(r.engine.initialize());
+    std::vector<MotionCommand> moves(200);   // made before the cap
+    for (int i = 0; i < 200; i++) {
+        moves[static_cast<size_t>(i)].x = (i % 2) ? 400 : 20;
+        moves[static_cast<size_t>(i)].y = 10 + i * 4;
+        moves[static_cast<size_t>(i)].tag = static_cast<uint32_t>(i + 1);
+    }
+    size_t next = 0;
+    {
+        sot_test::HeapBudget none(0);   // any allocation now fails (malloc NULL, new throws)
+        for (int guard = 0; guard < 10000000 && (next < moves.size() || r.engine.state() == MotionState::Running); guard++) {
+            while (next < moves.size() && r.engine.queueFree() > 0) {
+                if (!r.engine.enqueue(moves[next]).ok()) break;
+                next++;
+            }
+            r.engine.advance(100);
+        }
+        CHECK_EQ(sot_test::heapFailures(), static_cast<size_t>(0));
+        CHECK_EQ(none.used(), static_cast<size_t>(0));
+    }
+    r.runToRest();
+    CHECK_EQ(r.engine.completedTag(), 200u);
+    CHECK_EQ(quiet.x(), 400);
+    CHECK_EQ(quiet.y(), 10 + 199 * 4);
+    CHECK_EQ(r.engine.queueDepth(), static_cast<size_t>(0));
 }

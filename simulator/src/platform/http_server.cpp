@@ -298,7 +298,7 @@ bool HttpServer::handleHttp(Conn& c) {
         c.out += "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + webSocketAccept(key) + "\r\n\r\n";
         c.websocket = true;
         c.in.erase(0, headEnd + 4 + contentLength);
-        c.out += webSocketTextFrame(api_.statusJson().dump());   // current state right away (reconnects)
+        c.out += webSocketTextFrame(api_.statusText());   // current state right away (reconnects)
         return true;
     }
     // The body is handed to the API as a view of the received bytes, not as a
@@ -396,7 +396,7 @@ void HttpServer::pushStatus() {
     bool any = false;
     for (const auto& c : conns_) any = any || c.websocket;
     if (!any) return;
-    std::string status = api_.statusJson().dump();
+    std::string status = api_.statusText();
     if (status == lastStatus_) return;
     lastStatus_ = status;
     std::string frame = webSocketTextFrame(status);

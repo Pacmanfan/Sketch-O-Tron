@@ -100,3 +100,4 @@ WORK-000095 | active | Line drawing step 6: the accuracy of record from the C++ 
 WORK-000096 | completed | Root README within its 80-line limit: one line per paragraph, every word kept | completed/WORK-000096-root-readme-within-its-80-line-limit-one.md | REQ-DEVOPS-011 | VER-000098
 WORK-000097 | completed | Web panel event-stream test announces its settle message: no race with the 60 s wait | completed/WORK-000097-web-panel-event-stream-test-announces-it.md | REQ-DEVOPS-046 | VER-000101
 WORK-000098 | completed | Linked gallery copies with a PNG original get their line drawing (the owner's 22 pictures) | completed/WORK-000098-linked-gallery-copies-with-a-png-origina.md | SOT-GAL-005 | VER-000103
+WORK-000101 | completed | Memory pass A: status written as text, motion queue in a fixed ring, crc32 table in flash, heap at each boot phase | completed/WORK-000101-memory-pass-a-status-written-as-text-mot.md | SOT-STO-003, SOT-DIAG-001 | VER-000104

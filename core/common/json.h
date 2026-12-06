@@ -78,5 +78,51 @@ private:
 // written as text with this instead of building a Json tree, which costs
 // several times the size of the text in heap.
 void jsonAppendString(std::string& out, const std::string& s);
+// Appends a number exactly as Json::dump() writes it (an integer without a
+// fraction, otherwise six significant digits; not finite: null).
+void jsonAppendNumber(std::string& out, double v);
+
+// Writes compact JSON text straight into a string, in the format of
+// Json::dump(): for documents made often, which as a tree would cost many
+// small blocks of heap each time (the live status, four times a second,
+// REQ-CHAT-20261205-018). Numbers go through jsonAppendNumber, as a Json
+// number holds a double, so the text is the same byte for byte.
+//   JsonWriter w(out);
+//   w.beginObject().field("a", 1).key("b").beginArray().value("x").endArray().endObject();
+class JsonWriter {
+public:
+    explicit JsonWriter(std::string& out) : out_(out) {}
+    JsonWriter& beginObject() { return open('{'); }
+    JsonWriter& endObject() { return close('}'); }
+    JsonWriter& beginArray() { return open('['); }
+    JsonWriter& endArray() { return close(']'); }
+    JsonWriter& key(const char* k);
+    JsonWriter& null();
+    JsonWriter& value(bool b);
+    JsonWriter& value(int v) { return number(v); }
+    JsonWriter& value(long v) { return number(static_cast<double>(v)); }
+    JsonWriter& value(long long v) { return number(static_cast<double>(v)); }
+    JsonWriter& value(unsigned v) { return number(v); }
+    JsonWriter& value(unsigned long v) { return number(static_cast<double>(v)); }
+    JsonWriter& value(unsigned long long v) { return number(static_cast<double>(v)); }
+    JsonWriter& value(double v) { return number(v); }
+    JsonWriter& value(const char* s);
+    JsonWriter& value(const std::string& s);
+    template <typename T>
+    JsonWriter& field(const char* k, const T& v) {
+        key(k);
+        return value(v);
+    }
+
+private:
+    JsonWriter& open(char c);
+    JsonWriter& close(char c);
+    JsonWriter& number(double v);
+    void separate();   // a comma before the second and later members of the open container
+    std::string& out_;
+    uint32_t used_ = 0;   // bit d-1: the container at depth d has a member already
+    int depth_ = 0;
+    bool afterKey_ = false;
+};
 
 }  // namespace sot

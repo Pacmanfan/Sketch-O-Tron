@@ -59,6 +59,15 @@ bool heapNow(void*, size_t& freeBytes, size_t& largestBlock) {
     return true;
 }
 
+// The heap after each step of start-up, as malloc sees it (8-bit) and with
+// the 32-bit-only IRAM region the boot line's figure includes (internal): the
+// difference from one line to the next is what that step keeps
+// (REQ-CHAT-20261205-018).
+void bootHeap(const char* phase) {
+    Serial.printf("boot heap: %-9s free %u largest %u | internal free %u\n", phase, static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
+                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+}
+
 void logSink(const LogEntry& e, void*) {
     Serial.printf("[%8.3f] %-5s %-8s %s\n", static_cast<double>(e.timeMs) / 1000.0, logLevelName(e.level), e.tag.c_str(), e.message.c_str());
 }
@@ -188,7 +197,7 @@ void serialConsole() {
             Serial.printf("sot-process (ends with each conversion): %u run(s), stack never used %u of %u bytes at the lowest\n",
                           static_cast<unsigned>(d.processRuns), static_cast<unsigned>(d.processStackFreeMin), static_cast<unsigned>(FreeRtosTaskRunner::kStackBytes));
         } else if (cmd == "status") {
-            Serial.println(api->statusJson().dump().c_str());
+            Serial.println(api->statusText().c_str());
         } else if (cmd == "diag") {
             Serial.println(api->diagnosticsJson().dump().c_str());
         } else if (mcpConsole(cmd, !app->motion().moving())) {
@@ -241,6 +250,7 @@ void setup() {
     delay(50);
     Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, cydBoard().profile);
     Serial.printf("flash %u MB, free heap %u, largest block %u\n", static_cast<unsigned>(ESP.getFlashChipSize() >> 20), ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+    bootHeap("boot");
 
     panel.begin();
     lv_display_t* display = cydDisplayBegin();
@@ -248,6 +258,7 @@ void setup() {
         Serial.println("FATAL: display buffer could not be allocated");
         return;
     }
+    bootHeap("display");
     storageOk = fileSystem.begin();
     Serial.printf("storage: %s, %u of %u bytes used\n", storageOk ? "LittleFS mounted" : "MOUNT FAILED", static_cast<unsigned>(fileSystem.usedBytes()),
                   static_cast<unsigned>(fileSystem.totalBytes()));
@@ -260,12 +271,14 @@ void setup() {
     // library and the jobs live on it; otherwise everything stays on the
     // internal store. Nothing is moved between the two. Settings and scratch
     // files are always internal.
+    bootHeap("littlefs");
     const bool cardOk = sdCard.begin();
     if (cardOk)
         Serial.printf("card: %s found, %llu MB, %llu MB used -> artwork and jobs on the card\n", sdCard.cardType(),
                       sdCard.totalBytes() >> 20, sdCard.usedBytes() >> 20);
     else
         Serial.println("card: none found -> everything on the internal storage");
+    bootHeap(cardOk && sdCard.mounted() ? "card" : "no card");
 
     Platform p;
     p.fs = &fileSystem;
@@ -287,18 +300,23 @@ void setup() {
     // demonstration (setup wizard, Settings, Machine).
     p.defaults.machine = builtinMachineProfiles()[1];
     app = new Application(p);
+    bootHeap("app made");
     app->log().setSink(logSink, nullptr);
     Status st = app->start();
+    bootHeap(wifiLink.active() ? "start+AP" : "start");
     if (!st.ok()) {
         fatalScreen(("Sketch-O-Tron\n\nStart-up failed: " + st.message).c_str());
         return;
     }
     api = new Api(*app);
     webServerBegin(*api, appLock);
+    bootHeap("api");
     ui = new Ui(*app, &panel);
     if (!cydBoard().capacitive) ui->setTouchCalibrator(&touchCalibrator);   // a capacitive panel needs none
     ui->begin(display);
+    bootHeap("ui");
     xTaskCreatePinnedToCore(motionTask, "sot-motion", 4096, nullptr, 3, nullptr, 1);
+    bootHeap("motion");
     Serial.printf("ready: free heap %u, largest block %u, min free %u, loop stack never used %u of %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
                   static_cast<unsigned>(kLoopStackBytes));
