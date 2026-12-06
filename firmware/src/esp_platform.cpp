@@ -24,6 +24,16 @@
 namespace sot {
 
 namespace {
+// The C library's buffer of an open file. It would take the file system's
+// block size (4,096 bytes on LittleFS) from the heap with the first read,
+// write or seek: on the board a conversion appending to its scratch files
+// with the access point on asked for 4,096 bytes beside its arena and was
+// refused (newlib's __smakebuf_r from fopen("a")'s seek to the end, firmware
+// f2023eb, REQ-CHAT-20261205-017). The application reads and writes in its
+// own pieces of up to 2 KB, so a small buffer is enough: set before the
+// file's first operation, it is the only one the file gets.
+constexpr size_t kFileBuffer = 512;
+
 class FsReadStream : public IReadStream {
 public:
     explicit FsReadStream(File f) : f_(f) {}
@@ -53,6 +63,7 @@ Status ArduinoFileSystem::readFile(const std::string& path, std::string& out, si
     if (!fs_.exists(path.c_str())) return makeError(ErrorCode::NotFound, "File not found: " + path);
     File f = fs_.open(path.c_str(), "r");
     if (!f || f.isDirectory()) return makeError(ErrorCode::NotFound, "File not found: " + path);
+    f.setBufferSize(kFileBuffer);
     size_t size = f.size();
     if (size > maxBytes) {
         f.close();
@@ -74,6 +85,7 @@ Status ArduinoFileSystem::writeFile(const std::string& path, const void* data, s
     if (totalBytes() - usedBytes() < len + 8192) return makeError(ErrorCode::StorageFull, "Storage is full");
     File f = fs_.open(path.c_str(), "w", true);
     if (!f) return ioError("Cannot create: " + path);
+    f.setBufferSize(kFileBuffer);
     size_t written = len ? f.write(static_cast<const uint8_t*>(data), len) : 0;
     f.close();
     if (written != len) {
@@ -86,8 +98,16 @@ Status ArduinoFileSystem::writeFile(const std::string& path, const void* data, s
 Status ArduinoFileSystem::appendFile(const std::string& path, const void* data, size_t len) {
     if (!fs_.exists(path.c_str())) return makeError(ErrorCode::NotFound, "File not found: " + path);
     if (totalBytes() - usedBytes() < len + 8192) return makeError(ErrorCode::StorageFull, "Storage is full");
-    File f = fs_.open(path.c_str(), "a");
+    // Opened for update and then moved to its end, not opened for appending:
+    // fopen("a") moves to the end itself, which gives the file its 4 KB
+    // buffer before the small one can be set.
+    File f = fs_.open(path.c_str(), "r+");
     if (!f) return ioError("Cannot open: " + path);
+    f.setBufferSize(kFileBuffer);
+    if (!f.seek(0, SeekEnd)) {
+        f.close();
+        return ioError("Cannot open: " + path);
+    }
     size_t written = len ? f.write(static_cast<const uint8_t*>(data), len) : 0;
     f.close();
     return written == len ? Status::Ok() : makeError(ErrorCode::StorageFull, "Write failed (storage full?): " + path);
@@ -132,6 +152,7 @@ std::unique_ptr<IReadStream> ArduinoFileSystem::openRead(const std::string& path
     if (!fs_.exists(path.c_str())) return nullptr;
     File f = fs_.open(path.c_str(), "r");
     if (!f || f.isDirectory()) return nullptr;
+    f.setBufferSize(kFileBuffer);
     return std::unique_ptr<IReadStream>(new FsReadStream(f));
 }
 

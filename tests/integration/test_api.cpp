@@ -615,3 +615,86 @@ TEST(api_svg_upload_is_a_vector_artwork_and_its_original_is_never_served_as_svg)
     Json p = a.json("GET", "/artworks/" + a.upload());
     CHECK(!p.get("vector").asBool(true));
 }
+
+// GET /workspace written as text (Api::workspaceText, REQ-CHAT-20261205-017)
+// is the same document, byte for byte, as the tree it replaced, in every
+// state a browser sees; and it costs the heap the text, not a tree (on the
+// board the tree's settings object asked for 5,632 bytes beside a conversion
+// with the access point on and was refused, firmware f2023eb).
+namespace {
+// The former Api::workspaceJson(), kept as the reference.
+Json referenceWorkspace(Application& app) {
+    const Workspace& ws = app.workspace();
+    Json j = Json::object();
+    j.set("artwork_id", ws.artworkId).set("settings", ws.settings.toJson());
+    j.set("has_conversion", ws.hasConversion).set("has_path", ws.hasPath).set("revision", ws.revision);
+    j.set("saved_job_id", ws.savedJobId);
+    j.set("note", ws.note);
+    j.set("processing", app.processing()).set("percent", app.processingPercent());
+    if (!app.processingStatus().ok())
+        j.set("error", Json::object().set("code", errorCodeName(app.processingStatus().code)).set("message", app.processingStatus().message));
+    if (ws.hasConversion) {
+        j.set("image_width", ws.converted.width()).set("image_height", ws.converted.height());
+        j.set("convert_ms", ws.convertMs);
+    }
+    if (ws.hasPath) {
+        Json p = Json::object();
+        p.set("width", ws.drawWidth).set("height", ws.drawHeight);
+        p.set("points", ws.stats.points).set("movements", ws.stats.movements).set("length", ws.stats.length);
+        p.set("connector_length", ws.stats.connectorLength).set("direction_changes", ws.stats.directionChanges).set("strokes", ws.stats.strokes);
+        p.set("estimated_seconds", ws.estimatedSeconds).set("path_ms", ws.pathMs);
+        j.set("path", p);
+    }
+    return j;
+}
+void sameWorkspace(ApiRig& a, const char* where) {
+    const std::string text = a.call("GET", "/workspace").body;
+    const std::string ref = referenceWorkspace(*a.rig.app).dump();
+    if (text != ref) std::fprintf(stderr, "  %s:\n    text %s\n    tree %s\n", where, text.c_str(), ref.c_str());
+    CHECK(text == ref);
+}
+}  // namespace
+
+TEST(api_workspace_text_is_the_workspace_tree_byte_for_byte) {
+    ApiRig a;
+    sameWorkspace(a, "at start");
+    const std::string id = a.upload("Workspace \"text\"");
+    REQUIRE(!id.empty());
+    REQUIRE(a.call("POST", "/workspace/select", "{\"artwork_id\":\"" + id + "\"}").status == 200);
+    sameWorkspace(a, "artwork selected");
+    REQUIRE(a.call("PUT", "/workspace/settings", "{\"contrast\":-30}").status == 200);
+    sameWorkspace(a, "custom settings");
+    int status = 0;
+    Json ws = a.json("POST", "/workspace/convert", "{\"path\":false}", "", &status);
+    CHECK_EQ(status, 202);
+    CHECK(ws.get("has_conversion").asBool(false));
+    sameWorkspace(a, "converted");
+    REQUIRE(a.call("POST", "/workspace/convert", "{\"path\":true}").status < 300);
+    REQUIRE(a.rig.runUntil([&] { return !a.rig.app->processing() && a.rig.app->workspace().hasPath; }));
+    sameWorkspace(a, "path prepared");
+    REQUIRE(a.call("POST", "/jobs", "{\"name\":\"Saved\"}").status == 201);
+    sameWorkspace(a, "job saved");
+
+    // What one GET /workspace costs the heap (host, 64-bit, counted as the
+    // device's allocator would charge it): the tree and its text against the
+    // text alone.
+    size_t treePeak = 0, textPeak = 0, textSize = 0;
+    {
+        heapResetPeak();
+        const size_t base = heapLive();
+        std::string t = referenceWorkspace(*a.rig.app).dump();
+        treePeak = heapPeak() - base;
+    }
+    {
+        heapResetPeak();
+        const size_t base = heapLive();
+        std::string t = a.api.workspaceText();
+        textPeak = heapPeak() - base;
+        textSize = t.size();
+    }
+    std::fprintf(stderr, "  workspace: %zu characters; heap at its peak: tree %zu bytes, text %zu bytes\n", textSize, treePeak, textPeak);
+    if (heapCountsMalloc()) {
+        CHECK(textPeak * 4 < treePeak);
+        CHECK(textPeak < textSize + 1024);   // the text and a few small strings, nothing more
+    }
+}

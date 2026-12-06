@@ -93,6 +93,7 @@ struct HeapMap {
     HeapMapEntry* out;
     int cap = 0, count = 0, dropped = 0;
     HeapMapEntry run[kRun];   // the used (and small free) blocks since the last large free block
+    uint32_t from = 0, span = 0;   // "heapmap <address> <bytes>": every block that starts in this range, one by one
     int runCount = 0;
     uint32_t runBytes = 0;
     bool afterLarge = false;  // a large free block came before them
@@ -105,6 +106,18 @@ struct HeapMap {
 const uint32_t kMapLargeFree = 2048;
 bool heapMapWalk(walker_heap_into_t heap, walker_block_info_t b, void* user) {
     HeapMap& m = *static_cast<HeapMap*>(user);
+    if (m.span) {
+        const uint32_t at = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(b.ptr));
+        if (at >= m.from && at - m.from < m.span) {
+            HeapMapEntry e = {};
+            e.addr = at;
+            e.size = static_cast<uint32_t>(b.size);
+            e.kind = b.used ? 1 : 0;
+            if (b.used) memcpy(e.head, b.ptr, std::min<size_t>(sizeof(e.head), b.size));
+            m.add(e);
+        }
+        return true;
+    }
     if (heap.start != m.region) {
         m.region = heap.start;
         m.runCount = 0;
@@ -148,15 +161,24 @@ bool heapMapWalk(walker_heap_into_t heap, walker_block_info_t b, void* user) {
     m.runBytes += static_cast<uint32_t>(b.size);
     return true;
 }
-void printHeapMap() {
+// `span` > 0: every block, free or used, that starts in [from, from + span),
+// one by one (a place in the heap looked at closely: what fills the Picture
+// screen's buffer's place, REQ-CHAT-20261205-017).
+void printHeapMap(uint32_t from = 0, uint32_t span = 0) {
     HeapMapEntry list[72];
     HeapMap m;
     m.out = list;
     m.cap = static_cast<int>(sizeof(list) / sizeof(list[0]));
+    m.from = from;
+    m.span = span;
     heap_caps_walk(MALLOC_CAP_8BIT, heapMapWalk, &m);
-    Serial.printf("heapmap: free %u largest %u (free blocks of %u bytes and more, and the used blocks between them)\n",
-                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
-                  static_cast<unsigned>(kMapLargeFree));
+    if (span)
+        Serial.printf("heapmap: free %u largest %u (every block from %08x for %u bytes)\n", static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)),
+                      static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)), static_cast<unsigned>(from), static_cast<unsigned>(span));
+    else
+        Serial.printf("heapmap: free %u largest %u (free blocks of %u bytes and more, and the used blocks between them)\n",
+                      static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_8BIT)), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+                      static_cast<unsigned>(kMapLargeFree));
     for (int i = 0; i < m.count; i++) {
         const HeapMapEntry& e = list[i];
         if (e.kind == 2) {
@@ -198,7 +220,7 @@ void motionTask(void*) {
 // Serial console (115200 baud) for bring-up, measurement and automated
 // checks of the real device. It goes through the same validated API as the
 // browser; it is not a second control path.
-//   status | diag | heap | heapmap | lvmem | where | screen <n> | settings <category> | tap <x> <y>
+//   status | diag | heap | heapmap [<hex address> <bytes>] | lvmem | where | screen <n> | settings <category> | tap <x> <y>
 //   api <METHOD> <path> [json-body]
 bool touchLog = false;   // console "touchlog 1": print raw touch readings
 
@@ -305,6 +327,10 @@ void serialConsole() {
                               static_cast<unsigned>(st.largestBlockAtEnd));
         } else if (cmd == "heapmap") {
             printHeapMap();
+        } else if (cmd.compare(0, 8, "heapmap ") == 0) {
+            unsigned from = 0, span = 0;
+            if (sscanf(cmd.c_str() + 8, "%x %u", &from, &span) == 2 && span > 0) printHeapMap(from, span);
+            else Serial.println("usage: heapmap <hex address> <bytes>");
         } else if (cmd == "tasks") {
             // Every task's stack high-water mark (bytes never used), lowest first.
             RuntimeDiagnostics d = espSystem.runtime();
@@ -345,7 +371,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | heapmap | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }

@@ -95,7 +95,7 @@ The firmware has a console on the USB serial port for bring-up and
 measurement. It uses the same validated API as the browser.
 
 ```text
-status | diag | heap | heapmap | tasks | lvmem | where
+status | diag | heap | heapmap [<hex address> <bytes>] | tasks | lvmem | where
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
 i2cscan | i2cdiag | mcp | mcptest <rate> <s> [...]   V3 motor bus: scan, line and wiring check, state, pulse test
@@ -121,7 +121,10 @@ allocator's): a log line or a file name shows what made it, a word such as
 `3f4xxxxx` or `400dxxxx` is a pointer to look up in `firmware.elf` of the same
 build (`xtensa-esp32-elf-addr2line`, `nm`). After a conversion the block its
 arena came from should be whole again; a small used block in the middle of
-it is what keeps the largest block down.
+it is what keeps the largest block down. `heapmap <hex address> <bytes>`
+lists every block, free or used, that starts in that range, one by one (at
+most 72), the same way: a place looked at closely, such as the 20,480 bytes
+the Picture screen's buffer leaves while the access point is on.
 
 The host tests' heap model has lab switches for the same question:
 `SOT_MEMLAB_TRACE=<bytes>` prints every allocation and release of at least
@@ -153,7 +156,11 @@ and on its task (the runs report them as "kept"; a conversion keeps none),
 as a conversion goes on (the board's heap maps show none of them in the
 Picture screen's buffer's place), and `SOT_MEMLAB_PICTURE=<w>x<h>` converts
 a photograph of that size instead of 160 x 160 (the board's F-1 Jet is
-3:2, `160x106`).
+3:2, `160x106`). `upload` in the order sends a phone's photograph (160 x
+114 JPEG) to `POST /artworks` as the board's web server hands it to the
+main loop, and counts what the main loop keeps of it; `pick:upload` and
+`pick:start` make the looks that follow convert the uploaded picture or the
+first one again.
 Like ESP-IDF's TLSF (16 classes per power of two), the model gives a request
 the size of its class: on the board a 25,600-byte picture takes a block of
 26,624 and a 3,072-byte thumbnail one of 3,200.

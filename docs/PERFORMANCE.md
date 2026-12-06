@@ -716,6 +716,53 @@ beside the arena; the first attempt then fails and the conversion is made
 again without the network's share. Open: the tiers' needs are to follow the
 picture's shape.
 
+### After the board run of f2023eb (board and host, 2026-12-06)
+
+The board (env cyd-i2c100, `tmp/memtest/{xhatch,quick,upload,apmap,apcycle}-f2023eb.log`)
+confirmed the Picture screen's buffer back in its place after conversions
+with the access point on: the place (free 20,480 at 3ffebe7c with the
+access point on) still free after Lines, Pattern and Lines, the largest
+block 55,284 bytes from 6 s after the access point went off, and the next
+Lines at full size (3,082 movements, as with the Wi-Fi off). With the Wi-Fi
+off every look of four pictures converted, free 106,280 and largest 61,428
+after each, no failed allocation.
+
+The failed-allocation line (task and return addresses, decoded against the
+flashed build's `firmware.elf`) named the two allocations refused with the
+access point on:
+
+| Task | Bytes | Asked by |
+|---|---|---|
+| sot-process (the conversion) | 4,096 | newlib's `__smakebuf_r` from `fopen("a")`'s seek to the end: the C library's buffer of a scratch file appended to, the size of LittleFS's block |
+| loopTask (the main loop) | 5,632 | `Json::set` of `ConversionSettings::toJson()`: GET /workspace's tree, polled while the conversion runs (devtool's wait every 0.2 s; the browser after each change) |
+
+Both took heap beside the conversion at its tightest whenever they
+succeeded (lowest free heap during Lines with the access point on:
+2,476 bytes in apcycle, 3,504 in quick, 5,164 after the phone upload).
+Changed: every file the firmware opens gets a 512-byte buffer before its
+first operation (an append opens the file for update and moves to its end,
+so that fopen's own seek does not make the 4 KB buffer first), and GET
+/workspace is written as text, the same bytes as the tree's dump
+(`api_workspace_text_is_the_workspace_tree_byte_for_byte`). One GET
+/workspace with a path, host (64-bit, counted as the device's allocator
+charges): 1,142 characters, 14,808 bytes at the heap's peak as a tree,
+1,328 as text. Neither shows on the host model (its files are the host's,
+and the model does not poll); the board is to measure the effect.
+
+Still open from this run: after a phone's picture was uploaded with the
+access point on, about 1 KB of blocks sat at each end of the place (free
+18,504 at 3ffec280, `upload-f2023eb.log`), and after its Lines and the
+access point going off the largest block was 31,732 bytes (the next Lines
+read its picture at 143 x 101). The model's `upload` step (the same request
+through the API on the main loop) keeps no block of the main loop's at 86,
+91 and 94 KB idle (`memory_a_phone_upload_keeps_no_block_on_the_main_loop`),
+so the blocks are not the application's part of the upload; the web
+server, the IP stack and the radio are not modelled. `heapmap <address>
+<bytes>` lists the place block by block, and `tmp/memtest/apcycle.py` now
+uploads the phone picture with the access point on and lists the place
+after the upload, after the conversions and after the access point goes
+off.
+
 ### What a decode and a conversion need (host, 2026-12-05)
 
 Host figures, 64-bit, from the test runner's heap accounting, which counts

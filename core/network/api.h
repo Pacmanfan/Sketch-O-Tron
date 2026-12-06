@@ -78,6 +78,9 @@ public:
     // is the same document parsed.
     std::string statusText(const std::string* controller = nullptr);
     Json statusJson();
+    // GET /workspace's body, written as text without a tree: it is polled
+    // while a conversion runs (REQ-CHAT-20261205-017).
+    std::string workspaceText();
     Json diagnosticsJson();
     // The platform's run-time figures as diagnosticsJson() reports them under
     // "runtime" (REQ-CHAT-20261205-018 step 2.1).
@@ -105,7 +108,6 @@ private:
     ApiResponse settings(const ApiRequest& req);
     ApiResponse profiles(const ApiRequest& req, const std::vector<std::string>& seg);
     ApiResponse system(const ApiRequest& req, const std::vector<std::string>& seg);
-    Json workspaceJson();
     Json jobJson();
     Json positionJson();
     void writeJob(JsonWriter& w);        // jobJson() as text

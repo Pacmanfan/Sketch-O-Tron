@@ -151,7 +151,15 @@ Measured figures are in `docs/PERFORMANCE.md`.
   where the picture is read at the board's size (92-94 KB), the first
   attempt then fails, the conversion is made again without the network's
   share, and the lowest free heap is 0.4-1.2 KB with the radio's frames
-  refused. Open (REQ-CHAT-20261205-017). On the board
+  refused. Open (REQ-CHAT-20261205-017). On f2023eb the board went down
+  to 2,476-5,164 bytes, and its failed allocations named two things beside
+  the conversion that took heap at those moments: the C library's buffer
+  of each file opened (4,096 bytes, the file system's block, made for every
+  append to a scratch file) and GET /workspace's reply built as a tree (it
+  is polled while a conversion runs; the tree's settings asked for 5,632
+  bytes). Files now get a 512-byte buffer and the reply is written as text
+  (1,328 bytes at its peak on the host against 14,808 for the tree). On the
+  board
   (firmware ecdab20, a 160-pixel picture) it took 18.6 to 31.5 s at Tier 1
   with Wi-Fi off and 13.0 s at Tier 3 with the access point on
   (`tmp/memtest/after-ecdab20.log`); the preview shows its progress and can
@@ -226,11 +234,18 @@ Measured figures are in `docs/PERFORMANCE.md`.
   the access point was on (the conversion's note, the path's scratch file
   name, the job header's coordinate system) and the main loop's C++
   exception record (24 bytes, made with its first caught lack of memory).
-  Those are now made once at start-up or kept in place, and on the host
-  model the Picture screen's buffer is made again in its own place after an
-  access point cycle; the board is to confirm it (the place read free
-  20,480 bytes after the conversions). Other tasks' blocks made while the
-  access point is on could still land there.
+  Those are now made once at start-up or kept in place, and the board
+  confirmed it (f2023eb, `tmp/memtest/apcycle-f2023eb.log`): after Lines,
+  Pattern and Lines with the access point on the place still read free
+  20,480 bytes, the buffer was made in it again (largest block 55,284 from
+  6 s after the access point went off) and the next Lines read its picture
+  whole. Still open: after a phone's upload with the access point on, about
+  1 KB of blocks sat at each end of the place (`upload-f2023eb.log`), and
+  after Lines of the upload and the access point going off the largest
+  block was 31,732 bytes and the next Lines read its picture at 143 x 101.
+  On the host model the upload keeps no block on the main loop (the
+  application's part); the board's listing of the place block by block
+  (`heapmap <address> <bytes>`, `tmp/memtest/apcycle.py`) is to name them.
 * **Blank paper is crossed only between parts no ink connects**
   (SOT-DRAW-002, REQ-CHAT-20261206-001, ADR-000220), and every crossing is
   counted (`PathStats::blankLength`). Measured on the owner's machine under

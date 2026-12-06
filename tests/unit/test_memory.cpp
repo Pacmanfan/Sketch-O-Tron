@@ -21,6 +21,7 @@
 #include "image/bitset.h"
 #include "image/looks.h"
 #include "jobs/path_store.h"
+#include "network/api.h"
 #include "fixtures.h"
 #include "platform/posix_fs.h"
 #include "test.h"
@@ -969,6 +970,20 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         if (const char* x = strchr(pic, 'x')) picH = std::max(16, atoi(x + 1));
     }
     const std::string png = encodePng(photoImage(picW, picH));
+    // "upload": a phone's photograph, as upload.py sends it (160 x 114, JPEG
+    // with grain), made before the model starts.
+    std::string upload;
+    if (std::find(order.begin(), order.end(), "upload") != order.end()) {
+        GrayImage phone = photoImage(160, 114);
+        uint32_t seed = 4711;
+        for (size_t i = 0; i < phone.size(); i++) {
+            seed = seed * 1103515245u + 12345u;
+            phone.data()[i] = static_cast<uint8_t>(std::min(255, std::max(0, phone.data()[i] + static_cast<int>((seed >> 16) % 61) - 30)));
+        }
+        upload = encodeJpeg(phone, 90);
+    }
+    std::string uploadedId;
+    uploadedId.reserve(32);
     const size_t regions[] = {6560, 56160, 57440, 15072, 113840};
     ModelOn model(regions, 5);
     {
@@ -990,6 +1005,7 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         std::unique_ptr<uint8_t[]> motionStacks(new uint8_t[2 * 4096]);
         std::unique_ptr<Application> app(new Application(p));
         REQUIRE_OK(app->start());
+        Api api(*app);
         if (wifi || getenv("SOT_MEMLAB_WIFI")) net.active = true;   // lab knob as well
         runner.radio = net.active && !getenv("SOT_MEMLAB_NORADIO");
         if (getenv("SOT_MEMLAB")) printf("LAB model after start: free %zu largest %zu refused %zu\n", heapModelFree(), heapModelLargest(), heapModelFailures());
@@ -1078,6 +1094,52 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
                 }
                 r.freeAfter = heapModelFree();
                 r.largestAfter = heapModelLargest();
+                continue;
+            }
+            // "upload": the phone's picture sent to POST /artworks as the
+            // board's web server hands it to the main loop (the body in the
+            // server's buffer, another task's block); what the main loop
+            // keeps of it is counted as a conversion's is ("kept").
+            // "pick:upload" / "pick:start": the looks that follow convert
+            // the uploaded picture / the first one.
+            if (r.name == "upload") {
+                void* body = std::malloc(upload.size());
+                REQUIRE(body != nullptr);
+                memcpy(body, upload.data(), upload.size());
+                ApiRequest req;
+                req.method = "POST";
+                req.path = std::string(kApiPrefix) + "/artworks";
+                req.query.emplace_back("name", "phone-160x114");
+                req.setBodyView(static_cast<const uint8_t*>(body), upload.size());
+                static uint32_t uploads = 0;
+                const uint32_t upTag = 0x40000000u + ++uploads;
+                if (getenv("SOT_MEMLAB_TRACE")) heapTrace(static_cast<size_t>(atoi(getenv("SOT_MEMLAB_TRACE"))));
+                heapModelResetLowest();
+                heapModelSetTag(upTag);
+                {
+                    ApiResponse resp = api.handle(req);
+                    resp.materialize();
+                    Json j;
+                    if (resp.status != 201) r.status = makeError(ErrorCode::IoError, "upload: HTTP " + std::to_string(resp.status) + " " + resp.body);
+                    else if (Json::parse(resp.body, j)) uploadedId = j.get("id").asString("");
+                }
+                heapModelSetTag(0);
+                heapTrace(0);
+                std::free(body);
+                r.lowestFree = heapModelLowest();
+                card.relax();
+                r.keptBlocks = heapModelTagged(upTag, &r.keptBytes);
+                if (getenv("SOT_MEMLAB_KEPT")) heapModelListTagged(upTag, "upload main");
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                r.cardAfter = true;
+                continue;
+            }
+            if (r.name == "pick:upload" || r.name == "pick:start") {
+                r.status = app->selectArtwork(r.name == "pick:upload" ? uploadedId : meta.id);
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                r.cardAfter = true;
                 continue;
             }
             if (getenv("SOT_MEMLAB_TRACE")) {
@@ -1317,6 +1379,30 @@ TEST(memory_line_drawings_go_through_an_access_point_cycle) {
             if (apOn && r.name == "look:lines" && !r.networkRetry) CHECK(r.lowestFree >= 4u * 1024u);
         }
         CHECK_EQ(runs[0].tier, 1);   // before the access point came on
+    }
+}
+
+// The phone flow: the access point on, a phone's picture uploaded (POST
+// /artworks, as the board's web server hands it to the main loop), Lines of
+// it with the access point on and again after it went off. The upload and
+// the conversions keep no block of their own on the main loop (on the board
+// blocks were left in the Picture screen's buffer's place after the upload,
+// tmp/memtest/upload-f2023eb.log; on the model none of them is the
+// application's), and nothing fails.
+TEST(memory_a_phone_upload_keeps_no_block_on_the_main_loop) {
+    if (!heapCountsMalloc()) return;
+    const std::vector<std::string> order = {"look:lines", "apon", "upload", "pick:upload", "look:lines", "apoff", "look:lines"};
+    for (size_t idle : {86u * 1024u, 94u * 1024u}) {
+        size_t idleLargest = 0;
+        std::vector<ModelRun> runs;
+        boardSequence(order, idle, &idleLargest, runs);
+        printRuns(("phone upload, idle " + std::to_string(idle)).c_str(), idleLargest, runs);
+        for (const ModelRun& r : runs) {
+            CHECK_OK(r.status);
+            CHECK_EQ(r.leftBlocks, 0u);
+            CHECK_EQ(r.keptBlocks, 0u);
+        }
+        CHECK(runs[4].width > 0);   // the uploaded picture was converted
     }
 }
 

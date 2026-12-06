@@ -113,6 +113,12 @@ public:
         key(k);
         return value(v);
     }
+    // Where one value already written as JSON text goes (an object's own
+    // appendJson(), e.g. ConversionSettings): append it to the string returned.
+    std::string& valueText() {
+        separate();
+        return out_;
+    }
 
 private:
     JsonWriter& open(char c);

@@ -17,6 +17,13 @@ ApiResponse okJson(const Json& j, int status = 200) {
     return r;
 }
 ApiResponse okEmpty() { return okJson(Json::object().set("ok", true)); }
+// A JSON body already written as text (JsonWriter).
+ApiResponse okText(std::string body, int status = 200) {
+    ApiResponse r;
+    r.status = status;
+    r.body = std::move(body);
+    return r;
+}
 // {"<key>":[...]} written as text, one entry's small tree at a time: a tree of
 // the whole list does not fit in the board's memory (up to 64 artworks or
 // jobs; the artworks list failed with 28, REQ-CHAT-20261205-015).
@@ -448,33 +455,45 @@ ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>&
 
 // ---- workspace: conversion and previews -----------------------------------------------------
 
-Json Api::workspaceJson() {
+// Written as text, without a tree: GET /workspace is polled while a
+// conversion runs (the browser, devtool's wait), and on the board its tree's
+// settings object asked for 5,632 bytes beside the conversion with the
+// access point on and was refused (firmware f2023eb, REQ-CHAT-20261205-017).
+// The same bytes as the tree's dump().
+std::string Api::workspaceText() {
     const Workspace& ws = app_.workspace();
-    Json j = Json::object();
-    j.set("artwork_id", ws.artworkId).set("settings", ws.settings.toJson());
-    j.set("has_conversion", ws.hasConversion).set("has_path", ws.hasPath).set("revision", ws.revision);
-    j.set("saved_job_id", ws.savedJobId);
-    j.set("note", ws.note);
-    j.set("processing", app_.processing()).set("percent", app_.processingPercent());
+    std::string out;
+    // Room for all of it at once (about 1.1 KB with a path): grown by
+    // doubling, the old and the new block would be held together.
+    out.reserve(1280 + ws.note.size() + app_.processingStatus().message.size());
+    JsonWriter w(out);
+    w.beginObject();
+    w.field("artwork_id", ws.artworkId);
+    ws.settings.appendJson(w.key("settings").valueText());
+    w.field("has_conversion", ws.hasConversion).field("has_path", ws.hasPath).field("revision", ws.revision);
+    w.field("saved_job_id", ws.savedJobId);
+    w.field("note", ws.note);
+    w.field("processing", app_.processing()).field("percent", app_.processingPercent());
     if (!app_.processingStatus().ok())
-        j.set("error", Json::object().set("code", errorCodeName(app_.processingStatus().code)).set("message", app_.processingStatus().message));
+        w.key("error").beginObject().field("code", errorCodeName(app_.processingStatus().code)).field("message", app_.processingStatus().message).endObject();
     if (ws.hasConversion) {
-        j.set("image_width", ws.converted.width()).set("image_height", ws.converted.height());
-        j.set("convert_ms", ws.convertMs);
+        w.field("image_width", ws.converted.width()).field("image_height", ws.converted.height());
+        w.field("convert_ms", ws.convertMs);
     }
     if (ws.hasPath) {
-        Json p = Json::object();
-        p.set("width", ws.drawWidth).set("height", ws.drawHeight);
-        p.set("points", ws.stats.points).set("movements", ws.stats.movements).set("length", ws.stats.length);
-        p.set("connector_length", ws.stats.connectorLength).set("direction_changes", ws.stats.directionChanges).set("strokes", ws.stats.strokes);
-        p.set("estimated_seconds", ws.estimatedSeconds).set("path_ms", ws.pathMs);
-        j.set("path", p);
+        w.key("path").beginObject();
+        w.field("width", ws.drawWidth).field("height", ws.drawHeight);
+        w.field("points", ws.stats.points).field("movements", ws.stats.movements).field("length", ws.stats.length);
+        w.field("connector_length", ws.stats.connectorLength).field("direction_changes", ws.stats.directionChanges).field("strokes", ws.stats.strokes);
+        w.field("estimated_seconds", ws.estimatedSeconds).field("path_ms", ws.pathMs);
+        w.endObject();
     }
-    return j;
+    w.endObject();
+    return out;
 }
 
 ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>& seg) {
-    if (seg.size() == 1) return req.method == "GET" ? okJson(workspaceJson()) : badMethod();
+    if (seg.size() == 1) return req.method == "GET" ? okText(workspaceText()) : badMethod();
     const std::string& op = seg[1];
     if (op == "preview" && seg.size() == 3 && req.method == "GET") {
         const Workspace& ws = app_.workspace();
@@ -520,7 +539,7 @@ ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>
     } else if (op == "convert" && req.method == "POST") {
         if (body.has("path") && !body.get("path").isBool()) return error(ErrorCode::InvalidArgument, "'path' must be true or false");
         st = app_.startProcessing(body.get("path").asBool(false));
-        if (st.ok()) return okJson(workspaceJson(), 202);
+        if (st.ok()) return okText(workspaceText(), 202);
     } else if (op == "cancel" && req.method == "POST") {
         app_.cancelProcessing();
     } else if (op == "save" && req.method == "POST") {
@@ -528,7 +547,7 @@ ApiResponse Api::workspace(const ApiRequest& req, const std::vector<std::string>
     } else {
         return notFound();
     }
-    return st.ok() ? okJson(workspaceJson()) : error(st);
+    return st.ok() ? okText(workspaceText()) : error(st);
 }
 
 // ---- jobs ---------------------------------------------------------------------------------

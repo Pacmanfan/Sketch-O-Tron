@@ -226,3 +226,28 @@ again without the network's share (0.9 KB free, radio frames refused).
 from the free heap, so a smaller arena would be taken back beside it.
 Rejected: keeping the UI's per-screen handlers out of the heap as well
 (none was in the place on the board; each screen rebuilds them).
+
+## Addendum: after the board run of f2023eb (2026-12-06)
+
+The board confirmed the Picture screen's buffer made again in its place
+after conversions with the access point on (the place free 20,480 bytes
+after them, largest block 55,284 after the access point went off, the next
+Lines at full size). The failed-allocation line named the two allocations
+refused with the access point on: on the conversion's task the C library's
+4,096-byte buffer of a scratch file opened for appending (newlib makes it
+with the seek to the end inside `fopen("a")`, the size of LittleFS's
+block), and on the main loop GET /workspace's tree (its settings object
+asked for 5,632 bytes; the request is polled while a conversion runs).
+Decided:
+
+1. **Files get a 512-byte C library buffer**, set before their first
+   operation; an append opens the file for update and moves to its end.
+   The application reads and writes in its own pieces of up to 2 KB.
+2. **GET /workspace is written as text** (`Api::workspaceText`, the same
+   bytes as the tree; 1,328 bytes at the heap's peak on the host against
+   14,808), as GET /status already is.
+3. **`heapmap <address> <bytes>`** lists every block in a range, for the
+   blocks a phone's upload left in the place (about 1 KB at each end,
+   `tmp/memtest/upload-f2023eb.log`): on the host model the upload keeps
+   no block of the application's on the main loop, so they are the web
+   server's, the IP stack's or the radio's, to be named on the board.
