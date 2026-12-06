@@ -1,4 +1,7 @@
+#include <vector>
+
 #include "position/position_manager.h"
+#include "position/position_record.h"
 #include "test.h"
 
 using namespace sot;
@@ -165,4 +168,135 @@ TEST(position_changing_the_scale_invalidates_the_origin) {
     m.stepsPerUnitX = 8;           // the meaning of a step changed
     p.configure(m);
     CHECK(!p.valid());
+}
+
+// ---- the saved position (SOT-POS-003, ADR-000217) -------------------------------------------
+
+namespace {
+PositionRecord idleRecord(const MachineProfile& m, int32_t ox, int32_t oy) {
+    PositionRecord r;
+    r.state = SavedMotion::Idle;
+    r.offsetX = ox;
+    r.offsetY = oy;
+    r.machine = machineFingerprint(m);
+    return r;
+}
+}  // namespace
+
+TEST(position_record_round_trips_with_its_version) {
+    const MachineProfile m = machine();
+    PositionRecord r = idleRecord(m, -1200, 340), back;
+    const std::string text = serializePositionRecord(r);
+    CHECK(text.compare(0, 11, "position 1\n") == 0);         // the format version comes first
+    CHECK(text.size() < 80);                                  // a short write
+    REQUIRE_OK(parsePositionRecord(text, back));
+    CHECK(back == r);
+    r.state = SavedMotion::Moving;
+    REQUIRE_OK(parsePositionRecord(serializePositionRecord(r), back));
+    CHECK(back.state == SavedMotion::Moving);
+    CHECK_EQ(std::string(savedMotionName(SavedMotion::Idle)), std::string("idle"));
+}
+
+TEST(position_record_damaged_or_of_another_version_is_refused) {
+    PositionRecord out;
+    CHECK_CODE(parsePositionRecord("", out), ErrorCode::Corrupt);
+    CHECK_CODE(parsePositionRecord("garbage", out), ErrorCode::Corrupt);
+    CHECK_CODE(parsePositionRecord("position 1\nstate idle\noffset 4\n", out), ErrorCode::Corrupt);         // cut short
+    CHECK_CODE(parsePositionRecord("position 1\nstate resting\noffset 1 2\nmachine 0000abcd\n", out), ErrorCode::Corrupt);
+    CHECK_CODE(parsePositionRecord("position 2\nstate idle\noffset 1 2\nmachine 0000abcd\n", out), ErrorCode::Unsupported);
+    // A damaged or unknown record never restores, and says why.
+    const MachineProfile m = machine();
+    RestoreDecision d = decideRestore(makeError(ErrorCode::Corrupt, "Checksum mismatch"), idleRecord(m, 0, 0), m, 0, 0);
+    CHECK(!d.restore);
+    CHECK(d.reason.find("could not be read") != std::string::npos);
+    d = decideRestore(makeError(ErrorCode::Unsupported, "The saved position has an unknown format (version 2)"), idleRecord(m, 0, 0), m, 0, 0);
+    CHECK(!d.restore);
+    CHECK(d.reason.find("version 2") != std::string::npos);
+    d = decideRestore(makeError(ErrorCode::NotFound, "missing"), PositionRecord(), m, 0, 0);
+    CHECK(!d.restore);
+    CHECK_EQ(d.reason, std::string("No drawing origin has been set since start-up"));
+}
+
+TEST(position_restore_needs_a_clean_idle_record_of_the_same_machine) {
+    const MachineProfile m = machine();
+    // Clean idle record, same machine, inside the limits: restored through the origin.
+    RestoreDecision d = decideRestore(Status::Ok(), idleRecord(m, 400, 120), m, 0, 0);
+    REQUIRE(d.restore);
+    CHECK_EQ(d.originX, -400);                                // counters 0 at start-up: origin = counters - offset
+    CHECK_EQ(d.originY, -120);
+    d = decideRestore(Status::Ok(), idleRecord(m, 400, 120), m, 30, -5);
+    CHECK_EQ(d.originX, -370);
+    CHECK_EQ(d.originY, -125);
+    // Power lost while moving.
+    PositionRecord moving = idleRecord(m, 400, 120);
+    moving.state = SavedMotion::Moving;
+    d = decideRestore(Status::Ok(), moving, m, 0, 0);
+    CHECK(!d.restore);
+    CHECK(d.reason.find("while it was moving") != std::string::npos);
+    // No origin at the last stop.
+    d = decideRestore(Status::Ok(), PositionRecord(), m, 0, 0);
+    CHECK(!d.restore);
+    // The profile changed: every field that decides where a step puts the stylus.
+    std::vector<MachineProfile> changed(10, m);
+    changed[0].stepsPerUnitX = 4.5;
+    changed[1].stepsPerUnitY = 3;
+    changed[2].invertX = true;
+    changed[3].invertY = true;
+    changed[4].swapXY = true;
+    changed[5].driver = "mcp23017";
+    changed[6].drawWidth = 520;
+    changed[7].margin = 20;
+    changed[8].travelMaxX = 480;
+    changed[9].travelMinY = -10;
+    for (const MachineProfile& c : changed) {
+        CHECK(machineFingerprint(c) != machineFingerprint(m));
+        d = decideRestore(Status::Ok(), idleRecord(m, 400, 120), c, 0, 0);
+        CHECK(!d.restore);
+        CHECK(d.reason.find("machine settings changed") != std::string::npos);
+    }
+    // The name and the "calibrated" flag do not move the stylus.
+    MachineProfile renamed = m;
+    renamed.name = "Owner's machine";
+    renamed.calibrated = true;
+    CHECK_EQ(machineFingerprint(renamed), machineFingerprint(m));
+    // A value as the settings file keeps it (six digits) has the same fingerprint.
+    MachineProfile reloaded = m;
+    reloaded.stepsPerUnitX = 4.0000001;
+    CHECK_EQ(machineFingerprint(reloaded), machineFingerprint(m));
+    // Outside the travel limits (500 x 300 units; 4 and 2 steps per unit).
+    d = decideRestore(Status::Ok(), idleRecord(m, 500 * 4 + 8, 0), m, 0, 0);
+    CHECK(!d.restore);
+    CHECK(d.reason.find("outside the travel limits") != std::string::npos);
+    d = decideRestore(Status::Ok(), idleRecord(m, 0, -10), m, 0, 0);
+    CHECK(!d.restore);
+    d = decideRestore(Status::Ok(), idleRecord(m, 500 * 4, 300 * 2), m, 0, 0);   // exactly at the far corner
+    CHECK(d.restore);
+    // A machine without motors or with invalid settings restores nothing.
+    MachineProfile none = m;
+    none.driver = "none";
+    CHECK(!decideRestore(Status::Ok(), idleRecord(none, 0, 0), none, 0, 0).restore);
+}
+
+TEST(position_restored_origin_changes_only_the_logical_frame) {
+    PositionManager p;
+    p.configure(machine());
+    CHECK(p.originSource() == OriginSource::None);
+    p.applySteps(3, -2);
+    p.restoreOrigin(3 - 400, -2 - 120);                       // the stylus 400 / 120 steps from the origin
+    CHECK(p.valid());
+    CHECK(p.originSource() == OriginSource::Restored);
+    CHECK(p.invalidReason().empty());
+    CHECK_EQ(p.physicalX(), 3);                               // the counters are never rewritten
+    CHECK_EQ(p.physicalY(), -2);
+    CHECK_NEAR(p.logicalX(), 100, 1e-9);                      // 400 steps / 4 per unit
+    CHECK_NEAR(p.logicalY(), 60, 1e-9);                       // 120 steps / 2 per unit
+    p.setOrigin();
+    CHECK(p.originSource() == OriginSource::Set);
+    CHECK_EQ(std::string(originSourceName(p.originSource())), std::string("set"));
+    p.invalidate("test");
+    CHECK(p.originSource() == OriginSource::None);
+    p.restoreOrigin(0, 0);
+    p.clearOrigin();
+    CHECK(p.originSource() == OriginSource::None);
+    CHECK_EQ(std::string(originSourceName(OriginSource::Restored)), std::string("restored"));
 }

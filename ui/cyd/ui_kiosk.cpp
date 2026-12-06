@@ -719,7 +719,8 @@ void Ui::buildKioskDraw() {
             go(Screen::KioskStart);
         });
     } else if (!atStart) {
-        kioskTile(c, kColX, kRow1, kColW, kRowH, "1  Start point", "Go to start", kWarn, [this] {
+        // Home: back to the start point, also the one kept from the last stop (SOT-POS-003).
+        kioskTile(c, kColX, kRow1, kColW, kRowH, "1  Start point", LV_SYMBOL_HOME " Home", kWarn, [this] {
             kioskErased_ = false;
             report(app_.goToOrigin(kTouchController));
             rebuild();
@@ -749,6 +750,7 @@ void Ui::buildKioskDraw() {
         infoColor = kMuted;
         if (busy) info = "One moment...";
         else if (!valid) info = "Set the start point first.";
+        else if (!atStart && pos.originSource() == OriginSource::Restored) info = "Kept from the last stop. Tap Home.";
         else if (!atStart) info = "Returning draws a line; erase after it.";
         else if (!kioskErased_) info = "Shake the toy to erase it, then tap 2.";
         else if (!blocker.ok()) info = blocker.message, infoColor = kWarn;
@@ -799,7 +801,7 @@ void Ui::buildKioskStart() {
     live_[0] = textBlock(c, "Move the dot to the top-left corner.", kColX, 50, kColW, 52, &lv_font_montserrat_14, kText);
     if (app_.position().valid() && !app_.atOrigin()) {
         // A start point is set and the stylus is elsewhere: one tap takes it back (this draws a line).
-        kioskButton(c, LV_SYMBOL_HOME " Go to start", kColX, 110, kColW, 46, [this] {
+        kioskButton(c, LV_SYMBOL_HOME " Home", kColX, 110, kColW, 46, [this] {
             report(app_.goToOrigin(kTouchController));
         }, 0, &lv_font_montserrat_14);
     } else {

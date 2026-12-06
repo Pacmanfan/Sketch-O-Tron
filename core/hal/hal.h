@@ -141,6 +141,12 @@ public:
     // overflowing the queue.
     static constexpr size_t kMinStepRoom = 4;   // a direction event, a pulse, an enable, one spare
     virtual size_t stepRoom() const { return static_cast<size_t>(-1); }
+    // Events accepted but not yet sent to the motors (pulses, direction,
+    // enable and disable changes). A buffered driver (V3) still sends the
+    // last few after the engine has finished; unbuffered drivers send each at
+    // once (0). The machine is at rest only when this is 0 (SOT-POS-003: the
+    // position is saved only then).
+    virtual size_t outputPending() const { return 0; }
     // Why state() is Fault or NotPresent, when the driver knows; empty otherwise.
     virtual std::string faultReason() const { return ""; }
     virtual void stop() = 0;                         // cease any in-flight pulse (a buffered driver lets its short queue finish)

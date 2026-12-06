@@ -78,10 +78,20 @@ A new picture starts on **Lines**. **Tap the picture** to see it drawn in the ne
    top-left corner of the toy's screen with the arrows, then tap **Start
    here**.
    * Tap an arrow to move a little, hold it to keep going.
-   * After a drawing it says "Go to start": tap it and the stylus goes back
-     to the start, which draws a line. The start point screen shows the same
-     **Go to start** button whenever a start point is set and the stylus is
+   * When a start point is known and the stylus is elsewhere (after a
+     drawing, or after switching on) it says **Home**: tap it and the stylus
+     goes back to the start, which draws a line. The start point screen shows
+     the same **Home** button whenever a start point is set and the stylus is
      elsewhere.
+   * **Switching on.** If the machine was stopped normally before it was
+     switched off, it remembers the start point and where the stylus is:
+     the note says "Kept from the last stop. Tap Home." Tap **Home**, erase,
+     and draw. If the power went off while it was moving, or a setting of
+     the machine was changed, it does not trust the old place and asks for
+     the start point again ("Set it"). Turning the knobs by hand while it is
+     off moves the stylus where the machine cannot see it: then set the
+     start point again (after Home, tap the tile, which shows "Set ✓", and
+     move the dot to the corner). See SOT-POS-003.
 
    ![Start point](images/kiosk/kiosk-3b-start-point.png)
 2. **Erase screen.** Shake the toy until the screen is clean, then tap 2 so

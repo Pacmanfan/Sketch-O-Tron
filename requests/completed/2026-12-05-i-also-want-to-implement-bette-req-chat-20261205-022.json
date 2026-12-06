@@ -1,0 +1,123 @@
+{
+  "request_id": "REQ-CHAT-20261205-022",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "HIGH",
+  "created": "2026-12-05T21:49:04-05:00",
+  "created_utc": "2026-12-06T02:49:04+00:00",
+  "id_date": "2026-12-05",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I also want to implement better retainment of where the cursor is at all times and have it survive a reboot. The suer should be able to power on the machine, click the 'home' button and have the machine be ready to draw. I still want the manual set origin option and manual controls",
+  "file": "requests/inbox/2026-12-05-i-also-want-to-implement-bette-req-chat-20261205-022.md",
+  "attachments": [],
+  "context": "Today the position is invalid after every start ('No drawing origin has been set since start-up'); goToOrigin exists (ui_work.cpp, ui_kiosk.cpp, api.cpp) but needs a valid position. Constraints that stay: SOT-POS-001 (physical step counters are never reset or rewritten; an origin changes only the logical frame), SOT-POS-002 (travel limits, uncertain position invalidated), SOT-PROD-004 (an interrupted drawing is never resumed), the 20-unit edge zone, memory on the device. Requested by the owner while the memory work (REQ-017/018) is in progress.",
+  "text_sha256": "a9bfc39817606fd54b6408cc1f44b7fee5aab6690fd60d0a85b6130d557776e2",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: implement, should be able to, want to",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "want to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I also want to implement better retainment of where the cursor is at all times and have it survive a reboot."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "implement",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I also want to implement better retainment of where the cursor is at all times and have it survive a reboot."
+      },
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "should be able to",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The suer should be able to power on the machine, click the 'home' button and have the machine be ready to draw."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 3,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 5,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000102"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-06T03:31:28.559283+00:00",
+    "by": "agent-dev-20261205214934-adf35e",
+    "gates": [
+      {
+        "work": "WORK-000102",
+        "at": "2026-12-06T03:31:24.207946+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "d14728376e63b29ea082a05e736358ff56994ae980c6d47184d652355e1dddaf",
+        "test_runs": [
+          "20261205T222323-2407539",
+          "20261205T222645-2421916",
+          "20261205T222939-2436261"
+        ]
+      }
+    ]
+  }
+}

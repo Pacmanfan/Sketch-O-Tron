@@ -4,6 +4,15 @@
 
 namespace sot {
 
+const char* originSourceName(OriginSource s) {
+    switch (s) {
+        case OriginSource::None: return "none";
+        case OriginSource::Set: return "set";
+        case OriginSource::Restored: return "restored";
+    }
+    return "none";
+}
+
 void PositionManager::configure(const MachineProfile& m) {
     bool frameChanged = !m.sameFrame(m_);
     m_ = m;
@@ -14,16 +23,27 @@ void PositionManager::setOrigin() {
     originX_ = physX_.load();
     originY_ = physY_.load();
     originSet_ = true;
+    source_ = OriginSource::Set;
+    invalidReason_.clear();
+}
+
+void PositionManager::restoreOrigin(int32_t originX, int32_t originY) {
+    originX_ = originX;
+    originY_ = originY;
+    originSet_ = true;
+    source_ = OriginSource::Restored;
     invalidReason_.clear();
 }
 
 void PositionManager::clearOrigin() {
     originSet_ = false;
+    source_ = OriginSource::None;
     invalidReason_ = "The drawing origin was cleared";
 }
 
 void PositionManager::invalidate(const std::string& reason) {
     originSet_ = false;
+    source_ = OriginSource::None;
     invalidReason_ = reason;
 }
 

@@ -1,0 +1,90 @@
+{
+ "work": "WORK-000102",
+ "runs": [
+  {
+   "at": "2026-12-06T03:29:00.008250+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000102",
+   "request": "2026-12-05-i-also-want-to-implement-bette-req-chat-20261205-022.md",
+   "request_id": "REQ-CHAT-20261205-022",
+   "request_fingerprint": "d14728376e63b29ea082a05e736358ff56994ae980c6d47184d652355e1dddaf",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/hal/hal.h",
+    "core/motion/mcp_stepper.h",
+    "core/network/api.cpp",
+    "core/position/position_manager.cpp",
+    "core/position/position_manager.h",
+    "core/position/position_record.cpp",
+    "core/position/position_record.h",
+    "tests/integration/test_app.cpp",
+    "tests/integration/test_status_text.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/unit/test_position.cpp",
+    "tests/web/e2e.mjs",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_settings.cpp",
+    "ui/cyd/ui_work.cpp",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261205T222323-2407539",
+    "20261205T222645-2421916"
+   ],
+   "evidence": [
+    "VER-000107"
+   ],
+   "head": "36895246a450a9661b80ae86194ea749e05ec018",
+   "agent_id": "agent-dev-20261205214934-adf35e",
+   "fails": [],
+   "warns": [],
+   "passes": 15
+  },
+  {
+   "at": "2026-12-06T03:31:24.207946+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000102",
+   "request": "2026-12-05-i-also-want-to-implement-bette-req-chat-20261205-022.md",
+   "request_id": "REQ-CHAT-20261205-022",
+   "request_fingerprint": "d14728376e63b29ea082a05e736358ff56994ae980c6d47184d652355e1dddaf",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/hal/hal.h",
+    "core/motion/mcp_stepper.h",
+    "core/network/api.cpp",
+    "core/position/position_manager.cpp",
+    "core/position/position_manager.h",
+    "core/position/position_record.cpp",
+    "core/position/position_record.h",
+    "tests/integration/test_app.cpp",
+    "tests/integration/test_status_text.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/unit/test_position.cpp",
+    "tests/web/e2e.mjs",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_settings.cpp",
+    "ui/cyd/ui_work.cpp",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261205T222323-2407539",
+    "20261205T222645-2421916",
+    "20261205T222939-2436261"
+   ],
+   "evidence": [
+    "VER-000107"
+   ],
+   "head": "5f30ed65665c3395c9892e23dfd78241369ab092",
+   "agent_id": "agent-dev-20261205214934-adf35e",
+   "fails": [],
+   "warns": [],
+   "passes": 16
+  }
+ ]
+}

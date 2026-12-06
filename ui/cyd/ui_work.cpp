@@ -517,7 +517,9 @@ void Ui::refreshLive() {
         }
         snprintf(buf, sizeof(buf), "Motors %ld, %ld steps", static_cast<long>(p.physicalX()), static_cast<long>(p.physicalY()));
         lv_label_set_text(live_[2], buf);
-        lv_label_set_text(live_[3], p.valid() ? "Origin set, position valid" : "No origin: position invalid");
+        lv_label_set_text(live_[3], !p.valid() ? "No origin: position invalid"
+                                    : p.originSource() == OriginSource::Restored ? "Restored from last stop"
+                                                                                 : "Origin set, position valid");
         lv_obj_set_style_text_color(live_[3], col(p.valid() ? kOk : kWarn), 0);
         const MotionState ms = app_.motion().state();
         std::string mtext = ms == MotionState::Uninitialized ? "No motor hardware"

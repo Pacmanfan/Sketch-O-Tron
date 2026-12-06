@@ -513,7 +513,9 @@ void Ui::buildMain() {
     if (app_.hasCurrentJob()) jobText += " - " + app_.currentJob().name;
     label(card, jobText, 110, 28, 192, &lv_font_montserrat_12, js == JobState::Fault || js == JobState::Interrupted ? kWarn : kMuted);
     const bool valid = app_.position().valid();
-    label(card, valid ? "Position: valid" : "Position: not set", 110, 44, 192, &lv_font_montserrat_12, valid ? kOk : kWarn);
+    const bool restored = valid && app_.position().originSource() == OriginSource::Restored;
+    label(card, restored ? "Position: restored" : valid ? "Position: valid" : "Position: not set", 110, 44, 192,
+          &lv_font_montserrat_12, valid ? kOk : kWarn);
     StorageUsage u = app_.library().usage();
     label(card, "Storage: " + formatBytes(u.free) + " free, " + std::to_string(u.artworkCount) + " artworks", 110, 60, 192, &lv_font_montserrat_12, kMuted);
 

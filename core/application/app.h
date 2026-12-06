@@ -26,6 +26,7 @@
 #include "motion/motion_engine.h"
 #include "motion/sim_stepper.h"
 #include "position/position_manager.h"
+#include "position/position_record.h"
 #include "storage/gallery.h"
 #include "storage/library.h"
 
@@ -213,6 +214,13 @@ public:
     Status setOrigin(const std::string& controller);
     Status clearOrigin(const std::string& controller);
     bool atOrigin() const;
+    // The saved position (SOT-POS-003, ADR-000217): what /cfg/position on the
+    // internal store holds now, and how many times it was written (or removed)
+    // since start-up. A start restores it when it is a clean rest record of
+    // the current machine profile; position().originSource() then says
+    // "restored" until the origin is set again.
+    const PositionRecord& savedPosition() const { return savedPosition_; }
+    uint32_t positionWrites() const { return positionWrites_; }
 
     // ---- control authority (section 15.2) -------------------------------------------------
     // One controller at a time may issue motion commands. The touchscreen can
@@ -258,6 +266,12 @@ private:
     void endRun(JobState finalState, const char* result);
     void feedMotion();
     Status requireIdleMotion() const;
+    // The saved position (SOT-POS-003): restore at start-up, the "moving" mark
+    // before a movement starts, the rest record from tick(), the write itself.
+    void restorePosition();
+    Status markMoving();
+    void trackPosition();
+    Status storePosition(const PositionRecord& r);
     ConversionSettings defaultConversion() const;
     // The "lines" look: the picture's own SVG lines (hasSvg) or the on-device
     // line drawing; every new picture's conversion (ADR-000215).
@@ -308,6 +322,13 @@ private:
     ImportEvent lastImport_;
     uint32_t revision_ = 1;
     MotionState lastMotionState_ = MotionState::Uninitialized;
+    // The saved position (SOT-POS-003): what the internal store holds.
+    PositionRecord savedPosition_;
+    bool savedPositionReadable_ = true;   // false: a damaged or unknown record, to be replaced
+    bool restingSeen_ = false;            // at rest since restingSinceMs_
+    uint64_t restingSinceMs_ = 0;
+    uint64_t positionRetryMs_ = 0;        // after a failed write: not before this time
+    uint32_t positionWrites_ = 0;
 };
 
 // Deterministic procedural sample artwork, so a device without Wi-Fi has

@@ -217,7 +217,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <li>Turn both clamp knobs back until the feet stop.</li>
   <li>Pull the clamps off sideways, then lift Sketch-O-Tron straight up.</li>
 </ol>
-<div class="tip"><b>Tip</b>After fitting, the position of the stylus is unknown to Sketch-O-Tron. Before the first drawing you will show it the start point (section 6).</div>
+<div class="tip"><b>Tip</b>After fitting, the position of the stylus is unknown to Sketch-O-Tron. Before the first drawing you will show it the start point (section 6). From then on it remembers the start point and the stylus when it is switched off after it has stopped, so next time <span class="kbd">Home</span> is enough (section 5).</div>
 </section>
 
 <!-- ===================================================================== -->
@@ -238,6 +238,13 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <figure class="screen"><img src="img/wizard-8.png" alt="Setup page 8: all set"><figcaption><b>8 All set.</b> <span class="kbd">Finish</span> opens the simple mode.</figcaption></figure>
 </div>
 <p>You can run the setup again any time: full mode, <b>Settings, System, Setup wizard</b>.</p>
+<h3>Switching on again: Home</h3>
+<p>Sketch-O-Tron remembers the start point and where the stylus is when it was stopped normally before it was switched off. After switching on, step 3 then shows <span class="kbd">Home</span> on the start point and says <i>Kept from the last stop. Tap Home.</i> Tap it: the stylus goes back to the start point (drawing that line), you erase, and it is ready to draw. Full mode says <i>Position: restored</i>.</p>
+<ul>
+  <li>It does not trust the old place, and asks for the start point again, when the power went off while the stylus was moving (also during a drawing), when a setting of the machine (scale, directions, drawing area, edge safe zone, travel limits) was changed in between, or when the saved place could not be read.</li>
+  <li>It cannot see the knobs. <b>If they were turned by hand while it was off</b>, set the start point again. When it is switched on, each motor can also settle by up to about one unit; if the corner matters, check it after <span class="kbd">Home</span>.</li>
+  <li>Setting the start point by hand and all the arrows work exactly as before.</li>
+</ul>
 </section>
 
 <!-- ===================================================================== -->
@@ -304,12 +311,12 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <div class="screens">
   <figure class="screen"><img src="img/kiosk-3-draw-start-point.png" alt="Step 3 with the start point not yet set"><figcaption>The start point is not set yet: tap <b>1 Start point</b>.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-3b-start-point.png" alt="Start point screen with four arrows, a stop button and Start here"><figcaption>Move the stylus to the <b>top-left corner</b> of the toy's screen with the arrows, then <span class="kbd">Start here</span>.</figcaption></figure>
-  <figure class="screen"><img src="img/kiosk-3c-go-to-start.png" alt="Start point screen with a Go to start button in place of the drawing of the toy"><figcaption>With a start point set and the stylus elsewhere, <span class="kbd">Go to start</span> takes it back.</figcaption></figure>
+  <figure class="screen"><img src="img/kiosk-3c-go-to-start.png" alt="Start point screen with a Home button in place of the drawing of the toy"><figcaption>With a start point set and the stylus elsewhere, <span class="kbd">Home</span> takes it back.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-3-draw-erase.png" alt="Step 3 with the start point set and Erase screen Not yet"><figcaption>Shake the toy until the screen is clean, then tap <b>2 Erase screen</b>.</figcaption></figure>
   <figure class="screen"><img src="img/kiosk-3-draw-ready.png" alt="Step 3 ready: both done, Start drawing enabled, time estimate"><figcaption>Both done: <span class="kbd">Start drawing</span>. The time it will take is shown.</figcaption></figure>
 </div>
 <ol class="steps">
-  <li><b>Start point.</b> If it says <i>Set it</i>, tap it. Use the arrows to move the stylus to the top-left corner of the toy's screen. Tap an arrow to move a little, hold it to keep going; the red square stops. Then tap <span class="kbd">Start here</span>. After a drawing it says <i>Go to start</i>: tap it and the stylus goes back to the start (this draws a line, so erase afterwards). The start point screen has the same <span class="kbd">Go to start</span> button whenever a start point is set and the stylus is somewhere else.</li>
+  <li><b>Start point.</b> If it says <i>Set it</i>, tap it. Use the arrows to move the stylus to the top-left corner of the toy's screen. Tap an arrow to move a little, hold it to keep going; the red square stops. Then tap <span class="kbd">Start here</span>. After a drawing, or after switching on with a start point it remembers (section 5), it says <span class="kbd">Home</span>: tap it and the stylus goes back to the start (this draws a line, so erase afterwards). The start point screen has the same <span class="kbd">Home</span> button whenever a start point is set and the stylus is somewhere else.</li>
   <li><b>Erase screen.</b> Hold the toy flat on the table and shake it until the screen is clean, then tap <b>2</b> so it says <i>Done</i>. If the stylus moves again, you are asked again.</li>
   <li><b>Start drawing.</b></li>
 </ol>
@@ -382,7 +389,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
       <li><b>Hold an arrow</b> and the stylus moves smoothly until you let go. Use <b>Speed</b> (− / +) for big or careful moves.</li>
       <li>The red square stops any movement.</li>
       <li><span class="kbd">Set Origin</span> makes the stylus position the drawing's top-left corner (the start point). <b>Clear Origin</b> removes it.</li>
-      <li><span class="kbd">Go to Origin</span> drives the stylus straight back to the origin (it draws that line). Without an origin it says so and nothing moves.</li>
+      <li><span class="kbd">Go to Origin</span> (Home) drives the stylus straight back to the origin (it draws that line), also to an origin remembered from the last stop. Without an origin it says so and nothing moves. A remembered origin shows as <i>Restored from last stop</i> until you set one again.</li>
       <li>On the right: the position in drawing units, the motor step counts, whether the origin is set, and the travel limits. Once an origin is set, the stylus will not move beyond the limits.</li>
     </ul>
   </div>
@@ -520,6 +527,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
   <tr><td>The motors buzz but the stylus does not move, or the drawing drifts</td><td>Too fast or not enough motor current: lower the speed (Settings, Motors &amp; Motion). Whoever built it can check the drivers' current setting.</td></tr>
   <tr><td><i>Motion fault</i> on the screen</td><td>The electronics stopped answering. Switch off, check the cables inside, switch on. The position is lost: set the start point again.</td></tr>
   <tr><td>A drawing did not continue after a power cut</td><td>That is on purpose: the stylus position is uncertain. Erase, set the start point and start again.</td></tr>
+  <tr><td>After switching on it asks for the start point again</td><td>It was switched off while moving, a machine setting changed, or nothing was remembered yet: set the start point (step 3). <span class="kbd">Home</span> is offered only when the last stop was a normal one.</td></tr>
+  <tr><td>After <span class="kbd">Home</span> the stylus is not quite in the corner</td><td>The knobs were turned while it was off, or the motors settled a little at switch-on. Set the start point again.</td></tr>
   <tr><td><i>Too big for the drawing area</i></td><td>The machine's drawing area is smaller than the drawing (section 10).</td></tr>
   <tr><td><i>… enters the safe zone at the edges</i></td><td>The drawing comes closer to the edges than the edge safe zone allows: it was made for a bigger area or a smaller zone. Convert the picture again, or lower the zone (Settings, Machine).</td></tr>
   <tr><td>The phone cannot open the page</td><td>Stay connected to the Sketch-O-Tron network even if the phone says there is no internet; type the address exactly, with <code>http://</code>.</td></tr>

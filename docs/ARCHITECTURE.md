@@ -115,9 +115,24 @@ which is explicitly marked uncalibrated until hardware exists.
 ## State and safety model
 
 * **Position** is valid only while a logical origin is set. It is invalid
-  after every start, after an emergency stop at speed, after a driver fault
-  and after a change of scale or axis direction. Setting an origin never
-  changes the physical counters.
+  after an emergency stop at speed, after a driver fault and after a change
+  of scale or axis direction, and after a start unless it was restored.
+  Setting an origin never changes the physical counters.
+* **Saved position** (SOT-POS-003, ADR-000217, `core/position/position_record.*`).
+  When the machine has come to rest (no drawing, motion idle, queue empty,
+  `IStepperDriver::outputPending()` 0, then 1 s) `Application::tick` writes
+  `/cfg/position` on the internal store: the stylus minus the origin in steps,
+  a fingerprint of the machine profile and the state `idle`; before a move
+  starts (`jog`, `goToOrigin`, `startDrawing`) a saved `idle` record becomes
+  `moving`; without an origin the file is removed. Writes happen only on
+  those transitions. At start-up, after the profile is applied, the position
+  is restored only from an `idle` record of the same profile that lies inside
+  the travel limits and when no drawing was interrupted, through
+  `PositionManager::restoreOrigin` (the logical origin is placed relative to
+  the counters, which start at 0 and are never written); otherwise it stays
+  invalid with the reason. `originSource()` (`set`, `restored`, `none`) is
+  shown by the interfaces. Home (`goToOrigin`) is a plain move and never
+  continues a job.
 * **Jobs** follow the state machine in `core/jobs/job_state.*`. A job can be
   started only from *Ready*, which requires: a stored job that passes full
   validation, valid machine settings, initialized motion, a valid position,
@@ -125,7 +140,8 @@ which is explicitly marked uncalibrated until hardware exists.
   (`Application::startBlocker`).
 * **Interruption**: a run marker is written when a drawing starts and
   removed when it ends. If it exists at start-up the job is recorded as
-  interrupted and nothing moves. There is no resume.
+  interrupted, nothing moves and the position is not restored. There is no
+  resume.
 * **Control authority**: one controller at a time may issue motion commands.
   The touchscreen takes control by being used; a browser session must
   acquire it. Stop is accepted from anyone.

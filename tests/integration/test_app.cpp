@@ -1682,3 +1682,327 @@ TEST(app_svg_upload_is_drawn_as_its_lines) {
     REQUIRE_OK(r.app->processingStatus());
     checkInsideMargin(r, 20, 3);
 }
+
+// ---- the position kept across a restart (SOT-POS-003, ADR-000217) ----------------------------------
+
+namespace {
+bool restingIdle(AppRig& r) { return r.app->motion().state() == MotionState::Idle; }
+// Waits for the end of the movement, then the second of rest after which the position is saved.
+bool comeToRest(AppRig& r) {
+    if (!r.runUntil([&] { return restingIdle(r); }, 120000)) return false;
+    r.run(1100);
+    return true;
+}
+// A sealed record written by hand (damaged, other version, out of the limits).
+void writeRecord(MemFileSystem& fs, const std::string& text) { REQUIRE_OK(writeSealed(fs, kPositionRecordPath, text)); }
+}  // namespace
+
+TEST(app_position_is_restored_after_a_clean_stop_and_home_makes_it_ready_to_draw) {
+    auto storage = std::make_shared<MemFileSystem>();
+    const int32_t spu = 4;   // the default profile's steps per unit
+    {
+        AppRig r(storage);
+        // To the start without an origin: nothing is saved.
+        REQUIRE_OK(r.app->jog(30, 20, 100, kTouch));
+        REQUIRE(comeToRest(r));
+        CHECK_EQ(r.app->positionWrites(), 0u);
+        CHECK(!storage->exists(kPositionRecordPath));
+        // The manual origin, saved once the machine is at rest.
+        REQUIRE_OK(r.originHere());
+        CHECK(r.app->position().originSource() == OriginSource::Set);
+        r.run(1100);
+        CHECK_EQ(r.app->positionWrites(), 1u);
+        CHECK(r.app->savedPosition().state == SavedMotion::Idle);
+        CHECK_EQ(r.app->savedPosition().offsetX, 0);
+        // Jog away and stop cleanly: "moving" before the move, the rest record after it.
+        REQUIRE_OK(r.app->jog(40, 25, 100, kTouch));
+        CHECK(r.app->savedPosition().state == SavedMotion::Moving);
+        REQUIRE(comeToRest(r));
+        CHECK_EQ(r.app->positionWrites(), 3u);
+        CHECK(r.app->savedPosition().state == SavedMotion::Idle);
+        CHECK_EQ(r.app->savedPosition().offsetX, 40 * spu);
+        CHECK_EQ(r.app->savedPosition().offsetY, 25 * spu);
+        // The power is switched off here: the rig goes away without any shutdown.
+    }
+    AppRig r(storage);
+    CHECK(!r.app->interruptedAtStartup());
+    REQUIRE(r.app->position().valid());
+    CHECK(r.app->position().originSource() == OriginSource::Restored);
+    CHECK(r.app->position().invalidReason().empty());
+    CHECK_EQ(r.app->position().physicalX(), 0);                // the counters start at zero and are never written
+    CHECK_EQ(r.app->position().physicalY(), 0);
+    CHECK_NEAR(r.app->position().logicalX(), 40, 1e-9);        // the stylus is where it stopped
+    CHECK_NEAR(r.app->position().logicalY(), 25, 1e-9);
+    CHECK(!r.app->atOrigin());
+    CHECK(r.app->motion().state() == MotionState::Idle);
+    CHECK(r.app->simDriver().state() == DriverState::Disabled);  // nothing moves by itself
+    r.run(2000);
+    CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+    CHECK_EQ(r.app->positionWrites(), 0u);                     // the restored record is already what is saved
+    Api api(*r.app);
+    CHECK_EQ(api.statusJson().get("position").get("source").asString(""), std::string("restored"));
+    CHECK_EQ(api.diagnosticsJson().get("position_saved").asString(""), std::string("idle"));
+    // Home: back to the origin, through the travel limits like any move.
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    REQUIRE(comeToRest(r));
+    CHECK(r.app->atOrigin());
+    CHECK_EQ(r.app->position().physicalX(), -40 * spu);
+    CHECK_EQ(r.app->position().physicalY(), -25 * spu);
+    CHECK_EQ(r.app->positionWrites(), 2u);                     // moving, then at rest at the origin
+    CHECK_EQ(r.app->savedPosition().offsetX, 0);
+    // Ready to draw: prepare, start, finish.
+    std::string jobId;
+    REQUIRE_OK(r.prepareJob(r.addArtwork(), "Logo", &jobId));
+    REQUIRE_OK(r.app->makeReady());
+    CHECK(r.app->jobState() == JobState::Ready);
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+    CHECK(r.app->jobState() == JobState::Completed);
+    CHECK(r.app->position().originSource() == OriginSource::Restored);   // until the origin is set again
+}
+
+TEST(app_power_lost_while_moving_leaves_the_position_invalid) {
+    auto storage = std::make_shared<MemFileSystem>();
+    {
+        AppRig r(storage);
+        REQUIRE_OK(r.originHere());
+        r.run(1100);
+        REQUIRE(r.app->savedPosition().state == SavedMotion::Idle);
+        REQUIRE_OK(r.app->jog(300, 200, 10, kTouch));            // slow and long
+        r.run(400);
+        CHECK(r.app->motion().moving());
+        CHECK(r.app->savedPosition().state == SavedMotion::Moving);
+        // The plug is pulled mid-move.
+    }
+    AppRig r(storage);
+    CHECK(!r.app->position().valid());
+    CHECK(r.app->position().originSource() == OriginSource::None);
+    CHECK(r.app->position().invalidReason().find("while it was moving") != std::string::npos);
+    CHECK_CODE(r.app->goToOrigin(kTouch), ErrorCode::InvalidState);   // Home needs a known position
+    r.run(100);
+    CHECK(!storage->exists(kPositionRecordPath));              // the stale record is forgotten at rest
+    // The manual way works as before and is saved again.
+    REQUIRE_OK(r.app->jog(5, 5, 100, kTouch));
+    REQUIRE(comeToRest(r));
+    REQUIRE_OK(r.originHere());
+    r.run(1100);
+    CHECK(r.app->savedPosition().state == SavedMotion::Idle);
+}
+
+TEST(app_interrupted_drawing_is_not_resumed_and_its_position_not_restored) {
+    auto storage = std::make_shared<MemFileSystem>();
+    std::string jobId;
+    {
+        AppRig r(storage);
+        REQUIRE_OK(readyRig(r, "Photograph", &jobId));
+        r.run(1100);
+        REQUIRE(r.app->savedPosition().state == SavedMotion::Idle);
+        REQUIRE_OK(r.app->startDrawing(kTouch));
+        CHECK(r.app->savedPosition().state == SavedMotion::Moving);   // marked before the first movement
+        const uint32_t writes = r.app->positionWrites();
+        r.run(3000);
+        CHECK(r.app->jobState() == JobState::Running);
+        CHECK_EQ(r.app->positionWrites(), writes);              // nothing is written while drawing
+    }
+    {
+        AppRig r(storage);
+        CHECK(r.app->interruptedAtStartup());
+        CHECK(r.app->jobState() == JobState::Interrupted);
+        CHECK(!r.app->position().valid());
+        CHECK(r.app->position().invalidReason().find("interrupted") != std::string::npos);
+        CHECK_CODE(r.app->goToOrigin(kTouch), ErrorCode::InvalidState);
+        CHECK_CODE(r.app->resumeDrawing(kTouch), ErrorCode::InvalidState);
+        r.run(3000);
+        CHECK_EQ(r.app->simDriver().stepCount(), 0ull);
+        CHECK(!storage->exists(kPositionRecordPath));
+        // Set up again by hand, draw, and stop it cleanly part way.
+        REQUIRE_OK(r.app->loadJob(jobId));
+        REQUIRE_OK(r.originHere());
+        REQUIRE_OK(r.app->makeReady());
+        REQUIRE_OK(r.app->startDrawing(kTouch));
+        r.run(2000);
+        REQUIRE_OK(r.app->stopDrawing());
+        REQUIRE(comeToRest(r));
+        CHECK(r.app->jobState() == JobState::Stopped);
+        CHECK(r.app->savedPosition().state == SavedMotion::Idle);   // a clean stop
+    }
+    // After a clean stop the position comes back, the drawing does not.
+    AppRig r(storage);
+    CHECK(!r.app->interruptedAtStartup());
+    CHECK(r.app->position().valid());
+    CHECK(r.app->jobState() == JobState::Empty);
+    REQUIRE_OK(r.app->goToOrigin(kTouch));                     // Home is a plain move to the origin
+    REQUIRE(comeToRest(r));
+    CHECK(r.app->atOrigin());
+    CHECK(r.app->jobState() == JobState::Empty);               // it never continues a job
+    CHECK(!r.app->drawingActive());
+}
+
+TEST(app_manual_origin_still_works_and_is_saved) {
+    auto storage = std::make_shared<MemFileSystem>();
+    {
+        AppRig r(storage);
+        REQUIRE_OK(r.originHere());
+        REQUIRE_OK(r.app->jog(50, 30, 100, kTouch));
+        REQUIRE(comeToRest(r));
+    }
+    {
+        AppRig r(storage);
+        REQUIRE(r.app->position().originSource() == OriginSource::Restored);
+        // A new origin by hand where the stylus is: the restored one is replaced and saved.
+        REQUIRE_OK(r.app->jog(-10, 0, 100, kTouch));
+        REQUIRE(comeToRest(r));
+        CHECK_NEAR(r.app->position().logicalX(), 40, 1e-9);
+        REQUIRE_OK(r.originHere());
+        CHECK(r.app->position().originSource() == OriginSource::Set);
+        CHECK_EQ(r.app->position().physicalX(), -10 * 4);       // counters untouched by the origin
+        r.run(1100);
+        CHECK_EQ(r.app->savedPosition().offsetX, 0);
+        CHECK_EQ(r.app->savedPosition().offsetY, 0);
+    }
+    {
+        AppRig r(storage);
+        REQUIRE(r.app->position().valid());
+        CHECK(r.app->atOrigin());                                // the new origin came back
+        // Clearing the origin forgets the saved position.
+        REQUIRE_OK(r.app->clearOrigin(kTouch));
+        r.run(100);
+        CHECK(!storage->exists(kPositionRecordPath));
+    }
+    AppRig r(storage);
+    CHECK(!r.app->position().valid());
+    CHECK_EQ(r.app->position().invalidReason(), std::string("No drawing origin has been set since start-up"));
+}
+
+TEST(app_changed_profile_or_damaged_record_leaves_the_position_invalid) {
+    auto storage = std::make_shared<MemFileSystem>();
+    auto saveAt = [&](double x, double y) {
+        AppRig r(storage);
+        if (!r.app->position().valid()) REQUIRE_OK(r.originHere());
+        REQUIRE_OK(r.app->goToOrigin(kTouch));
+        REQUIRE(comeToRest(r));
+        REQUIRE_OK(r.app->jog(x, y, 100, kTouch));
+        REQUIRE(comeToRest(r));
+        REQUIRE(r.app->savedPosition().state == SavedMotion::Idle);
+    };
+    // A travel limit changed while the machine runs: the record follows it.
+    saveAt(60, 40);
+    {
+        AppRig r(storage);
+        REQUIRE(r.app->position().valid());
+        Settings s = r.app->settings();
+        s.machine.travelMaxX = 520;
+        REQUIRE_OK(r.app->updateSettings(s));
+        CHECK(r.app->position().valid());                       // limits only: the frame is the same
+        r.run(1100);
+        CHECK_EQ(r.app->savedPosition().machine, machineFingerprint(r.app->settings().machine));
+    }
+    {
+        AppRig r(storage);
+        CHECK(r.app->position().valid());
+    }
+    // The profile changed behind the record's back (another settings file): not restored.
+    {
+        SettingsStore other(*storage, Settings());
+        REQUIRE_OK(other.load());
+        Settings s = other.get();
+        s.machine.stepsPerUnitY = 5;
+        REQUIRE_OK(other.update(s));
+    }
+    {
+        AppRig r(storage);
+        CHECK(!r.app->position().valid());
+        CHECK(r.app->position().invalidReason().find("machine settings changed") != std::string::npos);
+        r.run(100);
+        CHECK(!storage->exists(kPositionRecordPath));           // and forgotten, so changing back cannot bring it back
+    }
+    // A scale changed while running invalidates the origin and removes the record.
+    saveAt(30, 30);
+    {
+        AppRig r(storage);
+        REQUIRE(r.app->position().valid());
+        Settings s = r.app->settings();
+        s.machine.stepsPerUnitX = 6;
+        REQUIRE_OK(r.app->updateSettings(s));
+        CHECK(!r.app->position().valid());
+        r.run(100);
+        CHECK(!storage->exists(kPositionRecordPath));
+    }
+    // A damaged record.
+    saveAt(30, 30);
+    std::string* raw = storage->raw(kPositionRecordPath);
+    REQUIRE(raw != nullptr);
+    (*raw)[raw->size() - 3] ^= 0x11;
+    {
+        AppRig r(storage);
+        CHECK(!r.app->position().valid());
+        CHECK(r.app->position().invalidReason().find("could not be read") != std::string::npos);
+        r.run(100);
+        CHECK(!storage->exists(kPositionRecordPath));           // replaced (here: removed, no origin)
+    }
+    // Another format version.
+    writeRecord(*storage, "position 2\nstate idle\noffset 0 0\nmachine 00000000\n");
+    {
+        AppRig r(storage);
+        CHECK(!r.app->position().valid());
+        CHECK(r.app->position().invalidReason().find("version 2") != std::string::npos);
+    }
+    // A rest record of this machine, but outside the travel limits.
+    {
+        AppRig r(storage);
+        const MachineProfile& m = r.app->settings().machine;
+        char text[160];
+        snprintf(text, sizeof(text), "position 1\nstate idle\noffset %d 0\nmachine %08x\n", static_cast<int>((m.travelMaxX + 5) * m.stepsPerUnitX),
+                 static_cast<unsigned>(machineFingerprint(m)));
+        writeRecord(*storage, text);
+    }
+    AppRig r(storage);
+    CHECK(!r.app->position().valid());
+    CHECK(r.app->position().invalidReason().find("outside the travel limits") != std::string::npos);
+}
+
+TEST(app_position_is_saved_only_on_start_and_stop) {
+    AppRig r;
+    // Positioning without an origin writes nothing, however many jogs.
+    for (int i = 0; i < 5; i++) {
+        REQUIRE_OK(r.app->jog(4, 3, 100, kTouch));
+        REQUIRE(r.runUntil([&] { return restingIdle(r); }, 20000));
+    }
+    r.run(1100);
+    CHECK_EQ(r.app->positionWrites(), 0u);
+    REQUIRE_OK(r.originHere());                                 // 1: the origin
+    r.run(1100);
+    CHECK_EQ(r.app->positionWrites(), 1u);
+    // A burst of jogs, each started as soon as the last one stopped: one mark, one rest record.
+    for (int i = 0; i < 6; i++) {
+        REQUIRE_OK(r.app->jog(5, 2, 100, kTouch));
+        REQUIRE(r.runUntil([&] { return restingIdle(r); }, 20000));
+        r.run(50);
+    }
+    r.run(1100);
+    CHECK_EQ(r.app->positionWrites(), 3u);
+    // A refused jog (outside the limits) writes nothing.
+    CHECK_CODE(r.app->jog(-500, 0, 100, kTouch), ErrorCode::OutOfRange);
+    CHECK_EQ(r.app->positionWrites(), 3u);
+    // Home: two. Home again at the origin: none.
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    REQUIRE(comeToRest(r));
+    CHECK_EQ(r.app->positionWrites(), 5u);
+    REQUIRE_OK(r.app->goToOrigin(kTouch));
+    r.run(1100);
+    CHECK_EQ(r.app->positionWrites(), 5u);
+    // A whole drawing: two, whatever its length.
+    std::string jobId;
+    REQUIRE_OK(r.prepareJob(r.addArtwork(), "Photograph", &jobId));
+    REQUIRE_OK(r.app->makeReady());
+    REQUIRE_OK(r.app->startDrawing(kTouch));
+    CHECK_EQ(r.app->positionWrites(), 6u);
+    REQUIRE(r.runUntil([&] { return r.app->jobState() != JobState::Running; }, 3600000));
+    CHECK(r.app->jobState() == JobState::Completed);
+    CHECK_EQ(r.app->positionWrites(), 6u);                     // nothing while drawing
+    r.run(1100);
+    CHECK_EQ(r.app->positionWrites(), 7u);
+    CHECK(r.app->savedPosition().state == SavedMotion::Idle);
+    Api api(*r.app);
+    CHECK_EQ(api.diagnosticsJson().get("position_writes").asInt(-1), 7);
+}

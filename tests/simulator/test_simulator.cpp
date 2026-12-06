@@ -1483,3 +1483,56 @@ TEST(sim_kiosk_an_svg_picture_also_cycles_to_its_lines) {
     checkGeometry(sim, "style");
     removeHostTree(sim.options().dataDir);
 }
+
+// Power on, Home, draw (SOT-POS-003, REQ-CHAT-20261205-022): a clean stop is kept across a
+// restart, and the Draw screen's start point offers Home instead of setting it again.
+TEST(sim_kiosk_home_after_a_restart_makes_the_machine_ready_to_draw) {
+    const SimOptions o = kioskOptions("kiosk_home");   // one storage for both power-ons
+    {
+        Simulator sim(o);
+        REQUIRE_OK(sim.start());
+        Application& app = sim.app();
+        sim.step(100);
+        sim.click(kKRight.x, kKRight.y);                                 // Next: Style
+        settle(sim);
+        sim.click(kKRight.x, kKRight.y);                                 // Next: Draw
+        REQUIRE(sim.ui().current() == Screen::KioskDraw);
+        sim.click(kKStartPoint.x, kKStartPoint.y);                       // 1: set the start point by hand
+        REQUIRE(sim.ui().current() == Screen::KioskStart);
+        sim.click(kKRight.x, kKRight.y);                                 // Start here
+        REQUIRE(app.position().valid());
+        CHECK(app.position().originSource() == OriginSource::Set);
+        REQUIRE_OK(app.jog(60, 40, 100, kTouchController));              // away from it, as after a drawing
+        for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(200);
+        sim.step(1500);                                                  // at rest: saved
+        REQUIRE(app.savedPosition().state == SavedMotion::Idle);
+    }   // switched off
+    Simulator sim(o);
+    REQUIRE_OK(sim.start());
+    sim.step(200);
+    Application& app = sim.app();
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    REQUIRE(app.position().valid());
+    CHECK(app.position().originSource() == OriginSource::Restored);
+    CHECK(!app.atOrigin());
+    CHECK_EQ(app.simDriver().stepCount(), 0ull);                         // nothing moved by itself
+    sim.click(kKRight.x, kKRight.y);                                     // Style
+    settle(sim);
+    sim.click(kKRight.x, kKRight.y);                                     // Draw
+    REQUIRE(sim.ui().current() == Screen::KioskDraw);
+    CHECK(screenHas(sim, "Home"));
+    CHECK(screenHas(sim, "Kept from the last stop"));
+    checkGeometry(sim, "draw, restored start point");
+    sim.click(kKStartPoint.x, kKStartPoint.y);                           // 1: Home
+    CHECK(sim.ui().current() == Screen::KioskDraw);                      // no detour through the start-point screen
+    for (int i = 0; i < 100 && app.motion().moving(); i++) sim.step(200);
+    sim.step(300);
+    CHECK(app.atOrigin());
+    CHECK(app.position().originSource() == OriginSource::Restored);      // the kept start point, not a new one
+    sim.click(kKErase.x, kKErase.y);                                     // 2: erased
+    CHECK(sim.ui().kioskErased());
+    sim.click(kKRight.x, kKRight.y);                                     // Start drawing
+    CHECK(app.jobState() == JobState::Running);
+    CHECK(sim.ui().current() == Screen::KioskDrawing);
+    removeHostTree(o.dataDir);
+}

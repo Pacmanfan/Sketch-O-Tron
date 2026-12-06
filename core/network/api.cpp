@@ -706,6 +706,7 @@ void Api::writePosition(JsonWriter& w) {
     const MachineProfile& m = app_.settings().machine;
     w.beginObject();
     w.field("valid", p.valid()).field("origin_set", p.originSet()).field("reason", p.invalidReason());
+    w.field("source", originSourceName(p.originSource()));   // "restored": from the position saved at the last stop (SOT-POS-003)
     w.key("physical").beginObject().field("x", p.physicalX()).field("y", p.physicalY()).endObject();
     if (p.valid()) w.key("logical").beginObject().field("x", p.logicalX()).field("y", p.logicalY()).endObject();
     else w.key("logical").null();      // unknown: never a made-up number
@@ -975,6 +976,9 @@ Json Api::diagnosticsJson() {
     j.set("wifi", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients));
     j.set("active_job", app_.currentJob().id).set("job_state", jobStateName(app_.jobState()));
     j.set("position_valid", app_.position().valid()).set("position_reason", app_.position().invalidReason());
+    // The saved position (SOT-POS-003): its source, what the store holds and how often it was written since start.
+    j.set("position_source", originSourceName(app_.position().originSource())).set("position_saved", savedMotionName(app_.savedPosition().state))
+        .set("position_writes", app_.positionWrites());
     MotionEngine& me = app_.motion();
     const MotionEngine::QueueStats qs = me.queueStats();
     j.set("motion", Json::object().set("state", motionStateName(me.state())).set("driver", me.driver() ? me.driver()->name() : "none")

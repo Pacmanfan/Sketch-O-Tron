@@ -19,7 +19,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 const check = (cond, what) => { console.log((cond ? 'PASS ' : 'FAIL ') + what); if (!cond) failures++; };
 
-const sim = spawn(simBin, ['--headless', '--data', join(work, 'data'), '--port', String(port), '--wifi', '--skip-setup', '--speed', '32'], {stdio: 'ignore'});
+const startSim = () => spawn(simBin, ['--headless', '--data', join(work, 'data'), '--port', String(port), '--wifi', '--skip-setup', '--speed', '32'], {stdio: 'ignore'});
+let sim = startSim();
 const browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=' + dbg, '--user-data-dir=' + join(work, 'chrome'),
   '--window-size=1100,900', 'about:blank'], {stdio: 'ignore'});
 const cleanup = () => { sim.kill(); browser.kill(); try { rmSync(work, {recursive: true, force: true}); } catch (e) { /* best effort */ } };
@@ -141,6 +142,8 @@ async function main() {
   await until("/^[1-9]/.test(document.getElementById('posInfo').children[3].textContent)", 'jog moved the motors');
   await js("document.getElementById('setOrigin').click()");
   check(await until("document.getElementById('posInfo').children[5].textContent === 'set'", 'origin set'), 'manual jog and origin from the browser');
+  check((await api('GET', '/position')).source === 'set' && await until("document.getElementById('posInfo').children[7].textContent === 'valid'", 'position valid'),
+        'an origin set by hand is reported as set, not restored');
   await shot('web-manual');
 
   // Start the drawing, then 7. disconnect the browser.
@@ -182,6 +185,23 @@ async function main() {
   await js("document.querySelector('[data-view=converter]').click()");
   await until("document.getElementById('convTitle').textContent === 'lines'", 'converter shows the SVG');
   check(await js("document.getElementById('algorithm').selectedOptions[0].textContent") === 'SVG lines', 'the SVG is drawn as its lines');
+
+  // 11. the position survives a restart after a clean stop (SOT-POS-003, REQ-CHAT-20261205-022):
+  // it is saved once the machine has been at rest for a second, then the device is switched off.
+  let saved = '';
+  for (let i = 0; i < 100 && saved !== 'idle'; i++) { saved = (await api('GET', '/diagnostics')).position_saved; if (saved !== 'idle') await sleep(100); }
+  check(saved === 'idle', 'the position is saved at rest (' + saved + ')');
+  const exited = new Promise((r) => sim.once('exit', r));
+  sim.kill();
+  await exited;
+  sim = startSim();
+  for (let i = 0; i < 80; i++) { try { if ((await fetch(base + '/api/v1/device')).ok) break; } catch (e) { await sleep(100); } }
+  const pos = await api('GET', '/position');
+  check(pos.valid && pos.source === 'restored', 'after a restart the position is restored from the last stop (' + pos.source + ')');
+  await cdp('Page.navigate', {url: base + '/'});
+  await until("document.getElementById('conn').textContent === 'connected'", 'page reconnects after the restart');
+  check(await until("document.getElementById('view-dashboard').textContent.includes('valid (restored from the last stop)')", 'dashboard shows the restored position'),
+        'the browser shows a restored position as restored');
   ws.close();
 }
 

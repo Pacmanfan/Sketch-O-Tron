@@ -87,7 +87,7 @@ function renderDashboard() {
     '<div class="cols"><div class="card"><h2>Device</h2><div class="kv">' + kv([
       ['Status', s.motion.state + (s.motion.simulated ? ' (simulated motors)' : '')], ['Version', s.device.version], ['Hardware', s.device.hardware],
       ['Machine', s.machine.name], ['Drawing area', s.machine.draw_width + ' x ' + s.machine.draw_height + ' units'],
-      ['Position', s.position.valid ? 'valid' : 'not valid - ' + s.position.reason]]) + '</div></div>' +
+      ['Position', posText(s.position)]]) + '</div></div>' +
     '<div class="card"><h2>Current artwork</h2>' + (art ? '<img src="' + API + '/artworks/' + art + '/thumb" width="128" style="image-rendering:pixelated;background:#fff;border-radius:4px">' : '<div class="muted">None selected</div>') + '</div>' +
     '<div class="card"><h2>Current job</h2><div class="kv">' + kv([['State', s.job.state], ['Name', s.job.name || '-'], ['Progress', s.job.progress.percent + '%'],
       ['Remaining', s.job.progress.total ? dur(s.job.progress.remaining_seconds) : '-']]) + '</div></div>' +
@@ -336,11 +336,15 @@ $('jobList').onclick = run(async (ev) => {
 $('jobImport').onchange = run(async (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) { await api('POST', '/jobs/import', f); loadJobs(); } });
 
 // ---- manual control ----------------------------------------------------------------------------
+// A position restored at start-up from the last clean stop says so (SOT-POS-003).
+function posText(p) {
+  return p.valid ? (p.source === 'restored' ? 'valid (restored from the last stop)' : 'valid') : 'not valid - ' + p.reason;
+}
 function renderPosition() {
   const p = state.status.position;
   $('posInfo').innerHTML = kv([['Logical X / Y', p.logical ? p.logical.x.toFixed(1) + ' / ' + p.logical.y.toFixed(1) : 'unknown (no origin)'],
     ['Motor steps X / Y', p.physical.x + ' / ' + p.physical.y], ['Origin', p.origin_set ? 'set' : 'not set'],
-    ['Position', p.valid ? 'valid' : 'not valid - ' + p.reason], ['Travel limits', 'X ' + p.travel.min_x + '..' + p.travel.max_x + ', Y ' + p.travel.min_y + '..' + p.travel.max_y]]);
+    ['Position', posText(p)], ['Travel limits', 'X ' + p.travel.min_x + '..' + p.travel.max_x + ', Y ' + p.travel.min_y + '..' + p.travel.max_y]]);
 }
 document.querySelectorAll('[data-jog]').forEach((b) => b.onclick = run(async () => {
   const [dx, dy] = b.dataset.jog.split(',').map(Number), step = +$('jogStep').value;

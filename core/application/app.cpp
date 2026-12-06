@@ -30,6 +30,11 @@ const size_t kHeapReserve = 20 * 1024;
 const size_t kMinWorkMemory = 6 * 1024;
 
 uint64_t logTime(void* ctx) { return static_cast<IClock*>(ctx)->nowMs(); }
+// The saved position (SOT-POS-003): the machine must have been at rest this
+// long before its place is written (one write for a burst of jogs), and a
+// failed write is not retried sooner than this.
+const uint64_t kRestSettleMs = 1000;
+const uint64_t kPositionRetryMs = 5000;
 }  // namespace
 
 // Input and output of one background processing run. The worker touches
@@ -152,7 +157,7 @@ Status Application::start() {
 
     // A run marker left behind means the previous drawing was cut short.
     // It is never resumed: the job is marked interrupted and the position
-    // (which is invalid after every start anyway) stays invalid.
+    // stays invalid (a saved position is not restored after it, SOT-PROD-004).
     std::string jobId, jobName;
     position_.invalidate("No drawing origin has been set since start-up");
     if (library_.takeInterruptedRun(jobId, jobName)) {
@@ -176,6 +181,7 @@ Status Application::start() {
     }
 
     applyMachine();   // motion initializes with the outputs disabled
+    restorePosition();   // after the profile is applied: the restore rules compare it (SOT-POS-003)
     if (p_.display && p_.display->supportsBacklight()) p_.display->setBacklight(settings_.get().display.brightness);
     if (settings_.get().network.apEnabled && p_.network) {
         st = p_.network->start(settings_.get().network.ssid);
@@ -954,6 +960,11 @@ Status Application::startDrawing(const std::string& controller) {
     motion_.setKinematics(k);
     runCruiseSteps_ = k.maxSpeed;
     runEstimate_ = h.estimatedSeconds;
+    st = markMoving();   // the saved position is never a rest record while drawing (SOT-POS-003)
+    if (!st.ok()) {
+        runStream_.reset();
+        return st;
+    }
     st = library_.setRunMarker(h.id, h.name);
     if (!st.ok()) {
         runStream_.reset();
@@ -1124,6 +1135,12 @@ Status Application::jog(double dxUnits, double dyUnits, int speedPercent, const 
     // Without an origin there is no frame for the travel limits: the jog is
     // "unreferenced" (this is how the user reaches the start position).
     cmd.unreferenced = !position_.valid();
+    if (cmd.x != position_.physicalX() || cmd.y != position_.physicalY()) {
+        st = position_.checkPhysicalTarget(cmd.x, cmd.y, cmd.unreferenced);   // a refused jog writes nothing
+        if (!st.ok()) return st;
+        st = markMoving();
+        if (!st.ok()) return st;
+    }
     st = motion_.enqueue(cmd);
     if (st.ok()) revision_++;
     return st;
@@ -1167,6 +1184,9 @@ Status Application::goToOrigin(const std::string& controller) {
     if (motion_.state() != MotionState::Idle) return makeError(ErrorCode::Busy, "The machine is still moving");
     MotionCommand cmd;
     position_.logicalToPhysical(0, 0, cmd.x, cmd.y);
+    if (cmd.x == position_.physicalX() && cmd.y == position_.physicalY()) return Status::Ok();   // already there
+    st = markMoving();
+    if (!st.ok()) return st;
     motion_.setKinematics(stepKinematics(1.0));
     st = motion_.enqueue(cmd);
     if (st.ok()) revision_++;
@@ -1281,6 +1301,7 @@ Status Application::factoryReset() {
     jobHeader_ = JobHeader();
     job_.restore(JobState::Empty);
     position_.invalidate("Factory reset: set a drawing origin");
+    storePosition(PositionRecord());   // no saved position survives a factory reset
     applyMachine();
     notify(LogLevel::Warn, "Factory reset complete; restart to finish");
     return st;
@@ -1347,6 +1368,96 @@ void Application::tick() {
         lastMotionState_ = ms;
         revision_++;
     }
+    trackPosition();
+}
+
+// ---- the saved position (SOT-POS-003, ADR-000217) --------------------------------------------
+
+void Application::restorePosition() {
+    PositionRecord r;
+    Status read = makeError(ErrorCode::NotFound, "No saved position");
+    if (p_.fs->exists(kPositionRecordPath)) {
+        std::string payload;
+        read = readSealed(*p_.fs, kPositionRecordPath, payload, 256);
+        if (read.ok()) read = parsePositionRecord(payload, r);
+    }
+    savedPosition_ = read.ok() ? r : PositionRecord();
+    savedPositionReadable_ = read.ok() || read.code == ErrorCode::NotFound;
+    if (interruptedAtStartup_) return;   // SOT-PROD-004: the interrupted drawing's reason stands
+    const RestoreDecision d = decideRestore(read, r, settings_.get().machine, position_.physicalX(), position_.physicalY());
+    if (!d.restore) {
+        position_.invalidate(d.reason);
+        if (read.code != ErrorCode::NotFound) log_.log(LogLevel::Info, "position", "Position not restored: " + d.reason);
+        return;
+    }
+    position_.restoreOrigin(d.originX, d.originY);   // logical frame only: the counters are untouched
+    log_.logf(LogLevel::Info, "position", "Position restored from the last stop: %.1f, %.1f units from the origin", position_.logicalX(),
+              position_.logicalY());
+}
+
+Status Application::storePosition(const PositionRecord& r) {
+    Status st;
+    if (r.state == SavedMotion::None) {
+        if (!p_.fs->exists(kPositionRecordPath)) {
+            savedPosition_ = r;
+            savedPositionReadable_ = true;
+            return st;
+        }
+        st = p_.fs->remove(kPositionRecordPath);
+    } else {
+        p_.fs->makeDir("/cfg");
+        st = writeSealed(*p_.fs, kPositionRecordPath, serializePositionRecord(r));
+    }
+    if (!st.ok()) {
+        log_.log(LogLevel::Warn, "position", "The position could not be saved: " + st.message);
+        return st;
+    }
+    savedPosition_ = r;
+    savedPositionReadable_ = true;
+    positionWrites_++;
+    return st;
+}
+
+Status Application::markMoving() {
+    restingSeen_ = false;
+    // Only a rest record would restore a position: anything else stays as it is.
+    if (savedPosition_.state != SavedMotion::Idle) return Status::Ok();
+    PositionRecord r = savedPosition_;
+    r.state = SavedMotion::Moving;
+    Status st = storePosition(r);
+    if (st.ok()) return st;
+    // The rest record must not outlive the movement: remove it instead, and
+    // refuse to move when even that fails.
+    if (storePosition(PositionRecord()).ok()) return Status::Ok();
+    return makeError(st.code, "The position could not be saved before moving: " + st.message);
+}
+
+void Application::trackPosition() {
+    // At rest: no drawing, nothing moving or queued, every event sent to the motors.
+    const MotionState ms = motion_.state();
+    const IStepperDriver* driver = motion_.driver();
+    const bool moving = job_.active() || ms == MotionState::Running || ms == MotionState::Pausing || ms == MotionState::Stopping ||
+                        ms == MotionState::Paused || motion_.queueDepth() > 0 || (driver && driver->outputPending() > 0);
+    const uint64_t now = p_.clock->nowMs();
+    if (moving) {
+        restingSeen_ = false;
+    } else if (!restingSeen_) {
+        restingSeen_ = true;
+        restingSinceMs_ = now;
+    }
+    if (job_.active()) return;   // a drawing keeps its "moving" record until it has ended
+    PositionRecord want;         // no origin: no record
+    if (position_.valid()) {
+        want.state = SavedMotion::Idle;
+        want.offsetX = position_.physicalX() - position_.originPhysicalX();
+        want.offsetY = position_.physicalY() - position_.originPhysicalY();
+        want.machine = machineFingerprint(settings_.get().machine);
+    }
+    if (want == savedPosition_ && savedPositionReadable_) return;
+    if (positionRetryMs_ && now < positionRetryMs_) return;
+    if (moving) return;   // an invalid position is forgotten, a valid one saved, only at rest
+    if (want.state == SavedMotion::Idle && now - restingSinceMs_ < kRestSettleMs) return;
+    positionRetryMs_ = storePosition(want).ok() ? 0 : now + kPositionRetryMs;
 }
 
 }  // namespace sot

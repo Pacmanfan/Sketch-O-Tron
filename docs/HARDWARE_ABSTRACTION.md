@@ -46,6 +46,7 @@ class IStepperDriver {
     void   stepTimed(bool stepX, bool stepY, uint32_t dueAgoUs);   // the same, with when it fell due (default: step)
     double maxStepRate() const;             // events/s the output can deliver; 0 = no limit (default)
     size_t stepRoom() const;                // events a buffered output can take now; unlimited (default)
+    size_t outputPending() const;           // events accepted but not yet sent to the motors; 0 (default)
     std::string faultReason() const;        // why state() is Fault / NotPresent (default: "")
     void   stop();
     DriverState state() const;              // NotPresent, Uninitialized, Disabled, Enabled, Fault
@@ -73,6 +74,12 @@ Rules the motion engine relies on:
   otherwise it waits and keeps its time budget. The V3 driver reports the
   room under a backlog of 64 events, so when its execution task is held up
   the motion slows down instead of the queue overflowing.
+* `outputPending()` counts the events (pulses, direction, enable and
+  disable) a buffered driver has accepted but not yet sent; the V3 driver
+  returns its executor's queue length, the others 0. The machine counts as
+  at rest only when it is 0, so the saved position (SOT-POS-003,
+  ADR-000217) is never written while the last steps of a move are still on
+  their way to the motors.
 
 `SimStepperDriver` follows the same contract, counts steps independently of
 the position manager (tests cross-check the two) and records the travelled

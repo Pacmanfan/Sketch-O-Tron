@@ -34,6 +34,12 @@
     memory budget; on the board it differs;
   * "Outline + shading: Outline" depends on the picture's edges;
   * Photo and Pattern look alike.
+* **The position kept across a restart on the board** (SOT-POS-003,
+  REQ-CHAT-20261205-022). Verified in the tests and the simulator (a power
+  cut is the application going away without a shutdown); not yet on the
+  board with the motors: set the origin, jog, switch off and on, Home, draw;
+  and unplug during a move (the position must then be invalid). The
+  microstep error at power-up (below) is not measured.
 * **Simple-mode jobs** are tidied automatically (SOT-UI-016). When storage
   is full of protected drawings (full-mode ones, or those of favourite
   pictures), the simple mode says so and does not draw until some are
@@ -166,6 +172,22 @@ Measured figures are in `docs/PERFORMANCE.md`.
   `/cfg/settings.bad` and defaults used), and a conversion or profile naming
   the line drawing is not readable there.
 
+* **The position kept across a restart is only as good as the knobs left
+  alone** (SOT-POS-003, ADR-000217). After a clean stop the stylus's place
+  is saved and restored at the next start, but the machine has no end stops
+  and cannot see the stylus:
+  * turning the knobs by hand while it is switched off (or while it is idle:
+    the motors are not held, `hold_motors_when_idle` false) moves the stylus
+    without the machine knowing, so the restored position is wrong by that
+    much. Set the origin again whenever the knobs may have been turned;
+  * the A4988 drivers start at their home microstep when the power comes
+    on, so each motor may settle up to half an electrical cycle (two full
+    steps, about one drawing unit at 4 steps per unit in half steps) away
+    from where it stopped. The error does not add up over restarts beyond
+    that, but a corner mark redrawn after a power cycle may show it;
+  * the place is saved one second after the machine comes to rest; power
+    lost before that (or while moving) leaves the position invalid, which is
+    the safe side.
 * **Joining lines.** The stylus cannot lift, so strokes are joined by
   straight (or, in "artistic" mode, curved) lines. In styles with many
   separate strokes (crosshatch, sketch, outline) these lines are a visible

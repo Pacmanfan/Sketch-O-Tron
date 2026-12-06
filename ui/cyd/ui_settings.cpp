@@ -261,7 +261,11 @@ void Ui::buildDiagnostics() {
     infoRow(list, "Storage", formatBytes(u.used) + " used of " + formatBytes(u.total));
     infoRow(list, "Wi-Fi", !n.supported ? std::string("Not available") : n.active ? "On - " + n.ssid + " - " + std::to_string(n.clients) + " client(s)" : std::string("Off"));
     infoRow(list, "Active job / state", (app_.hasCurrentJob() ? app_.currentJob().name : std::string("none")) + " / " + jobStateName(app_.jobState()));
-    infoRow(list, "Position", app_.position().valid() ? std::string("Valid") : "Invalid: " + app_.position().invalidReason(), app_.position().valid() ? kOk : kWarn);
+    infoRow(list, "Position",
+            !app_.position().valid() ? "Invalid: " + app_.position().invalidReason()
+            : app_.position().originSource() == OriginSource::Restored ? std::string("Valid, restored from the last stop")
+                                                                       : std::string("Valid"),
+            app_.position().valid() ? kOk : kWarn);
     infoRow(list, "Motion subsystem", std::string(motionStateName(me.state())) + ", driver " + (me.driver() ? me.driver()->name() : "none") +
                                           (me.faultMessage().empty() ? std::string() : " - " + me.faultMessage()),
             me.state() == MotionState::Fault ? kError : 0);

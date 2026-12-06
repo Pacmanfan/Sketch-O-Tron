@@ -430,7 +430,8 @@ A drawing continues when the browser disconnects or the access point is switched
 | `valid` | bool | A drawing origin is set and trusted |
 | `origin_set` | bool | |
 | `reason` | string | Why the position is invalid; `""` when valid |
-| `physical` | object | `{x, y}` motor step counters |
+| `source` | string | Where the origin comes from: `"set"` (set by hand, here), `"restored"` (restored at start-up from the position saved at the last clean stop, SOT-POS-003; until the origin is set again), `"none"` (no origin) |
+| `physical` | object | `{x, y}` motor step counters (since start-up; never rewritten) |
 | `logical` | object or null | `{x, y}` in drawing units; `null` when `valid` is false |
 | `at_origin` | bool | |
 | `travel` | object | `min_x`, `max_x`, `min_y`, `max_y` (drawing units) |
@@ -442,11 +443,13 @@ All calls below require control and return `200` position doc.
 | POST | `/manual/jog` | `{"dx": number, "dy": number, "speed": int}`. `dx`, `dy` in drawing units, each within +-2000, not both 0. `speed` optional, percent of maximum speed, 5..100, default 50 | `400` types, distance or speed; `403`; `409 invalid_state` drawing in progress, fault, motion not initialized; `409 busy` still moving; `415` no motor hardware; `422` target outside the travel limits |
 | POST | `/manual/origin` | none | `403`; `409`; `415`. Sets the current position as the drawing origin |
 | DELETE | `/manual/origin` | none | `403`; `409` drawing in progress. Clears the origin; the position becomes invalid |
-| POST | `/manual/goto-origin` | none | `403`; `409 invalid_state` no origin, `409 busy`; `415` |
+| POST | `/manual/goto-origin` | none | `403`; `409 invalid_state` no origin, `409 busy`; `415`. Home: a plain move to the origin, also a restored one; it never continues a job. Nothing is queued when the stylus is already there |
 
 The response is sent when the move is queued, not when it finishes; follow `status.motion.state`.
 Without an origin a jog is not checked against the travel limits (this is how the start position
-is reached). The body is parsed and `dx`/`dy`/`speed` types are checked before the control check,
+is reached). The position is saved on the internal store after a clean stop and restored at the
+next start when that is safe (SOT-POS-003, ADR-000217; `docs/ARCHITECTURE.md`, state and safety
+model): after a restart `source` is then `"restored"` and Home is enough to be ready to draw. The body is parsed and `dx`/`dy`/`speed` types are checked before the control check,
 so a malformed jog returns `400` even without control. Use `POST /job/stop` to stop a jog.
 
 ### 5.8 Settings
@@ -584,6 +587,9 @@ Returned by `GET /status` and pushed over `/ws`.
 | `wifi` | `supported`, `active`, `ssid`, `address`, `clients` |
 | `active_job`, `job_state` | Current job id (`""` if none) and state |
 | `position_valid`, `position_reason` | bool, string |
+| `position_source` | `"set"`, `"restored"` or `"none"` (as `source` in the position doc) |
+| `position_saved` | What the internal store holds (`/cfg/position`, SOT-POS-003): `"idle"` (a rest record, restored at the next start), `"moving"` (a movement started after it; never restored) or `"none"` |
+| `position_writes` | int: writes (and removals) of the saved position since start-up; only on movement starts and stops, never per step |
 | `motion` | `state`, `driver`, `driver_state` (`not_present`, `uninitialized`, `disabled`, `enabled`, `fault`), `steps_executed`, `queue_depth`, `queue_capacity` (32), `queue_low_water` (the fewest moves queued behind a starting one during the current or last run, Idle to Idle, counting only starts after which more moves still arrived, so the final drain does not count; `null` before any run), `queue_runs` (runs since start), `queue_near_underruns` (starts with nothing queued behind them that more moves then followed: the motion was already planned to slow down), `fault` |
 | `runtime` | The platform's run-time figures (REQ-CHAT-20261205-018 step 2.1). `available` (bool; `false` in the simulator, which measures none of them); only when true: `internal` (`free_heap`, `min_free_heap`, `largest_block` of internal RAM), `failed_allocations` and `last_failed_size` (bytes) since start, `tasks` (every task: `name`, `priority`, `core` or `null` when not pinned, `stack_free_min`: bytes of its stack never used), `process_task` (the conversion task, which ends with each conversion: `runs`, `stack_free_min` lowest over the runs or `null` before the first), `conversion_stages` (the last conversion: `stage` `frame`/`convert`/`strokes`/`plan`/`estimate`/`done`, `min_free_heap` the lowest free heap during it, `largest_block_at_end`) |
 | `error_count`, `warning_count` | ints |

@@ -42,6 +42,7 @@ Json referencePosition(Application& app) {
     const MachineProfile& m = app.settings().machine;
     Json j = Json::object();
     j.set("valid", p.valid()).set("origin_set", p.originSet()).set("reason", p.invalidReason());
+    j.set("source", originSourceName(p.originSource()));
     j.set("physical", Json::object().set("x", p.physicalX()).set("y", p.physicalY()));
     if (p.valid()) j.set("logical", Json::object().set("x", p.logicalX()).set("y", p.logicalY()));
     else j.set("logical", Json());

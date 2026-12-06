@@ -276,7 +276,8 @@ start-up restore described below.
 - **Pause and resume** keep the file position; resume is refused when the position is no longer valid.
 - **End.** On completion, stop or fault the marker is removed and a history entry (`completed`, `stopped` or `fault`,
   elapsed time, percent) is written.
-- **Restart.** The stylus position is invalid after every start-up. If a run marker is found, the previous run was cut
+- **Restart.** The stylus position is invalid after a start-up unless it is restored from the position saved at the
+  last clean stop (SOT-POS-003); it is never restored after an interrupted run. If a run marker is found, the previous run was cut
   short. The marker is removed, a history entry `interrupted` is written, the user is told that the drawing will not
   resume, and, if the job file is still readable, the job is shown in state `interrupted`.
 - **Never resumed.** There is no record of how far the drawing got and no transition from `interrupted` to `running`.

@@ -66,6 +66,7 @@ public:
         const size_t p = exec_.pending();
         return p >= kBacklogLimit ? 0 : kBacklogLimit - p;
     }
+    size_t outputPending() const override { return exec_.pending(); }
 
     std::string problem() const;            // why the driver is unavailable or faulted
     std::string faultReason() const override { return problem(); }
