@@ -499,6 +499,55 @@ and 4:2:0 (stb_image: 121,240 B and 82,840 B), 24,336 B at 160 x 120 4:2:0,
 0.51 levels on average, 1 at most. A JPEG's header is now read without
 stb_image's 18,568-byte decoder state.
 
+### After the board run of 3d4bf56, on the model (host, 2026-12-06)
+
+Host figures, not board figures: the heap model of `tests/support` (TLSF
+class rounding as on the board, the largest block reported as the largest
+request that succeeds), firmware tree 214c9e0 plus this change,
+`SOT_MEMLAB=1 SOT_MEMLAB_ORDER=... sot_unit_tests memory_lab_runs`
+(`docs/BUILD_AND_TEST.md`). Twelve looks in a row on a 160 x 160 picture
+(Lines, Pattern, Crosshatch, Lines, Crosshatch, Pattern, Lines, Lines,
+Pattern, Pattern, Crosshatch, Lines), the Style screen's 20 KB preview held:
+
+| Idle free | Access point | Lines' tiers, in order | Lowest free, Lines | Lowest free, the others | Failed |
+|---|---|---|---:|---:|---|
+| 88 KB | off | 1 1 1 1 1 | 15,512 | 20,712 | none |
+| 88 KB | on | 1 1 3 3 3 | 15,888 | 20,996 | none |
+| 80 KB | off | 1 1 1 1 1 | 7,992 | 8,608 | none |
+| 80 KB | on | 1 3 3 3 3 | 9,756 | 13,568 | none |
+| 72 KB | off | 3 4 3 3 4 | 7,960 | 17,424 | none |
+| 72 KB | on | 3 4 3 3 3 | 11,936 | 18,496 | none |
+| 64 KB | off | 3 4 4 4 4 | 5,052 | 10,324 | none |
+| 64 KB | on | 4 4 5 5 5 | 12,516 | 14,416 | none |
+| 56 KB | off | 4 5 5 5 5 | 5,244 | 8,020 | none |
+| 56 KB | on | 5 5 5 5 (–) | 11,276 | 8,060 | the 12th: largest block 18,424 |
+
+With the line arena's 14 KB keep alone (no `kOthersHeapKeep`), on the same
+tree, a Tier 1 line drawing at 72 KB went down to 1,532 bytes free; with a
+least arena of 24 KB (and 23 KB), after a few conversions at 64 and 56 KB a
+Lines failed when the largest block was a 23 or 22.5 KB class (TLSF lends
+23,544 or 22,520 bytes of it). The last row is
+the limit of the model: at 56 KB with the access point on, the simulated
+other tasks' small blocks have cut the largest block below the 18,240-byte
+canvas plus the stages' least by the twelfth conversion. The board has
+about 75 KB free with the access point on and no picture held (48,196 plus
+the picture's 26,624, `tmp/memtest/apmap-3d4bf56.log`), which is the 72 KB
+row.
+
+The board's heap after an access point cycle (`carve:21492/15360/12288/
+11780/8192/4864/3796/2812/2048/1536`, idle 84 KB, after one Lines): Lines,
+Pattern, Lines, Crosshatch, Lines all succeed, Lines at Tier 5, the lowest
+free heap of any of them 27,444 or more, with the access point off and on;
+on 3d4bf56 the board failed the first Lines there.
+
+The phone's upload (a 160 x 120 JPEG of 10,284 bytes, the access point on,
+a memory card): decoded in bands into the internal store it imports with
+52 KB free (lowest free 7,236) and 48 KB free (7,140); TJpgDec in bands
+holds 7,696 bytes at most for it (one band of 16 rows and the 5 KB work
+area), against 24,336 for the whole decode. The Picture screen's read of a
+stored picture into the preview buffer holds 168 bytes beside it for a
+160 x 107 picture (copied) and 6,008 for a 160 x 160 one (reduced).
+
 Heap figures are for memory that `malloc`/`new` can actually use
 (`MALLOC_CAP_8BIT`); the larger numbers printed by the boot line include a
 32-bit-only region.

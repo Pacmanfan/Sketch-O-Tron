@@ -213,6 +213,25 @@ void Ui::kioskApplyPending() {
     wasProcessing_ = app_.processing();
 }
 
+// The Picture screen's picture waits this long after a conversion ends or
+// the Wi-Fi is switched on or off: the conversion's buffers and the radio's
+// are given back over that time, and a picture read in between would settle
+// inside the block they leave.
+const uint64_t kPictureSettleMs = 2000;
+// The Picture screen's buffer is the preview's (kioskShowPreview), filled
+// with the frame's "magic screen" grey around the picture.
+const int kPicBufW = 168, kPicBufH = 120;
+const uint8_t kPicFill = 0xC9;
+
+bool Ui::kioskPictureAllowed() {
+    const uint64_t now = app_.nowMs();
+    const bool net = app_.networkStatus().active;
+    const bool busy = app_.processing();
+    if (net != lastNetActive_ || busy) heapQuietAt_ = now + kPictureSettleMs;
+    lastNetActive_ = net;
+    return !net && !busy && now >= heapQuietAt_;
+}
+
 void Ui::kioskLeavePhone() {
     if (!kioskPhoneActive_) return;
     kioskPhoneActive_ = false;
@@ -258,14 +277,51 @@ void Ui::buildKioskPicture() {
     lv_obj_set_style_bg_color(frame, col(kScreen), 0);
     lv_obj_set_style_border_width(frame, 3, 0);
     lv_obj_set_style_border_color(frame, col(chosen ? kAccent : kPanelHi), 0);
-    images_.emplace_back(new GrayImage());
-    dscs_.emplace_back(new lv_image_dsc_t());
-    GrayImage& img = *images_.back();
-    if (app_.library().loadImage(id, img).ok() && !img.empty()) {   // the stored picture (160 px), not the 64 x 48 thumbnail
-        const int scale = std::min(178 * 100 / img.width(), 128 * 100 / img.height());
-        const int w = img.width() * scale / 100, h = img.height() * scale / 100;
-        lv_obj_t* im = grayImage(frame, &img, dscs_.back().get(), (178 - w) / 2, (128 - h) / 2, scale);
+    // The stored picture (160 px), not the 64 x 48 thumbnail, in the Style
+    // screen's preview buffer (168 x 120): one block, allocated once and kept
+    // while the kiosk's screens show it, instead of the picture's own 25 KB
+    // block, which landed wherever the heap had room at that moment (in the
+    // middle of the block a conversion needs; tmp/memtest/apmap-3d4bf56.log).
+    // It is read, and the buffer made, only while the heap is quiet
+    // (kioskPictureAllowed); until then the thumbnail stands in, the store's
+    // cached one: nothing is read from the store meanwhile. While the Wi-Fi
+    // is on the buffer is given up (the radio and a conversion with it on
+    // need the room) and the picture's thumbnail, made from it, stands in.
+    if (kioskPicId_ != id) kioskPicId_.clear();
+    if (kioskThumbId_ != id) {
+        kioskThumb_.clear();
+        kioskThumbId_.clear();
+    }
+    if (app_.networkStatus().active && !preview_.empty()) {
+        if (!kioskPicId_.empty() && kioskThumb_.empty() && makeThumbnail(preview_, kioskThumb_).ok()) kioskThumbId_ = id;
+        preview_.clear();
+        kioskPicId_.clear();
+    }
+    const bool allowed = kioskPictureAllowed();
+    if (kioskPicId_.empty() && allowed) {
+        if (preview_.empty()) preview_.create(kPicBufW, kPicBufH, kPicFill);
+        if (!preview_.empty() && app_.library().loadImageInto(id, preview_, kPicFill).ok()) kioskPicId_ = id;
+        else if (!preview_.empty()) memset(preview_.data(), kPicFill, preview_.size());   // a part of it is not shown
+    }
+    if (!kioskPicId_.empty()) {
+        kioskThumb_.clear();
+        kioskThumbId_.clear();
+    } else if (kioskThumb_.empty() && (allowed ? app_.library().loadThumb(id, kioskThumb_).ok() : app_.library().cachedThumb(id, kioskThumb_))) {
+        kioskThumbId_ = id;
+    }
+    kioskPicWaiting_ = kioskPicId_.empty() && !allowed;   // a picture that could not be read is not tried again until the next rebuild
+    GrayImage* shown = !kioskPicId_.empty() ? &preview_ : !kioskThumb_.empty() ? &kioskThumb_ : nullptr;
+    if (shown) {
+        lv_image_dsc_t* dsc = &previewDsc_;
+        if (shown != &preview_) {
+            dscs_.emplace_back(new lv_image_dsc_t());
+            dsc = dscs_.back().get();
+        }
+        const int scale = std::min(178 * 100 / shown->width(), 128 * 100 / shown->height());
+        const int w = shown->width() * scale / 100, h = shown->height() * scale / 100;
+        lv_obj_t* im = grayImage(frame, shown, dsc, (178 - w) / 2, (128 - h) / 2, scale);
         lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
+        if (shown == &preview_) previewImg_ = im;
     }
     if (chosen) {
         lv_obj_t* badge = lv_obj_create(frame);

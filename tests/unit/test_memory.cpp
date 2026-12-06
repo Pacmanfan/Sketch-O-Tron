@@ -978,6 +978,27 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         REQUIRE_OK(app->selectArtwork(meta.id));
         uint32_t logSeq = 0;
         for (ModelRun& r : runs) {
+            // "split:<bytes>": from here on the heap's free memory is in
+            // pieces of that size (the board after a Wi-Fi cycle); "unsplit".
+            // "carve:<a>/<b>/...": the free memory is exactly blocks of those sizes.
+            if (r.name.compare(0, 6, "split:") == 0 || r.name.compare(0, 6, "carve:") == 0 || r.name == "unsplit") {
+                if (splitTo) heapModelUnsplit();
+                splitTo = r.name == "unsplit" ? 0 : static_cast<size_t>(atoi(r.name.c_str() + 6));
+                if (r.name.compare(0, 6, "carve:") == 0) {
+                    std::vector<size_t> pieces;
+                    for (const char* c = r.name.c_str() + 6; *c;) {
+                        pieces.push_back(static_cast<size_t>(atoi(c)));
+                        while (*c && *c != '/') c++;
+                        if (*c == '/') c++;
+                    }
+                    heapModelCarve(pieces.data(), static_cast<int>(pieces.size()));
+                } else if (splitTo) {
+                    heapModelSplit(splitTo);
+                }
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                continue;
+            }
             if (getenv("SOT_MEMLAB_TRACE")) {
                 fprintf(stderr, "HEAP ---- %s\n", r.name.c_str());
                 heapTrace(static_cast<size_t>(atoi(getenv("SOT_MEMLAB_TRACE"))));
@@ -1038,6 +1059,29 @@ void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>
                r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.networkRetry ? ", again without the network's share" : "");
 }
 }  // namespace
+
+// Exploration aid: SOT_MEMLAB_ORDER="look:lines,split:21492,look:lines" runs
+// that sequence on the model (SOT_MEMLAB_IDLE: the idle free heap,
+// SOT_MEMLAB_WIFI: the access point reported on) and prints it.
+TEST(memory_lab_runs_a_given_sequence_on_the_model) {
+    const char* spec = getenv("SOT_MEMLAB_ORDER");
+    if (!spec || !heapCountsMalloc()) return;
+    std::vector<std::string> order;
+    std::string item;
+    for (const char* c = spec;; c++) {
+        if (*c == ',' || *c == 0) {
+            if (!item.empty()) order.push_back(item);
+            item.clear();
+            if (!*c) break;
+        } else {
+            item += *c;
+        }
+    }
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, getenv("SOT_MEMLAB_IDLE") ? static_cast<size_t>(atoi(getenv("SOT_MEMLAB_IDLE"))) : 80 * 1024, &idleLargest, runs);
+    printRuns(spec, idleLargest, runs);
+}
 
 // On the board (firmware d9e9888, Wi-Fi off, about 80 KB free in one 61 KB
 // block and scattered pieces) the line drawing of a 160 x 160 picture
@@ -1187,11 +1231,14 @@ TEST(memory_a_phone_picture_is_imported_with_the_access_point_on) {
         while (heapModelFree() > idleFree + 1024) rest.emplace_back(new uint8_t[1000]);
         heapModelResetLowest();
         ArtworkMeta meta;
+        if (getenv("SOT_MEMLAB_TRACE")) heapTrace(static_cast<size_t>(atoi(getenv("SOT_MEMLAB_TRACE"))));
         st = app->importArtwork(reinterpret_cast<const uint8_t*>(body.data()), body.size(), "phone", meta);
+        heapTrace(0);
         lowest = heapModelLowest();
         if (getenv("SOT_MEMLAB"))
             printf("LAB import %s, idle free %zu: %s, lowest free %zu, card mounts %zu (failed %zu)\n", staged ? "staged" : "direct", idleFree,
                    st.ok() ? "ok" : st.message.c_str(), lowest, card.mounts, card.failedMounts);
+        rest.clear();   // the checks need room of their own
         if (st.ok()) {
             const ArtworkMeta* m = app->library().find(meta.id);
             REQUIRE(m != nullptr);
@@ -1204,7 +1251,6 @@ TEST(memory_a_phone_picture_is_imported_with_the_access_point_on) {
             (void)fs.list("/tmp", left);
             for (const auto& f : left) CHECK(f.name.find("import.") == std::string::npos);   // nothing staged is left
         }
-        rest.clear();
     };
     // About the board's free heap with the access point on (49,856 bytes,
     // tmp/memtest/after-ecdab20.log) and a little more: written directly the

@@ -139,7 +139,21 @@ the memory card (`Library::setStaging`), an import writes the picture and its th
 (`/tmp/import.gray`, `/tmp/import.thumb`), releases them, and only then has the card mounted and copies them to it in
 1 KB pieces (`Library::storeStaged`): the card's mount takes a 22.8 KB block, and with the access point on the
 picture, the upload and the card's buffers do not fit in the heap together. The card rests (`relax`) while the
-picture is decoded. The staged files are removed whether the import succeeds or not.
+picture is decoded. The staged files are removed whether the import succeeds or not. A baseline JPEG that needs no
+reduction and no turn (orientation 1, at most `maxNormalizedDim` on its long side; what the browser sends) is not
+decoded into memory at all there (`Library::storeStagedRows`, REQ-CHAT-20261205-017): TJpgDec hands its rows over a
+band of 8 or 16 at a time (`decodeImageRows`, `GrayRowSink`), each band is appended to `/tmp/import.gray` and fed to
+the thumbnail's `RowResizer` (the same pixels as `resizeImage`), so the import needs the upload, TJpgDec's 5 KB and
+one band (7,696 bytes for a 160 x 120 4:2:0 JPEG on the host, where the whole decode needs 24,336). The stored
+picture, thumbnail and original are byte for byte those of a direct import
+(`storage_a_staged_import_stores_what_a_direct_one_does`). On the board the failed allocation was the thumbnail's
+intermediate copy (2,944 bytes) beside the upload and the decoded picture; `makeThumbnail` now writes into the
+thumbnail directly.
+
+The touchscreen's Picture screen reads the stored picture the same way into the Style screen's 168 x 120 preview
+buffer (`Library::loadImageInto`: fitted, never enlarged, a row at a time; 168 bytes held beside the buffer for a
+160 x 107 picture, 6,008 for a 160 x 160 one reduced, on the host), so a picture shown does not take a block of its
+own (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 6.1).
 
 ```
 "SOTG" | u16 width | u16 height | width*height gray bytes | u32 CRC-32

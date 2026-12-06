@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <new>
 
 #include "common/util.h"
 #include "drawing/svg.h"
@@ -174,19 +175,115 @@ Status ArtworkMeta::fromJson(const Json& j, ArtworkMeta& out) {
     return Status::Ok();
 }
 
+namespace {
+// Where a picture of iw x ih goes in its thumbnail: fitted, centred on white.
+void thumbPlacement(int iw, int ih, int& w, int& h, int& ox, int& oy) {
+    const double f = std::min(static_cast<double>(kThumbWidth) / iw, static_cast<double>(kThumbHeight) / ih);
+    w = std::min(std::max(1, static_cast<int>(iw * f + 0.5)), kThumbWidth);
+    h = std::min(std::max(1, static_cast<int>(ih * f + 0.5)), kThumbHeight);
+    ox = (kThumbWidth - w) / 2;
+    oy = (kThumbHeight - h) / 2;
+}
+
+// Reads a stored picture ("SOTG") from its file a row at a time into a
+// rectangle of `out` that `place(width, height, w, h, ox, oy)` chooses from
+// the picture's size: copied when the rectangle is the picture's size, else
+// reduced by RowResizer. The picture is never in memory whole; the file's
+// checksum is verified on the way (on an error `out` holds part of it).
+template <typename Place>
+Status fitStoredFile(IFileSystem& fs, const std::string& path, GrayImage& out, Place place) {
+    std::unique_ptr<IReadStream> in = fs.openRead(path);
+    if (!in) return makeError(ErrorCode::NotFound, "File not found: " + path);
+    uint8_t header[8];
+    if (in->size() < 13 || in->read(header, 8) != 8 || memcmp(header, "SOTG", 4) != 0) return makeError(ErrorCode::Corrupt, "Not a stored image");
+    const int w = header[4] | (header[5] << 8), h = header[6] | (header[7] << 8);
+    if (w <= 0 || h <= 0 || in->size() != static_cast<uint64_t>(w) * static_cast<uint64_t>(h) + 12) return makeError(ErrorCode::Corrupt, "Stored image has a wrong size");
+    int tw = 0, th = 0, ox = 0, oy = 0;
+    place(w, h, tw, th, ox, oy);
+    if (tw <= 0 || th <= 0 || ox < 0 || oy < 0 || ox + tw > out.width() || oy + th > out.height()) return makeError(ErrorCode::InvalidArgument, "No room for the picture");
+    const bool copy = tw == w && th == h;
+    RowResizer rs;
+    std::unique_ptr<uint8_t[]> buffer;
+    if (!copy) {
+        buffer.reset(new (std::nothrow) uint8_t[static_cast<size_t>(w)]);
+        if (!buffer || !rs.begin(w, h, out, ox, oy, tw, th)) return makeError(ErrorCode::OutOfMemory, "Not enough memory to read the picture");
+    }
+    uint32_t crc = crc32(header, 8);
+    for (int y = 0; y < h; y++) {
+        uint8_t* row = copy ? &out.at(ox, oy + y) : buffer.get();
+        size_t got = 0;
+        while (got < static_cast<size_t>(w)) {
+            const size_t r = in->read(row + got, static_cast<size_t>(w) - got);
+            if (r == 0) return makeError(ErrorCode::Corrupt, "Stored image is truncated");
+            got += r;
+        }
+        crc = crc32(row, static_cast<size_t>(w), crc);
+        if (!copy) rs.addRow(row);
+    }
+    uint8_t trailer[4];
+    if (in->read(trailer, 4) != 4) return makeError(ErrorCode::Corrupt, "Stored image is truncated");
+    uint32_t stored = 0;
+    for (int i = 0; i < 4; i++) stored |= static_cast<uint32_t>(trailer[i]) << (8 * i);
+    if (stored != crc) return makeError(ErrorCode::Corrupt, "Stored image checksum mismatch");
+    return Status::Ok();
+}
+
+// The thumbnail of a stored picture, read from its file a row at a time.
+Status thumbnailOfFile(IFileSystem& fs, const std::string& path, GrayImage& thumb) {
+    GrayImage t;
+    if (!t.create(kThumbWidth, kThumbHeight, 255)) return makeError(ErrorCode::OutOfMemory, "Not enough memory for a thumbnail");
+    const Status st = fitStoredFile(fs, path, t, thumbPlacement);
+    if (!st.ok()) return st;
+    thumb = std::move(t);
+    return Status::Ok();
+}
+
+// Writes a stored picture ("SOTG", as writeGrayFile) a band of rows at a time.
+class GrayFileWriter : public GrayRowSink {
+public:
+    GrayFileWriter(IFileSystem& fs, const char* path) : fs_(fs), path_(path) {}
+    Status begin(int width, int height) override {
+        w_ = width;
+        h_ = height;
+        uint8_t header[8] = {'S', 'O', 'T', 'G', static_cast<uint8_t>(width & 0xFF), static_cast<uint8_t>((width >> 8) & 0xFF),
+                             static_cast<uint8_t>(height & 0xFF), static_cast<uint8_t>((height >> 8) & 0xFF)};
+        crc_ = crc32(header, 8);
+        return fs_.writeFile(path_, header, 8);
+    }
+    Status rows(const uint8_t* px, int count) override {
+        const size_t n = static_cast<size_t>(w_) * static_cast<size_t>(count);
+        crc_ = crc32(px, n, crc_);
+        rows_ += count;
+        return fs_.appendFile(path_, px, n);
+    }
+    Status finish() {
+        if (rows_ != h_) return makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged or unsupported file)");
+        uint8_t trailer[4];
+        for (int i = 0; i < 4; i++) trailer[i] = static_cast<uint8_t>((crc_ >> (8 * i)) & 0xFF);
+        return fs_.appendFile(path_, trailer, 4);
+    }
+    int width() const { return w_; }
+    int height() const { return h_; }
+
+private:
+    IFileSystem& fs_;
+    const char* path_;
+    int w_ = 0, h_ = 0, rows_ = 0;
+    uint32_t crc_ = 0;
+};
+}  // namespace
+
+// The picture's rows go through the reduction straight into the thumbnail:
+// no reduced copy is made beside it (the same pixels as resizing first).
 Status makeThumbnail(const GrayImage& img, GrayImage& thumb) {
     if (img.empty()) return makeError(ErrorCode::InvalidArgument, "Empty image");
     GrayImage t;
     if (!t.create(kThumbWidth, kThumbHeight, 255)) return makeError(ErrorCode::OutOfMemory, "Not enough memory for a thumbnail");
-    double f = std::min(static_cast<double>(kThumbWidth) / img.width(), static_cast<double>(kThumbHeight) / img.height());
-    int w = std::max(1, static_cast<int>(img.width() * f + 0.5)), h = std::max(1, static_cast<int>(img.height() * f + 0.5));
-    w = std::min(w, kThumbWidth);
-    h = std::min(h, kThumbHeight);
-    GrayImage small;
-    Status st = resizeImage(img, w, h, small);
-    if (!st.ok()) return st;
-    int ox = (kThumbWidth - w) / 2, oy = (kThumbHeight - h) / 2;
-    for (int y = 0; y < h; y++) memcpy(&t.at(ox, oy + y), &small.data()[static_cast<size_t>(y) * static_cast<size_t>(w)], static_cast<size_t>(w));
+    int w = 0, h = 0, ox = 0, oy = 0;
+    thumbPlacement(img.width(), img.height(), w, h, ox, oy);
+    RowResizer rs;
+    if (!rs.begin(img.width(), img.height(), t, ox, oy, w, h)) return makeError(ErrorCode::OutOfMemory, "Not enough memory for a thumbnail");
+    for (int y = 0; y < img.height(); y++) rs.addRow(img.data() + static_cast<size_t>(y) * static_cast<size_t>(img.width()));
     thumb = std::move(t);
     return Status::Ok();
 }
@@ -451,6 +548,35 @@ Status Library::storeStaged(GrayImage& img, ArtworkMeta& meta, const uint8_t* or
             return st;
         }
     }
+    return commitStaged(meta, w, h, bytes, original, originalLen);
+}
+
+Status Library::storeStagedRows(const uint8_t* data, size_t len, ArtworkMeta& meta, ImageInfo& info) {
+    if (artworks_.size() >= kMaxArtworks) return makeError(ErrorCode::StorageFull, "The library is full (" + std::to_string(kMaxArtworks) + " artworks). Delete some artwork first");
+    (void)staging_->makeDir("/tmp");
+    GrayFileWriter picture(*staging_, kStagedGray);
+    Status st = decodeImageRows(data, len, limits_, picture, &info);
+    if (st.code == ErrorCode::Unsupported) {
+        (void)staging_->remove(kStagedGray);
+        return st;
+    }
+    if (st.ok()) st = picture.finish();
+    // The thumbnail from the staged picture: its 3 KB, a row and the open
+    // rows of the reduction are all that is held.
+    GrayImage thumb;
+    if (st.ok()) st = thumbnailOfFile(*staging_, kStagedGray, thumb);
+    if (st.ok()) st = writeGrayFile(*staging_, kStagedThumb, thumb);
+    const uint64_t bytes = static_cast<uint64_t>(picture.width()) * static_cast<uint64_t>(picture.height()) + thumb.size();
+    thumb.clear();
+    if (!st.ok()) {
+        (void)staging_->remove(kStagedGray);
+        (void)staging_->remove(kStagedThumb);
+        return st;
+    }
+    return commitStaged(meta, picture.width(), picture.height(), bytes, data, len);
+}
+
+Status Library::commitStaged(ArtworkMeta& meta, int w, int h, uint64_t bytes, const uint8_t* original, size_t originalLen) {
     // Only now the memory card: its buffers take the picture's place.
     Status st = storeFiles(
         meta, w, h, bytes,
@@ -492,16 +618,25 @@ Status Library::importImage(const uint8_t* data, size_t len, const std::string& 
     }
     // Through the internal store when the artwork store is a memory card:
     // the card rests while the picture is decoded (REQ-CHAT-20261205-017).
-    if (staging_) fs_.relax();
-    GrayImage img;
-    ImageInfo info;
-    Status st = decodeImage(data, len, limits_, img, &info);
-    if (!st.ok()) return st;
+    // A baseline JPEG (what the browser sends a small device) goes there a
+    // band of rows at a time; anything else is decoded whole first.
     ArtworkMeta m;
     m.name = sanitizeName(name);
     m.created = now;
-    m.originalFormat = imageFormatName(info.format);
-    st = staging_ ? storeStaged(img, m, data, len) : storeImage(img, m, data, len);
+    ImageInfo info;
+    Status st = makeError(ErrorCode::Unsupported, "");
+    if (staging_) {
+        fs_.relax();
+        m.originalFormat = imageFormatName(ImageFormat::Jpeg);
+        st = storeStagedRows(data, len, m, info);
+    }
+    if (st.code == ErrorCode::Unsupported) {
+        GrayImage img;
+        st = decodeImage(data, len, limits_, img, &info);
+        if (!st.ok()) return st;
+        m.originalFormat = imageFormatName(info.format);
+        st = staging_ ? storeStaged(img, m, data, len) : storeImage(img, m, data, len);
+    }
     if (!st.ok()) return st;
     log_.logf(LogLevel::Info, "storage", "Imported '%s' (%dx%d %s) as %s", m.name.c_str(), info.width, info.height, imageFormatName(info.format), m.id.c_str());
     out = m;
@@ -577,6 +712,20 @@ std::unique_ptr<IReadStream> Library::openImage(const std::string& id) {
 Status Library::loadImage(const std::string& id, GrayImage& out) {
     if (!find(id)) return makeError(ErrorCode::NotFound, "No such artwork");
     return readGrayFile(fs_, artPath(id, ".gray"), out);
+}
+
+Status Library::loadImageInto(const std::string& id, GrayImage& canvas, uint8_t fill) {
+    if (!find(id)) return makeError(ErrorCode::NotFound, "No such artwork");
+    if (canvas.empty()) return makeError(ErrorCode::InvalidArgument, "No canvas for the picture");
+    memset(canvas.data(), fill, canvas.size());
+    const int cw = canvas.width(), ch = canvas.height();
+    return fitStoredFile(fs_, artPath(id, ".gray"), canvas, [cw, ch](int iw, int ih, int& w, int& h, int& ox, int& oy) {
+        const double f = std::min({1.0, static_cast<double>(cw) / iw, static_cast<double>(ch) / ih});
+        w = f >= 1.0 ? iw : std::min(std::max(1, static_cast<int>(iw * f + 0.5)), cw);
+        h = f >= 1.0 ? ih : std::min(std::max(1, static_cast<int>(ih * f + 0.5)), ch);
+        ox = (cw - w) / 2;
+        oy = (ch - h) / 2;
+    });
 }
 
 Status Library::loadThumb(const std::string& id, GrayImage& out) {

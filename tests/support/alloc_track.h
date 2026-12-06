@@ -71,6 +71,11 @@ size_t heapModelLowest();
 // small used blocks between them (a heap a Wi-Fi cycle left behind), and
 // frees those again.
 void heapModelSplit(size_t piece);
+// The free memory becomes exactly these blocks (as far as the heap has
+// them, the largest first), kept apart by small used ones; everything else
+// free is held until heapModelUnsplit() (the board's heap after a Wi-Fi
+// cycle, as its "heapmap" listed it).
+void heapModelCarve(const size_t* pieces, int count);
 void heapModelUnsplit();
 void heapModelResetLowest();
 // Prints every allocation of at least `minBytes` and its release to stderr

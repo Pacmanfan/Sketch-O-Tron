@@ -1158,6 +1158,91 @@ TEST(sim_kiosk_phone_upload_selects_the_picture_and_turns_wifi_off) {
     removeHostTree(sim.options().dataDir);
 }
 
+// The Picture screen shows the stored 160 px picture from the Style screen's
+// preview buffer (168 x 120): one block, made once and kept across rebuilds,
+// conversions and the way to Style and back (given up while the Wi-Fi is on),
+// instead of the
+// picture's own 25 KB block that was read again on every rebuild and on the
+// board split the 56 KB block a conversion needs (REQ-CHAT-20261205-017).
+// Another picture is read into it only while the heap is quiet: not while a
+// conversion runs or the Wi-Fi is on, and only a moment after either ended;
+// meanwhile its thumbnail stands in.
+TEST(sim_kiosk_picture_is_kept_and_read_only_while_the_heap_is_quiet) {
+    Simulator sim(kioskOptions("kiosk_quiet", 0, true));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    REQUIRE(sim.ui().current() == Screen::KioskPicture);
+    REQUIRE(app.library().filtered(ArtworkFilter::All).size() >= 2);
+    REQUIRE(sim.ui().kioskPictureShown());
+    const uint8_t* buffer = sim.ui().previewBuffer().data();   // where it is; it stays there
+    CHECK_EQ(sim.ui().previewBuffer().width(), 168);
+    CHECK_EQ(sim.ui().previewBuffer().height(), 120);
+    // Rebuilt by a change of the application's state: the same buffer.
+    REQUIRE_OK(app.setNetworkEnabled(false));
+    Settings s = app.settings();
+    s.display.timeoutSeconds = s.display.timeoutSeconds == 60 ? 61 : 60;
+    REQUIRE_OK(app.updateSettings(s));
+    sim.step(300);
+    CHECK(sim.ui().kioskPictureShown());
+    CHECK(sim.ui().previewBuffer().data() == buffer);
+    // Wi-Fi on: the buffer is given up (the thumbnail stands in); it is made
+    // again, with the picture, only once the radio is off and has settled.
+    REQUIRE_OK(app.setNetworkEnabled(true));
+    sim.step(300);
+    CHECK(!sim.ui().kioskPictureShown());
+    CHECK(sim.ui().previewBuffer().empty());
+    sim.click(kKNext.x, kKNext.y);
+    CHECK(!sim.ui().kioskPictureShown());
+    REQUIRE_OK(app.setNetworkEnabled(false));
+    sim.step(600);
+    CHECK(!sim.ui().kioskPictureShown());
+    CHECK(sim.ui().previewBuffer().empty());
+    sim.step(2500);
+    CHECK(sim.ui().kioskPictureShown());
+    buffer = sim.ui().previewBuffer().data();
+    // A conversion (started from the browser): the picture shown stays; the
+    // next one waits until a moment after it.
+    const auto list = app.library().filtered(ArtworkFilter::All);
+    REQUIRE_OK(app.selectArtwork(list.front()->id));
+    sim.step(300);
+    REQUIRE(sim.ui().kioskPictureShown());
+    REQUIRE_OK(app.startProcessing(true));
+    bool seenRunning = false;
+    for (int i = 0; i < 2000 && app.processing(); i++) {
+        sim.step(50);
+        if (app.processing()) {
+            if (!seenRunning) {
+                CHECK(sim.ui().kioskPictureShown());
+                sim.click(kKNext.x, kKNext.y);
+            }
+            seenRunning = true;
+            CHECK(!sim.ui().kioskPictureShown());
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    REQUIRE(!app.processing());
+    if (getenv("SOT_SIM_VERBOSE")) printf("conversion seen running: %d\n", seenRunning);
+    if (seenRunning) {
+        sim.step(400);
+        CHECK(!sim.ui().kioskPictureShown());
+    }
+    sim.step(2500);
+    CHECK(sim.ui().kioskPictureShown());
+    CHECK(sim.ui().previewBuffer().data() == buffer);
+    // To Style and back: the same buffer holds its preview, then the picture.
+    sim.click(kKRight.x, kKRight.y);
+    settle(sim);
+    CHECK(sim.ui().current() == Screen::KioskStyle);
+    CHECK(sim.ui().previewBuffer().data() == buffer);
+    sim.click(kKStyleBack.x, kKStyleBack.y);
+    CHECK(sim.ui().current() == Screen::KioskPicture);
+    sim.step(2500);
+    CHECK(sim.ui().kioskPictureShown());
+    CHECK(sim.ui().previewBuffer().data() == buffer);
+    removeHostTree(sim.options().dataDir);
+}
+
 TEST(sim_kiosk_unlock_and_lock) {
     Simulator sim(kioskOptions("kiosk_unlock"));
     REQUIRE_OK(sim.start());

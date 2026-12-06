@@ -443,6 +443,33 @@ bool decodeTinyJpeg(const uint8_t* data, size_t len, int w, int h, GrayImage& ou
     return true;
 }
 
+// The same decode, to a sink a band of block rows at a time.
+struct TinyJpegBands {
+    const uint8_t* data;
+    size_t len, pos;
+    GrayRowSink* sink;
+    uint8_t* band;   // width x one block row
+    int width;
+    Status st;
+};
+size_t tinyJpegBandInput(JDEC* jd, uint8_t* buf, size_t n) {
+    TinyJpegBands& s = *static_cast<TinyJpegBands*>(jd->device);
+    n = std::min(n, s.len - s.pos);
+    if (buf) memcpy(buf, s.data + s.pos, n);
+    s.pos += n;
+    return n;
+}
+int tinyJpegBandOutput(JDEC* jd, void* bitmap, JRECT* r) {
+    TinyJpegBands& s = *static_cast<TinyJpegBands*>(jd->device);
+    const uint8_t* src = static_cast<const uint8_t*>(bitmap);
+    const size_t w = static_cast<size_t>(r->right - r->left + 1);
+    const size_t stride = static_cast<size_t>(s.width);
+    for (unsigned y = r->top; y <= r->bottom; y++, src += w) memcpy(s.band + (y - r->top) * stride + r->left, src, w);
+    if (r->right + 1u < static_cast<unsigned>(s.width)) return 1;   // the block row goes on
+    s.st = s.sink->rows(s.band, static_cast<int>(r->bottom - r->top + 1));
+    return s.st.ok() ? 1 : 0;
+}
+
 // stbi__bmp_load: the picture at 3 or 4 channels, then reduced to `want`.
 bool replayBmp(const uint8_t* d, size_t len, int want, HeapReplay& m, size_t& result) {
     if (len < 30) return false;
@@ -543,6 +570,34 @@ Status probeImage(const uint8_t* data, size_t len, const ResourceLimits& limits,
                                                   std::to_string(limits.maxSourcePixels) + " pixels, " +
                                                   std::to_string(limits.maxSourceDim) + " per side)");
     if (info.format == ImageFormat::Jpeg) info.orientation = jpegOrientation(data, len);
+    return Status::Ok();
+}
+
+Status decodeImageRows(const uint8_t* data, size_t len, const ResourceLimits& limits, GrayRowSink& sink, ImageInfo* infoOut) {
+    ImageInfo info;
+    Status st = probeImage(data, len, limits, info);
+    if (!st.ok()) return st;
+    if (info.format != ImageFormat::Jpeg || info.orientation != 1 || std::max(info.width, info.height) > limits.maxNormalizedDim ||
+        !tinyJpegReads(data, len))
+        return makeError(ErrorCode::Unsupported, "The picture is decoded whole");
+    std::unique_ptr<uint8_t[]> pool(new (std::nothrow) uint8_t[kTinyJpegPool]);
+    if (!pool) return makeError(ErrorCode::OutOfMemory, "Not enough memory to decode the image");
+    TinyJpegBands src{data, len, 0, &sink, nullptr, info.width, Status::Ok()};
+    JDEC jd;
+    JRESULT rc = jd_prepare(&jd, tinyJpegBandInput, pool.get(), kTinyJpegPool, &src);
+    if (rc == JDR_FMT3 || rc == JDR_MEM1 || rc == JDR_MEM2) return makeError(ErrorCode::Unsupported, "The picture is decoded whole");
+    if (rc != JDR_OK || jd.width != info.width || jd.height != info.height)
+        return makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged or unsupported file)");
+    const size_t bandRows = static_cast<size_t>(jd.msy) * 8;
+    std::unique_ptr<uint8_t[]> band(new (std::nothrow) uint8_t[static_cast<size_t>(info.width) * bandRows]);
+    if (!band) return makeError(ErrorCode::OutOfMemory, "Not enough memory to decode the image");
+    src.band = band.get();
+    st = sink.begin(info.width, info.height);
+    if (!st.ok()) return st;
+    rc = jd_decomp(&jd, tinyJpegBandOutput, 0);
+    if (!src.st.ok()) return src.st;
+    if (rc != JDR_OK) return makeError(ErrorCode::Corrupt, "The image could not be decoded (damaged or unsupported file)");
+    if (infoOut) *infoOut = info;
     return Status::Ok();
 }
 

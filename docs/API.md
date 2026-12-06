@@ -641,7 +641,9 @@ reads `limits` from `GET /device` and downsizes images client-side before upload
 device with an upload limit of 1 MiB or more (the simulator), and to any device with a smaller limit
 it always sends a JPEG it makes itself (quality 0.9; a canvas JPEG is baseline 4:2:0), also when the
 picture would fit as it is. The device decodes a baseline JPEG in little more than the picture's own
-memory (about 31 KB for 160 x 160, with the access point on as well); a PNG or a progressive JPEG
-takes stb_image's 70 to 210 KB and may be refused with `507` while the access point is on
+memory (about 31 KB for 160 x 160); with the pictures on the memory card it writes it to the internal
+store a band of 8 or 16 rows at a time instead, so the upload needs about 8 KB beside its body
+(7.7 KB for 160 x 120 on the host) and the picture is never in memory whole. A PNG or a progressive
+JPEG takes stb_image's 70 to 210 KB and may be refused with `507` while the access point is on
 (`docs/IMAGE_PROCESSING.md` section 3). The device validates whatever it receives regardless;
 other clients must do their own downsizing or expect `413`.

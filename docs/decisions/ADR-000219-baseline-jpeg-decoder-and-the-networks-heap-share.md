@@ -93,3 +93,40 @@ The board's run of firmware ecdab20 (`tmp/memtest/after-ecdab20.log`,
 * **A larger reserve for every conversion** instead of a share while the
   Wi-Fi is on: it would cost Lines its Tier 1 with the Wi-Fi off, the owner's
   default.
+
+## Addendum: after the board run of 3d4bf56 (2026-12-06)
+
+The board (`tmp/memtest/*-3d4bf56.log`) still refused a phone upload with
+the access point on (2,944 bytes, the thumbnail's intermediate copy beside
+the upload and the decoded picture), failed Lines after an access point
+cycle (free 84 KB, largest block 21.5 KB), and its heap map showed why: the
+touchscreen's Picture screen read the stored picture (a 26,624-byte block)
+on every rebuild, wherever the heap had room at that moment, inside the
+56 KB block a conversion needs. Decided, within the same scope:
+
+1. **Staged uploads are decoded in bands.** A baseline JPEG that needs no
+   reduction and no turn goes from TJpgDec to `/tmp/import.gray` a band of
+   8 or 16 rows at a time, the thumbnail made from the same rows
+   (`decodeImageRows`, `RowResizer`); everything else keeps the whole
+   decode. The stored files are identical to a direct import's.
+2. **The Picture screen keeps no picture block of its own.** It reads the
+   picture a row at a time into the 168 x 120 preview buffer that the Style
+   and Draw screens already hold, only while the heap is quiet (no
+   conversion, Wi-Fi off, 2 s after either), and gives the buffer up while
+   the Wi-Fi is on.
+3. **Sizing details.** The model now reports the largest block as the board
+   does (the largest request that succeeds); the least arena is 20 KB (with
+   24 KB a 23 or 22.5 KB class block, of which TLSF lends 23,544 or 22,520
+   bytes, was refused and the line drawing failed); a line drawing's arena
+   leaves the others 3 KB more with the Wi-Fi off (the network's share with
+   it on); the picture read for framing goes to the arena or to a heap block
+   only while the heap keeps 8 KB beside the share, else it is read smaller.
+
+Host model only (twelve looks in a row, idle free 56 to 88 KB, access point
+off and on): every conversion succeeds, the lowest free heap is at least
+5,052 bytes, Lines is at Tier 1 from 80 KB with the Wi-Fi off and at Tier 3
+or better from 72 KB with it on (`docs/PERFORMANCE.md`). Board figures are
+to come. Rejected: allocating the picture at the bottom of the heap (TLSF
+places a block at the low end of whichever block fits; there is no
+placement call) and the 64 x 48 thumbnail alone on the Picture screen (the
+owner's 160 px picture is the screen's point).

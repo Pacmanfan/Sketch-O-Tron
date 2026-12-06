@@ -902,6 +902,108 @@ TEST(image_baseline_jpeg_is_decoded_in_a_small_work_area_as_stb_image_would) {
     CHECK_EQ(p.height(), 48);
 }
 
+// The band decode (the phone upload with the access point on, REQ-CHAT-20261205-017):
+// the same pixels as the whole decode, delivered top to bottom in bands of
+// the file's block rows, in TJpgDec's work area and one band; anything that
+// needs the whole picture is left to decodeImage().
+TEST(image_baseline_jpeg_is_decoded_in_bands_with_the_whole_decodes_pixels) {
+    auto bytes = [](const uint8_t* d, size_t n) { return std::string(reinterpret_cast<const char*>(d), n); };
+    struct Collect : GrayRowSink {
+        GrayImage img;
+        int next = 0, bands = 0, tallest = 0;
+        Status begin(int w, int h) override { return img.create(w, h) ? Status::Ok() : makeError(ErrorCode::OutOfMemory, "test"); }
+        Status rows(const uint8_t* px, int count) override {
+            if (next + count > img.height()) return makeError(ErrorCode::Corrupt, "too many rows");
+            memcpy(img.data() + static_cast<size_t>(next) * static_cast<size_t>(img.width()), px, static_cast<size_t>(count) * static_cast<size_t>(img.width()));
+            next += count;
+            bands++;
+            tallest = std::max(tallest, count);
+            return Status::Ok();
+        }
+    };
+    const std::vector<std::pair<const char*, std::string>> cases = {
+        {"grey picture q95 160x160 (4:4:4)", encodeJpeg(photoImage(160, 160), 95)},
+        {"colour q75 160x120 (4:2:0)", colorJpeg(160, 120, 3, 75)},
+        {"colour q75 157x101 (4:2:0)", colorJpeg(157, 101, 3, 75)},
+        {"grey 40x30 (one component)", bytes(kGreyJpeg, sizeof kGreyJpeg)},
+        {"colour 40x30 (4:2:2)", bytes(kJpeg422, sizeof kJpeg422)},
+        {"colour 40x30 (4:2:0, restart markers)", bytes(kJpegRestarts, sizeof kJpegRestarts)},
+    };
+    for (const auto& c : cases) {
+        const uint8_t* d = reinterpret_cast<const uint8_t*>(c.second.data());
+        GrayImage whole;
+        REQUIRE_OK(decodeImage(d, c.second.size(), ResourceLimits::embedded(), whole));
+        Collect got;
+        REQUIRE_OK(got.begin(whole.width(), whole.height()));   // the sink's picture is the test's, not the decode's
+        struct Forward : GrayRowSink {
+            Collect* to;
+            Status begin(int, int) override { return Status::Ok(); }
+            Status rows(const uint8_t* px, int count) override { return to->rows(px, count); }
+        } fwd;
+        fwd.to = &got;
+        size_t used = 0;
+        Status st;
+        {
+            HeapBudget budget(4u * 1024u * 1024u);
+            st = decodeImageRows(d, c.second.size(), ResourceLimits::embedded(), fwd);
+            used = budget.used();
+        }
+        if (!st.ok()) fail(__FILE__, __LINE__, std::string(c.first) + ": " + st.message);
+        CHECK_EQ(got.next, whole.height());
+        CHECK(got.img == whole);
+        CHECK(got.tallest == 8 || got.tallest == 16);
+        if (getenv("SOT_MEMLAB")) printf("LAB tjpgd bands %-40s %d bands, peak %zu B\n", c.first, got.bands, used);
+        if (heapCountsMalloc()) CHECK(used <= 5u * 1024u + static_cast<size_t>(whole.width()) * 16u + 1024u);
+    }
+    // Left to decodeImage(): a progressive file (and one with an EXIF turn), a
+    // PNG, a picture larger than the stored size.
+    Collect none;
+    CHECK_CODE(decodeImageRows(kProgressiveJpeg, sizeof kProgressiveJpeg, kLimits, none), ErrorCode::Unsupported);
+    const std::string png = encodePng(photoImage(40, 30));
+    CHECK_CODE(decodeImageRows(reinterpret_cast<const uint8_t*>(png.data()), png.size(), kLimits, none), ErrorCode::Unsupported);
+    ResourceLimits small = ResourceLimits::embedded();
+    small.maxNormalizedDim = 32;
+    CHECK_CODE(decodeImageRows(kGreyJpeg, sizeof kGreyJpeg, small, none), ErrorCode::Unsupported);
+    CHECK_EQ(none.bands, 0);
+    // A sink's error ends the decode and is returned.
+    struct Refuse : GrayRowSink {
+        Status begin(int, int) override { return Status::Ok(); }
+        Status rows(const uint8_t*, int) override { return makeError(ErrorCode::StorageFull, "full"); }
+    } refuse;
+    CHECK_CODE(decodeImageRows(kGreyJpeg, sizeof kGreyJpeg, kLimits, refuse), ErrorCode::StorageFull);
+}
+
+// RowResizer: the pixels of resizeImage(), reducing and enlarging, from rows
+// given one at a time, into a rectangle of another image.
+TEST(image_row_resizer_gives_the_pixels_of_resize_image) {
+    const int sizes[][4] = {{160, 160, 48, 48}, {160, 114, 64, 46}, {157, 101, 64, 41}, {37, 23, 64, 40},
+                            {1, 1, 5, 3},       {300, 7, 64, 2},    {40, 30, 40, 30},   {7, 300, 3, 48}};
+    for (const auto& sz : sizes) {
+        GrayImage src = photoImage(sz[0], sz[1]);
+        GrayImage ref;
+        REQUIRE_OK(resizeImage(src, sz[2], sz[3], ref));
+        GrayImage out;
+        REQUIRE(out.create(sz[2] + 6, sz[3] + 4, 7));
+        RowResizer rs;
+        REQUIRE(rs.begin(sz[0], sz[1], out, 3, 2, sz[2], sz[3]));
+        for (int y = 0; y < sz[1]; y++) rs.addRow(src.data() + static_cast<size_t>(y) * static_cast<size_t>(sz[0]));
+        CHECK(rs.done());
+        bool same = true, border = true;
+        for (int y = 0; y < out.height(); y++)
+            for (int x = 0; x < out.width(); x++) {
+                const bool inside = x >= 3 && y >= 2 && x < 3 + sz[2] && y < 2 + sz[3];
+                if (inside) same = same && out.at(x, y) == ref.at(x - 3, y - 2);
+                else border = border && out.at(x, y) == 7;
+            }
+        CHECK(same);
+        CHECK(border);
+    }
+    GrayImage small;
+    REQUIRE(small.create(10, 10));
+    RowResizer rs;
+    CHECK(!rs.begin(20, 20, small, 5, 5, 6, 6));   // the rectangle must fit
+}
+
 // With the heap known (the device), a decode that does not fit is refused
 // before stb_image allocates anything, with the figures; one that fits runs.
 TEST(image_decode_is_refused_before_allocating_when_the_heap_is_short) {

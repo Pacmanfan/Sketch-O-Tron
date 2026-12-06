@@ -111,9 +111,11 @@ Measured figures are in `docs/PERFORMANCE.md`.
   26 KB on the board); a PNG or progressive JPEG sent by another client is
   still refused then. With a memory card the import goes through the
   internal store so that the picture and the card's buffers are never in
-  memory together. On the host model of the heap a phone's 160 × 120 JPEG
-  imports this way with 48 KB free and fails without it; neither has been
-  tried on the board yet. The estimate is checked against real decodes on
+  memory together; since 2026-12-06 the browser's baseline JPEG is written
+  there a band of rows at a time, never decoded whole (about 8 KB beside
+  the upload). On the board (3d4bf56) the staged import still failed with
+  the access point on, for 2,944 bytes (the thumbnail's intermediate copy,
+  now gone); the band import has run on the host model only so far. The estimate is checked against real decodes on
   the host only; the 8 KB left free beside a decode has not yet been
   measured on the board.
 * An SVG upload is sent as it is and is held to the same 64 KB (the body

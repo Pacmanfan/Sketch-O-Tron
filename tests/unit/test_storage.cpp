@@ -1,5 +1,6 @@
 #include <algorithm>
 
+#include "alloc_track.h"
 #include "configuration/settings.h"
 #include "fixtures.h"
 #include "platform/posix_fs.h"
@@ -85,6 +86,113 @@ TEST(storage_save_load_delete_artwork) {
     std::vector<FileInfo> left;
     r.fs.list("/art", left);
     CHECK(left.empty());                                        // no orphaned files
+}
+
+// Through a staging store (the device with a memory card): a baseline JPEG
+// goes there a band of rows at a time and its thumbnail is made from there;
+// a PNG is decoded whole first. Either way the stored picture, its thumbnail
+// and its original are those of an import written directly, and nothing
+// staged is left (REQ-CHAT-20261205-017).
+// The kiosk's Picture screen reads the stored picture into its preview
+// buffer a row at a time (REQ-CHAT-20261205-017): fitted into the canvas,
+// never enlarged, centred on the fill; the same pixels as the picture (or as
+// resizeImage of it when it is reduced); a damaged file is refused.
+TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
+    const std::string dir = scratchDir("intocanvas");   // a file system that streams (MemFileSystem holds a file whole)
+    (void)system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str());
+    PosixFileSystem fs(dir, 4 * 1024 * 1024);
+    Logger log{32};
+    Library lib(fs, log, ResourceLimits::embedded());
+    REQUIRE_OK(lib.init());
+    for (const auto& size : {std::make_pair(160, 107), std::make_pair(160, 160), std::make_pair(90, 150), std::make_pair(37, 23)}) {
+        const std::string png = encodePng(photoImage(size.first, size.second));
+        ArtworkMeta m;
+        REQUIRE_OK(lib.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Picture", 100, m));
+        GrayImage whole;
+        REQUIRE_OK(lib.loadImage(m.id, whole));
+        GrayImage canvas;
+        REQUIRE(canvas.create(168, 120, 0));
+        const uint8_t* buffer = canvas.data();
+        size_t used = 0;
+        {
+            const HeapBudget budget(1 << 20);
+            REQUIRE_OK(lib.loadImageInto(m.id, canvas, 0xC9));
+            used = budget.used();
+        }
+        if (getenv("SOT_MEMLAB")) printf("LAB picture into a canvas: %d x %d, %zu B\n", whole.width(), whole.height(), used);
+        if (heapCountsMalloc()) CHECK(used < 8 * 1024);   // the picture is never in memory whole: a row, the resizer's open rows
+        CHECK(canvas.data() == buffer);
+        const double f = std::min({1.0, 168.0 / whole.width(), 120.0 / whole.height()});
+        const int w = f >= 1.0 ? whole.width() : static_cast<int>(whole.width() * f + 0.5);
+        const int h = f >= 1.0 ? whole.height() : static_cast<int>(whole.height() * f + 0.5);
+        GrayImage expect = whole;
+        if (f < 1.0) REQUIRE_OK(resizeImage(whole, w, h, expect));
+        const int ox = (168 - w) / 2, oy = (120 - h) / 2;
+        int wrong = 0;
+        for (int y = 0; y < 120; y++)
+            for (int x = 0; x < 168; x++) {
+                const bool in = x >= ox && x < ox + w && y >= oy && y < oy + h;
+                if (canvas.at(x, y) != (in ? expect.at(x - ox, y - oy) : 0xC9)) wrong++;
+            }
+        CHECK_EQ(wrong, 0);
+        // A damaged stored picture is refused.
+        std::string file;
+        REQUIRE_OK(fs.readFile("/art/" + m.id + ".gray", file, 1 << 20));
+        file[file.size() / 2] ^= 0x5A;
+        REQUIRE_OK(fs.writeFile("/art/" + m.id + ".gray", file.data(), file.size()));
+        CHECK_CODE(lib.loadImageInto(m.id, canvas, 0xC9), ErrorCode::Corrupt);
+    }
+    GrayImage none;
+    CHECK(!lib.loadImageInto("nope", none, 0).ok());
+    removeHostTree(dir);
+}
+
+TEST(storage_a_staged_import_stores_what_a_direct_one_does) {
+    const ResourceLimits limits = ResourceLimits::embedded();
+    const std::string files[] = {encodeJpeg(photoImage(160, 114), 90), encodeJpeg(photoImage(37, 23), 90), encodePng(photoImage(120, 90))};
+    for (const std::string& file : files) {
+        MemFileSystem card(4 * 1024 * 1024), internal(4 * 1024 * 1024), flat(4 * 1024 * 1024);
+        Logger log{32};
+        Library staged(card, log, limits), direct(flat, log, limits);
+        REQUIRE_OK(staged.init());
+        REQUIRE_OK(direct.init());
+        staged.setStaging(&internal);
+        ArtworkMeta a, b;
+        const uint8_t* d = reinterpret_cast<const uint8_t*>(file.data());
+        REQUIRE_OK(staged.importImage(d, file.size(), "Phone", 100, a));
+        REQUIRE_OK(direct.importImage(d, file.size(), "Phone", 100, b));
+        CHECK_EQ(a.originalFormat, b.originalFormat);
+        CHECK_EQ(a.width, b.width);
+        CHECK_EQ(a.height, b.height);
+        GrayImage ia, ib, ta, tb;
+        REQUIRE_OK(staged.loadImage(a.id, ia));
+        REQUIRE_OK(direct.loadImage(b.id, ib));
+        CHECK(ia == ib);
+        REQUIRE_OK(staged.loadThumb(a.id, ta));
+        REQUIRE_OK(direct.loadThumb(b.id, tb));
+        CHECK(ta == tb);
+        std::string oa, ob;
+        REQUIRE_OK(staged.loadOriginal(a.id, oa));
+        REQUIRE_OK(direct.loadOriginal(b.id, ob));
+        CHECK(oa == ob && oa == file);
+        std::vector<FileInfo> left;
+        (void)internal.list("/tmp", left);
+        CHECK(left.empty());
+    }
+    // A damaged JPEG fails and leaves nothing staged or stored.
+    MemFileSystem card(4 * 1024 * 1024), internal(4 * 1024 * 1024);
+    Logger log{32};
+    Library staged(card, log, limits);
+    REQUIRE_OK(staged.init());
+    staged.setStaging(&internal);
+    std::string bad = encodeJpeg(photoImage(160, 114), 90);
+    bad.resize(bad.size() / 2);
+    ArtworkMeta m;
+    CHECK(!staged.importImage(reinterpret_cast<const uint8_t*>(bad.data()), bad.size(), "Bad", 100, m).ok());
+    std::vector<FileInfo> left;
+    (void)internal.list("/tmp", left);
+    CHECK(left.empty());
+    CHECK(staged.artworks().empty());
 }
 
 TEST(storage_library_persists_across_restart) {

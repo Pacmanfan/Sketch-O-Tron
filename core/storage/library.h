@@ -27,6 +27,8 @@
 
 namespace sot {
 
+struct ImageInfo;   // image/decode.h
+
 constexpr int kThumbWidth = 64;
 constexpr int kThumbHeight = 48;
 constexpr size_t kMaxArtworks = 64;
@@ -146,7 +148,18 @@ public:
     // and its path on the library's store.
     std::unique_ptr<IReadStream> openImage(const std::string& id);
     std::string imageFile(const std::string& id) const;
+    // The stored picture fitted into an existing `canvas` (never enlarged,
+    // centred, the rest `fill`), read a row at a time: nothing as large as
+    // the picture is allocated, so a screen can keep one buffer for it.
+    // On an error the canvas holds part of the picture.
+    Status loadImageInto(const std::string& id, GrayImage& canvas, uint8_t fill);
     Status loadThumb(const std::string& id, GrayImage& out);
+    // The thumbnail read last, when it is `id`'s: never reads the store.
+    bool cachedThumb(const std::string& id, GrayImage& out) const {
+        if (id.empty() || id != thumbId_ || thumb_.empty()) return false;
+        out = thumb_;
+        return !out.empty();
+    }
     Status loadOriginal(const std::string& id, std::string& data);
     Status rename(const std::string& id, const std::string& name);
     Status setFavorite(const std::string& id, bool favorite);
@@ -207,6 +220,14 @@ private:
     Status storeImage(const GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen, IReadStream* originalStream = nullptr);
     // storeImage through the staging store; `img` is released on the way.
     Status storeStaged(GrayImage& img, ArtworkMeta& meta, const uint8_t* original, size_t originalLen);
+    // A baseline JPEG decoded straight to the staging store, a band of rows at
+    // a time, and its thumbnail made from there: the picture is never in
+    // memory whole. Unsupported (nothing written) when the file needs the
+    // whole picture (decodeImageRows).
+    Status storeStagedRows(const uint8_t* data, size_t len, ArtworkMeta& meta, ImageInfo& info);
+    // The staged picture and thumbnail (w x h, `bytes` together) to the
+    // artwork store, with the original; the staged files are removed.
+    Status commitStaged(ArtworkMeta& meta, int w, int h, uint64_t bytes, const uint8_t* original, size_t originalLen);
     // The files of an artwork of w x h pixels: `writeImages(grayPath, thumbPath)`
     // writes the picture and its thumbnail (`imageBytes` together), then the
     // original and the metadata follow; nothing is left of a failed one.

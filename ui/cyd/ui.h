@@ -81,6 +81,9 @@ public:
     // Test helpers: the screen's object tree and the preview the screen shows.
     lv_obj_t* rootObject() const { return root_; }
     const GrayImage& previewImage() const { return preview_; }
+    // The Picture screen's stored picture: in the preview buffer, while it is shown (else the thumbnail stands in).
+    bool kioskPictureShown() const { return !kioskPicId_.empty() && !preview_.empty(); }
+    const GrayImage& previewBuffer() const { return preview_; }
 
 private:
     typedef std::function<void()> Fn;
@@ -142,6 +145,10 @@ private:
     void kioskSetLook(int look, const int choice[3]);
     void kioskApplyPending();
     void kioskLeavePhone();
+    // True while the heap is quiet enough for the Picture screen to read its
+    // 160 px picture: no conversion, Wi-Fi off, and neither has changed for a
+    // moment (kPictureSettleMs).
+    bool kioskPictureAllowed();
     bool estimateReliable() const;
     void refreshLive();
     void updatePreview();
@@ -234,6 +241,18 @@ private:
     bool gearFired_ = false;
     int kioskSeenJob_ = -1;                // job state the drawing screen was built for
     Screen builtScreen_ = Screen::Count;   // the screen built last (kiosk notices belong to one screen)
+    // The Picture screen's stored picture (up to 160 x 160, 25.6 KB): kept
+    // between rebuilds and read only while the heap is quiet, so that it never
+    // lands inside the block a conversion or the Wi-Fi is using (on the board
+    // it was read again on every rebuild, in the middle of a free 56 KB block
+    // after a conversion or a Wi-Fi cycle; REQ-CHAT-20261205-017). Meanwhile
+    // the 64 x 48 thumbnail stands in.
+    std::string kioskPicId_;               // the picture preview_ holds for the Picture screen (empty: none)
+    GrayImage kioskThumb_;                 // the stand-in, the store's cached thumbnail: the store (a memory
+    std::string kioskThumbId_;             // card) is not read while a conversion or the Wi-Fi is busy
+    bool kioskPicWaiting_ = false;         // the thumbnail stands in: rebuild once the heap is quiet
+    bool lastNetActive_ = false;           // the Wi-Fi state seen last
+    uint64_t heapQuietAt_ = 0;             // no conversion or Wi-Fi change since this long before it
 };
 
 // Colours of the design system (graphite + amber).

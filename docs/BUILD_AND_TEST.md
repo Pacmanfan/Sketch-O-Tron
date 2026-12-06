@@ -123,7 +123,16 @@ The host tests' heap model has lab switches for the same question:
 that size with its place in the model, `SOT_MEMLAB_STACK=",<n>,"` adds the
 call stack of allocations of exactly `n` bytes (resolve with `addr2line -e`
 the test binary), and the model's runs report what the conversion's task
-left behind ("left by the task").
+left behind ("left by the task"). `SOT_MEMLAB=1 SOT_MEMLAB_ORDER="look:lines,
+carve:21492/19456/11780,look:lines" build/debug/sot_unit_tests
+memory_lab_runs` runs a sequence of looks (or profiles) on the model and
+prints it; `split:<bytes>` cuts the free memory into pieces of that size,
+`carve:<a>/<b>/...` leaves exactly blocks of those sizes free (a heap as the
+board's `heapmap` listed it), `unsplit` undoes either; `SOT_MEMLAB_IDLE`
+sets the idle free heap and `SOT_MEMLAB_WIFI=1` reports the access point on.
+Like ESP-IDF's TLSF (16 classes per power of two), the model gives a request
+the size of its class: on the board a 25,600-byte picture takes a block of
+26,624 and a 3,072-byte thumbnail one of 3,200.
 
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
 wraps it: `boot`, `cmd`, `api`, and `bench`, which converts every sample

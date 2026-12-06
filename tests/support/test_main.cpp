@@ -169,13 +169,18 @@ uint32_t adjust(size_t n) {
     const uint32_t a = static_cast<uint32_t>((n + 3) & ~static_cast<size_t>(3));
     return a < kMinBlock ? kMinBlock : a;
 }
+// The size a request takes (mapping_search). ESP-IDF's TLSF keeps the
+// rounded size for the block it hands out: on the board a 25,600-byte picture
+// takes a block of 26,624 and a 3,072-byte thumbnail one of 3,200
+// (tmp/memtest/frag-3d4bf56.log, "heapmap").
+uint32_t rounded(uint32_t size) {
+    if (size < static_cast<uint32_t>(kSmall)) return size;
+    const uint32_t round = 1u << (fls(size) - kSlLog2);
+    return (size + round - 1) & ~(round - 1);
+}
 // A block of at least `size` in region r, or -1 (search_suitable_block).
 int32_t find(int r, uint32_t size) {
-    uint32_t want = size;
-    if (want >= static_cast<uint32_t>(kSmall)) {
-        const uint32_t round = 1u << (fls(want) - kSlLog2);
-        want = (want + round - 1) & ~(round - 1);
-    }
+    const uint32_t want = rounded(size);
     int fl, sl;
     mapping(want, fl, sl);
     if (fl >= kFl) return -1;
@@ -196,7 +201,7 @@ int32_t alloc(size_t n) {
         const int32_t i = find(r, size);
         if (i < 0) continue;
         removeFree(i);
-        trim(i, size);
+        trim(i, rounded(size));
         nodes[i].tag = currentTag;
         if (freeBytes < lowest) lowest = freeBytes;
         return i;
@@ -457,9 +462,14 @@ size_t heapModelFree() {
     model::Lock lock;
     return model::freeBytes;
 }
+// The largest request that succeeds, as the board reports it: ESP-IDF's
+// multi_heap_get_info trims the block's fit size by the poisoning overhead
+// (the board's "largest 26,612" is a 26,624-byte block), the model by its
+// charge per block.
 size_t heapModelLargest() {
     model::Lock lock;
-    return model::largest();
+    const size_t fit = model::largest();
+    return fit > charged(0) ? fit - charged(0) : 0;
 }
 void heapModelSplit(size_t piece) {
     model::Lock lock;
@@ -476,6 +486,32 @@ void heapModelSplit(size_t piece) {
         model::pins[model::pinCount++] = k;
         model::insertFree(model::merge(i));
     }
+}
+void heapModelCarve(const size_t* pieces, int count) {
+    model::Lock lock;
+    const uint32_t pin = 64;
+    int32_t keep[64];   // the pieces, out of the free lists while carving goes on (nothing is allocated under the lock)
+    int kept = 0;
+    for (int n = 0; n < count && n < 64 && model::pinCount < 255; n++) {
+        const uint32_t size = static_cast<uint32_t>(pieces[n]) & ~3u;
+        const int32_t i = model::freeLargerThan(size + model::kOverhead + pin + model::kOverhead);
+        if (i < 0) break;
+        model::removeFree(i);
+        model::trim(i, size);   // i keeps `size`, the rest is free
+        const int32_t k = model::nodes[i].nextPhys;
+        if (k >= 0 && model::nodes[k].isFree) {
+            model::removeFree(k);
+            model::trim(k, pin);   // a pin after the piece, then the rest free again
+            model::pins[model::pinCount++] = k;
+        }
+        keep[kept++] = i;
+    }
+    // Whatever else is free is held whole.
+    for (int32_t i = model::freeLargerThan(0); i >= 0 && model::pinCount < 256; i = model::freeLargerThan(0)) {
+        model::removeFree(i);
+        model::pins[model::pinCount++] = i;
+    }
+    for (int n = 0; n < kept; n++) model::insertFree(keep[n]);
 }
 void heapModelUnsplit() {
     model::Lock lock;

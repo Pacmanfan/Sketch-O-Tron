@@ -191,8 +191,20 @@ mark shows while the access point is on. The gear's touch area is
 | From phone | (4, 190, 154 × 46), only with Wi-Fi hardware | upload screen |
 | Next: Style | (162, 190, 154 × 48) primary | `selectArtwork`, Style |
 
-* The image is the stored 160 px picture, loaded once per screen and
-  released when the screen changes, before any processing starts.
+* The image is the stored 160 px picture, read a row at a time into the
+  Style screen's 168 x 120 preview buffer (`Library::loadImageInto`;
+  fitted, never enlarged, on the frame's grey) and shown at 105 %: the
+  Picture, Style and Draw screens share that one 20 KB block, which stays
+  where it is between them, across rebuilds and during conversions,
+  instead of a 25 KB block of the picture's own that was read again on
+  every rebuild and landed in the middle of the block a conversion needs
+  (the board's heap map, tmp/memtest/apmap-3d4bf56.log). A picture is
+  read, and the buffer made, only while the heap is quiet: not while a
+  conversion runs or the Wi-Fi is on, nor in the 2 s after either
+  (`kPictureSettleMs`). While the Wi-Fi is on the buffer is given up. Until
+  the picture can be read its 64 x 48 thumbnail stands in (made from the
+  buffer when it is given up, or the store's cached one), and nothing is
+  read from the store (REQ-CHAT-20261205-017).
 * Empty library: "No pictures yet" and how to add one. "From phone" then
   sits at the primary place.
 
@@ -354,7 +366,7 @@ Full mode keeps its toasts.
 | Application partition left | 175,632 bytes of 2,097,152 | from the above |
 | Static RAM | 79,924 bytes (24.4 %) | `pio run` summary |
 | LVGL pool peak, simulator (64-bit host) | full-mode screens 37,920 B; simple-mode session 37,280 B | `sketch-o-tron-sim screenshots` |
-| Preview memory | the existing 168 × 120 L8 buffer (20 KB), scaled on screen; Picture's 160 px image released before processing | design |
+| Preview memory | the existing 168 × 120 L8 buffer (20 KB), scaled on screen; since REQ-CHAT-20261205-017 it also holds the Picture screen's picture (one block for Picture, Style and Draw) | design |
 | Device LVGL pool | peak 13,884 of 26.6 KB | `firmware/kiosk_check.py` (`lvmem`) on the owner's board |
 | Device preview time per look | 0.9–2.7 s at 160 px, 0.7–1.4 s at 112 px (tap to new preview) | `firmware/kiosk_check.py`; table in `docs/PERFORMANCE.md` |
 | Device free heap | 127 KB after start (card mounted, Wi-Fi off); lowest 8.6–11.8 KB inside conversions (the pipeline's own figure, as in full mode) | `heap` |

@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 #include "common/status.h"
@@ -130,6 +131,36 @@ private:
 
 // Area-averaging resize (reproducible, no ringing).
 Status resizeImage(const GrayImage& src, int w, int h, GrayImage& out);
+
+// resizeImage() a source row at a time, into a rectangle of an existing
+// image: the rows are given top to bottom and each output row is written as
+// soon as it is complete, with the same pixels as resizeImage() (the same
+// sums in the same order). Only the output rows still open are held (two
+// or three when reducing), so a picture can be reduced while it is read
+// from a file or decoded, without ever being in memory whole.
+class RowResizer {
+public:
+    // The source is srcW x srcH; the result fills outW x outH at (ox, oy) of
+    // `out`, which must contain that rectangle. False when it does not, or
+    // when there is no memory for the open rows.
+    bool begin(int srcW, int srcH, GrayImage& out, int ox, int oy, int outW, int outH);
+    // The next source row (srcW bytes). Ignored past the last one.
+    void addRow(const uint8_t* row);
+    bool done() const { return next_ >= srcH_; }
+
+private:
+    struct Acc {
+        double sum, wsum;
+    };
+    void span(int i, double scale, int limit, int& from, int& to) const;
+    GrayImage* out_ = nullptr;
+    int srcW_ = 0, srcH_ = 0, ox_ = 0, oy_ = 0, w_ = 0, h_ = 0;
+    double sx_ = 1, sy_ = 1;
+    int next_ = 0;       // the next source row
+    int firstOpen_ = 0;  // the first output row not yet written
+    int slots_ = 0;
+    std::unique_ptr<Acc[]> acc_;   // slots_ output rows of w_, row y in slot y % slots_
+};
 // quarterTurns clockwise: 0..3.
 Status rotateImage(const GrayImage& src, int quarterTurns, GrayImage& out);
 Status cropImage(const GrayImage& src, int x, int y, int w, int h, GrayImage& out);

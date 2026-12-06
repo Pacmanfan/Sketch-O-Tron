@@ -47,6 +47,22 @@ DecodeMemory estimateDecodeMemory(const uint8_t* data, size_t len);
 Status decodeImage(const uint8_t* data, size_t len, const ResourceLimits& limits, GrayImage& out,
                    ImageInfo* infoOut = nullptr);
 
+// Receives a decoded picture a band of rows at a time, top to bottom.
+class GrayRowSink {
+public:
+    virtual ~GrayRowSink() = default;
+    virtual Status begin(int width, int height) = 0;
+    // `count` rows of `width` bytes each, one after the other.
+    virtual Status rows(const uint8_t* px, int count) = 0;
+};
+// Decodes a baseline JPEG to `sink` a band of rows at a time (8 or 16, the
+// file's block rows): the picture is never in memory whole, the decode needs
+// TJpgDec's 5 KB work area and one band (2.5 KB at 160 px). The pixels are
+// decodeImage()'s. Unsupported, with nothing sent, when the file needs the
+// whole picture: not a JPEG TJpgDec reads, an EXIF turn, or larger than
+// limits.maxNormalizedDim (it would be reduced); decodeImage() then does it.
+// A sink's error ends the decode and is returned.
+Status decodeImageRows(const uint8_t* data, size_t len, const ResourceLimits& limits, GrayRowSink& sink, ImageInfo* infoOut = nullptr);
 // Reference luma (Rec. 601) of an 8-bit RGB triple. The decoder itself uses
 // stb_image's integer form of the same weights, (77 R + 150 G + 29 B) >> 8,
 // which differs from this by at most one level.

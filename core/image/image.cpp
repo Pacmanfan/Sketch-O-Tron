@@ -1,8 +1,10 @@
 #include "image/image.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <new>
 
 #include "common/arena.h"
 #include "common/util.h"
@@ -162,6 +164,69 @@ Status resizeImage(const GrayImage& src, int w, int h, GrayImage& out) {
     }
     out = std::move(dst);
     return Status::Ok();
+}
+
+// The source rows (columns) output row (column) i takes, as resizeImage() has them.
+void RowResizer::span(int i, double scale, int limit, int& from, int& to) const {
+    const double a = i * scale, b = (i + 1) * scale;
+    from = static_cast<int>(a);
+    to = static_cast<int>(std::ceil(b));
+    if (to > limit) to = limit;
+    if (to <= from) to = from + 1;
+}
+
+bool RowResizer::begin(int srcW, int srcH, GrayImage& out, int ox, int oy, int outW, int outH) {
+    if (srcW <= 0 || srcH <= 0 || outW <= 0 || outH <= 0 || ox < 0 || oy < 0 || ox + outW > out.width() || oy + outH > out.height()) return false;
+    out_ = &out;
+    srcW_ = srcW;
+    srcH_ = srcH;
+    ox_ = ox;
+    oy_ = oy;
+    w_ = outW;
+    h_ = outH;
+    sx_ = static_cast<double>(srcW) / outW;
+    sy_ = static_cast<double>(srcH) / outH;
+    next_ = 0;
+    firstOpen_ = 0;
+    // A source row is taken by at most 2 output rows when reducing, by at
+    // most ceil(1 / scale) + 1 when enlarging.
+    slots_ = std::min(outH, sy_ >= 1 ? 3 : static_cast<int>(std::ceil(1.0 / sy_)) + 2);
+    acc_.reset(new (std::nothrow) Acc[static_cast<size_t>(slots_) * static_cast<size_t>(outW)]);
+    return acc_ != nullptr;
+}
+
+void RowResizer::addRow(const uint8_t* row) {
+    const int yy = next_++;
+    if (!acc_ || yy >= srcH_) return;
+    for (int y = firstOpen_; y < h_; y++) {
+        int iy0 = 0, iy1 = 0;
+        span(y, sy_, srcH_, iy0, iy1);
+        if (iy0 > yy) break;
+        if (iy1 <= yy) continue;
+        Acc* a = &acc_[static_cast<size_t>(y % slots_) * static_cast<size_t>(w_)];
+        if (iy0 == yy)
+            for (int x = 0; x < w_; x++) a[x] = Acc{0, 0};
+        // The sums of resizeImage(), term for term.
+        const double y0 = y * sy_, y1 = (y + 1) * sy_;
+        double wy = std::min<double>(yy + 1, y1) - std::max<double>(yy, y0);
+        if (wy <= 0) wy = 1e-6;
+        for (int x = 0; x < w_; x++) {
+            const double x0 = x * sx_, x1 = (x + 1) * sx_;
+            int ix0 = 0, ix1 = 0;
+            span(x, sx_, srcW_, ix0, ix1);
+            for (int xx = ix0; xx < ix1; xx++) {
+                double wx = std::min<double>(xx + 1, x1) - std::max<double>(xx, x0);
+                if (wx <= 0) wx = 1e-6;
+                a[x].sum += row[std::min(xx, srcW_ - 1)] * wx * wy;
+                a[x].wsum += wx * wy;
+            }
+        }
+        if (iy1 - 1 == yy && y == firstOpen_) {
+            uint8_t* dst = &out_->at(ox_, oy_ + y);
+            for (int x = 0; x < w_; x++) dst[x] = static_cast<uint8_t>(clampT(static_cast<int>(a[x].sum / a[x].wsum + 0.5), 0, 255));
+            firstOpen_ = y + 1;
+        }
+    }
 }
 
 Status rotateImage(const GrayImage& src, int quarterTurns, GrayImage& out) {

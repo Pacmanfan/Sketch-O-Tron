@@ -42,6 +42,11 @@ const size_t kMinWorkMemory = 6 * 1024;
 // is not taken at all when it would be smaller than the minimum (the images
 // then come from the heap, as without an arena).
 const size_t kScratchHeapKeep = 14 * 1024;
+// And the least the others are left beside that while a line drawing runs:
+// with the Wi-Fi off the touchscreen's and the console's tasks (a Tier 1
+// arena with 14 KB beside it took the model's heap down to 1,532 bytes
+// with the routes of 214c9e0), with it on the network's share (kWifiHeapKeep).
+const size_t kOthersHeapKeep = 3 * 1024;
 // The other looks' planning (dots, hatch runs, the path's buffers) beside
 // their images: the board went down to 5,584 bytes free with 24 KB here
 // (Pattern of the Celtic Knot, tmp/memtest/looks3-ecdab20.log).
@@ -56,7 +61,18 @@ const size_t kRasterHeapLeast = 24 * 1024;   // and what it settles for rather t
 // is worth taking (reserveScratchFor).
 const size_t kWifiHeapKeep = 8 * 1024;
 const size_t kScratchSlack = 1024;
-const size_t kMinScratch = 24 * 1024;   // the whole arena
+// What the heap keeps (beside the network's share) while the picture is read
+// for framing: a picture that does not fit the arena is read smaller rather
+// than taken from this. With the access point on, a 17 KB picture read into
+// the heap beside the arena took a line drawing down to 3 KB free on the model.
+const size_t kFrameHeapKeep = 8 * 1024;
+// The whole arena, at least: the canvas (160 x 114, 18,240 bytes) and the
+// line stages' least (Tier 5). On the model every look of a sequence of
+// twelve converts with it down to 56 KB free, also with the access point on;
+// with 24 KB, after a few conversions the largest block (a 23 or 22.5 KB
+// class: TLSF lends 23,544 or 22,520 bytes of it) was refused and the line
+// drawing failed.
+const size_t kMinScratch = 20 * 1024;
 const size_t kMinSegment = 12 * 1024;   // one of its blocks (a canvas, a mask, the route's arrays)
 const size_t kSpacerKeep = 8 * 1024;    // free heap left while the arena is placed at the top of its block
 
@@ -735,27 +751,49 @@ void Application::runProcessing() {
             if (withArena) memoryNote = reserveScratchFor(r);
             {
                 const bool inArena = withArena && scratch_.reserved();
-                ScratchScope scope(inArena ? &scratch_ : nullptr, ScratchArena::End::High);
-                // The picture and the canvas made from it are held together
-                // for a moment: when neither the arena nor the heap has room for
-                // the canvas beside the whole picture, the picture is read smaller.
-                const size_t fit = inArena ? sourceRoomBesideCanvas(r) : static_cast<size_t>(-1);
-                r.status = fit == static_cast<size_t>(-1) ? readGrayFile(*p_.fs, r.sourceFile, r.source) : makeError(ErrorCode::OutOfMemory, "");
-                if (r.status.code == ErrorCode::OutOfMemory) {
-                    // No free block holds the whole picture (a heap split by a
-                    // Wi-Fi cycle): it is read smaller, to fit the largest one.
-                    const MemoryInfo mi = p_.system->memory();
-                    const size_t room = fit != static_cast<size_t>(-1) ? fit
-                                        : inArena                        ? scratch_.largestGap()
-                                                                         : (mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0);
-                    r.status = readGrayFileWithin(*p_.fs, r.sourceFile, room, r.source);
-                    if (r.status.ok()) {
-                        memoryNote += std::string(memoryNote.empty() ? "" : " ") + "Memory is low: the picture was read at " +
-                                      std::to_string(r.source.width()) + " x " + std::to_string(r.source.height()) + " px.";
-                        log_.logf(LogLevel::Info, "app", "Picture read at %dx%d (largest free block %u)", r.source.width(), r.source.height(),
-                                  static_cast<unsigned>(inArena ? scratch_.largestGap() : mi.largestBlock));
+                // The picture and the canvas it is framed into are held
+                // together for a moment. The canvas has a fixed size, the
+                // picture can be read smaller: the canvas's room is held first
+                // (where the canvas will go: the arena's bottom, else the
+                // heap's best-fitting block) and the picture takes what is
+                // left, read smaller when no block holds it whole. On the
+                // board, after a Wi-Fi cycle (84 KB free, no block over 21.5
+                // KB), the whole picture took the one block the canvas could
+                // have had and the line drawing failed (tmp/memtest/after-3d4bf56.log).
+                void* canvasRoom = nullptr;
+                {
+                    ScratchScope low(inArena ? &scratch_ : nullptr, ScratchArena::End::Low);
+                    canvasRoom = scratchAllocate(canvasBytesFor(r, r.limits.maxWorkingWidth));
+                }
+                {
+                    ScratchScope scope(inArena ? &scratch_ : nullptr, ScratchArena::End::High);
+                    // Where the picture may go: the arena's largest gap, or a
+                    // heap block while the heap keeps kFrameHeapKeep and the
+                    // network's share. When neither holds it whole it is
+                    // read smaller, to fit the larger of them.
+                    auto room = [&]() -> size_t {
+                        const MemoryInfo mi = p_.system->memory();
+                        if (!mi.available) return static_cast<size_t>(-1);
+                        const size_t keep = kFrameHeapKeep + wifiKeep_.load();
+                        const size_t heapRoom = std::min<size_t>(mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0,
+                                                                 mi.freeHeap > keep ? mi.freeHeap - keep : 0);
+                        return std::max(inArena ? scratch_.largestGap() : 0, heapRoom);
+                    };
+                    const size_t source = static_cast<size_t>(std::max(r.sourceW, 0)) * static_cast<size_t>(std::max(r.sourceH, 0));
+                    r.status = room() >= source ? readGrayFile(*p_.fs, r.sourceFile, r.source) : makeError(ErrorCode::OutOfMemory, "");
+                    if (r.status.code == ErrorCode::OutOfMemory) {
+                        const MemoryInfo mi = p_.system->memory();
+                        const size_t fit = room();
+                        r.status = readGrayFileWithin(*p_.fs, r.sourceFile, fit, r.source);
+                        if (r.status.ok()) {
+                            memoryNote += std::string(memoryNote.empty() ? "" : " ") + "Memory is low: the picture was read at " +
+                                          std::to_string(r.source.width()) + " x " + std::to_string(r.source.height()) + " px.";
+                            log_.logf(LogLevel::Info, "app", "Picture read at %dx%d (room %u, free heap %u, largest block %u)", r.source.width(),
+                                      r.source.height(), static_cast<unsigned>(fit), static_cast<unsigned>(mi.freeHeap), static_cast<unsigned>(mi.largestBlock));
+                        }
                     }
                 }
+                scratchFree(canvasRoom);   // the canvas takes it again at once (the arena's bottom, or the heap's block of its size)
             }
             if (!r.status.ok()) {
                 if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
@@ -882,26 +920,10 @@ size_t Application::canvasBytesFor(const ProcessResult& job, int width) const {
     const double aspect = static_cast<double>(std::max(job.drawWidth - 2 * m0, 1)) / std::max(job.drawHeight - 2 * m0, 1);
     ResourceLimits l = job.limits;
     l.maxWorkingWidth = width;
-    const FramePlacement p = framePlacement(std::max(job.sourceW, 1), std::max(job.sourceH, 1), job.settings, aspect, l);
+    ConversionSettings s = job.settings;   // the line drawing frames at its own detail (pipeline: lineFraming)
+    if (s.algorithm() == Algorithm::LineDrawing) s.set(Param::Detail, kLineDrawingDetail);
+    const FramePlacement p = framePlacement(std::max(job.sourceW, 1), std::max(job.sourceH, 1), s, aspect, l);
     return (static_cast<size_t>(p.canvasW) * static_cast<size_t>(p.canvasH) + 7) & ~static_cast<size_t>(7);
-}
-
-// How large the picture may be read so that its canvas still finds room
-// beside it, or -1 when the whole picture fits: in the arena (the picture at
-// one end of a block, the canvas in the rest of it or in another block) or,
-// for the canvas, in the heap.
-size_t Application::sourceRoomBesideCanvas(const ProcessResult& job) const {
-    const size_t none = static_cast<size_t>(-1);
-    if (job.sourceW <= 0 || job.sourceH <= 0 || job.vector) return none;
-    const size_t source = (static_cast<size_t>(job.sourceW) * static_cast<size_t>(job.sourceH) + 7) & ~static_cast<size_t>(7);
-    const size_t canvas = canvasBytesFor(job, job.limits.maxWorkingWidth);
-    size_t first = 0, second = 0;
-    scratch_.twoLargestGaps(first, second);
-    const MemoryInfo mi = p_.system->memory();
-    const bool heapHoldsCanvas = mi.available && mi.largestBlock >= canvas + kScratchSlack;
-    if (first >= source + canvas + 64 || (first >= source + 32 && (second >= canvas + 32 || heapHoldsCanvas))) return none;
-    if (first < canvas + 64 + 4096) return none;   // too little to be worth it: the reading's own fallback decides
-    return first - canvas - 64;
 }
 
 std::string Application::reserveScratchFor(ProcessResult& job) {
@@ -967,7 +989,7 @@ std::string Application::reserveScratchFor(ProcessResult& job) {
         // The network's share makes the arena smaller, but not below the least
         // worth taking: without an arena the line drawing cannot be made.
         const size_t want = need(job.limits.maxWorkingWidth);
-        size_t target = std::min(room(kScratchHeapKeep + network), want);
+        size_t target = std::min(room(kScratchHeapKeep + std::max(kOthersHeapKeep, network)), want);
         if (target < kMinScratch + kScratchSlack) target = std::min({room(kScratchHeapKeep), want, kMinScratch + kScratchSlack});
         take(target);
         return std::string();

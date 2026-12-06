@@ -337,9 +337,18 @@ void Ui::build() {
     dscs_.clear();
     for (auto& l : live_) l = nullptr;
     previewImg_ = nullptr;
-    // The preview bitmap is only kept while a screen shows it.
+    // The Picture screen's picture is in the preview bitmap only while that
+    // screen shows it: the others draw their previews into it.
+    if (current_ != Screen::KioskPicture) {
+        kioskPicId_.clear();
+        kioskThumb_.clear();
+        kioskThumbId_.clear();
+        kioskPicWaiting_ = false;
+    }
+    // The preview bitmap is only kept while a screen shows it (the kiosk's
+    // Picture, Style and Draw screens share it: one block that stays put).
     if (current_ != Screen::Convert && current_ != Screen::Prepare && current_ != Screen::Wizard && current_ != Screen::KioskStyle &&
-        current_ != Screen::KioskDraw && current_ != Screen::KioskDrawing)
+        current_ != Screen::KioskDraw && current_ != Screen::KioskDrawing && current_ != Screen::KioskPicture)
         preview_.clear();
     statusIcons_ = nullptr;
     body_ = nullptr;
@@ -456,6 +465,14 @@ void Ui::tick() {
     if (now - lastLiveMs_ >= 200) {
         lastLiveMs_ = now;
         refreshLive();
+        // The Picture screen: its picture once the heap is quiet, its buffer
+        // given up when the Wi-Fi comes on. (Followed on every screen: a
+        // Wi-Fi switched off on the phone screen is still settling when
+        // Picture opens.)
+        const bool allowed = kioskPictureAllowed();
+        if (current_ == Screen::KioskPicture && !modal_ && !pressed &&
+            ((kioskPicWaiting_ && allowed) || (!preview_.empty() && app_.networkStatus().active)))
+            build();
     }
 
     // Backlight: dim after the configured idle time; drawing continues regardless.
