@@ -884,3 +884,22 @@ With WORK-000104 (the card):
 11. For the LVGL pool (`work_mem_int`, 28,672 B static): `lvmem` after
     `screen N` for every screen (and with a modal open). The largest
     "max used" plus 4 KB is the size to propose.
+
+### 16.8 Proposed, not done (needs an owner decision, a board figure or another request's files)
+
+Ordered by the bytes they would give. Figures are estimates from the code
+and the build configuration, not measurements.
+
+| Proposal | Estimate | Why it is not done here |
+|---|---|---|
+| **Rebuild the framework libraries with a project sdkconfig** (pioarduino `custom_sdkconfig`). Items: FAT with 512-byte sectors and no per-file cache (`CONFIG_WL_SECTOR_SIZE_512`, `CONFIG_FATFS_PER_FILE_CACHE=n`); Bluetooth off (`CONFIG_BT_ENABLED=n`, its 4.5 KB of static data); smaller lwIP windows (`TCP_SND_BUF`/`TCP_WND` 5,744 → 2,920); fewer sockets; the esp_timer and event task stacks sized to their measured use | card mount 22.8 KB → about 3 KB; −4.5 KB static; up to −11 KB per busy connection; a few KB of stacks | Changes the build of every library and the build time, and needs network access the first time. Needs an ADR and the owner. |
+| **Streaming JPEG decode** (ChaN's TJpgDec, portable C, about 3.1 KB of work area) writing luma straight into the gray output. stb stays as the fallback for progressive files. | a phone picture at 160 × 160: peak about 82 KB → about 29 KB (plus the upload) | `core/image/decode.*` belongs to REQ-CHAT-20261205-017; proposed to it. |
+| **The browser always re-encodes for the device.** `fitForDevice` sends a PNG of up to 160 px and 64 KB unchanged, and stb then inflates 160 × 160 × 4 = 102 KB. | −70 KB peak for such an upload | `ui/web/app.js`; proposed to REQ-CHAT-20261205-017. |
+| **LVGL pool** (`LV_MEM_SIZE`, 28,672 B static): the largest `max used` over all screens plus 4 KB | about −8 to −12 KB static, if the recorded 15 KB peak holds | Needs `lvmem` on every screen on the board (§16.7 step 11). Too small a pool restarts the device. |
+| **The radio's task stack** (ESP-IDF's 6,656 B, sized for WPA3, which an open access point does not use) | about −2 KB while the access point is on | Needs `tasks` with the access point on (§16.7 step 7). |
+| **async_tcp 8 → 6 KB; static receive buffers 3 → 2** | −2 KB kept; −1.6 KB while on | Needs §16.7 step 7. |
+| **Card file slots 3 → 2** | −4.5 KB per mount | Needs `sd`'s `most at once` (§16.7 step 10). |
+| **Preview drawn in strips** into the display's draw buffer instead of a 168 × 120 picture | −20,160 B while the full-mode Convert screen exists | `ui/cyd/ui_work.cpp` was offered by REQ-CHAT-20261205-017 after its commit; not started. |
+| **Library entries without their full conversion settings** (`ArtworkMeta` keeps a 200 B `ConversionSettings`; read from the file when needed) | 200 B per picture (12.8 KB at the 64-picture maximum) | A change across the library, the API and the UI; worth it only with many pictures. |
+| **sot-process stack made once** (static or at boot) | removes the need for one free 12 KB block per conversion, but costs 12 KB at all times | Rejected for now: REQ-CHAT-20261205-017 starts the task before it reserves its arena, which serves the same end without the idle cost. |
+| **The 32-bit-only IRAM region** (about 36 KB, unused) | up to 36 KB for word-only buffers | No current buffer qualifies: REQ-CHAT-20261205-017's arrays use `memcpy` and byte rows. ESP-IDF's "IRAM as 8-bit" option is unsafe and needs the rebuild above. |
