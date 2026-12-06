@@ -31,8 +31,9 @@ Options:
                                   board set it with the touchscreen at the top-left corner)
     --port /dev/ttyUSB0           serial port
 
-Opening the serial port restarts the board, so the origin has to be set again
-at the start of each session. The speed test changes the motion settings for
+The script connects to the running board without restarting it
+(firmware/devtool.py, SOT-DIAG-002), so an origin that is set stays set; it asks
+for one when there is none. The speed test changes the motion settings for
 each shape and restores them at the end.
 """
 import argparse
@@ -54,16 +55,16 @@ SESSION = "machine-test"
 # ---- links -----------------------------------------------------------------------------------------------
 
 class SerialLink:
-    """The board's serial console (firmware/devtool.py). Opening the port restarts the board."""
+    """The board's serial console (firmware/devtool.py). Connecting leaves the board running."""
 
     def __init__(self, port):
         sys.path.insert(0, HERE)
         from devtool import Device
         self.name = "serial " + port
         self.dev = Device(port)
-        boot = self.dev.read_for(12, until=b"ready:")
-        if "ready:" not in boot:
-            print("note: no start-up line seen; the board may not have restarted")
+        if self.dev.restarted:
+            print("note: the board restarted when the port was opened (it should not: firmware/devtool.py); waiting for it to start")
+            self.dev.read_for(12, until=b"ready:")
 
     def api(self, method, path, body=None, timeout=15.0):
         return self.dev.api(method, path, body, timeout)

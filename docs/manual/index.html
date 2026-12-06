@@ -495,7 +495,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;color:v
 <p>One drawing unit is a fixed number of motor half-steps: <b>steps per unit</b>, set for X and Y separately. With the standard gears, 4 half-steps is about a quarter of a millimetre. Both axes should give the same distance per unit, or circles come out as ovals. The aspect test below sets this without a ruler.</p>
 <p><b>Millimetres per unit</b> (Settings, Machine, page 3) turns shape sizes in millimetres into units. It starts at 0.250, which is an estimate. To set it, draw a <b>40 mm circle</b> (Manual, Shape), measure its width with a ruler, and multiply the value by your measurement ÷ 40. For example, a circle that comes out 41 mm wide at 0.250 gives 0.256. Each press of − or + changes it by 0.005. Changing it does not move the origin.</p>
 <h3>5. Machine tests</h3>
-<p>Three test drawings show how well the machine draws. They start and end at the origin and draw the same small corner mark at the inner corner of the edge safe zone, so if any steps are lost on the way, the mark comes out doubled. They are run from a computer connected by USB (the script restarts the board, so you set the origin first):</p>
+<p>Three test drawings show how well the machine draws. They start and end at the origin and draw the same small corner mark at the inner corner of the edge safe zone, so if any steps are lost on the way, the mark comes out doubled. They are run from a computer connected by USB (the script does not restart the board; it asks you to set the origin when none is set):</p>
 <pre><code>~/.platformio/penv/bin/python firmware/machine_test.py</code></pre>
 <div class="tablewrap"><table>
   <tr><th>Test</th><th>What it draws</th><th>What you look for</th></tr>

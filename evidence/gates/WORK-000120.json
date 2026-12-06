@@ -1,0 +1,35 @@
+{
+ "work": "WORK-000120",
+ "runs": [
+  {
+   "at": "2026-12-06T18:22:02.540022+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000120",
+   "request": "2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.md",
+   "request_id": "REQ-CHAT-20261206-003",
+   "request_fingerprint": "74f29ec286e5fc673ad833d58bbeda235bbba1571a74b14406a65db4711f2d5f",
+   "request_code_paths": [
+    "firmware/devtool.py",
+    "firmware/kiosk_check.py",
+    "firmware/machine_test.py",
+    "firmware/mcp_check.py",
+    "firmware/tests/test_devtool.py",
+    "platformio.ini"
+   ],
+   "test_runs": [
+    "20261206T131841-1909592"
+   ],
+   "evidence": [
+    "VER-000125"
+   ],
+   "head": "ccff5aa93a179cc15aee813628048d5e00c4a8e9",
+   "agent_id": "agent-dev-20261205143522-fd5e1a",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

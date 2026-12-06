@@ -28,6 +28,11 @@ the motors never move.
 
     ~/.platformio/penv/bin/python firmware/mcp_check.py [--model] [--seconds 3] [--rates 250,500,...]
 
+It RESTARTS the board first: the test changes screens and taps, and that must
+not reach a board somebody is using. It asks the board before that and does
+nothing while it is in use or does not answer (exit code 3); --force restarts
+it all the same (firmware/devtool.py, SOT-DIAG-002).
+
 Writes tmp/mcp_check.tsv and tmp/mcp_check.log. Results: docs/PERFORMANCE.md.
 """
 import argparse
@@ -37,16 +42,17 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from devtool import Device  # noqa: E402
+from devtool import fresh_or_exit  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--model", action="store_true", help="register model instead of the chip (scheduling only)")
 ap.add_argument("--seconds", type=int, default=3)
 ap.add_argument("--rates", default="250,500,1000,1500,2000,3000")
 ap.add_argument("--patterns", default="xy,alt")
+ap.add_argument("--force", action="store_true", help="restart the board even when it is in use or does not answer")
 args = ap.parse_args()
 
-dev = Device()
+dev = fresh_or_exit(args.force)   # a restart; refused while the board is in use
 log = []
 
 
@@ -74,7 +80,6 @@ def wait_result(mark, timeout):
 
 
 def start_test(rate, pattern):
-    dev.raw = getattr(dev, "raw", b"")
     mark = len(dev.raw)
     dev.cmd("mcptest %d %d %s%s" % (rate, args.seconds, pattern, " model" if args.model else ""), accept=lambda ln: ln.startswith("mcptest "))
     return mark

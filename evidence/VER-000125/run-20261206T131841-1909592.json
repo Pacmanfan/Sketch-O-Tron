@@ -1,0 +1,212 @@
+{
+ "run_id": "20261206T131841-1909592",
+ "runner_version": 2,
+ "started_at": "2026-12-06T18:19:41.597695+00:00",
+ "wall_seconds": 59.8,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.md",
+ "changed": [
+  "README.md",
+  "docs/BUILD_AND_TEST.md",
+  "docs/CYD_CONFIGURATION.md",
+  "docs/PERFORMANCE.md",
+  "docs/build/index.html",
+  "docs/manual/index.html",
+  "docs/requirements/requirements.txt",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/devtool.py",
+  "firmware/kiosk_check.py",
+  "firmware/machine_test.py",
+  "firmware/mcp_check.py",
+  "firmware/tests/test_devtool.py",
+  "platformio.ini",
+  "requests/inbox/2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.json",
+  "requests/inbox/2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.md",
+  "requests/processing/2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.json",
+  "requests/processing/2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.md",
+  "work/active/WORK-000120-devtool-py-opens-the-serial-port-without.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "ccff5aa93a179cc15aee813628048d5e00c4a8e9",
+ "describe": "ccff5aa",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 16,
+  "diff_sha256": "bba569c3abc8a431404f65bfc1c393f9935c454b85e20a6eac89c436a2ef0227",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "444761a0c68255b7bc513794d183f3dd352efc39fa5352908d1567015720bdb6",
+  "config_sha256": "f3b5dc0cb6e9bd78e0bf9a3682c611af255a096c1504af8da8d3208d8e47d1d5",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/req018-debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-06-firmware-devtool-py-restarts-t-req-chat-20261206-003.md",
+ "request_fingerprint": "74f29ec286e5fc673ad833d58bbeda235bbba1571a74b14406a65db4711f2d5f",
+ "request_code_paths": [
+  "firmware/devtool.py",
+  "firmware/kiosk_check.py",
+  "firmware/machine_test.py",
+  "firmware/mcp_check.py",
+  "firmware/tests/test_devtool.py",
+  "platformio.ini"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11918086814694107,
+   "wall": 0.11918086814694107,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 1.1694542311597615,
+   "wall": 1.1694542311597615,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.216007845941931,
+   "wall": 0.216007845941931,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2667929050512612,
+   "wall": 0.2667929050512612,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 58.57696654996835,
+   "wall": 58.57696654996835,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source firmware/devtool.py (+5)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/41-1909592/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 1.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/41-1909592/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/41-1909592/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/41-1909592/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 58.58,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/41-1909592/005/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

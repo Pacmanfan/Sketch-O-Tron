@@ -25,7 +25,8 @@ More screenshots and CAD renderings: `docs/GALLERY.md`. The website is built fro
 cmake -S . -B build/debug -G Ninja && cmake --build build/debug
 build/debug/sketch-o-tron-sim --wifi      # touchscreen + virtual Etch A Sketch; browser UI on http://127.0.0.1:8080/
 ctest --test-dir build/debug --output-on-failure
-pio run -t upload --upload-port /dev/ttyUSB0     # firmware for the board (docs/BUILD_AND_TEST.md: other panels, -e cyd-i2c100)
+pio run -t upload --upload-port /dev/ttyUSB0     # firmware for the board (docs/BUILD_AND_TEST.md: other panels, -e cyd-i2c100).
+                                                 # It restarts the board: on one in use, firmware/devtool.py busy first
 ```
 
 Use: pick artwork, convert it, look at the path the stylus will really draw (including the lines that join separate parts), save the job, shake the Etch A Sketch to erase it, jog to the start, set the origin, draw.

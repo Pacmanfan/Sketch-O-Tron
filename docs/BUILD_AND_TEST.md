@@ -76,7 +76,8 @@ its partition; an image that does not fit is deleted and the build fails.
 A firmware with a different partition table erases the internal store when
 it is flashed: move it first with `firmware/flash_layout.py migrate`
 (`docs/CYD_CONFIGURATION.md`, "Flash layout"). The test suite `sot_firmware`
-(`firmware/build_check.py`) runs the tests of these tools
+(`firmware/build_check.py`) runs the tests of these tools and of the device
+helper's handling of the serial port (`firmware/tests/test_devtool.py`, below)
 (`python3 -m unittest discover -s firmware/tests`) before it builds;
 `PLATFORMIO_BUILD_DIR=build/<name>-pio` keeps a build out of the shared
 `build/pio` tree.
@@ -85,6 +86,28 @@ it is flashed: move it first with `firmware/flash_layout.py migrate`
 original contents of the development board is in
 `hardware/backup/cyd-original-flash-4MB.bin`; restore it with
 `esptool --port /dev/ttyUSB0 write-flash 0 hardware/backup/cyd-original-flash-4MB.bin`.
+
+**Flashing restarts the board, and a restart ends a drawing for good.**
+`pio run -t upload` and every `esptool` command, also `read-flash` for a
+backup, put the chip into its boot loader through its reset line. Nothing in
+this repository can prevent that, and an interrupted drawing is never resumed
+(SOT-PROD-004). So ask the board first, and flash only when it says idle:
+
+```bash
+~/.platformio/penv/bin/python firmware/devtool.py busy && pio run -t upload --upload-port /dev/ttyUSB0
+```
+
+`devtool.py busy` connects without restarting the board (next section),
+calls `GET /status` once and prints one line: `idle` or `IN USE (...)` with
+the reasons, the job's state, name and progress, the motion state, whether a
+conversion is running, how long the answer took, and whether the board was
+seen restarting when the port was opened. Its exit code is 0 when the board
+is idle, 1 when it is in use and 2 when it did not answer within 20 s, which
+is to be treated as in use. In use means: a job is being imported or
+converted, is prepared or ready to draw, is being drawn or is paused; the
+machine is moving (also a jog or a shape from the Manual screen); or a
+conversion is running. A finished, stopped, interrupted or failed job and an
+empty workspace are idle.
 
 Board-specific settings (panel type, rotation, colour order, touch mapping)
 are build flags described in `docs/CYD_CONFIGURATION.md`.
@@ -166,9 +189,74 @@ the size of its class: on the board a 25,600-byte picture takes a block of
 26,624 and a 3,072-byte thumbnail one of 3,200.
 
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
-wraps it: `boot`, `cmd`, `api`, and `bench`, which converts every sample
-with every built-in profile on the device and prints time and heap.
-Opening the serial port resets the board.
+wraps it:
+
+| Command | What it does | The board |
+|---|---|---|
+| `busy` | says whether the board is in use; exit code 0 idle, 1 in use, 2 no answer ("Firmware", above) | keeps running |
+| `cmd "<console command>"` | sends one console command and prints its reply | keeps running |
+| `api <METHOD> <path> [json]` | one API call, as the browser makes it | keeps running |
+| `boot [seconds]` | prints the start-up log (8 s unless said) | **restarts** |
+| `bench` | converts every sample with every built-in profile on the device and prints time and heap | **restarts** first, so that the lowest free heap is the run's own |
+| `dense [wifi\|nowifi] [artwork]` | every algorithm and style at its densest settings | **restarts**, and once more when it has to switch the access point |
+
+Connecting does not restart the board (SOT-DIAG-002). The ESP32's automatic
+reset circuit sits between the USB-serial bridge's DTR and RTS lines and the
+chip's EN (reset) and IO0 (boot mode) pins:
+
+| DTR | RTS | The chip |
+|---|---|---|
+| asserted | asserted | runs (a port that is open) |
+| released | released | runs (a port that is closed) |
+| released | asserted | **held in reset** |
+| asserted | released | IO0 low: the boot loader, if it is reset now |
+
+Linux asserts both lines when the port is opened and, with HUPCL set (the
+default, and set on `/dev/ttyUSB0`), releases both when it is closed. Each
+time the CH340's driver changes both in one request (`ch341_dtr_rts()`), so
+neither an open nor a close passes through the reset state. pyserial then
+applies its own `dtr` and `rts` settings, DTR first, each in a request of its
+own. Until 2026-12-06 the tool set both to false before `open()`, meaning to
+keep its hands off the lines: pyserial released DTR while RTS was still
+asserted, and the board restarted on every open, also for `cmd` and `api`
+(REQ-CHAT-20261206-003; it ended a drawing). Now the port is opened with both
+asserted (`open_port()`), which changes nothing, and the lines are driven in
+one place only, `Device.reset()`: DTR is released for 0.15 s while RTS stays
+asserted, so IO0 stays high and the firmware starts, not the boot loader.
+
+Measured on the board on 2026-12-06 (firmware 88cbcf7, by the session that
+found the defect, with pyserial's plain `serial.Serial(port, 115200)`, which
+leaves the lines as `open_port()` does): 8 of 8 opens left the board running,
+the first `GET /status` answered in 0.10 s and the workspace's selection,
+held in RAM only, was kept. With the old settings the first call took 6.7 s
+and a `ready:` line followed every open. A close after the plain open did
+not restart the board either.
+
+`boot`, `bench` and `dense`, and the scripts `firmware/kiosk_check.py` and
+`firmware/mcp_check.py`, restart the board on purpose: their figures are
+taken from a fresh start. They ask the board first, as `busy` does, and do
+nothing (exit code 3, "NOT RESTARTED") while it is in use or does not
+answer; `--force` restarts it all the same. `firmware/machine_test.py`
+connects without a restart, so an origin that is set stays set. In a script,
+`Device()` connects, `Device(reset=True)` and `Device.reset()` restart
+without asking, and `fresh()` asks first and raises `BoardInUse`.
+`Device.restarted` is true when the boot ROM's first line (`rst:0x...`) was
+read just after the open: `busy` then prints THE BOARD RESTARTED WHEN THE
+PORT WAS OPENED, and `cmd` and `api` print a warning.
+
+Other programs drive the lines their own way. `esptool` and `pio run -t
+upload` always restart the board. `pio device monitor` opens the port as
+pyserial does by default, with both lines asserted, unless `--dtr`, `--rts`,
+`monitor_dtr` or `monitor_rts` say otherwise (`platformio.ini` sets none);
+that is read from PlatformIO's code, not measured on the board.
+
+`firmware/tests/test_devtool.py` (no board, no serial port) drives the tool
+against a serial object that changes the two lines in pyserial's and Linux's
+order and a board that restarts whenever they pass through the reset state.
+It checks that an open and a close leave the board running, that the old
+settings restarted it, that a reset is one pulse on DTR which never selects
+the boot loader, what counts as in use, `busy`'s exit codes, and that the
+restarting commands ask first and refuse.
 
 ## Tests
 

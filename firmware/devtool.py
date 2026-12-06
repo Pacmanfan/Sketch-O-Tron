@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """Sketch-O-Tron — serial helper for the real device (bring-up and measurement).
 
-    python3 firmware/devtool.py boot                 reset and print the boot log
+    python3 firmware/devtool.py busy                 is the board in use? One line and an exit
+                                                     code: 0 idle, 1 in use (drawing, moving,
+                                                     processing, or a job is prepared), 2 no
+                                                     answer. Run it before every flash.
     python3 firmware/devtool.py cmd "heap"           send one console command
     python3 firmware/devtool.py api GET /status      call the device API over serial
-    python3 firmware/devtool.py bench                run every built-in profile on the
-                                                     device and report time and heap
+    python3 firmware/devtool.py boot [seconds]       RESTART the board and print the boot log
+    python3 firmware/devtool.py bench                RESTART the board, then run every built-in
+                                                     profile on it and report time and heap
     python3 firmware/devtool.py dense [wifi|nowifi] [artwork]
-                                                     every algorithm and style at its
-                                                     densest settings (the worst case for
-                                                     memory); switches the access point as
-                                                     asked and leaves it that way
+                                                     RESTART the board, then every algorithm
+                                                     and style at its densest settings (the
+                                                     worst case for memory); switches the
+                                                     access point as asked and leaves it so
+
+busy, cmd and api connect to the running board and leave it running (SOT-DIAG-002). boot,
+bench and dense restart it; they ask the board first and refuse (exit code 3) while it is in
+use or does not answer. --force after the command's name restarts it all the same. A restart
+ends a drawing for good: it is never resumed (SOT-PROD-004). Flashing (esptool, `pio run -t
+upload`) always restarts the board, whatever this tool does: run `busy` first and flash only
+when it says idle.
 
 Needs pyserial (it ships with PlatformIO: ~/.platformio/penv/bin/python).
 """
@@ -18,28 +29,83 @@ import json
 import sys
 import time
 
-import serial
-
 PORT = "/dev/ttyUSB0"
+BAUD = 115200
+RESET_PULSE_S = 0.15     # how long EN is held low for a restart
+STATUS_TIMEOUT_S = 20.0  # how long the board is given to answer "are you in use?"
+BOOT_MARK = b"rst:0x"    # in the boot ROM's first line, printed whenever the chip leaves reset
+
+# The ESP32's automatic reset circuit: two transistors between the USB-serial
+# bridge's DTR and RTS lines and the chip's EN (reset) and IO0 (boot mode) pins.
+#
+#   DTR asserted, RTS asserted     EN high, IO0 high   runs (an open port)
+#   DTR released, RTS released     EN high, IO0 high   runs (a closed port)
+#   DTR released, RTS asserted     EN LOW              held in reset
+#   DTR asserted, RTS released     IO0 LOW             boot loader at the next reset
+#
+# Linux asserts both lines when a port is opened and, with HUPCL set (the
+# default), releases both when it is closed; each time the driver changes both
+# in one request to the bridge, so neither passes through a reset state.
+# pyserial then applies its own `dtr` and `rts` settings one after the other,
+# DTR first. Until 2026-12-06 this tool set dtr = False and rts = False before
+# open(): pyserial released DTR while RTS was still asserted, and the board
+# restarted on every open (REQ-CHAT-20261206-003: it ended a drawing). So the
+# port is opened with both lines asserted, which changes nothing, and a
+# restart is one deliberate pulse on DTR (Device.reset()).
+
+
+def line_state(dtr, rts):
+    """What the reset circuit does for these line settings: "reset", "bootloader" or "run"."""
+    if not dtr and rts:
+        return "reset"
+    if dtr and not rts:
+        return "bootloader"
+    return "run"
+
+
+def open_port(port=PORT, serial_module=None):
+    """Opens the board's serial port without restarting the board."""
+    if serial_module is None:
+        import serial as serial_module   # pyserial
+    s = serial_module.Serial()
+    s.port = port
+    s.baudrate = BAUD
+    s.timeout = 0.05
+    s.dtr = True    # both asserted, as the open itself leaves them: pyserial changes nothing
+    s.rts = True
+    s.open()
+    return s
 
 
 class Device:
-    def __init__(self, port=PORT, reset=False):
-        # Open with DTR/RTS released: asserting them resets the ESP32.
-        self.s = serial.Serial()
-        self.s.port = port
-        self.s.baudrate = 115200
-        self.s.timeout = 0.05
-        self.s.dtr = False
-        self.s.rts = False
-        self.s.open()
+    def __init__(self, port=PORT, reset=False, opener=None):
+        """Connects to the board. It keeps running unless reset is asked for.
+
+        `restarted` says whether the board was seen starting just after the
+        port was opened without a reset: it never should be (line_state())."""
+        self.raw = b""   # what cmd() read, kept for crash diagnosis (trouble())
+        self.restarted = False
+        self.s = (opener or open_port)(port)
         if reset:
-            self.s.rts = True
-            time.sleep(0.15)
-            self.s.rts = False
+            self.reset()
         else:
             time.sleep(0.2)
+            self.restarted = BOOT_MARK in self.s.read(4096)   # the boot ROM's first line
             self.s.reset_input_buffer()
+
+    def reset(self):
+        """Restarts the board, whatever it is doing. The only place this tool
+        does: EN is held low (DTR released while RTS stays asserted), then let
+        go with IO0 high, so the firmware starts, not the boot loader. What the
+        board prints while starting stays in the input for read_for()."""
+        self.s.rts = True
+        self.s.dtr = False
+        time.sleep(RESET_PULSE_S)
+        self.s.dtr = True
+
+    def close(self):
+        """Closes the port. The operating system releases both lines together: the board keeps running."""
+        self.s.close()
 
     def read_for(self, seconds, until=None):
         end, buf = time.time() + seconds, b""
@@ -61,7 +127,7 @@ class Device:
         while time.time() < end:
             chunk = self.s.read(4096)
             buf += chunk
-            self.raw = (getattr(self, "raw", b"") + chunk)[-200000:]   # kept for crash diagnosis
+            self.raw = (self.raw + chunk)[-200000:]
             for ln in buf.decode("utf-8", "replace").split("\n")[:-1]:
                 ln = ln.strip()
                 if ln and accept(ln):
@@ -70,7 +136,7 @@ class Device:
 
     def trouble(self):
         """Lines of the captured serial text that indicate a crash or restart."""
-        text = getattr(self, "raw", b"").decode("utf-8", "replace")
+        text = self.raw.decode("utf-8", "replace")
         return [ln.strip() for ln in text.split("\n") if any(k in ln for k in ("abort()", "Guru", "FATAL", "Backtrace", "rst:0x", "assert"))]
 
     def api(self, method, path, body=None, timeout=10.0):
@@ -94,6 +160,93 @@ class Device:
                 return ws, time.time() - t0
             time.sleep(0.2)
         return None, timeout
+
+
+# GET /status values that mean nothing is lost by a restart. Everything else,
+# and a value this tool does not know, counts as in use.
+IDLE_JOB_STATES = ("empty", "completed", "stopped", "fault", "interrupted")
+IDLE_MOTION_STATES = ("idle", "uninitialized", "fault")
+
+
+class BoardInUse(Exception):
+    """A restart was asked for while the board is in use or does not answer."""
+
+
+def in_use(status):
+    """Why a restart would cost something now: a list of reasons, empty when
+    the board is idle. `status` is the reply to GET /status. A job that is
+    being imported, converted, prepared, ready, drawn or paused, a moving
+    machine and a conversion in progress count; so does no answer."""
+    if not isinstance(status, dict):
+        return ["no answer"]
+    job, motion, ws = (status.get(k) if isinstance(status.get(k), dict) else {} for k in ("job", "motion", "workspace"))
+    reasons = []
+    if job.get("state") not in IDLE_JOB_STATES:
+        reasons.append("job %s" % job.get("state", "state unknown"))
+    if motion.get("state") not in IDLE_MOTION_STATES:
+        reasons.append("motion %s" % motion.get("state", "state unknown"))
+    if ws.get("processing") is not False:
+        reasons.append("processing" if ws.get("processing") is True else "processing unknown")
+    return reasons
+
+
+def ask_status(dev, timeout=None):
+    """GET /status, as the browser polls it: (the document or None, seconds the answer took)."""
+    t0 = time.time()
+    code, status = dev.api("GET", "/status", timeout=STATUS_TIMEOUT_S if timeout is None else timeout)
+    return (status if code == 200 and isinstance(status, dict) else None), time.time() - t0
+
+
+def busy(dev, timeout=None, out=print):
+    """Says in one line whether the board is in use. Returns the exit code: 0 idle, 1 in use, 2 no answer."""
+    status, took = ask_status(dev, timeout)
+    opened = "THE BOARD RESTARTED WHEN THE PORT WAS OPENED" if dev.restarted else "no restart seen on open"
+    if status is None:
+        out("NO ANSWER from the board in %.0f s: treat it as in use | %s" % (took, opened))
+        return 2
+    reasons = in_use(status)
+    job, motion, ws = (status.get(k) if isinstance(status.get(k), dict) else {} for k in ("job", "motion", "workspace"))
+    progress = job.get("progress") if isinstance(job.get("progress"), dict) else {}
+    out("%s | job %s %r %s%% | motion %s | processing %s | first call %.2f s%s | %s" % (
+        "IN USE (%s)" % ", ".join(reasons) if reasons else "idle", job.get("state"), job.get("name"), progress.get("percent"),
+        motion.get("state"), {True: "yes", False: "no"}.get(ws.get("processing"), "unknown"), took,
+        " (slow: did the board restart?)" if took > 2 else "", opened))
+    return 1 if reasons else 0
+
+
+def fresh(port=PORT, force=False, wait=14.0, until=b"ready:", opener=None):
+    """A connection to the board just after a restart, for a run that has to
+    start from power-on. The board is asked first: BoardInUse is raised, and
+    the board left alone, while it is in use or does not answer, unless
+    `force`. What it printed while starting is in `boot_log`."""
+    dev = Device(port, opener=opener)
+    if not force:
+        reasons = in_use(ask_status(dev)[0])
+        if reasons:
+            dev.close()
+            raise BoardInUse(", ".join(reasons))
+    dev.reset()
+    dev.boot_log = dev.read_for(wait, until=until)
+    return dev
+
+
+def fresh_or_exit(force=False, **kw):
+    """fresh() for a command line: a refusal is printed and ends the program with exit code 3."""
+    try:
+        return fresh(force=force, **kw)
+    except BoardInUse as e:
+        print("NOT RESTARTED: the board %s. A restart would end what it is doing for good.\n"
+              "Wait until `devtool.py busy` says idle, or add --force to restart it all the same."
+              % ("does not answer" if str(e) == "no answer" else "is in use (%s)" % e))
+        sys.exit(3)
+
+
+def connect():
+    """A connection for a command that leaves the board running; says so if it did not."""
+    dev = Device()
+    if dev.restarted:
+        print("WARNING: the board restarted when the port was opened (the reset circuit: line_state() in firmware/devtool.py)", file=sys.stderr)
+    return dev
 
 
 def bench(dev):
@@ -146,16 +299,14 @@ COMPATIBLE = {("threshold", "raster"), ("threshold", "connected"), ("threshold",
               ("grayscale", "sketch"), ("grayscale", "outline_shade"), ("line_drawing", "outline")}
 
 
-def dense(want_wifi=True, pick=""):
+def dense(want_wifi=True, pick="", force=False):
     """Converts every artwork with every algorithm and style at the densest settings."""
-    d = Device(reset=True)
-    d.read_for(14, until=b"ready:")
+    d = fresh_or_exit(force)
     time.sleep(1.5)
     if bool(d.api("GET", "/status")[1].get("network", {}).get("active")) != want_wifi:
         d.api("PUT", "/settings", {"network": {"ap_enabled": want_wifi}}, timeout=20)
         time.sleep(4)
-        d.s.close()
-        d = Device(reset=True)          # from a fresh start, so the minimum heap is this run's own
+        d.reset()                       # from a fresh start, so the minimum heap is this run's own
         d.read_for(14, until=b"ready:")
         time.sleep(6)
     print("access point:", d.api("GET", "/status")[1].get("network", {}).get("active"), "heap:", d.heap())
@@ -203,23 +354,33 @@ def dense(want_wifi=True, pick=""):
     return fails
 
 
-def main():
-    if len(sys.argv) < 2:
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    force = "--force" in args
+    args = [a for a in args if a != "--force"]
+    if not args:
         print(__doc__)
         return 2
-    what = sys.argv[1]
-    if what == "boot":
-        print(Device(reset=True).read_for(float(sys.argv[2]) if len(sys.argv) > 2 else 8))
+    what = args[0]
+    if what == "busy":
+        dev = Device()
+        code = busy(dev)
+        dev.close()
+        return code
     elif what == "cmd":
-        print(Device().cmd(sys.argv[2]))
+        print(connect().cmd(args[1]))
     elif what == "api":
-        body = json.loads(sys.argv[4]) if len(sys.argv) > 4 else None
-        code, reply = Device().api(sys.argv[2], sys.argv[3], body)
+        body = json.loads(args[3]) if len(args) > 3 else None
+        code, reply = connect().api(args[1], args[2], body)
         print(code, json.dumps(reply, indent=1) if isinstance(reply, (dict, list)) else reply)
+    elif what == "boot":
+        print(fresh_or_exit(force, wait=float(args[1]) if len(args) > 1 else 8, until=None).boot_log)
     elif what == "bench":
-        bench(Device())
+        dev = fresh_or_exit(force)      # from a fresh start, so the minimum heap is this run's own
+        time.sleep(1.5)
+        bench(dev)
     elif what == "dense":
-        return 1 if dense((sys.argv[2] if len(sys.argv) > 2 else "wifi") == "wifi", sys.argv[3] if len(sys.argv) > 3 else "") else 0
+        return 1 if dense((args[1] if len(args) > 1 else "wifi") == "wifi", args[2] if len(args) > 2 else "", force) else 0
     else:
         print(__doc__)
         return 2

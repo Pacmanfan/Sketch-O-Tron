@@ -210,7 +210,9 @@ built-in values; `touchcal` prints what is stored. A capacitive board shows
 ## Checking a board
 
 1. `pio run -t upload`, then `pio device monitor`. The log must show
-   `storage: LittleFS mounted` and `ready:`.
+   `storage: LittleFS mounted` and `ready:`. Flashing restarts the board: on
+   one that has been in use, run `firmware/devtool.py busy` first and flash
+   only when it says idle (`docs/BUILD_AND_TEST.md`, "Firmware").
 2. The screen should show the setup wizard ("Sketch-O-Tron", dark background,
    amber title). Upside down → the other value of `SOT_DISPLAY_ROTATION` (`90`). Mirrored →
    `SOT_PANEL_MIRROR_X/Y`. Wrong colours → `SOT_PANEL_BGR=0` or
@@ -249,9 +251,13 @@ start under a new table cannot mount the old store and formats it: settings,
 touch calibration, machine profile, profiles and internally stored pictures
 are gone (pictures and jobs on the memory card are not touched). Move the
 store with the full-flash backup that is taken before every flash; the
-commands assume the board on `/dev/ttyUSB0`:
+commands assume the board on `/dev/ttyUSB0`. Every `esptool` and upload step
+restarts the board, the backup too, and a drawing that is interrupted is
+never resumed: go on only when step 0 says idle (exit code 0;
+`docs/BUILD_AND_TEST.md`, "Firmware").
 
 ```bash
+python3 firmware/devtool.py busy      # 0. must say "idle": everything below restarts the board
 E=~/.platformio/penv/bin/esptool
 B=hardware/backup/cyd-board-$(date +%F)-before-<rev>-flash-4MB.bin
 $E --chip esp32 --port /dev/ttyUSB0 --baud 460800 read-flash 0 0x400000 $B   # 1. backup (old table)

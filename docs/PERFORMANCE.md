@@ -378,8 +378,8 @@ corner mark, so lost steps show as a doubled mark.
 | `repeat` | an eight-spoke star, each spoke out and back, 3 rounds | single spokes and a sharp centre; one corner mark | doubled spokes show backlash or slip |
 | `speed` | a square with its circle, one per speed, left to right (default 60, 90, 120, 180, 240 units/s) | a closed, clean shape; one corner mark after each | the highest speed that draws cleanly. The ladder stops at the first doubled mark, because the counted position no longer matches the stylus |
 
-How to run them (the board on USB; opening the port restarts it, so the
-origin is set again at the top-left corner first):
+How to run them (the board on USB; the script connects without restarting
+it, and asks for the origin at the top-left corner when none is set):
 
 ```bash
 ~/.platformio/penv/bin/python firmware/machine_test.py                     # all three

@@ -12,6 +12,11 @@ five round trips, then prints any crash or restart lines.
 
     ~/.platformio/penv/bin/python firmware/kiosk_check.py      # board on /dev/ttyUSB0, simple mode on
 
+It RESTARTS the board first, so that the walk begins on the Picture screen and
+the heap's minimum is this run's own. It asks the board before that and does
+nothing while it is in use or does not answer (exit code 3); --force restarts
+it all the same (firmware/devtool.py, SOT-DIAG-002).
+
 The log is written to tmp/kiosk_device.log. Results: docs/PERFORMANCE.md.
 """
 
@@ -20,7 +25,7 @@ import sys
 import time
 
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from devtool import Device  # noqa: E402
+from devtool import fresh_or_exit  # noqa: E402
 
 NEXT, LEFT = (239, 214), (81, 213)
 PREVIEW, CTL1, CTL2, DETAIL, STYLE_BACK = (100, 100), (258, 73), (258, 123), (116, 213), (35, 213)
@@ -28,7 +33,7 @@ STARTPOINT, ERASE = (258, 73), (258, 123)
 JOG_RIGHT, JOG_DOWN = (159, 105), (96, 155)
 GEAR, OK, SIMPLE = (292, 20), (239, 174), (173, 13)
 
-dev = Device()
+dev = fresh_or_exit("--force" in sys.argv[1:])   # a restart; refused while the board is in use
 log = []
 
 
