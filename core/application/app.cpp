@@ -47,6 +47,22 @@ const size_t kScratchHeapKeep = 14 * 1024;
 // arena with 14 KB beside it took the model's heap down to 1,532 bytes
 // with the routes of 214c9e0), with it on the network's share (kWifiHeapKeep).
 const size_t kOthersHeapKeep = 3 * 1024;
+// With the access point on, a line drawing's route takes the least work
+// memory (kMinWorkMemory) beside its arena while the radio takes its frames
+// as they come: with only the network's share kept beside the arena the
+// board went down to 3,208-3,628 bytes free (44e3399, F-1 Jet at Tier 3 and
+// the phone upload, tmp/memtest/quick-44e3399.log, upload-44e3399.log), the
+// model with the radio's frames to 3,596. This much more is kept beside a
+// line arena while the network's share is kept (about 9.5 KB free left on
+// the model).
+const size_t kRadioHeapKeep = 2 * 1024;
+// And a line arena large enough for Tier 1 with the network's share kept
+// only with this much more beside it: at Tier 1 the line stages and the
+// route take more beside the arena, and on the model a Tier 1 line drawing
+// with the access point on went down to 1,332-4,600 bytes free where Tier 1
+// was just possible (idle 79-86 KB). With less room the arena stays below
+// Tier 1's least and the line drawing takes Tier 3.
+const size_t kWideHeapKeep = 6 * 1024;
 // The other looks' planning (dots, hatch runs, the path's buffers) beside
 // their images: the board went down to 5,584 bytes free with 24 KB here
 // (Pattern of the Celtic Knot, tmp/memtest/looks3-ecdab20.log).
@@ -717,10 +733,17 @@ void Application::runProcessing() {
     // With the Wi-Fi on the first attempt leaves the network its share
     // (kWifiHeapKeep); should that leave too little, the conversion is made
     // again without it before the arena is given up: a look does not fail
-    // for the network's share.
+    // for the network's share. A line drawing keeps its working width on
+    // the heap (its tier follows the memory) and, should that run out too,
+    // is made once more at the reduced width: on the model, a heap split by
+    // an access point cycle (no block over 17.4 KB, 83 KB free) failed the
+    // line drawing at full width ("Not enough memory to process the image").
     const bool keptNetwork = r.wifi;
-    for (int attempt = 0; attempt < 3; attempt++) {
+    const bool lines = r.settings.algorithm() == Algorithm::LineDrawing;
+    const bool canReduce = p_.limits.lowMemoryWorkingWidth > 0 && r.limits.maxWorkingWidth > p_.limits.lowMemoryWorkingWidth;
+    for (int attempt = 0; attempt < 4; attempt++) {
         if (attempt == 1 && !keptNetwork) continue;
+        if (attempt == 3 && (!r.useArena || !lines || !canReduce)) break;
         const bool withArena = r.useArena && attempt < 2;
         if (attempt == 1) {
             out = PipelineOutput();
@@ -731,18 +754,19 @@ void Application::runProcessing() {
             r.wifi = false;
             wifiKeep_.store(0);
             log_.logf(LogLevel::Info, "app", "Converting again without the network's reserve: %s", r.status.message.c_str());
-        } else if (attempt == 2) {
+        } else if (attempt >= 2) {
             out = PipelineOutput();
             r.source.clear();
             scratch_.release();
             r.path.begin(p_.fs, kPathScratch, p_.limits.pathMemoryBytes, r.pathStorage);
-            if (r.settings.algorithm() != Algorithm::LineDrawing && p_.limits.lowMemoryWorkingWidth > 0)
+            const bool reduce = !lines || attempt == 3;
+            if (reduce && p_.limits.lowMemoryWorkingWidth > 0)
                 r.limits.maxWorkingWidth = std::min(r.limits.maxWorkingWidth, p_.limits.lowMemoryWorkingWidth);
             r.progress->percent.store(0);
-            memoryNote = r.settings.algorithm() == Algorithm::LineDrawing
-                             ? std::string()
-                             : "Memory is low: converted at reduced size (" + std::to_string(std::min(r.wantedWidth, r.limits.maxWorkingWidth)) + " px wide).";
-            log_.logf(LogLevel::Info, "app", "Converting again without the scratch arena: %s", r.status.message.c_str());
+            memoryNote = !reduce ? std::string()
+                                 : "Memory is low: converted at reduced size (" + std::to_string(std::min(r.wantedWidth, r.limits.maxWorkingWidth)) + " px wide).";
+            log_.logf(LogLevel::Info, "app", attempt == 2 ? "Converting again without the scratch arena: %s" : "Converting again at the reduced width: %s",
+                      r.status.message.c_str());
         }
         if (r.useArena) {
             // Taken now, once this task's stack exists, from what is left:
@@ -797,7 +821,7 @@ void Application::runProcessing() {
             }
             if (!r.status.ok()) {
                 if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
-                if (withArena && r.status.code == ErrorCode::OutOfMemory) continue;
+                if ((withArena || attempt == 2) && r.status.code == ErrorCode::OutOfMemory) continue;
                 break;
             }
         }
@@ -832,7 +856,7 @@ void Application::runProcessing() {
         SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
         r.source.clear();
         if (r.status.ok() && r.withPath) r.status = r.path.finish();
-        if (withArena && r.status.code == ErrorCode::OutOfMemory && !r.progress->cancelled()) {
+        if ((withArena || attempt == 2) && r.status.code == ErrorCode::OutOfMemory && !r.progress->cancelled()) {
             out.converted = Converted();   // out of the arena before it goes
             r.path.clear();
             continue;
@@ -989,7 +1013,17 @@ std::string Application::reserveScratchFor(ProcessResult& job) {
         // The network's share makes the arena smaller, but not below the least
         // worth taking: without an arena the line drawing cannot be made.
         const size_t want = need(job.limits.maxWorkingWidth);
-        size_t target = std::min(room(kScratchHeapKeep + std::max(kOthersHeapKeep, network)), want);
+        const size_t others = network > 0 ? network + kRadioHeapKeep : kOthersHeapKeep;
+        size_t target = std::min(room(kScratchHeapKeep + others), want);
+        if (network > 0) {
+            // The least arena with which Tier 1 can be chosen: the canvas and
+            // Tier 1's stages, less the heap's least work memory beside it.
+            const size_t wideAt = canvasBytesFor(job, job.limits.maxWorkingWidth) + lineTiers().front().strokeNeeds - kMinWorkMemory;
+            if (target >= wideAt) {
+                const size_t wide = room(kScratchHeapKeep + others + kWideHeapKeep);
+                target = wide >= wideAt ? std::min(target, wide) : wideAt - kScratchSlack;
+            }
+        }
         if (target < kMinScratch + kScratchSlack) target = std::min({room(kScratchHeapKeep), want, kMinScratch + kScratchSlack});
         take(target);
         return std::string();

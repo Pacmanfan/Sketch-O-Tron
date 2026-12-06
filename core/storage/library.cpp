@@ -719,13 +719,18 @@ Status Library::loadImageInto(const std::string& id, GrayImage& canvas, uint8_t 
     if (canvas.empty()) return makeError(ErrorCode::InvalidArgument, "No canvas for the picture");
     memset(canvas.data(), fill, canvas.size());
     const int cw = canvas.width(), ch = canvas.height();
-    return fitStoredFile(fs_, artPath(id, ".gray"), canvas, [cw, ch](int iw, int ih, int& w, int& h, int& ox, int& oy) {
+    const Status st = fitStoredFile(fs_, artPath(id, ".gray"), canvas, [cw, ch](int iw, int ih, int& w, int& h, int& ox, int& oy) {
         const double f = std::min({1.0, static_cast<double>(cw) / iw, static_cast<double>(ch) / ih});
         w = f >= 1.0 ? iw : std::min(std::max(1, static_cast<int>(iw * f + 0.5)), cw);
         h = f >= 1.0 ? ih : std::min(std::max(1, static_cast<int>(ih * f + 0.5)), ch);
         ox = (cw - w) / 2;
         oy = (ch - h) / 2;
     });
+    // A screen's read: the memory card rests at once instead of after its
+    // idle seconds, so that its buffers (about 20 KB) are not in the heap
+    // while whatever comes next (a conversion, an upload) places itself.
+    fs_.relax();
+    return st;
 }
 
 Status Library::loadThumb(const std::string& id, GrayImage& out) {

@@ -149,6 +149,7 @@ private:
     // 160 px picture: no conversion, Wi-Fi off, and neither has changed for a
     // moment (kPictureSettleMs).
     bool kioskPictureAllowed();
+    void kioskPictureBuffer();
     bool estimateReliable() const;
     void refreshLive();
     void updatePreview();
@@ -253,6 +254,7 @@ private:
     bool kioskPicWaiting_ = false;         // the thumbnail stands in: rebuild once the heap is quiet
     bool lastNetActive_ = false;           // the Wi-Fi state seen last
     uint64_t heapQuietAt_ = 0;             // no conversion or Wi-Fi change since this long before it
+    bool kioskBufTried_ = false;           // the Picture screen's buffer was made again (or tried) since the Wi-Fi went off
 };
 
 // Colours of the design system (graphite + amber).

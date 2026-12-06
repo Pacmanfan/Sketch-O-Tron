@@ -570,6 +570,94 @@ been measured on the board yet; the tables below are older measurements.
 | Lowest during the dense sweep (below), Wi-Fi on | 14.2 KB | — |
 | After a large conversion with Wi-Fi on (results held for preview) | 64 KB | 30 KB |
 
+### After the board run of 44e3399, on the model (host, 2026-12-06)
+
+The board (44e3399, env cyd-i2c100, `tmp/memtest/quick-44e3399.log`,
+`upload-44e3399.log`, `apmap-44e3399.log`) confirmed Lines at Tier 1 with
+the Wi-Fi off in every order (free 106,996 and largest 61,428 bytes after
+each conversion, lowest free 14,100) and left two points open: the lowest
+free heap during Lines with the access point on was 3,208-3,628 bytes, and
+after conversions with the access point on, switching it off left the
+largest block at 29,684 bytes (18,420 after the phone upload's Lines), the
+next Lines reading its picture at 129 x 86 px.
+
+The model now simulates both (`docs/BUILD_AND_TEST.md`): with the access
+point on the conversion's task runner takes the radio's frames (five 1,600
+byte blocks, renewed), which brings the first Lines with the access point
+on at 74 to 78 KB idle to 3.5-3.7 KB free on 44e3399 (board 3,208-3,628;
+1.3 KB at 80-82 KB, where Tier 1 was just possible); `apon`/`apoff` add the access point's own
+memory (16 KB kept from its first start, 37 KB given back when it goes off)
+and the Picture screen's buffer given up and made again. Host figures, not
+board figures; firmware tree 44e3399 (Willow's line route of 214c9e0) with
+this change, `SOT_MEMLAB=1 ... sot_unit_tests memory_lab_runs`.
+
+Lines, Pattern, Lines with the access point on (`SOT_MEMLAB_WIFI=1`): the
+two line drawings' tiers and lowest free heap, 44e3399 and now
+(`kRadioHeapKeep` 2 KB, `kWideHeapKeep` 6 KB):
+
+| Idle free | 44e3399 | Now |
+|---|---|---|
+| 74 KB | Tier 3 / 3.5 KB, Tier 3 / 5.8 KB | Tier 3 / 5.6 KB, Tier 3 / 5.5 KB |
+| 76 KB | Tier 3 / 3.7 KB, Tier 3 / 6.9 KB | Tier 3 / 5.5 KB, Tier 3 / 7.8 KB |
+| 78 KB | Tier 3 / 3.5 KB, Tier 3 / 7.0 KB | Tier 3 / 5.7 KB, Tier 3 / 9.0 KB |
+| 80 KB | Tier 1 / 1.3 KB, Tier 3 / 7.4 KB | Tier 3 / 5.5 KB, Tier 3 / 8.1 KB |
+| 82 KB | Tier 1 / 1.3 KB, Tier 3 / 7.2 KB | Tier 3 / 9.7 KB, Tier 3 / 9.2 KB |
+| 84 KB | Tier 1 / 3.6 KB, Tier 1 / 5.2 KB | Tier 3 / 11.7 KB, Tier 3 / 9.1 KB |
+| 86 KB | Tier 1 / 5.6 KB, Tier 1 / 5.2 KB | Tier 3 / 13.7 KB, Tier 3 / 13.2 KB |
+| 88 KB | Tier 1 / 7.6 KB, Tier 1 / 7.5 KB | Tier 1 / 9.4 KB, Tier 3 / 15.4 KB |
+| 90 KB | Tier 1 / 9.6 KB, Tier 1 / 9.5 KB | Tier 1 / 9.4 KB, Tier 3 / 16.1 KB |
+| 92 KB | Tier 1 / 11.7 KB, Tier 1 / 11.5 KB | Tier 1 / 11.7 KB, Tier 1 / 13.2 KB |
+
+Twelve looks in a row (the sequence of the section below): with the Wi-Fi
+off every row is the same as on 44e3399 on this model; with it on, Lines'
+tiers and the least free of any Lines:
+
+| Idle free | 44e3399 | Now |
+|---|---|---|
+| 88 KB | 1 1 1 1 1, 6,672 | 1 3 3 3 3, 9,592 |
+| 80 KB | 1 3 3 3 3, 1,368 | 3 3 3 3 3, 5,604 |
+| 72 KB | 3 4 3 3 3, 4,372 | 3 4 4 4 4, 5,764 |
+| 64 KB | 4 4 4 4 4, 4,368 | 4 5 5 5 5, 5,304 |
+
+The lowest point is 5.3 KB or more in every row, not the 8 KB comfort line:
+at 64 to 80 KB idle the line drawings stay at 5.3-5.8 KB at Tier 3 to 5,
+and more kept there lowers the tiers further, as the 2 KB already does at
+64 and 72 KB (the rows above).
+
+The access point cycle (Lines; access point on: Lines, Pattern, Lines,
+Crosshatch; off: Lines, Pattern, Lines): the first Lines after the access
+point went off, and the lowest free heap of the line drawings while it was
+on (the board's 71 KB with the access point on is about 91 KB idle here):
+
+| Idle free | 44e3399: after off / lowest while on | Now: after off / lowest while on |
+|---|---|---|
+| 84 KB | Tier 4 / 5.2 KB | Tier 3 / 6.3 KB |
+| 85 KB | Tier 3 / 5.7 KB | Tier 4 / 6.1 KB |
+| 86 KB | Tier 4 / 6.8 KB | Tier 4 at 112 px / 7.2 KB |
+| 87 KB | Tier 4 / 7.6 KB | Tier 4 at 112 px / 7.9 KB |
+| 88 KB | Tier 3 / 7.8 KB | Tier 3 / 8.0 KB |
+| 89 KB | Tier 4 / 3.4 KB | Tier 1 / 9.6 KB |
+| 90 KB | Tier 4 / 3.5 KB | Tier 1 / 8.1 KB |
+| 91 KB | Tier 3 / 4.8 KB | Tier 1 / 5.4 KB |
+| 92 KB | Tier 1 / 5.5 KB | Tier 4 / 5.5 KB |
+| 93 KB | Tier 1 / 6.6 KB | Tier 4 / 6.8 KB |
+| 94-97 KB | Tier 1 / 6.9-7.2 KB | Tier 1 / 7.5-9.1 KB |
+
+No conversion fails in either. The model's heap maps (`map`) show why the
+line drawing after the access point went off is not always at Tier 1: the
+other tasks' small blocks made during the conversions with the access point
+on sit among the radio's buffers and in the place of the Picture screen's
+buffer, so the buffer made again goes inside the large block (91 KB idle on
+44e3399: the 20,480-byte buffer between free blocks of 12.7 KB and 26.3 KB,
+largest block 25,592 bytes; the board after its phone upload's Lines:
+18,420). Which result a
+given idle figure gives depends on where those blocks fall, so single rows
+change with any change to the model (the twelve-look row at 88 KB with the
+Wi-Fi off has one Tier 4 now, Tier 1 in the section below, on both trees).
+On a heap carved into blocks of 17.4 KB and less (83 KB free) the line
+drawing failed on 44e3399 and is now made at 112 px, Tier 4
+(`memory_a_line_drawing_on_a_split_heap_is_made_at_the_reduced_width`).
+
 ### What a decode and a conversion need (host, 2026-12-05)
 
 Host figures, 64-bit, from the test runner's heap accounting, which counts

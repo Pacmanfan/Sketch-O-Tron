@@ -5,7 +5,7 @@
 **Request:** requests/processing/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md
 **Requirements:** SOT-STO-003, SOT-DIAG-001
 **Decision:** ADR-000219
-**Evidence:** VER-000111
+**Evidence:** VER-000111, VER-000116
 
 ## Scope
 
@@ -66,6 +66,13 @@ conversion and stayed; the free heap went down to 2,564 B (Lines, access point o
   orchestrator records). The gate cannot pass until that work is in.
 
 **Test-Run:** 20261206T010642-3355219
+**Test-Run:** 20261206T042400-40471 (t2 of the code committed with WORK-000110, which includes this work; PASS)
+
+Gate: still FAIL after the passing run and pass evidence VER-000116, on the committed
+evidence VER-000111 alone (status BLOCKED; it links the environmental run
+20261206T010642-3355219, which failed on another request's work in progress). Committed
+evidence is not edited; the owner's waiver of 2026-12-05 names WORK-000094/095, not this
+record, which stays active until the owner decides.
 
 ## Regression impact and documentation
 

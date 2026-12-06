@@ -1,6 +1,6 @@
 # WORK-000108: Conversion memory after the board run of 3d4bf56: phone uploads decoded in bands, the Picture screen's picture in the preview buffer, the line arena's keep and the least arena
 
-**Status:** active
+**Status:** completed
 **Type:** FEATURE
 **Request:** requests/processing/2026-12-05-it-would-also-be-great-if-weco-req-chat-20261205-017.md
 **Requirements:** SOT-STO-003, SOT-DIAG-001
@@ -76,6 +76,7 @@ at 140 px.
   sot_simulator 35, image regression 4, browser 28, firmware build `cyd`).
 
 **Test-Run:** 20261206T025328-3862445
+**Test-Run:** 20261206T042400-40471 (t2 of the code committed with WORK-000110, which includes this work; PASS)
 
 Gate (`evidence/gates/WORK-000108.json`): FAIL on one check only, "the request's code changed
 after test run": the claim of REQ-017 also lists `core/drawing/line_route.cpp`, `planner.cpp`
@@ -105,3 +106,4 @@ REQ-CHAT-20261205-017 -> SOT-STO-003, SOT-DIAG-001 -> WORK-000108 -> evidence (p
 ## Transitions
 
 - 2026-12-06T07:52:52.144298+00:00 created in active by agent-dev-20261205143522-fd5e1a
+- 2026-12-06T09:31:02.564467+00:00 active -> completed by agent-dev-20261205143522-fd5e1a

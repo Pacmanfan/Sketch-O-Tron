@@ -135,7 +135,14 @@ Measured figures are in `docs/PERFORMANCE.md`.
   access point on, Tier 3 needs the canvas (18 KB), the task's stack (12 KB)
   and stage memory (19 KB) at once, leaving nothing: Tier 3 with 8 KB to
   spare is not possible there. If the share leaves too little the
-  conversion is made again without it rather than fail. On the board
+  conversion is made again without it rather than fail. Since the board
+  run of 44e3399 (3,208 bytes free during Lines with the access point on,
+  the radio's frames taking the share) a line arena keeps 2 KB more beside
+  it with the access point on, and Tier 1 6 KB more again: on the host model
+  the lowest free heap during Lines with the access point on is 5.3 KB or
+  more from 64 to 96 KB idle, at the cost of Tier 4 instead of Tier 3 for
+  some Lines at 72 KB (the board's figure with the access point on) and
+  Tier 3 instead of Tier 1 between about 80 and 88 KB. On the board
   (firmware ecdab20, a 160-pixel picture) it took 18.6 to 31.5 s at Tier 1
   with Wi-Fi off and 13.0 s at Tier 3 with the access point on
   (`tmp/memtest/after-ecdab20.log`); the preview shows its progress and can
@@ -194,6 +201,19 @@ Measured figures are in `docs/PERFORMANCE.md`.
   may have no block that holds a 160 x 160 picture (25,600 bytes); it is then
   read slightly smaller (159 px on the model) and the note says so. These are
   host figures until the board confirms them.
+* **The first Lines after the access point was on can be at a lower tier.**
+  Conversions made while the access point is on leave the other tasks'
+  small blocks among the radio's buffers and in the place of the Picture
+  screen's buffer (given up while the Wi-Fi is on); when the access point
+  goes off its memory comes back around them and the buffer, made again,
+  may have to go inside the large block. On the board (44e3399) the Lines
+  that followed read its picture at 129 x 86 px at a low tier, and so did
+  the next ones. On the host model (the access point's 53 KB simulated) the
+  Lines after the access point went off is at Tier 1 from about 90 KB idle
+  and at Tier 3 or 4 below (sometimes at 112 px wide, where it failed
+  before); it never fails. Which blocks stay on the device is to be
+  measured with heap maps after the access point goes off
+  (`tmp/memtest/apcycle.py`, REQ-CHAT-20261205-017).
 * **Blank paper is crossed only between parts no ink connects**
   (SOT-DRAW-002, REQ-CHAT-20261206-001, ADR-000220), and every crossing is
   counted (`PathStats::blankLength`). Measured on the owner's machine under

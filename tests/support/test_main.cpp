@@ -513,6 +513,52 @@ void heapModelCarve(const size_t* pieces, int count) {
     }
     for (int n = 0; n < kept; n++) model::insertFree(keep[n]);
 }
+// The board's "heapmap" on the model: per region, free blocks of at least
+// `minFree` bytes and the used blocks between them (runs counted; used blocks
+// of 1 KB and more listed with the tag they were allocated under).
+void heapModelMap(size_t minFree) {
+    static char out[32768];   // written under the model's lock, printed after it (nothing may allocate under it)
+    size_t len = 0;
+    auto put = [&](const char* fmt, auto... v) {
+        if (len < sizeof out) len += static_cast<size_t>(snprintf(out + len, sizeof out - len, fmt, v...));
+        if (len > sizeof out) len = sizeof out;
+    };
+    {
+        model::Lock lock;
+        for (int r = 0; r < model::regionCount; r++) {
+            int32_t start = -1;
+            for (int fl = 0; fl < model::kFl && start < 0; fl++)
+                for (int sl = 0; sl < model::kSl && start < 0; sl++)
+                    if (model::regions[r].heads[fl][sl] >= 0) start = model::regions[r].heads[fl][sl];
+            if (start < 0) {
+                put("MAP region %d: nothing free\n", r);
+                continue;
+            }
+            while (model::nodes[start].prevPhys >= 0) start = model::nodes[start].prevPhys;
+            put("MAP region %d from %u\n", r, model::nodes[start].addr);
+            size_t runBlocks = 0, runBytes = 0;
+            auto flush = [&]() {
+                if (runBlocks) put("MAP     ... %zu blocks, %zu bytes\n", runBlocks, runBytes);
+                runBlocks = runBytes = 0;
+            };
+            for (int32_t i = start; i >= 0; i = model::nodes[i].nextPhys) {
+                const model::Node& b = model::nodes[i];
+                if (b.isFree && b.size >= minFree) {
+                    flush();
+                    put("MAP   free %6u at %u\n", b.size, b.addr);
+                } else if (!b.isFree && b.size >= 1024) {
+                    flush();
+                    put("MAP   used %6u at %u tag %u\n", b.size, b.addr, b.tag);
+                } else {
+                    runBlocks++;
+                    runBytes += b.size + model::kOverhead;
+                }
+            }
+            flush();
+        }
+    }
+    fwrite(out, 1, len, stderr);
+}
 void heapModelUnsplit() {
     model::Lock lock;
     for (int n = 0; n < model::pinCount; n++) model::release(model::pins[n]);

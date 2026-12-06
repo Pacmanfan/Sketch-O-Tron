@@ -153,7 +153,7 @@ thumbnail directly.
 The touchscreen's Picture screen reads the stored picture the same way into the Style screen's 168 x 120 preview
 buffer (`Library::loadImageInto`: fitted, never enlarged, a row at a time; 168 bytes held beside the buffer for a
 160 x 107 picture, 6,008 for a 160 x 160 one reduced, on the host), so a picture shown does not take a block of its
-own (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 6.1).
+own (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 6.1). The memory card rests right after that read.
 
 ```
 "SOTG" | u16 width | u16 height | width*height gray bytes | u32 CRC-32
@@ -728,8 +728,11 @@ for Lines the picture with the canvas, the canvas with stages A-C at Tier 1 (31 
 the heap keeping 14 KB beside it; for Pattern and Crosshatch the picture with the canvas and then the canvas with the
 mask, at 160 px when the heap keeps 28 KB beside it, else at 112 px (noted; keeping 28 KB, or 24 KB rather than not
 converting). With the Wi-Fi on the conversion leaves the network 8 KB more (`kWifiHeapKeep`): the arena is that much
-smaller, though not below 25 KB, and the stages' work memory keeps 28 KB of heap instead of 20 KB; should the
-conversion run out of memory so, it is made again without the network's share before the arena is given up. It is made of up to four heap blocks,
+smaller, though not below 20 KB, and the stages' work memory keeps 28 KB of heap instead of 20 KB; should the
+conversion run out of memory so, it is made again without the network's share before the arena is given up. A line
+arena then keeps 2 KB more beside it for the radio's frames (`kRadioHeapKeep`), and an arena large enough for Tier 1
+6 KB more again (`kWideHeapKeep`), else it stays below Tier 1's least and the line drawing takes Tier 3: with only the
+share kept the board went down to 3,208 bytes free during Lines with the access point on. It is made of up to four heap blocks,
 the largest first, when no single block is large enough (after the access point has been on); each allocation is
 placed within one. A block is placed at the top of its free block when 8 KB of heap stay free meanwhile, so that what
 the other tasks allocate during the conversion lands below it. `GrayImage`, `BitImage` and the line stages' arrays are
@@ -739,7 +742,10 @@ does not fit comes from the heap. The picture is read from a working copy on the
 largest (`readGrayFileWithin`: the mean of the stored pixels each covers), with a note. At the end the canvas and mask
 are written to `/tmp/work-tone.gray` and `/tmp/work-mask.gray` and read back for a preview
 (`Application::convertedImage`); nothing large stays on the heap between conversions. When the attempt with the arena
-runs out of memory the conversion runs once more without it at the reduced width.
+runs out of memory the conversion runs once more without it at the reduced width; a line drawing keeps its working
+width in that attempt (its tier follows the memory) and, should it run out again, is made at the reduced width (noted
+"Memory is low: converted at reduced size"), so that a heap split into small blocks (after the access point was on)
+lowers the line drawing instead of failing it.
 
 Nothing the conversion allocates may outlive it inside the arena's block: a small block left there splits it, and
 the next conversion finds a smaller largest block (on the board 57,332 bytes fell to 38,900 after the first

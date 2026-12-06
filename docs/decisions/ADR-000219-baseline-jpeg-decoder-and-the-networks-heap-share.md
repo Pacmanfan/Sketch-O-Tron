@@ -130,3 +130,58 @@ to come. Rejected: allocating the picture at the bottom of the heap (TLSF
 places a block at the low end of whichever block fits; there is no
 placement call) and the 64 x 48 thumbnail alone on the Picture screen (the
 owner's 160 px picture is the screen's point).
+
+## Addendum: after the board run of 44e3399 (2026-12-06)
+
+The board (env cyd-i2c100) confirmed Lines at Tier 1 with the Wi-Fi off in
+every order, the largest block steady at 61,428 bytes, and the phone's
+upload with the access point on. Two things stayed open: during Lines with
+the access point on the heap went down to 3,208-3,628 bytes free, and after
+conversions with the access point on, switching it off left the largest
+block at 29,684 bytes (18,420 after the phone upload's Lines), so that the
+next Lines read its picture at 129 x 86 px at a low tier. The host model
+reproduces both once it simulates the radio's frames during a conversion
+and the access point's own memory (16 KB kept from its first start, 37 KB
+given back when it goes off): 3.5-3.7 KB free during the first Lines with
+the access point on at 74-78 KB idle (1.3 KB at 80-82 KB), and after the
+cycle at 91 KB idle the largest block 25,592 bytes and the next Lines at
+Tier 3. Its heap map shows the cause
+of the second: the other tasks' small blocks made during the conversions
+with the access point on sit among the radio's buffers and in the place of
+the Picture screen's 20 KB buffer, which is given up while the Wi-Fi is on;
+when the access point goes off the buffer, made again, has to go inside the
+large block. Decided:
+
+1. **More beside a line arena with the access point on.** 2 KB more
+   (`kRadioHeapKeep`) beside the network's share, and an arena large enough
+   for Tier 1 only with 6 KB more again (`kWideHeapKeep`), else it stays
+   just below Tier 1's least (Tier 3). Model: lowest free during Lines with
+   the access point on 5.3 KB or more from 64 to 96 KB idle (before: down to
+   1,332 bytes where Tier 1 was just possible); Lines at Tier 3 or 4 at the
+   board's 72 KB, Tier 1 from about 88 KB.
+2. **A line drawing never fails for a split heap.** After the attempts with
+   the arena and on the heap at its working width it is made once more at
+   the reduced width (112 px, noted) instead of failing.
+3. **The Picture screen's buffer is made again at once** when the Wi-Fi goes
+   off, before the card's buffers or a conversion can take its place, and
+   the memory card rests right after the screen's picture read instead of
+   holding about 20 KB for its idle seconds (on the board, 5 s after the
+   access point went off the free heap was 71,576 bytes, as with it on,
+   and some seconds later 91,432, `tmp/memtest/apmap-44e3399.log`).
+4. **The web server gives up its last status text** (about 1.6 KB, made and
+   moved while a browser is connected) when it stops.
+
+Model results (`docs/PERFORMANCE.md`): no conversion fails in any sequence
+tried, with or without an access point cycle; the Lines after the access
+point went off is at Tier 1 from about 90 KB idle and at Tier 3 or 4 below.
+The second open point is therefore reduced, not removed: which of the
+device's blocks stay among the radio's buffers has to be read from the
+board's heap maps after the access point goes off (`tmp/memtest/
+apcycle.py`). Rejected: keeping the Picture screen's buffer while the Wi-Fi
+is on (20 KB less for every conversion and upload with the access point on:
+about 51 KB free at the board's figure, where the model gave Tier 5 already
+at 56 KB; an estimate, not run); laying the canvas and
+the picture into different blocks of a split arena (no change on the
+model in any sequence tried, and none expected for the board's case); a
+fixed wait after the access point goes off (its memory comes back when it
+stops; the delay seen on the board was the card's).

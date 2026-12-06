@@ -255,6 +255,12 @@ void webServerSetActive(bool active) {
     } else {
         socket.closeAll();
         server.end();
+        // The last status sent (about 1.6 KB) was made while the access point
+        // was on and moved with every status that changed: kept, it would sit
+        // wherever the heap had room among the radio's buffers, which come
+        // back around it (REQ-CHAT-20261205-017).
+        std::string().swap(g_lastStatus);
+        g_resend = false;
     }
     g_started = active;
 }

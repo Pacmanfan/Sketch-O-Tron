@@ -199,11 +199,15 @@ mark shows while the access point is on. The gear's touch area is
   instead of a 25 KB block of the picture's own that was read again on
   every rebuild and landed in the middle of the block a conversion needs
   (the board's heap map, tmp/memtest/apmap-3d4bf56.log). A picture is
-  read, and the buffer made, only while the heap is quiet: not while a
-  conversion runs or the Wi-Fi is on, nor in the 2 s after either
-  (`kPictureSettleMs`). While the Wi-Fi is on the buffer is given up. Until
-  the picture can be read its 64 x 48 thumbnail stands in (made from the
-  buffer when it is given up, or the store's cached one), and nothing is
+  read only while the heap is quiet: not while a conversion runs or the
+  Wi-Fi is on, nor in the 2 s after either (`kPictureSettleMs`); the memory
+  card rests right after the read (`Library::loadImageInto`) instead of
+  holding its buffers (about 20 KB) for its idle seconds. While the Wi-Fi
+  is on the buffer is given up; it is made again on the first tick after
+  the Wi-Fi goes off (`kioskPictureBuffer`), before the card's buffers or a
+  conversion can take its place, and the picture is read into it later.
+  Until the picture can be read its 64 x 48 thumbnail stands in (made from
+  the buffer when it is given up, or the store's cached one), and nothing is
   read from the store (REQ-CHAT-20261205-017).
 * Empty library: "No pictures yet" and how to add one. "From phone" then
   sits at the primary place.

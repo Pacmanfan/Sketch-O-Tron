@@ -214,9 +214,9 @@ void Ui::kioskApplyPending() {
 }
 
 // The Picture screen's picture waits this long after a conversion ends or
-// the Wi-Fi is switched on or off: the conversion's buffers and the radio's
-// are given back over that time, and a picture read in between would settle
-// inside the block they leave.
+// the Wi-Fi is switched on or off before it is read from the store: the
+// conversion's task gives its stack back meanwhile. (Its buffer is made
+// again at once when the Wi-Fi goes off: kioskPictureBuffer().)
 const uint64_t kPictureSettleMs = 2000;
 // The Picture screen's buffer is the preview's (kioskShowPreview), filled
 // with the frame's "magic screen" grey around the picture.
@@ -230,6 +230,25 @@ bool Ui::kioskPictureAllowed() {
     if (net != lastNetActive_ || busy) heapQuietAt_ = now + kPictureSettleMs;
     lastNetActive_ = net;
     return !net && !busy && now >= heapQuietAt_;
+}
+
+// The Picture screen's buffer, made again on the first tick after the
+// Wi-Fi went off (the picture is read into it later, kioskPictureAllowed):
+// the radio's buffers are given back when it stops, and the buffer then
+// takes the place it had before the Wi-Fi was on, before anything else
+// (the memory card's buffers for the picture's read, a conversion, an
+// upload) can take it. Made two seconds later, with the picture, it was
+// placed after the card's buffers, inside the block a line drawing needs:
+// on the board the Lines after the Wi-Fi went off read its picture at 129 x
+// 86 px (44e3399, tmp/memtest/quick-44e3399.log).
+void Ui::kioskPictureBuffer() {
+    if (app_.networkStatus().active) {
+        kioskBufTried_ = false;
+        return;
+    }
+    if (!preview_.empty() || kioskBufTried_ || app_.processing()) return;
+    kioskBufTried_ = true;
+    preview_.create(kPicBufW, kPicBufH, kPicFill);
 }
 
 void Ui::kioskLeavePhone() {

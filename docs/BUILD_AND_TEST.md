@@ -129,7 +129,18 @@ memory_lab_runs` runs a sequence of looks (or profiles) on the model and
 prints it; `split:<bytes>` cuts the free memory into pieces of that size,
 `carve:<a>/<b>/...` leaves exactly blocks of those sizes free (a heap as the
 board's `heapmap` listed it), `unsplit` undoes either; `SOT_MEMLAB_IDLE`
-sets the idle free heap and `SOT_MEMLAB_WIFI=1` reports the access point on.
+sets the idle free heap and `SOT_MEMLAB_WIFI=1` reports the access point on
+(any value; unset it for off). With the access point on, the model's task
+runner also takes the radio's frames as the conversion goes on (five
+1,600-byte blocks renewed, calibrated to the board's 3,208-3,628 bytes free
+of 44e3399; `SOT_MEMLAB_NORADIO=1` leaves them out). `apon` and `apoff` in
+the order switch the access point on and off with what it takes on the
+board (16 KB kept from its first start, the radio's 37 KB given back, the
+Picture screen's buffer given up and made again, the picture read from the
+card; `SOT_MEMLAB_CARDSTAYS=1` leaves the card mounted after that read),
+`map` prints the model's heap map at that point (like the board's
+`heapmap`), and `SOT_MEMLAB_NOTES=1` adds each run's note and the arena and
+picture-read log lines.
 Like ESP-IDF's TLSF (16 classes per power of two), the model gives a request
 the size of its class: on the board a 25,600-byte picture takes a block of
 26,624 and a 3,072-byte thumbnail one of 3,200.

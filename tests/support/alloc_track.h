@@ -77,6 +77,8 @@ void heapModelSplit(size_t piece);
 // cycle, as its "heapmap" listed it).
 void heapModelCarve(const size_t* pieces, int count);
 void heapModelUnsplit();
+// The board's "heapmap" on the model, to standard error (exploration aid).
+void heapModelMap(size_t minFree);
 void heapModelResetLowest();
 // Prints every allocation of at least `minBytes` and its release to stderr
 // with its address in the model (0 = off), for finding who holds what.

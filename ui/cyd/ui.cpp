@@ -470,6 +470,7 @@ void Ui::tick() {
         // Wi-Fi switched off on the phone screen is still settling when
         // Picture opens.)
         const bool allowed = kioskPictureAllowed();
+        if (current_ == Screen::KioskPicture) kioskPictureBuffer();
         if (current_ == Screen::KioskPicture && !modal_ && !pressed &&
             ((kioskPicWaiting_ && allowed) || (!preview_.empty() && app_.networkStatus().active)))
             build();

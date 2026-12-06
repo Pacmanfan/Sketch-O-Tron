@@ -851,12 +851,26 @@ struct CardFs : IFileSystem {
 // What the task itself allocates is tagged in the model (heapModelSetTag),
 // the other tasks' blocks are not: whatever of the task's is still there
 // after the conversion is what it left behind (lastTag).
+// With the access point on (`radio`), the radio and the network stack take
+// frames' buffers as they come: a ring of five 1,600-byte blocks, renewed as
+// the conversion goes on (calibrated to the board, 44e3399: a line drawing
+// with the access point on went down to 3,628 bytes free where the model
+// without this left 11,936, tmp/memtest/quick-44e3399.log).
 struct StackRunner : ITaskRunner {
     std::vector<void*> others = std::vector<void*>(24, nullptr);
-    size_t calls = 0, next = 0;
+    std::vector<void*> frames = std::vector<void*>(5, nullptr);
+    size_t calls = 0, next = 0, nextFrame = 0;
     uint32_t lastTag = 0;
+    bool radio = false;
     ~StackRunner() override {
         for (void* p : others) std::free(p);
+        for (void* p : frames) std::free(p);
+    }
+    void radioIdle() {   // the access point is off, or the conversion has ended
+        for (void*& p : frames) {
+            std::free(p);
+            p = nullptr;
+        }
     }
     bool run(Fn fn, void* ctx) override {
         void* stack = std::malloc(12 * 1024);
@@ -871,6 +885,13 @@ struct StackRunner : ITaskRunner {
     }
     bool busy() const override { return false; }
     void breathe() override {
+        if (radio && calls % 16 == 0) {
+            const uint32_t tag = heapModelSetTag(0);
+            std::free(frames[nextFrame]);
+            frames[nextFrame] = std::malloc(1600);
+            nextFrame = (nextFrame + 1) % frames.size();
+            heapModelSetTag(tag);
+        }
         if (++calls % 64) return;
         const uint32_t tag = heapModelSetTag(0);
         std::free(others[next]);
@@ -959,6 +980,7 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         std::unique_ptr<Application> app(new Application(p));
         REQUIRE_OK(app->start());
         if (wifi || getenv("SOT_MEMLAB_WIFI")) net.active = true;   // lab knob as well
+        runner.radio = net.active && !getenv("SOT_MEMLAB_NORADIO");
         if (getenv("SOT_MEMLAB")) printf("LAB model after start: free %zu largest %zu refused %zu\n", heapModelFree(), heapModelLargest(), heapModelFailures());
         ArtworkMeta meta;
         if (svg)
@@ -967,6 +989,13 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             REQUIRE_OK(app->importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "pagoda", meta));
         GrayImage preview;   // the touchscreen's preview of the Style screen
         REQUIRE(preview.create(168, 120, 0xC9));
+        // What the access point keeps from its first start on (the web server's
+        // task and the IP stack's, 16 KB), as after an earlier start: on the
+        // board it sits apart from the large blocks (apmap-44e3399.log).
+        std::vector<void*> apKept;
+        for (const std::string& o : order)
+            if (o == "apon" && apKept.empty())
+                for (size_t n : {8192u, 4096u, 2560u, 1024u}) apKept.push_back(std::malloc(n));
         // The rest of what the device holds, in pieces of 1 KB, down to its
         // idle figure (the card resting, as when the board measured it).
         card.relax();
@@ -977,7 +1006,48 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         if (idleLargest) *idleLargest = heapModelLargest();
         REQUIRE_OK(app->selectArtwork(meta.id));
         uint32_t logSeq = 0;
+        // "apon" / "apoff": the access point switched on and off, with what it
+        // takes on the board (44e3399, tmp/memtest/apmap-44e3399.log): from its
+        // first start on, 16 KB that stay (the web server's task and the IP
+        // stack's), made before the radio's buffers; then the radio's, about 37
+        // KB in 60 blocks, given back when it goes off. The Picture screen gives
+        // up its buffer while the access point is on and makes it again when it
+        // goes off, then reads the picture from the card (ui_kiosk.cpp).
+        std::vector<void*> apRadio;
+        auto apOn = [&]() {
+            static const size_t radio[] = {6656, 4096, 3584, 2304, 2048, 1664, 1664, 1664, 1536, 1024, 1024, 1024, 1024};
+            for (size_t n : radio) apRadio.push_back(std::malloc(n));
+            for (int i = 0; i < 47; i++) apRadio.push_back(std::malloc(i % 3 == 0 ? 320 : i % 3 == 1 ? 128 : 64));
+            preview.clear();   // the screen's next tick, after the radio has started
+            net.active = true;
+            runner.radio = !getenv("SOT_MEMLAB_NORADIO");
+        };
+        auto apOff = [&]() {
+            for (void* b : apRadio) std::free(b);
+            apRadio.clear();
+            net.active = false;
+            runner.radio = false;
+            runner.radioIdle();
+            REQUIRE(preview.create(168, 120, 0xC9));
+            card.take();   // the picture read into it
+            if (!getenv("SOT_MEMLAB_CARDSTAYS")) card.relax();
+        };
         for (ModelRun& r : runs) {
+            if (r.name == "map") {   // the model's heapmap here
+                heapModelMap(2048);
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                r.cardAfter = true;
+                continue;
+            }
+            if (r.name == "apon" || r.name == "apoff") {
+                if (r.name == "apon") apOn();
+                else apOff();
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                r.cardAfter = true;
+                continue;
+            }
             // "split:<bytes>": from here on the heap's free memory is in
             // pieces of that size (the board after a Wi-Fi cycle); "unsplit".
             // "carve:<a>/<b>/...": the free memory is exactly blocks of those sizes.
@@ -1034,18 +1104,26 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
                 r.points = ws.path.points();
             }
             card.relax();   // the card rests between the runs, as on the device after a few seconds
+            runner.radioIdle();   // the frames taken during the run are sent
             heapTrace(0);
             r.leftBlocks = heapModelTagged(runner.lastTag, &r.leftBytes);
             r.freeAfter = heapModelFree();
             r.largestAfter = heapModelLargest();
-            for (const LogEntry& e : app->log().recent(16))
+            for (const LogEntry& e : app->log().recent(16)) {
                 if (e.seq > logSeq && e.message.find("without the network's reserve") != std::string::npos) r.networkRetry = true;
+                if (e.seq > logSeq && getenv("SOT_MEMLAB_NOTES") &&
+                    (e.message.find("Scratch arena") != std::string::npos || e.message.find("Picture read") != std::string::npos ||
+                     e.message.find("No scratch") != std::string::npos || e.message.find("Converting again") != std::string::npos))
+                    printf("LAB log   %-20s %s\n", r.name.c_str(), e.message.c_str());
+            }
             { const std::vector<LogEntry> last = app->log().recent(1); logSeq = last.empty() ? logSeq : last.back().seq; }
             // Back in the gallery: the card is mounted again.
             r.cardAfter = card.take();
             card.relax();
         }
         rest.clear();
+        for (void* b : apRadio) std::free(b);
+        for (void* b : apKept) std::free(b);
         if (splitTo) heapModelUnsplit();
     }
 }
@@ -1057,6 +1135,9 @@ void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>
                "left by the task %zu (%zu B)%s\n",
                r.name.c_str(), r.status.ok() ? "ok" : r.status.message.c_str(), r.tier, r.width, r.arena, r.arenaPeak, r.heapBeside, r.lowestFree,
                r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.networkRetry ? ", again without the network's share" : "");
+    if (getenv("SOT_MEMLAB_NOTES"))
+        for (const auto& r : runs)
+            if (!r.note.empty()) printf("LAB note  %-20s %s\n", r.name.c_str(), r.note.c_str());
 }
 }  // namespace
 
@@ -1137,22 +1218,22 @@ TEST(memory_lines_after_a_wifi_cycle_on_a_model_of_the_device_heap) {
 }
 
 // While the access point is on, a conversion leaves the heap kWifiHeapKeep
-// (8 KB) more, for the network's frames and the web server's answers (the
-// board went down to 2,564 bytes free during a line drawing with the access
-// point on, tmp/memtest/after-ecdab20.log): with room to spare the line
-// drawing is still made at Tier 1 in a smaller arena; with less, at a lower
-// tier, the heap's lowest point at least 4 KB higher than with the access
-// point off (the arena is 8 KB smaller; the canvas and the heap beside it
-// are not). Lines, a raster look, Lines again: none fails, and none that
-// kept the share takes the heap below it. Should the share leave too little
-// (the third run at 72 KB: Lines after Pattern runs out of memory beside its
-// arena), the conversion is made again without it, as without this rule;
-// at most one run in each sequence needs that.
+// (8 KB) more, and the radio takes its frames from it as they come (the
+// model's task runner, calibrated to the board: with only that share kept
+// beside a line arena 44e3399 went down to 3,208-3,628 bytes free during
+// Lines with the access point on, tmp/memtest/quick-44e3399.log). A line
+// arena therefore keeps kRadioHeapKeep more beside it, and one large enough
+// for Tier 1 kWideHeapKeep more again: in every run that keeps the share the
+// heap's lowest point stays at 4 KB or more (the board's target; 5.3 KB or
+// more on the model). With room to spare the line drawing is still made at
+// Tier 1; with less, at Tier 3 rather than near the bottom of the heap.
+// Lines, a raster look, Lines again: none fails, none is better with the
+// access point on than off, and at most one run in each sequence is made
+// again without the share (the conversion never fails for it).
 TEST(memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve) {
     if (!heapCountsMalloc()) return;
     const std::vector<std::string> order = {"look:lines", "look:pattern", "look:lines"};
-    const size_t kNetworkShare = 8 * 1024;
-    for (size_t idle : {80u * 1024u, 72u * 1024u, 64u * 1024u}) {
+    for (size_t idle : {96u * 1024u, 80u * 1024u, 72u * 1024u, 64u * 1024u}) {
         size_t idleLargest = 0;
         std::vector<ModelRun> off, on;
         boardSequence(order, idle, &idleLargest, off);
@@ -1165,20 +1246,72 @@ TEST(memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve
             CHECK_OK(on[i].status);
             CHECK_EQ(on[i].leftBlocks, 0u);
             retries += on[i].networkRetry;
-            if (!on[i].networkRetry) CHECK(on[i].lowestFree >= kNetworkShare);
+            if (!on[i].networkRetry) CHECK(on[i].lowestFree >= 4u * 1024u);
         }
         CHECK(retries <= 1);
         CHECK(!on[0].networkRetry);   // the first conversion after the access point came on keeps the share
-        if (idle == 80u * 1024u) {
-            CHECK(on[0].arena < off[0].arena);
-            CHECK_EQ(on[0].tier, 1);   // with 80 KB free the line drawing is still made at Tier 1
+        if (idle == 96u * 1024u) {
+            CHECK_EQ(on[0].tier, 1);   // with 96 KB free the line drawing is still made at Tier 1
+            CHECK(on[0].lowestFree >= 8u * 1024u);
         }
-        for (size_t i : {size_t(0), size_t(2)}) {
-            if (on[i].networkRetry) continue;
-            CHECK(on[i].tier >= off[i].tier);
-            if (on[i].tier > off[i].tier) CHECK(on[i].lowestFree >= off[i].lowestFree + kNetworkShare / 2);
-        }
+        if (idle == 80u * 1024u) CHECK_EQ(on[0].tier, 3);   // Tier 1 would leave too little beside its arena
+        for (size_t i : {size_t(0), size_t(2)})
+            if (!on[i].networkRetry) CHECK(on[i].tier >= off[i].tier);
     }
+}
+
+// The access point switched on and off between conversions, with what it
+// takes on the board ("apon"/"apoff": 16 KB kept from its first start, the
+// radio's 37 KB given back when it goes off, the Picture screen's buffer
+// given up meanwhile and made again when it goes off, its picture read from
+// the card). Lines before, with and after it, a raster look and Crosshatch
+// with it on: none fails, and while the access point is on no line drawing
+// takes the heap below 4 KB (on 44e3399 the board went down to 3,208 bytes,
+// tmp/memtest/quick-44e3399.log). After it the line drawing is made, at
+// whatever tier the heap the access point leaves allows (a heap split by
+// the other tasks' blocks made while it was on: Tier 3 or 4 below about 90
+// KB idle on the model, Tier 1 above; docs/PERFORMANCE.md).
+TEST(memory_line_drawings_go_through_an_access_point_cycle) {
+    if (!heapCountsMalloc()) return;
+    const std::vector<std::string> order = {"look:lines", "apon", "look:lines", "look:pattern", "look:lines", "look:crosshatch", "apoff", "look:lines",
+                                            "look:pattern", "look:lines"};
+    for (size_t idle : {86u * 1024u, 90u * 1024u, 94u * 1024u}) {
+        size_t idleLargest = 0;
+        std::vector<ModelRun> runs;
+        boardSequence(order, idle, &idleLargest, runs);
+        printRuns(("access point cycle, idle " + std::to_string(idle)).c_str(), idleLargest, runs);
+        bool apOn = false;
+        for (const ModelRun& r : runs) {
+            if (r.name == "apon" || r.name == "apoff") {
+                apOn = r.name == "apon";
+                continue;
+            }
+            CHECK_OK(r.status);
+            CHECK_EQ(r.leftBlocks, 0u);
+            if (apOn && r.name == "look:lines" && !r.networkRetry) CHECK(r.lowestFree >= 4u * 1024u);
+        }
+        CHECK_EQ(runs[0].tier, 1);   // before the access point came on
+    }
+}
+
+// A heap split into blocks of 17 KB and less (83 KB free): the line
+// drawing's arena of several blocks and the heap at its working width both
+// run out (the canvas and the picture cannot be placed with the stages'
+// buffers), and it is made at the reduced width instead of failing ("Not
+// enough memory to process the image at this detail level" before).
+TEST(memory_a_line_drawing_on_a_split_heap_is_made_at_the_reduced_width) {
+    if (!heapCountsMalloc()) return;
+    const std::vector<std::string> order = {"look:lines", "carve:17400/16384/12288/11264/10240/9216/8192/6144", "look:lines"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 92u * 1024u, &idleLargest, runs);
+    printRuns("split heap", idleLargest, runs);
+    CHECK_OK(runs[0].status);
+    CHECK_EQ(runs[0].tier, 1);
+    REQUIRE_OK(runs[2].status);
+    CHECK(runs[2].width <= 112);
+    CHECK(runs[2].note.find("reduced size") != std::string::npos);
+    CHECK_EQ(runs[2].leftBlocks, 0u);
 }
 
 // A picture from the phone with the access point on (REQ-CHAT-20261205-017,

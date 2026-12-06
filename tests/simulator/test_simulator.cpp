@@ -1187,7 +1187,8 @@ TEST(sim_kiosk_picture_is_kept_and_read_only_while_the_heap_is_quiet) {
     CHECK(sim.ui().kioskPictureShown());
     CHECK(sim.ui().previewBuffer().data() == buffer);
     // Wi-Fi on: the buffer is given up (the thumbnail stands in); it is made
-    // again, with the picture, only once the radio is off and has settled.
+    // again as soon as the radio is off (where it was), and the picture is
+    // read into it once the heap has settled.
     REQUIRE_OK(app.setNetworkEnabled(true));
     sim.step(300);
     CHECK(!sim.ui().kioskPictureShown());
@@ -1197,7 +1198,8 @@ TEST(sim_kiosk_picture_is_kept_and_read_only_while_the_heap_is_quiet) {
     REQUIRE_OK(app.setNetworkEnabled(false));
     sim.step(600);
     CHECK(!sim.ui().kioskPictureShown());
-    CHECK(sim.ui().previewBuffer().empty());
+    CHECK(!sim.ui().previewBuffer().empty());
+    CHECK_EQ(sim.ui().previewBuffer().width(), 168);
     sim.step(2500);
     CHECK(sim.ui().kioskPictureShown());
     buffer = sim.ui().previewBuffer().data();
