@@ -401,89 +401,17 @@
       "WORK-000089",
       "WORK-000101",
       "WORK-000103",
-      "WORK-000104"
+      "WORK-000104",
+      "WORK-000115"
     ]
   },
-  "commits": [
-    {
-      "sha": "bbeae1ea2b1cf70e43a4f94df536acca3b6ce9b0",
-      "at": "2026-12-06T03:07:11.210455+00:00",
-      "paths": [
-        "core/common/json.cpp",
-        "core/common/json.h",
-        "core/common/util.cpp",
-        "core/motion/motion_engine.h",
-        "core/network/api.cpp",
-        "core/network/api.h",
-        "docs/audits/memory-pipeline-audit.md",
-        "docs/requirements/sketch_o_tron.md",
-        "evidence/VER-000104-work-000101-pass.md",
-        "evidence/VER-000104/run-20261205T220303-2328596.json",
-        "evidence/evidence.txt",
-        "evidence/gates/WORK-000101.json",
-        "firmware/src/main.cpp",
-        "firmware/src/web_server.cpp",
-        "requests/needs-review/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.json",
-        "requests/needs-review/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
-        "requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.json",
-        "requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
-        "simulator/src/platform/http_server.cpp",
-        "tests/integration/test_status_text.cpp",
-        "tests/unit/test_motion.cpp",
-        "work/completed/WORK-000101-memory-pass-a-status-written-as-text-mot.md",
-        "work/work.txt"
-      ]
-    },
-    {
-      "sha": "36895246a450a9661b80ae86194ea749e05ec018",
-      "at": "2026-12-06T03:23:29.430805+00:00",
-      "paths": [
-        "docs/API.md",
-        "docs/audits/memory-pipeline-audit.md",
-        "docs/requirements/sketch_o_tron.md",
-        "evidence/VER-000105-work-000103-pass.md",
-        "evidence/VER-000105/run-20261205T222046-2395073.json",
-        "evidence/evidence.txt",
-        "evidence/gates/WORK-000103.json",
-        "firmware/src/esp_platform.cpp",
-        "firmware/src/esp_platform.h",
-        "firmware/src/main.cpp",
-        "firmware/src/web_server.cpp",
-        "firmware/src/web_server.h",
-        "platformio.ini",
-        "requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.json",
-        "requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
-        "work/completed/WORK-000103-memory-pass-b-the-access-point-on-esp-id.md",
-        "work/work.txt"
-      ]
-    },
-    {
-      "sha": "6cdf630ce41d13c10f6e8399efcfc9e5a7568372",
-      "at": "2026-12-06T03:27:07.937333+00:00",
-      "paths": [
-        "docs/CYD_CONFIGURATION.md",
-        "docs/audits/memory-pipeline-audit.md",
-        "evidence/VER-000106-work-000104-pass.md",
-        "evidence/VER-000106/run-20261205T222522-2415826.json",
-        "evidence/evidence.txt",
-        "evidence/gates/WORK-000104.json",
-        "firmware/include/board.h",
-        "firmware/src/esp_platform.cpp",
-        "firmware/src/esp_platform.h",
-        "firmware/src/main.cpp",
-        "requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.json",
-        "requests/processing/2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
-        "work/completed/WORK-000104-memory-pass-c-the-memory-card-mounted-wi.md",
-        "work/work.txt"
-      ]
-    }
-  ],
+  "commits": [],
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-12-06T03:27:45.611673+00:00",
-    "by": "agent-dev-20261205143528-44238c",
-    "reason": "Memory pass (owner follow-up 2026-12-06) delivered in three commits: bbeae1e WORK-000101 (status as text, motion ring, crc32 in flash, boot heap lines), 3689524 WORK-000103 (access point on ESP-IDF with a radio for one phone and a full stop, requests on the loop task, async_tcp 8 KB, console wifi on/off), 6cdf630 WORK-000104 (card mounted with 3 file slots). Open: (1) the board figures, audit docs/audits/memory-pipeline-audit.md 16.7 steps 1-11, for the coordinator to run; (2) REQ-017 to make updateSettings stop the access point before it writes the settings file; (3) proposals in audit 16.8 that need an owner decision (custom_sdkconfig rebuild, ADR), REQ-017 files (streaming JPEG decode, browser re-encode, preview strips) or board figures (LVGL pool, radio task stack, async_tcp 6 KB, card 2 slots); (4) the earlier blockers: WORK-000080 gate blocked by VER-000082, and the owner's 'Waive all three' left to the coordinator. No waiver used."
+    "at": "2026-12-06T17:09:16.503317+00:00",
+    "by": "agent-dev-20261205143522-fd5e1a",
+    "reason": "Open items after WORK-000115 (2026-12-06). (2) is done: updateSettings stops the access point before it writes the settings file since ecdab20 (REQ-017), now tested (app_access_point_stops_before_the_settings_are_saved, VER-000121). (1) audit docs/audits/memory-pipeline-audit.md 16.9 maps steps 1-11 of 16.7 to the coordinator's board runs of 2026-12-06. Not covered: tasks at idle, with the access point on and after an upload; the status page held open (3); a drawing (4, manual: the machine moves); the wifi heap lines; three more access point cycles (9); sd's most at once and a gallery copy (10); lvmem per screen (11); the boot lines of the current build. For the coordinator: tmp/memtest/audit167.py <label> runs all of them except 4 and the gallery copy. (3) 16.9: streaming JPEG decode and the browser's re-encode are done by REQ-017; the preview strips are moot. Waiting for board figures: LVGL pool (step 11), the radio's task stack (6/7), async_tcp 6 KB and static receive buffers 3 -> 2 (7), card slots 3 -> 2 (10). Waiting for the owner: the project sdkconfig rebuild (needs an ADR), and library entries without their conversion settings. (4) WORK-000080's waiver (the owner's 'Waive all three', recorded at the request's follow-up of 2026-12-06T01:55) applies only at completion, after (1) and (3). Not completed; no waiver used."
   },
   "follow_ups": [
     {

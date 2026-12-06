@@ -615,6 +615,34 @@ TEST(app_network_is_optional_and_independent_of_drawing) {
     CHECK_OK(broken.originHere());
 }
 
+// Switched off, the access point stops before the settings file is written:
+// on the board, with the access point on, too little memory was left for the
+// save (8.5 KB free at d9e9888, REQ-CHAT-20261205-018 audit 16.6 B9), so a save
+// first would have failed with the access point still running. A failed save
+// leaves it off (what was asked) and the stored setting unchanged; switched on,
+// it starts only after a successful save.
+TEST(app_access_point_stops_before_the_settings_are_saved) {
+    AppRig r;
+    REQUIRE_OK(r.app->setNetworkEnabled(true));
+    REQUIRE(r.network.active);
+    r.fs->failWriteAfter(1);                                    // the save fails (no memory, a full store)
+    CHECK(!r.app->setNetworkEnabled(false).ok());
+    CHECK(!r.network.active);                                   // stopped all the same
+    CHECK(r.app->settings().network.apEnabled);                 // the stored setting is unchanged
+    r.fs->failWriteAfter(0);
+    REQUIRE_OK(r.app->setNetworkEnabled(false));                // the next save stores it
+    CHECK(!r.app->settings().network.apEnabled);
+    r.fs->failWriteAfter(1);
+    CHECK(!r.app->setNetworkEnabled(true).ok());
+    CHECK(!r.network.active);                                   // not started without its saved setting
+    CHECK(!r.app->settings().network.apEnabled);
+    r.fs->failWriteAfter(0);
+    // After a restart on the same storage the stored setting is what was last saved: off.
+    AppRig again(r.fs);
+    CHECK(!again.network.active);
+    CHECK(!again.app->settings().network.apEnabled);
+}
+
 TEST(app_import_validates_and_processing_can_be_cancelled) {
     AppRig r;
     ArtworkMeta meta;

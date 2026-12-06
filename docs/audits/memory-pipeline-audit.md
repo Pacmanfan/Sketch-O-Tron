@@ -826,7 +826,7 @@ owner decision) or rejected (with the reason). Device figures marked
 | B6 | The web server's task (it never ends) is made before the radio's buffers, so they come back in one piece when the access point goes off | — | the largest block after an access-point cycle; to be measured | done, WORK-000103 |
 | B7 | Switching the access point off from the serial console (`wifi off`), when the browser cannot be served | — | recovery without rewriting `/cfg/settings` | done, WORK-000103 |
 | B8 | The socket greeting is written on the main loop with the next push, not on the web server's task | — | no status and no wait on the web server's task | done, WORK-000103 |
-| B9 | `updateSettings` stops the access point before it writes the settings file (with 8.5 KB free, `PUT /settings` failed before anything was switched off) | — | the off request needs no memory beyond its parse | asked of REQ-CHAT-20261205-017, which holds `core/application/app.cpp` |
+| B9 | `updateSettings` stops the access point before it writes the settings file (with 8.5 KB free, `PUT /settings` failed before anything was switched off) | — | the off request needs no memory beyond its parse | done in ecdab20 (REQ-CHAT-20261205-017, `Application::updateSettings`); tested by `app_access_point_stops_before_the_settings_are_saved` (WORK-000115) |
 | C1 | The memory card mounted with 3 file slots instead of 4: the FAT driver's one block (22,792 B with 4, board) shrinks by a 4 KB sector buffer and a file object; the `sd` command shows the most read streams open at once | — | expected about −4.5 KB per mount, in the one block a mount needs | done, WORK-000104 |
 | — | Arduino's Wi-Fi and network layer is no longer linked | — | image −44,768 B (2,143,520 → 2,098,752), static RAM −336 B | WORK-000103 |
 
@@ -903,3 +903,47 @@ and the build configuration, not measurements.
 | **Library entries without their full conversion settings** (`ArtworkMeta` keeps a 200 B `ConversionSettings`; read from the file when needed) | 200 B per picture (12.8 KB at the 64-picture maximum) | A change across the library, the API and the UI; worth it only with many pictures. |
 | **sot-process stack made once** (static or at boot) | removes the need for one free 12 KB block per conversion, but costs 12 KB at all times | Rejected for now: REQ-CHAT-20261205-017 starts the task before it reserves its arena, which serves the same end without the idle cost. |
 | **The 32-bit-only IRAM region** (about 36 KB, unused) | up to 36 KB for word-only buffers | No current buffer qualifies: REQ-CHAT-20261205-017's arrays use `memcpy` and byte rows. ESP-IDF's "IRAM as 8-bit" option is unsafe and needs the rebuild above. |
+
+### 16.9 After the board runs of 2026-12-06 (WORK-000115)
+
+The coordinator's board runs of 2026-12-06 (firmware 44e3399 to 88cbcf7,
+all after WORK-000101, -103 and -104; logs in `tmp/memtest/`, not
+committed; figures as recorded there) against §16.7's steps. "8-bit" is
+what `malloc` can use, as in §16.1.
+
+| Step | Covered by | Figures | Status |
+|---|---|---|---|
+| 1 | `boot-44e3399.log`, `boot-5f30ed6.log` (every `boot heap:` line); 88cbcf7: `ready:` only (`quick-88cbcf7.log`) | 44e3399, the step's cost (the same on either basis): display −10,208, LittleFS −2,048, card −20,204, application −21,636, start −25,604, API −148, UI −21,600, motion −4,728; `ready:` (internal) 123,876, largest 61,428. 88cbcf7: `ready:` 142,576, largest 61,428 | covered at 44e3399; the lines of the current build are to be copied once (the `ready:` figure rose by 18.7 KB since) |
+| 2 | `apmap-88cbcf7.log`, `apcycle-88cbcf7.log` (`heap`) | idle, Wi-Fi off: 8-bit free 106,336-106,428, largest 61,428 | `heap` covered; `tasks` not run since d9e9888 |
+| 3 | — | — | not covered (no run held the status page open) |
+| 4 | — | — | not covered (a drawing moves the machine: the operator's run) |
+| 5 | as steps 1 and 2 | | `tasks` not run |
+| 6 | `apmap-88cbcf7.log` (through `PUT /settings`, not the console) | access point on: 8-bit free 70,620, largest 47,092 (d9e9888: 8,500 and 7,412); it takes 35,808 bytes of the 106,428 (d9e9888: about 71 KB) | heap covered; the `wifi heap:` lines and `tasks` (async_tcp's 8 KB stack) not captured |
+| 7 | `upload-88cbcf7.log`, `apcycle-88cbcf7.log` | the phone's 160 x 114 JPEG uploaded and its Lines made with the access point on: lowest free 14,624 and 13,300, no failed allocation | covered, except `tasks` after it (loopTask, async_tcp, wifi) |
+| 8 | `quick`, `upload`, `apmap`, `apcycle-88cbcf7.log` | access point off: free 90,056-90,344, largest 55,284-61,428; 16.1 KB below the idle figure (expected about 12.5 KB) | covered (heap); the `wifi heap:` lines not captured |
+| 9 | — | each run made one cycle | not covered |
+| 10 | `boot-44e3399.log` (the card's step at start-up) | 20,204 bytes at start-up with 3 file slots (expected about 18.3 KB for the mount) | the mount covered at start-up; `sd`'s `most at once` not run |
+| 11 | `tmp/kiosk_device.log` (2026-11-28, the simple mode's screens only) | `lvmem` max used 13,788 of 26,604 | not covered on the current build |
+
+The steps not covered (2/5 `tasks`, 3, 6 `wifi heap:` and `tasks`, 7
+`tasks`, 9, 10 `most at once`, 11, and step 1's lines on the current
+build) are one script, `tmp/memtest/audit167.py <label>` (system
+`python3`: pyserial and websocket-client; this PC's `wlo1` joins the
+access point as in `frag.py`). It never moves the machine; step 4 and the
+gallery copy of step 10 stay manual.
+
+The proposals of §16.8 after REQ-CHAT-20261205-017:
+
+| Proposal | Status |
+|---|---|
+| Streaming JPEG decode | done by REQ-CHAT-20261205-017 (TJpgDec, ADR-000219): a baseline JPEG at 160 x 160 decodes in about 31 KB |
+| The browser always re-encodes for the device | done by REQ-CHAT-20261205-017 (3d4bf56, `fitForDevice`): a small device always gets a baseline JPEG |
+| Preview drawn in strips | moot: since 44e3399 the 168 x 120 preview buffer is also the simple mode's Picture screen, and its place is kept free beside conversions (88cbcf7, confirmed on the board); strips would redraw every picture from its file |
+| sot-process stack made once | rejected (above); unchanged |
+| Rebuild with a project sdkconfig | needs an ADR and the owner |
+| LVGL pool | needs step 11 |
+| The radio's task stack | needs `tasks` with the access point on (steps 6 and 7) |
+| async_tcp 8 → 6 KB; static receive buffers 3 → 2 | needs `tasks` after uploads (step 7) |
+| Card file slots 3 → 2 | needs `sd`'s `most at once` (step 10) |
+| Library entries without their full conversion settings | needs the owner (200 bytes a picture) |
+| The 32-bit-only IRAM region | unchanged: no buffer is accessed only as 32-bit words |
