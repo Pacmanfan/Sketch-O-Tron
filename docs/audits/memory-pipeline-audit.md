@@ -1331,7 +1331,7 @@ b8bb25d and 097e104:
 | The browser always re-encodes for the device | done by REQ-CHAT-20261205-017 (3d4bf56, `fitForDevice`): a small device always gets a baseline JPEG |
 | Preview drawn in strips | moot: since 44e3399 the 168 x 120 preview buffer is also the simple mode's Picture screen, and its place is kept free beside conversions (88cbcf7, confirmed on the board); strips would redraw every picture from its file |
 | sot-process stack made once | rejected (above); unchanged |
-| Rebuild with a project sdkconfig | the owner decided on 2026-12-06 to do it now, as its own request: REQ-CHAT-20261206-007 (with an ADR; the coordinator measures each item on the board before it is kept). It is no longer an open item of this audit. A candidate firmware is built and its settings verified in the build; nothing is measured or adopted yet (§16.10) |
+| Rebuild with a project sdkconfig | the owner decided on 2026-12-06 to do it now, as its own request: REQ-CHAT-20261206-007 (with an ADR; the coordinator measures each item on the board before it is kept). It is no longer an open item of this audit. A candidate firmware is built and its settings verified in the build; the image with all seven items has been through one round on the board (about 10.6 KB more free heap, 16.6 KB more with the card mounted, a larger largest block; no failure); it has not drawn and nothing is adopted (§16.10) |
 | LVGL pool | **contradicted by the board; not to be done.** §16.8 proposed the highest `max_used` over all screens plus 4 KB. The highest read on b8bb25d is 15,552, which would have given 19,648 B. In the same pass the Jobs screen, with 19 jobs stored, restarted the board at the present 28,672 B. REQ-CRASH-20261206-002 decodes the backtrace to LVGL copying a label's draw descriptor into memory it had asked its pool for and not received. So `max_used` does not show what a screen needs when a request fails, and the pool is too small for one screen as it is. What the Jobs screen needs is REQ-CRASH-20261206-002's to settle; no smaller pool is proposed |
 | The radio's task stack | **the figure is in; not done.** The task used at most 1,792 of its 6,656 B (b8bb25d: its first start after a restart, nobody joined) and 1,472 with the PC joined, an upload and a download (097e104; the access point is open, so the PC joins the way a phone does). A 4,608 B stack would keep 2,816 B beyond the most seen (computed) and give 2,048 B while the access point is on. The size is the field `wifi_task_stack_size` of the configuration that `firmware/src/esp_platform.cpp` gives `esp_wifi_init`: no library rebuild is needed. A stack that is too small restarts the board: to be decided with the owner, then measured |
 | async_tcp 8 → 6 KB; static receive buffers 3 → 2 | **the stack's figure is in; not done.** The web server's task used at most 2,100 of its 8,192 B with a page, a status socket, an upload and a download served (097e104): 6,144 B would keep 4,044 B beyond that (computed) and give 2,048 B from the first access point start on. `tasks` says nothing about the receive buffers: 3 → 2 needs an upload timed with each setting, which no run has done |
@@ -1339,16 +1339,19 @@ b8bb25d and 097e104:
 | Library entries without their full conversion settings | not done (200 bytes a picture). The owner has not been asked |
 | The 32-bit-only IRAM region | not done; unchanged: no buffer is accessed only as 32-bit words. The owner has not been asked |
 
-### 16.10 The library rebuild as a candidate (REQ-CHAT-20261206-007, WORK-000128): built, not measured on the board
+### 16.10 The library rebuild as a candidate (REQ-CHAT-20261206-007, WORK-000128): the image with all seven items measured on the board in one round; no drawing yet, nothing adopted
 
 §16.8's first proposal, which the owner decided to do now. The firmware's
 ESP-IDF libraries are compiled with the project's own settings by
 `firmware/sdk_build.py` (ADR-000225, `docs/BUILD_AND_TEST.md` "Candidate
 build with a project sdkconfig"), apart from the repository and from the
-shared PlatformIO directory. **Nothing here is adopted and nothing is
-measured on the board yet**: the default firmware is built as before. Every
-figure below is either read from the build's own files (`report.txt`,
-copies in `evidence/VER-000132/`) or marked as an estimate.
+shared PlatformIO directory. **Nothing here is adopted**: the default
+firmware is built as before, and the board runs it. The image with all
+seven items has been through one round on the board beside the ordinary
+firmware of the same commit ("Results" below); it has not drawn. Every
+figure below is read from the build's own files (`report.txt`, copies in
+`evidence/VER-000132/`), read from the board's logs (copies in
+`evidence/VER-000136/`), or marked as an estimate.
 
 **The images** (firmware sources of 097e104, which are master's; built
 2026-12-06):
@@ -1358,6 +1361,14 @@ copies in `evidence/VER-000132/`) or marked as an estimate.
 | stock | `build/sdk/out/097e104/stock/firmware.bin` | the framework's, as shipped (environment `cyd-i2c100`) |
 | none | `build/sdk/out/097e104/none/firmware.bin` | compiled again with the framework's own values |
 | all | `build/sdk/out/097e104/all/firmware.bin` | compiled again with the seven items |
+
+For the board round both images were built again from 1f7d8ff (the Jobs
+screen fix, so that every screen can be shown): the ordinary one
+(2,195,136 B) and `build/sdk/out/1f7d8ff/all/firmware.bin` (2,208,608 B,
+sha256 `e9e11725…537d`). The RAM figures of the table below are the same
+for them to the byte (code in RAM 94,403 → 73,763, static RAM 81,884 →
+79,647, the heap begins at 0x3FFD1B40 → 0x3FFC3720); only the code in
+flash differs (1,626,431 → 1,603,552).
 
 **Static figures, bytes** (Verified (build): the toolchain's `size -A` on
 each `firmware.elf`):
@@ -1379,7 +1390,10 @@ accounts for the 15,740 B less code in RAM, which enlarges only the region
 that holds 32-bit words, §16.2); the libraries' C code carries unwind tables
 because the project's `-fexceptions` reaches the library pass (61,248 B of
 flash, no RAM); the CPU starts at 240 MHz instead of being switched to it by
-Arduino's start-up. The list of every option that differs is in each
+Arduino's start-up. A fourth was noticed after the board round: the
+rebuilt libraries are configured for a flash frequency of 40 MHz, the
+board definition's, where the shipped ones have 80 MHz ("Results", the
+plan stage). The list of every option that differs is in each
 `report.txt`.
 
 **Each item in the build** (Verified (build): the generated `sdkconfig`, the
@@ -1409,7 +1423,8 @@ figure from §16.9 (b8bb25d and 097e104).
 | `event-stack` | 1,024 B more free heap while the access point has run | Restart with `stack overflow in task sys_evt` when stations join and leave | `tasks`: sys_evt's unused stack after joins | unused 3,456 of 4,608: 1,152 B used; with 3,584 B that leaves about 2,430 |
 
 **The board steps** (the coordinator; the board restarts when it is
-flashed). With `L` the label, for example `097e104-sdk-all`:
+flashed). With `L` the label, for example `097e104-sdk-all`. Steps 1 to 6
+have run for `all`, without `quick.py`; steps 7 to 9 have not:
 
 1. On the ordinary firmware, the same day: `python3 tmp/memtest/audit167.py 097e104-stock`
    (it restarts the board; the `boot heap:` lines, `heap`, `tasks`, `sd`,
@@ -1441,14 +1456,181 @@ drawing disturbed. If `all` fails a step, the image `none` tells whether the
 rebuild itself is the cause, and one image per item
 (`sdk_build.py build --items <key>`) tells which item is.
 
-**Results.** Not measured: no candidate has been on the board.
+**Results: one round on the board, image `all` beside the ordinary firmware
+(2026-12-06, firmware sources of 1f7d8ff).** Measured by the coordinating
+session on the real ESP32-2432S028R with the card in (31 pictures, 19
+jobs): the ordinary firmware and then `all`, the same evening, each started
+with `firmware/devtool.py boot` and followed by `audit167.py`,
+`audit167w.py`, `qrcheck.py` and `looksnew.py` in this order
+(`tmp/memtest/sdkround.sh`: steps 1 to 6 above without `quick.py`; about
+ten minutes each). The candidate was written at 0x10000 only; the board is
+back on the ordinary firmware. The author of this section did not touch the
+board and read every figure below in the eight logs and two start-up logs
+(copies in `evidence/VER-000136/`). Each figure is one run on one board: a
+difference of a few hundred bytes, or of a few percent in a time, is not a
+finding.
 
-| Item | Board figure | Kept |
+All four scripts ended with exit code 0 on both. On both: no restart, no
+failed allocation (`failed allocations 0` in each of the 17 `heap` lines and
+at the end of the looks run), the access point started every time, the PC
+joined, the page, the upload, the download and every conversion worked, and
+step 11 showed all 22 screens (the Jobs screen too, since 1f7d8ff).
+
+Bytes; "free / largest" is what `malloc` can use and its largest free block.
+
+| Read on the board | ordinary | `all` | difference |
+|---|---|---|---|
+| Start, first `boot heap:` line | 194,076 / 110,580 | 204,688 / 110,580 | +10,612 / 0 |
+| The card's mount at start (`littlefs` to `card`) | 20,204 | 3,564 | −16,640 |
+| Start finished (`boot heap: motion`) | 103,680 / 57,332 | 114,320 / 81,908 | +10,640 / +24,576 |
+| `ready:` free heap, which also counts the 32-bit-only region | 139,496 | 170,776 | +31,280, of which 20,640 are that region |
+| Idle, Wi-Fi off (`heap`); lowest since the start | 103,360 / 57,332; 72,112 | 114,012 / 81,908; 92,000 | +10,652 / +24,576; +19,888 |
+| Access point on, 5 s | 67,604 / 47,092 | 79,472 / 57,332 | +11,868 / +10,240 |
+| Status page open 60 s (first run; second run) | 62,540 / 47,092; 58,716 / 40,948 | 74,416 / 57,332; 70,760 / 51,188 | +11,876 / +10,240; +12,044 / +10,240 |
+| After the upload of a photo of 7,557 B, the card mounted (first; second) | 47,660 / 27,636; 43,844 / 15,348 | 76,172 / 61,428; 72,492 / 59,380 | +28,512 / +33,792; +28,648 / +44,032 |
+| Lines from that photo, access point on (first; second) | 24.1 s, picture read at 128×91 ("free memory (18 KB)"), 8,205 movements; 42.7 s, read at 106×75 (14 KB), 8,305 | 25.8 s, picture at its full 160×114 (28 KB), 8,222; 26.1 s, full size (24 KB), 8,222; line detail tier 3 of 5 both times | the same drawing twice instead of two from smaller pictures |
+| Lowest free heap in those two runs | 13,580; 10,452 | 14,568; 14,568 | +988; +4,116 |
+| Access point off, 6 s later | 86,820 / 49,140 | 97,500 / 53,236 | +10,680 / +4,096 |
+| After three more access-point cycles | 86,820 / 53,236 | 97,500 / 53,236 | +10,680 / 0 |
+| Phone screen, nobody joined | 66,912 / 63,476 | 79,008 / 73,716 | +12,096 / +10,240 |
+| LVGL pool on the phone screen (nobody; one station) | 17,292; 17,488 | 17,292; 17,488 | 0 |
+| Lowest free heap after eight Pattern and Crosshatch conversions with Wi-Fi off; after two more with the access point on | 15,996; 7,120 | 21,440; 21,440 | +5,444; +14,320 |
+| esp_timer stack never used (idle; access point on; after upload and Lines) | 8,208; 7,892; 7,856 | 3,600; 3,284; 3,248 | used 496, 812, 848 on both (stacks of 8,704 and 4,096 B by the configuration) |
+| sys_evt stack never used (access point on; after the PC's join, an upload and Lines, second run) | 3,252; 3,456 | 2,440; 2,440 | used 1,356 and 1,152 of 4,608, against 1,144 of 3,584 |
+| Other task stacks never used (tiT, wifi, async_tcp, loopTask, Tmr Svc, sot-step, sot-motion) | | | within 160 B of each other |
+| sot-process stack never used, at the lowest | 1,500 of 12,288 | 1,852 of 12,288 | +352 |
+
+What the figures say:
+
+* **About 10.6 KB more free heap from the first line of the start on, and
+  16.6 KB more whenever the card is mounted.** The card is mounted at start
+  and released again before `ready:`, so the idle figure shows only the
+  first part; an upload, a conversion from the card or a drawing has both
+  (+28.5 KB after the upload: 11,868 + 16,640 = 28,508, measured 28,512 and
+  28,648). Of the 10,652 B at idle, 4,608 are the esp_timer stack and 2,237
+  the static RAM (both computed from the build); 3,807 B are not attributed.
+* **The largest free block is larger: by 24.6 KB after the start, by
+  10.2 KB with the access point on, and by 33.8 and 44.0 KB after the
+  upload**, which is what decided the phone's conversion: the ordinary
+  firmware read the photo at a reduced size, and at another size in each
+  run; the candidate converted it at full size both times.
+  After access-point cycles the largest block is 53,236 B on both: the
+  candidate does not change where the heap is cut there (the heap maps of
+  `apcycle.py` were not taken on it).
+* **The stacks that were made smaller have room.** esp_timer used at most
+  848 of 4,096 B and sys_evt 1,144 of 3,584 B, through access-point starts,
+  the PC's joins, an upload and a conversion (no reading follows the phone
+  screen's three joins and leaves: the next script restarts the board). That is
+  one evening's use, not a worst case.
+
+**The Crosshatch paths differ between the two firmwares: by design, because
+the join order follows the free memory.** The round's ten conversions
+(`looksnew.py`; `path_ms` is the board's own time for the plan stage):
+
+| Conversion | Strokes | Movements | Path length | Joins | Plan stage, ms |
+|---|---:|---|---|---|---|
+| Cat, Pattern | 36 | 2,685 = 2,685 | 30,847.4 = | 342.7 = | 773 → 787 |
+| Cat, Crosshatch | 405 | 1,296 → 1,259 | 17,823.8 → 17,581.2 | 7,447.5 → 7,878.4 | 2,368 → 1,718 |
+| Pagoda, Pattern | 36 | 4,972 = | 44,090.9 = | 342.7 = | 1,547 → 1,594 |
+| Pagoda, Crosshatch | 697 | 2,215 → 2,239 | 41,488.0 → 41,274.3 | 17,984.4 → 18,377.3 | 4,297 → 4,647 |
+| Celtic Knot, Pattern | 36 | 7,075 = | 46,483.5 = | 342.7 = | 2,146 → 2,170 |
+| Celtic Knot, Crosshatch | 1,081 | 3,225 → 3,348 | 36,303.7 → 37,253.1 | 15,494.1 → 15,680.8 | 4,727 → 7,064 |
+| F-1 Jet, Pattern | 36 | 1,960 = | 25,196.8 = | 342.7 = | 586 → 547 |
+| F-1 Jet, Crosshatch | 131 | 390 → 371 | 7,113.4 → 7,051.1 | 2,890.1 = | 627 → 379 |
+| F-1 Jet, Pattern, access point on | 25 | 1,043 = | 17,080.3 = | 336.2 = | 458 → 423 |
+| F-1 Jet, Crosshatch, access point on | 77 | 239 = | 5,575.6 = | 2,767.2 = | 768 → 716 |
+
+The number of strokes is the same in every pair; Pattern is identical to
+the last digit; Crosshatch has the same strokes in another order with other
+joins (movements −5 % to +4 %, length −1 % to +3 %, estimated drawing time
+−1 % to +3 %), except with the access point on, where it is identical. This
+is the documented behaviour, not a fault of the candidate
+(`docs/IMAGE_PROCESSING.md` "What the working memory changes without a
+note …"; `docs/KNOWN_LIMITATIONS.md`, the batches "sized from the memory
+that is free when they are needed"): the plan stage asks for its working
+memory when it starts and gets the free heap less a 20 KB reserve, at most
+the largest free block (`core/application/app.cpp`, `limits.workMemory`),
+and sizes three things from it (`core/application/pipeline.cpp`,
+`core/drawing/planner.cpp`): how many strokes the nearest-end order looks at
+together (`orderBatch`), how coarse the map of the ink is and how far a
+search for a way over ink may go (`inkCellFor`, `wayCells`), and how large
+a tile of a connected path is (`tileCap`). The candidate has more free
+memory at that moment, so the same strokes are joined otherwise. Pattern,
+whose 36 strokes come in a fixed order, did not change; why Crosshatch
+did not either with the access point on was not looked for. On the host, with the
+working memory fixed at 20,000, 32,000 and 48,000 B and nothing else
+changed, 49 of the 72 combinations of algorithm and style give another
+number of path points (`SOT_MEMLAB=1 SOT_MEMLAB_WORK=<bytes>
+sot_unit_tests memory_lab_prints_peaks_when_asked`). Not checked: that the
+strokes are the same stroke by stroke; only their number is in the logs.
+More memory does not mean a shorter path (Celtic Knot's became 2.6 %
+longer). One thing to settle apart from this candidate:
+SOT-IMG-004 says "Identical image and settings always give identical
+results", and its tests run with fixed limits; on the device the result
+also depends on the memory that happens to be free, as these figures and
+the two differing phone conversions of the ordinary firmware show. The
+requirement's wording and the documents do not agree.
+
+**The plan stage of one conversion took longer on the candidate, and the
+cause is not separated.** Celtic Knot Crosshatch: 4,727 → 7,064 ms (+49 %;
+the ordinary firmware took 4,862 ms on 097e104, so its figure is stable);
+Pagoda +8 %; Cat −27 %, F-1 Jet −40 %; the Pattern conversions within 8 %.
+The routes differ (above), so these are not the same work timed twice: a
+larger batch and a wider search cost time. Two other things could be in
+it, and neither is measured. The plan stage keeps its strokes and its path
+in scratch files on the internal store, not on the card
+(`firmware/src/main.cpp`: "Settings and scratch files are always
+internal"), so `fat-cache` is an unlikely cause; but the rebuilt libraries
+are configured for a flash frequency of 40 MHz where the shipped ones have
+80 MHz (`CONFIG_ESPTOOLPY_FLASHFREQ`, from the board definition; ADR-000225,
+corrected), which may slow the flash driver's reads and writes of those
+files. Against it: the Pattern conversions, which write the same kind of
+files, took the same time. To separate them: the same conversion on both
+firmwares with the working memory fixed, or the image
+`build/sdk/out/1f7d8ff/fat-sector+bt+lwip-windows+sockets+timer-stack+event-stack/firmware.bin`
+(all items but `fat-cache`; 2,208,880 B, sha256 `6fed2084…ae5f`; an open
+file 552 B instead of 40), which is built and has not been on the board. The "15.5 s" of Celtic Knot Crosshatch in the ordinary
+firmware's log is the measuring script waiting, not the board.
+
+**Seen in the round, on both firmwares alike:** the page request of
+`qrcheck.py` (round 1, the access point started from the phone screen) got
+no answer on 1f7d8ff, ordinary and candidate (`GET http://192.168.4.1/ :
+000 0`); on 097e104 the same step answered 200 with 1,936 B, and the page
+requests of `audit167.py` and `audit167w.py` were answered on both. Not the
+candidate's doing, and not explained by a measurement. A reading of the
+code that fits all three runs (Estimate): `AsyncServer::begin()` binds port
+80 without the address-reuse option and gives up without a retry when the
+bind fails, and lwIP refuses the bind while a connection of the last
+session is still closing (up to 120 s, `CONFIG_LWIP_TCP_MSL=60000`). The
+phone-screen check started its access point within seconds of the last
+download and `wifi off` of the run before it; the answered requests came
+on a fresh start, or (by the board's time marks, about 150 s) more than
+two minutes after the last connection. If that is it, a phone that comes
+back to the phone screen within two minutes of its last page gets no
+answer; to be checked on the board and handled as a request of its own.
+
+**Measured and not measured.**
+
+| | |
+|---|---|
+| Measured, `all` against the ordinary firmware, one run each | start-up and idle heap; the card's mount; the access point on, off and cycled; the status page; an upload, a download and a Lines conversion with the PC as the phone, twice; the phone screen with three joins and leaves; ten Pattern and Crosshatch conversions; all 22 screens; the task stacks; failed allocations and restarts |
+| Not measured | **a drawing** (the job file is read from the card while the motors run, now without a buffer per file: a stutter would show as `queue_low_water` falling and `queue_near_underruns` rising in `api GET /diagnostics`, step 9); a real phone (step 8); anything longer than this ten-minute round; the items one by one (only `all` ran: no image `none`, no single-item image); the heap maps (`apcycle.py`, step 7); `quick.py` and `upload.py`; upload and download times; a transfer large enough to show the smaller TCP windows; other cards |
+
+**The items** (the result table this section was opened for). A board
+figure is given for an item only where the round has one of its own; the
+rest is the image `all` as a whole, because no item ran alone.
+
+| Item | Board figure, ordinary → `all` | Kept |
 |---|---|---|
-| `fat-sector` | not measured | undecided |
-| `fat-cache` | not measured | undecided |
-| `bt` | not measured | undecided |
-| `lwip-windows` | not measured | undecided |
-| `sockets` | not measured | undecided |
-| `timer-stack` | not measured | undecided |
-| `event-stack` | not measured | undecided |
+| `fat-sector`, `fat-cache` (measured together) | the card's mount 20,204 → 3,564 B (16,640 less; the estimate was 15,876). With the card mounted after an upload: free 47,660 → 76,172 and 43,844 → 72,492, largest block 27,636 → 61,428 and 15,348 → 59,380. The card reads the same on both (`sd`: 31,941,722,112 B, 23,199,744 used, at most 2 of 3 file slots in use); the upload was stored, the download answered 200 with 419 B, every conversion from a picture on the card worked. Plan-stage time of the Crosshatch conversions −27 %, +8 %, +49 %, −40 %, cause not separated. **A drawing: not measured** | undecided |
+| `bt` | no figure of its own. Largest free block after the start 57,332 → 81,908, with the access point on 47,092 → 57,332, on the phone screen 63,476 → 73,716, after access-point cycles 53,236 on both; the access point started every time and the PC was seen after 0.2 to 0.3 s on both. That this is `bt` follows from what it changes (the heap begins 58,400 B earlier, in one region), not from an image with `bt` alone. **A real phone: not measured** | undecided |
+| `lwip-windows` | no figure of its own. The page (1,936 B), the status frames (1,172 and 1,175 B), the upload (7,557 B) and the download (419 B) were answered as on the ordinary firmware. None of them is large enough to show the smaller windows' gain or cost, and no transfer time was taken | undecided |
+| `sockets` | no figure of its own; 240 B of static RAM (build). The status connection stayed open for 60 s beside the page; nothing was refused | undecided |
+| `timer-stack` | esp_timer's stack never used 3,600 at idle, 3,284 with the access point on, 3,248 after an upload and a conversion, of 4,096 B: at most 848 B used, as on the ordinary firmware (8,208, 7,892, 7,856 of 8,704). 4,608 B of the 10.6 KB | undecided |
+| `event-stack` | sys_evt's stack never used 2,440 of 3,584 B after the access point's start and after the PC's join, an upload and a conversion, in both runs: 1,144 B used (ordinary: 1,356 and 1,152 of 4,608). Not read after the phone screen's joins and leaves | undecided |
+| all seven and the rebuild itself | free heap +10,612 at the first line of the start, +10,652 at idle, +11,868 with the access point on, +28.5 KB with the card mounted and the access point on; lowest free heap through the round's conversions 7,120 → 21,440; the phone's Lines conversion at full size instead of reduced; no restart, no failed allocation, nothing refused | undecided |
+
+"Kept" stays undecided for every item: the owner decides after a drawing on
+the candidate, and how an accepted set becomes the device's build is the
+owner's choice among the options of ADR-000225, item 5. Until then the
+default environment and the device's firmware are the ordinary ones.

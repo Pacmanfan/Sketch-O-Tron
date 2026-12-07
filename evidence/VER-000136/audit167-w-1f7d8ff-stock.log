@@ -1,0 +1,62 @@
+== audit167w 1f7d8ff-stock 2026-12-06 20:46:22 (no restart)
+  -- before
+    heap free 83488 largest 53236 min 13580 | internal free 119800 largest 53236 min 49396 | failed allocations 0 (last 0 bytes)
+  -- wifi on
+    wifi heap: before on  free 83932 largest 53236 | internal free 119748
+    wifi heap: on         free 47308 largest 45044 | internal free 83124
+    wifi: access point on
+  -- access point on, 5 s
+    heap free 63704 largest 40948 min 13580 | internal free 100080 largest 40948 min 49396 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with 'e895ba85-8ac7-4c57-b36f-98d5b8e37d2f'.
+3 this PC on the status page for 60 s
+  GET / (the page): 200 1936
+    + 5 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +10 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +15 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +20 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +25 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +30 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +35 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +40 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +45 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +51 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +56 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+    +61 s heap free 58716 largest 40948 min 13580 | status frames 1 (1175 bytes)
+7 the phone flow
+  upload phone-160x114.jpg (7557 B): {"id":"art-0041","name":"audit-phone","created":0,"favorite":false,"has_original":true,"original_format":"jpeg","vector":false,"width":160,"height":114,"processed":true,"algorithm":"line_drawing","sty
+  -- after the upload
+    heap free 43844 largest 15348 min 13504 | internal free 80220 largest 34804 min 49320 | failed allocations 0 (last 0 bytes)
+  audit-phone    Lines (AP on)        ok                                               42.7s free  63696 largest  45044 min  10452 mov  8305  Memory is low: the picture was read at 106 x 75 px. Less detail: the free memory (14 KB) allowed line drawing 
+    serial: [ 364.732] debug app      Scratch arena: 25224 bytes in 1 block(s)
+    serial: [ 364.856] info  app      Picture read at 106x75 (room 8104, free heap 24296, largest block 19444)
+    serial: conversion heap (lowest free / largest block at the end): frame 21748/19444 lines 138200 {"artwork_id":"art-0041","settings":{"name":"Lines","builtin":false,"algorithm":8,"style":2,"connect":0,"quality":1,"brightness":0,
+  -- after the upload's Lines
+    heap free 63696 largest 45044 min 10452 | internal free 100072 largest 45044 min 46268 | failed allocations 0 (last 0 bytes)
+  -- tasks, after the upload and its Lines, access point on
+    task IDLE0            prio  0 core  0 stack never used 488
+    task IDLE1            prio  0 core  1 stack never used 608
+    task ipc1             prio 24 core  1 stack never used 1488
+    task ipc0             prio 24 core  0 stack never used 1492
+    task sot-step         prio  5 core  1 stack never used 2672
+    task tiT              prio 18 core  0 stack never used 2920
+    task sot-motion       prio  3 core  1 stack never used 3160
+    task sys_evt          prio 20 core  0 stack never used 3456
+    task Tmr Svc          prio  1 core -1 stack never used 3640
+    task wifi             prio 23 core  0 stack never used 5168
+    task async_tcp        prio 10 core  0 stack never used 6064
+    task esp_timer        prio 22 core  0 stack never used 7856
+    task loopTask         prio  1 core  1 stack never used 10204
+    sot-process (ends with each conversion): 2 run(s), stack never used 4112 of 12288 bytes at the lowest
+10b a browser download over Wi-Fi
+  GET /jobs/outline/file: 200 419
+    sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 1, mounts since start: 14 (last for: openRead /jobs/outline.sotj); read streams open 1, most at once 2, file slo
+  nmcli: left the access point (Connection 'sot-audit-test' (e895ba85-8ac7-4c57-b36f-98d5b8e37d2f) successfully deleted.)
+  -- wifi off
+    wifi heap: before off free 65280 largest 45044 | internal free 101096
+    wifi heap: off        free 102356 largest 69620 | internal free 138172
+    wifi: access point off
+  -- access point off, +6 s
+    heap free 83196 largest 49140 min 10452 | internal free 119508 largest 49140 min 46268 | failed allocations 0 (last 0 bytes)
+  upload deleted: 200
+== done

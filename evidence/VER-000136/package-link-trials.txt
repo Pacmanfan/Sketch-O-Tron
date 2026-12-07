@@ -1,0 +1,37 @@
+Link trials of the plain environment cyd-i2c100 (1f7d8ff) against the rebuilt library package of the private PlatformIO directory, marker file put aside; all under build/sdk; 2026-12-06.
+
+== trial-prebuilt
+undefined references: 72
+     35 undefined reference to `__wrap_log_printf'
+     22 undefined reference to `__atomic_fetch_add_4'
+      5 undefined reference to `__atomic_compare_exchange_4'
+      2 undefined reference to `__atomic_test_and_set'
+      2 undefined reference to `__atomic_exchange_1'
+795:========================= [FAILED] Took 48.71 seconds =========================
+
+== trial-prebuilt-2
+undefined references: 0
+680:build/sdk/.platformio/packages/toolchain-xtensa-esp-elf/bin/../lib/gcc/xtensa-esp-elf/14.4.0/../../../../xtensa-esp-elf/bin/ld: error: linker script file 'esp32.rom.libc-funcs.ld' appears multiple
+683:========================= [FAILED] Took 41.14 seconds =========================
+
+== trial-prebuilt-3
+undefined references: 0
+719:========================= [SUCCESS] Took 45.40 seconds =========================
+
+trial 1: no flag changed. trial 2: build_unflags -Wl,--wrap=log_printf -mdisable-hardware-atomics and -Wl,-T,esp32.rom.libc-funcs.ld added. trial 3: the two build_unflags only. All three with -D _MAX_SS=512.
+
+trial 3 against the tool's image of the same libraries (all items but fat-cache):
+  fat-sector+bt+lwip-windows+sockets+timer-stack+event-stack: firmware.bin 2208880
+    .iram0.vectors        1028
+    .iram0.text          72735
+    .dram0.data          24319
+    .dram0.bss           55328
+    .flash.rodata       372628
+    .flash.text        1603836
+  trial-prebuilt-3: firmware.bin 2210848
+    .iram0.vectors        1028
+    .iram0.text          72735
+    .dram0.data          24319
+    .dram0.bss           55328
+    .flash.rodata       372660
+    .flash.text        1605764

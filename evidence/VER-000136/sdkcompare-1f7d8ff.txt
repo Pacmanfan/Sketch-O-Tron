@@ -1,0 +1,52 @@
+                                                  1f7d8ff-stock                   1f7d8ff-sdkall                
+ready: free heap (internal)                       139496                          170776                        
+ready: largest block                              57332                           81908                         
+ready: loop stack never used                      11260                           11264                         
+card mount cost at start (littlefs -> card)       20204                           3564                          
+idle, Wi-Fi off: free/largest/min                 103360/57332/72112              114012/81908/92000            
+access point on, 5 s                              67604/47092/44284               79472/57332/56152             
+task esp_timer never used (AP on)                 7892                            3284                          
+task sys_evt never used (AP on)                   3252                            2440                          
+task wifi never used (AP on)                      4864                            4872                          
+task async_tcp never used (AP on)                 7628                            7640                          
+task tiT never used (AP on)                       3684                            3676                          
+task loopTask never used (AP on)                  11260                           11264                         
+task Tmr Svc never used (AP on)                   3640                            3668                          
+access point off, +6 s                            86820/49140/13580               97500/53236/14568             
+after cycle 4                                     86820/53236/13580               97500/53236/14568             
+status page 60 s: free                            58716                           70760                         
+status page 60 s: largest                         40948                           51188                         
+GET / over Wi-Fi                                  200 1936                        200 1936                      
+download over Wi-Fi                               200 419                         200 419                       
+phone Lines (AP on): seconds                      42.7                            26.1                          
+phone Lines (AP on): lowest free                  10452                           14568                         
+phone Lines (AP on): movements                    8305                            8222                          
+phone picture read at                             106x75                          -                             
+sd: most at once                                  2                               2                             
+after the upload                                  43844/15348/13504               72492/59380/14568             
+Wi-Fi run: access point off, +6 s                 83196/49140/10452               93988/51188/14568             
+task wifi never used (after upload+Lines)         5168                            5040                          
+task async_tcp never used (after upload+Lines)    6064                            6076                          
+task tiT never used (after upload+Lines)          2920                            2940                          
+task esp_timer never used (after upload+Lines)    7856                            3248                          
+task sys_evt never used (after upload+Lines)      3456                            2440                          
+task loopTask never used (after upload+Lines)     10204                           10208                         
+phone screen, nobody joined                       lv 17292 heap 66912/63476/10452  lv 17292 heap 79008/73716/14568
+phone screen, joined                              lv 17488 heap 65620/63476/10452  lv 17488 heap 75280/69620/14568
+phone screen, left (round 3)                      lv 17292 heap 66996/63476/10452  lv 17292 heap 78796/73716/14568
+Cat Pattern: s / min free / moves                 2.4 / 18044 / 2685              2.4 / 23488 / 2685            
+Cat Crosshatch: s / min free / moves              3.4 / 18044 / 1296              2.8 / 23488 / 1259            
+Pagoda Pattern: s / min free / moves              3.1 / 18044 / 4972              3.1 / 23488 / 4972            
+Pagoda Crosshatch: s / min free / moves           5.5 / 18044 / 2215              5.8 / 23488 / 2239            
+Celtic Knot Pattern: s / min free / moves         3.7 / 15996 / 7075              3.8 / 21440 / 7075            
+Celtic Knot Crosshatch: s / min free / moves      15.5 / 15996 / 3225             8.2 / 21440 / 3348            
+F-1 Jet Pattern: s / min free / moves             2.0 / 15996 / 1960              2.0 / 21440 / 1960            
+F-1 Jet Crosshatch: s / min free / moves          1.8 / 15996 / 390               1.5 / 21440 / 371             
+F-1 Jet Pattern (AP on): s / min free / moves     1.9 / 15996 / 1043              1.8 / 21440 / 1043            
+F-1 Jet Crosshatch (AP on): s / min free / moves  1.8 / 7120 / 239                1.8 / 21440 / 239             
+looks: lowest stack never used                    1500                            1852                          
+failed allocations (looks run)                    0                               0                             
+trouble lines (audit167)                          0                               0                             
+trouble lines (Wi-Fi run)                         0                               0                             
+trouble lines (phone screen)                      0                               0                             
+trouble lines (looks)                             0                               0                             

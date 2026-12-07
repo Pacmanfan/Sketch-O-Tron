@@ -1,12 +1,13 @@
 # WORK-000128: Project sdkconfig: an isolated candidate build with the audit's library items, for the board to judge
 
 **Test-Run:** 20261206T200248-3551138
+**Test-Run:** 20261206T213042-4029370
 **Status:** needs-review
 **Type:** REFACTOR
 **Request:** requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md
 **Requirements:** SOT-STO-003
 **Decision:** ADR-000225
-**Evidence:** VER-000132
+**Evidence:** VER-000132, VER-000136
 
 ## Scope
 
@@ -81,31 +82,99 @@ request stays open for them, and the default environment `cyd-i2c100` builds exa
   platform update.
 - Documentation: ADR-000225, `docs/BUILD_AND_TEST.md`, audit 16.10.
 
+## Second part: the board round of the image `all` (2026-12-06)
+
+The coordinating session ran the ordinary firmware and the candidate `all`, both built from
+1f7d8ff, through the same round on the board (`tmp/memtest/sdkround.sh`: `devtool.py boot`,
+`audit167.py`, `audit167w.py`, `qrcheck.py`, `looksnew.py`) and handed over the logs. This
+session did not touch the board. It read the eight logs and the start-up logs and wrote:
+
+- `docs/audits/memory-pipeline-audit.md` 16.10, "Results": the round's figures side by side
+  (start-up, idle, the card's mount, the access point on, off and cycled, the status page, an
+  upload and a Lines conversion twice, the phone screen, ten Pattern and Crosshatch
+  conversions, the task stacks), what they say, a table of what is measured and what is open,
+  and the items' table with the board figure each item has. "Kept" stays undecided for every
+  item: that is the owner's, after a drawing.
+- In short, ordinary to `all`: free heap 103,360 to 114,012 at idle and 67,604 to 79,472 with
+  the access point on; the card's mount 20,204 to 3,564; with the card mounted after an upload
+  43,844 to 72,492 free and 15,348 to 59,380 for the largest block; the phone's Lines
+  conversion at full size instead of from a reduced picture; esp_timer used at most 848 of
+  4,096 B and sys_evt 1,144 of 3,584 B; no restart, no failed allocation, nothing refused.
+- The coordinator's question, answered in 16.10: the Crosshatch paths differ between the two
+  firmwares by design. The plan stage sizes its stroke batches, its ink map and its route
+  search from the memory that is free when it starts (`limits.workMemory` in
+  `core/application/app.cpp`; `orderBatch`, `inkCellFor`, `wayCells`, `tileCap`), as
+  `docs/IMAGE_PROCESSING.md` and `docs/KNOWN_LIMITATIONS.md` say. The strokes are the same in
+  number in every pair, Pattern is identical, and on the host 49 of 72 combinations of
+  algorithm and style give another number of path points when only the working memory is
+  changed. The wording of SOT-IMG-004 ("identical image and settings always give identical
+  results") does not carry that exception: written down for the owner, outside this work.
+- Two observations written into 16.10 for a decision elsewhere: the plan stage of Celtic Knot
+  Crosshatch took 4,727 ms on the ordinary firmware and 7,064 ms on the candidate (the routes
+  differ, so the cause is not separated; the scratch files of that stage are on the internal
+  store, not on the card, and the rebuilt libraries are configured for a flash frequency of
+  40 MHz where the shipped ones have 80 MHz, which ADR-000225 described wrongly and now
+  states; an image with every item but `fat-cache` is built for a comparison); and the
+  phone-screen check's page request got no answer on 1f7d8ff with
+  either firmware, where 097e104 answered (a reading of AsyncTCP's `begin()` and lwIP's bind
+  rule that fits the three runs is given as an estimate, for a request of its own).
+- `docs/decisions/ADR-000225-project-sdkconfig-candidate-build-isolated.md`, item 5 and the new
+  section "Item 5": a proposal with four options for how an accepted configuration becomes the
+  device's build (A: through `firmware/sdk_build.py`; B: the PlatformIO project out of the
+  repository's root; C: a prebuilt library package; D: none), what each changes and what is
+  known about each, and a proposed order. Status of the record unchanged; nothing adopted.
+- Builds for this part, all under `build/sdk` (the repository and the shared packages
+  unchanged after each, `sdk_build.py check`): the ordinary image of 1f7d8ff
+  (`sdk_build.py stock`: the same size as the image the coordinator flashed, 70 bytes of build
+  time and checksums apart), the report of `all` against it, the image with every item but
+  `fat-cache`, and three trials of option C (the plain environment against the rebuilt
+  package: the third links, with two flags removed).
+- No file of the firmware, of `platformio.ini` or of the tool changed in this part.
+
+Tests of this part: documents and evidence only, so the affected scope of t2 is the process
+and documentation audits and the `sot_firmware` suite; the run is linked above. The board's
+measurements are the coordinating session's and are recorded as such in the evidence.
+
 ## Escalation 2026-12-06
 
-Reason: waiting for the coordinator's board figures. The candidate is built and each setting is
-verified in the build, but whether an item gives its gain without a loss can only be read on
-the real board, which this session may not touch; and the default firmware changes only when
-the owner's measurements accept an item.
+Reason: waiting for the owner's drawing test and decision. The first reason this work was
+parked for (the coordinator's board figures) is answered: the image with all seven items
+passed one round on the board with the gains of audit 16.10 and no failure. What a round
+without the machine cannot show is a drawing: the job file is read from the card while the
+motors run, and the candidate reads it without a buffer per file. The machine moves, so the
+owner must be there. And which items are kept, and how the device's firmware is then built,
+are the owner's decisions (ADR-000225, items 4 and 5). Until then the default environment and
+the device's firmware stay the ordinary ones.
 
-Evidence: VER-000132 (build figures); `docs/audits/memory-pipeline-audit.md` 16.10 (the board
-steps, the ordinary firmware's figures, the empty results table).
+Evidence: VER-000132 (the builds); VER-000136 (the board round: the eight logs, the two
+start-up logs, the side-by-side list, the build reports of 1f7d8ff);
+`docs/audits/memory-pipeline-audit.md` 16.10; ADR-000225 "Item 5".
 
-What is needed: the board steps of audit 16.10 with `build/sdk/out/097e104/all/firmware.bin`
-(and `none` or single items where a step fails), the figures written into 16.10's results
-table, and for each item: kept or dropped.
+What is needed from the owner:
 
-Options once the figures are in: (A) no item is worth it: the tool stays as a record, the
-request is closed with that result; (B) some items are kept: decide how the device's firmware
-is then built (through `firmware/sdk_build.py`, or the PlatformIO project moved out of the
-repository's root; ADR-000225 item 5), with its own decision record, and update SOT-STO-003
-and the audit's figures in the same change.
+1. A drawing on the candidate (`build/sdk/out/1f7d8ff/all/firmware.bin`, written at 0x10000;
+   `docs/BUILD_AND_TEST.md` "Candidate build with a project sdkconfig"), from a job on the card,
+   with `api GET /diagnostics` read afterwards (motion: `queue_low_water`,
+   `queue_near_underruns`) beside the same drawing on the ordinary firmware. Also open and
+   worth doing in the same sitting: a real phone on the phone screen.
+2. Which items are kept: all seven; all but `fat-cache` (image built) if the drawing stutters;
+   or none.
+3. How the device's firmware is then built: option A, B, C or D of ADR-000225 "Item 5"
+   (proposed: A with its three additions).
+
+Options: (A) the drawing is clean and items are kept: a request of its own makes the chosen
+build the device's, with SOT-STO-003, the audit's figures and the documents changed in the
+same change; this request is then completed. (B) the drawing is disturbed: repeat it with the
+image without `fat-cache`; if it is clean, keep the other six the same way. (C) no item is
+kept: the tool and the figures stay as a record and the request is closed with that result.
 
 ## Traceability
 
-REQ-CHAT-20261206-007 -> SOT-STO-003 -> WORK-000128 -> evidence (pending)
+REQ-CHAT-20261206-007 -> SOT-STO-003 -> WORK-000128 -> VER-000132, VER-000136
 
 ## Transitions
 
 - 2026-12-07T00:56:30.041583+00:00 created in active by agent-dev-20261206185613-2a7eae
 - 2026-12-07T01:05:28.418183+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Waiting for the coordinator's board figures: the candidate firmware (project sdkconfig, seven items) is built and verified in the build; each item is kept only when the board shows its gain and no loss (audit 16.10)
+- 2026-12-07T02:08:56.614195+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae
+- 2026-12-07T02:35:28.594031+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Waiting for the owner's drawing test and decision: the image with all seven items passed one round on the board beside the ordinary firmware (audit 16.10, VER-000136); a drawing on the candidate, which items are kept and how the device's firmware is then built (ADR-000225 item 5, options A to D) are the owner's; nothing is adopted

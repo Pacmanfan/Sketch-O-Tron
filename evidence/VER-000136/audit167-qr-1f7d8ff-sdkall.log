@@ -1,0 +1,31 @@
+== qrcheck 1f7d8ff-sdkall 2026-12-06 21:03:36
+  before (start screen)              screen kiosk_picture modal 0 | lvmem total 26540 free 17824 max_used 15552 frag 1% | heap free 93988 largest 51188 min 14568 | AP active False clients 0 address 
+  phone screen, nobody joined        screen kiosk_phone modal 0 | lvmem total 26600 free 17292 max_used 15552 frag 1% | heap free 79008 largest 73716 min 14568 | AP active True clients 0 address 192.168.4.1
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with 'a020b551-7514-4124-a896-2d125a7a479d'.
+  round 1: station seen by the board after 0.3 s
+  round 1: joined                    screen kiosk_phone modal 0 | lvmem total 26596 free 17488 max_used 15552 frag 1% | heap free 75280 largest 69620 min 14568 | AP active True clients 1 address 192.168.4.1
+  GET http://192.168.4.1/ : 000 0
+  round 1: after the page load       screen kiosk_phone modal 0 | lvmem total 26596 free 17488 max_used 15552 frag 1% | heap free 77716 largest 73716 min 14568 | AP active True clients 1 address 192.168.4.1
+  nmcli: left the access point (Connection 'sot-audit-test' (a020b551-7514-4124-a896-2d125a7a479d) successfully deleted.)
+  round 1: station gone for the board after 0.8 s
+  round 1: left                      screen kiosk_phone modal 0 | lvmem total 26600 free 17292 max_used 15552 frag 1% | heap free 78796 largest 73716 min 14568 | AP active True clients 0 address 192.168.4.1
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '5c94b708-46cb-47dc-9fd6-11d0569302c2'.
+  round 2: station seen by the board after 0.2 s
+  round 2: joined                    screen kiosk_phone modal 0 | lvmem total 26596 free 17488 max_used 15552 frag 1% | heap free 77716 largest 73716 min 14568 | AP active True clients 1 address 192.168.4.1
+  nmcli: left the access point (Connection 'sot-audit-test' (5c94b708-46cb-47dc-9fd6-11d0569302c2) successfully deleted.)
+  round 2: station gone for the board after 0.8 s
+  round 2: left                      screen kiosk_phone modal 0 | lvmem total 26600 free 17292 max_used 15552 frag 1% | heap free 78796 largest 73716 min 14568 | AP active True clients 0 address 192.168.4.1
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with 'da85a5e3-20b6-47d6-8936-e560d1a99ef0'.
+  round 3: station seen by the board after 0.3 s
+  round 3: joined                    screen kiosk_phone modal 0 | lvmem total 26596 free 17488 max_used 15552 frag 1% | heap free 77720 largest 73716 min 14568 | AP active True clients 1 address 192.168.4.1
+  nmcli: left the access point (Connection 'sot-audit-test' (da85a5e3-20b6-47d6-8936-e560d1a99ef0) successfully deleted.)
+  round 3: station gone for the board after 1.0 s
+  round 3: left                      screen kiosk_phone modal 0 | lvmem total 26600 free 17292 max_used 15552 frag 1% | heap free 78796 largest 73716 min 14568 | AP active True clients 0 address 192.168.4.1
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)
+  back on the picture screen         screen kiosk_picture modal 0 | lvmem total 26540 free 17824 max_used 15552 frag 1% | heap free 94288 largest 53236 min 14568 | AP active False clients 0 address 
+  +4 s                               screen kiosk_picture modal 0 | lvmem total 26540 free 17824 max_used 15552 frag 1% | heap free 94288 largest 53236 min 14568 | AP active False clients 0 address 
+== done

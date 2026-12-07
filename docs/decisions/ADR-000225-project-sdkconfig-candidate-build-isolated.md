@@ -1,6 +1,6 @@
 # ADR-000225: The firmware with a project sdkconfig is a candidate, built apart from the repository and from the shared PlatformIO directory; an item is adopted only on the board's figures
 
-**Status:** ACCEPTED (the way the candidate is built and judged; no item is adopted yet)
+**Status:** ACCEPTED (the way the candidate is built and judged). No item is adopted. Item 5, how an accepted configuration becomes the device's build, is a PROPOSAL with options since 2026-12-06 and waits for the owner's decision after a drawing on the candidate
 **Date:** 2026-12-06
 **Type:** architecture (firmware build, framework configuration)
 **Requirements:** `docs/requirements/sketch_o_tron.md` SOT-STO-003 (not changed: the default firmware is built as before)
@@ -110,11 +110,92 @@
    firmware of the device is the default environment's, built with the
    shipped libraries, exactly as before**; `platformio.ini`, the default
    build and the test suite's firmware build are unchanged.
-5. **How an adopted configuration becomes the device's build is decided
-   when the figures are in**, not here. It cannot be a `custom_sdkconfig` in
-   the repository's `platformio.ini` (item 2). The choices then are: the
-   device's firmware is built through `sdk_build.py`; or the PlatformIO
-   project moves out of the repository's root; either with its own record.
+5. **How an adopted configuration becomes the device's build is the
+   owner's decision, and it is open.** It cannot be a `custom_sdkconfig` in
+   the repository's `platformio.ini` (item 2). The figures of the first
+   board round are in (audit §16.10); the options, what each would change
+   and what is known about each are in "Item 5" below. Nothing of it is
+   done: until the owner has decided, after a drawing on the candidate,
+   item 4's last sentence holds unchanged.
+
+## Item 5: how an accepted configuration becomes the device's build (PROPOSAL, 2026-12-06; not decided)
+
+**Where things stand.** The image with all seven items (`sdk_build.py build
+--source 1f7d8ff --items all`) ran one round on the board beside the
+ordinary firmware of the same commit, without a failure: about 10.6 KB more
+free heap from the start on, 16.6 KB more whenever the card is mounted, a
+largest free block 10 KB larger with the access point on and 34 to 44 KB
+larger after an upload, both reduced stacks with room (audit §16.10,
+VER-000136). Not
+measured: a drawing (the job file is read from the card while the motors
+run, without a buffer per file), a real phone, anything longer than ten
+minutes, and the items one by one. The board runs the ordinary firmware.
+
+**Two decisions, in this order.**
+
+1. *Which items*, after a drawing on the candidate with the owner at the
+   machine: all seven; all but `fat-cache` if the drawing stutters and that
+   item is the cause (the image is built:
+   `build/sdk/out/1f7d8ff/fat-sector+bt+lwip-windows+sockets+timer-stack+event-stack/`,
+   an open file then keeps a 512-byte buffer and the card's mount costs
+   about 1.5 KB more for three files, computed from the structure sizes);
+   or none. No item can be had without
+   compiling the libraries: stack sizes, FatFs' layout and Bluetooth are
+   compiled into them, not set at run time.
+2. *How the device's firmware is then built.* Four options.
+
+| | A. Through `firmware/sdk_build.py` | B. The PlatformIO project leaves the repository's root | C. A prebuilt library package | D. Not adopted |
+|---|---|---|---|---|
+| The device's image | `sdk_build.py build --items <accepted>`: the generated copy of the sources with the private PlatformIO directory, as measured | `pio run` in a project directory of its own (for example `firmware/`), with `custom_sdkconfig` in its `platformio.ini` and a private `core_dir` | `pio run` as today; the default environment links a package of rebuilt libraries named in `platform_packages` | `pio run` as today, the shipped libraries |
+| Changes in the repository | none in the build. The accepted keys in one file the tool reads; an `upload` command in the tool; documents (`docs/BUILD_AND_TEST.md`, `AGENTS.md` "Deployment", SOT-STO-003) | `platformio.ini`, `firmware/embed_web.py` and every path they hold move; `devsys.json`'s build adapter, the `sot_firmware` suite, `firmware/devtool.py`, every documented command and every agent's private build directory follow; the rebuild's files need ignoring in the new directory | two `build_unflags`, `-D _MAX_SS=512` and one `platform_packages` line in `platformio.ini`; a place outside git for a 187 MB package and a way to make it again | none |
+| `pio run -t upload` | flashes the **ordinary** libraries, silently: the one trap of this option | flashes the device's image | flashes the device's image | as today |
+| What the test suite compiles | the ordinary build (a compile check of the sources); the device's image is built by the tool, 2 to 5 minutes, on request | the device's image | the device's image | the device's image |
+| Cost on each machine | 5.0 GB private directory (6.6 GB with its build directories), network at the first build; made again after a platform update | the same private directory for every clone and worktree, or one shared by all of them (then two item sets compile the libraries under each other) | a download of the package | none |
+| Known from this work | built and measured: it is the image of the board round. Two builds of one commit differ in 81 bytes | the arrangement is what the tool generates, so the mechanism works; the move itself is not tried | tried at the link only (below); not installed as a package, not on the board | the tool and the figures stay as a record |
+| Undone by | flashing the ordinary image | moving back | removing three lines | — |
+
+**The trial behind C** (2026-12-06, entirely in `build/sdk`; the plain
+environment `cyd-i2c100` of 1f7d8ff against the private directory's rebuilt
+package with its marker file put aside, so that the platform does not
+reinstall the shipped libraries): it does not link as it is (72 undefined
+references to `__wrap_log_printf` and `__atomic_*`: the platform takes
+`-Wl,--wrap=log_printf` and `-mdisable-hardware-atomics` away only in an
+environment that rebuilds). With these two in `build_unflags` and
+`-D _MAX_SS=512` it links, and the image has the same RAM sections as the
+tool's image of the same libraries (data 24,319, zeroed data 55,328, code
+in RAM 73,763 B) and 1,968 B more flash: it lacks the ROM linker script the
+platform adds for a rebuild, so that for example `div` and `bzero` come
+from the library instead of the ROM (naming the script in the build flags
+failed: "appears multiple times"). Not tried: such a package installed
+through `platform_packages`, where it would be kept, what a platform update
+does with it, and the board. The settings would no longer be in the
+repository's build but in a binary beside it.
+
+**Proposed** (for the owner; nothing of it is started):
+
+* If the drawing is clean: **A**, with three additions made in the same
+  change, because they close its one trap: (1) the firmware says which
+  libraries it runs on, in the `ready:` line and a console command, from
+  the values of `sdkconfig.h` it was compiled with, and `firmware/devtool.py
+  boot` warns when a board that should have the accepted set has not;
+  (2) `sdk_build.py upload` (the application at 0x10000 only, after `busy`);
+  (3) the size check of the partition on the tool's image too (it is 13,472
+  B larger than the ordinary one; 412,832 B of the partition stay free).
+  A is the only option whose image has been on the board, it changes
+  nothing that other work builds on, and it is undone by one flash.
+* **B** only if two builds of the firmware prove a burden in practice. It
+  is the cleanest end state (one build, the native upload) and the largest
+  change, and it touches every agent's build while they work.
+* **C** not before it has been shown end to end; today it is a link that
+  succeeded.
+* **D** if the drawing is disturbed with every set of items, or the owner
+  finds the gain not worth a second build path.
+
+Whatever is chosen gets its own request and record: the requirement
+SOT-STO-003 and the audit's figures change with the build, `AGENTS.md`
+("Deployment") is a process document and changes only by the owner's
+request, and after every platform or framework update the candidate is
+built and measured again, because the settings rest on ESP-IDF 5.5.6's.
 
 ## What the rebuild changes beside the items
 
@@ -133,9 +214,20 @@ record):
 * **The CPU starts at 240 MHz** instead of 160 (`CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ`,
   from the board definition). Arduino's start-up sets 240 MHz in both
   builds (`F_CPU`), so only the first moments of the start differ.
-* **Flash mode and frequency in the configuration** are the board's (DIO,
-  40 MHz) instead of the library builder's (QIO, 80 MHz). The boot loader
-  and the partition table of the image are the same files as before.
+* **The flash frequency in the configuration is the board's 40 MHz
+  instead of 80 MHz** (corrected 2026-12-06; this record first said "DIO,
+  40 MHz instead of QIO, 80 MHz", comparing with the framework's base
+  `sdkconfig`). The header the ordinary firmware is compiled with
+  (`esp32/dio_qspi/include/sdkconfig.h`) has DIO and 80 MHz; the rebuilt
+  one has DIO and 40 MHz, from the board definition. The boot loader and
+  the partition table of the image are the same files as before, so the
+  start and the code read from flash are unchanged. What may differ is the
+  speed of the flash driver's own reads and writes, through which the
+  internal store goes (LittleFS: the settings and a conversion's scratch
+  files). Read from the configuration, not measured; the Pattern
+  conversions of the board round, which write such files, took the same
+  time on both. A line `CONFIG_ESPTOOLPY_FLASHFREQ_80M=y` among the
+  settings would be the way to keep the shipped value; not tried.
 * **Components the rebuild does not contain** (Matter, RainMaker, the
   camera driver and others) lose their options; the firmware links none of
   them.

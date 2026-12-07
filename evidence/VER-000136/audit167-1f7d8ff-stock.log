@@ -1,0 +1,197 @@
+== audit167 1f7d8ff-stock 2026-12-06 20:41:47
+1/5 reset with the Wi-Fi off
+    flash 4 MB, free heap 229892, largest block 110580
+    boot heap: boot      free 194076 largest 110580 | internal free 229892
+    boot heap: display   free 183868 largest 110580 | internal free 219684
+    storage: LittleFS mounted, 151552 of 1507328 bytes used
+    boot heap: littlefs  free 181820 largest 110580 | internal free 217636
+    card: SDHC found, 30462 MB, 22 MB used -> artwork and jobs on the card
+    boot heap: card      free 161616 largest 110580 | internal free 197432
+    boot heap: app made  free 139476 largest 110580 | internal free 175292
+    boot heap: start     free 110424 largest 77812 | internal free 146240
+    boot heap: api       free 110276 largest 77812 | internal free 146092
+    boot heap: ui        free 108408 largest 57332 | internal free 144224
+    boot heap: motion    free 103680 largest 57332 | internal free 139496
+    ready: free heap 139496, largest block 57332, min free 107880, loop stack never used 11260 of 16384
+2/5 idle, Wi-Fi off
+  -- idle
+    heap free 103360 largest 57332 min 72112 | internal free 139520 largest 57332 min 107880 | failed allocations 0 (last 0 bytes)
+  -- tasks, idle, Wi-Fi off
+    task IDLE0            prio  0 core  0 stack never used 488
+    task IDLE1            prio  0 core  1 stack never used 608
+    task ipc0             prio 24 core  0 stack never used 1492
+    task ipc1             prio 24 core  1 stack never used 1532
+    task sot-step         prio  5 core  1 stack never used 2708
+    task sot-motion       prio  3 core  1 stack never used 3160
+    task Tmr Svc          prio  1 core -1 stack never used 3640
+    task esp_timer        prio 22 core  0 stack never used 8208
+    task loopTask         prio  1 core  1 stack never used 11260
+    sot-process (ends with each conversion): 0 run(s), stack never used 0 of 12288 bytes at the lowest
+10a the card's mount
+  -- before sd
+    heap free 103360 largest 57332 min 72112 | internal free 139520 largest 57332 min 107880 | failed allocations 0 (last 0 bytes)
+    sd: SDHC card, total 31941722112 bytes, used 23199744 bytes; artwork and jobs are on the card; mounted now: 0, mounts since start: 1 (last for: ); read streams open 0, most at once 2, file slots 3
+  -- after sd (within 3 s)
+    heap free 103360 largest 57332 min 72112 | internal free 139520 largest 57332 min 107880 | failed allocations 0 (last 0 bytes)
+6 wifi on
+  -- wifi on
+    wifi heap: before on  free 103652 largest 57332 | internal free 139468
+    wifi heap: on         free 51136 largest 49140 | internal free 86920
+    wifi: access point on
+  -- access point on, 5 s
+    heap free 67604 largest 47092 min 44284 | internal free 103904 largest 47092 min 80100 | failed allocations 0 (last 0 bytes)
+  -- tasks, access point on
+    task IDLE0            prio  0 core  0 stack never used 488
+    task IDLE1            prio  0 core  1 stack never used 608
+    task ipc0             prio 24 core  0 stack never used 1492
+    task ipc1             prio 24 core  1 stack never used 1532
+    task sot-step         prio  5 core  1 stack never used 2708
+    task sot-motion       prio  3 core  1 stack never used 3160
+    task sys_evt          prio 20 core  0 stack never used 3252
+    task Tmr Svc          prio  1 core -1 stack never used 3640
+    task tiT              prio 18 core  0 stack never used 3684
+    task wifi             prio 23 core  0 stack never used 4864
+    task async_tcp        prio 10 core  0 stack never used 7628
+    task esp_timer        prio 22 core  0 stack never used 7892
+    task loopTask         prio  1 core  1 stack never used 11260
+    sot-process (ends with each conversion): 0 run(s), stack never used 0 of 12288 bytes at the lowest
+3 this PC on the status page for 60 s
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '3d2d19e7-0aae-4485-8684-b5add539327c'.
+  GET / (the page): 200 1936
+    + 5 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +10 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +15 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +20 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +25 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +30 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +35 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +40 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +45 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +51 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +56 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+    +61 s heap free 62540 largest 47092 min 44284 | status frames 1 (1172 bytes)
+7 the phone flow
+  upload phone-160x114.jpg (7557 B): {"id":"art-0040","name":"audit-phone","created":0,"favorite":false,"has_original":true,"original_format":"jpeg","vector":false,"width":160,"height":114,"processed":true,"algorithm":"line_drawing","sty
+  -- after the upload
+    heap free 47660 largest 27636 min 16984 | internal free 83960 largest 34804 min 52800 | failed allocations 0 (last 0 bytes)
+  audit-phone    Lines (AP on)        ok                                               24.1s free  67444 largest  49140 min  13580 mov  8205  Memory is low: the picture was read at 128 x 91 px. Less detail: the free memory (18 KB) allowed line drawing 
+    serial: [ 108.603] debug app      Scratch arena: 28960 bytes in 1 block(s)
+    serial: [ 108.728] info  app      Picture read at 128x91 (room 11840, free heap 23940, largest block 20468)
+  -- after the upload's Lines
+    heap free 67444 largest 49140 min 13580 | internal free 103820 largest 49140 min 49396 | failed allocations 0 (last 0 bytes)
+  -- tasks, after the upload and its Lines, access point on
+    task IDLE0            prio  0 core  0 stack never used 488
+    task IDLE1            prio  0 core  1 stack never used 608
+    task ipc1             prio 24 core  1 stack never used 1488
+    task ipc0             prio 24 core  0 stack never used 1492
+    task sot-step         prio  5 core  1 stack never used 2672
+    task tiT              prio 18 core  0 stack never used 2968
+    task sot-motion       prio  3 core  1 stack never used 3160
+    task sys_evt          prio 20 core  0 stack never used 3252
+    task Tmr Svc          prio  1 core -1 stack never used 3640
+    task wifi             prio 23 core  0 stack never used 4864
+    task async_tcp        prio 10 core  0 stack never used 6064
+    task esp_timer        prio 22 core  0 stack never used 7856
+    task loopTask         prio  1 core  1 stack never used 10236
+    sot-process (ends with each conversion): 1 run(s), stack never used 4172 of 12288 bytes at the lowest
+10b a browser download over Wi-Fi
+  GET /jobs/outline/file: 200 419
+    sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 1, mounts since start: 3 (last for: openRead /jobs/outline.sotj); read streams open 1, most at once 2, file slot
+  nmcli: left the access point (Connection 'sot-audit-test' (3d2d19e7-0aae-4485-8684-b5add539327c) successfully deleted.)
+8 wifi off
+  -- wifi off
+    wifi heap: before off free 48084 largest 30708 | internal free 83900
+    wifi heap: off        free 86112 largest 30708 | internal free 121928
+    wifi: access point off
+  -- access point off, +1 s
+    heap free 86820 largest 49140 min 13580 | internal free 123132 largest 49140 min 49396 | failed allocations 0 (last 0 bytes)
+  -- access point off, +6 s
+    heap free 86820 largest 49140 min 13580 | internal free 123132 largest 49140 min 49396 | failed allocations 0 (last 0 bytes)
+9 three more access point cycles
+  -- wifi on
+    wifi heap: before on  free 87264 largest 49140 | internal free 123080
+    wifi heap: on         free 50820 largest 47092 | internal free 86596
+    wifi: access point on
+  -- wifi off
+    wifi heap: before off free 67728 largest 45044 | internal free 103544
+    wifi heap: off        free 104496 largest 45044 | internal free 140312
+    wifi: access point off
+  -- after cycle 2
+    heap free 86820 largest 53236 min 13580 | internal free 123132 largest 53236 min 49396 | failed allocations 0 (last 0 bytes)
+  -- wifi on
+    wifi heap: before on  free 87260 largest 53236 | internal free 123076
+    wifi heap: on         free 50840 largest 47092 | internal free 86656
+    wifi: access point on
+  -- wifi off
+    wifi heap: before off free 67748 largest 45044 | internal free 103564
+    wifi heap: off        free 104492 largest 45044 | internal free 140308
+    wifi: access point off
+  -- after cycle 3
+    heap free 86820 largest 53236 min 13580 | internal free 123132 largest 53236 min 49396 | failed allocations 0 (last 0 bytes)
+  -- wifi on
+    wifi heap: before on  free 87260 largest 53236 | internal free 123076
+    wifi heap: on         free 50840 largest 47092 | internal free 86656
+    wifi: access point on
+  -- wifi off
+    wifi heap: before off free 67748 largest 45044 | internal free 103564
+    wifi heap: off        free 104492 largest 45044 | internal free 140308
+    wifi: access point off
+  -- after cycle 4
+    heap free 86820 largest 53236 min 13580 | internal free 123132 largest 53236 min 49396 | failed allocations 0 (last 0 bytes)
+11 lvmem on every screen (screen 15, the simple mode's phone screen, switches the access point on and off)
+    screen kiosk_picture modal 0
+    screen main
+    lvmem total 26272 free 15280 max_used 13792 frag 1%
+    screen browser
+    lvmem total 26052 free 13204 max_used 15552 frag 1%
+    screen detail
+    lvmem total 26916 free 21376 max_used 15552 frag 1%
+    screen convert
+    lvmem total 26212 free 14820 max_used 15552 frag 1%
+    screen params
+    lvmem total 25836 free 11272 max_used 15552 frag 1%
+    screen prepare
+    lvmem total 26348 free 15852 max_used 15552 frag 1%
+    screen manual
+    lvmem total 25952 free 12564 max_used 15552 frag 1%
+    screen drawing
+    lvmem total 26624 free 18548 max_used 15552 frag 1%
+    screen jobs
+    lvmem total 26292 free 15416 max_used 15552 frag 1%
+    screen import
+    lvmem total 26716 free 19340 max_used 15552 frag 1%
+    screen settings
+    lvmem total 26236 free 15020 max_used 15552 frag 1%
+    screen settings_page
+    lvmem total 26028 free 12980 max_used 15552 frag 1%
+    screen diagnostics
+    lvmem total 26412 free 16496 max_used 15552 frag 1%
+    screen wizard
+    lvmem total 26892 free 21012 max_used 15552 frag 1%
+    screen kiosk_picture
+    lvmem total 26492 free 17344 max_used 15552 frag 1%
+    screen kiosk_phone
+    lvmem total 26600 free 17292 max_used 15552 frag 1%
+    screen kiosk_gallery
+    lvmem total 26200 free 14608 max_used 15552 frag 1%
+    screen kiosk_style
+    lvmem total 26612 free 18324 max_used 15552 frag 1%
+    screen kiosk_draw
+    lvmem total 26556 free 17860 max_used 15552 frag 1%
+    screen kiosk_start
+    lvmem total 26392 free 16448 max_used 15552 frag 1%
+    screen kiosk_drawing
+    lvmem total 26804 free 20216 max_used 15552 frag 1%
+    screen shapes
+    lvmem total 26164 free 14272 max_used 15552 frag 1%
+    screen kiosk_picture
+10c the card at the end
+    sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 0, mounts since start: 11 (last for: openRead /art/art-0040.gray); read streams open 0, most at once 2, file slo
+  delete the uploaded picture art-0040 200
+  -- end
+    heap free 83492 largest 53236 min 13580 | internal free 119804 largest 53236 min 49396 | failed allocations 0 (last 0 bytes)
+== done
+Manual, not run (operator): step 4, a drawing of a few hundred moves (the machine moves): during it
+  `heap` a few times and after it `api GET /diagnostics` (motion: queue_low_water, queue_near_underruns);
+  step 10, a gallery copy on the touchscreen (simple mode, Gallery, one picture), then `sd` for `most at once`.
