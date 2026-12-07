@@ -7,7 +7,7 @@ WORK-000002 | completed | Configure the development-control system for Sketch-O-
 WORK-000003 | completed | Blank screen: detect the capacitive CYD variant (GT911 touch, backlight on IO27) | completed/WORK-000003-blank-screen-detect-the-capacitive-cyd-v.md | SOT-HAL-001 | VER-000004
 WORK-000004 | completed | Record the stepper motor dimensions and add a drawing and model | completed/WORK-000004-record-the-stepper-motor-dimensions-and.md | SOT-HAL-001 | VER-000003
 WORK-000005 | completed | Setup wizard Wi-Fi page: address cut off | completed/WORK-000005-setup-wizard-wi-fi-page-address-cut-off.md | SOT-UI-007 | VER-000005
-WORK-000006 | active | On-device touch calibration in Settings, Display | active/WORK-000006-on-device-touch-calibration-in-settings.md | SOT-UI-007 | VER-000006, VER-000007
+WORK-000006 | needs-review | On-device touch calibration in Settings, Display | needs-review/WORK-000006-on-device-touch-calibration-in-settings.md | SOT-UI-007 | VER-000006, VER-000007
 WORK-000007 | completed | Planned path streamed to scratch storage: no fixed point limit on the device | completed/WORK-000007-planned-path-streamed-to-scratch-storage.md | SOT-STO-003, SOT-DRAW-004 | VER-000009
 WORK-000008 | completed | Sketch-O-Tron V1 physical design: parametric OpenSCAD attachment (concept stage) | completed/WORK-000008-sketch-o-tron-v1-physical-design-paramet.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-003, SOT-MECH-004, SOT-MECH-005, SOT-MECH-006 | VER-000008
 WORK-000009 | completed | Sketch-O-Tron attachment revision 2: low-profile, all-gear drive, flat CYD, press-down mounting | completed/WORK-000009-sketch-o-tron-attachment-revision-2-low.md | SOT-MECH-001, SOT-MECH-002, SOT-MECH-003, SOT-MECH-004, SOT-MECH-005, SOT-MECH-006 | VER-000010

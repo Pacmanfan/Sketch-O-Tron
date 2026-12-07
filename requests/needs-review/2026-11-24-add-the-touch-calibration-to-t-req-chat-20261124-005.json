@@ -88,8 +88,8 @@
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-11-25T01:05:51.092024+00:00",
-    "by": "agent-dev-20261123212513-b99e01",
-    "reason": "Implementation, tests and device flash are done and the complete uncached t2 run 20261124T200440-1100197 passes, but the completion gate fails because an earlier run of this request (20261124T195826-1082045) is linked and failed in sot_web/browser. That failure was a race in the test, fixed in tests/web/e2e.mjs (VER-000007). The owner decides whether to waive the gate; the calibration has also not yet been carried out by a person on the board."
+    "at": "2026-12-07T04:34:31.261248+00:00",
+    "by": "agent-dev-20261206225657-dc6526",
+    "reason": "Needs the owner at the board, then a new test run (WORK-000006, Escalation 2026-12-06). (1) The calibration has not been carried out by a person on the device (VER-000006): Settings, Display, page 2, Touch calibration, Calibrate; the four crosses; Keep calibration; touches land where pressed; console touchcal shows the stored values, also after a restart. (2) The linked failed run 20261124T195826-1082045 (sot_web/browser, a race in the test, fixed, VER-000007) can be superseded under the gate rule of ADR-000226, but not by the two linked passes of 2026-11-24, which ran on that day's code: the request claimed, its 17 code files registered again (listed in run 20261124T200440-1100197; two of them hold another request's uncommitted work today), run_tests.py --tier t2 --request <file> --no-cache --build with the ten groups of the failed run, linked. (3) The work record's body is still the template text. The owner declined a gate waiver for it on 2026-12-06."
   }
 }
