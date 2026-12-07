@@ -1,0 +1,51 @@
+{
+ "work": "WORK-000130",
+ "runs": [
+  {
+   "at": "2026-12-07T02:44:34.817151+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000130",
+   "request": "2026-12-06-record-the-coordinator-s-board-req-chat-20261206-010.md",
+   "request_id": "REQ-CHAT-20261206-010",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261206T214405-4087970"
+   ],
+   "evidence": [
+    "VER-000137"
+   ],
+   "head": "d507f9656a4207b5bd4a88930b4334bb2add7819",
+   "agent_id": "agent-dev-20261206185613-2a7eae",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  },
+  {
+   "at": "2026-12-07T02:44:43.418041+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000130",
+   "request": "2026-12-06-record-the-coordinator-s-board-req-chat-20261206-010.md",
+   "request_id": "REQ-CHAT-20261206-010",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261206T214405-4087970"
+   ],
+   "evidence": [
+    "VER-000137"
+   ],
+   "head": "d507f9656a4207b5bd4a88930b4334bb2add7819",
+   "agent_id": "agent-dev-20261206185613-2a7eae",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

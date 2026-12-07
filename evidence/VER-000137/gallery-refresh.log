@@ -1,0 +1,25 @@
+[  16.284] info  gallery  The line drawing of 'Cat' (art-0012) was replaced by the gallery's newer one (150638 -> 451437 bytes); its look and settings are kept
+[  18.594] info  gallery  The line drawing of 'Bird Tessellation' (art-0013) was replaced by the gallery's newer one (201461 -> 450975 bytes); its look and settings are kept
+[  19.079] info  gallery  The line drawing of 'Impossible Triangle' (art-0014) was replaced by the gallery's newer one (24744 -> 58134 bytes); its look and settings are kept
+[  22.580] info  gallery  The line drawing of 'Celtic Knot' (art-0015) was replaced by the gallery's newer one (317866 -> 731998 bytes); its look and settings are kept
+[  23.086] info  gallery  The line drawing of 'Profile' (art-0016) was replaced by the gallery's newer one (113421 -> 64210 bytes); its look and settings are kept
+[  24.843] info  gallery  The line drawing of 'Pocket Watch' (art-0017) was replaced by the gallery's newer one (150374 -> 337804 bytes); its look and settings are kept
+[  25.344] info  gallery  The line drawing of 'Spaceship' (art-0018) was replaced by the gallery's newer one (43333 -> 64983 bytes); its look and settings are kept
+[  27.097] info  gallery  The line drawing of 'Full Moon' (art-0019) was replaced by the gallery's newer one (197381 -> 325203 bytes); its look and settings are kept
+[  29.226] info  gallery  The line drawing of 'Gothic Cathedral' (art-0020) was replaced by the gallery's newer one (176630 -> 389799 bytes); its look and settings are kept
+[  29.804] info  gallery  The line drawing of 'City Skyline' (art-0021) was replaced by the gallery's newer one (48531 -> 76890 bytes); its look and settings are kept
+[  31.053] info  gallery  The line drawing of 'Pinecone' (art-0022) was replaced by the gallery's newer one (101943 -> 219091 bytes); its look and settings are kept
+[  32.940] info  gallery  The line drawing of 'Seashell' (art-0023) was replaced by the gallery's newer one (153750 -> 346805 bytes); its look and settings are kept
+[  33.357] info  gallery  The line drawing of 'Fern' (art-0024) was replaced by the gallery's newer one (36559 -> 41917 bytes); its look and settings are kept
+[  34.716] info  gallery  The line drawing of 'Roses' (art-0025) was replaced by the gallery's newer one (117053 -> 248556 bytes); its look and settings are kept
+[  36.601] info  gallery  The line drawing of 'Lone Tree' (art-0026) was replaced by the gallery's newer one (178324 -> 352729 bytes); its look and settings are kept
+[  38.117] info  gallery  The line drawing of 'Eagle' (art-0027) was replaced by the gallery's newer one (133626 -> 274872 bytes); its look and settings are kept
+[  41.573] info  gallery  The line drawing of 'Owl' (art-0028) was replaced by the gallery's newer one (369650 -> 693508 bytes); its look and settings are kept
+[  43.909] info  gallery  The line drawing of 'Stone Bridge' (art-0030) was replaced by the gallery's newer one (199744 -> 434154 bytes); its look and settings are kept
+[  43.962] info  motion   Motion initialized (driver: A4988 via MCP23017)
+[  43.974] info  app      Ready: 31 artwork(s), 19 job(s)
+boot heap: start     free 110424 largest 77812 | internal free 146240
+boot heap: api       free 110276 largest 77812 | internal free 146092
+boot heap: ui        free 108472 largest 57332 | internal free 144288
+boot heap: motion    free 103744 largest 57332 | internal free 139560
+ready: free heap 139560, largest block 57332, min free 107880, loop stack never used 11100 of 16384

@@ -1,0 +1,24 @@
+== jobscheck 1f7d8ff 2026-12-06 20:40:19
+  jobs stored: 19
+  before                                     screen kiosk_picture modal 0 | lvmem total 26540 free 17824 max_used 11524 frag 1%
+  heap: heap free 103360 largest 57332 min 72112 | internal free 139520 largest 57332 min 107880 | failed allocations 0 (last 0 bytes)
+  screen 8 -> screen jobs
+  Jobs, page 1                               screen jobs modal 0 | lvmem total 26356 free 16008 max_used 11524 frag 1%
+  Jobs, next page (2)                        screen jobs modal 0 | lvmem total 26356 free 16008 max_used 11524 frag 1%
+  Jobs, next page (3)                        screen jobs modal 0 | lvmem total 26356 free 16012 max_used 11524 frag 1%
+  Jobs, next page (4)                        screen jobs modal 0 | lvmem total 26356 free 16016 max_used 11524 frag 1%
+  Jobs, next page (5)                        screen jobs modal 0 | lvmem total 26356 free 16016 max_used 11524 frag 1%
+  Jobs, next page (6)                        screen jobs modal 0 | lvmem total 26356 free 16016 max_used 11524 frag 1%
+  Jobs, next page (7)                        screen jobs modal 0 | lvmem total 26580 free 18176 max_used 11524 frag 1%
+  Jobs, next page (8)                        screen jobs modal 0 | lvmem total 26580 free 18176 max_used 11524 frag 1%
+  Jobs, after 3 x previous page              screen jobs modal 0 | lvmem total 26356 free 16016 max_used 11524 frag 1%
+  first row tapped (menu: Load / Delete)     screen jobs modal 1 | heap free 159624, largest 77812, min 107880, loop stack never used 11260 | lvmem total 26100 free 13532 max_used 13096 frag 0%
+  Delete tapped (question)                   screen jobs modal 1 | lvmem total 26140 free 13888 max_used 13208 frag 0%
+  Cancel tapped                              screen jobs modal 0 | lvmem total 26356 free 16016 max_used 13208 frag 1%
+  jobs stored afterwards: 19
+  screen 0 -> screen main
+  Jobs reached by touch from the main screen screen jobs modal 0 | lvmem total 26356 free 16016 max_used 13208 frag 1%
+  screen 14 -> screen kiosk_picture
+  back on the simple mode's picture screen   screen kiosk_picture modal 0 | lvmem total 26540 free 17824 max_used 13208 frag 1%
+  heap: heap free 103260 largest 77812 min 72112 | internal free 139420 largest 77812 min 107880 | failed allocations 0 (last 0 bytes)
+== done

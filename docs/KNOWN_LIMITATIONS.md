@@ -18,24 +18,37 @@
 * **The QR codes of the simple mode's phone screen, from the real display.**
   The Wi-Fi join code and the address code (SOT-UI-011) are checked on the
   simulator's pixels against their texts' encodings and decoded from its
-  screenshots (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` 6.2). Not yet done on the
-  board since the join code was added (REQ-CHAT-20261206-005): a phone's
-  camera reading each code from the display, the phone joining the access
-  point from the join code, the screen changing to the address code when it
-  has joined, and LVGL's pool (`lvmem`) with the join code shown. The codes of names longer than 24 characters (a narrower quiet
-  zone, or modules of 2 px for the longest) have not been read by a camera
-  either.
+  screenshots (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` 6.2). On the board
+  (2026-12-06, firmware 097e104 and 1f7d8ff, the PC's Wi-Fi as the phone,
+  three joins and leaves each; `evidence/VER-000137/`): the board saw the
+  station 0.2 to 0.3 s after it joined and its leaving after 0.2 to 1.5 s,
+  and LVGL's pool went between the same two figures every time, 17,292
+  bytes free with nobody joined and 17,488 with one station: the join code
+  and the address code, 196 bytes apart, as on the simulator
+  (`docs/PERFORMANCE.md`). That is the board's side only. Not yet done:
+  anyone looking at the display while it changes, a phone's camera reading
+  each code from it, and a phone joining from the join code (the PC joined
+  by the network's name). The codes of names longer than 24 characters (a
+  narrower quiet zone, or modules of 2 px for the longest) have not been
+  read by a camera either. In the check on 1f7d8ff the page request after
+  the join got no answer, where 097e104 answered it (200, 1,936 bytes):
+  not explained yet (`docs/audits/memory-pipeline-audit.md` §16.10).
 * **The Jobs screen and the paged menus on the board** (SOT-UI-017,
   REQ-CRASH-20261206-002). The board restarted on the Jobs screen with 19
   saved jobs. The cause was found and the fix checked on a 32-bit host
   build with the device's pool, which gave the board's `lvmem` figures
-  within 72 bytes before the fix and stopped in the board's call chain; the
-  fixed firmware has not run on the board. Not yet done there: `screen 8`
-  and `lvmem` with 19 or more jobs (expected about 15.99 KB free without a
-  current job, at any number of jobs), the page control and a job's menu by
-  touch, the conversion profile menu with many profiles, and the time a
-  screen takes to appear with the pool check before each widget
-  (`docs/PERFORMANCE.md`).
+  within 72 bytes before the fix and stopped in the board's call chain.
+  The fixed firmware (1f7d8ff) ran on the board on 2026-12-06 with the
+  same 19 jobs (`evidence/VER-000137/`): the Jobs screen opens without a
+  restart, from the console (`screen 8`) and from the main screen's
+  button; the pool has 16,008 to 16,016 bytes free on each of the six full
+  pages (the host said 16,040) and 18,176 on the seventh with its one job;
+  a job's menu leaves 13,532 and the delete question 13,888; Cancel goes
+  back to the list and the 19 jobs are still there (`docs/PERFORMANCE.md`).
+  The touches were sent with the console's `tap`, not made by a finger.
+  Not yet done on the board: the conversion profile menu with many
+  profiles, more than 19 jobs or a current job beside the list, and the
+  time a screen takes to appear with the pool check before each widget.
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
   The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
@@ -60,9 +73,17 @@
   * Not yet drawn on the toy with them: whether level and upright hatching
     is cleaner there than the 45° hatching was, as expected of lines one knob
     draws.
-  * Not yet converted on the board with them: the conversion time and the
-    heap are expected unchanged (the same planner, 3 % fewer and 6 % more
-    movements).
+  * Converted on the board with them (2026-12-06; firmware 097e104, 1f7d8ff
+    and f39efa7; Cat, Pagoda, Celtic Knot and F-1 Jet in both looks with
+    Wi-Fi off, then F-1 Jet in both with the access point on; the looks'
+    values set through the board's API, not by touch;
+    `evidence/VER-000137/`): all thirty conversions finished, without a
+    restart or a failed allocation, with the same movements in each of the
+    three runs. The plan stage took 0.4 to 2.2 s in Pattern and 0.6 to 4.9
+    s in Crosshatch. The lowest free heap of a run was 16.0 KB with Wi-Fi
+    off; with the access point on it was 14.7 KB on 097e104 and 7.1 KB on
+    the two later firmwares (reached in Crosshatch there), a difference
+    that has not been looked into.
   * The 50 pictures have no real photograph of a person or a scene beside the
     owner's Lone Tree: the ten photo-like pictures are generated. The measures
     are a measurement aid, not a model of what the eye prefers.
@@ -86,16 +107,20 @@
   is full of protected drawings (full-mode ones, or those of favourite
   pictures), the simple mode says so and does not draw until some are
   deleted in full mode.
-* **The conversion task's stack after ADR-000227, on the board.** The
-  change that took about 1.8 KB off the deepest chain of a Crosshatch
-  conversion (REQ-CHAT-20261206-009) was measured on the host and in the
-  firmware's frames only; the board was in use. Expected on the board:
-  about 3.3 KB of the 12,288 bytes never used after Crosshatch on Pagoda
-  (1,484 before), an estimate. What the file system takes below the path's
-  writes cannot be measured on the host at all, and it differed by 400
-  bytes between two pictures on one firmware: the board's line
-  `sot-process: stack never used` is the only measurement of the whole
-  (`docs/PERFORMANCE.md`, "The conversion task's stack").
+* **The conversion task's stack on the board** (ADR-000227,
+  REQ-CHAT-20261206-009). Measured on 2026-12-06 with firmware f39efa7
+  (`evidence/VER-000137/`): of the task's 12,288 bytes, 3,268 were never
+  used at the lowest through ten Pattern and Crosshatch conversions
+  (Crosshatch on Cat; 3,676 on Pagoda), where 1,484 and 1,500 were left
+  before the change, and 6,564 after Pattern on Cat (5,244 before). That
+  is 1,220 bytes above the floor of 2,048 (`docs/PERFORMANCE.md`, "The
+  conversion task's stack"). What stays: what the file system takes below
+  the path's writes cannot be measured on the host, and it differs by 400
+  bytes between two pictures on one firmware, so the board's line
+  `sot-process: stack never used` is the only measurement of the whole and
+  is read again after a change under `core/` or in the platform's file
+  system (ADR-000227, item 6). The run is one board and four pictures, and
+  it has no Lines conversion.
 
 ## Limits of the ESP32-2432S028R (no PSRAM)
 

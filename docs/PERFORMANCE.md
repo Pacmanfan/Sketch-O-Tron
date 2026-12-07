@@ -916,7 +916,8 @@ tables below were reached.
 
 The simple mode's phone screen shows a QR code of the browser address
 beside it (LVGL's qrcode widget, `ui/cyd/ui_kiosk.cpp`). Measured on the
-host; the board's figure (`lvmem` with the screen shown) is not yet taken.
+host. The board's figure with the address code shown was taken on
+2026-12-06 and is in the next section's table.
 
 | Item | Value |
 |---|---|
@@ -932,8 +933,8 @@ host; the board's figure (`lvmem` with the screen shown) is not yet taken.
 The phone screen shows one code at a time: the code that joins the access
 point until a phone has joined, then the code of the address (above), the
 join code again when the phone has left. Measured on the host and by two
-firmware builds; the board's figures (`lvmem` and `heap` with each code
-shown) are not yet taken, the board being in use.
+firmware builds, and on the board on 2026-12-06 (the last rows of the
+table).
 
 | Item | Value |
 |---|---|
@@ -944,16 +945,32 @@ shown) are not yet taken, the board being in use.
 | Other names | version 2 (758 bytes) for a name of up to 8 characters; version 4 for a name of up to 44 characters with its backslashes (99 x 99 px, 1,295 bytes, quiet zone 3 modules); version 5 for the longest text (74 x 74 px at 2 px a module, 748 bytes) |
 | Flash (`pio run -e cyd-i2c100`, d2f4aed with and without the change) | +848 bytes (2,116,050 to 2,116,898; `firmware.bin` 2,189,584 to 2,190,464 of 2,621,440) |
 | Static RAM | unchanged, 81,884 bytes |
+| Board, LVGL pool (`lvmem`), firmware 097e104 and 1f7d8ff, the same on both | the picture screen before: 17,824 bytes free of 26,540; the join code shown, nobody joined: 17,292 of 26,600; the address code shown, one station joined: 17,488 of 26,596. The join code takes 196 bytes more than the address code (the simulator: 200), and the two figures came back the same in each of three joins and leaves on both firmwares; highest use of the pool since the start 11,524 on 097e104 |
+| Board, system heap (`heap`), firmware 097e104 after a fresh start | the picture screen, Wi-Fi off: 103,424 free, largest block 57,332; the phone screen with the join code, access point on: 71,048 and 69,620; one station joined, the address code: 69,760 and 65,524; left again: 70,844 and 65,524. On 1f7d8ff, after earlier Wi-Fi runs since its start: 66,912 and 63,476 with the join code, 65,620 and 63,476 joined |
+| Board, how fast it follows | the station was seen 0.2 to 0.3 s after it had joined and its leaving after 0.2 to 1.5 s (six joins and leaves) |
+
+How the board's rows were taken: the coordinator's `tmp/memtest/qrcheck.py`
+through the serial console (`screen 15`, then the PC's Wi-Fi joins the
+access point by its name and leaves, three times; `where`, `lvmem`, `heap`
+and the access point's station count after each step); logs
+`audit167-qr-097e104.log` and `audit167-qr-1f7d8ff-stock.log` in
+`evidence/VER-000137/`. Nobody looked at the display and no camera read a
+code: the figures say that the screen changed its code, not that the code
+can be scanned. The page request after the first join was answered on
+097e104 (200, 1,936 bytes) and got no answer on 1f7d8ff
+(`docs/audits/memory-pipeline-audit.md` §16.10).
 
 ### LVGL's pool per screen, and the Jobs screen's crash (REQ-CRASH-20261206-002, 2026-12-06)
 
 The touchscreen's widgets live in LVGL's own pool (`LV_MEM_SIZE`, 28,672
-bytes; SOT-UI-017, ADR-000224). **Every figure of this section is a host
-figure**: the simulator built as a 32-bit program with the device's pool
-(`-DSOT_DEVICE_POOL=ON`, `docs/BUILD_AND_TEST.md`), headless and without the
-workbench, read with `lv_mem_monitor` as the console's `lvmem` reads it. The
-board was in use; **after the fix nothing was measured on it**. How well
-the host stands for the board was checked before the fix, against the
+bytes; SOT-UI-017, ADR-000224). **The figures of this section are host
+figures, except where the board is named**: the simulator built as a 32-bit
+program with the device's pool (`-DSOT_DEVICE_POOL=ON`,
+`docs/BUILD_AND_TEST.md`), headless and without the workbench, read with
+`lv_mem_monitor` as the console's `lvmem` reads it. The board's Jobs screen
+after the fix was measured on 2026-12-06 ("On the board after the fix",
+below); the other screens and the menus after the fix are host figures
+only. How well the host stands for the board was checked before the fix, against the
 board's `lvmem` at b8bb25d with the same stores (19 jobs, 31 pictures):
 
 | Screen | Host: total / free | Board: total / free | Free, host minus board |
@@ -1003,6 +1020,38 @@ Lines" and no current job):
 | 3 jobs (one page, no page control) | 26 | 26,516 / 17,492 |
 | 4, 19 or 64 jobs (a full page and its control) | 31 | 26,364 / 16,040 |
 | 64 jobs with names of 40 letters, and a current job (its Open button) | 35 | 26,244 / 14,816 |
+
+**On the board after the fix** (firmware 1f7d8ff, 2026-12-06; the card in,
+19 saved jobs, 31 pictures, no current job; the coordinator's
+`tmp/memtest/jobscheck.py` through the serial console: `screen 8`, then
+touches sent with `tap <x> <y>`, `where` and `lvmem` after each; log
+`jobscheck-1f7d8ff.log` in `evidence/VER-000137/`):
+
+| State | Board: total / free | Host, where it has the state |
+|---|---|---|
+| the picture screen before | 26,540 / 17,824 | |
+| Jobs, page 1 and page 2 | 26,356 / 16,008 | 26,364 / 16,040 (a full page and its control) |
+| Jobs, page 3 | 26,356 / 16,012 | the same |
+| Jobs, pages 4, 5 and 6 | 26,356 / 16,016 | the same |
+| Jobs, page 7 (one job), and after "next" once more | 26,580 / 18,176 | |
+| back three pages | 26,356 / 16,016 | |
+| a job's menu (Load, Delete) | 26,100 / 13,532 | |
+| the delete question | 26,140 / 13,888 | |
+| after Cancel | 26,356 / 16,016 | |
+| Jobs opened by a touch on the main screen's button | 26,356 / 16,016 | |
+| the picture screen afterwards | 26,540 / 17,824 | |
+
+The board did not restart, 19 jobs were stored before and after, and the
+system heap reported no failed allocation (free 103,360 before and 103,260
+after, largest block 57,332 and 77,812). A full page has 24 to 32 bytes
+less free than the host says, as the other screens had before the fix (20
+to 72). The pool's highest use since the start rose from 11,524 to 13,208
+bytes with the menu and the question. Before the fix the same `screen 8`
+restarted the board with these 19 jobs, on b8bb25d and on 097e104
+(StoreProhibited; `screencrash-jobs-097e104-a.log` and
+`audit167-b8bb25d.log` in the same directory). Not measured on the board:
+the conversion profile menu, more than 19 jobs, a current job, and how
+long a screen takes to appear.
 
 With every store at its limit (64 pictures, 64 jobs, 24 user profiles, a
 gallery on the card, names of 40 letters, the log full of the longest
@@ -1663,16 +1712,30 @@ Board (the coordinator's runs; 12,288 less the figure is the stack used):
 | 097e104 | Crosshatch, Cat | 1,888 | 10,400 | 2,000 |
 | 097e104 | Crosshatch, Pagoda | 1,484 | 10,804 | 2,404 |
 | 097e104 | Pattern, Cat | 5,244 | 7,044 | 2,084 |
+| f39efa7 (ADR-000227) | Crosshatch, Cat | 3,268 | 9,020 | 2,412 |
+| f39efa7 | Crosshatch, Pagoda | 3,676 | 8,612 | 2,004 |
+| f39efa7 | Pattern, Cat | 6,564 | 5,724 | 2,380 |
+| f39efa7 | Pattern, Pagoda | 6,792 | 5,496 | 2,152 |
 
 The last column is what the device adds to the host's picture: the file system below the path's write and about 200
 bytes of the task's own start. It differs by 400 bytes between two pictures on one firmware. The application's chain
 has the same frames at 88cbcf7 and 097e104 (every function of it, `-fstack-usage` of both builds), so the 248 bytes
 between the two Pagoda figures are in that column too.
 
-**Not measured yet: the board after ADR-000227.** Expected, as estimates (the figure before plus the frames taken off
-the chain): Crosshatch 3,276 on Pagoda and 3,680 on Cat, Pattern 6,860 on Cat; a single figure may be some hundred
-bytes off either way. 2,048 or more is the floor ADR-000227 sets. The figures go here when the board has run it
-(`python3 tmp/memtest/looksnew.py <label>` prints the line for each conversion).
+**The board after ADR-000227** (firmware f39efa7 with the shipped libraries, 2026-12-06; the coordinator's
+`python3 tmp/memtest/looksnew.py f39efa7`: one start, Pattern and Crosshatch on Cat, Pagoda, Celtic Knot and F-1 Jet
+with Wi-Fi off, then F-1 Jet in both with the access point on; log `looksnew-f39efa7.log` in `evidence/VER-000137/`,
+with the same script's logs of 097e104 and 1f7d8ff). The lowest figure of the ten conversions is 3,268 bytes never
+used, in Crosshatch on Cat (1,484 on 097e104 and 1,500 on 1f7d8ff, both in Crosshatch on Pagoda): 1,220 above the
+floor of 2,048 that ADR-000227 sets. The estimates were 3,276 for Crosshatch on Pagoda, 3,680 on Cat and 6,860 for
+Pattern on Cat; the board says 3,676, 3,268 and 6,564, so the two Crosshatch pictures changed places and Pattern is
+about 300 bytes lower than expected, within the "some hundred bytes" a single figure was said to vary by. The other
+figures the log has: Pattern 6,776 on Celtic Knot and 6,888 on F-1 Jet. The rows' last column uses the chain "now" of
+the table above (6,608 for Crosshatch, 3,344 for Pattern) for both pictures, as the rows before it use one chain for
+both; it is 2.0 to 2.4 KB again (2,412 on Cat, 8 bytes more than the 2,404 from which ADR-000227 derived its
+floor). The movements of all ten conversions are the same as on 097e104 and 1f7d8ff (2,685,
+1,296, 4,972, 2,215, 7,075, 3,225, 1,960, 390, 1,043, 239), no allocation failed and the board did not restart. Not in
+this run: a Lines conversion.
 
 Firmware size (cyd-i2c100, same toolchain and libraries, built apart from the shared build directory): 2,121,294 bytes
 of flash at 1f7d8ff, 2,121,850 with this change (556 more); `firmware.bin` 2,195,232 and 2,196,352; static RAM 81,884

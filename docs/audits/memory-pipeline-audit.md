@@ -1498,7 +1498,7 @@ Bytes; "free / largest" is what `malloc` can use and its largest free block.
 | esp_timer stack never used (idle; access point on; after upload and Lines) | 8,208; 7,892; 7,856 | 3,600; 3,284; 3,248 | used 496, 812, 848 on both (stacks of 8,704 and 4,096 B by the configuration) |
 | sys_evt stack never used (access point on; after the PC's join, an upload and Lines, second run) | 3,252; 3,456 | 2,440; 2,440 | used 1,356 and 1,152 of 4,608, against 1,144 of 3,584 |
 | Other task stacks never used (tiT, wifi, async_tcp, loopTask, Tmr Svc, sot-step, sot-motion) | | | within 160 B of each other |
-| sot-process stack never used, at the lowest | 1,500 of 12,288 | 1,852 of 12,288 | +352 |
+| sot-process stack never used, at the lowest | 1,500 of 12,288 | 1,852 of 12,288 | +352; both images are 1f7d8ff, from before ADR-000227 (below) |
 
 What the figures say:
 
@@ -1517,6 +1517,19 @@ What the figures say:
   After access-point cycles the largest block is 53,236 B on both: the
   candidate does not change where the heap is cut there (the heap maps of
   `apcycle.py` were not taken on it).
+* **The conversion task's stack figure of this round predates its fix.**
+  Both images were built from 1f7d8ff. f39efa7 (ADR-000227,
+  REQ-CHAT-20261206-009) took about 1.8 KB off that task's deepest chain,
+  and the board with f39efa7 and the shipped libraries shows 3,268 bytes
+  never used at the lowest in the same ten conversions (1,500 here;
+  `docs/PERFORMANCE.md`, "The conversion task's stack", VER-000137). The
+  candidate's 1,852 is therefore under ADR-000227's floor of 2,048 only
+  because it lacks that change; a candidate built from f39efa7 or later
+  has not run, and its figure is to be read when one does (the 352 bytes
+  between the two images of this round are the only hint: Estimate). For
+  the drawing test the candidate is therefore built from the firmware of
+  the day (`sdk_build.py build --source <commit> --items all`, with
+  `stock` of the same commit beside it), not taken from this round.
 * **The stacks that were made smaller have room.** esp_timer used at most
   848 of 4,096 B and sys_evt 1,144 of 3,584 B, through access-point starts,
   the PC's joins, an upload and a conversion (no reading follows the phone
