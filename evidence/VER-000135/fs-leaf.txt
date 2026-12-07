@@ -1,0 +1,134 @@
+Static depth below the device's file-system calls (firmware of this change, env cyd-i2c100; tools/stackgraph.py with tools/genmap.py's map of the indirect calls).
+Every figure is an upper estimate of the stack below and including the named function: frames are exact (the entry instruction), the calls taken are the deepest the call graph allows.
+Not counted: assertion, abort, log and exception paths (stackgraph.py's drop list), flash encryption (off on this board).
+
+Write-type calls:
+== sot::ArduinoFileSystem::appendFile(const std::string&, void const*, unsigned int): 3120 bytes
+== sot::ArduinoFileSystem::writeFile(const std::string&, void const*, unsigned int): 3152 bytes
+== sot::ArduinoFileSystem::remove(const std::string&): 3072 bytes
+== sot::ArduinoFileSystem::rename(const std::string&, const std::string&): 3072 bytes
+
+Read-type calls (LittleFS's write-only paths dropped: tools/drop-read.txt):
+== sot::ArduinoFileSystem::openRead(const std::string&): 2672 bytes
+== sot::ArduinoFileSystem::exists(const std::string&): 2608 bytes
+== sot::ArduinoFileSystem::fileSize(const std::string&): 2640 bytes
+== sot::(anonymous namespace)::FsReadStream::read(unsigned char*, unsigned int): 2144 bytes
+== sot::(anonymous namespace)::FsReadStream::seek(unsigned long long): 2240 bytes
+== sot::(anonymous namespace)::FsReadStream::~FsReadStream(): 1728 bytes
+
+Others on a conversion's chains:
+== malloc: 336 bytes
+== operator new(unsigned int): 880 bytes
+== hypot: 128 bytes
+== __cxa_throw: 848 bytes
+(operator new and __cxa_throw with the exception path kept: an allocation that fails throws std::bad_alloc from where it is.)
+
+appendFile by what LittleFS has to do (calls dropped from the graph, cumulative):
+  3120 bytes  nothing dropped (the deepest: a repair of an orphan at open):
+  2944 bytes  without lfs_fs_forceconsistency lfs_fs_deorphan:
+  2848 bytes  without lfs_fs_forceconsistency lfs_fs_deorphan lfs_dir_split:
+  2832 bytes  without lfs_fs_forceconsistency lfs_fs_deorphan lfs_dir_split lfs_dir_relocatingcommit:
+  2832 bytes  without lfs_fs_forceconsistency lfs_fs_deorphan lfs_dir_split lfs_dir_relocatingcommit lfs_dir_compact lfs_dir_splittingcompact:
+  2688 bytes  without lfs_fs_forceconsistency lfs_fs_deorphan lfs_dir_split lfs_dir_relocatingcommit lfs_dir_compact lfs_dir_splittingcompact lfs_alloc:
+  2688 bytes  without lfs_fs_forceconsistency lfs_fs_deorphan lfs_dir_split lfs_dir_relocatingcommit lfs_dir_compact lfs_dir_splittingcompact lfs_alloc lfs_dir_commit lfs_dir_orphaningcommit:
+
+The deepest chain below appendFile:
+== sot::ArduinoFileSystem::appendFile(const std::string&, void const*, unsigned int): 3120 bytes
+     112     112  sot::ArduinoFileSystem::appendFile(const std::string&, void const*, unsigned int)
+      32     144  fs::FS::exists(char const*)
+     160     304  VFSImpl::exists(char const*)
+     160     464  VFSFileImpl::VFSFileImpl(VFSImpl*, char const*, char const*)
+      32     496  fopen
+      48     544  _fopen_r
+      32     576  _open_r
+      48     624  vfs_littlefs_open
+      32     656  lfs_file_opencfg
+      80     736  lfs_file_opencfg_
+      96     832  lfs_fs_forceconsistency
+      32     864  lfs_dir_commit
+     176    1040  lfs_fs_deorphan
+     160    1200  lfs_dir_orphaningcommit
+     144    1344  lfs_dir_relocatingcommit
+      96    1440  lfs_dir_split
+     144    1584  lfs_dir_compact
+     224    1808  lfs_dir_traverse$constprop$0
+      32    1840  lfs_dir_commit_commit
+      80    1920  lfs_dir_commitattr
+      48    1968  lfs_dir_commitprog
+      48    2016  lfs_bd_prog
+      48    2064  lfs_bd_flush
+      80    2144  lfs_bd_cmp$constprop$0
+      64    2208  lfs_bd_read
+      48    2256  littlefs_esp_part_read
+      48    2304  esp_partition_read
+      64    2368  esp_flash_read
+      32    2400  spiflash_start_read
+      64    2464  spiflash_start_core
+      32    2496  main_flash_region_protected
+      32    2528  esp_partition_main_flash_region_safe
+      32    2560  esp_ota_get_running_partition
+      48    2608  spi_flash_cache2phys
+      64    2672  esp_mmu_vaddr_to_paddr
+      32    2704  _lock_release
+      48    2752  lock_release_generic
+      32    2784  xQueueGiveMutexRecursive
+      64    2848  xQueueGenericSend
+      48    2896  prvNotifyQueueSetContainer
+      32    2928  xTaskRemoveFromEventList
+      32    2960  prvIsYieldRequiredSMP
+      32    2992  vPortYieldOtherCore
+      32    3024  esp_crosscore_int_send_yield
+      32    3056  esp_crosscore_int_send
+      32    3088  xPortEnterCriticalTimeout
+      32    3120  esp_cpu_compare_and_set
+
+The deepest chain below writeFile:
+== sot::ArduinoFileSystem::writeFile(const std::string&, void const*, unsigned int): 3152 bytes
+     160     160  sot::ArduinoFileSystem::writeFile(const std::string&, void const*, unsigned int)
+      48     208  fs::FS::open(char const*, char const*, bool)
+      64     272  VFSImpl::open(char const*, char const*, bool)
+      64     336  std::shared_ptr<VFSFileImpl> std::make_shared<VFSFileImpl, VFSImpl*, char const*&, char const*&>(VFSImpl*&&, cha
+     160     496  VFSFileImpl::VFSFileImpl(VFSImpl*, char const*, char const*)
+      32     528  fopen
+      48     576  _fopen_r
+      32     608  _open_r
+      48     656  vfs_littlefs_open
+      32     688  lfs_file_opencfg
+      80     768  lfs_file_opencfg_
+      96     864  lfs_fs_forceconsistency
+      32     896  lfs_dir_commit
+     176    1072  lfs_fs_deorphan
+     160    1232  lfs_dir_orphaningcommit
+     144    1376  lfs_dir_relocatingcommit
+      96    1472  lfs_dir_split
+     144    1616  lfs_dir_compact
+     224    1840  lfs_dir_traverse$constprop$0
+      32    1872  lfs_dir_commit_commit
+      80    1952  lfs_dir_commitattr
+      48    2000  lfs_dir_commitprog
+      48    2048  lfs_bd_prog
+      48    2096  lfs_bd_flush
+      80    2176  lfs_bd_cmp$constprop$0
+      64    2240  lfs_bd_read
+      48    2288  littlefs_esp_part_read
+      48    2336  esp_partition_read
+      64    2400  esp_flash_read
+      32    2432  spiflash_start_read
+      64    2496  spiflash_start_core
+      32    2528  main_flash_region_protected
+      32    2560  esp_partition_main_flash_region_safe
+      32    2592  esp_ota_get_running_partition
+      48    2640  spi_flash_cache2phys
+      64    2704  esp_mmu_vaddr_to_paddr
+      32    2736  _lock_release
+      48    2784  lock_release_generic
+      32    2816  xQueueGiveMutexRecursive
+      64    2880  xQueueGenericSend
+      48    2928  prvNotifyQueueSetContainer
+      32    2960  xTaskRemoveFromEventList
+      32    2992  prvIsYieldRequiredSMP
+      32    3024  vPortYieldOtherCore
+      32    3056  esp_crosscore_int_send_yield
+      32    3088  esp_crosscore_int_send
+      32    3120  xPortEnterCriticalTimeout
+      32    3152  esp_cpu_compare_and_set

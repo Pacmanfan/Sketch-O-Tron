@@ -1,0 +1,85 @@
+Host stack probe, before (1f7d8ff with only tests/unit/test_stack_budget.cpp added) and with this change. GCC 13.3.0, x86-64. Bytes of a painted stack used.
+
+1. The device's path: sot_unit_tests stack_budget (Application's processing entry, the device's limits, arena and path store).
+   before-debug, four pictures:  Lines 12400 B (f1-jet (upload)), Pattern 5424 B (pagoda (upload)), Crosshatch 12128 B (pagoda (upload)); 24 conversions
+   before-debug, whole gallery:  Lines 12432 B (cal-circles (upload)), Pattern 5424 B (ancient-tree (upload)), Crosshatch 12160 B (cal-checker (upload)); 288 conversions
+   after-debug, four pictures:  Lines 11120 B (f1-jet (upload)), Pattern 4496 B (pagoda (upload)), Crosshatch 10848 B (pagoda (upload)); 24 conversions
+   after-debug, whole gallery:  Lines 11152 B (cal-circles (upload)), Pattern 4496 B (ancient-tree (upload)), Crosshatch 10880 B (cal-checker (upload)); 288 conversions
+   before-release, four pictures:  Lines 11072 B (f1-jet (upload)), Pattern 5640 B (pagoda (upload)), Crosshatch 11048 B (pagoda (upload)); 24 conversions
+   before-release, whole gallery:  Lines 11080 B (cafe-wall (upload)), Pattern 5640 B (ancient-tree (upload)), Crosshatch 11048 B (bird-tessellation (upload)); 288 conversions
+   after-release, four pictures:  Lines 8976 B (f1-jet (upload)), Pattern 3696 B (pagoda (upload)), Crosshatch 8896 B (pagoda (upload)); 24 conversions
+   after-release, whole gallery:  Lines 8984 B (cal-alignment (upload)), Pattern 3696 B (ancient-tree (upload)), Crosshatch 9240 B (mount-fuji (upload)); 288 conversions
+   (the budget printed in those runs was not set yet; the figures do not depend on it. 'before' over the whole gallery includes the sixteen
+   line-art SVGs of REQ-CHAT-20261206-006, copied beside the committed tree, so both columns are the same 288 conversions.)
+
+   Figures by look over the whole gallery (figure x conversions, how the picture came):
+   -- before-debug
+      lines      12432 x1 (upload); 12400 x8 (upload); 10432 x31 (upload); 6144 x16 (upload); 6144 x40 (gallery);
+      pattern    5424 x56 (upload); 5424 x40 (gallery);
+      crosshatch 12160 x1 (upload); 12128 x52 (upload); 12128 x39 (gallery); 10624 x1 (upload); 10384 x1 (upload); 10004 x1 (upload); 10004 x1 (gallery);
+   -- after-debug
+      lines      11152 x1 (upload); 11120 x8 (upload); 9808 x30 (upload); 9776 x1 (upload); 5584 x16 (upload); 5584 x40 (gallery);
+      pattern    4496 x56 (upload); 4496 x40 (gallery);
+      crosshatch 10880 x1 (upload); 10848 x52 (upload); 10848 x39 (gallery); 9760 x1 (upload); 9520 x1 (upload); 9140 x1 (upload); 9140 x1 (gallery);
+   -- before-release
+      lines      11080 x1 (upload); 11072 x1 (upload); 11040 x1 (upload); 10992 x2 (upload); 10912 x4 (upload); 9280 x2 (upload); 9208 x13 (upload); 9200 x6 (upload); 9184 x1 (upload); 9120 x8 (upload); 8928 x1 (upload); 5672 x8 (gallery); 5640 x15 (upload); 5640 x31 (gallery); 5632 x1 (upload); 5632 x1 (gallery);
+      pattern    5640 x55 (upload); 5640 x39 (gallery); 5528 x1 (upload); 5528 x1 (gallery);
+      crosshatch 11048 x32 (upload); 11048 x30 (gallery); 11040 x3 (upload); 11040 x2 (gallery); 10928 x3 (upload); 10928 x1 (gallery); 10848 x1 (upload); 10768 x14 (upload); 10768 x6 (gallery); 10280 x1 (upload); 10208 x1 (upload); 10080 x1 (upload); 10080 x1 (gallery);
+   -- after-release
+      lines      8984 x1 (upload); 8976 x4 (upload); 8888 x2 (upload); 8816 x2 (upload); 8368 x2 (upload); 8296 x12 (upload); 8288 x6 (upload); 8264 x1 (upload); 8224 x1 (upload); 8208 x8 (upload); 8016 x1 (upload); 4016 x16 (upload); 4016 x40 (gallery);
+      pattern    3696 x56 (upload); 3696 x40 (gallery);
+      crosshatch 9240 x1 (upload); 9240 x1 (gallery); 8896 x41 (upload); 8896 x35 (gallery); 8888 x1 (upload); 8816 x10 (upload); 8816 x1 (gallery); 8784 x1 (upload); 8784 x1 (gallery); 8736 x1 (upload); 8736 x1 (gallery); 8688 x1 (upload); 8688 x1 (gallery);
+
+2. With the budget set (Debug 11,392, Release 9,752), the four pictures:
+   before, debug: FAIL, 9 conversions over the budget:
+          over the budget: pagoda crosshatch (upload) 12128 B
+          over the budget: pagoda crosshatch (gallery) 12128 B
+          over the budget: pagoda crosshatch (upload, access point on) 12128 B
+          over the budget: cat crosshatch (upload) 12128 B
+          over the budget: cat crosshatch (gallery) 12128 B
+          over the budget: celtic-knot crosshatch (upload) 12128 B
+          over the budget: celtic-knot crosshatch (gallery) 12128 B
+          over the budget: f1-jet lines (upload) 12400 B
+          over the budget: f1-jet crosshatch (upload) 12128 B
+   before, release: FAIL, 9 conversions over the budget:
+          over the budget: pagoda crosshatch (upload) 11048 B
+          over the budget: pagoda crosshatch (gallery) 11048 B
+          over the budget: pagoda crosshatch (upload, access point on) 11048 B
+          over the budget: cat crosshatch (upload) 11048 B
+          over the budget: cat crosshatch (gallery) 11048 B
+          over the budget: celtic-knot crosshatch (upload) 11048 B
+          over the budget: celtic-knot crosshatch (gallery) 11048 B
+          over the budget: f1-jet lines (upload) 11072 B
+          over the budget: f1-jet crosshatch (upload) 10928 B
+   with this change: PASS in both builds, four pictures and whole gallery (test run 20261206T210116-3907728 for the Debug build's four pictures).
+
+3. The pipeline alone: sot_unit_tests join_rule_gallery_pictures (no path store, no Application; Pagoda, Cat, Celtic Knot, F-1 Jet at 24, 13 and 6 KB of work memory): least and most per look.
+   -- before-debug
+      lines        9616 ..   9648  (8 conversions)
+      pattern      5168 ..   5168  (12 conversions)
+      crosshatch  11872 ..  11904  (12 conversions)
+   -- after-debug
+      lines        8992 ..   9024  (8 conversions)
+      pattern      4400 ..   4400  (12 conversions)
+      crosshatch  10752 ..  10784  (12 conversions)
+   -- before-release
+      lines        9424 ..   9576  (8 conversions)
+      pattern      5192 ..   5192  (12 conversions)
+      crosshatch  10672 ..  10840  (12 conversions)
+   -- after-release
+      lines        8528 ..   8616  (8 conversions)
+      pattern      3592 ..   3592  (12 conversions)
+      crosshatch   9232 ..   9392  (12 conversions)
+
+4. The committed test. In the runs of 1 and 2 the fifth Pagoda case was labelled "access point on" and used round figures for the
+   heap (58 KB free, the largest block 30 KB), which were not the board's readings. The committed test uses the board's own with the
+   access point on (67,580 bytes free, the largest block 45,044: the coordinator's tmp/memtest/looksnew-097e104.log) and labels the
+   case "less heap"; the access point itself is not on in the test. The whole-gallery runs do not include that case. The four pictures
+   again with the committed test:
+   before (1f7d8ff), debug:    FAIL, 9 conversions over the budget: Lines 12400 B (f1-jet (upload)), Pattern 5424 B (pagoda (upload)), Crosshatch 12128 B (pagoda (upload)); 24 conversions
+   before (1f7d8ff), release:  FAIL, 9 conversions over the budget: Lines 10992 B (f1-jet (upload)), Pattern 5640 B (pagoda (upload)), Crosshatch 11048 B (pagoda (upload)); 24 conversions
+          (the same nine as in 2, "pagoda crosshatch (upload, less heap)" in the place of "(upload, access point on)":
+           12128 B in the Debug build, 11048 B in the Release build)
+   with this change, debug:    PASS: Lines 11120 B (f1-jet (upload)), Pattern 4496 B (pagoda (upload)), Crosshatch 10848 B (pagoda (upload)); 24 conversions   (test run 20261206T211645-3968396)
+   with this change, release:  PASS: Lines 8984 B (f1-jet (upload)), Pattern 3696 B (pagoda (upload)), Crosshatch 8896 B (pagoda (upload)); 24 conversions
+   An SVG's own lines differ by some bytes from run to run in a Release build (F-1 Jet 11,072 and 10,992 before, 8,976 and 8,984 now).

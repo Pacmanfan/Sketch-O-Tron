@@ -147,7 +147,10 @@ Status routeSet(const StrokeStore& store, int w, int h, const PlanOptions& opt, 
 }
 
 // True when a stroke of an ordered set does not start where the one before ended.
-bool hasGaps(const StrokeSet& set) {
+// (Its own frame, like markSets() and the per-set parts of planPathTo(): a
+// store's Reader holds a 96-byte buffer, and planPathTo()'s frame lies under
+// the route and the path's writes for the whole plan stage; REQ-CHAT-20261206-009.)
+SOT_NOINLINE bool hasGaps(const StrokeSet& set) {
     bool any = false;
     Pt last;
     auto gap = [&](const Pt& first, const Pt& end) {
@@ -170,7 +173,7 @@ bool hasGaps(const StrokeSet& set) {
 }
 
 // Marks every stroke of the drawing's sets (not the generated ones) in `ink`.
-Status markSets(const std::vector<StrokeSet>& sets, InkMap& ink) {
+SOT_NOINLINE Status markSets(const std::vector<StrokeSet>& sets, InkMap& ink) {
     Stroke raw;
     for (const auto& set : sets) {
         if (set.generator) continue;
@@ -271,6 +274,27 @@ Status validatePathBounds(const std::vector<IPt>& path, int width, int height) {
 }
 
 namespace {
+// The messages of the planner's refusals, each built in a function of its
+// own: the strings they are put together from would otherwise take room in
+// the frames of PathWriter::out() and planPathTo(), which lie under every
+// write of the path (REQ-CHAT-20261206-009).
+SOT_NOINLINE Status tooManyPointsSoFar(size_t maxPoints) {
+    return makeError(ErrorCode::TooLarge, "The drawing path has more than " + std::to_string(maxPoints) +
+                                              " points, the limit of this device; lower the detail or raise the simplification");
+}
+SOT_NOINLINE Status pointOutside(size_t index, const IPt& p) {
+    return makeError(ErrorCode::OutOfRange,
+                     "Path point " + std::to_string(index) + " (" + std::to_string(p.x) + "," + std::to_string(p.y) + ") is outside the drawing area");
+}
+SOT_NOINLINE Status tooManyPointsEstimated(size_t estimate, size_t maxPoints) {
+    return makeError(ErrorCode::TooLarge, "This drawing needs about " + std::to_string(estimate) + " points, more than the limit of " +
+                                              std::to_string(maxPoints) + "; lower the detail level or widen the line spacing");
+}
+SOT_NOINLINE Status tooManyPoints(size_t count, size_t maxPoints) {
+    return makeError(ErrorCode::TooLarge, "The drawing path has " + std::to_string(count) + " points, more than the limit of " +
+                                              std::to_string(maxPoints) + "; lower the detail or raise the simplification");
+}
+
 // The last stage of planning: takes quantized points, drops repeats, merges
 // collinear segments that continue forward (the same rule as
 // mergeCollinear), and hands each point to the sink once it is final. Only
@@ -311,13 +335,11 @@ public:
 private:
     void out(const IPt& p) {
         if (count() >= opt_.maxPoints + 2) {   // the limit is exceeded for certain: stop before more is produced
-            status_ = makeError(ErrorCode::TooLarge, "The drawing path has more than " + std::to_string(opt_.maxPoints) +
-                                                         " points, the limit of this device; lower the detail or raise the simplification");
+            status_ = tooManyPointsSoFar(opt_.maxPoints);
             return;
         }
         if (p.x < 0 || p.y < 0 || p.x > opt_.drawWidth || p.y > opt_.drawHeight) {
-            status_ = makeError(ErrorCode::OutOfRange, "Path point " + std::to_string(count()) + " (" + std::to_string(p.x) + "," +
-                                                           std::to_string(p.y) + ") is outside the drawing area");
+            status_ = pointOutside(count(), p);
             return;
         }
         if (!sink_.add(p)) {
@@ -415,7 +437,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
     double blankPx = 0;           // blank paper the routes' bridges cross, working pixels
     uint32_t bridges = 0;
     // An unordered set routed into one line (below), its statistics kept.
-    auto routeStored = [&](const StrokeStore& store, auto& add) -> Status {
+    auto routeStored = [&](const StrokeStore& store, auto& add) SOT_NOINLINE -> Status {
         LineRouteStats rst;
         const uint32_t before = strokeCount;
         const Pt at = cursor;
@@ -432,9 +454,7 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
     for (const auto& set : sets) estimate += set.estimatedPoints;
     // A generated set knows its size in advance: refuse an oversized drawing
     // before any work is spent on it.
-    if (estimate > opt.maxPoints + opt.maxPoints / 4)
-        return makeError(ErrorCode::TooLarge, "This drawing needs about " + std::to_string(estimate) + " points, more than the limit of " +
-                                                  std::to_string(opt.maxPoints) + "; lower the detail level or widen the line spacing");
+    if (estimate > opt.maxPoints + opt.maxPoints / 4) return tooManyPointsEstimated(estimate, opt.maxPoints);
     Stroke s, connector;
     Status joinStatus;   // a join over ink that could not have its memory
     // `routed`: a record of a routed line, which continues the one before
@@ -487,70 +507,134 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
         strokeCount++;
         return writer.ok();
     };
-    for (auto& set : sets) {
-        if (progress && progress->cancelled()) return kCancelled;
-        if (set.generator) {
-            Stroke raw;
-            while (set.generator(raw)) {
+    // The ways a set is drawn, each with a frame of its own: what one needs
+    // (the readers of a stored set, the batch of the greedy order, a
+    // hand-made set's store) is not in this function's frame, which stays
+    // under the route and under every write of the path. A failure is
+    // returned; Ok means the set was drawn.
+    // A stored set drawn as written.
+    auto drawOrdered = [&](const StrokeStore& store) SOT_NOINLINE -> Status {
+        StrokeStore::Reader reader;
+        Status so = store.open(reader);
+        if (!so.ok()) return so;
+        Stroke raw;
+        while (reader.next(raw)) {
+            if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
+            if (progress && progress->cancelled()) return kCancelled;
+        }
+        if (reader.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
+        return Status::Ok();
+    };
+    // A stored set in the greedy order (routing off): over an index of
+    // stroke ends, one batch at a time; the points of a stroke are fetched
+    // when it is drawn.
+    auto drawGreedyStored = [&](const StrokeStore& store) SOT_NOINLINE -> Status {
+        StrokeStore::Reader reader, loader;
+        Status so = store.open(reader);
+        if (!so.ok()) return so;
+        so = store.open(loader);
+        if (!so.ok()) return so;
+        Stroke raw;
+        const size_t batchSize = std::max<size_t>(opt.orderBatch, 16);
+        std::vector<StrokeInfo> batch;
+        Pt c = cursor;   // the ordering follows the strokes as stored, before simplification
+        bool more = true;
+        while (more) {
+            batch.clear();
+            StrokeInfo info;
+            while (batch.size() < batchSize && (more = reader.nextInfo(info))) batch.push_back(info);
+            for (size_t done = 0; done < batch.size(); done++) {
+                float best = 1e30f;
+                size_t bi = 0;
+                bool rev = false;
+                const bool entry = strokeCount == 0;   // nothing drawn yet: the best way in
+                for (size_t i = 0; i < batch.size(); i++) {
+                    if (batch[i].count == 0) continue;   // used
+                    float d0 = entry ? entryCost(batch[i].first, maxX, maxY) : dist(c, batch[i].first);
+                    if (d0 < best) { best = d0; bi = i; rev = false; }
+                    float d1 = entry ? entryCost(batch[i].last, maxX, maxY) : dist(c, batch[i].last);
+                    if (d1 < best) { best = d1; bi = i; rev = true; }
+                }
+                if (best > 1e29f) break;
+                if (!loader.load(batch[bi], raw)) break;
+                batch[bi].count = 0;
+                if (rev) std::reverse(raw.begin(), raw.end());
+                c = raw.back();
                 if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
                 if (progress && progress->cancelled()) return kCancelled;
             }
+        }
+        if (loader.failed() || reader.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
+        return Status::Ok();
+    };
+    // A hand-made unordered set: into a store of its own, routed like the others.
+    auto routeHandMade = [&](StrokeSet& set) SOT_NOINLINE -> Status {
+        StrokeStore tmp;
+        tmp.begin(nullptr, std::string(), static_cast<size_t>(-1));
+        for (const auto& raw : set.strokes)
+            if (!tmp.add(raw)) return tmp.failure();
+        std::vector<Stroke>().swap(set.strokes);
+        Status rs = tmp.finish();
+        if (rs.ok()) rs = routeStored(tmp, addStroke);
+        if (!rs.ok()) return writer.ok() ? rs : writer.status();
+        return Status::Ok();
+    };
+    // A hand-made set in the greedy order, one stroke at a time, like a stored set.
+    auto drawGreedy = [&](StrokeSet& set) SOT_NOINLINE -> Status {
+        Pt c = cursor;
+        for (size_t done = 0; done < set.strokes.size(); done++) {
+            float best = 1e30f;
+            size_t bi = 0;
+            bool rev = false;
+            const bool entry = strokeCount == 0;
+            for (size_t i = 0; i < set.strokes.size(); i++) {
+                const Stroke& st = set.strokes[i];
+                if (st.empty()) continue;   // used
+                float d0 = entry ? entryCost(st.front(), maxX, maxY) : dist(c, st.front());
+                if (d0 < best) { best = d0; bi = i; rev = false; }
+                float d1 = entry ? entryCost(st.back(), maxX, maxY) : dist(c, st.back());
+                if (d1 < best) { best = d1; bi = i; rev = true; }
+            }
+            if (best > 1e29f) break;
+            Stroke raw;
+            raw.swap(set.strokes[bi]);
+            if (rev) std::reverse(raw.begin(), raw.end());
+            c = raw.back();
+            if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
+            if (progress && progress->cancelled()) return kCancelled;
+        }
+        return Status::Ok();
+    };
+    // A generated set, a stroke at a time.
+    auto drawGenerated = [&](StrokeSet& set) SOT_NOINLINE -> Status {
+        Stroke raw;
+        while (set.generator(raw)) {
+            if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
+            if (progress && progress->cancelled()) return kCancelled;
+        }
+        return Status::Ok();
+    };
+    for (auto& set : sets) {
+        if (progress && progress->cancelled()) return kCancelled;
+        Status ds;
+        if (set.generator) {
+            ds = drawGenerated(set);
+            if (!ds.ok()) return ds;
             set.generator = nullptr;
             continue;
         }
         if (set.store) {
-          {   // the readers are closed before the store (and its scratch file) is released below
-            StrokeStore::Reader reader;
-            Status so = set.store->open(reader);
-            if (!so.ok()) return so;
-            Stroke raw;
+            // (a reader is closed, with its function, before the store and its scratch file are released)
             if (set.ordered) {
-                while (reader.next(raw)) {
-                    if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
-                    if (progress && progress->cancelled()) return kCancelled;
-                }
+                ds = drawOrdered(*set.store);
             } else if (routing) {
-                Status rs = routeStored(*set.store, addStroke);
-                if (!rs.ok()) return writer.ok() ? rs : writer.status();
+                // The route reads the store itself: no reader is held open here meanwhile.
+                ds = routeStored(*set.store, addStroke);
+                if (!ds.ok()) ds = writer.ok() ? ds : writer.status();
             } else {
-                // Greedy order over an index of stroke ends, one batch at a
-                // time; the points of a stroke are fetched when it is drawn.
-                StrokeStore::Reader loader;
-                so = set.store->open(loader);
-                if (!so.ok()) return so;
-                const size_t batchSize = std::max<size_t>(opt.orderBatch, 16);
-                std::vector<StrokeInfo> batch;
-                Pt c = cursor;   // the ordering follows the strokes as stored, before simplification
-                bool more = true;
-                while (more) {
-                    batch.clear();
-                    StrokeInfo info;
-                    while (batch.size() < batchSize && (more = reader.nextInfo(info))) batch.push_back(info);
-                    for (size_t done = 0; done < batch.size(); done++) {
-                        float best = 1e30f;
-                        size_t bi = 0;
-                        bool rev = false;
-                        const bool entry = strokeCount == 0;   // nothing drawn yet: the best way in
-                        for (size_t i = 0; i < batch.size(); i++) {
-                            if (batch[i].count == 0) continue;   // used
-                            float d0 = entry ? entryCost(batch[i].first, maxX, maxY) : dist(c, batch[i].first);
-                            if (d0 < best) { best = d0; bi = i; rev = false; }
-                            float d1 = entry ? entryCost(batch[i].last, maxX, maxY) : dist(c, batch[i].last);
-                            if (d1 < best) { best = d1; bi = i; rev = true; }
-                        }
-                        if (best > 1e29f) break;
-                        if (!loader.load(batch[bi], raw)) break;
-                        batch[bi].count = 0;
-                        if (rev) std::reverse(raw.begin(), raw.end());
-                        c = raw.back();
-                        if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
-                        if (progress && progress->cancelled()) return kCancelled;
-                    }
-                }
-                if (loader.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
+                ds = drawGreedyStored(*set.store);
             }
-            if (reader.failed()) return makeError(ErrorCode::IoError, "The working file of the drawing could not be read");
-          }
+            if (!ds.ok()) return ds;
             set.store.reset();
             continue;
         }
@@ -560,48 +644,18 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                 if (progress && progress->cancelled()) return kCancelled;
             }
         } else if (routing) {
-            // a hand-made set: into a store of its own, routed like the others
-            StrokeStore tmp;
-            tmp.begin(nullptr, std::string(), static_cast<size_t>(-1));
-            for (const auto& raw : set.strokes)
-                if (!tmp.add(raw)) return tmp.failure();
-            std::vector<Stroke>().swap(set.strokes);
-            Status rs = tmp.finish();
-            if (rs.ok()) rs = routeStored(tmp, addStroke);
-            if (!rs.ok()) return writer.ok() ? rs : writer.status();
+            ds = routeHandMade(set);
+            if (!ds.ok()) return ds;
         } else {
-            // Greedy, one stroke at a time, like a stored set.
-            Pt c = cursor;
-            for (size_t done = 0; done < set.strokes.size(); done++) {
-                float best = 1e30f;
-                size_t bi = 0;
-                bool rev = false;
-                const bool entry = strokeCount == 0;
-                for (size_t i = 0; i < set.strokes.size(); i++) {
-                    const Stroke& st = set.strokes[i];
-                    if (st.empty()) continue;   // used
-                    float d0 = entry ? entryCost(st.front(), maxX, maxY) : dist(c, st.front());
-                    if (d0 < best) { best = d0; bi = i; rev = false; }
-                    float d1 = entry ? entryCost(st.back(), maxX, maxY) : dist(c, st.back());
-                    if (d1 < best) { best = d1; bi = i; rev = true; }
-                }
-                if (best > 1e29f) break;
-                Stroke raw;
-                raw.swap(set.strokes[bi]);
-                if (rev) std::reverse(raw.begin(), raw.end());
-                c = raw.back();
-                if (!addStroke(raw)) return joinStatus.ok() ? writer.status() : joinStatus;
-                if (progress && progress->cancelled()) return kCancelled;
-            }
+            ds = drawGreedy(set);
+            if (!ds.ok()) return ds;
         }
         std::vector<Stroke>().swap(set.strokes);
     }
     writer.finish();
     if (!writer.ok()) return writer.status();
     if (writer.count() < 2) return makeError(ErrorCode::InvalidArgument, "The conversion produced nothing to draw; adjust the settings");
-    if (writer.count() > opt.maxPoints)
-        return makeError(ErrorCode::TooLarge, "The drawing path has " + std::to_string(writer.count()) + " points, more than the limit of " +
-                                                  std::to_string(opt.maxPoints) + "; lower the detail or raise the simplification");
+    if (writer.count() > opt.maxPoints) return tooManyPoints(writer.count(), opt.maxPoints);
     stats = writer.stats();
     stats.strokes = static_cast<uint32_t>(std::max<int64_t>(0, static_cast<int64_t>(strokeCount) + routedExtra));
     stats.connectorLength = connectorPx * (sx + sy) * 0.5;

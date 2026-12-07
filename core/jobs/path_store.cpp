@@ -11,6 +11,21 @@ namespace {
 // Bytes collected before they are appended to the scratch file. Small on
 // purpose: this buffer is the only memory a long path costs.
 const size_t kWriteChunk = 2048;
+
+// The messages of a path that does not fit the storage, each built in a
+// function of its own: PathStore::add() is called for every point from the
+// deepest place of a conversion (below the planner and the route), and on the
+// device each write below it goes through the file system on the same stack;
+// the strings these messages are put together from are kept out of its frame
+// (REQ-CHAT-20261206-009).
+SOT_NOINLINE Status noStorageForPath(uint64_t storageBytes) {
+    return makeError(ErrorCode::StorageFull, "Not enough free storage for this drawing path (" + formatBytes(storageBytes) +
+                                                 " available for it); delete artwork or jobs, or lower the detail");
+}
+SOT_NOINLINE Status pathOutgrewStorage(uint64_t storageBytes, uint32_t points) {
+    return makeError(ErrorCode::StorageFull, "The drawing path does not fit in the free storage (" + formatBytes(storageBytes) + " available for it, " +
+                                                 std::to_string(points) + " points so far); delete artwork or jobs, or lower the detail");
+}
 }
 
 PathStore& PathStore::operator=(PathStore&& o) noexcept {
@@ -72,8 +87,7 @@ bool PathStore::add(const IPt& p) {
         if (buf_.size() <= memoryBytes_) return true;
         // Too long for memory: continue in the scratch file.
         if (buf_.size() > storageBytes_) {
-            status_ = makeError(ErrorCode::StorageFull, "Not enough free storage for this drawing path (" + formatBytes(storageBytes_) +
-                                                            " available for it); delete artwork or jobs, or lower the detail");
+            status_ = noStorageForPath(storageBytes_);
             return false;
         }
         status_ = fs_->writeFile(scratch_, buf_.data(), buf_.size());
@@ -86,9 +100,7 @@ bool PathStore::add(const IPt& p) {
     }
     if (buf_.size() < kWriteChunk) return true;
     if (fileBytes_ + buf_.size() > storageBytes_) {
-        status_ = makeError(ErrorCode::StorageFull, "The drawing path does not fit in the free storage (" + formatBytes(storageBytes_) +
-                                                        " available for it, " + std::to_string(points_) +
-                                                        " points so far); delete artwork or jobs, or lower the detail");
+        status_ = pathOutgrewStorage(storageBytes_, points_);
         return false;
     }
     status_ = fs_->appendFile(scratch_, buf_.data(), buf_.size());

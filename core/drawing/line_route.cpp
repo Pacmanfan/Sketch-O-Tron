@@ -2536,8 +2536,14 @@ Status Router::routePart(size_t start, size_t n) {
     struct Range {
         size_t start, n;
     };
-    // A part waits for each halving above it: as many as log2(n) + 1.
-    constexpr size_t kMostWaiting = 40;
+    // A part waits for each halving above it: as many as log2(n) + 1. The
+    // list is on this frame, which lies under the tile's route and under
+    // every read and write the route makes, so it is no longer than a part
+    // can need: 24 entries hold 23 halvings one inside another, a part of
+    // eight million strokes down to single ones, and a part has at most as
+    // many strokes as a tile's memory holds (40 entries before: 128 bytes
+    // more on the device's stack, REQ-CHAT-20261206-009).
+    constexpr size_t kMostWaiting = 24;
     Range todo[kMostWaiting];
     size_t waiting = 0;
     todo[waiting++] = Range{start, n};

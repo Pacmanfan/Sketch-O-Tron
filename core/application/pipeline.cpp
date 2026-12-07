@@ -59,7 +59,7 @@ bool clipStroke(const Stroke& s, float w, float h, Stroke& piece, Fn&& emit) {
 
 // The strokes of an SVG drawing in a working frame of w x h pixels (one per
 // drawing unit of the area inside the margin).
-Status vectorStrokes(const PipelineInput& in, int w, int h, std::vector<StrokeSet>& sets, const StrokeScratch& scratch) {
+SOT_NOINLINE Status vectorStrokes(const PipelineInput& in, int w, int h, std::vector<StrokeSet>& sets, const StrokeScratch& scratch) {
     StrokeSet set;
     set.store = std::make_shared<StrokeStore>();
     set.store->begin(scratch.fs, scratch.fs ? scratch.prefix + "0.scratch" : std::string(), in.limits.strokeMemoryBytes);
@@ -111,6 +111,13 @@ private:
     int lo_, hi_;
 };
 
+// The line drawing's canvas is always framed at detail 5 (the device's widest working image).
+ConversionSettings lineFramingOf(const ConversionSettings& s) {
+    ConversionSettings f = s;
+    f.set(Param::Detail, kLineDrawingDetail);
+    return f;
+}
+
 std::string kib(size_t bytes) { return std::to_string((bytes + 512) / 1024) + " KB"; }
 
 // The line drawing (ADR-000215): stages A-C make the unordered strokes and the
@@ -121,8 +128,9 @@ std::string kib(size_t bytes) { return std::to_string((bytes + 512) / 1024) + " 
 // drawing unit; the picture lies in it where framing puts it, exactly (the
 // canvas holds it only to a whole canvas pixel, about 3 units).
 template <typename Trace>
-Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const StrokeScratch& scratch, int srcW, int srcH,
-                      const ConversionSettings& framing, double aspect, int& workW, int& workH, std::vector<StrokeSet>& sets, Trace&& trace) {
+SOT_NOINLINE Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const StrokeScratch& scratch, int srcW, int srcH,
+                      double aspect, int& workW, int& workH, std::vector<StrokeSet>& sets, Trace&& trace) {
+    const ConversionSettings framing = lineFramingOf(in.settings);   // as the canvas was framed
     const GrayImage& canvas = out.converted.tone;
     // The heap's work memory and the arena's free space: the stages' images
     // and the route's arrays are placed in the arena while it has room.
@@ -231,88 +239,54 @@ Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out, const Stroke
     return Status::Ok();
 }
 
-}  // namespace
 
-Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
-    if (!in.source || in.source->empty()) return makeError(ErrorCode::InvalidArgument, "No image to convert");
-    if (in.drawWidth <= 0 || in.drawHeight <= 0) return makeError(ErrorCode::InvalidArgument, "Invalid drawing dimensions");
-    if (in.settings.algorithm() == Algorithm::Vector && !in.vectorSource)
-        return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
-    const bool lines = in.settings.algorithm() == Algorithm::LineDrawing && !in.vectorSource;
-    const int m0 = std::max(in.margin, 0);
-    const double aspect = static_cast<double>(std::max(in.drawWidth - 2 * m0, 1)) / std::max(in.drawHeight - 2 * m0, 1);
-    const int srcW = in.source->width(), srcH = in.source->height();   // before releaseSource frees it
-    ConversionSettings lineFraming = in.settings;                      // the line drawing's canvas: detail 5
-    lineFraming.set(Param::Detail, kLineDrawingDetail);
-    const uint64_t t0 = in.clock ? in.clock->nowMs() : 0;
-    auto trace = [&](const char* stage) {
-        if (in.limits.stageMark) in.limits.stageMark(in.limits.stageMarkCtx, stage);
-        if (in.trace) in.trace(stage, in.traceCtx);
-    };
-    // The last stage ends with the conversion, however it ends (error,
-    // preview only, std::bad_alloc): stageMark(nullptr).
-    struct StageEnd {
-        const ResourceLimits& limits;
-        ~StageEnd() {
-            if (limits.stageMark) limits.stageMark(limits.stageMarkCtx, nullptr);
-        }
-    } stageEnd{in.limits};
+// The stages of runConversionPipeline() below, each a function of its own:
+// what a stage needs (a copy of the settings, the plan's options, the line
+// drawing's stores and maps) is on the stack only while that stage runs. As
+// one function their locals were all in one frame, 1,440 bytes on the
+// device, which stayed under the planner and the route for the whole plan
+// stage; the conversion task's stack is 12,288 bytes (REQ-CHAT-20261206-009).
+
+// "frame" and "convert": the picture framed and adjusted into out.converted.
+template <typename Trace>
+SOT_NOINLINE Status frameStage(const PipelineInput& in, PipelineOutput& out, bool lines, double aspect, Trace& trace) {
     Status st;
-    trace("frame");
-    {
-        GrayImage working;   // released before the memory-hungry path stage (aspect: the area inside the margin)
-        if (in.vectorSource) {
-            // The drawing's stored picture, framed as the drawing is (whole, centred): the "before" view.
-            ConversionSettings whole = in.settings;
-            for (const auto& kv : {std::make_pair(Param::CropX, 0), std::make_pair(Param::CropY, 0), std::make_pair(Param::CropW, 100),
-                                   std::make_pair(Param::CropH, 100), std::make_pair(Param::Rotation, 0), std::make_pair(Param::Scale, 100)})
-                whole.set(kv.first, kv.second);
-            st = frameImage(*in.source, whole, aspect, in.limits, working);
-            if (in.releaseSource) in.releaseSource->clear();
-            if (!st.ok()) return st;
-            out.converted = Converted();
-            out.converted.tone = std::move(working);
-        } else if (lines) {
-            // The canvas: the framed, adjusted picture, always at the device's
-            // widest working size; the lines are made from it after the framing.
-            st = prepareWorkingImage(*in.source, lineFraming, aspect, in.limits, working);
-            if (in.releaseSource) in.releaseSource->clear();
-            if (!st.ok()) return st;
-            out.converted = Converted();
-            out.converted.algorithm = Algorithm::LineDrawing;
-            out.converted.tone = std::move(working);
-        } else {
-            st = prepareWorkingImage(*in.source, in.settings, aspect, in.limits, working);
-            if (in.releaseSource) in.releaseSource->clear();
-            if (!st.ok()) return st;
-            trace("convert");
-            st = convertImage(std::move(working), in.settings, in.limits, out.converted, in.progress);
-            if (!st.ok()) return st;
-        }
-    }
-    const uint64_t t1 = in.clock ? in.clock->nowMs() : 0;
-    out.convertMs = static_cast<double>(t1 - t0);
-    if (!in.withPath) return Status::Ok();
-
-    if (in.progress) in.progress->set(0);
-    std::vector<StrokeSet> sets;
-    trace(lines ? "lines" : "strokes");
-    StrokeScratch scratch;
-    scratch.fs = in.scratchFs;
-    scratch.prefix = in.scratchPrefix;
-    // The working frame the strokes are in: the converted image's, or for an
-    // SVG one pixel per drawing unit of the area inside the margin.
-    int workW = out.converted.tone.width(), workH = out.converted.tone.height();
+    GrayImage working;   // released before the memory-hungry path stage (aspect: the area inside the margin)
     if (in.vectorSource) {
-        workW = std::max(in.drawWidth - 2 * std::max(in.margin, 0), 1);
-        workH = std::max(in.drawHeight - 2 * std::max(in.margin, 0), 1);
-        st = vectorStrokes(in, workW, workH, sets, scratch);
+        // The drawing's stored picture, framed as the drawing is (whole, centred): the "before" view.
+        ConversionSettings whole = in.settings;
+        for (const auto& kv : {std::make_pair(Param::CropX, 0), std::make_pair(Param::CropY, 0), std::make_pair(Param::CropW, 100),
+                               std::make_pair(Param::CropH, 100), std::make_pair(Param::Rotation, 0), std::make_pair(Param::Scale, 100)})
+            whole.set(kv.first, kv.second);
+        st = frameImage(*in.source, whole, aspect, in.limits, working);
+        if (in.releaseSource) in.releaseSource->clear();
+        if (!st.ok()) return st;
+        out.converted = Converted();
+        out.converted.tone = std::move(working);
     } else if (lines) {
-        st = lineDrawingSet(in, out, scratch, srcW, srcH, lineFraming, aspect, workW, workH, sets, trace);
+        // The canvas: the framed, adjusted picture, always at the device's
+        // widest working size; the lines are made from it after the framing.
+        st = prepareWorkingImage(*in.source, lineFramingOf(in.settings), aspect, in.limits, working);
+        if (in.releaseSource) in.releaseSource->clear();
+        if (!st.ok()) return st;
+        out.converted = Converted();
+        out.converted.algorithm = Algorithm::LineDrawing;
+        out.converted.tone = std::move(working);
     } else {
-        st = generateStrokes(out.converted, in.settings, in.limits, sets, in.progress, in.scratchFs ? &scratch : nullptr);
+        st = prepareWorkingImage(*in.source, in.settings, aspect, in.limits, working);
+        if (in.releaseSource) in.releaseSource->clear();
+        if (!st.ok()) return st;
+        trace("convert");
+        st = convertImage(std::move(working), in.settings, in.limits, out.converted, in.progress);
+        if (!st.ok()) return st;
     }
-    if (!st.ok()) return st;
+    return Status::Ok();
+}
+
+// "plan" (and "estimate"): the sets joined into the path.
+template <typename Trace>
+SOT_NOINLINE Status planStage(const PipelineInput& in, PipelineOutput& out, std::vector<StrokeSet>& sets, int workW, int workH, Trace& trace) {
+    Status st;
     PlanOptions opt;
     opt.drawWidth = in.drawWidth;
     opt.drawHeight = in.drawHeight;
@@ -346,6 +320,62 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
         trace("estimate");
         out.estimatedSeconds = estimateDrawingTime(out.path, in.kinematics);
     }
+    return Status::Ok();
+}
+
+}  // namespace
+
+Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
+    if (!in.source || in.source->empty()) return makeError(ErrorCode::InvalidArgument, "No image to convert");
+    if (in.drawWidth <= 0 || in.drawHeight <= 0) return makeError(ErrorCode::InvalidArgument, "Invalid drawing dimensions");
+    if (in.settings.algorithm() == Algorithm::Vector && !in.vectorSource)
+        return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
+    const bool lines = in.settings.algorithm() == Algorithm::LineDrawing && !in.vectorSource;
+    const int m0 = std::max(in.margin, 0);
+    const double aspect = static_cast<double>(std::max(in.drawWidth - 2 * m0, 1)) / std::max(in.drawHeight - 2 * m0, 1);
+    const int srcW = in.source->width(), srcH = in.source->height();   // before releaseSource frees it
+    const uint64_t t0 = in.clock ? in.clock->nowMs() : 0;
+    auto trace = [&](const char* stage) {
+        if (in.limits.stageMark) in.limits.stageMark(in.limits.stageMarkCtx, stage);
+        if (in.trace) in.trace(stage, in.traceCtx);
+    };
+    // The last stage ends with the conversion, however it ends (error,
+    // preview only, std::bad_alloc): stageMark(nullptr).
+    struct StageEnd {
+        const ResourceLimits& limits;
+        ~StageEnd() {
+            if (limits.stageMark) limits.stageMark(limits.stageMarkCtx, nullptr);
+        }
+    } stageEnd{in.limits};
+    Status st;
+    trace("frame");
+    st = frameStage(in, out, lines, aspect, trace);
+    if (!st.ok()) return st;
+    const uint64_t t1 = in.clock ? in.clock->nowMs() : 0;
+    out.convertMs = static_cast<double>(t1 - t0);
+    if (!in.withPath) return Status::Ok();
+
+    if (in.progress) in.progress->set(0);
+    std::vector<StrokeSet> sets;
+    trace(lines ? "lines" : "strokes");
+    StrokeScratch scratch;
+    scratch.fs = in.scratchFs;
+    scratch.prefix = in.scratchPrefix;
+    // The working frame the strokes are in: the converted image's, or for an
+    // SVG one pixel per drawing unit of the area inside the margin.
+    int workW = out.converted.tone.width(), workH = out.converted.tone.height();
+    if (in.vectorSource) {
+        workW = std::max(in.drawWidth - 2 * std::max(in.margin, 0), 1);
+        workH = std::max(in.drawHeight - 2 * std::max(in.margin, 0), 1);
+        st = vectorStrokes(in, workW, workH, sets, scratch);
+    } else if (lines) {
+        st = lineDrawingSet(in, out, scratch, srcW, srcH, aspect, workW, workH, sets, trace);
+    } else {
+        st = generateStrokes(out.converted, in.settings, in.limits, sets, in.progress, in.scratchFs ? &scratch : nullptr);
+    }
+    if (!st.ok()) return st;
+    st = planStage(in, out, sets, workW, workH, trace);
+    if (!st.ok()) return st;
     // The line drawing's route crossed its blank paper before the planner: counted with the rest (SOT-DRAW-002).
     if (out.lineTier > 0) {
         out.stats.blankLength += out.route.paper / lineTiers()[static_cast<size_t>(out.lineTier - 1)].K;

@@ -1,0 +1,104 @@
+Frames (-fstack-usage, pio run -e cyd-i2c100, 64 bytes and more) of the functions on a conversion's chains, before (1f7d8ff) and with this change.
+Bytes, then file:line:column:function.
+
+== before (1f7d8ff)
+1520	core/drawing/planner.cpp:352:8:sot::Status sot::planPathTo(...)
+1440	core/application/pipeline.cpp:236:8:sot::Status sot::runConversionPipeline(...)
+1376	core/drawing/line_route.cpp:2295:8:sot::Status sot::{anonymous}::Router::routeTile(sot::{anonymous}::TileList&, size_t)
+1152	core/application/app.cpp:823:6:void sot::Application::runProcessing()
+896	core/drawing/planner.cpp:615:6:void sot::DrawingTimeEstimator::window(bool)
+736	core/drawing/line_route.cpp:2659:8:sot::Status sot::routeLineDrawing(const StrokeStore&, InkMap&, const LineRouteOptions&, const std::function<bool(const std::vector<Pt>&)>&, LineRouteStats*, Progress*)
+688	core/drawing/line_route.cpp:2329:8:sot::Status sot::{anonymous}::Router::split(const sot::{anonymous}::Region&, uint32_t, int, sot::{anonymous}::TileList&)
+624	core/drawing/line_route.cpp:918:8:sot::Status sot::{anonymous}::TileRouter::route(uint32_t*, size_t, const sot::Pt*, const std::function<bool(const sot::Pt&)>&, sot::LineTileStats&)
+512	core/drawing/line_route.cpp:945:8:sot::Status sot::{anonymous}::TileRouter::build(uint32_t*, size_t)
+416	core/drawing/line_route.cpp:1369:8:sot::Status sot::{anonymous}::TileRouter::joins()
+400	core/drawing/planner.cpp:418:24:sot::planPathTo(...)::<lambda(const sot::StrokeStore&, auto:9&)> [with auto:9 = sot::planPathTo(...)::<lambda(sot::Stroke&, bool)>]
+288	core/drawing/planner.cpp:312:10:void sot::{anonymous}::PathWriter::out(const sot::IPt&)
+240	core/jobs/path_store.cpp:66:6:virtual bool sot::PathStore::add(const sot::IPt&)
+224	core/drawing/planner.cpp:442:22:sot::planPathTo(...)::<lambda(sot::Stroke&, bool)>
+176	core/drawing/line_route.cpp:2417:8:sot::Status sot::{anonymous}::Router::splitCells(const Grid&, const uint32_t*, int, int, int, int, uint32_t, int, sot::{anonymous}::Vec<sot::{anonymous}::Leaf>&, sot::{ano
+160	core/drawing/line_route.cpp:253:9:int sot::{anonymous}::NodeGrid::nearest(double, double, int, const Ok&, uint16_t*, double*) const [with Ok = sot::{anonymous}::TileRouter::joins()::<lambda(uint16_t)>]
+144	core/drawing/stroke_store.cpp:105:6:bool sot::StrokeStore::add(const sot::Stroke&)
+144	<toolchain>/bits/std_function.h:288:7:) [with _Res = bool; _Functor = sot::{anonymous}::vectorStrokes(const sot::PipelineInput&, int, int, std::vector<sot::StrokeSet>&, const sot::StrokeScratch&)::<lambda(c
+128	core/drawing/stroke_store.cpp:90:6:bool sot::StrokeStore::flush()
+112	core/drawing/line_route.cpp:2394:6:bool sot::{anonymous}::Router::addLeaf(const Grid&, const uint32_t*, int, int, int, int, uint32_t, sot::{anonymous}::Vec<sot::{anonymous}::Leaf>&)
+96	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = short unsigned int*; _Size = int; _Compare
+80	core/drawing/line_route.cpp:1873:19:sot::{anonymous}::TileRouter::walk(const sot::Pt*, const std::function<bool(const sot::Pt&)>&)::<lambda(uint16_t)>
+80	core/drawing/line_route.cpp:2474:20:sot::{anonymous}::Router::gather(sot::{anonymous}::TileList&, size_t)::<lambda(size_t, size_t)>
+80	core/drawing/line_route.cpp:2668:8:sot::Status sot::routeLineDrawing(const StrokeStore&, InkMap&, const LineRouteOptions&, StrokeStore&, LineRouteStats*, Progress*)
+80	<toolchain>/bits/stl_algo.h:1770:5:constexpr void std::__insertion_sort(_RandomAccessIterator, _RandomAccessIterator, _Compare) [with _RandomAccessIterator = short unsigned int*; _Compare = __gnu_cxx::__ops:
+80	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = sot::{anonymous}::Pair*; _Size = int; _Com
+64	core/application/app.cpp:942:20:static constexpr void sot::Application::runProcessing()::<lambda(const char*, void*)>::_FUN(const char*, void*)
+64	core/application/pipeline.cpp:173:9:sot::{anonymous}::lineDrawingSet(..., const sot::StrokeScratch&, int, int, const sot::ConversionSettings&, double, int&, int&, std::vector<sot::StrokeSet>&, Trace&&)::Park
+64	core/drawing/line_route.cpp:1621:10:uint16_t sot::{anonymous}::TileRouter::dijkstraNext(double&)
+64	core/drawing/line_route.cpp:1655:5:int sot::{anonymous}::TileRouter::candidates(uint16_t, sot::{anonymous}::Cand*)
+64	core/drawing/line_route.cpp:2280:8:size_t sot::{anonymous}::Router::nearest(const sot::{anonymous}::TileList&) const
+64	core/drawing/line_route.cpp:286:10:void sot::{anonymous}::NodeGrid::visit(int, int, double, double, int, const Ok&, uint16_t*, double*, int&) const [with Ok = sot::{anonymous}::TileRouter::joins()::<lambda(u
+64	core/drawing/line_route.cpp:819:12:double sot::{anonymous}::TileRouter::cost(uint16_t, uint16_t) const
+64	core/drawing/planner.cpp:402:17:sot::planPathTo(...)::<lambda(const sot::Pt&)>
+64	<toolchain>/bits/std_function.h:288:7:) [with _Res = bool; _Functor = sot::{anonymous}::Router::routeOnce(uint32_t*, size_t, bool&)::<lambda(const sot::Pt&)>; _ArgTypes = {const sot::Pt&}]
+64	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = short unsigned int*; _Size = int; _Compare
+64	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = short unsigned int*; _Size = int; _Compare
+64	<toolchain>/bits/stl_heap.h:224:5:constexpr void std::__adjust_heap(_RandomAccessIterator, _Distance, _Distance, _Tp, _Compare) [with _RandomAccessIterator = short unsigned int*; _Distance = int; _Tp = short
+64	<toolchain>/bits/stl_heap.h:224:5:constexpr void std::__adjust_heap(_RandomAccessIterator, _Distance, _Distance, _Tp, _Compare) [with _RandomAccessIterator = sot::{anonymous}::Cand*; _Distance = int; _Tp = s
+64	<toolchain>/bits/stl_heap.h:224:5:constexpr void std::__adjust_heap(_RandomAccessIterator, _Distance, _Distance, _Tp, _Compare) [with _RandomAccessIterator = sot::{anonymous}::Pair*; _Distance = int; _Tp = s
+64	<toolchain>/bits/stl_heap.h:254:5:constexpr void std::__pop_heap(_RandomAccessIterator, _RandomAccessIterator, _RandomAccessIterator, _Compare&) [with _RandomAccessIterator = sot::{anonymous}::Pair*; _Compar
+
+== with this change
+1280	core/application/pipeline.cpp:131:21:sot::Status sot::{anonymous}::lineDrawingSet(..., const sot::StrokeScratch&, int, int, double, int&, int&, std::vector<sot::StrokeSet>&, Trace&&) [with Trace = sot::run
+1248	core/drawing/line_route.cpp:2295:8:sot::Status sot::{anonymous}::Router::routeTile(sot::{anonymous}::TileList&, size_t)
+1200	core/drawing/planner.cpp:374:8:sot::Status sot::planPathTo(...)
+1152	core/application/app.cpp:823:6:void sot::Application::runProcessing()
+896	core/drawing/planner.cpp:669:6:void sot::DrawingTimeEstimator::window(bool)
+736	core/drawing/line_route.cpp:2665:8:sot::Status sot::routeLineDrawing(const StrokeStore&, InkMap&, const LineRouteOptions&, const std::function<bool(const std::vector<Pt>&)>&, LineRouteStats*, Progress*)
+688	core/drawing/line_route.cpp:2329:8:sot::Status sot::{anonymous}::Router::split(const sot::{anonymous}::Region&, uint32_t, int, sot::{anonymous}::TileList&)
+624	core/drawing/line_route.cpp:918:8:sot::Status sot::{anonymous}::TileRouter::route(uint32_t*, size_t, const sot::Pt*, const std::function<bool(const sot::Pt&)>&, sot::LineTileStats&)
+512	core/drawing/line_route.cpp:945:8:sot::Status sot::{anonymous}::TileRouter::build(uint32_t*, size_t)
+496	core/drawing/planner.cpp:531:29:sot::planPathTo(...)::<lambda(const sot::StrokeStore&)>
+416	core/drawing/line_route.cpp:1369:8:sot::Status sot::{anonymous}::TileRouter::joins()
+400	core/application/pipeline.cpp:252:21:sot::Status sot::{anonymous}::frameStage(..., bool, double, Trace&) [with Trace = sot::runConversionPipeline(...)::<lambda(const char*)>]
+400	core/drawing/planner.cpp:440:24:sot::planPathTo(...)::<lambda(const sot::StrokeStore&, auto:9&)> [with auto:9 = sot::planPathTo(...)::<lambda(sot::Stroke&, bool)>]
+384	core/jobs/path_store.cpp:25:21:sot::Status sot::{anonymous}::pathOutgrewStorage(uint64_t, uint32_t)
+288	core/drawing/planner.cpp:176:21:sot::Status sot::{anonymous}::markSets(const std::vector<sot::StrokeSet>&, sot::InkMap&)
+272	core/application/pipeline.cpp:62:21:sot::Status sot::{anonymous}::vectorStrokes(const sot::PipelineInput&, int, int, std::vector<sot::StrokeSet>&, const sot::StrokeScratch&)
+272	core/drawing/planner.cpp:153:19:bool sot::{anonymous}::hasGaps(const sot::StrokeSet&)
+272	core/drawing/planner.cpp:516:24:sot::planPathTo(...)::<lambda(const sot::StrokeStore&)>
+272	core/drawing/planner.cpp:571:26:sot::planPathTo(...)::<lambda(sot::StrokeSet&)>
+256	core/drawing/planner.cpp:285:21:sot::Status sot::{anonymous}::pointOutside(size_t, const sot::IPt&)
+224	core/application/pipeline.cpp:328:8:sot::Status sot::runConversionPipeline(...)
+224	core/drawing/planner.cpp:462:22:sot::planPathTo(...)::<lambda(sot::Stroke&, bool)>
+192	core/application/pipeline.cpp:288:21:sot::Status sot::{anonymous}::planStage(..., std::vector<sot::StrokeSet>&, int, int, Trace&) [with Trace = sot::runConversionPipeline(...)::<lambda(const char*)>]
+192	core/drawing/planner.cpp:289:21:sot::Status sot::{anonymous}::tooManyPointsEstimated(size_t, size_t)
+192	core/drawing/planner.cpp:293:21:sot::Status sot::{anonymous}::tooManyPoints(size_t, size_t)
+176	core/drawing/line_route.cpp:2417:8:sot::Status sot::{anonymous}::Router::splitCells(const Grid&, const uint32_t*, int, int, int, int, uint32_t, int, sot::{anonymous}::Vec<sot::{anonymous}::Leaf>&, sot::{ano
+160	core/drawing/line_route.cpp:253:9:int sot::{anonymous}::NodeGrid::nearest(double, double, int, const Ok&, uint16_t*, double*) const [with Ok = sot::{anonymous}::TileRouter::joins()::<lambda(uint16_t)>]
+144	core/drawing/stroke_store.cpp:105:6:bool sot::StrokeStore::add(const sot::Stroke&)
+144	<toolchain>/bits/std_function.h:288:7:) [with _Res = bool; _Functor = sot::{anonymous}::vectorStrokes(const sot::PipelineInput&, int, int, std::vector<sot::StrokeSet>&, const sot::StrokeScratch&)::<lambda(c
+128	core/drawing/stroke_store.cpp:90:6:bool sot::StrokeStore::flush()
+112	core/drawing/line_route.cpp:2394:6:bool sot::{anonymous}::Router::addLeaf(const Grid&, const uint32_t*, int, int, int, int, uint32_t, sot::{anonymous}::Vec<sot::{anonymous}::Leaf>&)
+112	core/drawing/planner.cpp:281:21:sot::Status sot::{anonymous}::tooManyPointsSoFar(size_t)
+112	core/jobs/path_store.cpp:21:21:sot::Status sot::{anonymous}::noStorageForPath(uint64_t)
+112	core/jobs/path_store.cpp:81:6:virtual bool sot::PathStore::add(const sot::IPt&)
+96	core/drawing/planner.cpp:336:10:void sot::{anonymous}::PathWriter::out(const sot::IPt&)
+96	core/drawing/planner.cpp:583:23:sot::planPathTo(...)::<lambda(sot::StrokeSet&)>
+96	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = short unsigned int*; _Size = int; _Compare
+80	core/drawing/line_route.cpp:1873:19:sot::{anonymous}::TileRouter::walk(const sot::Pt*, const std::function<bool(const sot::Pt&)>&)::<lambda(uint16_t)>
+80	core/drawing/line_route.cpp:2474:20:sot::{anonymous}::Router::gather(sot::{anonymous}::TileList&, size_t)::<lambda(size_t, size_t)>
+80	core/drawing/line_route.cpp:2674:8:sot::Status sot::routeLineDrawing(const StrokeStore&, InkMap&, const LineRouteOptions&, StrokeStore&, LineRouteStats*, Progress*)
+80	<toolchain>/bits/stl_algo.h:1770:5:constexpr void std::__insertion_sort(_RandomAccessIterator, _RandomAccessIterator, _Compare) [with _RandomAccessIterator = short unsigned int*; _Compare = __gnu_cxx::__ops:
+80	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = sot::{anonymous}::Pair*; _Size = int; _Com
+64	core/application/app.cpp:942:20:static constexpr void sot::Application::runProcessing()::<lambda(const char*, void*)>::_FUN(const char*, void*)
+64	core/application/pipeline.cpp:181:9:sot::{anonymous}::lineDrawingSet(..., const sot::StrokeScratch&, int, int, double, int&, int&, std::vector<sot::StrokeSet>&, Trace&&)::Parked::~Parked() [with Trace = sot:
+64	core/drawing/line_route.cpp:1621:10:uint16_t sot::{anonymous}::TileRouter::dijkstraNext(double&)
+64	core/drawing/line_route.cpp:1655:5:int sot::{anonymous}::TileRouter::candidates(uint16_t, sot::{anonymous}::Cand*)
+64	core/drawing/line_route.cpp:2280:8:size_t sot::{anonymous}::Router::nearest(const sot::{anonymous}::TileList&) const
+64	core/drawing/line_route.cpp:286:10:void sot::{anonymous}::NodeGrid::visit(int, int, double, double, int, const Ok&, uint16_t*, double*, int&) const [with Ok = sot::{anonymous}::TileRouter::joins()::<lambda(u
+64	core/drawing/line_route.cpp:819:12:double sot::{anonymous}::TileRouter::cost(uint16_t, uint16_t) const
+64	core/drawing/planner.cpp:424:17:sot::planPathTo(...)::<lambda(const sot::Pt&)>
+64	<toolchain>/bits/std_function.h:288:7:) [with _Res = bool; _Functor = sot::{anonymous}::Router::routeOnce(uint32_t*, size_t, bool&)::<lambda(const sot::Pt&)>; _ArgTypes = {const sot::Pt&}]
+64	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = short unsigned int*; _Size = int; _Compare
+64	<toolchain>/bits/stl_algo.h:1876:5:constexpr void std::__introsort_loop(_RandomAccessIterator, _RandomAccessIterator, _Size, _Compare) [with _RandomAccessIterator = short unsigned int*; _Size = int; _Compare
+64	<toolchain>/bits/stl_heap.h:224:5:constexpr void std::__adjust_heap(_RandomAccessIterator, _Distance, _Distance, _Tp, _Compare) [with _RandomAccessIterator = short unsigned int*; _Distance = int; _Tp = short
+64	<toolchain>/bits/stl_heap.h:224:5:constexpr void std::__adjust_heap(_RandomAccessIterator, _Distance, _Distance, _Tp, _Compare) [with _RandomAccessIterator = sot::{anonymous}::Cand*; _Distance = int; _Tp = s
+64	<toolchain>/bits/stl_heap.h:224:5:constexpr void std::__adjust_heap(_RandomAccessIterator, _Distance, _Distance, _Tp, _Compare) [with _RandomAccessIterator = sot::{anonymous}::Pair*; _Distance = int; _Tp = s
+64	<toolchain>/bits/stl_heap.h:254:5:constexpr void std::__pop_heap(_RandomAccessIterator, _RandomAccessIterator, _RandomAccessIterator, _Compare&) [with _RandomAccessIterator = sot::{anonymous}::Pair*; _Compar

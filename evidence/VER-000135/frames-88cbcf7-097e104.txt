@@ -1,0 +1,36 @@
+Frames (-fstack-usage, pio run -e cyd-i2c100) of the conversion chain's functions in the firmware of 88cbcf7 and of 097e104.
+The second build is b009a66, whose core/, firmware/src, ui/, third_party/ and platformio.ini are those of 097e104 (git diff --stat 097e104 b009a66 over them is empty).
+Columns: function, frames in 88cbcf7, frames in 097e104 (a second, small figure is another function of that name, e.g. a constructor or an overload).
+
+Application::runProcessing           [1152]             [1152]            
+runConversionPipeline                [32, 1440]         [32, 1440]        
+planPathTo(std                       [1520]             [1520]            
+routeLineDrawing(const               [80, 736]          [80, 736]         
+Router::routeTile                    [1376]             [1376]            
+TileRouter::route(                   [624]              [624]             
+PathWriter::out                      [288]              [288]             
+PathStore::add                       [240]              [240]             
+DrawingTimeEstimator::window         [896]              [896]             
+TileRouter::build                    [512]              [512]             
+Router::split(                       [688]              [688]             
+ArduinoFileSystem::appendFile        [112]              [112]             
+ArduinoFileSystem::writeFile         [160]              [160]             
+FreeRtosTaskRunner::entry            [32]               [32]              
+Application::processEntry            [32]               [32]              
+LineWriter::flush                    [32]               [32]              
+StrokeStore::flush                   [128]              [128]             
+StrokeStore::add                     [144]              [144]             
+
+Lambdas and callbacks of the chain (grep of the .su files, both builds):
+-- old88
+   224  core/drawing/planner.cpp:442:22:sot::planPathTo(std::vector<
+   32  <toolchain>/xten
+   400  core/drawing/planner.cpp:418:24:sot::planPathTo(std::vector<
+   48  <toolchain>/xten
+   64  core/drawing/planner.cpp:402:17:sot::planPathTo(std::vector<
+-- base
+   224  core/drawing/planner.cpp:442:22:sot::planPathTo(std::vector<
+   32  <toolchain>/xten
+   400  core/drawing/planner.cpp:418:24:sot::planPathTo(std::vector<
+   48  <toolchain>/xten
+   64  core/drawing/planner.cpp:402:17:sot::planPathTo(std::vector<

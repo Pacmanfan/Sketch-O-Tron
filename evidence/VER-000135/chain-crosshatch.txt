@@ -1,0 +1,110 @@
+The deepest chains of a conversion, in the device's frames (see method.txt). Pagoda, Crosshatch; 'before' is the code of 097e104.
+Columns: the function's frame on the device, the running total from Application::runProcessing, the function.
+
+=== BEFORE, application only (no file system counted) ===
+RUN pagoda crosshatch new: device stack below the root 9312 bytes (frames 9184 + device-only leaf 128), 15059378 calls traced
+    1152   1152  sot::Application::runProcessing()
+    1440   2592  sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)
+    1520   4112  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+     400   4512  sot::Status sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*,
+     736   5248  sot::routeLineDrawing(sot::StrokeStore const&, sot::InkMap&, sot::LineRouteOptions const&, std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)> const&, sot::Lin
+    1376   6624  sot::(anonymous namespace)::Router::routeTile(sot::(anonymous namespace)::TileList&, unsigned long)
+     624   7248  sot::(anonymous namespace)::TileRouter::route(unsigned int*, unsigned long, sot::Pt const*, std::function<bool (sot::Pt const&)> const&, sot::LineTileStats&)
+      32   7280  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      32   7312  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}>::_
+      32   7344  sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}::operator()(sot::Pt const&) const
+      32   7376  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      64   7440  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::Router::routeOnce(unsigned int*, unsigned long, bool&)::{lambda(sot::Pt const&)#1}>::_M_invoke(std::_Any_data
+      32   7472  sot::(anonymous namespace)::LineWriter::flush()
+      32   7504  std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)>::operator()(std::vector<sot::Pt, std::allocator<sot::Pt> > const&) const
+      48   7552  std::_Function_handler<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&), sot::(anonymous namespace)::routeSet<sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<so
+     224   7776  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      64   7840  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      32   7872  sot::(anonymous namespace)::PathWriter::add(sot::IPt const&)
+     288   8160  sot::(anonymous namespace)::PathWriter::out(sot::IPt const&)
+      32   8192  sot::DrawingTimeEstimator::add(sot::IPt const&)
+     896   9088  sot::DrawingTimeEstimator::window(bool)
+      96   9184  sot::segmentTime(double, double, double, sot::Kinematics const&)
+     128   9312  (device-only calls below the last function)
+
+=== BEFORE, with the call graph's deepest file-system leaf (3,152 below writeFile) ===
+(the four lines below PosixFileSystem::writeFile are the host's own stand-in and are not on the device: the device's total is 11,552)
+RUN pagoda crosshatch new: device stack below the root 11984 bytes (frames 11648 + device-only leaf 336), 15059378 calls traced
+    1152   1152  sot::Application::runProcessing()
+    1440   2592  sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)
+    1520   4112  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+     400   4512  sot::Status sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*,
+     736   5248  sot::routeLineDrawing(sot::StrokeStore const&, sot::InkMap&, sot::LineRouteOptions const&, std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)> const&, sot::Lin
+    1376   6624  sot::(anonymous namespace)::Router::routeTile(sot::(anonymous namespace)::TileList&, unsigned long)
+     624   7248  sot::(anonymous namespace)::TileRouter::route(unsigned int*, unsigned long, sot::Pt const*, std::function<bool (sot::Pt const&)> const&, sot::LineTileStats&)
+      32   7280  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      32   7312  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}>::_
+      32   7344  sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}::operator()(sot::Pt const&) const
+      32   7376  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      64   7440  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::Router::routeOnce(unsigned int*, unsigned long, bool&)::{lambda(sot::Pt const&)#1}>::_M_invoke(std::_Any_data
+      32   7472  sot::(anonymous namespace)::LineWriter::flush()
+      32   7504  std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)>::operator()(std::vector<sot::Pt, std::allocator<sot::Pt> > const&) const
+      48   7552  std::_Function_handler<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&), sot::(anonymous namespace)::routeSet<sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<so
+     224   7776  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      64   7840  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      32   7872  sot::(anonymous namespace)::PathWriter::add(sot::IPt const&)
+     288   8160  sot::(anonymous namespace)::PathWriter::out(sot::IPt const&)
+     240   8400  sot::PathStore::add(sot::IPt const&)
+    3152  11552  sot::PosixFileSystem::writeFile(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, void const*, unsigned long)
+      32  11584  std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > std::operator+<char, std::char_traits<char>, std::allocator<char> >(std::__cxx11::basic_string<char, st
+      32  11616  std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > std::__str_concat<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >(std
+      32  11648  operator new(unsigned long)
+     336  11984  (device-only calls below the last function)
+
+=== NOW, application only ===
+RUN pagoda crosshatch: device stack below the root 7648 bytes (frames 7520 + device-only leaf 128), 15064152 calls traced
+    1152   1152  sot::Application::runProcessing()
+     224   1376  sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)
+     192   1568  sot::Status sot::(anonymous namespace)::planStage<sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)::{lambda(char const*)#1}>(sot::PipelineInput const&, sot:
+    1200   2768  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+     400   3168  sot::Status sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*,
+     736   3904  sot::routeLineDrawing(sot::StrokeStore const&, sot::InkMap&, sot::LineRouteOptions const&, std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)> const&, sot::Lin
+    1248   5152  sot::(anonymous namespace)::Router::routeTile(sot::(anonymous namespace)::TileList&, unsigned long)
+     624   5776  sot::(anonymous namespace)::TileRouter::route(unsigned int*, unsigned long, sot::Pt const*, std::function<bool (sot::Pt const&)> const&, sot::LineTileStats&)
+      32   5808  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      32   5840  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}>::_
+      32   5872  sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}::operator()(sot::Pt const&) const
+      32   5904  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      64   5968  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::Router::routeOnce(unsigned int*, unsigned long, bool&)::{lambda(sot::Pt const&)#1}>::_M_invoke(std::_Any_data
+      32   6000  sot::(anonymous namespace)::LineWriter::flush()
+      32   6032  std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)>::operator()(std::vector<sot::Pt, std::allocator<sot::Pt> > const&) const
+      48   6080  std::_Function_handler<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&), sot::(anonymous namespace)::routeSet<sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<so
+     224   6304  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      64   6368  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      32   6400  sot::(anonymous namespace)::PathWriter::add(sot::IPt const&)
+      96   6496  sot::(anonymous namespace)::PathWriter::out(sot::IPt const&)
+      32   6528  sot::DrawingTimeEstimator::add(sot::IPt const&)
+     896   7424  sot::DrawingTimeEstimator::window(bool)
+      96   7520  sot::segmentTime(double, double, double, sot::Kinematics const&)
+     128   7648  (device-only calls below the last function)
+
+=== NOW, with the deepest file-system leaf (the budget test over the gallery, Pagoda as an upload, Crosshatch) ===
+RUN after: device stack below the root 9760 bytes (frames 9760 + device-only leaf 0), 17222062 calls traced
+    1152   1152  sot::Application::runProcessing()
+     224   1376  sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)
+     192   1568  sot::Status sot::(anonymous namespace)::planStage<sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)::{lambda(char const*)#1}>(sot::PipelineInput const&, sot:
+    1200   2768  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+     400   3168  sot::Status sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*,
+     736   3904  sot::routeLineDrawing(sot::StrokeStore const&, sot::InkMap&, sot::LineRouteOptions const&, std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)> const&, sot::Lin
+    1248   5152  sot::(anonymous namespace)::Router::routeTile(sot::(anonymous namespace)::TileList&, unsigned long)
+     624   5776  sot::(anonymous namespace)::TileRouter::route(unsigned int*, unsigned long, sot::Pt const*, std::function<bool (sot::Pt const&)> const&, sot::LineTileStats&)
+      32   5808  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      32   5840  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}>::_
+      32   5872  sot::(anonymous namespace)::TileRouter::walk(sot::Pt const*, std::function<bool (sot::Pt const&)> const&)::{lambda(sot::Pt const&)#1}::operator()(sot::Pt const&) const
+      32   5904  std::function<bool (sot::Pt const&)>::operator()(sot::Pt const&) const
+      64   5968  std::_Function_handler<bool (sot::Pt const&), sot::(anonymous namespace)::Router::routeOnce(unsigned int*, unsigned long, bool&)::{lambda(sot::Pt const&)#1}>::_M_invoke(std::_Any_data
+      32   6000  sot::(anonymous namespace)::LineWriter::flush()
+      32   6032  std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)>::operator()(std::vector<sot::Pt, std::allocator<sot::Pt> > const&) const
+      48   6080  std::_Function_handler<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&), sot::(anonymous namespace)::routeSet<sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<so
+     224   6304  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      64   6368  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+      32   6400  sot::(anonymous namespace)::PathWriter::add(sot::IPt const&)
+      96   6496  sot::(anonymous namespace)::PathWriter::out(sot::IPt const&)
+     112   6608  sot::PathStore::add(sot::IPt const&)
+    3152   9760  sot::MemFileSystem::writeFile(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, void const*, unsigned long)
+       0   9760  (device-only calls below the last function)

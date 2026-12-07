@@ -1,0 +1,1 @@
+--drop esp_flash_write_encrypted --drop esp_flash_read_encrypted --drop ensure_partitions_loaded --drop lfs_file_flushedwrite --drop lfs_dir_commit --drop lfs_file_relocate --drop lfs_alloc --drop lfs_fs_forceconsistency --drop lfs_file_outline --drop lfs_fs_deorphan --drop lfs_dir_orphaningcommit --drop lfs_fs_preporphans --drop lfs_bd_flush --drop lfs_bd_prog

@@ -5,6 +5,18 @@
 #include <cstdint>
 #include <string>
 
+// A function that keeps a frame of its own: its locals are not added to its
+// caller's frame, so they take no stack while the caller calls something
+// else. For the stages of a conversion, whose task has a small stack on the
+// device (12,288 bytes, SOT-STO-003): the compiler otherwise puts a function
+// that is called once into its caller, and the caller's frame then holds
+// every stage's locals for as long as it runs (REQ-CHAT-20261206-009).
+#if defined(__GNUC__) || defined(__clang__)
+#define SOT_NOINLINE __attribute__((noinline))
+#else
+#define SOT_NOINLINE
+#endif
+
 namespace sot {
 
 // CRC-32 (IEEE 802.3, reflected), incremental: pass the previous result as seed.

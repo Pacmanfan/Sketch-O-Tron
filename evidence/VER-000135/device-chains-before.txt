@@ -1,0 +1,36 @@
+Device frames along the deepest chains before the change (code of 097e104), the four pictures of the board check, each look;
+the heap model's lab sequence (method.txt 2). Bytes below Application::runProcessing.
+
+Application only (no file system counted):
+RUN pagoda crosshatch new: device stack below the root 9312 bytes (frames 9184 + device-only leaf 128)
+RUN pagoda crosshatch old(45/50): device stack below the root 9312 bytes (frames 9184 + device-only leaf 128)
+RUN pagoda pattern: device stack below the root 5872 bytes (frames 5744 + device-only leaf 128)
+RUN pagoda lines: device stack below the root 6784 bytes (frames 6640 + device-only leaf 144)
+RUN cat crosshatch new: device stack below the root 9344 bytes (frames 9216 + device-only leaf 128)
+RUN cat crosshatch old(45/50): device stack below the root 9312 bytes (frames 9184 + device-only leaf 128)
+RUN cat pattern: device stack below the root 5872 bytes (frames 5744 + device-only leaf 128)
+RUN cat lines: device stack below the root 6784 bytes (frames 6640 + device-only leaf 144)
+RUN celtic-knot crosshatch new: device stack below the root 9312 bytes (frames 9184 + device-only leaf 128)
+RUN celtic-knot crosshatch old(45/50): device stack below the root 9312 bytes (frames 9184 + device-only leaf 128)
+RUN celtic-knot pattern: device stack below the root 5872 bytes (frames 5744 + device-only leaf 128)
+RUN celtic-knot lines: device stack below the root 7504 bytes (frames 7264 + device-only leaf 240)
+RUN f1-jet crosshatch: device stack below the root 9312 bytes (frames 9184 + device-only leaf 128)
+RUN f1-jet pattern: device stack below the root 5872 bytes (frames 5744 + device-only leaf 128)
+RUN f1-jet lines: device stack below the root 6912 bytes (frames 6768 + device-only leaf 144)
+
+With the deepest file-system leaf; each figure includes 432 bytes of the host's own stand-in below writeFile, which are not the device's (subtract them: Crosshatch 11,552, Pattern 8,112, Lines 9,120):
+RUN pagoda crosshatch new: device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN pagoda crosshatch old(45/50): device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN pagoda pattern: device stack below the root 8544 bytes (frames 8208 + device-only leaf 336)
+RUN pagoda lines: device stack below the root 9552 bytes (frames 9216 + device-only leaf 336)
+RUN cat crosshatch new: device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN cat crosshatch old(45/50): device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN cat pattern: device stack below the root 8544 bytes (frames 8208 + device-only leaf 336)
+RUN cat lines: device stack below the root 9552 bytes (frames 9216 + device-only leaf 336)
+RUN celtic-knot crosshatch new: device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN celtic-knot crosshatch old(45/50): device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN celtic-knot pattern: device stack below the root 8544 bytes (frames 8208 + device-only leaf 336)
+RUN celtic-knot lines: device stack below the root 9552 bytes (frames 9216 + device-only leaf 336)
+RUN f1-jet crosshatch: device stack below the root 11984 bytes (frames 11648 + device-only leaf 336)
+RUN f1-jet pattern: device stack below the root 8544 bytes (frames 8208 + device-only leaf 336)
+RUN f1-jet lines: device stack below the root 9552 bytes (frames 9216 + device-only leaf 336)

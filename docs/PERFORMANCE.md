@@ -1603,6 +1603,81 @@ Lines 9.6 KB, Pattern 5.2 KB. On the device (`-fstack-usage`, cyd-i2c100) the fr
 add up to about 9 KB of the task's 12,288 bytes, against about 12.4 KB before; the firmware prints the measured figure
 after each conversion ("sot-process: stack never used X of 12288").
 
+### The conversion task's stack: host probe, device frames and the board (2026-12-06, REQ-CHAT-20261206-009)
+
+The paragraph above is the state after ADR-000221. This section is the state after ADR-000227, with the figures before
+it measured again on the same day for comparison. Three kinds of figure are kept apart, because they are not the same
+thing:
+
+* **Host probe**: bytes of a painted stack used on the host (`tests/support/stack_probe.h`, GCC 13.3, x86-64). The
+  host's frames are not the device's.
+* **Device frames**: the frames of the firmware's own code (`pio run -e cyd-i2c100` with `-fstack-usage`, and the
+  `entry` instruction of each function in the image), added up along the chain a conversion takes. The chain was found
+  by tracing every call of the same conversion on the host (`-finstrument-functions`) and weighting each with the
+  device's frame of that function. Nothing here ran on the board.
+* **Board**: the firmware's line `sot-process: stack never used N of 12288 bytes`, read by the coordinator.
+
+Host probe, the device's path (`stack_budget_a_conversion_task_stays_within_its_stack_budget_in_every_look`:
+`Application`'s processing entry with the device's limits, arena and path store; `SOT_STACK_REPORT=1` for the whole
+gallery, 288 conversions of 56 pictures; "before" is 1f7d8ff with only the test added):
+
+| Look | Debug before | Debug now | Release before | Release now |
+|---|---|---|---|---|
+| Crosshatch, deepest of the gallery | 12,160 | 10,880 | 11,048 | 9,240 |
+| Crosshatch, Pagoda | 12,128 | 10,848 | 11,048 | 8,896 |
+| Lines, an uploaded SVG's own lines (deepest) | 12,432 | 11,152 | 11,080 | 8,984 |
+| Lines, a photograph's line drawing (deepest) | 10,432 | 9,808 | 9,280 | 8,368 |
+| Lines, a gallery line drawing drawn as written | 6,144 | 5,584 | 5,672 | 4,016 |
+| Pattern (every picture the same) | 5,424 | 4,496 | 5,640 | 3,696 |
+| Budget, one for every look | – | 11,392 | – | 9,752 |
+
+Host probe, the pipeline alone (`join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack`:
+no path store, no `Application`; Pagoda, Cat, Celtic Knot and F-1 Jet at 24, 13 and 6 KB of work memory, the largest):
+
+| Look | Debug before | Debug now | Release before | Release now |
+|---|---|---|---|---|
+| Crosshatch | 11,904 | 10,784 | 10,840 | 9,392 |
+| Lines | 9,648 | 9,024 | 9,576 | 8,616 |
+| Pattern | 5,168 | 4,400 | 5,192 | 3,592 |
+
+Device frames (cyd-i2c100; "before" is the code of 097e104, the same in core as 1f7d8ff). "At the file-system call" is
+the application's chain down to the `IFileSystem` call that is deepest; "with the deepest write" adds the most the
+firmware's call graph gives below such a call (3,152 bytes below `writeFile`: an upper estimate, indirect calls
+resolved by hand); "application only" is the deepest chain that calls no file system.
+
+| Look | At the file-system call, before | now | With the deepest write, before | now | Application only, before | now |
+|---|---|---|---|---|---|---|
+| Crosshatch (Pagoda; the gallery's deepest now 6,640 / 9,792 / 7,872) | 8,400 | 6,608 | 11,552 | 9,760 | 9,312 | 7,648 |
+| Lines, an uploaded SVG's own lines | not traced | 6,608 | not traced | 9,760 | not traced | 7,648 |
+| Lines, a photograph's line drawing (Pagoda; Celtic Knot 7,504 and 7,440 application only) | 5,968 | 5,904 | 9,120 | 9,056 | 6,784 | 6,720 |
+| Lines, a gallery line drawing drawn as written | not traced | 3,856 | not traced | 7,008 | not traced | 4,608 |
+| Pattern | 4,960 | 3,344 | 8,112 | 6,496 | 5,872 | 4,384 |
+
+The frames of the Crosshatch chain, before and now, are in `docs/decisions/ADR-000227-conversion-stack-stages-in-frames-of-their-own.md`.
+
+Board (the coordinator's runs; 12,288 less the figure is the stack used):
+
+| Firmware | Conversion | Never used | Used | Used less the application's chain |
+|---|---|---|---|---|
+| 88cbcf7 | Crosshatch, Pagoda (hatch angle 45, tone 50) | 1,732 | 10,556 | 2,156 |
+| 097e104 | Crosshatch, Cat | 1,888 | 10,400 | 2,000 |
+| 097e104 | Crosshatch, Pagoda | 1,484 | 10,804 | 2,404 |
+| 097e104 | Pattern, Cat | 5,244 | 7,044 | 2,084 |
+
+The last column is what the device adds to the host's picture: the file system below the path's write and about 200
+bytes of the task's own start. It differs by 400 bytes between two pictures on one firmware. The application's chain
+has the same frames at 88cbcf7 and 097e104 (every function of it, `-fstack-usage` of both builds), so the 248 bytes
+between the two Pagoda figures are in that column too.
+
+**Not measured yet: the board after ADR-000227.** Expected, as estimates (the figure before plus the frames taken off
+the chain): Crosshatch 3,276 on Pagoda and 3,680 on Cat, Pattern 6,860 on Cat; a single figure may be some hundred
+bytes off either way. 2,048 or more is the floor ADR-000227 sets. The figures go here when the board has run it
+(`python3 tmp/memtest/looksnew.py <label>` prints the line for each conversion).
+
+Firmware size (cyd-i2c100, same toolchain and libraries, built apart from the shared build directory): 2,121,294 bytes
+of flash at 1f7d8ff, 2,121,850 with this change (556 more); `firmware.bin` 2,195,232 and 2,196,352; static RAM 81,884
+in both.
+
 * Slowest desktop case: about 33 ms for 44,000 movements.
 * Simulator speed: a complete 4-minute drawing runs in about 30 ms of host
   time in the headless tests; the interactive simulator offers 0.25× to 64×

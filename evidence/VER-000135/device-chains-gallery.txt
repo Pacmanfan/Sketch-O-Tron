@@ -1,0 +1,334 @@
+Every conversion of the budget test over the gallery (SOT_STACK_REPORT=1; 288 conversions), with this change, in the device's frames (method.txt).
+application only: the deepest chain with no file system counted; with the deepest write: the deepest chain when every IFileSystem call
+counts the most the firmware's call graph gives below it (fs-leaf.txt; an upper estimate).
+
+Summary (figure, number of conversions):
+288 288 288
+lines application only: [(7648, 6), (7440, 2), (7312, 1), (7072, 3), (6848, 3), (6784, 9), (6752, 1)]
+lines with the worst file-system leaf: [(9792, 1), (9760, 8), (9056, 31), (7008, 56)]
+   deepest application only (7648, 9792, 'cal-circles', 'upload', 175) ; deepest with the leaf (7648, 9792, 'cal-circles', 'upload', 175)
+pattern application only: [(4384, 96)]
+pattern with the worst file-system leaf: [(6496, 96)]
+   deepest application only (4384, 6496, 'vintage-car', 'upload', 284) ; deepest with the leaf (4384, 6496, 'ancient-tree', 'upload', 2)
+crosshatch application only: [(7872, 2), (7680, 21), (7648, 68), (7104, 1), (7040, 1), (7008, 1), (6976, 2)]
+crosshatch with the worst file-system leaf: [(9792, 1), (9760, 91), (7696, 4)]
+   deepest application only (7872, 9760, 'mount-fuji', 'upload', 261) ; deepest with the leaf (7104, 9792, 'cal-checker', 'upload', 174)
+
+picture                  look        how       application only with the deepest write
+ancient-tree             lines       upload                6720                   9056
+ancient-tree             pattern     upload                4384                   6496
+ancient-tree             crosshatch  upload                7680                   9760
+ancient-tree             lines       gallery               4608                   7008
+ancient-tree             pattern     gallery               4384                   6496
+ancient-tree             crosshatch  gallery               7680                   9760
+bird-tessellation        lines       upload                6784                   9056
+bird-tessellation        pattern     upload                4384                   6496
+bird-tessellation        crosshatch  upload                7680                   9760
+bird-tessellation        lines       gallery               4608                   7008
+bird-tessellation        pattern     gallery               4384                   6496
+bird-tessellation        crosshatch  gallery               7680                   9760
+butterfly                lines       upload                6848                   9056
+butterfly                pattern     upload                4384                   6496
+butterfly                crosshatch  upload                7648                   9760
+butterfly                lines       gallery               4608                   7008
+butterfly                pattern     gallery               4384                   6496
+butterfly                crosshatch  gallery               7648                   9760
+cat                      lines       upload                6720                   9056
+cat                      pattern     upload                4384                   6496
+cat                      crosshatch  upload                7648                   9760
+cat                      lines       gallery               4608                   7008
+cat                      pattern     gallery               4384                   6496
+cat                      crosshatch  gallery               7648                   9760
+celtic-knot              lines       upload                7440                   9056
+celtic-knot              pattern     upload                4384                   6496
+celtic-knot              crosshatch  upload                7648                   9760
+celtic-knot              lines       gallery               4608                   7008
+celtic-knot              pattern     gallery               4384                   6496
+celtic-knot              crosshatch  gallery               7648                   9760
+city-skyline             lines       upload                7312                   9056
+city-skyline             pattern     upload                4384                   6496
+city-skyline             crosshatch  upload                7648                   9760
+city-skyline             lines       gallery               4608                   7008
+city-skyline             pattern     gallery               4384                   6496
+city-skyline             crosshatch  gallery               7648                   9760
+eagle                    lines       upload                6720                   9056
+eagle                    pattern     upload                4384                   6496
+eagle                    crosshatch  upload                7648                   9760
+eagle                    lines       gallery               4608                   7008
+eagle                    pattern     gallery               4384                   6496
+eagle                    crosshatch  gallery               7648                   9760
+elephant                 lines       upload                6784                   9056
+elephant                 pattern     upload                4384                   6496
+elephant                 crosshatch  upload                7648                   9760
+elephant                 lines       gallery               4608                   7008
+elephant                 pattern     gallery               4384                   6496
+elephant                 crosshatch  gallery               7648                   9760
+fern                     lines       upload                6592                   9056
+fern                     pattern     upload                4384                   6496
+fern                     crosshatch  upload                6976                   7696
+fern                     lines       gallery               4608                   7008
+fern                     pattern     gallery               4384                   6496
+fern                     crosshatch  gallery               6976                   7696
+flower-of-life           lines       upload                7440                   9056
+flower-of-life           pattern     upload                4384                   6496
+flower-of-life           crosshatch  upload                7680                   9760
+flower-of-life           lines       gallery               4608                   7008
+flower-of-life           pattern     gallery               4384                   6496
+flower-of-life           crosshatch  gallery               7680                   9760
+full-moon                lines       upload                6848                   9056
+full-moon                pattern     upload                4384                   6496
+full-moon                crosshatch  upload                7648                   9760
+full-moon                lines       gallery               4608                   7008
+full-moon                pattern     gallery               4384                   6496
+full-moon                crosshatch  gallery               7648                   9760
+gothic-cathedral         lines       upload                6784                   9056
+gothic-cathedral         pattern     upload                4384                   6496
+gothic-cathedral         crosshatch  upload                7648                   9760
+gothic-cathedral         lines       gallery               4608                   7008
+gothic-cathedral         pattern     gallery               4384                   6496
+gothic-cathedral         crosshatch  gallery               7648                   9760
+impossible-triangle      lines       upload                6720                   9056
+impossible-triangle      pattern     upload                4384                   6496
+impossible-triangle      crosshatch  upload                7648                   9760
+impossible-triangle      lines       gallery               4608                   7008
+impossible-triangle      pattern     gallery               4384                   6496
+impossible-triangle      crosshatch  gallery               7648                   9760
+lone-tree                lines       upload                6784                   9056
+lone-tree                pattern     upload                4384                   6496
+lone-tree                crosshatch  upload                7648                   9760
+lone-tree                lines       gallery               4608                   7008
+lone-tree                pattern     gallery               4384                   6496
+lone-tree                crosshatch  gallery               7648                   9760
+owl                      lines       upload                6720                   9056
+owl                      pattern     upload                4384                   6496
+owl                      crosshatch  upload                7680                   9760
+owl                      lines       gallery               4608                   7008
+owl                      pattern     gallery               4384                   6496
+owl                      crosshatch  gallery               7680                   9760
+pagoda                   lines       upload                6720                   9056
+pagoda                   pattern     upload                4384                   6496
+pagoda                   crosshatch  upload                7680                   9760
+pagoda                   lines       gallery               4608                   7008
+pagoda                   pattern     gallery               4384                   6496
+pagoda                   crosshatch  gallery               7680                   9760
+pinecone                 lines       upload                6784                   9056
+pinecone                 pattern     upload                4384                   6496
+pinecone                 crosshatch  upload                7648                   9760
+pinecone                 lines       gallery               4608                   7008
+pinecone                 pattern     gallery               4384                   6496
+pinecone                 crosshatch  gallery               7648                   9760
+pocket-watch             lines       upload                6784                   9056
+pocket-watch             pattern     upload                4384                   6496
+pocket-watch             crosshatch  upload                7648                   9760
+pocket-watch             lines       gallery               4608                   7008
+pocket-watch             pattern     gallery               4384                   6496
+pocket-watch             crosshatch  gallery               7648                   9760
+profile                  lines       upload                6656                   9056
+profile                  pattern     upload                4384                   6496
+profile                  crosshatch  upload                7648                   9760
+profile                  lines       gallery               4608                   7008
+profile                  pattern     gallery               4384                   6496
+profile                  crosshatch  gallery               7648                   9760
+roses                    lines       upload                6848                   9056
+roses                    pattern     upload                4384                   6496
+roses                    crosshatch  upload                7648                   9760
+roses                    lines       gallery               4608                   7008
+roses                    pattern     gallery               4384                   6496
+roses                    crosshatch  gallery               7648                   9760
+saturn                   lines       upload                6592                   9056
+saturn                   pattern     upload                4384                   6496
+saturn                   crosshatch  upload                7648                   9760
+saturn                   lines       gallery               4608                   7008
+saturn                   pattern     gallery               4384                   6496
+saturn                   crosshatch  gallery               7648                   9760
+seashell                 lines       upload                6784                   9056
+seashell                 pattern     upload                4384                   6496
+seashell                 crosshatch  upload                7648                   9760
+seashell                 lines       gallery               4608                   7008
+seashell                 pattern     gallery               4384                   6496
+seashell                 crosshatch  gallery               7648                   9760
+spaceship                lines       upload                6720                   9056
+spaceship                pattern     upload                4384                   6496
+spaceship                crosshatch  upload                7680                   9760
+spaceship                lines       gallery               4608                   7008
+spaceship                pattern     gallery               4384                   6496
+spaceship                crosshatch  gallery               7680                   9760
+stone-bridge             lines       upload                6752                   9056
+stone-bridge             pattern     upload                4384                   6496
+stone-bridge             crosshatch  upload                7648                   9760
+stone-bridge             lines       gallery               4608                   7008
+stone-bridge             pattern     gallery               4384                   6496
+stone-bridge             crosshatch  gallery               7648                   9760
+landscape                lines       upload                6784                   9056
+landscape                pattern     upload                4384                   6496
+landscape                crosshatch  upload                7648                   9760
+line_drawing             lines       upload                6720                   9056
+line_drawing             pattern     upload                4384                   6496
+line_drawing             crosshatch  upload                7008                   7696
+logo                     lines       upload                6720                   9056
+logo                     pattern     upload                4384                   6496
+logo                     crosshatch  upload                7648                   9760
+portrait                 lines       upload                6720                   9056
+portrait                 pattern     upload                4384                   6496
+portrait                 crosshatch  upload                7648                   9760
+brick-wall               lines       upload                6784                   9056
+brick-wall               pattern     upload                4384                   6496
+brick-wall               crosshatch  upload                7648                   9760
+clouds                   lines       upload                6720                   9056
+clouds                   pattern     upload                4384                   6496
+clouds                   crosshatch  upload                7680                   9760
+shaded-sphere            lines       upload                6720                   9056
+shaded-sphere            pattern     upload                4384                   6496
+shaded-sphere            crosshatch  upload                7648                   9760
+cafe-wall                lines       upload                7648                   9760
+cafe-wall                pattern     upload                4384                   6496
+cafe-wall                crosshatch  upload                7648                   9760
+cal-alignment            lines       upload                7072                   9760
+cal-alignment            pattern     upload                4384                   6496
+cal-alignment            crosshatch  upload                7680                   9760
+cal-checker              lines       upload                7648                   9760
+cal-checker              pattern     upload                4384                   6496
+cal-checker              crosshatch  upload                7104                   9792
+cal-circles              lines       upload                7648                   9792
+cal-circles              pattern     upload                4384                   6496
+cal-circles              crosshatch  upload                7680                   9760
+cal-gradient             lines       upload                7072                   9760
+cal-gradient             pattern     upload                4384                   6496
+cal-gradient             crosshatch  upload                7040                   7696
+cal-lines                lines       upload                7072                   9760
+cal-lines                pattern     upload                4384                   6496
+cal-lines                crosshatch  upload                7648                   9760
+cal-resolution           lines       upload                7648                   9760
+cal-resolution           pattern     upload                4384                   6496
+cal-resolution           crosshatch  upload                7648                   9760
+f1-jet                   lines       upload                7648                   9760
+f1-jet                   pattern     upload                4384                   6496
+f1-jet                   crosshatch  upload                7648                   9760
+mandala                  lines       upload                7648                   9760
+mandala                  pattern     upload                4384                   6496
+mandala                  crosshatch  upload                7648                   9760
+big-ben                  lines       upload                4608                   7008
+big-ben                  pattern     upload                4384                   6496
+big-ben                  crosshatch  upload                7648                   9760
+big-ben                  lines       gallery               4608                   7008
+big-ben                  pattern     gallery               4384                   6496
+big-ben                  crosshatch  gallery               7648                   9760
+biplane                  lines       upload                4608                   7008
+biplane                  pattern     upload                4384                   6496
+biplane                  crosshatch  upload                7648                   9760
+biplane                  lines       gallery               4608                   7008
+biplane                  pattern     gallery               4384                   6496
+biplane                  crosshatch  gallery               7648                   9760
+christmas-tree           lines       upload                4608                   7008
+christmas-tree           pattern     upload                4384                   6496
+christmas-tree           crosshatch  upload                7648                   9760
+christmas-tree           lines       gallery               4608                   7008
+christmas-tree           pattern     gallery               4384                   6496
+christmas-tree           crosshatch  gallery               7648                   9760
+eiffel-tower             lines       upload                4608                   7008
+eiffel-tower             pattern     upload                4384                   6496
+eiffel-tower             crosshatch  upload                7648                   9760
+eiffel-tower             lines       gallery               4608                   7008
+eiffel-tower             pattern     gallery               4384                   6496
+eiffel-tower             crosshatch  gallery               7648                   9760
+golden-gate-bridge       lines       upload                4608                   7008
+golden-gate-bridge       pattern     upload                4384                   6496
+golden-gate-bridge       crosshatch  upload                7680                   9760
+golden-gate-bridge       lines       gallery               4608                   7008
+golden-gate-bridge       pattern     gallery               4384                   6496
+golden-gate-bridge       crosshatch  gallery               7680                   9760
+heart                    lines       upload                4608                   7008
+heart                    pattern     upload                4384                   6496
+heart                    crosshatch  upload                7648                   9760
+heart                    lines       gallery               4608                   7008
+heart                    pattern     gallery               4384                   6496
+heart                    crosshatch  gallery               7648                   9760
+hot-air-balloon          lines       upload                4608                   7008
+hot-air-balloon          pattern     upload                4384                   6496
+hot-air-balloon          crosshatch  upload                7648                   9760
+hot-air-balloon          lines       gallery               4608                   7008
+hot-air-balloon          pattern     gallery               4384                   6496
+hot-air-balloon          crosshatch  gallery               7648                   9760
+house                    lines       upload                4608                   7008
+house                    pattern     upload                4384                   6496
+house                    crosshatch  upload                7648                   9760
+house                    lines       gallery               4608                   7008
+house                    pattern     gallery               4384                   6496
+house                    crosshatch  gallery               7648                   9760
+jack-o-lantern           lines       upload                4608                   7008
+jack-o-lantern           pattern     upload                4384                   6496
+jack-o-lantern           crosshatch  upload                7648                   9760
+jack-o-lantern           lines       gallery               4608                   7008
+jack-o-lantern           pattern     gallery               4384                   6496
+jack-o-lantern           crosshatch  gallery               7648                   9760
+lighthouse               lines       upload                4608                   7008
+lighthouse               pattern     upload                4384                   6496
+lighthouse               crosshatch  upload                7648                   9760
+lighthouse               lines       gallery               4608                   7008
+lighthouse               pattern     gallery               4384                   6496
+lighthouse               crosshatch  gallery               7648                   9760
+maze                     lines       upload                4608                   7008
+maze                     pattern     upload                4384                   6496
+maze                     crosshatch  upload                7680                   9760
+maze                     lines       gallery               4608                   7008
+maze                     pattern     gallery               4384                   6496
+maze                     crosshatch  gallery               7680                   9760
+mount-fuji               lines       upload                4608                   7008
+mount-fuji               pattern     upload                4384                   6496
+mount-fuji               crosshatch  upload                7872                   9760
+mount-fuji               lines       gallery               4608                   7008
+mount-fuji               pattern     gallery               4384                   6496
+mount-fuji               crosshatch  gallery               7872                   9760
+sailboat                 lines       upload                4608                   7008
+sailboat                 pattern     upload                4384                   6496
+sailboat                 crosshatch  upload                7680                   9760
+sailboat                 lines       gallery               4608                   7008
+sailboat                 pattern     gallery               4384                   6496
+sailboat                 crosshatch  gallery               7680                   9760
+snowflake                lines       upload                4608                   7008
+snowflake                pattern     upload                4384                   6496
+snowflake                crosshatch  upload                7648                   9760
+snowflake                lines       gallery               4608                   7008
+snowflake                pattern     gallery               4384                   6496
+snowflake                crosshatch  gallery               7648                   9760
+steam-locomotive         lines       upload                4608                   7008
+steam-locomotive         pattern     upload                4384                   6496
+steam-locomotive         crosshatch  upload                7648                   9760
+steam-locomotive         lines       gallery               4608                   7008
+steam-locomotive         pattern     gallery               4384                   6496
+steam-locomotive         crosshatch  gallery               7648                   9760
+vintage-car              lines       upload                4608                   7008
+vintage-car              pattern     upload                4384                   6496
+vintage-car              crosshatch  upload                7648                   9760
+vintage-car              lines       gallery               4608                   7008
+vintage-car              pattern     gallery               4384                   6496
+vintage-car              crosshatch  gallery               7648                   9760
+
+The deepest application-only chain (mount-fuji crosshatch upload):
+RUN after: device stack below the root 7872 bytes (frames 7632 + device-only leaf 240), 21873247 calls traced
+    1152   1152  sot::Application::runProcessing()
+     224   1376  sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)
+     192   1568  sot::Status sot::(anonymous namespace)::planStage<sot::runConversionPipeline(sot::PipelineInput const&, sot::PipelineOutput&)::{lambda(char const*)#1}>(sot::PipelineInput const&, sot:
+    1200   2768  sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*, double*, so
+     400   3168  sot::Status sot::planPathTo(std::vector<sot::StrokeSet, std::allocator<sot::StrokeSet> >&, int, int, sot::PlanOptions const&, sot::IPathSink&, sot::PathStats&, sot::Kinematics const*,
+     736   3904  sot::routeLineDrawing(sot::StrokeStore const&, sot::InkMap&, sot::LineRouteOptions const&, std::function<bool (std::vector<sot::Pt, std::allocator<sot::Pt> > const&)> const&, sot::Lin
+    1248   5152  sot::(anonymous namespace)::Router::routeTile(sot::(anonymous namespace)::TileList&, unsigned long)
+     624   5776  sot::(anonymous namespace)::TileRouter::route(unsigned int*, unsigned long, sot::Pt const*, std::function<bool (sot::Pt const&)> const&, sot::LineTileStats&)
+     512   6288  sot::(anonymous namespace)::TileRouter::build(unsigned int*, unsigned long)
+      64   6352  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6416  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6480  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6544  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6608  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6672  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6736  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6800  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6864  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6928  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   6992  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   7056  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   7120  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   7184  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+      64   7248  void std::__introsort_loop<unsigned short*, long, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(ano
+     384   7632  (*) void std::__pop_heap<unsigned short*, __gnu_cxx::__ops::_Iter_comp_iter<sot::(anonymous namespace)::TileRouter::contacts(sot::(anonymous namespace)::Buf<short>&, sot::(anonymous n
+     240   7872  (device-only calls below the last function)

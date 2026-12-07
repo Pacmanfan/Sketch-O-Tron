@@ -1,0 +1,48 @@
+How the figures of this record were made (REQ-CHAT-20261206-009). Nothing ran on the board.
+
+1. Device frames
+   The firmware is built for Xtensa's windowed ABI: every compiled function begins with `entry a1, N`, and N is its whole frame.
+   * Our own code: `PLATFORMIO_BUILD_FLAGS=-fstack-usage pio run -e cyd-i2c100` writes a .su file beside every object
+     (<build dir>/core/...): frames-before-after.txt, frames-88cbcf7-097e104.txt (tools/sucmp.py).
+   * Every function of the image, the libraries' included: `xtensa-esp32-elf-objdump -d -C firmware.elf`, the `entry` lines.
+
+2. Which chain is deepest (chain-crosshatch.txt, device-chains-gallery.txt)
+   The host runs the same conversion with every call traced, and each traced function counts with the device's frame of the
+   same function. The deepest sum while Application::runProcessing is on the stack is reported with its chain.
+   * tools/hook.c: __cyg_profile_func_enter/exit of a build with -finstrument-functions (Debug, so nothing is inlined on the
+     host); reads the weights, keeps the deepest weighted chain.
+   * tools/weights.py: the device's frame for each host function, matched by its full name with the integer types' spellings
+     made the same, otherwise by a shortened name (marked `(*)`: several candidates, the largest taken). For what a function
+     calls on the device that the host does not trace (libm, malloc, the C++ run time) it adds the deepest such chain from the
+     disassembly (`device-only calls below the last function`).
+   * A function the device inlines has no frame of its own there and counts 0; its locals are in its caller's frame, which is
+     counted. A function the host inlines (none in a Debug build) would be missed.
+   * The file system: the host's stand-ins (PosixFileSystem, MemFileSystem and their read streams) count either 0
+     ("application only") or the most the firmware's call graph gives below the device's call of the same name
+     ("with the deepest write"), and nothing they call themselves is counted (tools/mkw.sh).
+   * Runs: the heap model's lab sequence of tests/unit/test_memory.cpp for the four pictures before the change
+     (SOT_MEMLAB_ORDER=look:<look>, SOT_MEMLAB_IDLE=103328, a gallery picture at the stored size through a scratch knob),
+     and the budget test (sot_unit_tests stack_budget, SOT_STACK_REPORT=1) for the whole gallery with the change.
+     In the 'before' chains with the file-system leaf, the four lines below PosixFileSystem::writeFile are the host's
+     stand-in (432 bytes): they were counted by an earlier version of the hook and are not the device's.
+
+3. The file system below a call (fs-leaf.txt)
+   tools/stackgraph.py: the deepest chain below a function in the disassembly. Calls are `call8 <target>` or, as the firmware
+   is built with -mlongcalls, `l32r aN, <literal>` + `callx8 aN` (the literal names the target). Calls through pointers
+   (Arduino's file class, newlib's stdio, the VFS table, LittleFS's block-device and traversal callbacks, the flash driver's
+   chip and host functions) have no target in the image: tools/genmap.py lists them by hand. Where several targets are possible
+   the deepest is taken, so the figures are upper estimates. Assertion, abort, logging and exception paths are left out.
+   Known looseness: about 150 bytes in the flash driver's tail (a path through main_flash_region_protected that a read of the
+   LittleFS partition may not take).
+
+4. Host probe (host-probe.txt)
+   tests/support/stack_probe.h: the bytes of a pattern-filled thread stack that were overwritten. Before and after were built
+   from a `git archive` of 1f7d8ff with only the new test added, and from the working tree; Debug and Release, GCC 13.3.0.
+
+5. Board figures
+   The coordinator's logs tmp/memtest/looksnew-097e104.log and tmp/memtest/xhatch-88cbcf7.log (not committed): the firmware's
+   line `sot-process: stack never used N of 12288 bytes`. "Used less the application's chain" in the documents is 12,288 - N
+   less the chain's frames of (1).
+
+What is an estimate: every figure "with the deepest write", the 200 bytes of the task's own start, the 192 bytes of an
+interrupt frame's effect on a particular run, and every figure expected on the board after this change.

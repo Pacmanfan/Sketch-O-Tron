@@ -86,6 +86,16 @@
   is full of protected drawings (full-mode ones, or those of favourite
   pictures), the simple mode says so and does not draw until some are
   deleted in full mode.
+* **The conversion task's stack after ADR-000227, on the board.** The
+  change that took about 1.8 KB off the deepest chain of a Crosshatch
+  conversion (REQ-CHAT-20261206-009) was measured on the host and in the
+  firmware's frames only; the board was in use. Expected on the board:
+  about 3.3 KB of the 12,288 bytes never used after Crosshatch on Pagoda
+  (1,484 before), an estimate. What the file system takes below the path's
+  writes cannot be measured on the host at all, and it differed by 400
+  bytes between two pictures on one firmware: the board's line
+  `sot-process: stack never used` is the only measurement of the whole
+  (`docs/PERFORMANCE.md`, "The conversion task's stack").
 
 ## Limits of the ESP32-2432S028R (no PSRAM)
 

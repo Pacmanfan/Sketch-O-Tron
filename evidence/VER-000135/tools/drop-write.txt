@@ -1,0 +1,1 @@
+--drop esp_flash_write_encrypted --drop esp_flash_read_encrypted --drop ensure_partitions_loaded

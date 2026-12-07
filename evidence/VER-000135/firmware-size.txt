@@ -1,0 +1,12 @@
+Firmware size, env cyd-i2c100, each built apart from the shared build/pio (PLATFORMIO_BUILD_DIR, or a `git archive` of the commit in tmp/),
+same toolchain and library directory (PLATFORMIO_LIBDEPS_DIR=build/pio-libdeps), with -fstack-usage (which changes no code).
+
+                         static RAM    flash (image)    firmware.bin    of the 2,621,440-byte partition
+88cbcf7                  81,884        2,092,074        (not noted)
+b009a66 (= 097e104 code) 81,884        2,116,994        2,190,560
+1f7d8ff (HEAD, before)   81,884        2,121,294        2,195,232       83.7 %
+with this change         81,884        2,121,850        2,196,352       83.8 %, 425,088 bytes left
+
+Difference of this change against 1f7d8ff: flash +556 bytes, firmware.bin +1,120 bytes, static RAM 0.
+Also built: env cyd by the t2 run (firmware/build_check.py cyd, PLATFORMIO_BUILD_DIR=build/req009-pio): PASS.
+Nothing was flashed and the board was not opened.

@@ -441,6 +441,15 @@ Measured on the host, with the device's limits. Nothing here is a board figure.
     16 B more are the new pointer in `PipelineInput` (8 B on the host, 4 on the
     device). On the board Crosshatch had 1,732 of 12,288 B to spare at 88cbcf7;
     §7 asks for that line again.
+    *Added 2026-12-06 (REQ-CHAT-20261206-009):* the board then showed 1,484 B at
+    097e104, 248 B less, not 16 to 48. The probe was right about what it
+    measures: the application's chain is the same with the old and the new
+    values, and its frames are the same in both firmware builds. It does not
+    run the path's writes to the scratch file, which on the device are the
+    deepest point and take 2.0 to 2.4 KB more in the file system; the 248 B
+    are there. See ADR-000227 and "The conversion task's stack" in
+    `docs/PERFORMANCE.md`; a prediction for the board's line now needs the
+    device's frames, not the host probe alone.
 * **Drawing time is the cost.** The mean is inside the rule; single pictures
   are not all inside it.
   * Pattern: 48 of the 50 drawings take longer, none more than 21 % longer. The

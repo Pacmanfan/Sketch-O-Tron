@@ -1,0 +1,38 @@
+{
+ "work": "WORK-000129",
+ "runs": [
+  {
+   "at": "2026-12-07T02:21:23.820337+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000129",
+   "request": "2026-12-06-the-conversion-task-s-stack-ma-req-chat-20261206-009.md",
+   "request_id": "REQ-CHAT-20261206-009",
+   "request_fingerprint": "7a18997368fe2f61542ec1c75239fbbf2670e555d61289c979899392172ac6bd",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/pipeline.cpp",
+    "core/common/util.h",
+    "core/drawing/line_route.cpp",
+    "core/drawing/planner.cpp",
+    "core/jobs/path_store.cpp",
+    "tests/unit/test_stack_budget.cpp"
+   ],
+   "test_runs": [
+    "20261206T210116-3907728",
+    "20261206T211300-3948735",
+    "20261206T211645-3968396"
+   ],
+   "evidence": [
+    "VER-000135"
+   ],
+   "head": "230c8477daa116bbadc2ad4f2e9a0ea6f138df29",
+   "agent_id": "agent-dev-20261206195710-d4db95",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 16
+  }
+ ]
+}
