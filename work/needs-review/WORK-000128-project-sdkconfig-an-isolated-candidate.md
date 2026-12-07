@@ -1,13 +1,14 @@
 # WORK-000128: Project sdkconfig: an isolated candidate build with the audit's library items, for the board to judge
 
 **Test-Run:** 20261206T200248-3551138
+**Test-Run:** 20261207T002717-1132870
 **Test-Run:** 20261206T213042-4029370
 **Status:** needs-review
 **Type:** REFACTOR
 **Request:** requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md
 **Requirements:** SOT-STO-003
 **Decision:** ADR-000225
-**Evidence:** VER-000132, VER-000136
+**Evidence:** VER-000132, VER-000136, VER-000144
 
 ## Scope
 
@@ -168,9 +169,43 @@ same change; this request is then completed. (B) the drawing is disturbed: repea
 image without `fat-cache`; if it is clean, keep the other six the same way. (C) no item is
 kept: the tool and the figures stay as a record and the request is closed with that result.
 
+## Third part (2026-12-07): the owner's decision on item 5, and its three additions
+
+The owner, 2026-12-06, on the coordinator's item "4. Library rebuild: one
+drawing on the candidate with you there, then your choice of how to adopt
+it. I recommend the separate build tool with a guard against flashing the
+wrong libraries": "4 - library rebuild - go with your suggestions". That is
+ADR-000225 item 5, option A, with the three additions proposed there. The
+additions are built; no item is adopted, and the candidate is not the
+device's firmware until one drawing on it with the owner present.
+
+- `firmware/src/library_set.h` (new): the name and the constant of the
+  libraries an image was compiled for, from its `sdkconfig.h`.
+  `firmware/src/main.cpp`: the `ready:` line ends with `libraries <name>`;
+  console `libs`.
+- `firmware/device_libraries.txt` (new): the one name the device's firmware
+  is to have; `stock`.
+- `firmware/devtool.py`: `boot` ends with the comparison line
+  (`libraries_named`, `accepted_libraries`, `library_check`).
+- `firmware/sdk_build.py`: `upload` (`upload_command`,
+  `only_the_application`, `cmd_upload`), `check_image` at the end of
+  `build`, `stock` and `report` and before an upload, `read_accepted`,
+  `build --items accepted`, `library_name`, `library_marker`,
+  `image_markers`.
+- Tests: `firmware/tests/test_sdk_build.py` (`Libraries`, `Image`,
+  `Upload`: 24 cases), `firmware/tests/test_devtool.py` (`Libraries`: 5
+  cases); run by `sot_firmware`.
+- Documents: ADR-000225 (item 5 decided), `docs/BUILD_AND_TEST.md`
+  (candidate build), `docs/requirements/sketch_o_tron.md` SOT-DIAG-002,
+  `docs/audits/memory-pipeline-audit.md` 16.10's last paragraph.
+- Not changed, on purpose: `AGENTS.md` ("Deployment"), `platformio.ini`,
+  the default environment. They change, with SOT-STO-003, when a set is
+  accepted. Nothing was run on the board: the upload command was exercised
+  with `--dry-run` and in its tests only.
+
 ## Traceability
 
-REQ-CHAT-20261206-007 -> SOT-STO-003 -> WORK-000128 -> VER-000132, VER-000136
+REQ-CHAT-20261206-007 -> SOT-STO-003 (and SOT-DIAG-002 for the third part) -> WORK-000128 -> VER-000132, VER-000136
 
 ## Transitions
 
@@ -178,3 +213,5 @@ REQ-CHAT-20261206-007 -> SOT-STO-003 -> WORK-000128 -> VER-000132, VER-000136
 - 2026-12-07T01:05:28.418183+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Waiting for the coordinator's board figures: the candidate firmware (project sdkconfig, seven items) is built and verified in the build; each item is kept only when the board shows its gain and no loss (audit 16.10)
 - 2026-12-07T02:08:56.614195+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae
 - 2026-12-07T02:35:28.594031+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Waiting for the owner's drawing test and decision: the image with all seven items passed one round on the board beside the ordinary firmware (audit 16.10, VER-000136); a drawing on the candidate, which items are kept and how the device's firmware is then built (ADR-000225 item 5, options A to D) are the owner's; nothing is adopted
+- 2026-12-07T05:14:08.623871+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae: The owner's decision of 2026-12-06 (option A of ADR-000225 item 5 with its three additions): the additions are built now; the candidate is still not the device's firmware
+- 2026-12-07T05:31:15.266175+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Item 5 of ADR-000225 is decided by the owner (option A) and its three additions are built and verified on the host (VER-000144). Still open, and not this session's to do: one drawing on the candidate with the owner at the machine, then the owner's choice of the items; that choice is recorded by changing firmware/device_libraries.txt from stock, with SOT-STO-003 and AGENTS.md Deployment. Not verified on a board: sdk_build.py upload (busy check, write, ready: naming the libraries) and devtool.py boot's comparison line.

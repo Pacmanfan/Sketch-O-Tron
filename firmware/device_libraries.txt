@@ -1,0 +1,17 @@
+# Sketch-O-Tron - the ESP-IDF libraries the device's firmware is built with
+# (ADR-000225, item 5: the owner's decision of 2026-12-06).
+#
+# One name:
+#   stock    the libraries the Arduino framework ships (`pio run`), or
+#   a set of the items of firmware/sdk_build.py: `all`, or keys joined by `+`
+#            (for example fat-sector+bt+lwip-windows+sockets+timer-stack+event-stack).
+#
+# The firmware names its libraries at the end of its `ready:` line
+# (firmware/src/library_set.h). `firmware/devtool.py boot` compares that with
+# this file and warns when a board runs something else; `firmware/sdk_build.py
+# build --items accepted` builds this set and `sdk_build.py upload` writes it.
+#
+# It is `stock` until the owner has seen one drawing on the candidate and
+# accepted a set. Changing this line is that decision's record: it is made
+# through a request, with the board's figures (ADR-000225, items 4 and 5).
+stock

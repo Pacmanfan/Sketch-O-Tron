@@ -1,6 +1,6 @@
 # ADR-000225: The firmware with a project sdkconfig is a candidate, built apart from the repository and from the shared PlatformIO directory; an item is adopted only on the board's figures
 
-**Status:** ACCEPTED (the way the candidate is built and judged). No item is adopted. Item 5, how an accepted configuration becomes the device's build, is a PROPOSAL with options since 2026-12-06 and waits for the owner's decision after a drawing on the candidate
+**Status:** ACCEPTED (the way the candidate is built and judged). No item is adopted. Item 5, how an accepted configuration becomes the device's build, is DECIDED by the owner on 2026-12-06: option A (the device's firmware through `firmware/sdk_build.py`) with its three additions, which are built; the candidate becomes the device's firmware only after one drawing on it with the owner present, and until then `firmware/device_libraries.txt` says `stock`
 **Date:** 2026-12-06
 **Type:** architecture (firmware build, framework configuration)
 **Requirements:** `docs/requirements/sketch_o_tron.md` SOT-STO-003 (not changed: the default firmware is built as before)
@@ -110,15 +110,51 @@
    firmware of the device is the default environment's, built with the
    shipped libraries, exactly as before**; `platformio.ini`, the default
    build and the test suite's firmware build are unchanged.
-5. **How an adopted configuration becomes the device's build is the
-   owner's decision, and it is open.** It cannot be a `custom_sdkconfig` in
-   the repository's `platformio.ini` (item 2). The figures of the first
-   board round are in (audit §16.10); the options, what each would change
-   and what is known about each are in "Item 5" below. Nothing of it is
-   done: until the owner has decided, after a drawing on the candidate,
-   item 4's last sentence holds unchanged.
+5. **How an adopted configuration becomes the device's build: through
+   `firmware/sdk_build.py`, with three additions** (the owner, 2026-12-06,
+   on the proposal below: "4 - library rebuild - go with your
+   suggestions"; option A). It cannot be a `custom_sdkconfig` in the
+   repository's `platformio.ini` (item 2), and nothing in the repository's
+   own build moves. The additions close the option's one trap, that `pio
+   run -t upload` writes the firmware with the shipped libraries without a
+   word, and they are built (2026-12-07):
+   * **The firmware names its libraries.** `firmware/src/library_set.h`
+     makes the name from the `sdkconfig.h` the image was compiled with:
+     `stock`, `all`, or the items' keys joined by `+` (`+other` for
+     settings that are neither the framework's nor an item's). It is the
+     end of the `ready:` line (`..., libraries all`), the console's `libs`
+     shows it with the settings, and the image carries one constant
+     (`sot-libraries: fat-sector bt;`) for the tool to find.
+   * **One file says which libraries the device is to have:**
+     `firmware/device_libraries.txt`, one name. `firmware/devtool.py boot`
+     ends with a line that compares the board's `ready:` with it and is a
+     WARNING when they differ, when the firmware names none or when there
+     is no `ready:` line. `sdk_build.py build --items accepted` builds that
+     set.
+   * **`sdk_build.py upload`** writes a built image to the board: one
+     file, `firmware.bin`, at 0x10000, after `devtool.py busy` has said the
+     board is idle. It never writes the boot loader, the partition table,
+     the settings or the internal store, and refuses a command that would
+     (`only_the_application`). A board in use is never written to; one
+     that does not answer only with `--no-answer`.
+   * **Every image the tool builds or uploads is checked**
+     (`check_image`): it is an application image, it fits the application
+     partition of the table it was built with, that partition is the
+     board's (`firmware/partitions.csv`, at 0x10000), and it names the
+     libraries of the variant it is filed under.
+   **Not done by this decision:** no item is adopted. Which items are kept
+   is decided after one drawing on the candidate with the owner present,
+   with the motion queue's figures read afterwards (the coordinator's
+   suggestion: all seven if the drawing is clean, the set without
+   `fat-cache` if it stutters). Until that is recorded, item 4's last
+   sentence holds: `firmware/device_libraries.txt` says `stock`, and the
+   tool's tests hold it there
+   (`test_the_devices_libraries_are_the_shipped_ones_until_the_owner_accepts_a_set`).
+   Adopting a set is then one line in that file, with its request, the
+   board's figures, SOT-STO-003 and `AGENTS.md` ("Deployment": a process
+   document, changed only by the owner's request).
 
-## Item 5: how an accepted configuration becomes the device's build (PROPOSAL, 2026-12-06; not decided)
+## Item 5: how an accepted configuration becomes the device's build (the proposal of 2026-12-06; the owner chose A with its three additions the same day, see item 5 above)
 
 **Where things stand.** The image with all seven items (`sdk_build.py build
 --source 1f7d8ff --items all`) ran one round on the board beside the
@@ -171,7 +207,7 @@ through `platform_packages`, where it would be kept, what a platform update
 does with it, and the board. The settings would no longer be in the
 repository's build but in a binary beside it.
 
-**Proposed** (for the owner; nothing of it is started):
+**Proposed** (for the owner; A with its additions was chosen and the additions are built, item 5 above):
 
 * If the drawing is clean: **A**, with three additions made in the same
   change, because they close its one trap: (1) the firmware says which

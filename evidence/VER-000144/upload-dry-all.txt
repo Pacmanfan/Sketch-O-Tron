@@ -1,0 +1,7 @@
+firmware.bin: 2229824 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (85.1 %), 391616 bytes left
+libraries: the image names them as its variant does ("sot-libraries: fat-sector fat-cache bt lwip-windows sockets timer-stack event-stack;"; `ready:` will say `libraries all`)
+NOTE: the device's firmware is to have the libraries `stock` (firmware/device_libraries.txt); this image has `all`. Flash it for a measurement only:
+      `devtool.py boot` warns on this board until the accepted image is back (this command without --variant).
+sdk_build: --dry-run, the board is not asked and nothing is written. It would run:
+  ~/.platformio/penv/bin/esptool --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash 0x10000 build/sdk/out/worktree/all/firmware.bin
+exit 0

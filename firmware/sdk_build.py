@@ -37,17 +37,35 @@ repository cannot start the rebuild.
     python3 firmware/sdk_build.py build --items bt,sockets                 -> build/sdk/out/<commit>/bt+sockets
     python3 firmware/sdk_build.py report --variant all  settings that took effect, sizes against stock
     python3 firmware/sdk_build.py check                 the repository and the shared packages are untouched
+    python3 firmware/sdk_build.py upload --variant all  write that image's application to the board, and nothing else
 
 stock, build and report take --source <commit> (default HEAD) or --source
 worktree; <commit> above is its first seven characters. The first build
 copies the PlatformIO directory (about 5 GB) and compiles every ESP-IDF
 library; it needs the network (ESP-IDF's managed components). Each change of
 the items compiles the libraries again; another source with the same items
-compiles the firmware only. Nothing here talks to a board: the image is
+compiles the firmware only. The image is
 build/sdk/out/<commit>/<variant>/firmware.bin.
 
-Exit codes: 0 done, 1 the build or a check failed, 2 refused (not isolated,
-or a wrong argument), 3 PlatformIO is not installed.
+Which libraries the device's firmware is to have is one name in
+firmware/device_libraries.txt (`stock` until the owner has accepted a set):
+`build --items accepted` builds that set, `upload` without --variant writes
+it, and `firmware/devtool.py boot` warns when a board's `ready:` line names
+another (the firmware says which libraries it was compiled for:
+firmware/src/library_set.h). Every image this tool builds is checked: it
+fits the application partition, and it names the libraries of its variant.
+
+`upload` is the only command that talks to a board. It writes one file,
+firmware.bin, at 0x10000: never the boot loader, the partition table, the
+settings (NVS) or the internal store. It asks the board first
+(`devtool.py busy`) and writes nothing while the board is in use; a board
+that does not answer counts as in use unless --no-answer says it is known
+not to run. Flashing restarts the board. --dry-run checks the image and
+prints the command.
+
+Exit codes: 0 done, 1 the build, a check or the write failed, 2 refused (not
+isolated, a wrong argument, the board in use, an image that does not pass
+its checks), 3 PlatformIO is not installed.
 """
 import argparse
 import hashlib
@@ -72,6 +90,14 @@ LEFTOVERS = (".dummy", "managed_components", "dependencies.lock")
 # A custom_sdkconfig must not be empty for the rebuild to start: the variant
 # without items sets one option to the value it already has.
 NO_OP = "CONFIG_WL_SECTOR_SIZE_4096=y"
+
+STOCK = "stock"              # the shipped libraries: as a variant, in device_libraries.txt and in the firmware's `ready:` line
+ACCEPTED = "accepted"        # for --items and --variant: the set named in ACCEPTED_FILE
+ACCEPTED_FILE = os.path.join(ROOT, "firmware", "device_libraries.txt")
+APP_IMAGE = "firmware.bin"
+APP_OFFSET = 0x10000         # the application's place in the flash: the only one `upload` writes
+UPLOAD_BAUD = 460800
+MARKER = b"sot-libraries:"   # firmware/src/library_set.h, libraryMarker()
 
 # The items of docs/audits/memory-pipeline-audit.md 16.8, each selectable by
 # itself so that the board can judge it alone. `set` are the lines given to
@@ -126,7 +152,8 @@ KEYS = [item["key"] for item in ITEMS]
 
 
 class Refused(Exception):
-    """The request is not carried out because it would leave the isolation."""
+    """The request is not carried out: it would leave the isolation, or write
+    to a board what must not be written or while it must not be."""
 
 
 # --------------------------------------------------------------------------
@@ -151,6 +178,52 @@ def variant_name(keys):
     if list(keys) == KEYS:
         return "all"
     return "+".join(keys) if keys else "none"
+
+
+def variant_keys(variant):
+    """The items of a variant's name: none for the shipped libraries and for the rebuild alone."""
+    return [] if variant == STOCK else select_items(variant.replace("+", ","))
+
+
+def library_name(keys):
+    """What a firmware with these items calls its libraries in its `ready:`
+    line (libraryName() in firmware/src/library_set.h). Libraries compiled
+    again with the shipped settings (variant none) are `stock` there too:
+    the name is made from the settings, and those are the same."""
+    return variant_name(keys) if keys else STOCK
+
+
+def library_marker(keys):
+    """The constant such a firmware carries (libraryMarker() there)."""
+    return MARKER + b"".join(b" " + key.encode() for key in KEYS if key in keys) + b";"
+
+
+def image_markers(data):
+    """Every library marker in an image, as text. None: the image names no
+    libraries (sources from before the marker); more than one: not an image
+    of this firmware."""
+    return sorted(set(m.decode() for m in re.findall(re.escape(MARKER) + rb"(?: [a-z-]+)*;", data)))
+
+
+def read_accepted(path=None):
+    """The libraries the device's firmware is to have: the one name in
+    firmware/device_libraries.txt, as a variant's name (`stock`, `all` or
+    keys joined by `+`)."""
+    path = path or ACCEPTED_FILE
+    try:
+        with open(path) as f:
+            names = [line.split("#", 1)[0].strip() for line in f]
+    except OSError as error:
+        raise Refused("%s cannot be read (%s): it names the libraries the device's firmware is to have" % (path, error.strerror))
+    names = [name for name in names if name]
+    if len(names) != 1:
+        raise Refused("%s must name one set of libraries, `stock` or items; it has %d" % (path, len(names)))
+    if names[0] == STOCK:
+        return STOCK
+    keys = select_items(names[0].replace("+", ","))
+    if not keys:
+        raise Refused("%s: `none` cannot be checked on a board (its firmware says `stock`); write `stock`" % path)
+    return variant_name(keys)
 
 
 def sdkconfig_lines(keys):
@@ -656,6 +729,84 @@ def image_figures(layout, out_dir):
     return figures
 
 
+def check_image(out_dir, variant, board_csv=None):
+    """What an image has to pass before it is called built, and again before
+    it is written to a board: (good, lines to print).
+
+      * it is an application image and fits the application partition of
+        the table it was built with (PlatformIO's own size line runs in the
+        build; this is the file that will be flashed, checked where it lies);
+      * that partition starts where `upload` writes, and with `board_csv`
+        (the repository's firmware/partitions.csv, the table on the board:
+        `upload` never writes a table) it is the same partition;
+      * the firmware names the libraries of the variant it is filed under.
+        An image of sources from before the marker names none: that is
+        said, and it is not a failure."""
+    import flash_layout   # beside this file
+    lines, good = [], True
+    image = os.path.join(out_dir, APP_IMAGE)
+    with open(image, "rb") as f:
+        data = f.read()
+    if data[:1] != b"\xe9":
+        good = False
+        lines.append("ERROR: %s is not an ESP32 application image (it begins with 0x%s, not 0xe9)" % (image, data[:1].hex() or "nothing"))
+    try:
+        with open(os.path.join(out_dir, "partitions.bin"), "rb") as f:
+            app = flash_layout.app_partition(flash_layout.parse_binary(f.read()))
+        fits, message = flash_layout.check_image(len(data), [app])
+        good = good and fits
+        lines.append(message)
+        if app["offset"] != APP_OFFSET:
+            good = False
+            lines.append("ERROR: its partition table has the application at 0x%x; this tool writes at 0x%x only" % (app["offset"], APP_OFFSET))
+        if board_csv:
+            board = flash_layout.app_partition(flash_layout.read_csv(board_csv))
+            if (board["offset"], board["size"]) != (app["offset"], app["size"]):
+                good = False
+                lines.append("ERROR: built for another partition table: the application partition is 0x%x bytes at 0x%x there and 0x%x bytes "
+                             "at 0x%x in %s, which is the board's" % (app["size"], app["offset"], board["size"], board["offset"], board_csv))
+    except (OSError, flash_layout.LayoutError) as error:
+        good = False
+        lines.append("ERROR: the partition table beside the image cannot be used (%s): the image's size is not checked" % error)
+    wanted = library_marker(variant_keys(variant)).decode()
+    found = image_markers(data)
+    if not found:
+        lines.append("libraries: the image names none (sources from before firmware/src/library_set.h); only its folder says `%s`" % variant)
+    elif found != [wanted]:
+        good = False
+        lines.append("ERROR: the image names its libraries as %s; variant %s is \"%s\". It was not compiled against the libraries it is filed under"
+                     % (" and ".join('"%s"' % text for text in found), variant, wanted))
+    else:
+        lines.append("libraries: the image names them as its variant does (\"%s\"; `ready:` will say `libraries %s`)"
+                     % (wanted, library_name(variant_keys(variant))))
+    return good, lines
+
+
+def upload_command(esptool, port, image, baud=UPLOAD_BAUD):
+    """The one esptool call of `upload`."""
+    return [esptool, "--chip", MCU, "--port", port, "--baud", str(baud), "write-flash", "0x%x" % APP_OFFSET, image]
+
+
+def only_the_application(command):
+    """Refuses an esptool command that would write anything but one
+    firmware.bin at 0x10000, or erase anything. The boot loader (0x1000),
+    the partition table (0x8000), the settings (NVS, 0x9000) and the
+    internal store with the pictures and jobs are not this tool's to write:
+    a candidate has the same boot loader and table as the ordinary build,
+    and firmware.factory.bin at 0 would overwrite the settings."""
+    words = [str(word) for word in command]
+    verbs = [i for i, word in enumerate(words) if word in ("write-flash", "write_flash")]
+    erasing = [word for word in words if word.replace("_", "-") in ("erase-flash", "erase-region", "--erase-all", "-e")]
+    rest = words[verbs[0] + 1:] if len(verbs) == 1 else []
+    try:
+        one_place = len(rest) == 2 and int(rest[0], 0) == APP_OFFSET and os.path.basename(rest[1]) == APP_IMAGE
+    except ValueError:
+        one_place = False
+    if erasing or not one_place:
+        raise Refused("this tool writes %s at 0x%x and nothing else; not: %s" % (APP_IMAGE, APP_OFFSET, " ".join(words)))
+    return command
+
+
 def report(layout, source_dir, variant, say=print):
     out_dir = os.path.join(layout.out, source_dir, variant)
     stock_dir = os.path.join(layout.out, source_dir, "stock")
@@ -735,6 +886,10 @@ def report(layout, source_dir, variant, say=print):
         emit("")
         emit("No stock build to compare with (python3 firmware/sdk_build.py stock).")
     emit("")
+    fits, image_lines = check_image(out_dir, variant)
+    for line in image_lines:
+        emit(line)
+    ok = ok and fits
     emit("settings: %s" % ("every one as wanted" if ok else "MISMATCH"))
     text = "\n".join(lines) + "\n"
     with open(os.path.join(out_dir, "report.txt"), "w") as f:
@@ -775,13 +930,22 @@ def cmd_stock(args, layout):
     if missing:
         print("sdk_build: missing after the build: %s" % ", ".join(missing))
         return 1
+    good, lines = check_image(out_dir, STOCK)
+    print("\n".join(lines))
     print("sdk_build: stock image: %s" % os.path.join(out_dir, "firmware.bin"))
-    return 0 if check_untouched(layout, before) else 1
+    return 0 if check_untouched(layout, before) and good else 1
 
 
 def cmd_build(args, layout):
     check_isolation(layout)
-    keys = select_items(args.items)
+    if args.items == ACCEPTED:
+        accepted = read_accepted()
+        if accepted == STOCK:
+            raise Refused("the device's firmware is to have the shipped libraries (%s): that image is built with `stock`, or by `pio run`"
+                          % os.path.relpath(ACCEPTED_FILE, layout.root))
+        keys = variant_keys(accepted)
+    else:
+        keys = select_items(args.items)
     variant = variant_name(keys)
     label, revision, source_dir = resolve_source(layout.root, args.source)
     before = shared_state(layout)
@@ -829,6 +993,56 @@ def cmd_report(args, layout):
     return 0 if report(layout, source_dir, variant_name(select_items(args.variant.replace("+", ",")))) else 1
 
 
+def cmd_upload(args, layout, call=subprocess.call, say=print):
+    """Writes one built image's application to the board. `call` runs a
+    command and returns its exit code (the tests give their own)."""
+    source_dir = resolve_source(layout.root, args.source)[2]
+    accepted = read_accepted()
+    variant = accepted if args.variant == ACCEPTED else args.variant
+    keys = variant_keys(variant)
+    if variant != STOCK:
+        variant = variant_name(keys)
+    out_dir = os.path.join(layout.out, source_dir, variant)
+    image = os.path.join(out_dir, APP_IMAGE)
+    if not os.path.isfile(image):
+        raise Refused("no image %s: build it first (python3 firmware/sdk_build.py %s --source %s)" % (
+            image, "stock" if variant == STOCK else "build --items " + ",".join(keys or ["none"]), args.source))
+    good, lines = check_image(out_dir, variant, board_csv=os.path.join(layout.root, "firmware", "partitions.csv"))
+    say("\n".join(lines))
+    if not good:
+        raise Refused("the image does not pass its checks; nothing was written")
+    if library_name(keys) != accepted:
+        say("NOTE: the device's firmware is to have the libraries `%s` (%s); this image has `%s`. Flash it for a measurement only:\n"
+            "      `devtool.py boot` warns on this board until the accepted image is back (this command without --variant)."
+            % (accepted, os.path.relpath(ACCEPTED_FILE, layout.root), library_name(keys)))
+    import devtool   # beside this file; the port is the one its `busy` asks
+    bin_dir = os.path.join(layout.source_core, "penv", "bin")
+    command = only_the_application(upload_command(os.path.join(bin_dir, "esptool"), devtool.PORT, image))
+    if args.dry_run:
+        say("sdk_build: --dry-run, the board is not asked and nothing is written. It would run:\n  %s" % " ".join(command))
+        return 0
+    if not os.path.isfile(command[0]):
+        say("BLOCKED: esptool was not found (%s)" % command[0])
+        return 3
+    state = call([os.path.join(bin_dir, "python"), os.path.join(layout.root, "firmware", "devtool.py"), "busy"])
+    if state == 1:
+        raise Refused("the board is in use. Flashing restarts it and would end what it is doing for good; nothing was written")
+    if state == 2 and not args.no_answer:
+        raise Refused("the board does not answer: it counts as in use, and nothing was written. If it is known not to run "
+                      "(a firmware that does not start), add --no-answer")
+    if state not in (0, 2):
+        raise Refused("`devtool.py busy` ended with %s: the board's state is not known, and nothing was written" % state)
+    code = call(only_the_application(command))
+    if code != 0:
+        say("FAIL: esptool ended with %s; the board may hold part of the image: write it again" % code)
+        return 1
+    say("sdk_build: written at 0x%x: %s (%d bytes). The board has restarted.\n"
+        "Now run: %s firmware/devtool.py boot\n"
+        "its `ready:` line must end with `libraries %s`." % (APP_OFFSET, image, os.path.getsize(image),
+                                                           os.path.join(bin_dir, "python"), library_name(keys)))
+    return 0
+
+
 def cmd_check(args, layout):
     check_isolation(layout)
     return 0 if check_untouched(layout) else 1
@@ -844,7 +1058,8 @@ def main(argv=None):
         p.add_argument("--source", default="HEAD", help="a commit (default HEAD) or 'worktree'")
         p.add_argument("--rebuild", action="store_true", help="start again from an empty shadow project")
         if name == "build":
-            p.add_argument("--items", default="all", help="all, none, or keys separated by commas (see: items)")
+            p.add_argument("--items", default="all", help="all, none, keys separated by commas (see: items), or accepted: "
+                                                          "the set named in firmware/device_libraries.txt")
             p.add_argument("--verbose", action="store_true", help="every compiler command in the build log")
         p.set_defaults(run=run)
     p = sub.add_parser("report", help="settings and sizes of a built variant")
@@ -852,6 +1067,14 @@ def main(argv=None):
     p.add_argument("--variant", default="all")
     p.set_defaults(run=cmd_report)
     sub.add_parser("check", help="the repository and the shared packages are untouched").set_defaults(run=cmd_check)
+    p = sub.add_parser("upload", help="write a built image's application to the board at 0x%x, and nothing else" % APP_OFFSET)
+    p.add_argument("--source", default="HEAD", help="the sources it was built from: a commit (default HEAD) or 'worktree'")
+    p.add_argument("--variant", default=ACCEPTED, help="stock, all, none or keys joined by +; default: the set named in "
+                                                       "firmware/device_libraries.txt")
+    p.add_argument("--no-answer", action="store_true", help="write also to a board that does not answer `devtool.py busy` "
+                                                            "(never to one that says it is in use)")
+    p.add_argument("--dry-run", action="store_true", help="check the image and print the command; the board is not touched")
+    p.set_defaults(run=cmd_upload)
     args = parser.parse_args(argv)
     try:
         return args.run(args, Layout())

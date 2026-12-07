@@ -159,10 +159,31 @@ or the keys joined by `+`):
 
 The exit code is 0 when the image is built, every setting is as wanted and
 nothing outside `build/sdk` changed; 1 when the build or one of these checks
-failed; 2 when the tool refuses to start (for example a `custom_sdkconfig`
-in the repository's `platformio.ini`); 3 when PlatformIO is not installed.
+failed (also the image's own: too large for the application partition, or
+naming other libraries than its variant); 2 when the tool refuses (for
+example a `custom_sdkconfig` in the repository's `platformio.ini`, or an
+upload to a board in use); 3 when PlatformIO is not installed.
 The tool's own tests (`firmware/tests/test_sdk_build.py`) run with the
 `sot_firmware` suite; they build nothing.
+
+**Which libraries a board runs, and which it is to run.** The firmware
+names the libraries it was compiled for at the end of its `ready:` line:
+`libraries stock` (the framework's own), `libraries all`, or the items'
+keys joined by `+` (`firmware/src/library_set.h`; the console's `libs`
+shows the name with the settings it is made from). The libraries the
+device's firmware is to have are one name in
+`firmware/device_libraries.txt`: `stock` until the owner has accepted a set
+after a drawing on the candidate (ADR-000225, item 5).
+`firmware/devtool.py boot` ends with one line that compares the two:
+
+```text
+libraries: `stock`, as the device's firmware is to have (firmware/device_libraries.txt)
+WARNING: this board runs a firmware built with the libraries `all`; the device's firmware is to have `stock` ...
+WARNING: this firmware does not name its libraries (it was built before it could): ...
+```
+
+`pio run -t upload` always writes the firmware with the shipped libraries:
+once a set is accepted, that warning is how it shows.
 
 **On the board** (the operator's step; it restarts the board, see above).
 The boot loader and the partition table of a candidate are the same files
@@ -170,14 +191,25 @@ as the ordinary build's, so only the application is written; settings,
 pictures and jobs stay:
 
 ```bash
-E=~/.platformio/penv/bin/esptool
-~/.platformio/penv/bin/python firmware/devtool.py busy && \
-$E --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash 0x10000 build/sdk/out/097e104/all/firmware.bin
-# back to the ordinary firmware: the same command with .../stock/firmware.bin, or pio run -e cyd-i2c100 -t upload
+python3 firmware/sdk_build.py upload --source 097e104 --variant all            # a candidate, for a measurement
+python3 firmware/sdk_build.py upload --source 097e104 --variant stock          # back to the shipped libraries
+python3 firmware/sdk_build.py upload                                           # HEAD's image of the accepted set
+python3 firmware/sdk_build.py upload --source worktree --variant all --dry-run # the checks and the command, no board
 ```
 
-Do not write `firmware.factory.bin` at 0: it also overwrites the NVS area
-(0x9000). The image has no revision in it; a candidate with `timer-stack`
+`upload` writes one file, `firmware.bin`, at 0x10000 and nothing else. It
+first checks the image (it fits the application partition of
+`firmware/partitions.csv`, and it names the libraries of the variant it is
+filed under; the same checks end every `build` and `stock`), then asks the
+board (`devtool.py busy`): a board in use is never written to (exit code
+2), one that does not answer only with `--no-answer` (a firmware that does
+not start). A variant other than the accepted one is written with a note.
+Afterwards run `devtool.py boot`: its `ready:` line must end with the
+variant's name. By hand the same is `esptool --chip esp32 --port
+/dev/ttyUSB0 --baud 460800 write-flash 0x10000 <image>` after `devtool.py
+busy`. Do not write `firmware.factory.bin` at 0: it also overwrites the NVS
+area (0x9000); the tool refuses to. An image of sources from before
+2026-12-07 names no libraries: such a candidate with `timer-stack`
 is recognised by `tasks` (esp_timer's unused stack is below 4,096 bytes;
 the ordinary firmware shows 7,856 to 8,208). What to run on the board for
 each item, and the figures of the ordinary firmware to compare
@@ -193,7 +225,7 @@ The firmware has a console on the USB serial port for bring-up and
 measurement. It uses the same validated API as the browser.
 
 ```text
-status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | lvmem | where
+status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | libs | lvmem | where
 web | wifi on|off                                    the page's server and its port / the access point
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status

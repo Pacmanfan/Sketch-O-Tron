@@ -7,7 +7,10 @@
                                                      answer. Run it before every flash.
     python3 firmware/devtool.py cmd "heap"           send one console command
     python3 firmware/devtool.py api GET /status      call the device API over serial
-    python3 firmware/devtool.py boot [seconds]       RESTART the board and print the boot log
+    python3 firmware/devtool.py boot [seconds]       RESTART the board and print the boot log;
+                                                     then one line on the libraries the firmware
+                                                     names in `ready:`: a WARNING when they are
+                                                     not the ones of firmware/device_libraries.txt
     python3 firmware/devtool.py bench                RESTART the board, then run every built-in
                                                      profile on it and report time and heap
     python3 firmware/devtool.py dense [wifi|nowifi] [artwork]
@@ -26,6 +29,8 @@ when it says idle.
 Needs pyserial (it ships with PlatformIO: ~/.platformio/penv/bin/python).
 """
 import json
+import os
+import re
 import sys
 import time
 
@@ -241,6 +246,54 @@ def fresh_or_exit(force=False, **kw):
         sys.exit(3)
 
 
+# The firmware is built either with the libraries the framework ships or with
+# ones compiled again by firmware/sdk_build.py; `pio run -t upload` always
+# writes the first. The firmware says which it has at the end of its `ready:`
+# line (firmware/src/library_set.h), and firmware/device_libraries.txt names
+# the ones the device is to have (ADR-000225).
+LIBRARIES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "device_libraries.txt")
+
+
+def libraries_named(boot_log):
+    """The libraries a firmware names in its `ready:` line: their name; ""
+    when the line has none (a firmware from before it did); None when the
+    log has no `ready:` line."""
+    named = None
+    for line in boot_log.splitlines():
+        if line.startswith("ready:"):
+            found = re.search(r"\blibraries ([a-z][a-z+-]*)\s*$", line)
+            named = found.group(1) if found else ""
+    return named
+
+
+def accepted_libraries(path=LIBRARIES_FILE):
+    """The one name in firmware/device_libraries.txt, as sdk_build.py reads
+    it; None with the reason when it cannot be read."""
+    import sdk_build   # beside this file; the standard library only
+    try:
+        return sdk_build.read_accepted(path), None
+    except sdk_build.Refused as refusal:
+        return None, str(refusal)
+
+
+def library_check(boot_log, accepted, problem=None):
+    """(warning?, one line) about the libraries of the firmware whose start is in `boot_log`."""
+    named = libraries_named(boot_log)
+    if accepted is None:
+        return True, "WARNING: the libraries of this board are not checked: %s" % problem
+    if named is None:
+        return True, ("WARNING: the libraries of this board are not checked: the log has no `ready:` line "
+                      "(the device's firmware is to have `%s`)" % accepted)
+    if named == "":
+        return True, ("WARNING: this firmware does not name its libraries (it was built before it could): "
+                      "whether the board has `%s`, as the device's firmware is to, cannot be told" % accepted)
+    if named != accepted:
+        return True, ("WARNING: this board runs a firmware built with the libraries `%s`; the device's firmware is to have `%s` "
+                      "(firmware/device_libraries.txt). Unless this is a measurement, write the accepted image: "
+                      "python3 firmware/sdk_build.py upload" % (named, accepted))
+    return False, "libraries: `%s`, as the device's firmware is to have (firmware/device_libraries.txt)" % named
+
+
 def connect():
     """A connection for a command that leaves the board running; says so if it did not."""
     dev = Device()
@@ -374,7 +427,9 @@ def main(argv=None):
         code, reply = connect().api(args[1], args[2], body)
         print(code, json.dumps(reply, indent=1) if isinstance(reply, (dict, list)) else reply)
     elif what == "boot":
-        print(fresh_or_exit(force, wait=float(args[1]) if len(args) > 1 else 8, until=None).boot_log)
+        log = fresh_or_exit(force, wait=float(args[1]) if len(args) > 1 else 8, until=None).boot_log
+        print(log)
+        print(library_check(log, *accepted_libraries())[1])
     elif what == "bench":
         dev = fresh_or_exit(force)      # from a fresh start, so the minimum heap is this run's own
         time.sleep(1.5)

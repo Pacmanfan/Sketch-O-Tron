@@ -1,0 +1,16 @@
+  RAM:   [===       ]  25.2% (used 82652 bytes from 327680 bytes)
+  Flash: [========  ]  81.7% (used 2140758 bytes from 2621440 bytes)
+  firmware.bin: 2216240 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (84.5 %), 405200 bytes left
+  ========================= [SUCCESS] Took 66.16 seconds =========================
+  ========================= 1 succeeded in 00:01:06.158 =========================
+sdk_build: pio run -e cyd-i2c100: exit 0 after 66 s (log: build/sdk/out/worktree/stock/build.log)
+firmware.bin: 2216240 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (84.5 %), 405200 bytes left
+libraries: the image names them as its variant does ("sot-libraries:;"; `ready:` will say `libraries stock`)
+sdk_build: stock image: build/sdk/out/worktree/stock/firmware.bin
+  rebuild files in the repository's root     none
+  repository CMakeLists.txt                  present
+  shared framework-arduinoespressif32        2672e8bda36230af (2212 files)
+  shared framework-arduinoespressif32-libs   192f359974e3aa6c (48798 files)
+  shared libraries are the installed ones    yes
+sdk_build: the repository and the shared packages are untouched
+exit 0

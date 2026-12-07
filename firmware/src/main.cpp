@@ -30,6 +30,7 @@
 #include "cyd_display.h"
 #include "esp_mcp.h"
 #include "esp_platform.h"
+#include "library_set.h"
 #include "network/api.h"
 #include "web_server.h"
 
@@ -220,7 +221,7 @@ void motionTask(void*) {
 // Serial console (115200 baud) for bring-up, measurement and automated
 // checks of the real device. It goes through the same validated API as the
 // browser; it is not a second control path.
-//   status | diag | heap | heapmap [<hex address> <bytes>] | web | lvmem | where | screen <n> | settings <category> | tap <x> <y>
+//   status | diag | heap | heapmap [<hex address> <bytes>] | libs | web | lvmem | where | screen <n> | settings <category> | tap <x> <y>
 //   api <METHOD> <path> [json-body]
 bool touchLog = false;   // console "touchlog 1": print raw touch readings
 
@@ -353,6 +354,16 @@ void serialConsole() {
             unsigned from = 0, span = 0;
             if (sscanf(cmd.c_str() + 8, "%x %u", &from, &span) == 2 && span > 0) printHeapMap(from, span);
             else Serial.println("usage: heapmap <hex address> <bytes>");
+        } else if (cmd == "libs") {
+            // Which ESP-IDF libraries this image was compiled for (ADR-000225):
+            // the name of the `ready:` line, the constant the build tool
+            // finds in the image, and the settings the name is made from,
+            // read from the sdkconfig.h of this build.
+            Serial.printf("libraries %s | \"%s\" | FAT sector %d, buffer in every open file %s, Bluetooth %s, TCP send buffer %d and window %d, "
+                          "sockets %d, esp_timer stack %d, event stack %d\n",
+                          sot::libraryName(), sot::libraryMarker(), CONFIG_WL_SECTOR_SIZE, SOT_LIB_FAT_CACHE ? "no" : "yes", SOT_LIB_BT ? "off" : "on",
+                          CONFIG_LWIP_TCP_SND_BUF_DEFAULT, CONFIG_LWIP_TCP_WND_DEFAULT, CONFIG_LWIP_MAX_SOCKETS, CONFIG_ESP_TIMER_TASK_STACK_SIZE,
+                          CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE);
         } else if (cmd == "tasks") {
             // Every task's stack high-water mark (bytes never used), lowest first.
             RuntimeDiagnostics d = espSystem.runtime();
@@ -398,7 +409,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | libs | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }
@@ -519,9 +530,13 @@ void setup() {
     bootHeap("ui");
     xTaskCreatePinnedToCore(motionTask, "sot-motion", 4096, nullptr, 3, nullptr, 1);
     bootHeap("motion");
-    Serial.printf("ready: free heap %u, largest block %u, min free %u, loop stack never used %u of %u\n", static_cast<unsigned>(ESP.getFreeHeap()),
+    // The line ends with the libraries this image was compiled for (`stock`:
+    // the framework's own; else the items of firmware/sdk_build.py), so that
+    // a board can be asked which of the two builds it runs: `pio run -t
+    // upload` always writes the first (ADR-000225, firmware/devtool.py boot).
+    Serial.printf("ready: free heap %u, largest block %u, min free %u, loop stack never used %u of %u, libraries %s\n", static_cast<unsigned>(ESP.getFreeHeap()),
                   static_cast<unsigned>(ESP.getMaxAllocHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)),
-                  static_cast<unsigned>(kLoopStackBytes));
+                  static_cast<unsigned>(kLoopStackBytes), sot::libraryName());
     espSystem.startHeapMonitor();   // from here the lowest free heap is also measured per conversion stage
 }
 

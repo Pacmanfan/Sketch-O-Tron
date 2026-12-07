@@ -126,40 +126,19 @@
       "WORK-000128"
     ]
   },
-  "commits": [
-    {
-      "sha": "4f1e1eeb31dc7e49eceb5822f443f257c899832a",
-      "at": "2026-12-07T01:06:19.958697+00:00",
-      "paths": [
-        "docs/BUILD_AND_TEST.md",
-        "docs/audits/memory-pipeline-audit.md",
-        "docs/decisions/ADR-000225-project-sdkconfig-candidate-build-isolated.md",
-        "docs/decisions/decisions.txt",
-        "evidence/VER-000132-work-000128-pass.md",
-        "evidence/VER-000132/build-097e104-all.log",
-        "evidence/VER-000132/builds.txt",
-        "evidence/VER-000132/report-097e104-all.txt",
-        "evidence/VER-000132/report-097e104-none.txt",
-        "evidence/VER-000132/report-b8bb25d-all.txt",
-        "evidence/VER-000132/report-b8bb25d-none.txt",
-        "evidence/VER-000132/run-20261206T200248-3551138.json",
-        "evidence/VER-000132/sdkconfig-097e104-all",
-        "evidence/evidence.txt",
-        "evidence/gates/WORK-000128.json",
-        "firmware/sdk_build.py",
-        "firmware/tests/test_sdk_build.py",
-        "requests/needs-review/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.json",
-        "requests/needs-review/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
-        "work/needs-review/WORK-000128-project-sdkconfig-an-isolated-candidate.md",
-        "work/work.txt"
-      ]
-    }
-  ],
+  "commits": [],
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-12-07T02:35:28.980126+00:00",
+    "at": "2026-12-07T05:31:15.377187+00:00",
     "by": "agent-dev-20261206185613-2a7eae",
-    "reason": "Waiting for the owner's drawing test and decision. Done: the board round of the image with all seven items is written into audit 16.10 (about 10.6 KB more free heap, 16.6 KB more with the card mounted, a larger largest block, both smaller stacks with room, no failure) with what is measured and what is not; ADR-000225 item 5 is a proposal with four options. Open, the owner's: a drawing on the candidate with the owner at the machine (the job is read from the card without a buffer per file), a real phone, which items are kept, and how the device's firmware is then built. Nothing is adopted: the default environment and the device's firmware are the ordinary ones"
-  }
+    "reason": "Item 5 of ADR-000225 is decided by the owner (option A) and its three additions are built and verified on the host (VER-000144). Still open, and not this session's to do: one drawing on the candidate with the owner at the machine, then the owner's choice of the items; that choice is recorded by changing firmware/device_libraries.txt from stock, with SOT-STO-003 and AGENTS.md Deployment. Not verified on a board: sdk_build.py upload (busy check, write, ready: naming the libraries) and devtool.py boot's comparison line."
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-07T03:56:20.829948+00:00",
+      "text": "OWNER DECISION 2026-12-06 (chat, verbatim, answering the coordinator's item '4. Library rebuild: one drawing on the candidate with you there, then your choice of how to adopt it. I recommend the separate build tool with a guard against flashing the wrong libraries'): '4 - library rebuild - go with your suggestions'. So the owner chooses ADR-000225 item 5 option A (the device's firmware is built through firmware/sdk_build.py; nothing in the repository's own build moves), with the three additions proposed there: the firmware names its library configuration in the ready: line and devtool.py boot warns on a mismatch; an upload command in the tool; the partition size check on the tool's image. Which items are kept was not decided separately: the coordinator's suggestion was all seven if the drawing is clean, the image without fat-cache if the drawing stutters. Still required before the candidate becomes the device's firmware: one drawing on it with the owner present, with /diagnostics motion queue figures read afterwards. The additions can be built before that.",
+      "attachments": []
+    }
+  ]
 }

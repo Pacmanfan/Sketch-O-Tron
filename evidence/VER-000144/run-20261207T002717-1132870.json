@@ -1,0 +1,214 @@
+{
+ "run_id": "20261207T002717-1132870",
+ "runner_version": 2,
+ "started_at": "2026-12-07T05:28:03.872488+00:00",
+ "wall_seconds": 46.9,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+ "changed": [
+  "docs/BUILD_AND_TEST.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/audits/memory-pipeline-audit.md",
+  "docs/decisions/ADR-000225-project-sdkconfig-candidate-build-isolated.md",
+  "docs/decisions/decisions.txt",
+  "docs/requirements/sketch_o_tron.md",
+  "evidence/evidence.txt",
+  "firmware/device_libraries.txt",
+  "firmware/devtool.py",
+  "firmware/sdk_build.py",
+  "firmware/src/library_set.h",
+  "firmware/src/main.cpp",
+  "firmware/tests/test_devtool.py",
+  "firmware/tests/test_sdk_build.py",
+  "requests/needs-review/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.json",
+  "requests/needs-review/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+  "requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.json",
+  "requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+  "work/active/WORK-000128-project-sdkconfig-an-isolated-candidate.md",
+  "work/needs-review/WORK-000128-project-sdkconfig-an-isolated-candidate.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "9e850c43046133be0bfc1e76395da76dd43b5bab",
+ "describe": "9e850c4",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 13,
+  "diff_sha256": "df7b4b2bcf1fd0f94287d21755caeb7bd0638f6ff451eb3dcc34c0321fdbea45",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "9e7f98adbf0ad993b80fec3786b5f97405693c4dd1e1ca1751db8b3b4277e9ae",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/req018-debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+ "request_fingerprint": "c64881a80ac530c4d8087aa3638da43353bb0b46a13036ced5a846fb311dffaf",
+ "request_code_paths": [
+  "firmware/device_libraries.txt",
+  "firmware/devtool.py",
+  "firmware/sdk_build.py",
+  "firmware/src/library_set.h",
+  "firmware/src/main.cpp",
+  "firmware/tests/test_devtool.py",
+  "firmware/tests/test_sdk_build.py"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.12093915208242834,
+   "wall": 0.12093915208242834,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 1.1826770538464189,
+   "wall": 1.1826770538464189,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2200665450654924,
+   "wall": 0.2200665450654924,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.3220964439678937,
+   "wall": 0.3220964439678937,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 45.67620742414147,
+   "wall": 45.67620742414147,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source firmware/device_libraries.txt (+6)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-1132870/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 1.18,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-1132870/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-1132870/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.32,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-1132870/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 45.68,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/17-1132870/005/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

@@ -1644,9 +1644,13 @@ rest is the image `all` as a whole, because no item ran alone.
 | all seven and the rebuild itself | free heap +10,612 at the first line of the start, +10,652 at idle, +11,868 with the access point on, +28.5 KB with the card mounted and the access point on; lowest free heap through the round's conversions 7,120 → 21,440; the phone's Lines conversion at full size instead of reduced; no restart, no failed allocation, nothing refused | undecided |
 
 "Kept" stays undecided for every item: the owner decides after a drawing on
-the candidate, and how an accepted set becomes the device's build is the
-owner's choice among the options of ADR-000225, item 5. Until then the
-default environment and the device's firmware are the ordinary ones.
+the candidate. How an accepted set becomes the device's build is decided
+(the owner, 2026-12-06: through `firmware/sdk_build.py`, ADR-000225 item 5,
+with the firmware naming its libraries in `ready:`, `devtool.py boot`
+warning when a board runs another set than `firmware/device_libraries.txt`
+names, and `sdk_build.py upload` writing the application only). Until a set
+is accepted that file says `stock`, and the default environment and the
+device's firmware are the ordinary ones.
 
 ### 16.11 A phone's browser session (REQ-CHAT-20261206-014, WORK-000133, ADR-000229): what it took, what it left, what was changed
 

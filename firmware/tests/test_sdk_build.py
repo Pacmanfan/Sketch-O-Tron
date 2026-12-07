@@ -9,17 +9,22 @@ Nothing here runs PlatformIO or needs the network: the library rebuild itself
 is run by hand (docs/BUILD_AND_TEST.md, "Candidate build with a project
 sdkconfig").
 """
+import argparse
 import configparser
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "firmware"))
 
+import flash_layout  # noqa: E402
 import sdk_build as sb  # noqa: E402
 
 
@@ -281,6 +286,340 @@ class Isolation(unittest.TestCase):
         sb.restore_arduino_packages(self.layout, say=lambda line: None)
         self.assertTrue(sb.stock_libraries(private_libs))
         self.assertEqual(read(os.path.join(private_libs, "esp32", "lib", "libx.a")), "x")
+
+
+# --------------------------------------------------------------------------
+# The owner's decision of 2026-12-06 (ADR-000225, item 5, option A with its
+# three additions): the firmware names its libraries, the tool writes an image
+# to the board itself and writes nothing but the application, and the image's
+# size is checked against its partition.
+# --------------------------------------------------------------------------
+
+BOARD_TABLE = ("nvs, data, nvs, 0x9000, 0x5000\nphy_init, data, phy, 0xe000, 0x1000\n"
+               "factory, app, factory, 0x10000, 0x280000\nlittlefs, data, littlefs, 0x290000, 0x170000\n")
+
+
+def sdkconfig_h(keys, extra=""):
+    """An sdkconfig.h with the options of every item: the item's values for `keys`, the framework's for the rest."""
+    values = {}
+    for item in sb.ITEMS:
+        values.update(item["expect"] if item["key"] in keys else item["stock"])
+    return "".join("#define %s %s\n" % (name, "1" if value == "y" else value) for name, value in values.items() if value is not None) + extra
+
+
+class Libraries(unittest.TestCase):
+    def test_names(self):
+        self.assertEqual(sb.library_name([]), "stock")
+        self.assertEqual(sb.library_name(sb.KEYS), "all")
+        self.assertEqual(sb.library_name(["bt", "sockets"]), "bt+sockets")
+        self.assertEqual(sb.variant_keys("stock"), [])
+        self.assertEqual(sb.variant_keys("none"), [])        # compiled again with the shipped settings: `stock` to the firmware
+        self.assertEqual(sb.variant_keys("all"), sb.KEYS)
+        self.assertEqual(sb.variant_keys("sockets+bt"), ["bt", "sockets"])
+        with self.assertRaises(sb.Refused):
+            sb.variant_keys("bluetooth")
+
+    def test_markers(self):
+        self.assertEqual(sb.library_marker([]), b"sot-libraries:;")
+        self.assertEqual(sb.library_marker(["sockets", "bt"]), b"sot-libraries: bt sockets;")
+        self.assertEqual(sb.library_marker(sb.KEYS), b"sot-libraries: " + " ".join(sb.KEYS).encode() + b";")
+        image = b"\xe9..." + sb.library_marker(["bt"]) + b"\0 other text sot-libraries: is named in a comment"
+        self.assertEqual(sb.image_markers(image), ["sot-libraries: bt;"])
+        self.assertEqual(sb.image_markers(b"\xe9 an image from before"), [])
+
+    def test_the_accepted_set_is_one_name_in_a_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "device_libraries.txt")
+            for text, name in (("# why\nstock\n", "stock"), ("all  # every item\n", "all"), ("\nsockets+bt\n", "bt+sockets"),
+                               ("+".join(sb.KEYS) + "\n", "all")):
+                write(path, text)
+                self.assertEqual(sb.read_accepted(path), name, text)
+            for text in ("", "# nothing\n", "stock\nall\n", "none\n", "bluetooth\n"):
+                write(path, text)
+                with self.assertRaises(sb.Refused, msg=text):
+                    sb.read_accepted(path)
+            with self.assertRaises(sb.Refused):
+                sb.read_accepted(os.path.join(tmp, "missing.txt"))
+
+    def test_the_devices_libraries_are_the_shipped_ones_until_the_owner_accepts_a_set(self):
+        # ADR-000225, items 4 and 5: the candidate becomes the device's
+        # firmware only after a drawing on it with the owner. Whoever changes
+        # firmware/device_libraries.txt changes this line with that record.
+        self.assertEqual(sb.read_accepted(), "stock")
+
+    @unittest.skipUnless(shutil.which("g++"), "no host compiler")
+    def test_the_firmware_names_what_the_tool_builds(self):
+        """firmware/src/library_set.h, compiled against each set's sdkconfig.h, gives the tool's name and marker."""
+        without_cache = [key for key in sb.KEYS if key != "fat-cache"]
+        cases = [([], ""), (sb.KEYS, ""), (without_cache, "")] + [([key], "") for key in sb.KEYS]
+        with tempfile.TemporaryDirectory() as tmp:
+            write(os.path.join(tmp, "probe.cpp"), '#include "library_set.h"\n#include <cstdio>\n'
+                                                  'int main() { std::printf("%s|%s", sot::libraryName(), sot::libraryMarker()); }\n')
+
+            def named(keys, extra=""):
+                write(os.path.join(tmp, "sdkconfig.h"), sdkconfig_h(keys, extra))
+                exe = os.path.join(tmp, "probe")
+                built = subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-I", tmp, "-I", os.path.join(ROOT, "firmware", "src"),
+                                        os.path.join(tmp, "probe.cpp"), "-o", exe], capture_output=True, text=True)
+                self.assertEqual(built.returncode, 0, built.stderr)
+                return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split("|")
+
+            for keys, extra in cases:
+                with self.subTest(keys=keys):
+                    name, marker = named(keys, extra)
+                    self.assertEqual(name, sb.library_name(keys))
+                    self.assertEqual(marker.encode(), sb.library_marker(keys))
+                    self.assertEqual(sb.image_markers(b"\xe9" + marker.encode() + b"\0"), [marker])
+            # settings that are neither the framework's nor an item's are not passed off as either
+            name, marker = named(["bt"], "#undef CONFIG_LWIP_MAX_SOCKETS\n#define CONFIG_LWIP_MAX_SOCKETS 8\n")
+            self.assertEqual((name, marker), ("bt+other", "sot-libraries: bt other;"))
+            name, marker = named([], "#undef CONFIG_ESP_TIMER_TASK_STACK_SIZE\n#define CONFIG_ESP_TIMER_TASK_STACK_SIZE 4096\n")
+            self.assertEqual((name, marker), ("other", "sot-libraries: other;"))
+
+    def test_the_header_knows_every_item_and_every_option(self):
+        header = read(os.path.join(ROOT, "firmware", "src", "library_set.h"))
+        for item in sb.ITEMS:
+            self.assertIn('"%s"' % item["key"], header)
+            for option in item["expect"]:
+                self.assertIn(option, header, item["key"])
+        self.assertEqual(header.count("#define SOT_LIB_ITEMS %d" % len(sb.ITEMS)), 1)
+
+    def test_the_ready_line_ends_with_the_name(self):
+        # firmware/devtool.py boot reads it there
+        main_cpp = read(os.path.join(ROOT, "firmware", "src", "main.cpp"))
+        self.assertTrue(re.search(r'"ready: [^"\n]*, libraries %s\\n"', main_cpp))
+        self.assertIn("sot::libraryName()", main_cpp)
+
+
+class Image(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.out = os.path.join(self.tmp.name, "out")
+        self.board_csv = os.path.join(self.tmp.name, "partitions.csv")
+        write(self.board_csv, BOARD_TABLE)
+
+    def image(self, size=2000000, marker=b"sot-libraries:;", table=BOARD_TABLE, first=b"\xe9"):
+        os.makedirs(self.out, exist_ok=True)
+        body = first + b"\0" * 64 + (marker + b"\0" if marker else b"")
+        with open(os.path.join(self.out, "firmware.bin"), "wb") as f:
+            f.write(body.ljust(size, b"\xff"))
+        if table:
+            with open(os.path.join(self.out, "partitions.bin"), "wb") as f:
+                f.write(flash_layout.build_binary(flash_layout.parse_csv(table)))
+        elif os.path.exists(os.path.join(self.out, "partitions.bin")):
+            os.remove(os.path.join(self.out, "partitions.bin"))
+
+    def check(self, variant="stock", board=True):
+        good, lines = sb.check_image(self.out, variant, board_csv=self.board_csv if board else None)
+        return good, "\n".join(lines)
+
+    def test_an_image_that_fits_and_names_its_libraries(self):
+        self.image()
+        good, text = self.check()
+        self.assertTrue(good, text)
+        self.assertIn("firmware.bin: 2000000 of 2621440 bytes of the application partition 'factory'", text)
+        self.assertIn("621440 bytes left", text)
+        self.assertIn("`libraries stock`", text)
+        self.image(marker=sb.library_marker(sb.KEYS))
+        good, text = self.check("all")
+        self.assertTrue(good, text)
+        self.assertIn("`libraries all`", text)
+        self.image()                                   # the rebuild alone has the shipped settings
+        self.assertTrue(self.check("none")[0])
+
+    def test_the_last_byte_that_fits_and_the_first_that_does_not(self):
+        self.image(size=0x280000)
+        self.assertTrue(self.check()[0])
+        self.image(size=0x280000 + 1)
+        good, text = self.check()
+        self.assertFalse(good)
+        self.assertIn("ERROR: firmware.bin is 2621441 bytes, 1 bytes more than", text)
+        self.assertFalse(self.check(board=False)[0])   # without the board's table too: the build's own check
+
+    def test_an_image_filed_under_other_libraries_is_refused(self):
+        self.image(marker=sb.library_marker([]))
+        good, text = self.check("all")
+        self.assertFalse(good)
+        self.assertIn('names its libraries as "sot-libraries:;"', text)
+        self.image(marker=sb.library_marker(sb.KEYS))
+        self.assertFalse(self.check("stock")[0])
+        self.image(marker=b"sot-libraries: bt other;")
+        self.assertFalse(self.check("bt")[0])
+
+    def test_an_image_from_before_the_marker_is_said_to_name_none(self):
+        self.image(marker=None)
+        good, text = self.check("all")
+        self.assertTrue(good, text)
+        self.assertIn("the image names none", text)
+
+    def test_what_is_not_an_application_image_is_refused(self):
+        self.image(first=b"\xaa")                      # a partition table begins with aa 50
+        good, text = self.check()
+        self.assertFalse(good)
+        self.assertIn("not an ESP32 application image", text)
+
+    def test_another_partition_table_than_the_boards_is_refused(self):
+        old_table = BOARD_TABLE.replace("0x280000", "0x200000").replace("0x290000, 0x170000", "0x210000, 0x1f0000")
+        self.image(size=1900000, table=old_table)
+        self.assertTrue(self.check(board=False)[0])    # it fits the table it was built with
+        good, text = self.check()
+        self.assertFalse(good)
+        self.assertIn("built for another partition table", text)
+        moved = BOARD_TABLE.replace("factory, app, factory, 0x10000", "factory, app, factory, 0x20000")
+        self.image(size=1900000, table=moved)
+        good, text = self.check(board=False)
+        self.assertFalse(good)
+        self.assertIn("this tool writes at 0x10000 only", text)
+
+    def test_without_its_partition_table_the_size_is_not_taken_on_trust(self):
+        self.image(table=None)
+        good, text = self.check()
+        self.assertFalse(good)
+        self.assertIn("the image's size is not checked", text)
+
+
+class Upload(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        base = os.path.realpath(self.tmp.name)
+        self.core = os.path.join(base, ".platformio")
+        write(os.path.join(self.core, "penv", "bin", "esptool"), "")
+        self.layout = sb.Layout(root=ROOT, sdk_dir=os.path.join(base, "sdk"), source_core=self.core)
+        self.accepted = os.path.join(base, "device_libraries.txt")
+        write(self.accepted, "stock\n")
+        patch = mock.patch.object(sb, "ACCEPTED_FILE", self.accepted)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.calls = []
+        self.said = []
+
+    def built(self, variant, keys, size=2000000):
+        out = os.path.join(self.layout.out, "worktree", variant)
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "firmware.bin"), "wb") as f:
+            f.write((b"\xe9" + sb.library_marker(keys) + b"\0").ljust(size, b"\xff"))
+        shutil.copy(os.path.join(out, "firmware.bin"), os.path.join(out, "firmware.factory.bin"))
+        with open(os.path.join(out, "partitions.bin"), "wb") as f:
+            f.write(flash_layout.build_binary(flash_layout.read_csv(os.path.join(ROOT, "firmware", "partitions.csv"))))
+        return os.path.join(out, "firmware.bin")
+
+    def upload(self, variant="accepted", busy=0, esptool=0, **options):
+        def call(command):
+            self.calls.append(list(command))
+            return busy if command[-1] == "busy" else esptool
+        args = argparse.Namespace(source="worktree", variant=variant, no_answer=options.get("no_answer", False), dry_run=options.get("dry_run", False))
+        return sb.cmd_upload(args, self.layout, call=call, say=self.said.append)
+
+    def text(self):
+        return "\n".join(self.said)
+
+    def test_the_command_writes_one_file_at_0x10000(self):
+        command = sb.upload_command("esptool", "/dev/ttyUSB0", "/x/out/all/firmware.bin")
+        self.assertEqual(command, ["esptool", "--chip", "esp32", "--port", "/dev/ttyUSB0", "--baud", "460800",
+                                   "write-flash", "0x10000", "/x/out/all/firmware.bin"])
+        self.assertIs(sb.only_the_application(command), command)
+
+    def test_anything_else_is_refused(self):
+        base = ["esptool", "--chip", "esp32", "--port", "/dev/ttyUSB0", "write-flash"]
+        for rest in (["0", "/x/firmware.factory.bin"],                                    # would overwrite the settings at 0x9000
+                     ["0x0", "/x/firmware.bin"],
+                     ["0x1000", "/x/bootloader.bin", "0x10000", "/x/firmware.bin"],       # as `pio run -t upload` does
+                     ["0x8000", "/x/partitions.bin"],
+                     ["0x10000", "/x/firmware.factory.bin"],
+                     ["0x10000", "/x/firmware.bin", "0x290000", "/x/littlefs.bin"],
+                     ["0x290000", "/x/firmware.bin"],
+                     ["--erase-all", "0x10000", "/x/firmware.bin"],
+                     ["0x10000"], []):
+            with self.subTest(rest=rest):
+                with self.assertRaises(sb.Refused):
+                    sb.only_the_application(base + rest)
+        for command in (["esptool", "erase-flash"], ["esptool", "erase_flash"], ["esptool", "read-flash", "0", "0x400000", "x.bin"],
+                        ["esptool", "write-flash", "0x10000", "a/firmware.bin", "write-flash", "0x10000", "b/firmware.bin"]):
+            with self.subTest(command=command):
+                with self.assertRaises(sb.Refused):
+                    sb.only_the_application(command)
+
+    def test_an_idle_board_gets_the_accepted_image(self):
+        image = self.built("stock", [])
+        self.assertEqual(self.upload(), 0, self.text())
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(self.calls[0][1:], [os.path.join(ROOT, "firmware", "devtool.py"), "busy"])      # asked first
+        self.assertEqual(self.calls[1][-3:], ["write-flash", "0x10000", image])
+        self.assertEqual(self.calls[1][0], os.path.join(self.core, "penv", "bin", "esptool"))
+        self.assertIn("devtool.py boot", self.text())
+        self.assertIn("`libraries stock`", self.text())
+        self.assertNotIn("NOTE:", self.text())
+
+    def test_a_board_in_use_is_never_written_to(self):
+        self.built("stock", [])
+        for options in ({}, {"no_answer": True}):
+            self.calls.clear()
+            with self.assertRaises(sb.Refused) as refusal:
+                self.upload(busy=1, **options)
+            self.assertIn("in use", str(refusal.exception))
+            self.assertEqual([c[-1] for c in self.calls], ["busy"])
+
+    def test_a_board_that_does_not_answer_counts_as_in_use_unless_it_is_known_not_to_run(self):
+        self.built("stock", [])
+        with self.assertRaises(sb.Refused) as refusal:
+            self.upload(busy=2)
+        self.assertIn("--no-answer", str(refusal.exception))
+        self.assertEqual([c[-1] for c in self.calls], ["busy"])
+        self.calls.clear()
+        self.assertEqual(self.upload(busy=2, no_answer=True), 0)
+        self.assertEqual(len(self.calls), 2)
+        self.calls.clear()
+        with self.assertRaises(sb.Refused):              # the helper itself failed: nothing is known
+            self.upload(busy=3, no_answer=True)
+        self.assertEqual([c[-1] for c in self.calls], ["busy"])
+
+    def test_a_candidate_is_written_with_a_note_while_another_set_is_accepted(self):
+        image = self.built("all", sb.KEYS)
+        self.assertEqual(self.upload("all"), 0, self.text())
+        self.assertEqual(self.calls[1][-3:], ["write-flash", "0x10000", image])
+        self.assertIn("NOTE: the device's firmware is to have the libraries `stock`", self.text())
+        self.assertIn("this image has `all`", self.text())
+        # once the owner has accepted it, it is what `upload` writes by itself
+        write(self.accepted, "all\n")
+        self.said.clear()
+        self.calls.clear()
+        self.assertEqual(self.upload(), 0, self.text())
+        self.assertEqual(self.calls[1][-1], image)
+        self.assertNotIn("NOTE:", self.text())
+
+    def test_an_image_that_fails_its_checks_is_not_written(self):
+        self.built("all", [])                            # filed under `all`, compiled against the shipped libraries
+        with self.assertRaises(sb.Refused):
+            self.upload("all")
+        self.built("stock", [], size=0x280000 + 4096)    # larger than the application partition
+        with self.assertRaises(sb.Refused):
+            self.upload("stock")
+        with self.assertRaises(sb.Refused) as refusal:   # not built at all
+            self.upload("bt")
+        self.assertIn("build --items bt", str(refusal.exception))
+        self.assertEqual(self.calls, [])                 # the board was not even asked
+
+    def test_a_dry_run_touches_nothing(self):
+        image = self.built("stock", [])
+        self.assertEqual(self.upload(dry_run=True), 0)
+        self.assertEqual(self.calls, [])
+        self.assertIn("write-flash 0x10000 " + image, self.text())
+
+    def test_a_failed_write_is_reported(self):
+        self.built("stock", [])
+        self.assertEqual(self.upload(esptool=2), 1)
+        self.assertIn("FAIL: esptool ended with 2", self.text())
+
+    def test_building_the_accepted_set(self):
+        # `stock` is not a set the rebuild makes: said before anything is prepared
+        args = argparse.Namespace(items="accepted", source="worktree", rebuild=False, verbose=False)
+        with mock.patch.object(sb, "check_isolation"), mock.patch.object(sb, "prepare_core") as prepare:
+            with self.assertRaises(sb.Refused) as refusal:
+                sb.cmd_build(args, self.layout)
+            self.assertIn("`stock`", str(refusal.exception))
+            prepare.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,90 @@
+test_cmd_and_api_leave_the_board_running (test_devtool.Commands.test_cmd_and_api_leave_the_board_running) ... ok
+test_force_restarts_a_board_in_use (test_devtool.Commands.test_force_restarts_a_board_in_use) ... ok
+test_fresh_raises_for_scripts (test_devtool.Commands.test_fresh_raises_for_scripts) ... ok
+test_restarting_commands_refuse_while_the_board_is_in_use (test_devtool.Commands.test_restarting_commands_refuse_while_the_board_is_in_use) ... ok
+test_restarting_commands_restart_an_idle_board_once (test_devtool.Commands.test_restarting_commands_restart_an_idle_board_once) ... ok
+test_busy_reports_with_an_exit_code_and_leaves_the_board_running (test_devtool.InUse.test_busy_reports_with_an_exit_code_and_leaves_the_board_running) ... ok
+test_what_counts_as_in_use (test_devtool.InUse.test_what_counts_as_in_use) ... ok
+test_a_board_with_other_libraries_is_warned_about (test_devtool.Libraries.test_a_board_with_other_libraries_is_warned_about) ... ok
+test_boot_ends_with_the_line (test_devtool.Libraries.test_boot_ends_with_the_line) ... ok
+test_the_accepted_set_comes_from_the_repositorys_file (test_devtool.Libraries.test_the_accepted_set_comes_from_the_repositorys_file) ... ok
+test_the_name_is_read_from_the_ready_line (test_devtool.Libraries.test_the_name_is_read_from_the_ready_line) ... ok
+test_what_cannot_be_checked_is_said_and_never_passed (test_devtool.Libraries.test_what_cannot_be_checked_is_said_and_never_passed) ... ok
+test_a_restart_caused_by_the_open_is_noticed (test_devtool.LineHandling.test_a_restart_caused_by_the_open_is_noticed) ... ok
+test_connecting_and_closing_leave_the_board_running (test_devtool.LineHandling.test_connecting_and_closing_leave_the_board_running) ... ok
+test_open_asserts_both_lines_and_nothing_else (test_devtool.LineHandling.test_open_asserts_both_lines_and_nothing_else) ... ok
+test_open_port_with_pyserial_itself (test_devtool.LineHandling.test_open_port_with_pyserial_itself) ... ok
+test_reset_circuit (test_devtool.LineHandling.test_reset_circuit) ... ok
+test_reset_is_one_pulse_on_dtr_with_rts_asserted (test_devtool.LineHandling.test_reset_is_one_pulse_on_dtr_with_rts_asserted) ... ok
+test_reset_starts_the_firmware_from_any_line_state (test_devtool.LineHandling.test_reset_starts_the_firmware_from_any_line_state) ... ok
+test_the_lines_are_driven_in_one_place (test_devtool.LineHandling.test_the_lines_are_driven_in_one_place) ... ok
+test_the_old_open_restarted_the_board (test_devtool.LineHandling.test_the_old_open_restarted_the_board) ... ok
+test_a_backup_without_a_partition_table_is_refused (test_flash_layout.Migration.test_a_backup_without_a_partition_table_is_refused) ... ok
+test_a_truncated_backup_is_refused (test_flash_layout.Migration.test_a_truncated_backup_is_refused) ... ok
+test_every_file_but_the_scratch_files_moves_to_the_new_partition_unchanged (test_flash_layout.Migration.test_every_file_but_the_scratch_files_moves_to_the_new_partition_unchanged) ... ok
+test_the_command_line_writes_the_image (test_flash_layout.Migration.test_the_command_line_writes_the_image) ... ok
+test_littlefs_takes_the_rest_of_the_4_mb_flash_and_keeps_room_for_scratch (test_flash_layout.PartitionTable.test_littlefs_takes_the_rest_of_the_4_mb_flash_and_keeps_room_for_scratch) ... ok
+test_number_forms_of_the_csv (test_flash_layout.PartitionTable.test_number_forms_of_the_csv) ... ok
+test_the_application_partition_has_the_room_adr_000214_decided (test_flash_layout.PartitionTable.test_the_application_partition_has_the_room_adr_000214_decided) ... ok
+test_the_binary_table_round_trips (test_flash_layout.PartitionTable.test_the_binary_table_round_trips) ... ok
+test_the_table_is_aligned_and_has_no_overlap (test_flash_layout.PartitionTable.test_the_table_is_aligned_and_has_no_overlap) ... ok
+test_a_damaged_settings_file_is_refused (test_flash_layout.SettingsFallback.test_a_damaged_settings_file_is_refused) ... ok
+test_each_category_is_one_console_command_under_the_line_limit (test_flash_layout.SettingsFallback.test_each_category_is_one_console_command_under_the_line_limit) ... ok
+test_an_image_larger_than_the_partition_fails_with_the_excess (test_flash_layout.SizeCheck.test_an_image_larger_than_the_partition_fails_with_the_excess) ... ok
+test_an_image_that_fits_reports_the_usage_and_what_is_left (test_flash_layout.SizeCheck.test_an_image_that_fits_reports_the_usage_and_what_is_left) ... ok
+test_exactly_full_fits (test_flash_layout.SizeCheck.test_exactly_full_fits) ... ok
+test_the_command_line_exit_codes (test_flash_layout.SizeCheck.test_the_command_line_exit_codes) ... ok
+test_without_a_factory_partition_the_smallest_ota_slot_counts (test_flash_layout.SizeCheck.test_without_a_factory_partition_the_smallest_ota_slot_counts) ... ok
+test_an_image_filed_under_other_libraries_is_refused (test_sdk_build.Image.test_an_image_filed_under_other_libraries_is_refused) ... ok
+test_an_image_from_before_the_marker_is_said_to_name_none (test_sdk_build.Image.test_an_image_from_before_the_marker_is_said_to_name_none) ... ok
+test_an_image_that_fits_and_names_its_libraries (test_sdk_build.Image.test_an_image_that_fits_and_names_its_libraries) ... ok
+test_another_partition_table_than_the_boards_is_refused (test_sdk_build.Image.test_another_partition_table_than_the_boards_is_refused) ... ok
+test_the_last_byte_that_fits_and_the_first_that_does_not (test_sdk_build.Image.test_the_last_byte_that_fits_and_the_first_that_does_not) ... ok
+test_what_is_not_an_application_image_is_refused (test_sdk_build.Image.test_what_is_not_an_application_image_is_refused) ... ok
+test_without_its_partition_table_the_size_is_not_taken_on_trust (test_sdk_build.Image.test_without_its_partition_table_the_size_is_not_taken_on_trust) ... ok
+test_a_rebuild_in_the_wrong_place_is_noticed (test_sdk_build.Isolation.test_a_rebuild_in_the_wrong_place_is_noticed) ... ok
+test_refuses_a_build_directory_git_would_commit (test_sdk_build.Isolation.test_refuses_a_build_directory_git_would_commit) ... ok
+test_refuses_the_repository_as_the_project (test_sdk_build.Isolation.test_refuses_the_repository_as_the_project) ... ok
+test_refuses_the_shared_directory_as_the_private_one (test_sdk_build.Isolation.test_refuses_the_shared_directory_as_the_private_one) ... ok
+test_the_default_layout_is_accepted (test_sdk_build.Isolation.test_the_default_layout_is_accepted) ... ok
+test_the_environment_names_one_core_directory_only (test_sdk_build.Isolation.test_the_environment_names_one_core_directory_only) ... ok
+test_the_private_copy_names_itself (test_sdk_build.Isolation.test_the_private_copy_names_itself) ... ok
+test_the_shadow_project_has_the_commit_and_no_desktop_cmake_file (test_sdk_build.Isolation.test_the_shadow_project_has_the_commit_and_no_desktop_cmake_file) ... ok
+test_every_item_changes_what_the_framework_ships (test_sdk_build.Items.test_every_item_changes_what_the_framework_ships) ... ok
+test_no_items_still_starts_the_rebuild (test_sdk_build.Items.test_no_items_still_starts_the_rebuild) ... ok
+test_selection (test_sdk_build.Items.test_selection) ... ok
+test_variant_names (test_sdk_build.Items.test_variant_names) ... ok
+test_windows_hold_two_segments (test_sdk_build.Items.test_windows_hold_two_segments) ... ok
+test_markers (test_sdk_build.Libraries.test_markers) ... ok
+test_names (test_sdk_build.Libraries.test_names) ... ok
+test_the_accepted_set_is_one_name_in_a_file (test_sdk_build.Libraries.test_the_accepted_set_is_one_name_in_a_file) ... ok
+test_the_devices_libraries_are_the_shipped_ones_until_the_owner_accepts_a_set (test_sdk_build.Libraries.test_the_devices_libraries_are_the_shipped_ones_until_the_owner_accepts_a_set) ... ok
+test_the_firmware_names_what_the_tool_builds (test_sdk_build.Libraries.test_the_firmware_names_what_the_tool_builds)
+firmware/src/library_set.h, compiled against each set's sdkconfig.h, gives the tool's name and marker. ... ok
+test_the_header_knows_every_item_and_every_option (test_sdk_build.Libraries.test_the_header_knows_every_item_and_every_option) ... ok
+test_the_ready_line_ends_with_the_name (test_sdk_build.Libraries.test_the_ready_line_ends_with_the_name) ... ok
+test_chosen_items_are_wanted_and_the_others_must_be_stock (test_sdk_build.Settings.test_chosen_items_are_wanted_and_the_others_must_be_stock) ... ok
+test_differences_tell_switched_off_from_gone (test_sdk_build.Settings.test_differences_tell_switched_off_from_gone) ... ok
+test_parse (test_sdk_build.Settings.test_parse) ... ok
+test_the_header_writes_y_as_1 (test_sdk_build.Settings.test_the_header_writes_y_as_1) ... ok
+test_refuses_an_ini_that_already_rebuilds (test_sdk_build.ShadowIni.test_refuses_an_ini_that_already_rebuilds) ... ok
+test_the_repository_has_no_environment_that_rebuilds_the_libraries (test_sdk_build.ShadowIni.test_the_repository_has_no_environment_that_rebuilds_the_libraries) ... ok
+test_the_section_reaches_platformio_whole (test_sdk_build.ShadowIni.test_the_section_reaches_platformio_whole) ... ok
+test_without_the_sector_item_the_flags_are_the_base_environments (test_sdk_build.ShadowIni.test_without_the_sector_item_the_flags_are_the_base_environments) ... ok
+test_a_board_in_use_is_never_written_to (test_sdk_build.Upload.test_a_board_in_use_is_never_written_to) ... ok
+test_a_board_that_does_not_answer_counts_as_in_use_unless_it_is_known_not_to_run (test_sdk_build.Upload.test_a_board_that_does_not_answer_counts_as_in_use_unless_it_is_known_not_to_run) ... ok
+test_a_candidate_is_written_with_a_note_while_another_set_is_accepted (test_sdk_build.Upload.test_a_candidate_is_written_with_a_note_while_another_set_is_accepted) ... ok
+test_a_dry_run_touches_nothing (test_sdk_build.Upload.test_a_dry_run_touches_nothing) ... ok
+test_a_failed_write_is_reported (test_sdk_build.Upload.test_a_failed_write_is_reported) ... ok
+test_an_idle_board_gets_the_accepted_image (test_sdk_build.Upload.test_an_idle_board_gets_the_accepted_image) ... ok
+test_an_image_that_fails_its_checks_is_not_written (test_sdk_build.Upload.test_an_image_that_fails_its_checks_is_not_written) ... ok
+test_anything_else_is_refused (test_sdk_build.Upload.test_anything_else_is_refused) ... ok
+test_building_the_accepted_set (test_sdk_build.Upload.test_building_the_accepted_set) ... ok
+test_the_command_writes_one_file_at_0x10000 (test_sdk_build.Upload.test_the_command_writes_one_file_at_0x10000) ... ok
+
+----------------------------------------------------------------------
+Ran 82 tests in 1.637s
+
+OK
+ERROR: firmware.bin is 2621441 bytes, 1 bytes more than the 2621440-byte application partition 'factory' (0x280000 bytes at 0x10000). It would not boot, and flashing it would overwrite the start of LittleFS. Make room (firmware/partitions.csv, ADR-000214) or trim the code.
+firmware.bin: 1000 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (0.0 %), 2620440 bytes left

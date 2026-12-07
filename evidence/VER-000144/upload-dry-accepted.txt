@@ -1,0 +1,5 @@
+firmware.bin: 2216240 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (84.5 %), 405200 bytes left
+libraries: the image names them as its variant does ("sot-libraries:;"; `ready:` will say `libraries stock`)
+sdk_build: --dry-run, the board is not asked and nothing is written. It would run:
+  ~/.platformio/penv/bin/esptool --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash 0x10000 build/sdk/out/worktree/stock/firmware.bin
+exit 0

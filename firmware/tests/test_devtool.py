@@ -394,5 +394,65 @@ class Commands(DevtoolCase):
         self.assertEqual(r.board.restarts, 1)
 
 
+class Libraries(DevtoolCase):
+    """`boot` says which libraries the firmware that started was built with,
+    and warns when they are not the device's (ADR-000225: `pio run -t upload`
+    always writes the firmware with the shipped ones)."""
+    READY = "ready: free heap 139404, largest block 57332, min free 107884, loop stack never used 5236 of 8192"
+
+    def test_the_name_is_read_from_the_ready_line(self):
+        for name in ("stock", "all", "fat-sector+bt+lwip-windows+sockets+timer-stack+event-stack", "bt+other"):
+            self.assertEqual(devtool.libraries_named("storage: LittleFS mounted\r\n" + self.READY + ", libraries " + name + "\r\n"), name)
+        self.assertEqual(devtool.libraries_named(self.READY + "\r\n"), "")            # a firmware from before it named them
+        self.assertEqual(devtool.libraries_named("ready: Sketch-O-Tron\r\n"), "")
+        self.assertIsNone(devtool.libraries_named("rst:0x1 (POWERON_RESET)\r\nGuru Meditation Error\r\n"))
+        # a board that started twice within the log: the firmware running now counts
+        twice = self.READY + ", libraries all\r\nrst:0xc (SW_CPU_RESET)\r\n" + self.READY + ", libraries stock\r\n"
+        self.assertEqual(devtool.libraries_named(twice), "stock")
+
+    def test_a_board_with_other_libraries_is_warned_about(self):
+        log = self.READY + ", libraries all\r\n"
+        self.assertEqual(devtool.library_check(log, "all"), (False, "libraries: `all`, as the device's firmware is to have (firmware/device_libraries.txt)"))
+        warned, line = devtool.library_check(log, "stock")
+        self.assertTrue(warned)
+        self.assertTrue(line.startswith("WARNING: this board runs a firmware built with the libraries `all`; the device's firmware is to have `stock`"))
+        self.assertIn("sdk_build.py upload", line)
+        warned, line = devtool.library_check(self.READY + ", libraries stock\r\n", "all")   # after `pio run -t upload`
+        self.assertTrue(warned)
+        self.assertIn("libraries `stock`; the device's firmware is to have `all`", line)
+
+    def test_what_cannot_be_checked_is_said_and_never_passed(self):
+        for log, accepted, problem, expect in ((self.READY + "\r\n", "stock", None, "does not name its libraries"),
+                                               ("rst:0x1\r\n", "stock", None, "the log has no `ready:` line"),
+                                               (self.READY + ", libraries stock\r\n", None, "the file is missing", "the file is missing")):
+            warned, line = devtool.library_check(log, accepted, problem)
+            self.assertTrue(warned, line)
+            self.assertTrue(line.startswith("WARNING:"), line)
+            self.assertIn(expect, line)
+
+    def test_the_accepted_set_comes_from_the_repositorys_file(self):
+        accepted, problem = devtool.accepted_libraries()
+        self.assertIsNone(problem)
+        self.assertEqual(accepted, "stock")              # ADR-000225: until the owner has accepted a set
+        accepted, problem = devtool.accepted_libraries(os.path.join(HERE, "no-such-file.txt"))
+        self.assertIsNone(accepted)
+        self.assertIn("cannot be read", problem)
+
+    def test_boot_ends_with_the_line(self):
+        self.rig(status("completed"))
+        code, out = self.run_main("boot", "0.05")       # the rig's board is a firmware from before
+        self.assertEqual(code, 0, out)
+        self.assertIn("ready: Sketch-O-Tron", out)
+        self.assertTrue(out.rstrip().splitlines()[-1].startswith("WARNING: this firmware does not name its libraries"), out)
+        for name, expect in (("stock", "libraries: `stock`, as the device's firmware is to have"),
+                             ("all", "WARNING: this board runs a firmware built with the libraries `all`")):
+            text = BOOT_TEXT.replace(b"ready: Sketch-O-Tron", (self.READY + ", libraries " + name).encode())
+            with mock.patch(__name__ + ".BOOT_TEXT", text):
+                self.rig(status("completed"))
+                code, out = self.run_main("boot", "0.05")
+            self.assertEqual(code, 0, out)               # a warning: the board did start
+            self.assertTrue(out.rstrip().splitlines()[-1].startswith(expect), out)
+
+
 if __name__ == "__main__":
     unittest.main()
