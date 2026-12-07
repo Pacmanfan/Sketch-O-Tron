@@ -9,11 +9,15 @@
 #include <new>
 #include <set>
 
+#include <fcntl.h>
+#include <unistd.h>
+
 #include "alloc_track.h"
 #include "application/app.h"
 #include "application/pipeline.h"
 #include "common/arena.h"
 #include "common/util.h"
+#include "configuration/settings.h"
 #include "drawing/line_drawing.h"
 #include "drawing/planner.h"
 #include "drawing/stroke_store.h"
@@ -944,26 +948,114 @@ struct ModelRun {
 // application (display buffer, the motion tasks' stacks, the touchscreen's
 // preview, the card driver, the rest in small pieces) is added so that the
 // idle figures are the board's (free about 80 KB).
-struct ModelOn {
-    ModelOn(const size_t* regions, int n) { heapModelBegin(regions, n); }
-    ~ModelOn() { heapModelEnd(); }
+//
+// What the model's heap is asked for is the board's, never the host's
+// (REQ-CHAT-20261206-012). Two things of the host used to be in it, and a
+// case passed or failed by them: with a scratch directory whose path was 68
+// to 74 characters long (a copy of the tree at a path of 41 to 47 characters
+// and a seven-digit process id) the Picture screen's buffer of
+// memory_line_drawings_go_through_an_access_point_cycle found no place when
+// the case ran after another one; in the repository's own directory, or
+// alone, it found one.
+//
+// * The host directory. PosixFileSystem makes a string of its root and the
+//   path for every operation, and the model's stores had the scratch
+//   directory as their root: the source tree's path and the process id. The
+//   board's file system layer does make such a string (Arduino's VFS:
+//   malloc(strlen(mount point) + strlen(path) + 1) for every operation), but
+//   of "/littlefs" or "/sd" and the path. So the model's run works in its
+//   scratch directory (ModelDir) and its stores' roots are relative names as
+//   long as the board's mount points: the strings are the board's size, and
+//   neither the tree's place nor the process id reaches the model.
+// * The tables the application makes once, on first use, and keeps for the
+//   life of the process (the line tiers, the built-in pictures, the looks,
+//   the built-in profiles: six blocks, about 4 KB). The first model a
+//   process ran had them in its heap, every later one did not, so a case's
+//   heap depended on whether another had run before it. They are made
+//   before the model starts (ModelOn), for every run alike; on the board
+//   they are part of what it holds when idle, which the model fills up to
+//   the board's idle figure anyway (`rest` below).
+//
+// ModelOn checks at its end that nothing made on the model's heap is still
+// held (a table made on first use would be), and
+// memory_the_model_is_the_same_wherever_the_tree_is_and_whatever_ran_before
+// that two scratch directories of different lengths, and a first and a
+// second run, ask the model for the same blocks at the same places.
+const char* const kModelInternal = "_littlefs";   // as long as the board's "/littlefs"
+const char* const kModelCard = "_sd";             // as long as the board's "/sd"
+// The run's scratch directory, emptied, as the process's working directory
+// until the run ends.
+struct ModelDir {
+    std::string path;
+    int back = -1;
+    bool entered = false;
+    explicit ModelDir(const std::string& name) : path(scratchDir(name)) {
+        back = open(".", O_RDONLY | O_DIRECTORY);
+        entered = back >= 0 && chdir(path.c_str()) == 0;
+    }
+    ~ModelDir() {
+        if (back < 0) return;
+        if (entered && fchdir(back) != 0) fail(__FILE__, __LINE__, "the working directory could not be restored after the model's run");
+        close(back);
+    }
+    ModelDir(const ModelDir&) = delete;
+    ModelDir& operator=(const ModelDir&) = delete;
 };
+// The application's tables that are made once, on first use, for the life of
+// the process.
+void makeProcessTables() {
+    (void)lineTiers();
+    (void)sampleArtworks();
+    (void)looks();
+    (void)builtinProfiles();
+    (void)builtinMachineProfiles();
+    (void)isRetiredLookKey("");
+}
+struct ModelOn {
+    ModelOn(const size_t* regions, int n) {
+        makeProcessTables();
+        heapModelBegin(regions, n);
+    }
+    ~ModelOn() {
+        // Everything the run made on the model's heap has been given back by
+        // now (the lab's own copies of notes and messages are in strings
+        // made before the model started). A block still held is something
+        // made for the life of the process: add it to makeProcessTables().
+        // Not checked after another failure, whose message is such a block.
+        size_t bytes = 0;
+        const size_t held = heapModelUsed(&bytes);
+        if (held && !currentFailed()) {
+            heapModelListUsed("at the model's end");
+            fail(__FILE__, __LINE__, std::to_string(held) + " block(s), " + std::to_string(bytes) + " bytes, made on the model's heap are still held at its end");
+        }
+        heapModelEnd();
+    }
+};
+// The lab's copy of a status, in the string made before the model started
+// (reserved by the caller; a longer message is cut to its room).
+void keepStatus(Status& to, const Status& from) {
+    to.code = from.code;
+    to.message.assign(from.message, 0, std::min(from.message.size(), to.message.capacity()));
+}
 // `splitTo` > 0: the heap as the board left it after the access point was
 // on and off again (tmp/memtest/after-4c69a81.log: 85,744 free, the largest
 // block 26,612): free memory in pieces of that size, kept apart by small
 // blocks that stay.
 // `svg`: the picture is this SVG line drawing (a vector artwork) instead of a photograph.
 // `wifi`: the access point is reported on (the heap's figures stay the given ones).
+// `scratch`: the name of the run's scratch directory (under tmp/tests of the
+// source tree, with the process id); nothing in the model depends on it.
 void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_t* idleLargest, std::vector<ModelRun>& runs, size_t splitTo = 0,
-                   const std::string* svg = nullptr, bool wifi = false) {
-    const std::string root = scratchDir("memmodel");
-    (void)system(("rm -rf '" + root + "' && mkdir -p '" + root + "/int' '" + root + "/card'").c_str());
+                   const std::string* svg = nullptr, bool wifi = false, const char* scratch = "memmodel") {
     runs.clear();
     runs.reserve(order.size());
     for (const auto& n : order) {
         runs.push_back(ModelRun{n, Status::Ok()});
         runs.back().note.reserve(400);   // made before the model starts: the lab's copy of a note takes nothing from the model's heap
+        runs.back().status.message.reserve(400);   // nor does its copy of a message (keepStatus)
     }
+    ModelDir dir(scratch);
+    REQUIRE(dir.entered);
     int picW = 160, picH = 160;   // lab knob SOT_MEMLAB_PICTURE=<w>x<h>: another photograph's size (the board's F-1 Jet is 3:2)
     if (const char* pic = getenv("SOT_MEMLAB_PICTURE")) {
         picW = std::max(16, atoi(pic));
@@ -987,8 +1079,8 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
     const size_t regions[] = {6560, 56160, 57440, 15072, 113840};
     ModelOn model(regions, 5);
     {
-        PosixFileSystem fs(root + "/int");
-        CardFs card(root + "/card");
+        PosixFileSystem fs(kModelInternal);
+        CardFs card(kModelCard);
         DesktopClock clock(true);
         ModelSystem sys;
         StackRunner runner;
@@ -1120,7 +1212,7 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
                     ApiResponse resp = api.handle(req);
                     resp.materialize();
                     Json j;
-                    if (resp.status != 201) r.status = makeError(ErrorCode::IoError, "upload: HTTP " + std::to_string(resp.status) + " " + resp.body);
+                    if (resp.status != 201) keepStatus(r.status, makeError(ErrorCode::IoError, "upload: HTTP " + std::to_string(resp.status) + " " + resp.body));
                     else if (Json::parse(resp.body, j)) uploadedId = j.get("id").asString("");
                 }
                 heapModelSetTag(0);
@@ -1136,7 +1228,7 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
                 continue;
             }
             if (r.name == "pick:upload" || r.name == "pick:start") {
-                r.status = app->selectArtwork(r.name == "pick:upload" ? uploadedId : meta.id);
+                keepStatus(r.status, app->selectArtwork(r.name == "pick:upload" ? uploadedId : meta.id));
                 r.freeAfter = heapModelFree();
                 r.largestAfter = heapModelLargest();
                 r.cardAfter = true;
@@ -1152,9 +1244,9 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
                 REQUIRE(li >= 0);
                 int choice[kLookControls];
                 lookStartChoices(looks()[li], choice);
-                r.status = app->setWorkingSettings(applyLook(looks()[li], app->workspace().settings, choice, meta.isVector()));
+                keepStatus(r.status, app->setWorkingSettings(applyLook(looks()[li], app->workspace().settings, choice, meta.isVector())));
             } else {
-                r.status = app->applyProfile(r.name);
+                keepStatus(r.status, app->applyProfile(r.name));
             }
             heapResetPeak();
             heapModelResetLowest();
@@ -1163,14 +1255,14 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             static uint32_t conversions = 0;
             const uint32_t convTag = 0x80000000u + ++conversions;   // the main loop's part (the task's is the runner's)
             heapModelSetTag(convTag);
-            if (r.status.ok()) r.status = app->startProcessing(true);
+            if (r.status.ok()) keepStatus(r.status, app->startProcessing(true));
             heapModelSetTag(0);
             r.lowestFree = heapModelLowest();
             r.arena = app->scratch().lastCapacity() != arenasBefore || app->scratch().peak() ? app->scratch().lastCapacity() : 0;
             r.arenaPeak = app->scratch().peak();
             const size_t took = heapPeak() - before;
             r.heapBeside = took > r.arena + 12 * 1024 ? took - r.arena - 12 * 1024 : 0;
-            if (r.status.ok()) r.status = app->processingStatus();
+            if (r.status.ok()) keepStatus(r.status, app->processingStatus());
             const Workspace& ws = app->workspace();
             if (r.status.ok()) {
                 const size_t at = ws.note.find("tier ");
@@ -1211,7 +1303,8 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
 }
 void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>& runs) {
     if (!getenv("SOT_MEMLAB")) return;
-    printf("LAB model %s, idle: largest %zu\n", what, idleLargest);
+    // The history is the last model's: printRuns follows its run.
+    printf("LAB model %s, idle: largest %zu, history %016llx\n", what, idleLargest, static_cast<unsigned long long>(heapModelHistory()));
     for (const auto& r : runs)
         printf("LAB model %-20s %-28.28s tier %d width %3d | arena %5zu peak %5zu, heap beside %5zu, lowest free %6zu | after: free %6zu largest %6zu card %s, "
                "left by the task %zu (%zu B), kept %zu (%zu B)%s\n",
@@ -1244,6 +1337,56 @@ TEST(memory_lab_runs_a_given_sequence_on_the_model) {
     std::vector<ModelRun> runs;
     boardSequence(order, getenv("SOT_MEMLAB_IDLE") ? static_cast<size_t>(atoi(getenv("SOT_MEMLAB_IDLE"))) : 80 * 1024, &idleLargest, runs);
     printRuns(spec, idleLargest, runs);
+}
+
+// What the model is asked for is the board's, never the host's
+// (REQ-CHAT-20261206-012; ModelDir and ModelOn above). The same sequence (a
+// line drawing, the access point on, a phone's upload and its line drawing,
+// Crosshatch, the access point off, a line drawing) three times: the first
+// model this process runs when the case is run alone or with the whole
+// file, the same again, and once more from a scratch directory whose path is
+// 60 characters longer. Each time the model is asked for the same blocks in
+// the same order and gives them the same places (heapModelHistory: every
+// allocation's size and address, every release), so every figure a case
+// reads from it is the same too. Before, the three differed: the scratch
+// directory's path was in the strings the stores make for every operation,
+// and the first run had the application's tables in its heap.
+TEST(memory_the_model_is_the_same_wherever_the_tree_is_and_whatever_ran_before) {
+    if (!heapCountsMalloc()) return;
+    const std::vector<std::string> order = {"look:lines", "apon", "upload", "pick:upload", "look:lines", "look:crosshatch", "apoff", "look:lines"};
+    struct Round {
+        const char* what;
+        std::string scratch;
+        std::vector<ModelRun> runs;
+        size_t idleLargest = 0;
+        uint64_t history = 0;
+    };
+    Round rounds[] = {{"first", "memsame", {}, 0, 0},
+                      {"again", "memsame", {}, 0, 0},
+                      {"from a longer path", "memsame-" + std::string(59, 'x'), {}, 0, 0}};
+    // One line of every figure a case reads of a run.
+    auto figures = [](const ModelRun& r) {
+        char buf[320];
+        snprintf(buf, sizeof buf, "%s: %s, tier %d, width %d, arena %zu peak %zu, heap beside %zu, lowest free %zu, after: free %zu largest %zu card %d, left %zu (%zu B), kept %zu (%zu B), path %llu B %u points%s",
+                 r.name.c_str(), r.status.ok() ? "ok" : r.status.message.c_str(), r.tier, r.width, r.arena, r.arenaPeak, r.heapBeside, r.lowestFree, r.freeAfter,
+                 r.largestAfter, r.cardAfter ? 1 : 0, r.leftBlocks, r.leftBytes, r.keptBlocks, r.keptBytes, static_cast<unsigned long long>(r.pathBytes), r.points,
+                 r.networkRetry ? ", again without the network's share" : "");
+        return std::string(buf);
+    };
+    for (Round& round : rounds) {
+        boardSequence(order, 90 * 1024, &round.idleLargest, round.runs, 0, nullptr, false, round.scratch.c_str());
+        round.history = heapModelHistory();
+        printRuns((std::string("the same model, ") + round.what).c_str(), round.idleLargest, round.runs);
+        REQUIRE(round.runs.size() == order.size());
+        for (const ModelRun& r : round.runs) CHECK_OK(r.status);
+    }
+    CHECK(rounds[0].runs[4].width > 0);   // the sequence did its work: the uploaded picture was converted
+    for (size_t k = 1; k < 3; k++) {
+        CHECK_EQ(rounds[k].idleLargest, rounds[0].idleLargest);
+        for (size_t i = 0; i < order.size(); i++) CHECK_EQ(figures(rounds[k].runs[i]), figures(rounds[0].runs[i]));
+        if (rounds[k].history != rounds[0].history)
+            fail(__FILE__, __LINE__, std::string("the model was asked for other blocks, or placed them elsewhere, ") + rounds[k].what + " than first");
+    }
 }
 
 // On the board (firmware d9e9888, Wi-Fi off, about 80 KB free in one 61 KB
@@ -1446,12 +1589,12 @@ TEST(memory_a_phone_picture_is_imported_with_the_access_point_on) {
     if (getenv("SOT_MEMLAB")) printf("LAB import upload %zu B\n", upload.size());
     REQUIRE(upload.size() > 8000u);
     auto attempt = [&](size_t idleFree, bool staged, size_t& lowest, Status& st) {
-        const std::string root = scratchDir("memimport");
-        (void)system(("rm -rf '" + root + "' && mkdir -p '" + root + "/int' '" + root + "/card'").c_str());
+        ModelDir dir("memimport");
+        REQUIRE(dir.entered);
         const size_t regions[] = {6560, 56160, 57440, 15072, 113840};
         ModelOn model(regions, 5);
-        PosixFileSystem fs(root + "/int");
-        CardFs card(root + "/card");
+        PosixFileSystem fs(kModelInternal);
+        CardFs card(kModelCard);
         DesktopClock clock(true);
         ModelSystem sys;
         StackRunner runner;
@@ -1477,7 +1620,7 @@ TEST(memory_a_phone_picture_is_imported_with_the_access_point_on) {
         heapModelResetLowest();
         ArtworkMeta meta;
         if (getenv("SOT_MEMLAB_TRACE")) heapTrace(static_cast<size_t>(atoi(getenv("SOT_MEMLAB_TRACE"))));
-        st = app->importArtwork(reinterpret_cast<const uint8_t*>(body.data()), body.size(), "phone", meta);
+        keepStatus(st, app->importArtwork(reinterpret_cast<const uint8_t*>(body.data()), body.size(), "phone", meta));
         heapTrace(0);
         lowest = heapModelLowest();
         if (getenv("SOT_MEMLAB"))
@@ -1504,6 +1647,8 @@ TEST(memory_a_phone_picture_is_imported_with_the_access_point_on) {
     for (size_t idle : {52u * 1024u, 48u * 1024u}) {
         size_t lowStaged = 0, lowDirect = 0;
         Status staged, direct;
+        staged.message.reserve(200);   // the lab's copies of the messages, made before the model starts
+        direct.message.reserve(200);
         attempt(idle, true, lowStaged, staged);
         attempt(idle, false, lowDirect, direct);
         CHECK_OK(staged);

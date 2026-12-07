@@ -1,0 +1,73 @@
+Neighbouring cases (REQ-CHAT-20261206-012): the same dependence elsewhere.
+
+A. The cases on the heap model (all in tests/unit/test_memory.cpp, through boardSequence() or the import's attempt()):
+   memory_looks_in_any_order_on_a_model_of_the_device_heap, memory_lines_after_a_wifi_cycle_on_a_model_of_the_device_heap,
+   memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve,
+   memory_line_drawings_go_through_an_access_point_cycle, memory_a_phone_upload_keeps_*, memory_a_line_drawing_on_a_split_heap_*,
+   memory_a_phone_picture_is_imported_with_the_access_point_on, memory_a_vector_artwork_converts_after_a_fresh_boot_*,
+   memory_every_profile_in_turn_*.
+   Before: every one printed other figures at other root lengths (77 sets over 160 lengths, sweep-by-root-length.txt);
+   only the access point cycle case changed between pass and fail. After: identical in four trees (after-the-change.txt).
+
+B. Cases that count the host heap (HeapBudget) around a PosixFileSystem under the scratch directory, not on the model.
+   NOT changed by this request. a03d272 + the change, Debug, SOT_MEMLAB=1, the whole binary in the four trees
+   (paths of 23, 38, 44 and 103 characters); every printed line compared, run times taken out:
+     23 against fix38: 4 line(s) with another figure
+     23 against len44: 4 line(s) with another figure
+     23 against long103: 11 line(s) with another figure
+   The lines that differ (23 against 103 characters):
+     < LAB portrait tier 1 (519 x 347): peak 26024 of 45056
+     < LAB portrait tier 2 (519 x 347): peak 26024 of 31744
+     > LAB portrait tier 1 (519 x 347): peak 26112 of 45056
+     > LAB portrait tier 2 (519 x 347): peak 26112 of 31744
+     < LAB photo_detail tier 1 (519 x 347): peak 25680 of 45056
+     < LAB photo_detail tier 2 (519 x 347): peak 25680 of 31744
+     < LAB photo_detail tier 3 (389 x 260): peak 16224 of 19456
+     < LAB photo_detail tier 4 (260 x 174): peak 9240 of 13312
+     < LAB photo_detail tier 5 (160 x 107): peak 5624 of 7168
+     > LAB photo_detail tier 1 (519 x 347): peak 25840 of 45056
+     > LAB photo_detail tier 2 (519 x 347): peak 25840 of 31744
+     > LAB photo_detail tier 3 (389 x 260): peak 16336 of 19456
+     > LAB photo_detail tier 4 (260 x 174): peak 9328 of 13312
+     > LAB photo_detail tier 5 (160 x 107): peak 5720 of 7168
+     < LAB fine_texture tier 3 (389 x 260): peak 16224 of 19456
+     > LAB fine_texture tier 3 (389 x 260): peak 16304 of 19456
+     < LAB fine_texture tier 5 (160 x 107): peak 5664 of 7168
+     > LAB fine_texture tier 5 (160 x 107): peak 5728 of 7168
+     < LAB picture into a canvas: 160 x 107, 152 B
+     > LAB picture into a canvas: 160 x 107, 232 B
+     < LAB picture into a canvas: 37 x 23, 152 B
+     > LAB picture into a canvas: 37 x 23, 232 B
+   They are of two cases:
+   - line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image (tests/unit/test_line_drawing.cpp): the peak of
+     some pictures holds the stroke file's host path. The worst peak per tier, which is what the tier's budget is held
+     against, is the same in the four trees:
+       repo23: LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+       fix38: LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+       len44: LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+       long103: LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+     against the tiers' 45056 31744 19456 13312 7168 (Tier 5: 136 bytes to spare).
+   - storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time (tests/unit/test_storage.cpp): bytes used while a
+     small picture is read: repo23 152 B, fix38 168 B, len44 176 B, long103 232 B, limit 8192.
+   With the lab switch (e4a0d47 + lab.patch, scratch root of 5, 60, 120 and 200 characters) these and
+   line_route_*, join_rule_gallery_pictures_convert_*, stack_budget_* passed at every length:
+     root 5: 8 test(s), 0 failed
+     root 60: 8 test(s), 0 failed
+     root 120: 8 test(s), 0 failed
+     root 200: 8 test(s), 0 failed
+   and memory_every_style_at_its_densest_converts_within_the_device_heap and
+   memory_line_drawing_at_each_tier_converts_within_the_device_heap printed the same peaks at roots of 5 to 200 characters:
+     root 5: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+     root 30: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+     root 60: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+     root 90: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+     root 120: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+     root 150: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+     root 200: LAB densest conversion heap: 81536 B at 160 px, 43992 B at 112 px;LAB line drawing conversion heap: tier 1 65400 B tier 2 54648 B tier 3 41160 B tier 4 33712 B tier 5 27568 B;
+   Not measured: at which path length, if any below PATH_MAX, one of the cases under B would fail.
+
+C. Another dependence, not of the place and not looked into: the lowest free heap of
+   memory_a_phone_picture_is_imported_with_the_access_point_on differs between Debug and Release, before and after:
+     e4a0d47 unchanged, tree at 36 characters, the case alone: Debug 6700 3612 6580 23680; Release 6612 3548 6512 23612
+     a03d272 + the change, the ten model cases:                Debug 10888 3804 6776 23872; Release 10820 3740 6708 23804
+     (staged and direct at 52 KB idle, staged and direct at 48 KB idle)

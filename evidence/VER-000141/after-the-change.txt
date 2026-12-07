@@ -1,0 +1,69 @@
+After the change (REQ-CHAT-20261206-012): a03d272 plus the three test files of this request, built in four trees.
+repo23 = the repository's directory (23 characters, build/req012-debug and build/req012-release, with the other
+files of the shared tree as they were); fix38, len44, long103 = git worktrees of a03d272 at paths of 38, 44 and
+103 characters with only this request's change. 'whole' = sot_unit_tests with no filter; 'alone' = the access
+point cycle case alone; 'models' = the ten cases that run the model, in one process. md5 = of every LAB line the
+run printed (SOT_MEMLAB=1): every figure of every step and each run's history digest.
+
+tree, build        | whole                  | alone: result, md5 of figures      | models: result, md5 of figures, histories
+repo23 debug       | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed b4de33cd7797 21
+repo23 release     | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed 81b719cae9d1 21
+fix38 debug        | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed b4de33cd7797 21
+fix38 release      | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed 81b719cae9d1 21
+len44 debug        | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed b4de33cd7797 21
+len44 release      | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed 81b719cae9d1 21
+long103 debug      | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed b4de33cd7797 21
+long103 release    | 268 test(s), 0 failed  | 1 test(s), 0 failed 49eb21aecffb   | 10 test(s), 0 failed 81b719cae9d1 21
+
+The case's figures alone and among the ten are the same lines: same same same same same same same same 
+Debug and Release differ in one case only: 4 line(s), the phone picture's import (lowest free heap), as before the change.
+The guard's digest (memory_the_model_is_the_same_wherever_the_tree_is_and_whatever_ran_before), three rounds in each of the 8 builds:  24 febed90e3b421760
+
+Before the change at the same commit, tree at 44 characters, Debug, whole:
+  test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9));FAIL memory_line_drawings_go_through_an_access_point_cycle (5.752s);267 test(s), 1 failed;
+
+The access point cycle's figures now (identical in the 8 builds), from repo23 debug, alone:
+LAB model after start: free 188064 largest 110584 refused 0
+LAB model access point cycle, idle 88064, idle: largest 81912, history 4c7e9fc9dffc2d31
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free  14288 | after: free  84472 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  64800 largest  43000 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 26336 peak 26312, heap beside 16584, lowest free   8168 | after: free  64724 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 26336 peak 26312, heap beside 10016, lowest free  14656 | after: free  64772 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 26304 peak 26280, heap beside 16848, lowest free   7940 | after: free  64736 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 26304 peak 26280, heap beside 10048, lowest free  14664 | after: free  64876 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apoff                ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  84004 largest  18424 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 50496 peak 35408, heap beside  3624, lowest free  16760 | after: free  83944 largest  40952 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34816 peak 34560, heap beside 12832, lowest free  20764 | after: free  83944 largest  40952 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 40952 peak 40744, heap beside  6024, lowest free  23924 | after: free  83860 largest  45048 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 188064 largest 110584 refused 0
+LAB model access point cycle, idle 92160, idle: largest 86008, history 377938ee5d33adbf
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free  18400 | after: free  88584 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  68916 largest  47096 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 30448 peak 30344, heap beside 14224, lowest free  10596 | after: free  68920 largest  47096 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 30448 peak 30344, heap beside  5400, lowest free  18984 | after: free  68964 largest  47096 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 30496 peak 30344, heap beside 14224, lowest free  10660 | after: free  68960 largest  47096 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 30496 peak 30344, heap beside  7120, lowest free  17320 | after: free  68808 largest  31736 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apoff                ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  87940 largest  36856 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 50496 peak 36736, heap beside  3568, lowest free  20748 | after: free  87944 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 44096 peak 43840, heap beside 14848, lowest free  14444 | after: free  87988 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  5872, lowest free  17892 | after: free  88064 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model after start: free 188064 largest 110584 refused 0
+LAB model access point cycle, idle 96256, idle: largest 90104, history 7bc014b52af6017f
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free  22512 | after: free  92696 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  73028 largest  51192 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 34560 peak 34376, heap beside 16928, lowest free   7912 | after: free  73072 largest  38904 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 34560 peak 34376, heap beside  1288, lowest free  23136 | after: free  73072 largest  38904 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 34608 peak 34376, heap beside 16880, lowest free   8024 | after: free  73112 largest  38904 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 34608 peak 34376, heap beside  6664, lowest free  17840 | after: free  73012 largest  38904 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apoff                ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  92140 largest  43000 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 43000 peak 42896, heap beside 10744, lowest free  25324 | after: free  92204 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 44096 peak 43840, heap beside 14848, lowest free  18696 | after: free  92204 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  7872, lowest free  20192 | after: free  92064 largest  59384 card ok, left by the task 0 (0 B), kept 0 (0 B)
+
+On another file system (directory order): e4a0d47 + the change, the ten model cases with the scratch directory on ext4 and on tmpfs:
+  ext4 b4de33cd7797, tmpfs b4de33cd7797
+
+The other test binaries that compile tests/support/test_main.cpp, on a03d272 plus the change alone (worktree at 38 characters, Debug):
+  sot_integration_tests 96 test(s), 0 failed; sot_image_regression 4 test(s), 0 failed (references unchanged).
+sot_simulator_tests was built and run only in the repository's directory (the t2 runs), where the tree also held other
+requests' uncommitted changes under core/, ui/cyd/, firmware/ and simulator/.

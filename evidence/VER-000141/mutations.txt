@@ -1,0 +1,33 @@
+Mutations (REQ-CHAT-20261206-012): do the new checks fail when a dependence comes back, and does the access point
+cycle case still fail for what it is there to find. e4a0d47 + the change, each mutation applied alone in a scratch
+worktree, Debug, and taken out again. Line numbers are those of the mutated file.
+
+M1. The stores' roots absolute again (scratch directory's path + "/_littlefs", "/_sd"):
+    sot_unit_tests memory_the_model_is_the_same -> FAIL:
+    test_memory.cpp:1381: rounds[k].idleLargest == rounds[0].idleLargest  (90104 vs 86008)
+    test_memory.cpp:1382: figures(rounds[k].runs[i]) == figures(rounds[0].runs[i])  (look:lines: ok, tier 1, width 160, arena 50496 peak 43840, heap beside 9568, lowest free 19168, after: free 89348 largest 65528 card 1, left 0 (0 B), kept 0 (0 B), path 5338 B 2379 points vs look:lines: ok, tier 1, width 160, arena 50496 peak 43
+    test_memory.cpp:1382: figures(rounds[k].runs[i]) == figures(rounds[0].runs[i])  (apon: ok, tier 0, width 0, arena 0 peak 0, heap beside 0, lowest free 0, after: free 69680 largest 47096 card 1, left 0 (0 B), kept 0 (0 B), path 0 B 0 points vs apon: ok, tier 0, width 0, arena 0 peak 0, heap beside 0, lowest free 0, after: fre
+    test_memory.cpp:1384: the model was asked for other blocks, or placed them elsewhere, from a longer path than first
+    (10 failed checks: the idle heap and every step's figures of the round from the longer path)
+
+M2. makeProcessTables() not called before the model:
+    sot_unit_tests memory_the_model_is_the_same -> FAIL; memory_line_drawings_go_through_an_access_point_cycle alone -> FAIL:
+LAB held  at the model's end       64 bytes (block 72) at 10420, tag 0
+LAB held  at the model's end       31 bytes (block 40) at 10516, tag 0
+LAB held  at the model's end       31 bytes (block 40) at 10560, tag 0
+LAB held  at the model's end      240 bytes (block 248) at 103344, tag 0
+LAB held  at the model's end     1344 bytes (block 1408) at 129756, tag 0
+LAB held  at the model's end     2080 bytes (block 2176) at 249300, tag 0
+    test_memory.cpp:1025: 6 block(s), 3984 bytes, made on the model's heap are still held at its end
+FAIL memory_line_drawings_go_through_an_access_point_cycle (3.934s)
+1 test(s), 1 failed
+    and in the guard case the first round differs from the second: test_memory.cpp:1380: rounds[k].idleLargest == rounds[0].idleLargest  (86008 vs 90104)
+
+M3. A block kept for every conversion on the main loop (a mutation of core/, in the scratch worktree only):
+    sot_unit_tests memory_line_drawings_go_through_an_access_point_cycle -> FAIL:
+     24     test_memory.cpp:1517: r.keptBlocks == 0u  (1 vs 0)
+FAIL memory_line_drawings_go_through_an_access_point_cycle (4.858s)
+1 test(s), 1 failed
+    The case's own checks (blocks left, blocks kept, the floor of the lowest free heap with the access point on,
+    the first drawing's tier) are not touched: this request's diff has no hunk in the body of
+    TEST(memory_line_drawings_go_through_an_access_point_cycle).

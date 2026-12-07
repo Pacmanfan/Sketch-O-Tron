@@ -1,0 +1,39 @@
+Cause (REQ-CHAT-20261206-012): what of the host was in the model's heap. e4a0d47 + lab.patch, Debug.
+
+1. The scratch directory's path, in the strings the host file system makes for every operation
+   (simulator/src/platform/posix_fs.cpp, PosixFileSystem::resolve: host = root_ + path; root_ held for the run).
+   Trace of the model's allocations (SOT_MEMLAB_TRACE) for the same sequence with a root of 63 and of 71 characters:
+   first allocations of a store's path string after 'look:lines':
+   root 63: HEAP ---- look:lines;HEAP alloc 20 at 10620;HEAP alloc 87 at 120044;HEAP alloc 35 at 120144;
+   root 71: HEAP ---- look:lines;HEAP alloc 20 at 120044;HEAP alloc 95 at 120080;HEAP alloc 35 at 120188;
+   allocations of exactly 87 bytes: root 63: 99, root 71: 0
+   allocations of exactly 95 bytes: root 63: 37, root 71: 100
+   (the string grows by the root's 8 characters: 87 bytes asked at a root of 63, 95 at 71, in another size class
+   and at another place; the 95-byte requests at a root of 63 are longer paths.)
+   The effect over every length 1..160: sweep-by-root-length.txt.
+
+2. Blocks made on first use and held for the life of the process, in the heap of the first model a process runs
+   and of none after it (blocks still in use at heapModelEnd(), with the call that made them):
+   the case alone (it is the first model of its process):
+     LEFT gen 1 node 13 asked 240 block 248 at 103344 tag 0
+     LEFT gen 1 node 25 asked 31 block 40 at 130828 tag 0
+     LEFT gen 1 node 26 asked 64 block 72 at 129340 tag 0
+     LEFT gen 1 node 29 asked 1344 block 1408 at 129416 tag 0
+     LEFT gen 1 node 30 asked 31 block 40 at 130872 tag 0
+     LEFT gen 1 node 38 asked 2080 block 2176 at 249300 tag 0
+   who made them (from the backtraces of the same log):
+     240   sot::lineTiers()             <- sot::Application::start()
+     64    sot::sampleArtworks()        <- sot::Application::start()
+     1344  sot::looks()                 <- lookIndex <- linesConversion <- Application::importArtwork
+     2080  sot::builtinProfiles()       <- the same chain
+     31,31 the two names std::string keeps beside those tables
+   'LAB model after start: free' of a first model 187540, of a later one 187868 (reproduction.txt).
+
+3. The test's own copy of a refused conversion's message (r.status = ...), made while the model was on and held
+   after it: in a process with all model cases, two more blocks in later models:
+     LEFT gen 18 node 23 asked 39 block 48 at 108528 tag 0
+     LEFT gen 20 node 40 asked 37 block 48 at 112716 tag 0
+
+Not the cause: addresses or the order of the host's allocator (the same root length gave identical figures in
+separate processes with other pids: the four lengths run twice, 50, 63, 71 and 130, 0 differences); the build kind
+(Debug and Release fail at the same tree); __FILE__ (not allocated).

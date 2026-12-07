@@ -1,0 +1,146 @@
+{
+  "request_id": "REQ-CHAT-20261206-012",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-06T22:14:47-05:00",
+  "created_utc": "2026-12-07T03:14:47+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The unit case memory_line_drawings_go_through_an_access_point_cycle (tests/unit/test_memory.cpp) gives a different result depending on where the source tree is: it passes in the repository's own directory (/home/dev/Sketch-O-Tron, all 257 unit cases pass there) and fails in an isolated copy of the same commit at a longer path. Recorded by three agents on 2026-12-06 and not investigated: WORK-000125 ('fails in the whole run (test_memory.cpp:1058) and passes alone' in an isolated tree of 88ac385; hypothesis only: the test's heap model counts the longer path of that tree), WORK-000124 / VER-000134 ('fails the same way in a pure copy of HEAD without this work's files at a path of the same length', tmp/req006-clean of 1f7d8ff; classified EXPECTED / PRE-EXISTING there), and the report of WORK-000129 (seen by another agent at a longer path). The coordinator has not reproduced it. Why it matters: AGENTS.md tells agents to use a per-request build tree or a worktree for the gate, and there this case fails for a reason that has nothing to do with their change; each has had to explain it away by hand. Expected: the case's result does not depend on the length of the tree's path or on which cases ran before it in the same process; if the model of the board's heap legitimately counts path strings, the paths it counts are the board's (fixed), not the host directory's. Find the cause (reproduce at two path lengths, whole run and alone), say whether the board's own behaviour is affected at all (the board's paths are fixed), fix the test or the model, and add a check that would catch a path-length dependence. Not a firmware change unless the cause is in core/.",
+  "file": "requests/inbox/2026-12-06-the-unit-case-memory-line-draw-req-chat-20261206-012.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "5fad6edd70524bfc3b1e2d2ad5287c3d9868a3703ad210f49e89f0d75445b874",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUILD",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests BUILD: build/compile/link failure in the request statement)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "The unit case memory_line_drawings_go_through_an_access_point_cycle (tests/unit/test_memory.cpp) gives a different result depending on where the source tree is: it passes in the repository's own direc"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "Recorded by three agents on 2026-12-06 and not investigated: WORK-000125 ('fails in the whole run (test_memory.cpp:1058) and passes alone' in an isolated tree of 88ac385; hypothesis only: the test's h"
+      },
+      {
+        "category": "BUILD",
+        "where": "head",
+        "phrase": "build tree",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Why it matters: AGENTS.md tells agents to use a per-request build tree or a worktree for the gate, and there this case fails for a reason that has nothing to do with their change; each has had to expl"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Why it matters: AGENTS.md tells agents to use a per-request build tree or a worktree for the gate, and there this case fails for a reason that has nothing to do with their change; each has had to expl"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fixed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Find the cause (reproduce at two path lengths, whole run and alone), say whether the board's own behaviour is affected at all (the board's paths are fixed), fix the test or the model, and add a check "
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fix",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Find the cause (reproduce at two path lengths, whole run and alone), say whether the board's own behaviour is affected at all (the board's paths are fixed), fix the test or the model, and add a check "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 5,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 1,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 1,
+        "body": 0
+      }
+    },
+    "evidence_total": 9,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000132"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-07T04:34:57.917161+00:00",
+    "by": "agent-dev-20261206221508-00d719",
+    "gates": [
+      {
+        "work": "WORK-000132",
+        "at": "2026-12-07T04:34:49.456714+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "9465cb064a8667fa3e67c56a44825c0f31a0d67a4939f8dfff5c5585531064f8",
+        "test_runs": [
+          "20261206T231636-409216",
+          "20261206T233015-822257"
+        ]
+      }
+    ]
+  }
+}

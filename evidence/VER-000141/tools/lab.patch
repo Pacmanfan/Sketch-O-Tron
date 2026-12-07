@@ -1,0 +1,75 @@
+diff --git a/tests/support/fixtures.cpp b/tests/support/fixtures.cpp
+index 8fed53d..dcee349 100644
+--- a/tests/support/fixtures.cpp
++++ b/tests/support/fixtures.cpp
+@@ -50,6 +50,7 @@ GrayImage filledImage(int w, int h, uint8_t v) {
+ 
+ std::string scratchDir(const std::string& name) {
+     std::string dir = std::string(SOT_SOURCE_DIR) + "/tmp/tests/" + name + "-" + std::to_string(getpid());
++    if (const char* lab = getenv("SOT_LAB_ROOT")) dir = std::string(lab) + (name == "memmodel" || name == "memimport" ? "" : "-" + name);   // REQ-012 investigation only
+     removeHostTree(dir);
+     makeHostDirs(dir);
+     return dir;
+diff --git a/tests/support/test_main.cpp b/tests/support/test_main.cpp
+index 45fcb06..c8031e6 100644
+--- a/tests/support/test_main.cpp
++++ b/tests/support/test_main.cpp
+@@ -266,6 +266,10 @@ int32_t freeLargerThan(uint32_t size) {
+ }  // namespace model
+ 
+ inline uint64_t modelTag(int32_t node) { return (model::generation << 32) | static_cast<uint32_t>(node + 1); }
++// REQ-012 lab: the call stack of every allocation in the model, for the list at its end.
++static void* g_labFrames[model::kMaxNodes][14];
++static int g_labDepth[model::kMaxNodes];
++static bool g_labOn = getenv("SOT_LAB_LEFT") != nullptr;
+ 
+ void notePeak(size_t live) {
+     size_t peak = g_peak.load(std::memory_order_relaxed);
+@@ -321,6 +325,7 @@ void* trackedAlloc(size_t n, bool nothrow) {
+         if (model::on) {
+             node = model::alloc(c);
+             if (node >= 0) model::nodes[node].req = static_cast<uint32_t>(n);
++            if (node >= 0 && g_labOn) g_labDepth[node] = backtrace(g_labFrames[node], 14);
+             if (node < 0) {   // no block large enough: refused as on the device
+                 g_refused.fetch_add(1, std::memory_order_relaxed);
+                 if (g_trace.load(std::memory_order_relaxed)) fprintf(stderr, "HEAP refused %zu (largest %zu)\n", n, model::largest());
+@@ -456,6 +461,17 @@ void heapModelBegin(const size_t* regionBytes, int regions) {
+     on = true;
+ }
+ void heapModelEnd() {
++    if (g_labOn) {
++        static bool pooled[model::kMaxNodes];
++        for (int32_t i = 0; i < model::kMaxNodes; i++) pooled[i] = false;
++        for (int32_t k = model::pool; k >= 0; k = model::nodes[k].nextFree) pooled[k] = true;
++        for (int32_t i = 0; i < model::kMaxNodes; i++) {
++            const model::Node& b = model::nodes[i];
++            if (pooled[i] || b.isFree) continue;
++            fprintf(stderr, "LEFT gen %llu node %d asked %u block %u at %u tag %u\n", (unsigned long long)model::generation, i, b.req, b.size, b.addr, b.tag);
++            backtrace_symbols_fd(g_labFrames[i], g_labDepth[i], 2);
++        }
++    }
+     model::Lock lock;
+     model::on = false;
+ }
+diff --git a/tests/unit/test_memory.cpp b/tests/unit/test_memory.cpp
+index 9a156da..b07de43 100644
+--- a/tests/unit/test_memory.cpp
++++ b/tests/unit/test_memory.cpp
+@@ -1355,8 +1355,16 @@ TEST(memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve
+ // KB idle on the model, Tier 1 above; docs/PERFORMANCE.md).
+ TEST(memory_line_drawings_go_through_an_access_point_cycle) {
+     if (!heapCountsMalloc()) return;
+-    const std::vector<std::string> order = {"look:lines", "apon", "look:lines", "look:pattern", "look:lines", "look:crosshatch", "apoff", "look:lines",
++    std::vector<std::string> order = {"look:lines", "apon", "look:lines", "look:pattern", "look:lines", "look:crosshatch", "apoff", "look:lines",
+                                             "look:pattern", "look:lines"};
++    if (const char* at = getenv("SOT_LAB_MAPS")) {   // REQ-012 lab: the heap's map after these steps ("5,6")
++        std::vector<std::string> with;
++        for (size_t i = 0; i < order.size(); i++) {
++            with.push_back(order[i]);
++            if (strstr(at, ("," + std::to_string(i) + ",").c_str())) with.push_back("map:" + std::string(getenv("SOT_LAB_MAPMIN") ? getenv("SOT_LAB_MAPMIN") : "1024"));
++        }
++        order = with;
++    }
+     for (size_t idle : {86u * 1024u, 90u * 1024u, 94u * 1024u}) {
+         size_t idleLargest = 0;
+         std::vector<ModelRun> runs;

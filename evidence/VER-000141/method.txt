@@ -1,0 +1,24 @@
+How the figures of this directory were taken (REQ-CHAT-20261206-012). Host only; the board was not touched.
+
+Trees: git worktrees of one commit under tmp/req012/ of the repository (path lengths counted with the leading
+/home/...): s = 36 characters, len44/src = 44, fix = 38, a-copy-at-a-deliberately-long-path-... = 103; each with its
+own build directories (cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug|Release -DSOT_BUILD_SIMULATOR=OFF, LVGL from the
+shared tree's download, target sot_unit_tests). The repository's own directory (23 characters) was built in
+build/req012-debug and build/req012-release. gcc 13, x86-64, Linux.
+
+reproduction.txt        e4a0d47 and a03d272 unchanged: whole binary and the case alone, per tree and build kind;
+                        the failing check and the model's figures of a failing and a passing run
+sweep-by-root-length.txt  e4a0d47 + tools/lab.patch: the scratch root's length set to 1..160 by SOT_LAB_ROOT
+                        (tools/sweep.sh), result and the deciding figure per length
+cause.txt               what of the host was in the model's heap: the allocation trace at two root lengths and
+                        the blocks still held at a model's end, with who made them
+after-the-change.txt    a03d272 + this request's change in four trees, Debug and Release: results, the md5 of
+                        every printed figure, the history digests
+mutations.txt           each dependence put back, and a block kept by a conversion: which check fails
+neighbours.txt          the other model cases; the host-budget cases that still have the path in single figures;
+                        the Debug/Release difference of the import case
+tools/lab.patch         the investigation's instrumentation on e4a0d47 (never committed to the sources):
+                        SOT_LAB_ROOT, the list of blocks held at a model's end with backtraces, SOT_LAB_MAPS
+tools/sweep.sh          the sweep's driver
+
+A figure is the model's or the host counter's, never the board's. Hypotheses are marked as such in the work record.

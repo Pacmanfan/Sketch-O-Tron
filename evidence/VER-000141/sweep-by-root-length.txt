@@ -1,0 +1,177 @@
+Sweep of the scratch root's length (REQ-CHAT-20261206-012), e4a0d47 plus lab.patch (investigation only, not committed):
+the lab switch SOT_LAB_ROOT=<relative name of L characters> replaces scratchDir("memmodel") as the root of the
+model's two stores (<root>/int, <root>/card); nothing else differs from e4a0d47. Debug build, one process per run,
+run by sweep.sh: 'all' = the nine model cases in one process, 'alone' = the access point cycle case alone.
+1,600 processes (160 lengths x (1 + 9)). In the unchanged tests the root is <source dir>/tmp/tests/memmodel-<pid>:
+L = len(source dir) + 20 + digits(pid); 7-digit pids on this host, so L = len(source dir) + 27.
+
+Columns: L | figures' signature (crc of every LAB line of the 'all' run; equal = identical figures) |
+  all: result of memory_line_drawings_go_through_an_access_point_cycle, largest free block after Crosshatch with
+  the access point on at 86 KB idle | alone: the same two. The Picture screen's buffer needs 20,160 bytes in one block.
+
+   1 | 109e778b | all: pass  32760 | alone: pass  34808
+   2 | 37dc1073 | all: pass  32760 | alone: pass  34808
+   3 | 37dc1073 | all: pass  32760 | alone: pass  34808
+   4 | 37dc1073 | all: pass  32760 | alone: pass  34808
+   5 | 37dc1073 | all: pass  32760 | alone: pass  34808
+   6 | 6e5a65d7 | all: pass  32760 | alone: pass  34808
+   7 | d3301d22 | all: pass  32760 | alone: pass  34808
+   8 | d3301d22 | all: pass  32760 | alone: pass  34808
+   9 | a15650d0 | all: pass  32760 | alone: pass  34808
+  10 | 318ddeea | all: pass  32760 | alone: pass  34808
+  11 | 664a248f | all: pass  30712 | alone: pass  34808
+  12 | 0eecdfeb | all: pass  31736 | alone: pass  43000
+  13 | 0eecdfeb | all: pass  31736 | alone: pass  43000
+  14 | 4bb64226 | all: pass  31736 | alone: pass  43000
+  15 | 9508bf69 | all: pass  31736 | alone: pass  43000
+  16 | 9508bf69 | all: pass  31736 | alone: pass  43000
+  17 | 9508bf69 | all: pass  31736 | alone: pass  43000
+  18 | b9e8c41b | all: pass  31736 | alone: pass  43000
+  19 | 580a3f2d | all: pass  32760 | alone: pass  43000
+  20 | ed43edd8 | all: pass  32760 | alone: pass  43000
+  21 | ed43edd8 | all: pass  32760 | alone: pass  43000
+  22 | ebfa7b62 | all: pass  32760 | alone: pass  43000
+  23 | fafe2921 | all: pass  32760 | alone: pass  43000
+  24 | fafe2921 | all: pass  32760 | alone: pass  43000
+  25 | cadcbfbc | all: pass  32760 | alone: pass  43000
+  26 | 7109ee85 | all: pass  32760 | alone: pass  43000
+  27 | cedeedac | all: pass  43000 | alone: pass  43000
+  28 | d00db737 | all: pass  31736 | alone: pass  32760
+  29 | d00db737 | all: pass  31736 | alone: pass  32760
+  30 | b5e30858 | all: pass  31736 | alone: pass  32760
+  31 | fea712c7 | all: pass  31736 | alone: pass  32760
+  32 | fea712c7 | all: pass  31736 | alone: pass  32760
+  33 | 8809e55c | all: pass  31736 | alone: pass  32760
+  34 | d420baf9 | all: pass  31736 | alone: pass  32760
+  35 | 585ba6c9 | all: pass  31736 | alone: pass  32760
+  36 | ea6f14ec | all: pass  31736 | alone: pass  32760
+  37 | ea6f14ec | all: pass  31736 | alone: pass  32760
+  38 | d4faf2db | all: pass  31736 | alone: pass  32760
+  39 | d4faf2db | all: pass  31736 | alone: pass  32760
+  40 | d4faf2db | all: pass  31736 | alone: pass  32760
+  41 | d4faf2db | all: pass  31736 | alone: pass  32760
+  42 | a9362438 | all: pass  31736 | alone: pass  32760
+  43 | 63572689 | all: pass  43000 | alone: pass  30712
+  44 | 63572689 | all: pass  43000 | alone: pass  30712
+  45 | 63572689 | all: pass  43000 | alone: pass  30712
+  46 | 22807535 | all: pass  43000 | alone: pass  30712
+  47 | d9176623 | all: pass  43000 | alone: pass  30712
+  48 | d9176623 | all: pass  43000 | alone: pass  30712
+  49 | d9176623 | all: pass  43000 | alone: pass  30712
+  50 | 169cf39f | all: pass  43000 | alone: pass  30712
+  51 | 18f7a8e9 | all: pass  21496 | alone: pass  31736
+  52 | 12e6a5ed | all: pass  21496 | alone: pass  31736
+  53 | 12e6a5ed | all: pass  21496 | alone: pass  31736
+  54 | e04a23a4 | all: pass  21496 | alone: pass  31736
+  55 | e04a23a4 | all: pass  21496 | alone: pass  31736
+  56 | e04a23a4 | all: pass  21496 | alone: pass  31736
+  57 | e04a23a4 | all: pass  21496 | alone: pass  31736
+  58 | 9893d171 | all: pass  21496 | alone: pass  31736
+  59 | 2e49ddb8 | all: pass  30712 | alone: pass  43000
+  60 | 1d9abb9f | all: pass  21496 | alone: pass  43000
+  61 | 1d9abb9f | all: pass  21496 | alone: pass  43000
+  62 | 1d9abb9f | all: pass  21496 | alone: pass  43000
+  63 | 1d9abb9f | all: pass  21496 | alone: pass  43000
+  64 | 1d9abb9f | all: pass  21496 | alone: pass  43000
+  65 | 1d9abb9f | all: pass  21496 | alone: pass  43000
+  66 | c9d232fb | all: pass  21496 | alone: pass  43000
+  67 | 2eea4374 | all: pass  28664 | alone: pass  31736
+  68 | c1d95c66 | all: FAIL  19448 | alone: pass  32760
+  69 | c1d95c66 | all: FAIL  19448 | alone: pass  32760
+  70 | c1d95c66 | all: FAIL  19448 | alone: pass  32760
+  71 | c1d95c66 | all: FAIL  19448 | alone: pass  32760
+  72 | c1d95c66 | all: FAIL  19448 | alone: pass  32760
+  73 | e0f69698 | all: FAIL  19448 | alone: pass  32760
+  74 | ae526d76 | all: FAIL  19448 | alone: pass  32760
+  75 | 2009e253 | all: pass  32760 | alone: pass  43000
+  76 | 944a3884 | all: pass  34808 | alone: pass  30712
+  77 | 944a3884 | all: pass  34808 | alone: pass  30712
+  78 | 944a3884 | all: pass  34808 | alone: pass  30712
+  79 | 202e03b7 | all: pass  34808 | alone: pass  30712
+  80 | 202e03b7 | all: pass  34808 | alone: pass  30712
+  81 | 0c6ec96d | all: pass  34808 | alone: pass  30712
+  82 | 0a6723ee | all: pass  34808 | alone: pass  30712
+  83 | a30c4d61 | all: pass  24568 | alone: pass  32760
+  84 | 459d0905 | all: pass  45048 | alone: pass  34808
+  85 | 459d0905 | all: pass  45048 | alone: pass  34808
+  86 | 459d0905 | all: pass  45048 | alone: pass  34808
+  87 | 7af61d31 | all: pass  45048 | alone: pass  34808
+  88 | 7af61d31 | all: pass  45048 | alone: pass  34808
+  89 | 7af61d31 | all: pass  45048 | alone: pass  34808
+  90 | dc59d329 | all: pass  45048 | alone: pass  34808
+  91 | 7dcf2dba | all: pass  30712 | alone: pass  43000
+  92 | ca5b9920 | all: pass  43000 | alone: pass  29688
+  93 | ca5b9920 | all: pass  43000 | alone: pass  29688
+  94 | ca5b9920 | all: pass  43000 | alone: pass  29688
+  95 | ca5b9920 | all: pass  43000 | alone: pass  29688
+  96 | ca5b9920 | all: pass  43000 | alone: pass  29688
+  97 | ca5b9920 | all: pass  43000 | alone: pass  29688
+  98 | a8ef7406 | all: pass  43000 | alone: pass  29688
+  99 | 49ce98a9 | all: pass  26616 | alone: pass  30712
+ 100 | 50043f57 | all: pass  26616 | alone: pass  32760
+ 101 | 50043f57 | all: pass  26616 | alone: pass  32760
+ 102 | 50043f57 | all: pass  26616 | alone: pass  32760
+ 103 | 50043f57 | all: pass  26616 | alone: pass  32760
+ 104 | 50043f57 | all: pass  26616 | alone: pass  32760
+ 105 | 6e22e3dc | all: pass  26616 | alone: pass  32760
+ 106 | 590ede1c | all: pass  26616 | alone: pass  32760
+ 107 | 46777af6 | all: pass  26616 | alone: pass  43000
+ 108 | b1d5cfad | all: pass  26616 | alone: pass  17400
+ 109 | b1d5cfad | all: pass  26616 | alone: pass  17400
+ 110 | b1d5cfad | all: pass  26616 | alone: pass  17400
+ 111 | b1d5cfad | all: pass  26616 | alone: pass  17400
+ 112 | b1d5cfad | all: pass  26616 | alone: pass  17400
+ 113 | b1d5cfad | all: pass  26616 | alone: pass  17400
+ 114 | 776b56c4 | all: pass  26616 | alone: pass  17400
+ 115 | 9531a04b | all: pass  26616 | alone: pass  26616
+ 116 | d0686978 | all: pass  26616 | alone: FAIL  17400
+ 117 | d0686978 | all: pass  26616 | alone: FAIL  17400
+ 118 | d0686978 | all: pass  26616 | alone: FAIL  17400
+ 119 | d0686978 | all: pass  26616 | alone: FAIL  17400
+ 120 | d0686978 | all: pass  26616 | alone: FAIL  17400
+ 121 | d0686978 | all: pass  26616 | alone: FAIL  17400
+ 122 | 2158ca8d | all: pass  26616 | alone: FAIL  17400
+ 123 | e285be9d | all: pass  24568 | alone: FAIL  17400
+ 124 | 4469cada | all: pass  26616 | alone: pass  28664
+ 125 | 4469cada | all: pass  26616 | alone: pass  28664
+ 126 | 4469cada | all: pass  26616 | alone: pass  28664
+ 127 | 4469cada | all: pass  26616 | alone: pass  28664
+ 128 | 4469cada | all: pass  26616 | alone: pass  28664
+ 129 | 4469cada | all: pass  26616 | alone: pass  28664
+ 130 | 68a73a32 | all: pass  26616 | alone: pass  28664
+ 131 | 3807a185 | all: pass  21496 | alone: pass  28664
+ 132 | d28eda0d | all: pass  43000 | alone: pass  34808
+ 133 | d28eda0d | all: pass  43000 | alone: pass  34808
+ 134 | d28eda0d | all: pass  43000 | alone: pass  34808
+ 135 | d28eda0d | all: pass  43000 | alone: pass  34808
+ 136 | d28eda0d | all: pass  43000 | alone: pass  34808
+ 137 | d28eda0d | all: pass  43000 | alone: pass  34808
+ 138 | 71e647e6 | all: pass  43000 | alone: pass  34808
+ 139 | d25358d9 | all: pass  43000 | alone: pass  43000
+ 140 | 8b1840c4 | all: pass  43000 | alone: pass  43000
+ 141 | 8b1840c4 | all: pass  43000 | alone: pass  43000
+ 142 | 8b1840c4 | all: pass  43000 | alone: pass  43000
+ 143 | 8b1840c4 | all: pass  43000 | alone: pass  43000
+ 144 | 8b1840c4 | all: pass  43000 | alone: pass  43000
+ 145 | 8b1840c4 | all: pass  43000 | alone: pass  43000
+ 146 | 5c8716f0 | all: pass  43000 | alone: pass  43000
+ 147 | 3499307b | all: pass  43000 | alone: pass  27640
+ 148 | 3499307b | all: pass  43000 | alone: pass  27640
+ 149 | 3499307b | all: pass  43000 | alone: pass  27640
+ 150 | 3499307b | all: pass  43000 | alone: pass  27640
+ 151 | 3499307b | all: pass  43000 | alone: pass  27640
+ 152 | 3499307b | all: pass  43000 | alone: pass  27640
+ 153 | 3499307b | all: pass  43000 | alone: pass  27640
+ 154 | 0b621d46 | all: pass  43000 | alone: pass  27640
+ 155 | 0acccb06 | all: pass  21496 | alone: pass  24568
+ 156 | d9d23b9d | all: pass  43000 | alone: pass  31736
+ 157 | d9d23b9d | all: pass  43000 | alone: pass  31736
+ 158 | d9d23b9d | all: pass  43000 | alone: pass  31736
+ 159 | d9d23b9d | all: pass  43000 | alone: pass  31736
+ 160 | d9d23b9d | all: pass  43000 | alone: pass  31736
+
+distinct signatures over the 160 lengths: 77
+largest free block after Crosshatch (all): min 19448, max 45048
+largest free block after Crosshatch (alone): min 17400, max 43000
+other model cases failing at any length, all or alone:      15 FAIL memory_line_drawings_go_through_an_access_point_cycle;
+failing line in every failing run:      15 test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9));

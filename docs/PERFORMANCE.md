@@ -802,6 +802,90 @@ place's end. It is not the application's part of the upload (the model's
 upload keeps no block on the main loop); its contents do not name its
 owner. It does not stop the buffer from being made again.
 
+### The model without the host's directory and tables (host, 2026-12-06, REQ-CHAT-20261206-012)
+
+Host figures, not board figures. `memory_line_drawings_go_through_an_access_point_cycle`
+passed in the repository's directory and failed in copies of the same
+commit. Taken from e4a0d47 built in three copies of the tree (paths of 36,
+44 and 103 characters; Debug and Release gave the same):
+
+| Tree's path | `sot_unit_tests`, all cases | the case alone |
+|---|---|---|
+| 36 characters | 259 of 259 | passes |
+| 44 characters | 258 of 259: `test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9))`, the Picture screen's buffer not made again when the access point goes off, 86 KB idle | passes |
+| 103 characters | 259 of 259 | passes |
+
+Two things of the host were in the model's heap:
+
+* **The scratch directory's path.** The model's stores were host
+  directories under `<tree>/tmp/tests/memmodel-<process id>`, and the host
+  file system code makes a string of the root and the path for every
+  operation: at a root of 63 characters the string for a 19-character path
+  asked the model for 87 bytes, at 71 characters for 95, and landed in
+  another size class. With the root's length set by a lab switch (1 to 160
+  characters, the nine model cases in one process and each alone, 1,600
+  runs) the model printed 77 different sets of figures; the largest free
+  block after Crosshatch with the access point on at 86 KB idle was anything
+  from 17,400 to 45,048 bytes (the buffer needs 20,160 in one block), and
+  the case failed at 68 to 74 characters when it ran after another model
+  case and at 116 to 123 when it ran alone, always at the line above. No
+  other model case failed at any length. A given length gave the same
+  figures every time. The repository's directory gives 48 to 50 characters
+  (by the process id's digits), a tree at 41 to 47 characters the failing
+  68 to 74.
+* **The application's tables made on first use** (line tiers 240 bytes,
+  built-in pictures 64, looks 1,344, built-in profiles 2,080 and two names
+  of 31: blocks of 3,984 bytes together). The first model a process ran had
+  them in its heap, every later one did not (at a root of 71 characters
+  187,540 bytes free after the start, then 187,868): the same case had
+  another heap alone than after another case. On the board they are made
+  as it starts (`Application::start()`, `Ui::begin()`), so the idle figure
+  a model is filled to already has them.
+
+Now the stores' strings have the board's lengths (the board's file system
+layer allocates the mount point and the path, `/littlefs` or `/sd`, for
+every operation; the model's roots are relative names as long), the tables
+are made before a model starts, and nothing else of the host is in it
+(`docs/BUILD_AND_TEST.md`). With that, the ten model cases print the same
+figures, line for line, from the repository's directory and from the
+copies at 38, 44 and 103 characters, alone and in one process, on ext4 and
+on a memory file system; `sot_unit_tests` passes whole in each (Debug and
+Release). The access point cycle of the case (Lines, access point on,
+Lines, Pattern, Lines, Crosshatch, access point off, Lines, Pattern,
+Lines; a 160 x 160 picture):
+
+| Idle free | Lines with the access point on: tier / lowest free | Largest block after Crosshatch, access point on | Largest block after it goes off (the buffer made again) | Lines, Pattern, Lines after it |
+|---|---|---|---|---|
+| 86 KB | Tier 4 / 8,168; Tier 4 / 7,940 | 32,760 | 18,424 | Tier 4; 112 px; Tier 3 |
+| 90 KB | Tier 4 / 10,596; Tier 4 / 10,660 | 31,736 | 36,856 | Tier 4; 160 px; Tier 1 |
+| 94 KB | Tier 3 / 7,912; Tier 3 / 8,024 | 38,904 | 43,000 | Tier 1; 160 px; Tier 1 |
+
+No conversion keeps a block and none fails. The model's figures in the
+sections above were taken in the repository's directory, as the first or a
+later model of their process: they are those runs' figures, and single rows
+moved with the root's length as described. The sensitivity itself is the
+model's (and, presumably, the board's): where a few small blocks fall
+decides whether a 20 KB block is left, as the heap maps of the sections
+above show. One figure still differs between the build kinds, before and
+after this change: the lowest free heap of the phone picture's import
+(`memory_a_phone_picture_is_imported_with_the_access_point_on`) is 64 to 88
+bytes lower in Release than in Debug (10,820 against 10,888 at 52 KB idle
+now); not looked into.
+
+Two cases that count the host's heap around a store in the scratch
+directory, not on the model, still have the directory's path in single
+figures and were left as they are (the whole binary with `SOT_MEMLAB=1`
+in the four trees, every printed figure compared):
+`line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image`
+(a picture's peak, for example photo_detail at Tier 5: 5,624 bytes with
+the tree at 23 characters, 5,720 at 103; the worst peak per tier, which
+is what the tier's budget is held against, is the same in all four:
+28,328, 28,328, 17,744, 10,608 and 7,032 bytes) and
+`storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time` (152
+bytes at 23 characters, 232 at 103, of the 8,192 allowed). Every other
+figure the unit tests print, run times apart, was the same in the four
+trees.
+
 ### What a decode and a conversion need (host, 2026-12-05)
 
 Host figures, 64-bit, from the test runner's heap accounting, which counts

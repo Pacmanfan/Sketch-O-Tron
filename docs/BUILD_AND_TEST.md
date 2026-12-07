@@ -306,6 +306,29 @@ Like ESP-IDF's TLSF (16 classes per power of two), the model gives a request
 the size of its class: on the board a 25,600-byte picture takes a block of
 26,624 and a 3,072-byte thumbnail one of 3,200.
 
+What the model is asked for is the board's, never the host's
+(REQ-CHAT-20261206-012). Its two stores are host directories, and the host
+file system code makes a string of its root and the path for every
+operation, as the board's file system layer does of its mount point and the
+path. So a model run works in its scratch directory
+(`tmp/tests/<name>-<process id>` of the source tree) and the stores' roots
+are the relative names `_littlefs` and `_sd`, as long as the board's
+`/littlefs` and `/sd`: the strings have the board's size, and the tree's
+path and the process id are in none of them. The tables the application
+makes once on first use (line tiers, built-in pictures, looks, built-in
+profiles) are made before a model starts. A model that ends with a block of
+its run still held fails the case ("block(s) ... made on the model's heap
+are still held at its end", the blocks listed as `LAB held`): something was
+made for the life of the process and belongs in `makeProcessTables()` of
+`tests/unit/test_memory.cpp`. With `SOT_MEMLAB=1` each run prints its
+`history`, a digest of every request the model got and the place it gave
+(size, address, release, in order): the same sequence prints the same
+history in every tree, build kind and order of cases, and
+`memory_the_model_is_the_same_wherever_the_tree_is_and_whatever_ran_before`
+fails when a first run, a second run and a run from a scratch directory 60
+characters longer do not agree. A model case that fails in a copy of the
+tree therefore fails in the repository's directory too, and the reverse.
+
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
 wraps it:
 

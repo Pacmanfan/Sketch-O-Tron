@@ -64,11 +64,13 @@ struct Region {
 Node nodes[kMaxNodes];
 Region regions[kMaxRegions];
 int regionCount = 0;
+int32_t first[kMaxRegions];              // a region's first block: it stays the first (a block merges into the one before it)
 int32_t pool = -1;                       // unused node slots
 size_t freeBytes = 0, refused = 0;
 size_t lowest = SIZE_MAX;   // the least free since heapModelResetLowest()
 uint64_t generation = 0;
 uint32_t currentTag = 0;
+uint64_t history = 0;       // heapModelHistory(): FNV-1a over the model's events
 bool on = false;
 std::atomic_flag busy = ATOMIC_FLAG_INIT;
 struct Lock {
@@ -76,6 +78,11 @@ struct Lock {
     ~Lock() { busy.clear(std::memory_order_release); }
 };
 
+// One event of the model's history: what happened, and with which figures.
+void note(char what, uint32_t a, uint32_t b) {
+    for (uint32_t v : {static_cast<uint32_t>(what), a, b})
+        for (int k = 0; k < 32; k += 8) history = (history ^ ((v >> k) & 0xFFu)) * 1099511628211ull;
+}
 int fls(uint32_t v) { return 31 - __builtin_clz(v); }
 int ffs(uint32_t v) { return __builtin_ctz(v); }
 void mapping(uint32_t size, int& fl, int& sl) {
@@ -205,13 +212,16 @@ int32_t alloc(size_t n) {
         trim(i, rounded(size));
         nodes[i].tag = currentTag;
         if (freeBytes < lowest) lowest = freeBytes;
+        note('a', size, nodes[i].addr);
         return i;
     }
     refused++;
+    note('x', size, 0);
     return -1;
 }
 void release(int32_t i) {
     if (nodes[i].isFree) return;
+    note('f', nodes[i].addr, nodes[i].size);
     insertFree(merge(i));   // merge() works on the used block's neighbours
 }
 // Grows or shrinks block i in place when its free neighbour allows (TLSF's
@@ -219,6 +229,7 @@ void release(int32_t i) {
 bool resizeInPlace(int32_t i, size_t n) {
     const uint32_t size = adjust(n);
     Node& b = nodes[i];
+    note('r', b.addr, size);
     if (size <= b.size) {
         trim(i, size);
         const int32_t k = b.nextPhys;
@@ -255,6 +266,11 @@ size_t largest() {
 // a fixed array, as nothing may be allocated under the model's lock.
 int32_t pins[256];
 int pinCount = 0;
+bool isPin(int32_t i) {
+    for (int n = 0; n < pinCount; n++)
+        if (pins[n] == i) return true;
+    return false;
+}
 int32_t freeLargerThan(uint32_t size) {
     for (int r = 0; r < regionCount; r++)
         for (int fl = 0; fl < kFl; fl++)
@@ -435,6 +451,13 @@ void heapModelBegin(const size_t* regionBytes, int regions) {
     pool = -1;
     for (int32_t i = kMaxNodes - 1; i >= 0; i--) giveNode(i);
     freeBytes = refused = 0;
+    // Nothing of the model before this one: a case that left its model early
+    // (a failed REQUIRE) must not hand its tag, its pins or its lowest figure
+    // to the next (REQ-CHAT-20261206-012).
+    currentTag = 0;
+    pinCount = 0;
+    lowest = SIZE_MAX;
+    history = 14695981039346656037ull;
     regionCount = regions < kMaxRegions ? regions : kMaxRegions;
     uint32_t base = 0x1000;
     for (int r = 0; r < regionCount; r++) {
@@ -450,6 +473,7 @@ void heapModelBegin(const size_t* regionBytes, int regions) {
         b.size = static_cast<uint32_t>(regionBytes[r]) - 2 * kOverhead;   // tlsf_pool_overhead
         b.prevPhys = b.nextPhys = -1;
         b.region = static_cast<uint8_t>(r);
+        first[r] = i;
         insertFree(i);
         base += static_cast<uint32_t>(regionBytes[r]) + 0x10000;   // regions are not adjacent
     }
@@ -596,6 +620,37 @@ void heapModelListTagged(uint32_t tag, const char* label) {
                                                     model::nodes[i].req, model::nodes[i].size, model::nodes[i].addr));
     }
     fwrite(out, 1, len, stderr);
+}
+// The blocks in use, region by region in address order; pins (heapModelSplit,
+// heapModelCarve) are the model's own and are not counted.
+size_t heapModelUsed(size_t* bytes) {
+    model::Lock lock;
+    size_t n = 0, b = 0;
+    for (int r = 0; r < model::regionCount; r++)
+        for (int32_t i = model::first[r]; i >= 0; i = model::nodes[i].nextPhys) {
+            if (model::nodes[i].isFree || model::isPin(i)) continue;
+            n++;
+            b += model::nodes[i].size;
+        }
+    if (bytes) *bytes = b;
+    return n;
+}
+void heapModelListUsed(const char* label) {
+    static char out[8192];   // written under the model's lock, printed after it
+    size_t len = 0;
+    {
+        model::Lock lock;
+        for (int r = 0; r < model::regionCount; r++)
+            for (int32_t i = model::first[r]; i >= 0 && len < sizeof out - 128; i = model::nodes[i].nextPhys)
+                if (!model::nodes[i].isFree && !model::isPin(i))
+                    len += static_cast<size_t>(snprintf(out + len, sizeof out - len, "LAB held  %-20s %6u bytes (block %u) at %u, tag %u\n", label,
+                                                        model::nodes[i].req, model::nodes[i].size, model::nodes[i].addr, model::nodes[i].tag));
+    }
+    fwrite(out, 1, len, stderr);
+}
+uint64_t heapModelHistory() {
+    model::Lock lock;
+    return model::history;
 }
 size_t heapModelTagged(uint32_t tag, size_t* bytes) {
     model::Lock lock;

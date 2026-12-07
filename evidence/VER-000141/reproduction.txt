@@ -1,0 +1,91 @@
+Reproduction of memory_line_drawings_go_through_an_access_point_cycle (REQ-CHAT-20261206-012)
+Unit tests built from one commit in git worktrees at different paths, private build directories,
+cmake -G Ninja -DSOT_BUILD_SIMULATOR=OFF, target sot_unit_tests. 'whole' = the binary with no filter,
+'alone' = sot_unit_tests memory_line_drawings_go_through_an_access_point_cycle.
+
+== e4a0d47, unchanged ==
+-- tree at 36 chars  tmp/req012/s, Debug
+   whole: 259 test(s), 0 failed;
+   alone: 1 test(s), 0 failed;
+-- tree at 36 chars  tmp/req012/s, Release
+   whole: 259 test(s), 0 failed;
+   alone: 1 test(s), 0 failed;
+-- tree at 44 chars  tmp/req012/len44/src, Debug
+   whole: test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9));FAIL memory_line_drawings_go_through_an_access_point_cycle (5.498s);259 test(s), 1 failed;
+   alone: 1 test(s), 0 failed;
+-- tree at 44 chars  tmp/req012/len44/src, Release
+   whole: test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9));FAIL memory_line_drawings_go_through_an_access_point_cycle (1.403s);259 test(s), 1 failed;
+   alone: 1 test(s), 0 failed;
+-- tree at 103 chars tmp/req012/a-copy-at-a-deliberately-long-path-to-see-whether-the-length-matters, Debug
+   whole: 259 test(s), 0 failed;
+   alone: 1 test(s), 0 failed;
+-- tree at 103 chars tmp/req012/a-copy-at-a-deliberately-long-path-to-see-whether-the-length-matters, Release
+   whole: 259 test(s), 0 failed;
+   alone: 1 test(s), 0 failed;
+
+== a03d272 (HEAD moved while this was worked on), unchanged, tree at 44 chars, Debug ==
+   whole: test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9));FAIL memory_line_drawings_go_through_an_access_point_cycle (5.752s);267 test(s), 1 failed;
+
+   only the cases with 'memory_' in the name (sot_unit_tests memory_): test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9));FAIL memory_line_drawings_go_through_an_access_point_cycle (4.364s);36 test(s), 1 failed
+
+== which earlier case matters (a03d272 unchanged, tree at 44 chars, Debug): the case run after ONE of the 29 cases
+   with 'memory' in the name that come before it (sot_unit_tests <that case> <the case>) ==
+   FAILS  after memory_lines_after_a_wifi_cycle_on_a_model_of_the_device_heap
+   FAILS  after memory_looks_in_any_order_on_a_model_of_the_device_heap
+   FAILS  after memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve
+   passes after centerline_memory_is_bounded_and_cancel_stops
+   passes after image_decode_memory_at_the_device_limits_is_counted_and_bounded
+   passes after image_decode_memory_estimate_covers_what_the_decode_takes
+   passes after job_streaming_reader_matches_in_memory_path
+   passes after join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack
+   passes after line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image
+   passes after line_route_memory_stays_within_the_tier
+   passes after memory_arena_is_lent_to_one_holder_at_a_time
+   passes after memory_arena_made_of_several_blocks_places_each_allocation_in_one
+   passes after memory_arena_places_what_is_kept_low_and_what_goes_soon_high
+   passes after memory_arena_scope_places_images_in_it_and_falls_back_to_the_heap
+   passes after memory_arena_without_a_reservation_uses_the_heap
+   passes after memory_connected_path_in_bands_visits_every_mark_once
+   passes after memory_conversion_stages_are_marked_for_the_platform_and_closed_on_every_exit
+   passes after memory_every_style_at_its_densest_converts_within_the_device_heap
+   passes after memory_lab_prints_peaks_when_asked
+   passes after memory_lab_runs_a_given_sequence_on_the_model
+   passes after memory_line_drawing_at_each_tier_converts_within_the_device_heap
+   passes after memory_long_outlines_are_split_and_lose_nothing
+   passes after memory_scratch_files_are_closed_before_they_are_removed
+   passes after memory_scratch_storage_of_the_densest_conversions_fits_the_internal_flash
+   passes after memory_stippling_is_the_same_with_the_compact_grid_and_reports_a_reduction
+   passes after memory_stored_strokes_are_ordered_like_in_memory_and_in_batches
+   passes after memory_stroke_store_reports_full_storage
+   passes after memory_stroke_store_returns_exactly_what_was_stored_from_memory_or_storage
+   passes after memory_the_heap_accounting_counts_malloc_as_well_as_operator_new
+   The three it fails after are the three earlier cases that run the model.
+
+== the failing run's figures (e4a0d47, tree at 44 chars, Debug, SOT_MEMLAB=1, after memory_lines_after_a_wifi_cycle) ==
+LAB model after start: free 187868 largest 110584 refused 0
+LAB model access point cycle, idle 88064, idle: largest 81912
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free  14124 | after: free  84280 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  64612 largest  43000 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 26144 peak 26112, heap beside 16808, lowest free   7768 | after: free  64584 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 26144 peak 26112, heap beside  9896, lowest free  14516 | after: free  64584 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 26120 peak 26088, heap beside 16824, lowest free   7744 | after: free  64556 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 26120 peak 26088, heap beside  9920, lowest free  14492 | after: free  64452 largest  19448 card FAILS, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apoff                ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free 104004 largest  19448 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 50496 peak 35408, heap beside  3624, lowest free  36768 | after: free 104192 largest  36856 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 160 | arena 36856 peak 36480, heap beside 22632, lowest free  31824 | after: free 104016 largest  36856 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 36736, heap beside  8384, lowest free  32008 | after: free 104060 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+    test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9))
+
+== the same case alone in the same tree (e4a0d47; passes) ==
+LAB model after start: free 187540 largest 110584 refused 0
+LAB model access point cycle, idle 88064, idle: largest 81912
+LAB model look:lines           ok                           tier 1 width 160 | arena 50496 peak 43840, heap beside  9568, lowest free  14212 | after: free  84380 largest  65528 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  64712 largest  43000 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 26248 peak 26224, heap beside 16752, lowest free   7936 | after: free  64608 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 26248 peak 26224, heap beside  9792, lowest free  14544 | after: free  64656 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 26192 peak 26168, heap beside 16800, lowest free   7880 | after: free  64608 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:crosshatch      ok                           tier 0 width 112 | arena 26192 peak 26168, heap beside 10160, lowest free  14548 | after: free  64740 largest  32760 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model apoff                ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  83888 largest  18424 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 4 width 160 | arena 50152 peak 35408, heap beside  3624, lowest free  17164 | after: free  83860 largest  24568 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:pattern         ok                           tier 0 width 112 | arena 24568 peak 17920, heap beside 19368, lowest free  26856 | after: free  83860 largest  24568 card ok, left by the task 0 (0 B), kept 0 (0 B)
+LAB model look:lines           ok                           tier 3 width 160 | arena 42992 peak 36472, heap beside  6288, lowest free  21532 | after: free  83784 largest  45048 card ok, left by the task 0 (0 B), kept 0 (0 B)

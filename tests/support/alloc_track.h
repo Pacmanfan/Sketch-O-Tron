@@ -90,5 +90,20 @@ uint32_t heapModelSetTag(uint32_t tag);
 size_t heapModelTagged(uint32_t tag, size_t* bytes = nullptr);
 // Lists those blocks on stderr ("LAB kept <label> <bytes asked> (block) at <addr>").
 void heapModelListTagged(uint32_t tag, const char* label);
+// The blocks in use in the model now, and their bytes: at the end of a run,
+// what was made on the model's heap and is still held. A model that ends
+// with blocks in use has taken something that stays for the life of the
+// process (a table made on first use), which the next model run will not
+// find in its heap: the two runs then differ by what ran before them
+// (REQ-CHAT-20261206-012).
+size_t heapModelUsed(size_t* bytes = nullptr);
+// Lists them on stderr ("LAB held <label> <bytes asked> (block) at <addr>, tag <tag>").
+void heapModelListUsed(const char* label);
+// A digest of everything the model was asked for since it began: every
+// allocation with its size and the address it got, every refusal, release
+// and resize, in order. Two runs with the same digest made the same requests
+// and found the same heap at each of them. It can still be read after
+// heapModelEnd(), until the next heapModelBegin().
+uint64_t heapModelHistory();
 
 }  // namespace sot_test

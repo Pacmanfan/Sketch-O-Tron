@@ -1,0 +1,34 @@
+{
+ "work": "WORK-000132",
+ "runs": [
+  {
+   "at": "2026-12-07T04:34:49.456714+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000132",
+   "request": "2026-12-06-the-unit-case-memory-line-draw-req-chat-20261206-012.md",
+   "request_id": "REQ-CHAT-20261206-012",
+   "request_fingerprint": "9465cb064a8667fa3e67c56a44825c0f31a0d67a4939f8dfff5c5585531064f8",
+   "request_code_paths": [
+    "tests/support/alloc_track.h",
+    "tests/support/test_main.cpp",
+    "tests/unit/test_memory.cpp"
+   ],
+   "test_runs": [
+    "20261206T231636-409216",
+    "20261206T233015-822257"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000141"
+   ],
+   "head": "e5a462b6570970da0551aeff8a57a4ddf51656dd",
+   "agent_id": "agent-dev-20261206221508-00d719",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}
