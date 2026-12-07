@@ -120,8 +120,8 @@
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-11-29T17:18:42.849682+00:00",
-    "by": "agent-dev-20261123212513-b99e01",
-    "reason": "V3 firmware and documentation done and committed (WORK-000040, VER-000042, ADR-000209). Needs the owner: (1) the built V3 hardware and the board connected, to run the device timing (firmware/mcp_check.py), the logic-analyzer waveforms, the safe start-up and motor tests (hardware/electrical/v3/README.md section 10) and to replace the provisional 1,000 events/s limit with a measured one; (2) the pending decision on auto_ci_cd/ (waive or move), which alone keeps the gate at FAIL together with the pre-existing kiosk test flake."
+    "at": "2026-12-07T04:35:07.870407+00:00",
+    "by": "agent-dev-20261206225657-dc6526",
+    "reason": "Needs the owner with the built V3 hardware and instruments, then a new test run (WORK-000040, Escalation 2026-12-06). (1) Open against the definition of done (docs/ELECTRICAL_V3_SPEC.md section 28; status in hardware/electrical/v3/README.md section 10): step 8 FAILS, the owner measured ENABLE low on one driver before the firmware starts (safe start-up state), not measured again; the logic-analyzer waveforms of step 10; step 13 (sustained motion at each validated rate) and a measured step-rate limit in place of the provisional 1,000 events/s; step 15 (I2C failure and recovery) on the hardware; whether VREF was set (step 9). Done since and recorded by other tickets: the bus at 100 kHz, the timing from the CYD side (firmware/mcp_check.py), motor motion with exact counts, first drawings. (2) The two linked failed runs (20261129T120548-598815, 20261129T121315-693185; scripts/unit) can be superseded by one new run under the gate rule of ADR-000226: the request claimed, its 33 code files registered again (six hold another request's uncommitted work today), run_tests.py --tier t2 --request <file> --no-cache --build with all 14 groups, linked. The old question about auto_ci_cd/ is settled (ADR-000211)."
   }
 }

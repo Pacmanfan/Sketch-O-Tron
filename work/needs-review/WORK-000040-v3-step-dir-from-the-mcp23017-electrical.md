@@ -122,6 +122,53 @@ makes that work. It covers:
   - the provisional rate limit;
   - the owner's pending A/B decision on `auto_ci_cd/`.
 
+## Escalation 2026-12-06
+
+Reason: the ticket needs the owner with the built hardware and instruments. After that it needs a
+new test run. The gate rule of ADR-000226 does not complete it by itself.
+
+What changed since 2026-11-29:
+
+* The owner's A/B decision about `auto_ci_cd/` is no longer needed. The two `scripts/unit` cases
+  pass since 2026-12-03 (ADR-000211).
+* The owner built the V3 wiring and draws with it. Other tickets ran and recorded part of the
+  hardware checklist (`hardware/electrical/v3/README.md` section 10, status of 2026-12-02 and
+  later; `docs/PERFORMANCE.md`): the bus at 100 kHz (step 7), the timing seen from the CYD with
+  `firmware/mcp_check.py` (step 10, CYD side), driver enable, independent and simultaneous
+  motion with exact counts (steps 11 and 12), first drawings (step 14).
+
+1. **Still open on the hardware**, against the specification's definition of done
+   (`docs/ELECTRICAL_V3_SPEC.md` section 28), as the README's section 10 and 12 state it:
+   - "Startup and shutdown states are safe": step 8 **fails**. With the CYD powered and nothing
+     written to the expander, the owner measured ENABLE low (driver on) on one driver. It has
+     not been measured again. Step 8a (the expander's reset) is not recorded.
+   - "Timing and jitter have been measured and documented": the logic-analyzer part of step 10
+     (STEP and DIR at the A4988 inputs) is still to do.
+   - "Acceleration and deceleration work within the validated rate envelope": step 13
+     (sustained motion at each validated rate, Wi-Fi on and off) has not been run, and the
+     limit of 1,000 events/s is provisional. Above about 720 events/s the executor lagged; that
+     is not diagnosed.
+   - "I²C failures produce a controlled motion fault": step 15 (SDA or SCL pulled during a slow
+     move) has not been run on the hardware; the host tests cover it.
+   - Step 9: whether VREF was set is not recorded.
+2. **The two linked failed runs.** Runs 20261129T120548-598815 and 20261129T121315-693185
+   failed in `scripts/unit` only. One later run can supersede both (ADR-000226,
+   REQ-DEVOPS-019). Needed:
+   - the request claimed and its 33 code files registered again (both run records list them
+     under `request_code_paths`; all 33 still exist). Read on 2026-12-06, six of them hold
+     another request's uncommitted work (`core/application/app.cpp`, `app.h`,
+     `core/hal/hal.h`, `firmware/src/esp_platform.cpp`, `esp_platform.h`,
+     `firmware/src/main.cpp`): wait for its commit, or the run tests that work too;
+   - `scripts/run_tests.py --tier t2 --request <file> --no-cache --build` in a build tree of
+     its own, PASS, with the 14 groups of the failed runs in it, among them
+     `sot_firmware/build` (PlatformIO on the PATH) and `sot_web/browser`. `scripts/unit` has
+     to be run and pass there. `sot_simulator/gui` was FLAKY in both old runs (the kiosk
+     rapid-tap case); FLAKY there again does not stop the supersession, a plain failure does;
+   - that run linked in a new evidence record.
+
+Evidence: VER-000042; `hardware/electrical/v3/README.md` sections 10 and 12;
+`docs/KNOWN_LIMITATIONS.md` ("Information needed next", item 5); `docs/PERFORMANCE.md`.
+
 ## Traceability
 
 REQ-CHAT-20261129-002 -> SOT-ELEC-007, SOT-ELEC-013, SOT-ELEC-014, SOT-ELEC-015, SOT-ELEC-016, SOT-ELEC-017, SOT-MOT-003, SOT-MOT-004, SOT-MOT-005, SOT-MOT-006, SOT-MOT-007, SOT-MOT-008, SOT-PROD-003, SOT-HAL-002 -> ADR-000209 -> WORK-000040 -> VER-000042
