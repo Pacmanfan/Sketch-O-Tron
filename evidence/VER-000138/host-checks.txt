@@ -38,3 +38,15 @@ node tests/web/e2e.mjs build/req011-debug/sketch-o-tron-sim: 28 PASS, 0 FAIL; al
 The fake port and the simulator's server stand in for ESPAsyncWebServer over lwIP. That lwIP refuses the bind
 while a TIME-WAIT connection has port 80, that tcp_abort on it frees the port, and that the page then answers
 is the board's to show (board-sequence.txt).
+
+== The commit alone, in a clean worktree (tmp/pagefix/base-wt -> build/req011-wt-debug), by hand ==
+a03d272: sot_unit_tests        267 test(s), 1 failed
+                 test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9))
+             FAIL memory_line_drawings_go_through_an_access_point_cycle (4.704s)
+a03d272: sot_integration_tests 96 test(s), 0 failed
+a03d272: sot_simulator_tests   45 test(s), 0 failed
+a03d272: sot_unit_tests memory_line_drawings_go_through_an_access_point_cycle (alone): PASS
+e4a0d47 (the same worktree path, without this change): sot_unit_tests 259 test(s), 1 failed
+                 test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9))
+             FAIL memory_line_drawings_go_through_an_access_point_cycle (6.284s)
+EXPECTED / PRE-EXISTING: the case's known dependence on the tree's path (REQ-CHAT-20261206-012), with and without this change.
