@@ -1,0 +1,32 @@
+NOT APPLIED. A wording for SOT-IMG-004 under option (A) of WORK-000134 (the exception, worded as the code is).
+It is here so that the decision can be taken on a text; nothing in docs/ says this today.
+
+SOT-IMG-004 | Identical image, settings, limits and working memory give identical results: the converted image,
+the strokes, the path and its statistics, byte for byte. The working memory is what a stage is given for its
+working structures: unlimited on a computer; on the device the free heap less a reserve, asked each time it is
+needed (ResourceLimits::workBudget()), so it is not the same on every start. What does not depend on it: the
+converted image of every algorithm except stipple; the strokes and the path of the raster styles (the Pattern
+look) entirely; the strokes of Crosshatch (the same set, stroke for stroke); a line drawing (the Lines look
+without an SVG) at a given tier. What follows it and is reported in the conversion's note: the working width
+(free heap below lowMemoryThreshold), the number of stipple points, the line drawing's tier; below the least a
+conversion needs it is refused. What follows it without a note: the route of an unordered set (the hatching of
+Crosshatch, outlines, the shapes of an SVG the planner orders): the order and direction of its strokes, its
+joins and how much blank paper they cross (PathStats::blankLength, bridges), and with them the number of
+movements, the path's length and the estimated time; no bound is given for these; the tour of a connected
+path over the same marks; the pieces an outline is handed on in [and, as the code is today, the last piece of
+a split outline shorter than contour_min_length, and the irregularity Sketch gives each stroke].
+
+Verification: image_conversion_is_reproducible_for_every_algorithm,
+regression_identical_settings_give_identical_results, regression_results_match_the_stored_references (working
+memory unlimited); svg_pipeline_on_the_device_limits_spills_and_draws_the_same (the same working memory under
+two sets of limits); join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack
+(24, 13 and 6 KB); memory_stippling_is_the_same_with_the_compact_grid_and_reports_a_reduction;
+memory_connected_path_in_bands_visits_every_mark_once; memory_long_outlines_are_split_and_lose_nothing.
+Not covered by an existing test, and so to be added with the wording if it is taken: the same result twice at
+a fixed working memory under the device's limits; Pattern identical at two working memories; Crosshatch's
+strokes identical at two working memories; a line drawing identical at two working memories inside one tier.
+(The scratch runs of this directory showed all four; they are not tests of the suite.)
+
+The documents would follow: docs/IMAGE_PROCESSING.md section 11 ("the same marks and lines are drawn, with
+somewhat longer joins" and "batches of strokes") and docs/KNOWN_LIMITATIONS.md ("ordered in batches",
+"Batches and bands cost some extra travel").

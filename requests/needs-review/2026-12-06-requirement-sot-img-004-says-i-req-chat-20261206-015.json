@@ -1,0 +1,127 @@
+{
+  "request_id": "REQ-CHAT-20261206-015",
+  "source": "chat",
+  "type": "DOCUMENTATION",
+  "priority": "LOW",
+  "created": "2026-12-06T22:56:21-05:00",
+  "created_utc": "2026-12-07T03:56:21+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Requirement SOT-IMG-004 says 'Identical image and settings always give identical results' with no exception, but the plan stage sizes its work from the memory that is free when it starts (limits.workMemory in core/application/app.cpp; orderBatch, inkCellFor, wayCells, tileCap in core/application/pipeline.cpp and core/drawing/planner.cpp), so the order of strokes and the joins of a Crosshatch drawing differ slightly with free memory: on the board, movements -5% to +4% and length -1% to +3% between two firmware images with the same strokes (docs/audits/memory-pipeline-audit.md 16.10); on the host 49 of 72 algorithm and style combinations give a different number of path points at working memories of 20,000, 32,000 and 48,000 bytes. docs/IMAGE_PROCESSING.md and docs/KNOWN_LIMITATIONS.md already describe this; the requirement does not. The coordinator put the choice to the owner on 2026-12-06 as 'Either the requirement gets an exception or the planner gets fixed batch sizes' and the owner answered 'ok' without naming one. The coordinator reads that as agreement to the smaller change, the exception in the requirement, and told the owner so; if the owner says otherwise, this request changes. Wanted: SOT-IMG-004 states precisely what is guaranteed (the same image, settings and working memory give the same result; the strokes drawn do not depend on memory, only their order and the joins may, within the limits the documents give; Pattern and the other raster looks are identical regardless) and what is not, traces to the tests that fix the working memory, and the documents agree with it. No code change.",
+  "file": "requests/inbox/2026-12-06-requirement-sot-img-004-says-i-req-chat-20261206-015.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "25d13c6e3482a032a9fa3fe02ed0d4cc5ee2b48c99b588c4c93a778a29245739",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "DOCUMENTATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as documentation: docs, documents",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Requirement SOT-IMG-004 says 'Identical image and settings always give identical results' with no exception, but the plan stage sizes its work from the memory that is free when it starts (limits.workM"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Requirement SOT-IMG-004 says 'Identical image and settings always give identical results' with no exception, but the plan stage sizes its work from the memory that is free when it starts (limits.workM"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Requirement SOT-IMG-004 says 'Identical image and settings always give identical results' with no exception, but the plan stage sizes its work from the memory that is free when it starts (limits.workM"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "documents",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: SOT-IMG-004 states precisely what is guaranteed (the same image, settings and working memory give the same result; the strokes drawn do not depend on memory, only their order and the joins may"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "documents",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Pattern and the other raster looks are identical regardless) and what is not, traces to the tests that fix the working memory, and the documents agree with it."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 3,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 5,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 4,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 12,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000134"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-07T04:51:00.327720+00:00",
+    "by": "agent-dev-20261206221508-00d719",
+    "reason": "Owner's decision needed before SOT-IMG-004 is worded: the code does not do what the documents already promise (an outline in pieces can lose a last piece shorter than contour_min_length; Sketch's irregularity changes; with Shortest joins it is the route's tiles and parts, not batches, that follow the memory), and for the Crosshatch look the same strokes are joined across 2 to 7 times more blank paper with less working memory, which is more than the 'order and joins differ slightly' the owner was asked about. Options in WORK-000134 (Escalation): (A) the exception worded as the code is, (B) the same result at any memory for the looks (code), (C) the exception plus the two small defects fixed (code). Nothing but the request's records was changed."
+  }
+}

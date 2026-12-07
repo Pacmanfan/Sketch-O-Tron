@@ -1,0 +1,37 @@
+How the files of this directory were taken (REQ-CHAT-20261206-015). Host only; no board.
+
+Tree: a clean git worktree of 8fb05dd (the shared tree held other requests' uncommitted changes under core/), built
+with cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DSOT_BUILD_SIMULATOR=OFF, target sot_unit_tests, with
+tools/test_req015_lab.cpp added to tests/unit/ of that worktree only. The file is not part of the sources and was
+never in the shared tree: it runs with SOT_REQ015=1, prints, and checks nothing.
+
+lab.log                  SOT_REQ015=1 sot_unit_tests req015_lab  (the first two cases)
+                         "R15 S": the strokes of generateStrokes() for a picture, a look or profile and a working
+                         memory (ResourceLimits::embedded() with workMemoryBytes set; strokes kept in memory):
+                         CRC of the converted image, number of strokes and points, their length, a CRC of the
+                         strokes as a set (order and direction taken out), a CRC of their points as a set, the cells
+                         (half a working pixel) their lines cover, and how many of those cells are not within one
+                         cell of the lines at unlimited memory ("not in ref"), and the reverse ("ref not in it").
+                         "R15 P": the same through runConversionPipeline() on the owner's machine (559 x 388 units,
+                         margin 20): made twice ("twice same"), CRC of the path, PathStats, the tier, the estimate,
+                         and the same comparison of covered cells (half a drawing unit) against unlimited memory.
+                         "R15 L": the Lines look at several working memories around each tier's need.
+lab-summary.txt          tools/analyse.py lab.log: per look or profile and picture, what is the same over the eight
+                         memories and the range of what is not.
+crosshatch-by-memory.txt the Crosshatch look's rows of lab.log as a table.
+lab-route.log            req015_lab_what_makes_the_route_cross_more_blank_paper: the Crosshatch look's strokes (made
+                         once) given to routeLineDrawing() with other tile sizes, memories and ink cells.
+                         ("tiles of 1024, memory 6144" is refused: the planner never asks for that; it lowers the
+                         tile size with the memory.)
+lab-outline.log          req015_lab_why_split_outlines_differ: the Line Art profile with its own and with other
+                         values of contour_simplify and contour_min_length, whole and in pieces.
+join-little-memory.log   the existing test, unchanged: sot_unit_tests
+                         join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_bounded_stack
+                         ("blank" is the test's own measure against the strokes, "counted" the route's).
+proposed-wording.txt     a wording SOT-IMG-004 could take under option (A) of the work record. NOT applied.
+
+Pictures: "photo" = the tests' photoImage(160, 115); "Sphere", "Mountains" = the first two built-in pictures at
+160 x 115; "portrait", "line_drawing", "photo_detail" = tests/image_regression/images/ reduced to 160 pixels.
+Working memories: unlimited, 96000, 48000, 32000, 24576 (the device limits' own figure), 20000, 12000, 6144 bytes.
+A figure here is the host's. The board's figures quoted in the work record are those of
+docs/audits/memory-pipeline-audit.md 16.10, not taken again.
