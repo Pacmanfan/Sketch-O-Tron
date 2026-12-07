@@ -138,6 +138,49 @@ Options:
 
 Recommended: (B).
 
+## Escalation 2026-12-06
+
+Reason: the owner decides whether this ticket is completed or rejected. A new test run alone
+does not settle it.
+
+What changed since the escalation of 2026-11-28:
+
+* Its options (A), (B) and (C) are no longer the question. The two `scripts/unit` cases pass
+  since 2026-12-03 (ADR-000211: the identity checks skip `auto_ci_cd/`). On 2026-12-06 the
+  owner was asked whether this ticket may be closed with a gate waiver and did not choose it
+  (recorded in REQ-CHAT-20261128-004).
+* The gate's rule changed on 2026-12-06 (ADR-000226, REQ-DEVOPS-019). The linked failed run
+  20261128T214426-1850025 no longer fails the gate once a later run supersedes it. For this
+  ticket that takes: the request claimed, `scripts/test_manifest.json` registered again (the
+  one code file of the failed run), `scripts/run_tests.py --tier t2 --request <file> --no-cache`
+  with the six groups of the failed run (the four t0 groups, `scripts/unit` and
+  `sot_electrical/wiring`), and that run linked in a new evidence record. Read on 2026-12-06:
+  `python3 hardware/electrical/wiring.py check` reports no error, and `scripts/unit` passed in
+  two other requests' runs that day. The run for this ticket was not made: see below.
+
+What a run does not settle:
+
+* The specification's final acceptance criteria (`docs/ELECTRICAL_WIRING_SPEC.md`) include "The
+  CYD GPIO assignments are validated". Five of the seven assignments are provisional (IO21,
+  IO4, IO16, IO17, IO26), to be checked on the parts before power
+  (`hardware/electrical/README.md` section 9). V1 was never built or powered (VER-000036).
+* On 2026-11-29 the owner rejected V1's four soldered taps. V3 is the current design
+  (ADR-000209), and `hardware/electrical/README.md` says "Do not build from V1". The checks of
+  section 9 will therefore not be made on V1.
+
+Evidence: VER-000036; `hardware/electrical/README.md` (banner, status line, section 9);
+`hardware/electrical/connections.md` (table B); ADR-000209.
+
+Options:
+
+* (A) The owner accepts V1 as the reference document that was delivered, provisional pins
+  included. An agent then makes the run described above and completes the ticket through the
+  gate. No waiver is involved.
+* (B) The owner rejects the ticket as superseded by V3
+  (`scripts/claim.py --reject-request <file> --reason ...`). The files stay in the repository
+  as the record of V1.
+* (C) It stays parked.
+
 ## Traceability
 
 REQ-CHAT-20261128-002 -> SOT-ELEC-001, SOT-ELEC-002, SOT-ELEC-003, SOT-ELEC-004, SOT-ELEC-005, SOT-ELEC-006, SOT-ELEC-007, SOT-PROD-003, SOT-MECH-004 -> WORK-000035 -> evidence (pending)

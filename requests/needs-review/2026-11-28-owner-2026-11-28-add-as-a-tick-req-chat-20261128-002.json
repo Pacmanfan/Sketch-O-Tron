@@ -128,8 +128,8 @@
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-11-29T02:50:27.186653+00:00",
-    "by": "agent-dev-20261123212513-b99e01",
-    "reason": "Completion gate fails only on the linked t2 run: scripts/unit has 2 EXPECTED / PRE-EXISTING, ENVIRONMENTAL failures (test_workers.Identity scans the untracked, git-ignored auto_ci_cd/ checkout; same as VER-000002). Every other gate check passes. Human decision needed: waive the gate (--waive-gate) or move auto_ci_cd/ out of the repository so t2 can pass."
+    "at": "2026-12-07T04:33:48.759197+00:00",
+    "by": "agent-dev-20261206225657-dc6526",
+    "reason": "Owner decision: complete or reject (WORK-000035, Escalation 2026-12-06). The old reason is gone: the two scripts/unit cases pass since ADR-000211, and under the gate rule of ADR-000226 the linked failed run 20261128T214426-1850025 can be superseded by a new full t2 run for this request (claim, register scripts/test_manifest.json again, run_tests.py --tier t2 --request <file> --no-cache with the six groups of the failed run, link it). That run was not made, because a run does not settle the ticket: its acceptance criteria say the CYD GPIO assignments are validated, five of the seven are provisional and to be checked on the parts (hardware/electrical/README.md section 9), V1 was never built or powered (VER-000036), and on 2026-11-29 the owner rejected V1's soldered taps for V3 (ADR-000209; the README says 'Do not build from V1'), so those checks will not be made. The owner either accepts V1 as the reference document delivered (then the run above completes it through the gate, no waiver) or rejects the ticket as superseded by V3. The owner declined a gate waiver for it on 2026-12-06."
   }
 }
