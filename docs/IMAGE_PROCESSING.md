@@ -239,7 +239,7 @@ The SVG's frame (its `viewBox`, else `0 0 width height`) is fitted whole and cen
 proportions kept, at one working pixel per drawing unit; parts outside the frame are cut off (Liang–Barsky per segment).
 Every shape becomes one or more strokes in the stroke store (spilled to scratch storage like any conversion's, section 8),
 and planning, the margin, joins, the path and the job are those of every other conversion. When the root carries
-`data-sot-order="as-written"` (the drawings made by `tools/vectorize/vectorize.py`), the strokes are drawn in document
+`data-sot-order="as-written"` (the drawings made by `tools/vectorize/vectorize.py` and the gallery's own line art, `examples/gallery/make_line_art.py`), the strokes are drawn in document
 order and direction, joined end to start, so the route planned on the PC is kept; otherwise the planner orders them. An SVG
 with no line inside its frame is `InvalidArgument` ("The SVG has no lines to draw"). The "before" preview is the stored
 picture framed whole. Every other algorithm converts an SVG artwork's stored picture like any picture, so a look that

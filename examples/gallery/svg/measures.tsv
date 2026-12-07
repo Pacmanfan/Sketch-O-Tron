@@ -23,3 +23,19 @@ celtic-knot	96.0	0.997	0.995	0.043	0.908	0.903	37.4	22810	{"angle": 45, "cross":
 impossible-triangle	93.9	0.923	1.000	1.442	0.877	0.934	5.2	1563	{"angle": 0, "cross": 0.15, "eps": 0.3, "method": "ink", "spacing": 2.0, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.45}
 flower-of-life	96.5	0.993	1.000	0.097	0.927	0.909	17.9	7783	{"angle": 30, "edge": 0.5, "eps": 0.3, "levels": [0.35, 0.6], "method": "tone", "sigma": 1.8, "spacing": 4.5, "spur": 6, "tone_blur": 1.5}
 bird-tessellation	97.4	0.998	0.999	0.025	0.926	0.948	37.5	15378	{"angle": 0, "cross": 0.0, "eps": 0.3, "method": "ink", "spacing": 1.6, "speck": 0.6, "spur": 6, "thick": 3.0, "threshold": 0.55}
+house	97.3	1.000	1.000	0.022	0.896	0.971	14.6	5545	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": true}
+maze	97.7	1.000	1.000	0.006	0.891	0.993	17.1	3491	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": true}
+sailboat	96.2	1.000	1.000	0.021	0.851	0.957	13.5	4532	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": true}
+lighthouse	97.6	1.000	1.000	0.026	0.910	0.972	14.6	4706	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": true}
+steam-locomotive	95.8	1.000	1.000	0.012	0.817	0.970	18.8	6585	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+vintage-car	96.0	1.000	1.000	0.010	0.830	0.968	16.8	4655	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+hot-air-balloon	96.5	1.000	1.000	0.012	0.845	0.980	15.2	4404	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+biplane	96.4	1.000	1.000	0.013	0.858	0.963	16.2	4676	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+eiffel-tower	95.6	1.000	1.000	0.006	0.819	0.963	13.8	3356	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+big-ben	95.4	1.000	1.000	0.009	0.802	0.970	14.9	4037	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+golden-gate-bridge	96.1	1.000	1.000	0.018	0.832	0.974	14.7	4492	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+mount-fuji	96.6	1.000	1.000	0.023	0.866	0.964	13.1	3694	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+snowflake	94.4	1.000	1.000	0.005	0.758	0.963	17.7	3773	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+christmas-tree	95.4	1.000	1.000	0.010	0.808	0.964	19.1	6373	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+jack-o-lantern	95.0	1.000	1.000	0.006	0.775	0.975	17.4	4667	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}
+heart	96.4	1.000	1.000	0.020	0.846	0.972	14.7	2859	{"by": "examples/gallery/make_line_art.py", "method": "drawn", "single_stroke": false}

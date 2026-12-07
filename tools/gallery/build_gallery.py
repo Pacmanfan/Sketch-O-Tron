@@ -11,7 +11,9 @@ From examples/gallery/catalog.json it writes a bundle folder:
                      device reads it straight into memory and decodes nothing
     <id>.t.gray      its thumbnail, at most 64 x 48, the same format
     <id>.svg         its line drawing, when examples/gallery/svg/<id>.svg exists (made on
-                     a PC by tools/vectorize/vectorize.py, REQ-CHAT-20261205-016): the
+                     a PC by tools/vectorize/vectorize.py, REQ-CHAT-20261205-016, or, for
+                     the gallery's own line art, drawn by examples/gallery/make_line_art.py,
+                     SOT-GAL-008, where the same file is the picture as well): the
                      picture is flagged "svg", the "lines" look that draws it is
                      recommended first, and its minutes are the drawing's (from
                      examples/gallery/svg/measures.tsv, which records how accurate it is)
@@ -195,7 +197,7 @@ def main():
         sizes[p["id"]] = stored.size
 
     rows = analyze(args.lab, args.out, args.analysis, [p["id"] for p in pictures])
-    # The line drawings and their measures (tools/vectorize/vectorize.py).
+    # The line drawings and their measures (tools/vectorize/vectorize.py, examples/gallery/make_line_art.py).
     measures = {}
     mpath = os.path.join(SVG_DIR, "measures.tsv")
     if os.path.isfile(mpath):
@@ -230,7 +232,8 @@ def main():
         svg = os.path.join(SVG_DIR, p["id"] + ".svg")
         if os.path.isfile(svg):
             if p["id"] not in measures:
-                raise SystemExit(f"{p['id']}: {svg} has no measures in {mpath}: run tools/vectorize/vectorize.py --ids {p['id']}")
+                raise SystemExit(f"{p['id']}: {svg} has no measures in {mpath}: run tools/vectorize/vectorize.py --ids {p['id']} "
+                                 f"(the gallery's own line art: examples/gallery/make_line_art.py --measure)")
             m = measures[p["id"]]
             shutil.copy(svg, os.path.join(args.out, p["id"] + ".svg"))
             flags.append("svg")

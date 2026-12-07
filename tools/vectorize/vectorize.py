@@ -949,13 +949,33 @@ img{{width:100%;border:1px solid #ccc}}figcaption{{font-size:.85rem;color:#444}}
 """
 
 
+MEASURES_HEAD = "id\taccuracy\tprecision\trecall\tchamfer_mm\ttone\tstructure\tminutes\tmovements\tparameters\n"
+
+
+def measures_line(pid, params, r):
+    """One row of measures.tsv from a measured row of the art lab."""
+    return (f"{pid}\t{accuracy(r):.1f}\t{float(r['precision']):.3f}\t{float(r['recall']):.3f}\t{float(r['chamfer_mm']):.3f}\t"
+            f"{float(r['tone']):.3f}\t{float(r['structure']):.3f}\t{float(r['minutes']):.1f}\t{r['movements']}\t{json.dumps(params, sort_keys=True)}\n")
+
+
 def write_measures(rows):
-    """rows: [(id, params, measured row)] in the order of the file."""
-    with open(os.path.join(OUT_SVG, "measures.tsv"), "w") as f:
-        f.write("id\taccuracy\tprecision\trecall\tchamfer_mm\ttone\tstructure\tminutes\tmovements\tparameters\n")
-        for pid, params, r in rows:
-            f.write(f"{pid}\t{accuracy(r):.1f}\t{float(r['precision']):.3f}\t{float(r['recall']):.3f}\t{float(r['chamfer_mm']):.3f}\t"
-                    f"{float(r['tone']):.3f}\t{float(r['structure']):.3f}\t{float(r['minutes']):.1f}\t{r['movements']}\t{json.dumps(params, sort_keys=True)}\n")
+    """rows: [(id, params, measured row)]. Their rows of measures.tsv are replaced where
+    they stand (new ones are added at the end); the rows of every other picture stay as
+    they are: a run for some pictures, and the pictures another tool makes
+    (examples/gallery/make_line_art.py), keep their measures."""
+    path = os.path.join(OUT_SVG, "measures.tsv")
+    new = {pid: measures_line(pid, params, r) for pid, params, r in rows}
+    out = []
+    if os.path.isfile(path):
+        with open(path) as f:
+            for line in f.readlines()[1:]:
+                pid = line.split("\t", 1)[0]
+                if line.strip():
+                    out.append(new.pop(pid, line))
+    out += [new[pid] for pid, _, _ in rows if pid in new]
+    with open(path, "w") as f:
+        f.write(MEASURES_HEAD)
+        f.writelines(out)
 
 
 def reroute(pictures):
@@ -986,7 +1006,7 @@ def reroute(pictures):
         o = old[pid]
         print(f"{pid:20s} {st.get('bridges', 0):7d} {st.get('blank_px', 0.0) / K * 0.256:8.1f}   {float(o['accuracy']):5.1f} -> {accuracy(r):5.1f}   "
               f"{float(o['minutes']):5.1f} -> {float(r['minutes']):5.1f}")
-    write_measures([(pid, done[pid][0], done[pid][1]) if pid in done else (pid, json.loads(old[pid]["parameters"]), old[pid]) for pid in order])
+    write_measures([(pid, done[pid][0], done[pid][1]) for pid in order if pid in done])     # the other rows stay as they are
     return 0
 
 

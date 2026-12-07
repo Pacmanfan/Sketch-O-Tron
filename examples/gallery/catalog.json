@@ -40,6 +40,22 @@
   {
    "key": "calibration",
    "label": "Calibration & Test"
+  },
+  {
+   "key": "classics",
+   "label": "One-Line Classics"
+  },
+  {
+   "key": "vehicles",
+   "label": "Vehicles"
+  },
+  {
+   "key": "landmarks",
+   "label": "Landmarks"
+  },
+  {
+   "key": "seasonal",
+   "label": "Seasonal"
   }
  ],
  "pictures": [
@@ -600,6 +616,198 @@
    ],
    "description": "Frame, diagonals, centre cross and circle: squareness and scale of the two axes.",
    "source": "Sketch-O-Tron, examples/gallery/make_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "house",
+   "name": "House",
+   "file": "svg/house.svg",
+   "kind": "vector",
+   "categories": [
+    "classics"
+   ],
+   "description": "A cottage, a tree and a winding path, in one line.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "maze",
+   "name": "Maze",
+   "file": "svg/maze.svg",
+   "kind": "vector",
+   "categories": [
+    "classics"
+   ],
+   "description": "A maze drawn as one line: in at the corner, find the star.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "sailboat",
+   "name": "Sailboat",
+   "file": "svg/sailboat.svg",
+   "kind": "vector",
+   "categories": [
+    "classics"
+   ],
+   "description": "A sloop on a sea of waves under the sun, in one line.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "lighthouse",
+   "name": "Lighthouse",
+   "file": "svg/lighthouse.svg",
+   "kind": "vector",
+   "categories": [
+    "classics"
+   ],
+   "description": "A lighthouse on rocks, its beams across the night sky.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "steam-locomotive",
+   "name": "Steam Locomotive",
+   "file": "svg/steam-locomotive.svg",
+   "kind": "vector",
+   "categories": [
+    "vehicles"
+   ],
+   "description": "A steam engine and tender, smoke trailing across the sky.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "vintage-car",
+   "name": "Vintage Car",
+   "file": "svg/vintage-car.svg",
+   "kind": "vector",
+   "categories": [
+    "vehicles"
+   ],
+   "description": "A 1920s touring car with its hood up on a country road.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "hot-air-balloon",
+   "name": "Hot-Air Balloon",
+   "file": "svg/hot-air-balloon.svg",
+   "kind": "vector",
+   "categories": [
+    "vehicles"
+   ],
+   "description": "A striped balloon and three far ones over hills and fields.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "biplane",
+   "name": "Biplane",
+   "file": "svg/biplane.svg",
+   "kind": "vector",
+   "categories": [
+    "vehicles"
+   ],
+   "description": "A radial-engined biplane in flight over the mountains.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "eiffel-tower",
+   "name": "Eiffel Tower",
+   "file": "svg/eiffel-tower.svg",
+   "kind": "vector",
+   "categories": [
+    "landmarks"
+   ],
+   "description": "The tower over the roofs of Paris and a bridge on the Seine.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "big-ben",
+   "name": "Big Ben",
+   "file": "svg/big-ben.svg",
+   "kind": "vector",
+   "categories": [
+    "landmarks"
+   ],
+   "description": "The clock tower, the palace and the Thames at three o'clock.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "golden-gate-bridge",
+   "name": "Golden Gate Bridge",
+   "file": "svg/golden-gate-bridge.svg",
+   "kind": "vector",
+   "categories": [
+    "landmarks"
+   ],
+   "description": "The bridge from shore to shore, the sun between its towers.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "mount-fuji",
+   "name": "Mount Fuji",
+   "file": "svg/mount-fuji.svg",
+   "kind": "vector",
+   "categories": [
+    "landmarks"
+   ],
+   "description": "The snow-capped mountain over the mist, and a great wave.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "snowflake",
+   "name": "Snowflake",
+   "file": "svg/snowflake.svg",
+   "kind": "vector",
+   "categories": [
+    "seasonal"
+   ],
+   "description": "A six-armed snow crystal and falling snow on a night sky.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "christmas-tree",
+   "name": "Christmas Tree",
+   "file": "svg/christmas-tree.svg",
+   "kind": "vector",
+   "categories": [
+    "seasonal"
+   ],
+   "description": "A decorated tree with presents, a window and a fireplace.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "jack-o-lantern",
+   "name": "Jack-o'-Lantern",
+   "file": "svg/jack-o-lantern.svg",
+   "kind": "vector",
+   "categories": [
+    "seasonal"
+   ],
+   "description": "A grinning pumpkin under a full moon with bats.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
+   "license": "project (original work)"
+  },
+  {
+   "id": "heart",
+   "name": "Heart",
+   "file": "svg/heart.svg",
+   "kind": "vector",
+   "categories": [
+    "seasonal"
+   ],
+   "description": "A heart pierced by an arrow, echoing out to the frame.",
+   "source": "Sketch-O-Tron, examples/gallery/make_line_art.py",
    "license": "project (original work)"
   }
  ]

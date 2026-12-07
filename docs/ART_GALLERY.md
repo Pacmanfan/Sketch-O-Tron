@@ -3,12 +3,15 @@
 Sketch-O-Tron comes with a gallery of pictures chosen to draw well on an Etch
 A Sketch: subjects such as animals, plants, buildings, space, machines, faces
 and patterns, an **Algorithm Showcase** whose pictures show what each look
-does, and **Calibration & Test** charts for checking a machine. It is browsed
+does, **Calibration & Test** charts for checking a machine, and four sets of
+line art drawn for the toy (**One-Line Classics**, **Vehicles**,
+**Landmarks**, **Seasonal**). It is browsed
 in the simple mode (`docs/KIOSK.md`, step 1 Picture, **Gallery**).
 
-Requirements SOT-GAL-001..007 (`docs/requirements/sketch_o_tron.md`), design
+Requirements SOT-GAL-001..008 (`docs/requirements/sketch_o_tron.md`), design
 ADR-000212 and ADR-000213 (line drawings), requests REQ-CHAT-20261205-008 (the owner's prompt:
-`docs/ART_GALLERY_PROMPT.md`) and REQ-CHAT-20261205-016.
+`docs/ART_GALLERY_PROMPT.md`), REQ-CHAT-20261205-016 and REQ-CHAT-20261206-006
+(the line art drawn for the toy).
 
 ![Subjects](images/kiosk/kiosk-8-gallery-subjects.png) ![Pictures](images/kiosk/kiosk-8-gallery-pictures.png) ![One picture](images/kiosk/kiosk-8-gallery-picture.png)
 
@@ -20,7 +23,7 @@ the vector pictures) and needs the desktop build for its analysis
 (`build/debug/sot-art-lab`, `docs/BUILD_AND_TEST.md`):
 
 ```bash
-python3 tools/gallery/build_gallery.py                                  # -> build/gallery (about 4.4 MB), build/gallery-analysis
+python3 tools/gallery/build_gallery.py                                  # -> build/gallery (55 pictures, 9.9 MB), build/gallery-analysis
 python3 tools/gallery/build_gallery.py --copy-to /media/$USER/CARD      # and copy it to CARD/gallery
 ```
 
@@ -96,6 +99,91 @@ pictures on the Picture screen), run `tools/gallery/build_gallery.py
 --copy-to <card>` and put the card back. The device reads whatever gallery is
 on the card.
 
+## Line art drawn for the toy
+
+Sixteen pictures are the project's own drawings, made for the toy instead of
+converted from a picture (SOT-GAL-008, REQ-CHAT-20261206-006). They are in four
+subjects of their own: **One-Line Classics** (House, Maze, Sailboat,
+Lighthouse), **Vehicles** (Steam Locomotive, Vintage Car, Hot-Air Balloon,
+Biplane), **Landmarks** (Eiffel Tower, Big Ben, Golden Gate Bridge, Mount
+Fuji) and **Seasonal** (Snowflake, Christmas Tree, Jack-o'-Lantern, Heart).
+None is a starter yet: the owner picks three from the simulated sheets
+(below), which then take the places of Fern, Profile and Full Moon among the
+default pictures.
+
+* **Drawn by code.** `examples/gallery/make_line_art.py` draws them from
+  `examples/gallery/line_art/` (one file a set; `engine.py` is the drawing
+  engine). A picture is described like a flat illustration: opaque shapes
+  from the back to the front, an outline of one to four passes side by side
+  (a bold line from a stylus of one width), and hatching for tone (rows about
+  two units apart read as black). Nothing is traced or copied
+  (`examples/gallery/PROVENANCE.md`).
+* **One line.** The engine turns the picture into a single route: it cuts the
+  lines where they meet, refuses a picture whose parts no ink connects, and
+  walks every line once in a postman's tour. Where the tour must pass a line
+  a second time it goes back exactly over it. The One-Line Classics differ:
+  a second pass is drawn beside the first, never over it, so each of them is
+  a single stroke that does not go back over itself.
+* **One file.** `examples/gallery/svg/<id>.svg` is both the picture the
+  gallery shows and the drawing: its shapes are written in the order they
+  are drawn (`data-sot-order="as-written"`), each starting where the one
+  before ended, at most 400 points a shape. The **Lines** look draws it as it
+  is, so the device's planner joins nothing: it counts no bridge and no line
+  over blank paper. The other two looks convert the stored picture as for any
+  picture.
+* **From the corner, inside the margin.** Every picture has a frame on the
+  border of the area inside the margin (519 x 348 units on the owner's
+  machine, 3:2) and fills it. The line starts at the frame's corner, where
+  the stylus comes in from the origin, so nothing is drawn along the border
+  before the picture; no point lies in the margin.
+* **10 to 25 minutes.** Each takes 13 to 19 minutes by the pipeline's own
+  estimate.
+
+Measured on the owner's machine (559 x 388 units, edge safe zone 20) through
+the device's own pipeline and limits: minutes, movements, length and accuracy
+by `make_line_art.py --measure` (`sot-art-lab score-svg`, as SOT-GAL-007
+measures a line drawing: precision and recall are 1.000 for all sixteen, the
+rest of the score is tone and structure); blank paper and bridges by the join
+rule's report (`SOT_JOIN_REPORT=<file> build/debug/sot_unit_tests
+join_rule_blank_paper_of_every_look_is_measured`, the rows `line-art`). The
+way in is 0 units for each.
+
+| Set | Picture | Minutes | Movements | Line | Accuracy | Blank paper | Bridges |
+|---|---|---:|---:|---:|---:|---:|---:|
+| One-Line Classics | House (`house`) | 14.6 | 5545 | 12.7 m | 97.3 | 0 units | 0 |
+| One-Line Classics | Maze (`maze`) | 17.1 | 3491 | 14.6 m | 97.7 | 0 units | 0 |
+| One-Line Classics | Sailboat (`sailboat`) | 13.5 | 4532 | 12.8 m | 96.2 | 0 units | 0 |
+| One-Line Classics | Lighthouse (`lighthouse`) | 14.6 | 4706 | 12.5 m | 97.6 | 0 units | 0 |
+| Vehicles | Steam Locomotive (`steam-locomotive`) | 18.8 | 6585 | 15.7 m | 95.8 | 0 units | 0 |
+| Vehicles | Vintage Car (`vintage-car`) | 16.8 | 4655 | 14.6 m | 96.0 | 0 units | 0 |
+| Vehicles | Hot-Air Balloon (`hot-air-balloon`) | 15.2 | 4404 | 12.9 m | 96.5 | 0 units | 0 |
+| Vehicles | Biplane (`biplane`) | 16.2 | 4676 | 14.1 m | 96.4 | 0 units | 0 |
+| Landmarks | Eiffel Tower (`eiffel-tower`) | 13.8 | 3356 | 12.6 m | 95.6 | 0 units | 0 |
+| Landmarks | Big Ben (`big-ben`) | 14.9 | 4037 | 13.0 m | 95.4 | 0 units | 0 |
+| Landmarks | Golden Gate Bridge (`golden-gate-bridge`) | 14.7 | 4492 | 13.1 m | 96.1 | 0 units | 0 |
+| Landmarks | Mount Fuji (`mount-fuji`) | 13.1 | 3694 | 12.3 m | 96.6 | 0 units | 0 |
+| Seasonal | Snowflake (`snowflake`) | 17.7 | 3773 | 16.2 m | 94.4 | 0 units | 0 |
+| Seasonal | Christmas Tree (`christmas-tree`) | 19.1 | 6373 | 15.1 m | 95.4 | 0 units | 0 |
+| Seasonal | Jack-o'-Lantern (`jack-o-lantern`) | 17.4 | 4667 | 15.3 m | 95.0 | 0 units | 0 |
+| Seasonal | Heart (`heart`) | 14.7 | 2859 | 14.6 m | 96.4 | 0 units | 0 |
+
+```bash
+python3 examples/gallery/make_line_art.py                  # draw all sixteen again -> examples/gallery/svg/<id>.svg (byte for byte)
+python3 examples/gallery/make_line_art.py --measure        # through the device's pipeline -> examples/gallery/svg/measures.tsv
+python3 examples/gallery/make_line_art.py --check          # the committed drawings keep the rules (Python alone; a test suite)
+python3 examples/gallery/make_line_art.py --no-draw --sheets tmp/new-pictures/sheets --joins <the join rule's report>
+```
+
+The last writes a sheet a picture (the simulated drawing at twice the toy's
+size, the same at about the toy's size, the picture as the touchscreen stores
+it, and its figures) and `contact-sheet.png` with all sixteen. Drawing needs
+numpy, scipy and shapely; measuring and the sheets need `sot-art-lab`, Pillow
+and librsvg, like the gallery builder. `build_gallery.py` gives every one of
+the sixteen the difficulty **Advanced**: the rule below measures what the
+device's own conversions make of the stored picture (the movements of its
+Lines look and the minutes of its Pattern look), not the picture's own
+drawing.
+
 ## What is in it
 
 `examples/gallery/catalog.json` is the gallery's data: per picture its id,
@@ -115,6 +203,10 @@ picture comes from.
   above), drawn by the device as they are (ADR-000213): the device reads their
   lines as strokes for its one planner; it renders no fills and has no second
   drawing engine.
+* **Line art drawn for the toy** (16, `examples/gallery/svg/<id>.svg`, above):
+  `examples/gallery/make_line_art.py` writes them; the file is the picture
+  (kind `vector`, rasterized by the builder at the stored size) and its line
+  drawing at once.
 * **Generated pictures** (`examples/gallery/generated/*.png`): a shaded
   sphere, clouds and a brick wall, and two of the regression images (a
   smooth portrait and a logo).
@@ -159,10 +251,11 @@ the Line art and Photo looks were retired (REQ-CHAT-20261205-017): 37 of the
 Pattern look's minutes were 10.5 and 24 until its marks were drawn at full
 height (REQ-CHAT-20261205-003): its drawings take 13 % longer and the two steps
 with them, which again keeps 37 of the 39 (Cat and Ancient Tree go from Advanced
-to Medium). The bundle built today has 10 Easy, 11 Medium and 18 Advanced: the
+to Medium). The bundle built before the line art had 10 Easy, 11 Medium and 18 Advanced: the
 Lines look's movements have grown since its joins go back over ink
 (ADR-000220; by 23 % on the image regression's pictures, VER-000112), and the
-outline steps were not refitted then. The
+outline steps were not refitted then. With the sixteen pictures of line art,
+all Advanced by this rule, the bundle has 10 Easy, 11 Medium and 34 Advanced. The
 gallery recommends only the device's three looks, Lines, Pattern and
 Crosshatch; a showcase picture's catalog entry may still name a retired look,
 which is skipped, and the device ignores a retired look in a gallery built
@@ -177,7 +270,7 @@ the first recommended look. Every score is in
 | `index.tsv` | the index, UTF-8 text, tab-separated, one record per line |
 | `<id>.gray` | the picture: 8-bit grey, 160 pixels on the long side (the device's stored size), in the stored image format |
 | `<id>.t.gray` | its thumbnail, at most 64 × 48, the same format |
-| `<id>.svg` | its line drawing, when it has one (flag `svg`): read by the device as a stream, never whole (the largest, Celtic Knot, is 732 KB of the 24 drawings' 7.4 MB; it is copied whole and drawn under the device's limits, `app_largest_gallery_line_drawing_is_drawn_under_the_device_limits`) |
+| `<id>.svg` | its line drawing, when it has one (flag `svg`): read by the device as a stream, never whole (the largest, Celtic Knot, is 732 KB of the 24 drawings' 7.4 MB; it is copied whole and drawn under the device's limits, `app_largest_gallery_line_drawing_is_drawn_under_the_device_limits`). The sixteen of the line art add 1.4 MB, the largest 142 KB |
 | `PROVENANCE.md` | copied from `examples/gallery/` |
 
 The stored image format is the one the library keeps its pictures in
@@ -204,7 +297,7 @@ type, fields after the last and flags it does not know are ignored (a later
 version may add them: the flag `svg` is ignored by firmware older than the line
 drawings, which then shows those pictures as before). The
 device (`core/storage/gallery.*`) reads the index once and keeps only the
-categories (at most 16) and 16 bytes per picture (at most 256); it reads a
+categories (at most 16; the bundle has 14) and 16 bytes per picture (at most 256; the bundle has 55); it reads a
 page of records, a picture or a thumbnail when it is shown. A record it
 cannot read is skipped and named in the log; an index of another kind or
 another format leaves no gallery; a missing picture file is reported when it is

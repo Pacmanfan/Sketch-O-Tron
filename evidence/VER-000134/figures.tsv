@@ -1,0 +1,17 @@
+id	name	set	accuracy	precision	recall	tone	structure	minutes	movements	length_m	blank_paper_u	bridges	way_in_u
+house	House	One-Line Classics	97.3	1.000	1.000	0.896	0.971	14.6	5545	12.66	0.00	0	0.00
+maze	Maze	One-Line Classics	97.7	1.000	1.000	0.891	0.993	17.1	3491	14.57	0.00	0	0.00
+sailboat	Sailboat	One-Line Classics	96.2	1.000	1.000	0.851	0.957	13.5	4532	12.77	0.00	0	0.00
+lighthouse	Lighthouse	One-Line Classics	97.6	1.000	1.000	0.910	0.972	14.6	4706	12.49	0.00	0	0.00
+steam-locomotive	Steam Locomotive	Vehicles	95.8	1.000	1.000	0.817	0.970	18.8	6585	15.66	0.00	0	0.00
+vintage-car	Vintage Car	Vehicles	96.0	1.000	1.000	0.830	0.968	16.8	4655	14.57	0.00	0	0.00
+hot-air-balloon	Hot-Air Balloon	Vehicles	96.5	1.000	1.000	0.845	0.980	15.2	4404	12.87	0.00	0	0.00
+biplane	Biplane	Vehicles	96.4	1.000	1.000	0.858	0.963	16.2	4676	14.08	0.00	0	0.00
+eiffel-tower	Eiffel Tower	Landmarks	95.6	1.000	1.000	0.819	0.963	13.8	3356	12.59	0.00	0	0.00
+big-ben	Big Ben	Landmarks	95.4	1.000	1.000	0.802	0.970	14.9	4037	13.03	0.00	0	0.00
+golden-gate-bridge	Golden Gate Bridge	Landmarks	96.1	1.000	1.000	0.832	0.974	14.7	4492	13.13	0.00	0	0.00
+mount-fuji	Mount Fuji	Landmarks	96.6	1.000	1.000	0.866	0.964	13.1	3694	12.35	0.00	0	0.00
+snowflake	Snowflake	Seasonal	94.4	1.000	1.000	0.758	0.963	17.7	3773	16.19	0.00	0	0.00
+christmas-tree	Christmas Tree	Seasonal	95.4	1.000	1.000	0.808	0.964	19.1	6373	15.12	0.00	0	0.00
+jack-o-lantern	Jack-o'-Lantern	Seasonal	95.0	1.000	1.000	0.775	0.975	17.4	4667	15.32	0.00	0	0.00
+heart	Heart	Seasonal	96.4	1.000	1.000	0.846	0.972	14.7	2859	14.61	0.00	0	0.00

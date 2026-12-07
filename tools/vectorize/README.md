@@ -14,7 +14,7 @@ Needs numpy, scipy, OpenCV (`cv2`) and Pillow, and `build/debug/sot-art-lab`
 | Output | What |
 |---|---|
 | `examples/gallery/svg/<id>.svg` | the chosen drawing (committed; `tools/gallery/build_gallery.py` puts it on the card) |
-| `examples/gallery/svg/measures.tsv` | per picture: method, parameters, accuracy, precision, recall, chamfer distance, tone, structure, minutes, movements |
+| `examples/gallery/svg/measures.tsv` | per picture: method, parameters, accuracy, precision, recall, chamfer distance, tone, structure, minutes, movements. A run replaces the rows of its own pictures and keeps every other row: the table also holds the gallery's own line art, which `examples/gallery/make_line_art.py` draws and measures (SOT-GAL-008) |
 | `build/vectorize/compare/index.html` | the side-by-side page: original, the SVG as the stylus draws it, and the device's best raster look |
 
 ## How a picture becomes lines

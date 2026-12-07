@@ -7,8 +7,11 @@
 * `gallery/` — the built-in art gallery's data (`docs/ART_GALLERY.md`):
   `catalog.json` (every picture, its categories, description, source and
   licence), `PROVENANCE.md`, the vector art (`vector/*.svg`) and generated
-  pictures (`generated/*.png`) written by `make_art.py`. The card's bundle is
-  built from it by `tools/gallery/build_gallery.py`.
+  pictures (`generated/*.png`) written by `make_art.py`, the line drawings of
+  the owner's pictures (`svg/<id>.svg`, `tools/vectorize/vectorize.py`) and the
+  sixteen pictures of line art drawn for the toy (`svg/<id>.svg` as well,
+  written by `make_line_art.py` from the drawing code in `line_art/`). The
+  card's bundle is built from it by `tools/gallery/build_gallery.py`.
 * `conversion_profiles/soft-portrait.json` — a user conversion profile in
   the format of `POST /api/v1/profiles` (keys not given keep their defaults;
   the full list is in `docs/IMAGE_PROCESSING.md`).

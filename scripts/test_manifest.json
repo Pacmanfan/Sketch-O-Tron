@@ -225,6 +225,9 @@
     "simulator/include/platform/**",
     "tests/unit/**"
    ],
+   "inputs": [
+    "examples/gallery/svg/**"
+   ],
    "groups": {
     "unit": {
      "tiers": [
@@ -248,6 +251,9 @@
     "simulator/src/platform/**",
     "simulator/include/platform/**",
     "tests/integration/**"
+   ],
+   "inputs": [
+    "examples/gallery/svg/**"
    ],
    "groups": {
     "integration": {
@@ -310,6 +316,30 @@
       "t2"
      ],
      "expected_seconds": 20
+    }
+   }
+  },
+  {
+   "id": "sot_gallery_line_art",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "python3",
+    "examples/gallery/make_line_art.py",
+    "--check"
+   ],
+   "sources": [
+    "examples/gallery/make_line_art.py",
+    "examples/gallery/line_art/**",
+    "examples/gallery/svg/**",
+    "examples/gallery/catalog.json"
+   ],
+   "groups": {
+    "line_art": {
+     "tiers": [
+      "t1"
+     ],
+     "expected_seconds": 3
     }
    }
   },

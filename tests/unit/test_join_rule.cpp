@@ -20,8 +20,9 @@
 // joins' stray lines, which the rule forbids where an ink path exists.
 //
 // SOT_JOIN_REPORT=<file> runs the whole set (the nine regression pictures in
-// each look, the vector gallery's SVGs, Lines at Tier 1 and Tier 5) and
-// writes it as TSV; without it a small set runs.
+// each look, the vector gallery's SVGs, the gallery's line drawings and its
+// own line art, Lines at Tier 1 and Tier 5) and writes it as TSV; without it
+// a small set runs.
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -341,6 +342,12 @@ const char* kGallery[] = {"ancient-tree", "bird-tessellation", "butterfly", "cat
                           "fern", "flower-of-life", "full-moon", "gothic-cathedral", "impossible-triangle", "lone-tree", "owl", "pagoda",
                           "pinecone", "pocket-watch", "profile", "roses", "saturn", "seashell", "spaceship", "stone-bridge"};
 
+// The gallery's own line art (SOT-GAL-008; examples/gallery/make_line_art.py,
+// REQ-CHAT-20261206-006): each is one line, written in the order it is
+// drawn, that starts at the corner of the area inside the margin.
+const char* kLineArt[] = {"house", "maze", "sailboat", "lighthouse", "steam-locomotive", "vintage-car", "hot-air-balloon", "biplane",
+                          "eiffel-tower", "big-ben", "golden-gate-bridge", "mount-fuji", "snowflake", "christmas-tree", "jack-o-lantern", "heart"};
+
 // Every point after the origin inside the area within the margin.
 size_t outsideMargin(const std::vector<IPt>& path) {
     size_t n = 0;
@@ -493,7 +500,45 @@ TEST(join_rule_blank_paper_of_every_look_is_measured) {
         report(out, c);
         CHECK_EQ(outsideMargin(c.out.path), 0u);
     }
+    // The gallery's own line art is checked by its own test below; the report holds its figures too.
+    for (size_t i = 0; out && i < sizeof(kLineArt) / sizeof(kLineArt[0]); i++) {
+        std::string text;
+        REQUIRE(readHostFile(std::string(SOT_SOURCE_DIR) + "/examples/gallery/svg/" + kLineArt[i] + ".svg", text));
+        JoinCase c = convertSvg(kLineArt[i], text);
+        c.look = "line-art";
+        report(out, c);
+    }
     if (out) fclose(out);
+}
+
+// The gallery's own line art (SOT-GAL-008): what the device's pipeline makes
+// of each of the sixteen pictures on the owner's machine. Each is drawn as it
+// is written, so the planner joins nothing: no bridge, no blank paper counted,
+// and the independent measure above finds no new line off the picture's own
+// lines (the path is rounded to whole units and simplified: a few units of
+// it may stray past R, 0.1 % of the path at the most). The picture's frame
+// lies on the border of the area inside the margin and the line starts at
+// its corner, where the stylus enters: there is no way in across the
+// picture. Every point is inside the margin, and the drawing takes 10 to 25
+// minutes by the pipeline's estimate, as the owner asked.
+TEST(join_rule_the_gallerys_own_line_art_is_one_line_inside_the_margin_in_10_to_25_minutes) {
+    for (const char* id : kLineArt) {
+        std::string text;
+        REQUIRE(readHostFile(std::string(SOT_SOURCE_DIR) + "/examples/gallery/svg/" + id + ".svg", text));
+        JoinCase c = convertSvg(id, text);
+        c.look = "line-art";
+        CHECK_OK(c.status);   // under the device's limits
+        report(nullptr, c);
+        if (!c.status.ok()) continue;
+        const std::string what = std::string(id) + ": ";
+        if (outsideMargin(c.out.path) != 0) fail(__FILE__, __LINE__, what + std::to_string(outsideMargin(c.out.path)) + " points outside the margin");
+        if (c.out.stats.bridges != 0 || c.out.stats.blankLength > 1e-9)
+            fail(__FILE__, __LINE__, what + std::to_string(c.out.stats.bridges) + " bridges, " + std::to_string(c.out.stats.blankLength) + " u of blank paper counted");
+        if (c.fig.blank > 0.001 * c.fig.length) fail(__FILE__, __LINE__, what + std::to_string(c.fig.blank) + " u of new line off the picture's lines");
+        if (c.fig.wayIn > 0.5) fail(__FILE__, __LINE__, what + "a way in of " + std::to_string(c.fig.wayIn) + " u across the picture");
+        const double minutes = c.fig.seconds / 60.0;
+        if (minutes < 10.0 || minutes > 25.0) fail(__FILE__, __LINE__, what + std::to_string(minutes) + " minutes, not 10 to 25");
+    }
 }
 
 // The pictures of the gallery the board showed in every look, as the board
