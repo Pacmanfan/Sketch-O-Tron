@@ -403,16 +403,17 @@
       "WORK-000103",
       "WORK-000104",
       "WORK-000115",
-      "WORK-000123"
+      "WORK-000123",
+      "WORK-000126"
     ]
   },
   "commits": [],
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-12-07T00:10:38.785380+00:00",
+    "at": "2026-12-07T00:55:44.779540+00:00",
     "by": "agent-dev-20261206185613-2a7eae",
-    "reason": "Open after WORK-000123 (2026-12-06). The coordinator's board run of b8bb25d (tmp/memtest/audit167.py, 17:10-17:17 local time; log copied to evidence/VER-000130/) is written into audit docs/audits/memory-pipeline-audit.md 16.9: steps 1/5, 2/5, 6, 8, 9, 10a, 10c and 11 for 20 of 22 screens are covered. Not covered, waiting for board figures: (a) steps 3 (the status page held open for 60 s), 7 (an upload and its Lines with a phone joined, then tasks) and 10b (a browser download, then sd): in that run the PC never joined the access point, although the script ended with exit code 0; the coordinator runs the three again when the owner frees the board. (b) step 11 for the Jobs screen, where the board panicked and restarted (REQ-CRASH-20261206-002, being fixed), then Import in the same pass, and a screen with a modal open. (c) step 4 (a drawing) and step 10's gallery copy on the touchscreen: operator steps. Proposals: the LVGL pool is contradicted by the Jobs crash and is not to be made smaller; the card's file slots stay 3 (most at once is 2 after a start alone); the radio's task stack, async_tcp 6 KB and static receive buffers 3 -> 2 wait for step 7's tasks; the project sdkconfig rebuild is the owner's decision of 2026-12-06 and its own request, REQ-CHAT-20261206-007; library entries without their conversion settings and the 32-bit-only IRAM region: the owner has not been asked. WORK-000080's waiver (the owner's 'Waive all three', follow-up of 2026-12-06T01:55) applies only at the request's completion, after (a) to (c). Not completed; no waiver used."
+    "reason": "Memory pass: not complete; no waiver used. Three rounds of board figures are in the audit (docs/audits/memory-pipeline-audit.md 16.9; WORK-000115, WORK-000123, WORK-000126; VER-000130, VER-000131). Covered: steps 1, 2, 3 (the status page open for a minute on an idle board: one status frame), 5, 6, 7, 8, 9, 10 (card removed and inserted; after an upload, a conversion and a download), 11 for 20 of 22 screens. Open: (a) step 4, a drawing (needs the operator at the machine); (b) step 10's sd figure after a drawing and after a gallery copy on the touchscreen; (c) step 11 for the Jobs screen, which restarts the board until REQ-CRASH-20261206-002 is fixed, then the screen pass again, and a screen with a modal open. Proposals of 16.8 whose figure is now in but which are not made (each a firmware change that needs the owner's decision and then a board round): the radio's task stack (most used 1,792 of 6,656 bytes) and the web server's task stack 8 to 6 KB (most used 2,100 of 8,192 bytes). The receive buffers 3 to 2 are unmeasured; the library entries are REQ-CHAT-20261206-007. WORK-000080's waiver (the owner's 'Waive all three', follow-up of 2026-12-06T01:55) applies only at the request's completion, after (a) to (c)."
   },
   "follow_ups": [
     {

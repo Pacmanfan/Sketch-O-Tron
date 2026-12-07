@@ -1,0 +1,28 @@
+{
+ "work": "WORK-000126",
+ "runs": [
+  {
+   "at": "2026-12-07T00:55:18.889304+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000126",
+   "request": "2026-12-05-master-development-prompt-sket-req-chat-20261205-018.md",
+   "request_id": "REQ-CHAT-20261205-018",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261206T195323-3442901"
+   ],
+   "evidence": [
+    "VER-000131"
+   ],
+   "head": "88ac385fd74274c212b64221efd83f74aa31ff25",
+   "agent_id": "agent-dev-20261206185613-2a7eae",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

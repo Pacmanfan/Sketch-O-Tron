@@ -1,0 +1,27 @@
+0x402450d2: lv_memcpy at lvgl/src/stdlib/builtin/lv_string_builtin.c:105
+ (inlined by) lv_memcpy at lvgl/src/stdlib/builtin/lv_string_builtin.c:56
+0x400dcfab: lv_draw_label at lvgl/src/draw/lv_draw_label.c:96
+ (inlined by) lv_draw_label at lvgl/src/draw/lv_draw_label.c:82
+0x400f9373: draw_main at lvgl/src/widgets/label/lv_label.c:835
+ (inlined by) lv_label_event at lvgl/src/widgets/label/lv_label.c:768
+ (inlined by) lv_label_event at lvgl/src/widgets/label/lv_label.c:719
+0x40243645: lv_obj_event_base at lvgl/src/core/lv_obj_event.c:89
+0x400d5ab2: event_send_core at lvgl/src/core/lv_obj_event.c:364
+0x400d5b4a: lv_obj_send_event at lvgl/src/core/lv_obj_event.c:67
+0x400d9eba: lv_obj_redraw at lvgl/src/core/lv_refr.c:116
+0x400da1e7: refr_obj at lvgl/src/core/lv_refr.c:1032
+ (inlined by) refr_obj at lvgl/src/core/lv_refr.c:1015
+0x400d9f85: lv_obj_redraw at lvgl/src/core/lv_refr.c:167
+0x400da1e7: refr_obj at lvgl/src/core/lv_refr.c:1032
+ (inlined by) refr_obj at lvgl/src/core/lv_refr.c:1015
+0x400da5ab: refr_obj_and_children at lvgl/src/core/lv_refr.c:820
+0x400da6f9: refr_area_part at lvgl/src/core/lv_refr.c:753
+0x400db01a: refr_area at lvgl/src/core/lv_refr.c:679
+ (inlined by) refr_invalid_areas at lvgl/src/core/lv_refr.c:586
+ (inlined by) lv_display_refr_timer at lvgl/src/core/lv_refr.c:398
+0x400f30ea: lv_timer_exec at lvgl/src/misc/lv_timer.c:326 (discriminator 2)
+ (inlined by) lv_timer_handler at lvgl/src/misc/lv_timer.c:107 (discriminator 2)
+ (inlined by) lv_timer_handler at lvgl/src/misc/lv_timer.c:63 (discriminator 2)
+0x40196fce: loop() at firmware/src/main.cpp:496
+0x401a166c: loopTask(void*) at /home/dev/.platformio/packages/framework-arduinoespressif32/cores/esp32/main.cpp:84
+0x4008e2a1: vPortTaskWrapper at /home/runner/work/esp32-arduino-lib-builder/esp32-arduino-lib-builder/build/../esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:143

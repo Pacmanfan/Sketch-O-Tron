@@ -896,21 +896,23 @@ and the build configuration, not measurements.
 | **Streaming JPEG decode** (ChaN's TJpgDec, portable C, about 3.1 KB of work area) writing luma straight into the gray output. stb stays as the fallback for progressive files. | a phone picture at 160 × 160: peak about 82 KB → about 29 KB (plus the upload) | `core/image/decode.*` belongs to REQ-CHAT-20261205-017; proposed to it. |
 | **The browser always re-encodes for the device.** `fitForDevice` sends a PNG of up to 160 px and 64 KB unchanged, and stb then inflates 160 × 160 × 4 = 102 KB. | −70 KB peak for such an upload | `ui/web/app.js`; proposed to REQ-CHAT-20261205-017. |
 | **LVGL pool** (`LV_MEM_SIZE`, 28,672 B static): the largest `max used` over all screens plus 4 KB | about −8 to −12 KB static, if the recorded 15 KB peak holds | Needs `lvmem` on every screen on the board (§16.7 step 11). Too small a pool restarts the device. **Contradicted by the board run of b8bb25d: the Jobs screen restarted the board at the present size (§16.9, REQ-CRASH-20261206-002). Not to be done.** |
-| **The radio's task stack** (ESP-IDF's 6,656 B, sized for WPA3, which an open access point does not use) | about −2 KB while the access point is on | Needs `tasks` with the access point on (§16.7 step 7). |
-| **async_tcp 8 → 6 KB; static receive buffers 3 → 2** | −2 KB kept; −1.6 KB while on | Needs §16.7 step 7. |
+| **The radio's task stack** (ESP-IDF's 6,656 B, sized for WPA3, which an open access point does not use) | about −2 KB while the access point is on | Needs `tasks` with the access point on (§16.7 step 7). **Read on 097e104 (§16.9): at most 1,792 B used. Not done.** |
+| **async_tcp 8 → 6 KB; static receive buffers 3 → 2** | −2 KB kept; −1.6 KB while on | Needs §16.7 step 7. **Read on 097e104 (§16.9): the task used at most 2,100 B. Not done; the receive buffers are not measured.** |
 | **Card file slots 3 → 2** | −4.5 KB per mount | Needs `sd`'s `most at once` (§16.7 step 10). **It is 2 after a start alone on b8bb25d (§16.9): not done.** |
 | **Preview drawn in strips** into the display's draw buffer instead of a 168 × 120 picture | −20,160 B while the full-mode Convert screen exists | `ui/cyd/ui_work.cpp` was offered by REQ-CHAT-20261205-017 after its commit; not started. |
 | **Library entries without their full conversion settings** (`ArtworkMeta` keeps a 200 B `ConversionSettings`; read from the file when needed) | 200 B per picture (12.8 KB at the 64-picture maximum) | A change across the library, the API and the UI; worth it only with many pictures. |
 | **sot-process stack made once** (static or at boot) | removes the need for one free 12 KB block per conversion, but costs 12 KB at all times | Rejected for now: REQ-CHAT-20261205-017 starts the task before it reserves its arena, which serves the same end without the idle cost. |
 | **The 32-bit-only IRAM region** (about 36 KB, unused) | up to 36 KB for word-only buffers | No current buffer qualifies: REQ-CHAT-20261205-017's arrays use `memcpy` and byte rows. ESP-IDF's "IRAM as 8-bit" option is unsafe and needs the rebuild above. |
 
-### 16.9 After the board runs of 2026-12-06 (WORK-000115, WORK-000123)
+### 16.9 After the board runs of 2026-12-06 (WORK-000115, WORK-000123, WORK-000126)
 
-Two rounds of board runs, both made by the coordinator on 2026-12-06: the
-runs of firmware 44e3399 to 88cbcf7 in the morning (WORK-000115), and one
-run of firmware b8bb25d in the afternoon with the script written for the
-steps the morning left open (WORK-000123). The state of every step after
-both is in the table at the end of this section.
+Three rounds of board runs, all made by the coordinator on 2026-12-06: the
+runs of firmware 44e3399 to 88cbcf7 in the morning (WORK-000115), one run
+of firmware b8bb25d in the afternoon with the script written for the steps
+the morning left open (WORK-000123), and the runs of firmware 097e104 in
+the evening, which made the three steps over Wi-Fi that the afternoon's run
+had missed (WORK-000126). The state of every step after the three is in
+the table at the end of this section.
 
 #### The runs of 44e3399 to 88cbcf7 (WORK-000115)
 
@@ -1169,28 +1171,159 @@ leaves them; the loop stack's never-used figure is 160 B lower. This is
 not step 10's gallery copy (a picture chosen on the touchscreen), and `sd`
 was not read after it.
 
-#### The state of each step after both rounds
+#### The runs of 097e104 (WORK-000126)
+
+**How the figures were taken.** The coordinator ran three scripts against
+the real board (ESP32-2432S028R, firmware 097e104, which differs from
+b8bb25d by the simple mode's phone screen only) on 2026-12-06 between
+19:27 and 19:33 local time, with the memory card in, 31 pictures and 19
+jobs stored. All three use the serial console through
+`firmware/devtool.py`'s connection and this PC's Wi-Fi (`nmcli`) as the
+phone. Every figure below is copied from their logs in `tmp/memtest/`
+(not committed there; copies are kept with the evidence, in
+`evidence/VER-000131/`). "Computed" marks a difference of two logged
+figures; nothing is estimated.
+
+| Log | Script | What it did |
+|---|---|---|
+| `audit167-w-097e104.log` (19:29) | `audit167w.py` | steps 3, 7 and 10b, without a restart before it: `wifi on`, the PC joins, the status page for 60 s, an upload and its Lines, `tasks`, a download, `sd`, the PC leaves, `wifi off` |
+| `audit167-qr-097e104.log` (19:27) | `qrcheck.py` | the simple mode's phone screen (`screen 15`), the PC joining and leaving three times; `lvmem` and `heap` each time |
+| `looksnew-097e104.log` (19:31) | `looksnew.py` | after a restart: Pattern and Crosshatch on four pictures, then both again with the access point on |
+
+This time the PC joined: `Device 'wlo1' successfully activated`, and the
+page answered `200`.
+
+**Before step 3.** Without a restart, after the phone-screen run: 8-bit
+free 87,316, largest 57,332, `min` 52,292; internal free 123,552. `wifi
+on`: `before on` 87,684 / 57,332, `on` 51,156 / 49,140 (b8bb25d's cycles
+2 to 4: 87,688 and 51,156 / 49,140). Five seconds later, nobody joined:
+free 67,604, largest 45,044, `min` 44,252.
+
+**Step 3: the status page held open for 60 s.** `GET /` 200, 1,936 bytes.
+Then the status socket (`/ws`) open for 61 s with `heap` every 5 s:
+
+| | 8-bit free | Largest | `min` | Status frames received |
+|---|---|---|---|---|
+| every one of the 12 readings (+5 s to +61 s) | 62,552 | 45,044 | 44,252 | 1 (1,172 bytes) |
+
+The free heap does not fall while the page is open and `min` does not
+move: the step's expectation holds. The open page and its socket hold
+5,052 B (67,604 less 62,552, computed). One status frame arrived in the
+61 s. The board was idle, so this run does not show a status that changes
+(a conversion or a drawing while the page is open).
+
+**Step 7: the phone flow.** `phone-160x114.jpg` (7,557 bytes) was posted
+to `/api/v1/artworks` as the browser sends it and stored as `art-0039`
+(160 x 114, JPEG original kept).
+
+| | 8-bit free | Largest | `min` | Internal free | Failed allocations |
+|---|---|---|---|---|---|
+| after the upload | 47,936 | 26,612 | 17,504 | 84,236 | 0 |
+| after its Lines | 67,732 | 49,140 | 15,144 | 104,108 | 0 |
+
+Lines with the access point on and the PC joined: finished in 26.1 s,
+8,169 movements, with the notice "Memory is low: the picture was read at
+122 x 86 px". The firmware's own lines: `Scratch arena: 27896 bytes in 1
+block(s)`, `Picture read at 122x86 (room 10776, free heap 25256, largest
+block 20468)`. The lowest free heap of the whole flow is 15,144 B, during
+the Lines; the upload and its import took it to 17,504.
+
+`tasks` after the upload and its Lines, access point on, PC joined
+("used at most" is the stack size less the never-used figure, computed):
+
+| Task | Stack | Never used | Used at most | On b8bb25d, nobody joined |
+|---|---|---|---|---|
+| `wifi` | 6,656 | 5,184 | 1,472 | 4,864 never used (1,792 used) |
+| `async_tcp` | 8,192 | 6,092 | 2,100 | 7,628 (564) |
+| `tiT` | 4,608 | 2,920 | 1,688 | 3,684 (924) |
+| `sys_evt` | 4,608 | 3,456 | 1,152 | 3,456 (1,152) |
+| `esp_timer` | 8,704 | 7,856 | 848 | 7,892 (812) |
+| `loopTask` | 16,384 | 10,204 | 6,180 | 11,260 (5,124), Wi-Fi off |
+| `sot-step` | 4,096 | 2,672 | 1,424 | 2,708 (1,388) |
+| `sot-motion` | 4,096 | 3,160 | 936 | 3,160 (936) |
+| `sot-process` (ends with each conversion) | 12,288 | 4,220 | 8,068 | 0 runs |
+
+`loopTask`, where the upload is decoded, keeps 10,204 B: far above the
+2 KB the step asks for. The web server's task used 2,100 B at most with a
+page, a status socket, an upload and a download served. The radio's task
+used less here (1,472) than in b8bb25d's run (1,792), where it had just
+been started for the first time after a restart; 1,792 is the most seen.
+
+**Step 10b: a browser download.** `GET /jobs/outline/file` 200, 419 bytes.
+`sd` after it: `mounted now: 1, mounts since start: 4 (last for: openRead
+/jobs/outline.sotj)`, read streams open 0, most at once 2 (the log cuts
+the line at "file slot"). The download did not raise `most at once`.
+
+**After the PC left: `wifi off`.** `before off` 69,316 / 49,140, `off`
+106,280 / 69,620; six seconds later free 87,136, largest 51,188, `min`
+15,144, failed allocations 0. The free heap is where it was before `wifi
+on` less 180 B (87,316, computed). The largest block is 51,188, not the
+57,332 of before; b8bb25d's cycles, without an upload, came back to
+57,332. The uploaded picture was then deleted (`200`).
+
+**The simple mode's phone screen (not one of §16.7's steps).** `screen 15`
+switches the access point on; the PC joined and left three times.
+
+| | `lvmem` free | `max_used` | 8-bit free | Largest |
+|---|---|---|---|---|
+| Picture screen before, access point off | 17,824 | 11,524 | 103,424 | 57,332 |
+| phone screen, nobody joined | 17,292 | 11,524 | 71,048 | 69,620 |
+| joined (rounds 1, 2, 3) | 17,488 each | 11,524 | 69,760, 69,768, 69,768 | 65,524 |
+| left (rounds 1, 2, 3) | 17,292 each | 11,524 | 70,844 each | 65,524 |
+| Picture screen after, access point off | 17,824 | 11,524 | 87,316 | 57,332 |
+
+The screen's pool use is the same in every round (17,292 free with nobody
+joined, 17,488 with one station; fragmentation 1 %), and so is the heap:
+nothing is lost by a station joining and leaving. The board saw the
+station 0.3 s after the PC joined and saw it gone 0.2 to 1.5 s after it
+left. Back on the Picture screen the heap is 16,108 B below the figure
+before (computed), which is the first access point start's share (§16.9,
+step 9 of b8bb25d: 16,092).
+
+**Pattern and Crosshatch (not one of §16.7's steps).** After a restart
+(`ready: free heap 139548, largest block 57332, min free 107900, loop
+stack never used 11260 of 16384`): Pattern and Crosshatch on Cat, Pagoda,
+Celtic Knot and F-1 Jet, then both on F-1 Jet with the access point on.
+All ten conversions ended `ok`, in 1.6 to 6.2 s; failed allocations 0.
+After each, with the access point off: free 103,328, largest 57,332.
+`min` is 18,084 after the first four, 16,036 after all eight, and 14,736
+after the two with the access point on (read at 112 px wide: "Memory is
+low while Wi-Fi is on"). After `wifi off`: free 87,244, largest 57,332.
+`sot-process`: 1,484 of 12,288 B never used at the lowest (Crosshatch on
+Pagoda; 5,244 after Pattern on Cat alone). It was 1,732 at 88cbcf7
+(`tmp/memtest/xhatch-88cbcf7.log`). It is the smallest margin of any
+stack measured here.
+
+**The Jobs screen again.** On 097e104, from a fresh start (`lvmem total
+26540 free 17824 max_used 11524`, 8-bit free 103,424), `screen 8` alone
+restarted the board the same way (`StoreProhibited`, `lv_memcpy` called
+by `lv_draw_label`; `tmp/crash-jobs/`, REQ-CRASH-20261206-002). Step 11's
+Jobs figure stays open until that request is fixed.
+
+**Step 4 and step 10's gallery copy.** Not run (operator steps).
+
+#### The state of each step after the three rounds
 
 | Step | State | Open |
 |---|---|---|
 | 1 | covered on b8bb25d (every `boot heap:` line and `ready:`) | |
 | 2 | covered on b8bb25d (`heap` and `tasks`) | |
-| 3 | **not covered**: no run has held the status page open | the whole step |
+| 3 | covered on 097e104 with an idle board: the heap does not fall while the page is open | a status that changes while the page is open was not exercised |
 | 4 | **not covered** (operator: the machine moves) | the whole step |
 | 5 | covered on b8bb25d | |
 | 6 | covered on b8bb25d (`wifi heap:` lines, `heap`, `tasks` with no phone joined) | |
-| 7 | the upload and its Lines covered on 88cbcf7 (`heap`); **`tasks` after it not covered** | `tasks` after an upload and a conversion with a phone joined: loopTask, async_tcp, wifi |
+| 7 | covered on 097e104 (`heap` after the upload and after its Lines, `tasks` with the PC joined) | |
 | 8 | covered on b8bb25d | |
 | 9 | covered on b8bb25d: nothing is lost from the second cycle on | |
-| 10 | the mount covered at start-up (20,204 B); `most at once` is 2 after a start; **not covered** after a drawing, a browser download and a gallery copy | `sd` after a download (10b), after a drawing and after a gallery copy on the touchscreen |
-| 11 | covered for twenty of twenty-two screens, without a modal; **not covered** for Jobs (the board restarted) and for Import in the same pass | Jobs after REQ-CRASH-20261206-002's fix, then the pass again; a screen with a modal open |
+| 10 | the mount covered at start-up (20,204 B); `most at once` is 2 after a start and after a browser download (097e104); **not covered** after a drawing and a gallery copy | `sd` after a drawing and after a gallery copy on the touchscreen |
+| 11 | covered for twenty of twenty-two screens, without a modal; **not covered** for Jobs (the board restarted, again on 097e104) and for Import in the same pass | Jobs after REQ-CRASH-20261206-002's fix, then the pass again; a screen with a modal open |
 
-The coordinator runs steps 3, 7 and 10b again when the board is free.
-`audit167.py` now looks for the access point up to twelve times before it
-connects.
+Open after the three rounds: step 4 (a drawing), step 10 after a drawing
+and after a gallery copy on the touchscreen, and step 11 for the Jobs
+screen and with a modal open.
 
-The proposals of §16.8 after REQ-CHAT-20261205-017 and after the run of
-b8bb25d:
+The proposals of §16.8 after REQ-CHAT-20261205-017 and after the runs of
+b8bb25d and 097e104:
 
 | Proposal | Status |
 |---|---|
@@ -1200,8 +1333,8 @@ b8bb25d:
 | sot-process stack made once | rejected (above); unchanged |
 | Rebuild with a project sdkconfig | the owner decided on 2026-12-06 to do it now, as its own request: REQ-CHAT-20261206-007 (with an ADR; the coordinator measures each item on the board before it is kept). It is no longer an open item of this audit |
 | LVGL pool | **contradicted by the board; not to be done.** §16.8 proposed the highest `max_used` over all screens plus 4 KB. The highest read on b8bb25d is 15,552, which would have given 19,648 B. In the same pass the Jobs screen, with 19 jobs stored, restarted the board at the present 28,672 B. REQ-CRASH-20261206-002 decodes the backtrace to LVGL copying a label's draw descriptor into memory it had asked its pool for and not received. So `max_used` does not show what a screen needs when a request fails, and the pool is too small for one screen as it is. What the Jobs screen needs is REQ-CRASH-20261206-002's to settle; no smaller pool is proposed |
-| The radio's task stack | still needs `tasks` with a phone joined and after an upload (step 7). At rest with the access point on and no phone: 4,864 of 6,656 never used |
-| async_tcp 8 → 6 KB; static receive buffers 3 → 2 | still needs `tasks` after uploads (step 7). With no request served: 7,628 of 8,192 never used |
+| The radio's task stack | **the figure is in; not done.** The task used at most 1,792 of its 6,656 B (b8bb25d: its first start after a restart, nobody joined) and 1,472 with the PC joined, an upload and a download (097e104; the access point is open, so the PC joins the way a phone does). A 4,608 B stack would keep 2,816 B beyond the most seen (computed) and give 2,048 B while the access point is on. The size is the field `wifi_task_stack_size` of the configuration that `firmware/src/esp_platform.cpp` gives `esp_wifi_init`: no library rebuild is needed. A stack that is too small restarts the board: to be decided with the owner, then measured |
+| async_tcp 8 → 6 KB; static receive buffers 3 → 2 | **the stack's figure is in; not done.** The web server's task used at most 2,100 of its 8,192 B with a page, a status socket, an upload and a download served (097e104): 6,144 B would keep 4,044 B beyond that (computed) and give 2,048 B from the first access point start on. `tasks` says nothing about the receive buffers: 3 → 2 needs an upload timed with each setting, which no run has done |
 | Card file slots 3 → 2 | not done, and the figure speaks against it: §16.7 step 10 made it depend on `most at once` never passing 1, and it is 2 after a start alone (read twice, before and after the restart). Two read streams beside one operation are the three slots (`firmware/include/board.h`). After a drawing, a download and a gallery copy it is not measured, and it can only be higher |
 | Library entries without their full conversion settings | not done (200 bytes a picture). The owner has not been asked |
 | The 32-bit-only IRAM region | not done; unchanged: no buffer is accessed only as 32-bit words. The owner has not been asked |
