@@ -593,6 +593,104 @@ TEST(api_diagnostics_report_the_device_runtime_figures) {
     CHECK_EQ(last.get("callers").at(1).asString(""), std::string("0x4022557d"));
 }
 
+// The diagnostics are needed most when memory is short (REQ-CHAT-20261206-014:
+// on the board `GET /diagnostics` was refused every time once the failed
+// allocations' log was full, with 81 KB free in pieces). The answer is one
+// text whose room is counted and asked once. Where the largest free block
+// does not hold all of it, the oldest log entries are left out and counted;
+// the run-time figures, the failed allocations among them, are always there.
+TEST(api_diagnostics_fit_the_largest_free_block_by_leaving_out_old_log_entries) {
+    struct HeapSystem : ISystem {
+        uint32_t largest = 100000;
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = m.minFreeHeap = 81592;
+            m.largestBlock = largest;
+            return m;
+        }
+        RuntimeDiagnostics runtime() override {
+            RuntimeDiagnostics r;
+            r.available = true;
+            r.allocFailures = 15;
+            for (uint32_t i = 0; i < 12; i++) {
+                FailedAllocation f;
+                f.seq = 4 + i;
+                f.timeMs = 72187 + i;
+                f.size = 2308;
+                f.freeHeap = 9564;
+                f.task = "wifi";
+                f.callers[0] = 0x400941f1;
+                f.callers[1] = 0x400838c5;
+                r.failed.push_back(f);
+            }
+            for (int i = 0; i < 16; i++) {
+                TaskStackInfo t;
+                t.name = "task-" + std::to_string(i);
+                t.stackFreeMin = 1000u + static_cast<uint32_t>(i);
+                r.tasks.push_back(t);
+            }
+            return r;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    MemFileSystem fs(1500 * 1024);
+    DesktopClock clock(true);
+    HeapSystem system;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    for (int i = 0; i < 60; i++) app.log().logf(LogLevel::Warn, "memory", "entry %d with a text about as long as the device's own lines, \"quoted\" too", i);
+    Api api(app);
+    ApiRequest req;
+    req.method = "GET";
+    req.path = std::string(kApiPrefix) + "/diagnostics";
+
+    ApiResponse whole = api.handle(req);
+    REQUIRE(whole.status == 200);
+    Json all;
+    REQUIRE(Json::parse(whole.body, all));
+    CHECK_EQ(all.get("log_left_out").asInt(-1), 0);
+    REQUIRE(all.get("log").size() == 40u);
+    CHECK_EQ(all.get("runtime").get("failed_allocation_log").size(), 12u);
+    CHECK_EQ(all.get("runtime").get("tasks").size(), 16u);
+    // Its room was asked once and held it: the text did not have to grow.
+    CHECK(whole.body.capacity() < whole.body.size() + whole.body.size() / 2);
+
+    // The board with the access point off after a browser's session: the
+    // largest block where the answer was refused was 4,340 bytes.
+    system.largest = 6144;
+    ApiResponse cut = api.handle(req);
+    REQUIRE(cut.status == 200);
+    CHECK(cut.body.size() + 1 <= 6144u - 1024u);
+    Json some;
+    REQUIRE(Json::parse(cut.body, some));
+    const long long left = some.get("log_left_out").asInt(-1);
+    CHECK(left > 0 && left <= 40);
+    CHECK_EQ(static_cast<long long>(some.get("log").size()), 40 - left);
+    if (some.get("log").size() > 0)   // the newest are the ones kept
+        CHECK_EQ(some.get("log").at(some.get("log").size() - 1).get("seq").asInt(-1), all.get("log").at(39).get("seq").asInt(-2));
+    CHECK_EQ(some.get("runtime").get("failed_allocation_log").size(), 12u);
+    CHECK_EQ(some.get("runtime").get("failed_allocation_log").at(0).get("callers").at(1).asString(""), std::string("0x400838c5"));
+    CHECK_EQ(some.get("runtime").get("tasks").size(), 16u);
+    CHECK_EQ(some.get("memory").get("largest_block").asInt(), 6144);
+
+    // No block for the log at all: everything else is still answered.
+    system.largest = 2048;
+    ApiResponse least = api.handle(req);
+    REQUIRE(least.status == 200);
+    Json none;
+    REQUIRE(Json::parse(least.body, none));
+    CHECK_EQ(none.get("log_left_out").asInt(-1), 40);
+    CHECK_EQ(none.get("log").size(), 0u);
+    CHECK_EQ(none.get("runtime").get("failed_allocations").asInt(), 15);
+}
+
 // The page's picture of an artwork (REQ-CHAT-20261206-014): read to fit what
 // is free for it and its encoding together. With room for both it is the
 // stored picture; with less it has fewer pixels and the same shape; with

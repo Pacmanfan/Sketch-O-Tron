@@ -242,6 +242,8 @@ TEST(svg_is_recognized_from_its_first_bytes) {
 
 // ---- the pipeline: an SVG drawn as its lines ------------------------------------
 #include "application/pipeline.h"
+#include "image/looks.h"
+#include "alloc_track.h"
 #include "fixtures.h"
 
 namespace {
@@ -319,6 +321,172 @@ TEST(svg_pipeline_on_the_device_limits_spills_and_draws_the_same) {
     Status none;
     drawSvg(svg("<text>no lines</text>"), ResourceLimits::desktop(), nullptr, &none);
     CHECK(none.code == ErrorCode::InvalidArgument);
+}
+
+// The device's order for an SVG drawing with a path (ADR-000229): the lines
+// are read and planned with nothing of the "before" view in memory, the
+// SVG's stream is given up as soon as it has been read (a memory card's
+// buffers come back before the planning), and the view is made last from a
+// picture asked for then. The path is the one the usual order gives. A view
+// that cannot be made is no failure: the path stands without it.
+TEST(svg_pipeline_makes_the_view_last_when_asked_and_draws_the_same_path) {
+    std::string body;
+    for (int i = 0; i < 40; i++)
+        body += "<path d='M" + std::to_string(i * 4) + " 5 C" + std::to_string(i * 4 + 20) + " 30 " + std::to_string(i * 4 - 10) + " 60 " +
+                std::to_string(i * 4 + 5) + " 95'/>";
+    body += "<line x1='100' y1='50' x2='300' y2='50'/>";   // leaves the frame: cut at its edge
+    const std::string text = svg(body, "viewBox='0 0 200 100'");
+    Status usualStatus;
+    const PipelineOutput usual = drawSvg(text, ResourceLimits::embedded(), nullptr, &usualStatus);
+    REQUIRE_OK(usualStatus);
+    REQUIRE(usual.path.size() > 40);
+
+    struct Events {
+        std::vector<std::string> seen;
+        bool refuse = false;
+        int width = 0;
+    } ev;
+    auto run = [&](PipelineOutput& out) {
+        ev.seen.clear();
+        StringReadStream in(text);
+        PipelineInput pi;
+        pi.vectorSource = &in;   // no `source`: the picture comes through viewSource
+        pi.drawWidth = 559;
+        pi.drawHeight = 388;
+        pi.margin = 20;
+        pi.limits = ResourceLimits::embedded();
+        pi.viewCtx = &ev;
+        pi.vectorRead = [](void* ctx) { static_cast<Events*>(ctx)->seen.push_back("<svg read>"); };
+        pi.viewSource = [](void* ctx, GrayImage& picture, int& maxWorkingWidth) {
+            Events* e = static_cast<Events*>(ctx);
+            e->seen.push_back("<picture asked for>");
+            if (e->refuse) return makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+            maxWorkingWidth = 112;   // the device's reduced width for the view
+            e->width = maxWorkingWidth;
+            picture.create(200, 100, 255);
+            return Status::Ok();
+        };
+        pi.trace = [](const char* stage, void* ctx) { static_cast<Events*>(ctx)->seen.push_back(stage); };
+        pi.traceCtx = &ev;
+        return runConversionPipeline(pi, out);
+    };
+    PipelineOutput late;
+    REQUIRE_OK(run(late));
+    const std::vector<std::string> order = {"strokes", "<svg read>", "plan", "estimate", "view", "<picture asked for>", "done"};
+    CHECK(ev.seen == order);
+    CHECK(late.path == usual.path);
+    CHECK(!late.viewMissing);
+    CHECK_EQ(late.converted.tone.width(), 112);
+    CHECK_EQ(late.stats.strokes, usual.stats.strokes);
+
+    ev.refuse = true;
+    PipelineOutput without;
+    REQUIRE_OK(run(without));
+    CHECK(ev.seen == order);
+    CHECK(without.viewMissing);
+    CHECK_CODE(without.viewStatus, ErrorCode::OutOfMemory);
+    CHECK(without.converted.tone.empty());
+    CHECK(without.path == usual.path);
+
+    // The view alone (no path) needs no lines: the SVG is not opened for it.
+    const Look& look = looks()[static_cast<size_t>(lookIndex("lines"))];
+    int start[kLookControls];
+    lookStartChoices(look, start);
+    const ConversionSettings lines = applyLook(look, ConversionSettings(), start, true);
+    REQUIRE(lines.algorithm() == Algorithm::Vector);
+    GrayImage before;
+    before.create(200, 100, 255);
+    PipelineInput view;
+    view.source = &before;
+    view.settings = lines;
+    view.withPath = false;
+    view.drawWidth = 559;
+    view.drawHeight = 388;
+    view.margin = 20;
+    PipelineOutput viewOut;
+    REQUIRE_OK(runConversionPipeline(view, viewOut));
+    CHECK(!viewOut.converted.tone.empty());
+    CHECK(viewOut.path.empty());
+    view.withPath = true;   // a path needs the lines
+    CHECK_CODE(runConversionPipeline(view, viewOut), ErrorCode::InvalidArgument);
+}
+
+// A stroke is moved into the drawing's frame in the reader's own buffer; the
+// receiver may change what it is given, and the next stroke is not affected.
+TEST(svg_a_stroke_may_be_changed_by_its_receiver) {
+    const std::string text = svg("<path d='M10 10 L20 10 L20 20'/><path d='M30 30 L40 30'/>");
+    std::vector<Stroke> got;
+    SvgReadOptions opt;
+    opt.onStroke = [&](Stroke& s) {
+        got.push_back(s);
+        for (Pt& p : s) p = Pt(-1000, -1000);
+        s.clear();
+        return true;
+    };
+    StringReadStream in(text);
+    REQUIRE_OK(readSvg(in, opt));
+    REQUIRE(got.size() == 2u);
+    CHECK(near(got[0][0], 10, 10) && near(got[0][2], 20, 20));
+    CHECK(near(got[1][0], 30, 30) && near(got[1][1], 40, 30));
+}
+
+// One buffer holds the points of every shape in turn: it is not made anew
+// for each shape (on the board a block of 4 KB had to be found again for
+// every shape of 500 points, in a heap the radio takes its frames from in
+// between, REQ-CHAT-20261206-014). A shape with several subpaths, and a
+// receiver that takes a stroke's memory away, change nothing in what is read.
+TEST(svg_reader_keeps_one_buffer_for_the_points_of_every_shape) {
+    std::string body;
+    for (int shape = 0; shape < 24; shape++) {
+        body += "<polyline points='";
+        for (int i = 0; i < 300; i++) body += std::to_string(i) + "," + std::to_string(shape * 10 + (i & 1)) + " ";
+        body += "'/>";
+    }
+    const std::string text = svg(body, "viewBox='0 0 400 400'");
+    std::vector<const Pt*> where;
+    std::vector<size_t> room, points;
+    where.reserve(24);
+    room.reserve(24);
+    points.reserve(24);
+    size_t withFirst = 0;   // the heap in use while the first shape's stroke is handed over
+    SvgReadOptions opt;
+    opt.onStroke = [&](Stroke& s) {
+        if (where.empty()) {
+            withFirst = sot_test::heapLive();
+            sot_test::heapResetPeak();
+        }
+        where.push_back(s.data());
+        room.push_back(s.capacity());
+        points.push_back(s.size());
+        return true;
+    };
+    StringReadStream in(text);
+    REQUIRE_OK(readSvg(in, opt));
+    REQUIRE(where.size() == 24u);
+    for (size_t i = 1; i < where.size(); i++) {
+        CHECK(where[i] == where[0]);
+        CHECK_EQ(room[i], room[0]);
+        CHECK_EQ(points[i], 300u);
+    }
+    // The 23 shapes after the first asked for no buffer of their own: made
+    // anew, a shape's buffer had 2 KB and 4 KB in use together while it grew.
+    if (sot_test::heapCountsMalloc()) CHECK(sot_test::heapPeak() <= withFirst + 1024);
+
+    // Two subpaths in one shape, then a shape after it; the receiver moves
+    // the first stroke's memory away.
+    const std::string mixed = svg("<path d='M10 10 L20 10 L20 20 M50 50 L60 50'/><path d='M30 30 L40 30 L40 40'/>");
+    std::vector<Stroke> got;
+    SvgReadOptions take;
+    take.onStroke = [&](Stroke& s) {
+        got.push_back(got.empty() ? std::move(s) : s);
+        return true;
+    };
+    StringReadStream again(mixed);
+    REQUIRE_OK(readSvg(again, take));
+    REQUIRE(got.size() == 3u);
+    CHECK(got[0].size() == 3u && near(got[0][0], 10, 10) && near(got[0][2], 20, 20));
+    CHECK(got[1].size() == 2u && near(got[1][0], 50, 50) && near(got[1][1], 60, 50));
+    CHECK(got[2].size() == 3u && near(got[2][0], 30, 30) && near(got[2][2], 40, 40));
 }
 
 TEST(svg_a_route_marked_as_written_keeps_its_order) {

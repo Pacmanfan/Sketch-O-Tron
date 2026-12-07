@@ -1,0 +1,128 @@
+== phoneflow fix1b-stock-6 2026-12-07 00:57:58 | flash 4 MB, free heap 229084, largest block 110580 | storage: LittleFS mounted, 180224 of 1507328 bytes used | ready: free heap 134876, largest block 51188, min free 106888, loop stack never used 11260 of 16384
+  task esp_timer        prio 22 core  0 stack never used 8208   (never used below 4,096 = the rebuilt libraries)
+  start (picture screen)             screen kiosk_picture modal 0 | heap free 98720 largest 51188 min 71120 | internal free 134876 largest 51188 min 106888 | failed allocations 0 (last 0 bytes)
+    > heapmap
+      heapmap: free 99060 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   6964 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1e40-3ffe0000 57792 bytes
+        ... 39 blocks, 35948 bytes, from 3ffd2168
+        free  15100 at 3ffdae70
+        ... 4 blocks, 2832 bytes, from 3ffde970
+        free   2264 at 3ffdf490
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free  12040 at 3ffe5cc0
+        ... 1 blocks, 11776 bytes, from 3ffe8bcc
+        free   7584 at 3ffeb9d0
+        ... 2 blocks, 23680 bytes, from 3ffed774
+        free  52224 at 3fff33fc
+      heapmap end: 22 entries
+  phone screen, access point on      screen kiosk_phone modal 0 | heap free 66404 largest 63476 min 63160 | internal free 102704 largest 65524 min 98976 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with 'fcda3229-1b5d-4485-830b-866c8209d15f'.
+  PC joined                          screen kiosk_phone modal 0 | heap free 65120 largest 63476 min 59932 | internal free 101420 largest 63476 min 95748 | failed allocations 0 (last 0 bytes)
+-- browser: Cat,Pinecone
+    0.5 s  heap free 65120 largest 63476 min 59856 | 0 (last 0 bytes)
+  browser    0.8 open http://192.168.4.1/
+  browser    1.4   websocket opened ws://192.168.4.1/ws
+  browser    1.5 page is live (status connected)
+  browser    1.7   HTTP 404 GET /favicon.ico | Not found
+  browser    2.1   LOAD FAILED /api/v1/jobs | net::ERR_EMPTY_RESPONSE 
+    2.5 s  heap free 25352 largest 10740 min 1248 | 2 (last 1528 bytes)
+    4.5 s  heap free 28312 largest 23540 min 1248 | 2 (last 1528 bytes)
+    6.5 s  heap free 40548 largest 32756 min 1248 | 2 (last 1528 bytes)
+  browser    6.5   NOTICE on the page: error: Failed to fetch
+  browser    6.5 dashboard for 5 s: requests 43 thumbnail requests 32
+  browser    6.6 Artwork list: 32 pictures, thumbnails shown 32 of 32
+    8.5 s  heap free 40548 largest 25588 min 1248 | 2 (last 1528 bytes)
+  browser    8.5 Convert on Cat after 1.9 s -> converter shows it | Cat | 
+   11.8 s  heap free 13396 largest 10740 min 1248 | 2 (last 1528 bytes)
+   12.6 s  heap free 40408 largest 32756 min 1248 | 2 (last 1528 bytes)
+  browser   13.2   NOTICE on the page: warn: Processing failed: Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+  browser   13.2 Generate drawing path on Cat after 4.8 s -> FAILED | Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+   14.6 s  heap free 40408 largest 32756 min 1248 | 2 (last 1528 bytes)
+   16.6 s  heap free 60272 largest 32756 min 1248 | 2 (last 1528 bytes)
+  browser   16.3 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  browser   18.2 Convert on Pinecone after 1.9 s -> converter shows it | Pinecone | Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+   18.6 s  heap free 40416 largest 16372 min 1248 | 2 (last 1528 bytes)
+  browser   19.7 Generate drawing path on Pinecone after 1.5 s -> FAILED | Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+   21.6 s  heap free 13080 largest 7924 min 1248 | 2 (last 1528 bytes)
+   21.6 s  heap free 75544, largest 34804, min 37064, loop stack never used 10480 |heap free 75544, largest 34804, min 3706
+   22.6 s  heap free 40416 largest 18420 min 1248 | 2 (last 1528 bytes)
+  browser   22.7   NOTICE on the page: warn: Processing failed: Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+  browser   22.7 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   24.6 s  heap free 40416 largest 18420 min 1248 | 2 (last 1528 bytes)
+   26.6 s  heap free 60272 largest 32756 min 1248 | 2 (last 1528 bytes)
+  browser   26.7 end: requests 62 | thumbnail requests 32 | answered 60 | HTTP errors 1 | load failures 1 | websockets 1 | notices 3 | steps not ok 2
+  browser   26.7 requests per path (method path: count), most first:
+  browser   26.7        9 GET /api/v1/workspace
+  browser   26.7        4 GET /api/v1/artworks
+  browser   26.7        2 POST /api/v1/workspace/select
+  browser   26.7        2 GET /api/v1/artworks/art-0012/image
+  browser   26.7        2 POST /api/v1/workspace/convert
+  browser   26.7        2 GET /api/v1/artworks/art-0022/image
+  browser   26.7        1 GET /
+  browser   26.7        1 GET /app.css
+  browser   26.7        1 GET /app.js
+  browser   26.7        1 GET /api/v1/device
+  browser   26.7        1 GET /favicon.ico
+  browser   26.7        1 GET /api/v1/conversion/params
+  browser   26.7        1 GET /api/v1/profiles
+  browser   26.7        1 GET /api/v1/status
+  browser   26.7        1 GET /api/v1/jobs
+  browser   26.7        1 GET /api/v1/artworks/art-0047/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0038/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0036/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0030/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0028/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0027/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0026/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0025/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0024/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0023/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0022/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0021/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0020/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0019/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0018/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0017/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0016/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0015/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0014/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0013/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0012/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0011/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0010/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0009/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0008/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0007/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0006/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0005/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0004/thumb
+  browser   26.7        1 GET /api/v1/artworks/art-0003/thumb
+      serial: [  42.598] warn  memory   2 allocation(s) failed in 67 ms; the largest of the last 2: 1622 bytes in async_tcp (free 1248, largest block 532) from 0x40255f91 0x40259545 0x40222281 0x40255
+      serial: [  51.230] warn  app      Processing failed: Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+      serial: [  60.982] warn  app      Processing failed: Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+  browser exit 1; smallest 'largest block' seen while it ran: None
+  browser done, still joined         screen kiosk_phone modal 0 | heap free 62264 largest 55284 min 1248 | internal free 98712 largest 55284 min 37064 | failed allocations 2 (last 1528 bytes)
+      last failed allocation in async_tcp at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x401b7540 0x401b8721 0x401bcdae 0x400fd3e5
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 32 blocks, 56184 bytes, from 3ffe46bc | free  56648 at 3fff22b4 | heapmap end: 12 entries
+      diagnostics: errors 0 warnings 3, log entries 12
+        log 42598 warn memory: 2 allocation(s) failed in 67 ms; the largest of the last 2: 1622 bytes in async_tcp (free 1248, largest block 532) from 0x40255f91 0x40259545 0x40222281 0x40255
+        log 51230 warn app: Processing failed: Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+        log 60982 warn app: Processing failed: Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.
+  nmcli: left the access point (Connection 'sot-audit-test' (fcda3229-1b5d-4485-830b-866c8209d15f) successfully deleted.)
+  back on the picture screen (AP off) screen kiosk_picture modal 0 | heap free 81428 largest 34804 min 1248 | internal free 117820 largest 34804 min 37064 | failed allocations 2 (last 1528 bytes)
+      last failed allocation in async_tcp at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x401b7540 0x401b8721 0x401bcdae 0x400fd3e5
+== done (quick)
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

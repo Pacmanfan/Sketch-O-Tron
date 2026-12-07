@@ -1,0 +1,81 @@
+   0.3 open http://192.168.4.1/
+   0.8   websocket opened ws://192.168.4.1/ws
+   1.0 page is live (status connected)
+   1.0   HTTP 404 GET /favicon.ico | Not found
+   6.0 dashboard for 5 s: requests 44 thumbnail requests 32
+   6.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   8.2 Convert on 1000004186 after 2.1 s -> converter shows it | 1000004186 | 
+  29.6 Generate drawing path on 1000004186 after 21.4 s -> planned | 4166 movements, 100257 units of line (181 joining strokes), about 27m 52s Memory is low: the picture was read at 66 x 66 px. Less detail: the free memory (10 KB) allowed line drawing tier 5 of 5 (0.31
+  32.6 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  34.7 Convert on Gothic Cathedral after 2.1 s -> converter shows it | Gothic Cathedral | 
+  42.7   websocket closed
+  44.7   websocket opened ws://192.168.4.1/ws
+  49.2 Generate drawing path on Gothic Cathedral after 14.5 s -> planned | 10619 movements, 50905 units of line (746 joining strokes), about 20m 45s
+  52.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  54.4 Convert on Elephant after 2.1 s -> converter shows it | Elephant | 
+  67.6 Generate drawing path on Elephant after 13.3 s -> planned | 10740 movements, 66750 units of line (811 joining strokes), about 25m 21s
+  70.7 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  72.8 Convert on Celtic Knot after 2.1 s -> converter shows it | Celtic Knot | 
+  95.2 Generate drawing path on Celtic Knot after 22.4 s -> planned | 22809 movements, 88773 units of line (173 joining strokes), about 37m 22s
+  98.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 100.5 Convert on Fern after 2.3 s -> converter shows it | Fern | 
+ 107.3 Generate drawing path on Fern after 6.8 s -> planned | 2565 movements, 11396 units of line (668 joining strokes), about 4m 3s
+ 110.3 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 112.2 Convert on Stone Bridge after 1.9 s -> converter shows it | Stone Bridge | 
+ 117.2   NOTICE on the page: warn: Processing failed: Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+ 117.2 Generate drawing path on Stone Bridge after 5.0 s -> FAILED | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+ 120.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 122.1 Convert on 1000004173 after 1.9 s -> converter shows it | 1000004173 | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off 
+ 123.6 Generate drawing path on 1000004173 after 1.5 s -> FAILED | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+ 126.7 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 127.2   HTTP 507 GET /api/v1/artworks?filter=all | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 128.3   HTTP 507 GET /api/v1/artworks?filter=all | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 130.3   HTTP 507 GET /api/v1/artworks?filter=all | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 130.7   NOTICE on the page: error: Not enough memory to serve this request
+ 130.7 end: requests 109 | thumbnail requests 32 | answered 105 | HTTP errors 4 | load failures 0 | websockets 2 | notices 2 | steps not ok 2
+ 130.7 requests per path (method path: count), most first:
+ 130.7       28 GET /api/v1/workspace
+ 130.7       11 GET /api/v1/artworks
+ 130.7        7 POST /api/v1/workspace/select
+ 130.7        7 POST /api/v1/workspace/convert
+ 130.7        5 GET /api/v1/workspace/preview/path.bin
+ 130.7        3 GET /api/v1/status
+ 130.7        1 GET /
+ 130.7        1 GET /app.css
+ 130.7        1 GET /app.js
+ 130.7        1 GET /api/v1/device
+ 130.7        1 GET /favicon.ico
+ 130.7        1 GET /api/v1/conversion/params
+ 130.7        1 GET /api/v1/profiles
+ 130.7        1 GET /api/v1/jobs
+ 130.7        1 GET /api/v1/artworks/art-0047/thumb
+ 130.7        1 GET /api/v1/history
+ 130.7        1 GET /api/v1/artworks/art-0038/thumb
+ 130.7        1 GET /api/v1/artworks/art-0036/thumb
+ 130.7        1 GET /api/v1/artworks/art-0030/thumb
+ 130.7        1 GET /api/v1/artworks/art-0028/thumb
+ 130.7        1 GET /api/v1/artworks/art-0027/thumb
+ 130.7        1 GET /api/v1/artworks/art-0026/thumb
+ 130.7        1 GET /api/v1/artworks/art-0025/thumb
+ 130.7        1 GET /api/v1/artworks/art-0024/thumb
+ 130.7        1 GET /api/v1/artworks/art-0023/thumb
+ 130.7        1 GET /api/v1/artworks/art-0022/thumb
+ 130.7        1 GET /api/v1/artworks/art-0021/thumb
+ 130.7        1 GET /api/v1/artworks/art-0020/thumb
+ 130.7        1 GET /api/v1/artworks/art-0019/thumb
+ 130.7        1 GET /api/v1/artworks/art-0018/thumb
+ 130.7        1 GET /api/v1/artworks/art-0017/thumb
+ 130.7        1 GET /api/v1/artworks/art-0016/thumb
+ 130.7        1 GET /api/v1/artworks/art-0015/thumb
+ 130.7        1 GET /api/v1/artworks/art-0014/thumb
+ 130.7        1 GET /api/v1/artworks/art-0013/thumb
+ 130.7        1 GET /api/v1/artworks/art-0012/thumb
+ 130.7        1 GET /api/v1/artworks/art-0011/thumb
+ 130.7        1 GET /api/v1/artworks/art-0010/thumb
+ 130.7        1 GET /api/v1/artworks/art-0009/thumb
+ 130.7        1 GET /api/v1/artworks/art-0008/thumb
+ 130.7        1 GET /api/v1/artworks/art-0007/thumb
+ 130.7        1 GET /api/v1/artworks/art-0006/thumb
+ 130.7        1 GET /api/v1/artworks/art-0005/thumb
+ 130.7        1 GET /api/v1/artworks/art-0004/thumb
+ 130.7        1 GET /api/v1/artworks/art-0003/thumb

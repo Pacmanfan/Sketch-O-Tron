@@ -1,0 +1,59 @@
+   0.2 open http://192.168.4.1/
+   0.8   websocket opened ws://192.168.4.1/ws
+   1.0 page is live (status connected)
+   1.1   HTTP 404 GET /favicon.ico | Not found
+   6.0 dashboard for 5 s: requests 44 thumbnail requests 32
+   6.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   8.0 Convert on Cat after 1.9 s -> converter shows it | Cat | 
+  22.9 Generate drawing path on Cat after 14.9 s -> planned | 11760 movements, 54190 units of line (288 joining strokes), about 22m 54s
+  25.9 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  28.0 Convert on Pinecone after 2.1 s -> converter shows it | Pinecone | 
+  38.6 Generate drawing path on Pinecone after 10.6 s -> planned | 8195 movements, 36734 units of line (288 joining strokes), about 15m 31s
+  41.6 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  45.7 end: requests 63 | thumbnail requests 32 | answered 62 | HTTP errors 1 | load failures 0 | websockets 1 | notices 0 | steps not ok 0
+  45.7 requests per path (method path: count), most first:
+  45.7        9 GET /api/v1/workspace
+  45.7        4 GET /api/v1/artworks
+  45.7        2 POST /api/v1/workspace/select
+  45.7        2 POST /api/v1/workspace/convert
+  45.7        2 GET /api/v1/workspace/preview/path.bin
+  45.7        1 GET /
+  45.7        1 GET /app.css
+  45.7        1 GET /app.js
+  45.7        1 GET /api/v1/device
+  45.7        1 GET /favicon.ico
+  45.7        1 GET /api/v1/conversion/params
+  45.7        1 GET /api/v1/profiles
+  45.7        1 GET /api/v1/status
+  45.7        1 GET /api/v1/jobs
+  45.7        1 GET /api/v1/artworks/art-0047/thumb
+  45.7        1 GET /api/v1/history
+  45.7        1 GET /api/v1/artworks/art-0038/thumb
+  45.7        1 GET /api/v1/artworks/art-0036/thumb
+  45.7        1 GET /api/v1/artworks/art-0030/thumb
+  45.7        1 GET /api/v1/artworks/art-0028/thumb
+  45.7        1 GET /api/v1/artworks/art-0027/thumb
+  45.7        1 GET /api/v1/artworks/art-0026/thumb
+  45.7        1 GET /api/v1/artworks/art-0025/thumb
+  45.7        1 GET /api/v1/artworks/art-0024/thumb
+  45.7        1 GET /api/v1/artworks/art-0023/thumb
+  45.7        1 GET /api/v1/artworks/art-0022/thumb
+  45.7        1 GET /api/v1/artworks/art-0021/thumb
+  45.7        1 GET /api/v1/artworks/art-0020/thumb
+  45.7        1 GET /api/v1/artworks/art-0019/thumb
+  45.7        1 GET /api/v1/artworks/art-0018/thumb
+  45.7        1 GET /api/v1/artworks/art-0017/thumb
+  45.7        1 GET /api/v1/artworks/art-0016/thumb
+  45.7        1 GET /api/v1/artworks/art-0015/thumb
+  45.7        1 GET /api/v1/artworks/art-0014/thumb
+  45.7        1 GET /api/v1/artworks/art-0013/thumb
+  45.7        1 GET /api/v1/artworks/art-0012/thumb
+  45.7        1 GET /api/v1/artworks/art-0011/thumb
+  45.7        1 GET /api/v1/artworks/art-0010/thumb
+  45.7        1 GET /api/v1/artworks/art-0009/thumb
+  45.7        1 GET /api/v1/artworks/art-0008/thumb
+  45.7        1 GET /api/v1/artworks/art-0007/thumb
+  45.7        1 GET /api/v1/artworks/art-0006/thumb
+  45.7        1 GET /api/v1/artworks/art-0005/thumb
+  45.7        1 GET /api/v1/artworks/art-0004/thumb
+  45.7        1 GET /api/v1/artworks/art-0003/thumb

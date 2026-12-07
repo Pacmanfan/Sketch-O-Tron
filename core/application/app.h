@@ -345,6 +345,9 @@ private:
     std::atomic<size_t> wifiKeep_{0};   // heap the running conversion leaves to the network (kWifiHeapKeep while it is on)
     size_t canvasBytesFor(const ProcessResult& job, int width) const;
     Status prepareWorkingSource(std::string& path);
+    // The picture behind an SVG's lines (the "before" view), read by the
+    // conversion's task from the working copy into what is free then.
+    Status readViewPicture(ProcessResult& job, GrayImage& picture, int& maxWorkingWidth);
     std::string lowerWorkingWidth(ProcessResult& job, const MemoryInfo& mem, bool checkMemory);
     void parkConverted(Converted& c);
     void removeParked();

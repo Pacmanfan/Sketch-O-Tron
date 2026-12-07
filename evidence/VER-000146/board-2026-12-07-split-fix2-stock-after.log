@@ -1,0 +1,103 @@
+== split fix2-stock-after 2026-12-07 01:08:28 | no restart: the state the board is in
+  task esp_timer        prio 22 core  0 stack never used 7856   (never used below 4,096 = the rebuilt libraries)
+C  Gallery: the first subject's pictures, large picture each
+  before the Gallery                       kiosk_picture  heap free 81592 largest 36852 min 2780 | internal free 119152 largest 36852 min 38740 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+  Gallery, subjects                        kiosk_gallery  heap free 101928 largest 59380 min 2780 | internal free 139488 largest 59380 min 38740 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+  first subject's pictures                 kiosk_gallery  heap free 70628 largest 38900 min 2764 | internal free 108180 largest 38900 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 7, last for: openRead /gallery/index.tsv
+  large picture 1                          kiosk_gallery  heap free 55596 largest 13812 min 2764 | internal free 93152 largest 34804 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 8, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 15
+  large picture 2                          kiosk_gallery  heap free 55600 largest 13812 min 2764 | internal free 93156 largest 34804 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 10, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 15
+  large picture 3                          kiosk_gallery  heap free 61744 largest 19444 min 2764 | internal free 99300 largest 34804 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 12, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 15
+  large picture 4                          kiosk_gallery  heap free 63792 largest 21492 min 2764 | internal free 101348 largest 34804 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 14, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 15
+D  'Next: Style' once, on a picture with a library copy and on one without
+    no picture with a library copy among the four
+  large picture of index.tsv               kiosk_gallery  heap free 55596 largest 13812 min 2764 | internal free 93152 largest 34804 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 16, last for: openRead /gallery/index.tsv
+    after 'Next: Style' on index.tsv (has NOT a copy): screen kiosk_style
+  Style screen, preview done               kiosk_style    heap free 81576 largest 31732 min 2764 | internal free 119160 largest 34804 min 38724 | failed allocations 15 (last 7681 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+      sd: mounted now 0, mounts 17, last for: openRead /art/art-0012.gray
+      /workspace: artwork art-0012 error null note 
+      /diagnostics: errors None warnings None, log entries 0 (saved split-fix2-stock-after-diag-no-copy.json)
+E  the main region block by block again (blocks still there are the long-lived ones)
+    > heapmap
+      heapmap: free 103436 largest 59380 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   5664 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1df8-3ffe0000 57864 bytes
+        ... 42 blocks, 40804 bytes, from 3ffd2120
+        free  10232 at 3ffdc12c
+      region 3ffe4350-40000000 113840 bytes
+        ... 4 blocks, 26496 bytes, from 3ffe46bc
+        free  10504 at 3ffeae4c
+        ... 1 blocks, 3200 bytes, from 3ffed758
+        free  12668 at 3ffee3dc
+        used     20 at 3fff155c  abba1234 00000008 00000000 00000000 baad5678 00000000  "4...............xV.."
+        used     24 at 3fff1574  abba1234 0000000c 00000001 3fff1564 00000000 baad5678  "4...........d..?....xV.."
+        free  60012 at 3fff1590
+      heapmap end: 21 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 103388 largest 59380 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline..rsion.."
+        used   8704 at 3ffe5cc0  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        free    384 at 3ffe7ec4
+        used  11776 at 3ffe8048  abba1234 00002d00 3ffe8058 00000008 2d747261 31303030  "4....-..X..?....art-0001.......W"
+        free  10504 at 3ffeae4c
+        used   3200 at 3ffed758  abba1234 00000c00 3ffed768 00000008 2d626f6a 30353030  "4.......h..?....job-0050..._L.)d"
+      heapmap end: 6 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 103388 largest 59380 (every block from 3ffedf90 for 40000 bytes)
+        free  12668 at 3ffee3dc
+        used     20 at 3fff155c  abba1234 00000008 00000000 00000000 baad5678 00000000  "4...............xV.."
+        used     24 at 3fff1574  abba1234 0000000c 00000001 3fff1564 00000000 baad5678  "4...........d..?....xV.."
+        free  60012 at 3fff1590
+      heapmap end: 4 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 103388 largest 59380 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    task async_tcp        prio 10 core  0 stack never used 5976
+    task loopTask         prio  1 core  1 stack never used 10408
+    sot-process (ends with each conversion): 5 run(s), stack never used 4056 of 12288 bytes at the lowest
+  end, Picture screen                      kiosk_picture  heap free 81476 largest 38900 min 1452 | internal free 119060 largest 38900 min 37412 | failed allocations 16 (last 15361 bytes)
+      last failed allocation in loopTask at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+    > heap fails
+      failed allocations: 16 in all, the last 12:
+        #5 at 72192 ms: 2308 bytes in wifi, free 9564, largest -, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #6 at 72246 ms: 2308 bytes in wifi, free 10532, largest -, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #7 at 72439 ms: 2308 bytes in wifi, free 10332, largest 2164, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #8 at 72695 ms: 2308 bytes in wifi, free 8772, largest 2164, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #9 at 73254 ms: 2308 bytes in wifi, free 8772, largest 2164, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #10 at 73421 ms: 2308 bytes in wifi, free 9320, largest -, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #11 at 74324 ms: 2308 bytes in wifi, free 9428, largest 2164, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #12 at 74410 ms: 2308 bytes in wifi, free 8772, largest -, from 0x400941f1 0x400838c5 0x40256871 0x40259e25 0x4025a083
+        #13 at 106325 ms: 3841 bytes in loopTask, free 16888, largest 3444, from 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+        #14 at 200596 ms: 15361 bytes in loopTask, free 25828, largest 4340, from 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+        #15 at 256769 ms: 7681 bytes in loopTask, free 26072, largest 3188, from 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+        #16 at 360418 ms: 15361 bytes in loopTask, free 20880, largest 4084, from 0x400941f1 0x402302e9 0x40106bcf 0x4010a45d 0x4011a7c1
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

@@ -282,6 +282,20 @@ public:
     }
 
     std::vector<Stroke>& subpaths() { return subpaths_; }
+    // The shape's subpaths have been handed on. Their memory is given back,
+    // except the largest one's, which the next shape's points go into: a
+    // buffer made anew for every shape, and grown by doubling each time (1,
+    // 2, then 4 KB in one block for 500 points), had to find that block
+    // again for every shape, in a heap the radio takes its frames from in
+    // between (REQ-CHAT-20261206-014).
+    void recycle() {
+        Stroke* largest = &cur_;
+        for (Stroke& sub : subpaths_)
+            if (sub.capacity() > largest->capacity()) largest = &sub;
+        if (largest != &cur_) cur_ = std::move(*largest);
+        cur_.clear();
+        subpaths_.clear();
+    }
     double x() const { return x_; }
     double y() const { return y_; }
 
@@ -818,16 +832,20 @@ private:
         auto& subs = path_.subpaths();
         if (subs.empty()) return Status::Ok();
         stats_.shapes++;
-        Stroke s;
-        for (const auto& sub : subs) {
-            s.clear();
-            s.reserve(sub.size());
-            for (const Pt& p : sub) s.push_back(ctm.apply(p.x, p.y));
+        // Each subpath is moved to the document's frame where it is, and
+        // the receiver may change it further (SvgReadOptions::onStroke): a
+        // copy of a shape's points (4 KB for a shape of 500, in one block)
+        // was what a conversion on the device could not get beside the
+        // memory card's buffers with a phone's page open
+        // (REQ-CHAT-20261206-014). The subpaths are dropped right after,
+        // the largest one's memory kept for the next shape.
+        for (auto& sub : subs) {
+            for (Pt& p : sub) p = ctm.apply(p.x, p.y);
             stats_.strokes++;
-            stats_.points += s.size();
-            if (opt_.onStroke && !opt_.onStroke(s)) return makeError(ErrorCode::Cancelled, "Stopped");
+            stats_.points += sub.size();
+            if (opt_.onStroke && !opt_.onStroke(sub)) return makeError(ErrorCode::Cancelled, "Stopped");
         }
-        subs.clear();
+        path_.recycle();
         return Status::Ok();
     }
 

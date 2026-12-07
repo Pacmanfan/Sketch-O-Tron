@@ -40,11 +40,25 @@ async function main() {
   // The page's requests for pictures of the device (REQ-CHAT-20261206-014):
   // how many are under way at once, and how often each address is asked for.
   const pics = {open: new Set(), most: 0, asked: new Map()};
+  const calls = {open: new Set(), most: 0, count: 0, together: ''};
+  let paused = null;   // what to do with a request held by Fetch.enable; none: let it through
   const isPic = (u) => /\/api\/v1\/(artworks\/[^/]+\/(thumb|image)|workspace\/preview\/(before|after))/.test(u);
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); return; }
     const q = m.params || {};
+    // A request held for the test to answer in the device's place (Fetch.enable below).
+    if (m.method === 'Fetch.requestPaused') { (paused || ((p) => cdp('Fetch.continueRequest', {requestId: p.requestId})))(q); return; }
+    // Every request of the page to the device's API, pictures included: how
+    // many are under way at once (the page's opening asked for eight
+    // things at once and took the board's free memory to 2 KB).
+    if (m.method === 'Network.requestWillBeSent' && q.request.url.includes('/api/v1/')) {
+      calls.open.add(q.requestId);
+      calls.count++;
+      if (calls.open.size > calls.most) { calls.most = calls.open.size; calls.together = [...calls.open].length + ' with ' + q.request.url.replace(/^https?:\/\/[^/]+/, ''); }
+    } else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') {
+      calls.open.delete(q.requestId);
+    }
     if (m.method === 'Network.requestWillBeSent' && isPic(q.request.url)) {
       pics.open.add(q.requestId);
       pics.most = Math.max(pics.most, pics.open.size);
@@ -105,6 +119,75 @@ async function main() {
   check(await until("(() => { const im = [...document.querySelectorAll('#artGrid img')]; return im.length > 1 && im.every((i) => i.complete && i.naturalWidth > 0); })()",
     'every thumbnail of the list is shown'), 'the artwork list shows every thumbnail (' + arts.length + ' artworks)');
   check(pics.most === 1, 'pictures are asked of the device one at a time (most at once: ' + pics.most + ')');
+  check(calls.most === 1 && calls.count > 8, 'the page opens with one request to the device at a time (' + calls.count + ' requests, most at once: ' + calls.most +
+    (calls.most > 1 ? ', ' + calls.together : '') + ')');
+  // The page's line of requests (REQ-CHAT-20261206-014): what the person
+  // asked for goes first, the page's own lists next, and the thumbnails
+  // last. They are read from the memory card, whose buffers are then held
+  // for seconds: on the board the history, asked for right after the first
+  // thumbnail, was refused for want of memory while the page opened.
+  const order = await js(`(async () => {
+    const got = [];
+    const held = inTurn(() => new Promise((r) => setTimeout(r, 60)));   // the line is busy meanwhile
+    const all = [inTurn(async () => got.push('thumbnail'), 'last'), inTurn(async () => got.push('list')), inTurn(async () => got.push('command'), 'first'),
+                 inTurn(async () => got.push('thumbnail'), 'last'), inTurn(async () => got.push('list'))];
+    await held; await Promise.all(all);
+    return got.join(' ');
+  })()`);
+  check(order === 'command list list thumbnail thumbnail', 'what the person asked for goes first, the page\'s lists next, thumbnails last (' + order + ')');
+  // "No memory for this at the moment" (507) to something the page loads
+  // for itself: asked again after a pause, twice at most, and only then
+  // shown; a command is never sent twice.
+  const noMemory = Buffer.from(JSON.stringify({error: {code: 'out_of_memory', message: 'Not enough memory to serve this request'}})).toString('base64');
+  const refuse = (p) => cdp('Fetch.fulfillRequest', {requestId: p.requestId, responseCode: 507, responseHeaders: [{name: 'Content-Type', value: 'application/json'}], body: noMemory});
+  await cdp('Fetch.enable', {patterns: [{urlPattern: '*/api/v1/history'}, {urlPattern: '*/api/v1/workspace/deselect'}]});
+  let asked = 0;
+  paused = (p) => (++asked === 1 ? refuse(p) : cdp('Fetch.continueRequest', {requestId: p.requestId}));
+  let t0 = Date.now();
+  let got = await js("api('GET', '/history').then((j) => 'answered ' + Array.isArray(j.history), (e) => 'failed: ' + e.message)");
+  check(got === 'answered true' && asked === 2 && Date.now() - t0 >= 700, 'a list refused once for want of memory is asked for again and shown (' + got + ', asked ' + asked + ' times, ' + (Date.now() - t0) + ' ms)');
+  asked = 0;
+  paused = (p) => { asked++; return refuse(p); };
+  got = await js("api('GET', '/history').then(() => 'answered', (e) => 'failed: ' + e.message)");
+  check(got === 'failed: Not enough memory to serve this request' && asked === 3, 'refused three times, the device\'s message is shown (' + got + ', asked ' + asked + ' times)');
+  asked = 0;
+  got = await js("api('POST', '/workspace/deselect').then(() => 'answered', (e) => 'failed: ' + e.message)");
+  check(got === 'failed: Not enough memory to serve this request' && asked === 1, 'a command that is refused is not sent again (asked ' + asked + ' time(s))');
+  // While the device prepares a picture the page loads nothing for itself:
+  // on the board the artwork list, asked for during a line drawing, was
+  // refused three times and shown as an error. What the person asks for
+  // and the status are sent all the same, and the list goes when the status
+  // says the picture is done.
+  await cdp('Fetch.enable', {patterns: [{urlPattern: '*/api/v1/jobs'}, {urlPattern: '*/api/v1/status'}, {urlPattern: '*/api/v1/workspace/deselect'}]});
+  const seen = [];
+  const answer = (p, body) => cdp('Fetch.fulfillRequest', {requestId: p.requestId, responseCode: 200, responseHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    body: Buffer.from(JSON.stringify(body)).toString('base64')});
+  paused = (p) => {
+    const what = p.request.method + ' ' + p.request.url.replace(/^.*\/api\/v1/, '');
+    seen.push(what);
+    return what === 'POST /workspace/deselect' ? answer(p, {ok: true}) : cdp('Fetch.continueRequest', {requestId: p.requestId});
+  };
+  got = await js(`(async () => {
+    const real = onStatus;
+    onStatus = (s) => { s.workspace.processing = true; real(s); };   // every status says: preparing a picture
+    onStatus(JSON.parse(JSON.stringify(state.status)));
+    const got = [];
+    const list = api('GET', '/jobs').then(() => got.push('list'));
+    await api('POST', '/workspace/deselect').then(() => got.push('command'));
+    await api('GET', '/status').then(() => got.push('status'));
+    await new Promise((r) => setTimeout(r, 400));
+    got.push('|');
+    onStatus = real;
+    const s = JSON.parse(JSON.stringify(state.status));
+    s.workspace.processing = false;
+    onStatus(s);
+    await list;
+    return got.join(' ');
+  })()`);
+  check(got === 'command status | list' && seen.join(', ') === 'POST /workspace/deselect, GET /status, GET /jobs',
+    'while the device prepares a picture the page\'s own list waits, a command and the status do not (' + got + '; sent: ' + seen.join(', ') + ')');
+  paused = null;
+  await cdp('Fetch.disable');
   await shot('web-artwork');
 
   // 4. convert it
@@ -142,6 +225,8 @@ async function main() {
   check(dashThumb.length === 1 && dashThumb[0][1] <= 3, 'a picture is not asked for again with every status (the uploaded artwork\'s thumbnail: ' +
     (dashThumb.length ? dashThumb[0][1] : 0) + ' requests: the list twice, the dashboard once)');
   check(pics.most === 1, 'still one picture at a time after the conversions (most at once: ' + pics.most + ')');
+  check(calls.most === 1, 'still one request to the device at a time after the conversions (' + calls.count + ' requests, most at once: ' + calls.most +
+    (calls.most > 1 ? ', ' + calls.together : '') + ')');
   check(await js("(() => { const i = document.getElementById('dashArt'); return !!i && i.complete && i.naturalWidth > 0; })()"), 'the dashboard shows the current artwork');
 
   // 6. save the job

@@ -210,7 +210,11 @@ that class. Decided:
    it again when the access point goes off.
 2. **The main loop's exception record is made at start-up**
    (`std::uncaught_exceptions()` first in `setup()`), not with its first
-   caught lack of memory.
+   caught lack of memory. (2026-12-07, ADR-000229, fourth part: that line
+   made nothing. The library declares the function free of side effects and
+   the compiler left the unused call out, so the record was still made with
+   the first caught lack of memory. `espMakeExceptionRecord()` makes it
+   since.)
 3. **The console names the last failed allocation's task and return
    addresses** (`heap`), so that a failure during a conversion can be told
    apart as the conversion's planned attempt (its task) or the radio's.

@@ -1,0 +1,86 @@
+== split fix3-stock-after 2026-12-07 01:41:55 | no restart: the state the board is in
+  task esp_timer        prio 22 core  0 stack never used 7856   (never used below 4,096 = the rebuilt libraries)
+C  Gallery: the first subject's pictures, large picture each
+  before the Gallery                       kiosk_picture  heap free 82748 largest 42996 min 7120 | internal free 119204 largest 42996 min 43080 | failed allocations 0 (last 0 bytes)
+  Gallery, subjects                        kiosk_gallery  heap free 103084 largest 69620 min 7120 | internal free 139540 largest 69620 min 43080 | failed allocations 0 (last 0 bytes)
+  first subject's pictures                 kiosk_gallery  heap free 71772 largest 53236 min 7120 | internal free 108232 largest 53236 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 8, last for: openRead /gallery/index.tsv
+  large picture 1                          kiosk_gallery  heap free 56740 largest 26612 min 7120 | internal free 93204 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 9, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 2                          kiosk_gallery  heap free 56744 largest 26612 min 7120 | internal free 93208 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 11, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 3                          kiosk_gallery  heap free 62888 largest 32756 min 7120 | internal free 99352 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 13, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 4                          kiosk_gallery  heap free 64936 largest 34804 min 7120 | internal free 101400 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 15, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+D  'Next: Style' once, on a picture with a library copy and on one without
+    no picture with a library copy among the four
+  large picture of index.tsv               kiosk_gallery  heap free 56740 largest 26612 min 7120 | internal free 93204 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 17, last for: openRead /gallery/index.tsv
+    after 'Next: Style' on index.tsv (has NOT a copy): screen kiosk_style
+  Style screen, preview done               kiosk_style    heap free 82720 largest 31732 min 7120 | internal free 119212 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 18, last for: openRead /art/art-0012.gray
+      /workspace: artwork art-0012 error null note 
+      /diagnostics: errors 0 warnings 0, log entries 40 (saved split-fix3-stock-after-diag-no-copy.json)
+        log {"seq": 36, "time_ms": 236004, "level": "debug", "tag": "pipeline", "message": "plan: heap free 38640, largest block 10228"}
+        log {"seq": 37, "time_ms": 237257, "level": "debug", "tag": "pipeline", "message": "done: heap free 36728, largest block 10228"}
+        log {"seq": 38, "time_ms": 237772, "level": "info", "tag": "app", "message": "Prepared path: 4213 movements, 32727 units, est. 12m 17s (convert 279 ms, path 15278 ms)"}
+        log {"seq": 39, "time_ms": 339706, "level": "debug", "tag": "pipeline", "message": "strokes: heap free 68956, largest block 38900"}
+        log {"seq": 40, "time_ms": 345754, "level": "debug", "tag": "pipeline", "message": "plan: heap free 68640, largest block 19444"}
+        log {"seq": 41, "time_ms": 349284, "level": "debug", "tag": "pipeline", "message": "view: heap free 66728, largest block 19444"}
+        log {"seq": 42, "time_ms": 349287, "level": "debug", "tag": "app", "message": "The view behind the lines is made 112 px wide (free heap 66728, largest block 19444)"}
+        log {"seq": 43, "time_ms": 349365, "level": "info", "tag": "app", "message": "Picture read at 135x135 for the view behind the lines (room 18420, free heap 58020, largest block 19444)"}
+        log {"seq": 44, "time_ms": 349558, "level": "debug", "tag": "pipeline", "message": "done: heap free 58020, largest block 19444"}
+        log {"seq": 45, "time_ms": 350061, "level": "info", "tag": "app", "message": "Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 271 ms, path 9579 ms)"}
+E  the main region block by block again (blocks still there are the long-lived ones)
+    > heapmap
+      heapmap: free 103488 largest 69620 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   5664 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1df8-3ffe0000 57864 bytes
+        ... 42 blocks, 40804 bytes, from 3ffd2120
+        free  10232 at 3ffdc12c
+      region 3ffe4350-40000000 113840 bytes
+        ... 4 blocks, 26496 bytes, from 3ffe46bc
+        free  10504 at 3ffeae4c
+        ... 1 blocks, 3200 bytes, from 3ffed758
+        free  72736 at 3ffee3dc
+      heapmap end: 18 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 103440 largest 69620 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline..rsion.."
+        used   8704 at 3ffe5cc0  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        free    384 at 3ffe7ec4
+        used  11776 at 3ffe8048  abba1234 00002d00 3ffe8058 00000008 2d747261 31303030  "4....-..X..?....art-0001.......S"
+        free  10504 at 3ffeae4c
+        used   3200 at 3ffed758  abba1234 00000c00 3ffed768 00000008 2d626f6a 30353030  "4.......h..?....job-0050...]L.)d"
+      heapmap end: 6 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 103440 largest 69620 (every block from 3ffedf90 for 40000 bytes)
+        free  72736 at 3ffee3dc
+      heapmap end: 1 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 103440 largest 69620 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    task async_tcp        prio 10 core  0 stack never used 5976
+    task loopTask         prio  1 core  1 stack never used 9912
+    sot-process (ends with each conversion): 5 run(s), stack never used 4032 of 12288 bytes at the lowest
+    task loopTask         thread-local values: list at 0x3ffdfce8, first entry at 0x3ffdfcfc
+  end, Picture screen                      kiosk_picture  heap free 82620 largest 51188 min 7120 | internal free 119112 largest 51188 min 43080 | failed allocations 0 (last 0 bytes)
+    > heap fails
+      failed allocations: 0 in all, the last 0:
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

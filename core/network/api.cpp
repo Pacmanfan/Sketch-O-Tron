@@ -24,6 +24,16 @@ ApiResponse okText(std::string body, int status = 200) {
     r.body = std::move(body);
     return r;
 }
+// The room one string takes as JSON text at the most (its quotes, two
+// characters for a quote or a backslash, six for a control character), for
+// an answer whose room is asked before it is written.
+size_t jsonRoom(const std::string& s) {
+    size_t n = 2;
+    for (const char c : s) n += static_cast<unsigned char>(c) < 0x20 ? 6 : (c == '"' || c == '\\') ? 2 : 1;
+    return n;
+}
+// What is left of the largest free block beside a diagnostics answer.
+constexpr size_t kDiagnosticsSlack = 1536;
 // {"<key>":[...]} written as text, one entry's small tree at a time: a tree of
 // the whole list does not fit in the board's memory (up to 64 artworks or
 // jobs; the artworks list failed with 28, REQ-CHAT-20261205-015).
@@ -356,17 +366,25 @@ ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& se
         }
         return notFound();
     }
-    if (top == "diagnostics" && seg.size() == 1) return get ? okJson(diagnosticsJson()) : badMethod();
+    if (top == "diagnostics" && seg.size() == 1) return get ? okText(diagnosticsText()) : badMethod();
     if (top == "history" && seg.size() == 1) {
         if (!get) return badMethod();
-        Json arr = Json::array();
-        for (const auto& e : app_.library().history()) {
-            Json h = Json::object();
-            h.set("job_id", e.jobId).set("job_name", e.jobName).set("result", e.result);
-            h.set("when", static_cast<long long>(e.when)).set("seconds", e.seconds).set("percent", e.percent);
-            arr.push(h);
+        // As text, its room asked once: as a tree, and then a text grown
+        // by doubling, it was what the board refused while a phone's page
+        // opened (REQ-CHAT-20261206-014).
+        const auto& history = app_.library().history();
+        size_t room = 32;
+        for (const auto& e : history) room += 112 + jsonRoom(e.jobId) + jsonRoom(e.jobName) + jsonRoom(e.result);
+        std::string out;
+        out.reserve(room);
+        JsonWriter w(out);
+        w.beginObject().key("history").beginArray();
+        for (const auto& e : history) {
+            w.beginObject().field("job_id", e.jobId).field("job_name", e.jobName).field("result", e.result);
+            w.field("when", static_cast<long long>(e.when)).field("seconds", e.seconds).field("percent", e.percent).endObject();
         }
-        return okJson(Json::object().set("history", arr));
+        w.endArray().endObject();
+        return okText(std::move(out));
     }
     if (top == "system") return system(req, seg);
     return notFound();
@@ -1040,86 +1058,181 @@ Json Api::statusJson() {
     return j;
 }
 
-Json Api::diagnosticsJson() {
-    Json j = Json::object();
-    j.set("firmware_version", app_.version()).set("hardware_profile", app_.hardwareProfile());
-    j.set("uptime_ms", static_cast<unsigned long long>(app_.nowMs()));
-    MemoryInfo mem = app_.memoryInfo();
-    Json memory = Json::object();
-    memory.set("available", mem.available);
-    if (mem.available) memory.set("free_heap", mem.freeHeap).set("min_free_heap", mem.minFreeHeap).set("largest_block", mem.largestBlock);
-    j.set("memory", memory);
-    StorageUsage u = app_.library().usage();
-    j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
-                         .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
-                         .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("kind", app_.platform().contentFs()->kind()).set("medium", app_.platform().contentOnCard() ? "card" : "internal")
-                         .set("internal_kind", app_.platform().fs->kind()));
-    NetworkLinkStatus n = app_.networkStatus();
-    j.set("wifi", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients)
-                       .set("page", n.active && n.pageReady));
-    j.set("active_job", app_.currentJob().id).set("job_state", jobStateName(app_.jobState()));
-    j.set("position_valid", app_.position().valid()).set("position_reason", app_.position().invalidReason());
-    // The saved position (SOT-POS-003): its source, what the store holds and how often it was written since start.
-    j.set("position_source", originSourceName(app_.position().originSource())).set("position_saved", savedMotionName(app_.savedPosition().state))
-        .set("position_writes", app_.positionWrites());
+// The diagnostics are written as text and never held as a tree. As a tree
+// they took about 45 KB of the device's heap in small blocks before the
+// first character of the answer was made, and the answer then had to grow
+// by doubling in what was left: once the failed-allocation log was full the
+// console's `api GET /diagnostics` was refused every time, with the access
+// point off and 81 KB free (REQ-CHAT-20261206-014, the board's run of
+// 2026-12-07). Now the answer is one string, its room counted first and
+// asked for once; and where the heap has no block for all of it, the oldest
+// log entries are left out (`log_left_out`) rather than the whole answer:
+// what the device reports about its memory is needed most when memory is
+// short.
+std::string Api::diagnosticsText() {
+    const RuntimeDiagnostics rt = app_.platform().system ? app_.platform().system->runtime() : RuntimeDiagnostics();
+    const std::vector<LogEntry> log = app_.log().recent(40);
+    const NetworkLinkStatus n = app_.networkStatus();
+    const StorageUsage u = app_.library().usage();
+    const std::string version = app_.version(), profile = app_.hardwareProfile();
     MotionEngine& me = app_.motion();
     const MotionEngine::QueueStats qs = me.queueStats();
-    j.set("motion", Json::object().set("state", motionStateName(me.state())).set("driver", me.driver() ? me.driver()->name() : "none")
-                        .set("driver_state", me.driver() ? driverStateName(me.driver()->state()) : "not_present")
-                        .set("steps_executed", static_cast<unsigned long long>(me.stepsExecuted())).set("queue_depth", static_cast<unsigned long long>(me.queueDepth()))
-                        .set("queue_capacity", static_cast<unsigned long long>(MotionEngine::kQueueCapacity))
-                        .set("queue_low_water", qs.lastRunLowWater >= 0 ? Json(qs.lastRunLowWater) : Json())
-                        .set("queue_runs", qs.runs).set("queue_near_underruns", qs.nearUnderruns)
-                        .set("fault", me.faultMessage()));
-    j.set("runtime", runtimeJson(app_.platform().system ? app_.platform().system->runtime() : RuntimeDiagnostics()));
-    j.set("error_count", app_.log().errorCount()).set("warning_count", app_.log().warningCount());
-    j.set("settings_problem", app_.settingsStore().loadProblem());
-    Json problems = Json::array();
-    for (const auto& p : app_.library().problems()) problems.push(p);
-    j.set("storage_problems", problems);
-    Json log = Json::array();
-    for (const auto& e : app_.log().recent(40))
-        log.push(Json::object().set("seq", e.seq).set("time_ms", static_cast<unsigned long long>(e.timeMs)).set("level", logLevelName(e.level)).set("tag", e.tag).set("message", e.message));
-    j.set("log", log);
+    const std::string fault = me.faultMessage();
+
+    // The names and the punctuation of everything outside "runtime" and
+    // "log", with numbers at their longest: 1,280 bytes hold them.
+    size_t room = 1280 + jsonRoom(version) + jsonRoom(profile) + jsonRoom(n.ssid) + jsonRoom(n.address) + jsonRoom(app_.currentJob().id) +
+                  jsonRoom(app_.position().invalidReason()) + jsonRoom(fault) + jsonRoom(app_.settingsStore().loadProblem()) + runtimeRoom(rt);
+    for (const auto& p : app_.library().problems()) room += jsonRoom(p) + 1;
+    auto entryRoom = [](const LogEntry& e) { return 74 + jsonRoom(e.tag) + jsonRoom(e.message); };   // 47 of names, two numbers, the level
+    for (const LogEntry& e : log) room += entryRoom(e);
+    // Asked last: what is free now, with the copies above made.
+    const MemoryInfo mem = app_.memoryInfo();
+    size_t leftOut = 0;
+    if (mem.available) {
+        const size_t block = mem.largestBlock > kDiagnosticsSlack ? mem.largestBlock - kDiagnosticsSlack : 0;
+        while (leftOut < log.size() && room > block) room -= entryRoom(log[leftOut++]);
+    }
+
+    std::string out;
+    out.reserve(room);
+    JsonWriter w(out);
+    w.beginObject();
+    w.field("firmware_version", version).field("hardware_profile", profile);
+    w.field("uptime_ms", static_cast<unsigned long long>(app_.nowMs()));
+    w.key("memory").beginObject().field("available", mem.available);
+    if (mem.available) w.field("free_heap", mem.freeHeap).field("min_free_heap", mem.minFreeHeap).field("largest_block", mem.largestBlock);
+    w.endObject();
+    w.key("storage").beginObject();
+    w.field("total", static_cast<unsigned long long>(u.total)).field("used", static_cast<unsigned long long>(u.used));
+    w.field("free", static_cast<unsigned long long>(u.free)).field("artworks", static_cast<unsigned long long>(u.artworkCount));
+    w.field("jobs", static_cast<unsigned long long>(u.jobCount)).field("kind", app_.platform().contentFs()->kind());
+    w.field("medium", app_.platform().contentOnCard() ? "card" : "internal").field("internal_kind", app_.platform().fs->kind());
+    w.endObject();
+    w.key("wifi").beginObject().field("supported", n.supported).field("active", n.active).field("ssid", n.ssid).field("address", n.address);
+    w.field("clients", n.clients).field("page", n.active && n.pageReady).endObject();
+    w.field("active_job", app_.currentJob().id).field("job_state", jobStateName(app_.jobState()));
+    w.field("position_valid", app_.position().valid()).field("position_reason", app_.position().invalidReason());
+    w.field("position_source", originSourceName(app_.position().originSource())).field("position_saved", savedMotionName(app_.savedPosition().state));
+    w.field("position_writes", app_.positionWrites());
+    w.key("motion").beginObject();
+    w.field("state", motionStateName(me.state())).field("driver", me.driver() ? me.driver()->name() : "none");
+    w.field("driver_state", me.driver() ? driverStateName(me.driver()->state()) : "not_present");
+    w.field("steps_executed", static_cast<unsigned long long>(me.stepsExecuted())).field("queue_depth", static_cast<unsigned long long>(me.queueDepth()));
+    w.field("queue_capacity", static_cast<unsigned long long>(MotionEngine::kQueueCapacity));
+    w.key("queue_low_water");
+    if (qs.lastRunLowWater >= 0)
+        w.value(qs.lastRunLowWater);
+    else
+        w.null();
+    w.field("queue_runs", qs.runs).field("queue_near_underruns", qs.nearUnderruns).field("fault", fault);
+    w.endObject();
+    w.key("runtime");
+    runtimeText(w, rt);
+    w.field("error_count", app_.log().errorCount()).field("warning_count", app_.log().warningCount());
+    w.field("settings_problem", app_.settingsStore().loadProblem());
+    w.key("storage_problems").beginArray();
+    for (const auto& p : app_.library().problems()) w.value(p);
+    w.endArray();
+    w.field("log_left_out", static_cast<unsigned long long>(leftOut));
+    w.key("log").beginArray();
+    for (size_t i = leftOut; i < log.size(); i++) {
+        const LogEntry& e = log[i];
+        w.beginObject().field("seq", e.seq).field("time_ms", static_cast<unsigned long long>(e.timeMs)).field("level", logLevelName(e.level));
+        w.field("tag", e.tag).field("message", e.message).endObject();
+    }
+    w.endArray();
+    w.endObject();
+    return out;
+}
+
+Json Api::diagnosticsJson() {
+    Json j;
+    Json::parse(diagnosticsText(), j);
     return j;
 }
 
-Json Api::runtimeJson(const RuntimeDiagnostics& d) {
-    Json r = Json::object();
-    r.set("available", d.available);
-    if (!d.available) return r;
-    r.set("internal", Json::object().set("free_heap", d.internal.freeHeap).set("min_free_heap", d.internal.minFreeHeap).set("largest_block", d.internal.largestBlock));
-    r.set("failed_allocations", d.allocFailures).set("last_failed_size", d.lastFailedSize);
-    // What was refused, not only how often (ADR-000229): totals by the size
-    // asked for, and the last ones with the task, the callers and the heap
-    // at that moment.
-    static const char* const kSizes[RuntimeDiagnostics::kFailedSizes] = {"under_256", "under_1k", "under_4k", "under_16k", "16k_and_more"};
-    Json bySize = Json::object();
-    for (int i = 0; i < RuntimeDiagnostics::kFailedSizes; i++) bySize.set(kSizes[i], d.failedBySize[i]);
-    r.set("failed_allocations_by_size", bySize);
-    Json failed = Json::array();
+// The most the run-time figures take as text (runtimeText), for the room
+// asked before they are written.
+size_t Api::runtimeRoom(const RuntimeDiagnostics& d) {
+    if (!d.available) return 32;
+    // Names and punctuation counted, numbers at ten digits each.
+    size_t room = 480 + d.failed.size() * 129 + d.tasks.size() * 64 + d.stages.size() * 72;
     for (const FailedAllocation& f : d.failed) {
-        Json callers = Json::array();
+        room += jsonRoom(f.task);
+        for (uint32_t pc : f.callers) room += pc ? 13 : 0;   // "0x........",
+    }
+    for (const TaskStackInfo& t : d.tasks) room += jsonRoom(t.name);
+    for (const StageHeapInfo& s : d.stages) room += s.stage ? strlen(s.stage) + 2 : 2;
+    return room;
+}
+
+void Api::runtimeText(JsonWriter& w, const RuntimeDiagnostics& d) {
+    w.beginObject();
+    w.field("available", d.available);
+    if (!d.available) {
+        w.endObject();
+        return;
+    }
+    w.key("internal").beginObject().field("free_heap", d.internal.freeHeap).field("min_free_heap", d.internal.minFreeHeap);
+    w.field("largest_block", d.internal.largestBlock).endObject();
+    w.field("failed_allocations", d.allocFailures).field("last_failed_size", d.lastFailedSize);
+    static const char* const kSizes[RuntimeDiagnostics::kFailedSizes] = {"under_256", "under_1k", "under_4k", "under_16k", "16k_and_more"};
+    w.key("failed_allocations_by_size").beginObject();
+    for (int i = 0; i < RuntimeDiagnostics::kFailedSizes; i++) w.field(kSizes[i], d.failedBySize[i]);
+    w.endObject();
+    w.key("failed_allocation_log").beginArray();
+    for (const FailedAllocation& f : d.failed) {
+        w.beginObject().field("seq", f.seq).field("time_ms", f.timeMs).field("size", f.size).field("free_heap", f.freeHeap);
+        w.key("largest_block");
+        if (f.largestBlock)
+            w.value(f.largestBlock);
+        else
+            w.null();
+        w.field("task", f.task);
+        w.key("callers").beginArray();
         for (uint32_t pc : f.callers) {
             if (!pc) break;
             char hex[12];
             snprintf(hex, sizeof hex, "0x%08x", static_cast<unsigned>(pc));
-            callers.push(hex);
+            w.value(hex);
         }
-        failed.push(Json::object().set("seq", f.seq).set("time_ms", f.timeMs).set("size", f.size).set("free_heap", f.freeHeap)
-                        .set("largest_block", f.largestBlock ? Json(f.largestBlock) : Json()).set("task", f.task).set("callers", callers));
+        w.endArray().endObject();
     }
-    r.set("failed_allocation_log", failed);
-    Json tasks = Json::array();
-    for (const TaskStackInfo& t : d.tasks)
-        tasks.push(Json::object().set("name", t.name).set("priority", t.priority).set("core", t.core >= 0 ? Json(t.core) : Json()).set("stack_free_min", t.stackFreeMin));
-    r.set("tasks", tasks);
-    r.set("process_task", Json::object().set("runs", d.processRuns).set("stack_free_min", d.processRuns ? Json(d.processStackFreeMin) : Json()));
-    Json stages = Json::array();
+    w.endArray();
+    w.key("tasks").beginArray();
+    for (const TaskStackInfo& t : d.tasks) {
+        w.beginObject().field("name", t.name).field("priority", t.priority);
+        w.key("core");
+        if (t.core >= 0)
+            w.value(t.core);
+        else
+            w.null();
+        w.field("stack_free_min", t.stackFreeMin).endObject();
+    }
+    w.endArray();
+    w.key("process_task").beginObject().field("runs", d.processRuns);
+    w.key("stack_free_min");
+    if (d.processRuns)
+        w.value(d.processStackFreeMin);
+    else
+        w.null();
+    w.endObject();
+    w.key("conversion_stages").beginArray();
     for (const StageHeapInfo& s : d.stages)
-        stages.push(Json::object().set("stage", s.stage ? s.stage : "").set("min_free_heap", s.minFreeHeap).set("largest_block_at_end", s.largestBlockAtEnd));
-    r.set("conversion_stages", stages);
-    return r;
+        w.beginObject().field("stage", s.stage ? s.stage : "").field("min_free_heap", s.minFreeHeap).field("largest_block_at_end", s.largestBlockAtEnd).endObject();
+    w.endArray();
+    w.endObject();
+}
+
+Json Api::runtimeJson(const RuntimeDiagnostics& d) {
+    std::string text;
+    text.reserve(runtimeRoom(d));
+    JsonWriter w(text);
+    runtimeText(w, d);
+    Json j;
+    Json::parse(text, j);
+    return j;
 }
 
 void ApiResponse::materialize() {

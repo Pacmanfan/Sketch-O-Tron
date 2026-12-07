@@ -1,0 +1,51 @@
+== looksnew fix3-stock 2026-12-07 01:45:11 flash 4 MB, free heap 229340, largest block 110580 | storage: LittleFS mounted, 217088 of 1507328 bytes used | ready: free heap 135204, largest block 51188, min free 107048, loop stack never used 11268 of 16384, libraries stock
+    path: {"width": 559, "height": 388, "movements": 2685, "length": 30847.4, "connector_length": 342.669, "direction_changes": 2684, "strokes": 36, "estimated_seconds": 709.933, "path_ms": 815}
+  Cat            Pattern              ok                                                2.4s free  98840 largest  51188 min  29580 mov  2685  
+    serial: [  13.392] debug app      Scratch arena: 42976 bytes in 1 block(s)
+    tasks: sot-process (ends with each conversion): 1 run(s), stack never used 6444 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 1330, "length": 18369.8, "connector_length": 7472.45, "direction_changes": 1329, "strokes": 405, "estimated_seconds": 378.802, "path_ms": 2269}
+  Cat            Crosshatch           ok                                                3.6s free  98840 largest  51188 min  29580 mov  1330  This device converts at most 160 px wide; detail level 6 was limited to that.
+    serial: [  18.113] debug app      Scratch arena: 42976 bytes in 1 block(s)
+    serial: conversion heap (lowest free / largest block at the end): frame 39288/10228 convert 39172/10228 strokes 37000/10228 plan 32164/10228 done 39404/10228
+    serial: sot-process: stack never used 3164 of 12288 bytes
+    tasks: sot-process (ends with each conversion): 2 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 4972, "length": 44090.9, "connector_length": 342.669, "direction_changes": 4971, "strokes": 36, "estimated_seconds": 1178.03, "path_ms": 1497}
+  Pagoda         Pattern              ok                                                3.0s free  98840 largest  51188 min  25408 mov  4972  
+    serial: [  27.110] debug app      Scratch arena: 42976 bytes in 1 block(s)
+    serial: conversion heap (lowest free / largest block at the end): frame 39292/10228 convert 39328/10228 strokes 41752/10228200 {"artwork_id":"art-0008","settings":{"name":"Custom","builtin":false,"algorithm":2,"style":0,"connect
+    tasks: sot-process (ends with each conversion): 3 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 2372, "length": 43252.4, "connector_length": 18599, "direction_changes": 2371, "strokes": 697, "estimated_seconds": 820.591, "path_ms": 4001}
+  Pagoda         Crosshatch           ok                                                5.2s free  98840 largest  51188 min  25408 mov  2372  This device converts at most 160 px wide; detail level 6 was limited to that.
+    serial: [  32.543] debug app      Scratch arena: 42976 bytes in 1 block(s)
+    tasks: sot-process (ends with each conversion): 4 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 7075, "length": 46483.5, "connector_length": 342.669, "direction_changes": 7074, "strokes": 36, "estimated_seconds": 1340.16, "path_ms": 2033}
+  Celtic Knot    Pattern              ok                                                3.7s free  98840 largest  51188 min  25408 mov  7075  
+    serial: [  42.448] debug app      Scratch arena: 35456 bytes in 1 block(s)
+    serial: sot-process: stack nev200 {"artwork_id":"art-0015","settings":{"name":"Custom","builtin":false,"algorithm":2,"style":0,"connect":0,"quality":1,"brightness":0,"contrast":10,"gamma":100,"threshold":128,"invert":0,"crop_x":
+    tasks: sot-process (ends with each conversion): 5 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 3255, "length": 36773, "connector_length": 15307.5, "direction_changes": 3254, "strokes": 1081, "estimated_seconds": 801.949, "path_ms": 4485}
+  Celtic Knot    Crosshatch           ok                                                5.8s free  98840 largest  51188 min  25408 mov  3255  This device converts at most 160 px wide; detail level 6 was limited to that.
+    serial: [  48.525] debug app      Scratch arena: 35456 bytes in 1 block(s)
+    serial: conversion heap (lowest free / largest block at the end): frame 45436/13812 convert 47740/13812 strokes 40940/13812200 {"artwork_id":"art-0015","settings":{"name":"Custom","builtin":false,"algorithm":6,"style":3,"connect
+    serial: sot-process: stack never used 3164 of 12288 bytes
+    tasks: sot-process (ends with each conversion): 6 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 1960, "length": 25196.8, "connector_length": 342.669, "direction_changes": 1959, "strokes": 36, "estimated_seconds": 523.499, "path_ms": 518}
+  F-1 Jet        Pattern              ok                                                2.0s free  98840 largest  51188 min  25408 mov  1960  
+    serial: [  58.821] debug app      Scratch arena: 34496 bytes in 1 block(s)
+    serial: conversion heap (lowest free / largest block at the end): frame 49952/14836 convert200 {"artwork_id":"art-0005","settings":{"name":"Custom","builtin":false,"algorithm":2,"style":0,"connect":0,"quality":1,"brightness":0,"
+    tasks: sot-process (ends with each conversion): 7 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 375, "length": 7236.3, "connector_length": 2863.42, "direction_changes": 374, "strokes": 131, "estimated_seconds": 135.604, "path_ms": 621}
+  F-1 Jet        Crosshatch           ok                                                1.7s free  98840 largest  51188 min  25408 mov   375  This device converts at most 160 px wide; detail level 6 was limited to that.
+    serial: [  63.153] debug app      Scratch arena: 34496 bytes in 1 block(s)
+    tasks: sot-process (ends with each conversion): 8 run(s), stack never used 3164 of 12288 bytes at the lowest
+  AP on: True {'free': 63060, 'largest': 40948, 'min': 25408}
+    path: {"width": 559, "height": 388, "movements": 1043, "length": 17080.3, "connector_length": 336.18, "direction_changes": 1042, "strokes": 25, "estimated_seconds": 330.482, "path_ms": 435}
+  F-1 Jet        Pattern (AP on)      ok                                                1.8s free  63040 largest  40948 min  18856 mov  1043  Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+    serial: sot-process: stack never used 6628 of 12288 bytes
+    tasks: sot-process (ends with each conversion): 9 run(s), stack never used 3164 of 12288 bytes at the lowest
+    path: {"width": 559, "height": 388, "movements": 271, "length": 5875.08, "connector_length": 2927.52, "direction_changes": 270, "strokes": 77, "estimated_seconds": 106.803, "path_ms": 606}
+  F-1 Jet        Crosshatch (AP on)   ok                                                1.6s free  63040 largest  40948 min  18856 mov   271  Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+    tasks: sot-process (ends with each conversion): 10 run(s), stack never used 3164 of 12288 bytes at the lowest
+  AP off: False {'free': 82700, 'largest': 51188, 'min': 18856}
+  failed_allocations 0 last 0
+== done

@@ -1,0 +1,25 @@
+$ SOT_MEMLAB=1 SOT_MEMLAB_NOTES=1 SOT_MEMLAB_PHONE="card:18656,apon,look:lines,look:lines,look:lines,card:2780,look:lines,look:lines,look:lines" build/req018-debug/sot_unit_tests memory_lab_runs_a_given_sequence_with
+LAB model after start: free 184340 largest 110584 refused 0
+LAB model card:18656,apon,look:lines,look:lines,look:lines,card:2780,look:lines,look:lines,look:lines, idle: largest 90104, history 9cdb9575c11293d7
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 33528, lowest free  27980 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31920, lowest free  29644 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31920, lowest free  29644 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model card:2780            ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 33632, lowest free  27868 | after: free  75064 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31920, lowest free  29536 | after: free  75064 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31920, lowest free  29536 | after: free  75064 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB phone card:18656                                   ok | width 0 answer 0 refused 0 | 
+LAB phone apon                                         ok | width 0 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone card:2780                                    ok | width 0 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+PASS memory_lab_runs_a_given_sequence_with_a_picture_that_has_lines (2.535s)
+
+1 test(s), 0 failed
+

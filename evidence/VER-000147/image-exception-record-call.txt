@@ -1,0 +1,24 @@
+$ xtensa-esp32-elf-nm -C tmp/req014/images-fix3/stock/firmware.elf | grep -i "uncaught_exception\|__cxa_get_globals"
+4022d4cc T __cxa_get_globals
+4022d4ac T __cxa_get_globals_fast
+
+$ the calls at the beginning of setup(), third part (tmp/req014/images-fix3/stock/firmware.elf, objdump -d -C)
+40196d7f:	call8	40193fb4 <sot::EspSystem::begin()>
+40196da2:	call8	4019ab20 <HardwareSerial::begin(unsigned long, unsigned long, signed char, signed char, bool, unsigned long, unsigned char)>
+40196da7:	call8	4019ef04 <delay>
+40196daa:	call8	401910c4 <sot::cydBoard()>
+
+$ the calls at the beginning of setup() and in espMakeExceptionRecord(), fourth part (stock: tmp/req014/images-fix4/stock/firmware.elf)
+40196e73:	fd15a5        	call8	40193fcc <sot::EspSystem::begin()>
+40196e76:	fd42e5        	call8	401942a4 <sot::espMakeExceptionRecord()>
+40196e9b:	03dc25        	call8	4019ac5c <HardwareSerial::begin(unsigned long, unsigned long, signed char, signed char, bool, unsigned long, unsigned char)>
+401942a7:	cb1b81        	l32r	a8, 40186f14 <sot::Ui::buildDiagnostics()+0x17bc> (4022d614 <__cxa_get_globals>)
+401942c0:	cb1681        	l32r	a8, 40186f18 <sot::Ui::buildDiagnostics()+0x17c0> (400901d4 <pvTaskGetThreadLocalStoragePointer>)
+
+$ the calls at the beginning of setup() and in espMakeExceptionRecord(), fourth part (all: tmp/req014/images-fix4/all/firmware.elf)
+401970a7:	fd17e5        	call8	40194224 <sot::EspSystem::begin()>
+401970aa:	fd4525        	call8	401944fc <sot::espMakeExceptionRecord()>
+401970cf:	03e1e5        	call8	4019aeec <HardwareSerial::begin(unsigned long, unsigned long, signed char, signed char, bool, unsigned long, unsigned char)>
+401944ff:	cae981        	l32r	a8, 401870a4 <sot::Ui::buildDiagnostics()+0x17b8> (40226624 <__cxa_get_globals>)
+40194518:	cae481        	l32r	a8, 401870a8 <sot::Ui::buildDiagnostics()+0x17bc> (4008bfec <pvTaskGetThreadLocalStoragePointer>)
+

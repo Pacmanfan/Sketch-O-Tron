@@ -1,12 +1,14 @@
 # WORK-000133: A stored picture is never needed whole on the main loop: the gallery's large picture, its copy and the SVG look work in a split heap
 
 **Test-Run:** 20261207T000332-944209
+**Test-Run:** 20261207T020919-1488734
+**Test-Run:** 20261207T013134-1374061
 **Status:** needs-review
 **Type:** BUG
 **Request:** requests/processing/2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.md
 **Requirements:** SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001
 **Decision:** ADR-000229
-**Evidence:** VER-000143
+**Evidence:** VER-000143, VER-000146, VER-000147
 
 ## Scope
 
@@ -109,6 +111,185 @@ five places.
   `docs/requirements/sketch_o_tron.md` (SOT-STO-003, SOT-GAL-003,
   SOT-GAL-004, SOT-NET-004, SOT-DIAG-001), ADR-000229.
 
+## Second part (2026-12-07), after the board's run of the first
+
+The coordinator ran the first part's two images with a real browser
+(`evidence/VER-000143/` holds the logs of 2026-12-06; those of 2026-12-07
+are with the second part's evidence). On the rebuilt libraries the session
+passed twice (no failed allocation, both pictures' lines planned). On the
+shipped libraries it did not, in eight sessions: `GET /jobs` failed every
+time (507, or the connection closed), the lowest free heap was 1.2 to 2.9
+KB, both pictures' lines ended with "Not enough memory to load the image",
+and the board restarted once. Read from the logs with the image's ELF
+(ADR-000229, "What the board said about the first part"): the page opened
+with eight requests at once; the conversion asked for its view first, with
+the card's mount and the task's stack already taken; one `rand()` state
+and the exception record made "at the first request" lay in the middle of
+the heap afterwards; and three places caught no failed C++ allocation.
+
+Changed:
+
+- `ui/web/app.js`: every request to the device waits its turn in one line
+  (`inTurn`), pictures included, what the person asked for first; an
+  answer that does not come in 30 s is given up.
+- `core/application/pipeline.*`: `PipelineInput::viewSource`,
+  `vectorRead`, `viewCtx`; `PipelineOutput::viewMissing`, `viewStatus`; a
+  picture's own SVG lines with the view last (stages `strokes`, `plan`,
+  `estimate`, `view`, `done`); each stroke moved into the drawing's frame
+  in the reader's buffer. `core/drawing/svg.*`: `onStroke` takes the stroke
+  to change. `core/drawing/stroke_store.*`: a record written in pieces, the
+  write buffer never enlarged; `bufferCapacity()`.
+- `core/application/app.*`: `readViewPicture`, `kNoViewNote`; on the
+  device the SVG is opened only for a path, closed and the card told to
+  rest once read, the view made last or left out with its note
+  (`ProcessResult::viewMissing`, `has_conversion` false).
+- `firmware/src/task_state.cpp` (new): the firmware's `rand()` and
+  `srand()`, no state per task. `firmware/src/main.cpp`: no `rand()` state
+  made in `setup()`; every step of the main loop guarded and counted
+  (`heap`: "main loop steps cut short for want of memory"; serial line
+  `memory: N step(s) cut short`). `firmware/src/web_server.*`: nothing made
+  for the task beforehand; every handler guarded, a request that cannot be
+  refused is closed; no status made under 10 KB free;
+  `webServerCutShort()`.
+
+Tests added or changed: `tests/unit/test_memory.cpp`
+`memory_svg_lines_are_planned_with_a_phones_page_open_on_the_shipped_libraries`
+(new), `memory_svg_lines_that_end_for_want_of_memory_say_what_to_do`
+(rewritten: the smaller heap, and the rebuilt libraries' mount with the
+view left out); `tests/unit/test_svg.cpp`
+`svg_pipeline_makes_the_view_last_when_asked_and_draws_the_same_path`,
+`svg_a_stroke_may_be_changed_by_its_receiver`;
+`tests/unit/test_stroke_ir.cpp`
+`stroke_ir_a_long_stroke_goes_to_storage_in_pieces_and_reads_back_the_same`;
+`tests/integration/test_app.cpp`
+`app_kept_texts_are_written_in_place_and_a_task_that_cannot_start_says_what_to_do`
+(the drawing stands without its view; the view alone says what to do);
+`tests/web/e2e.mjs` and `tests/web/phone_session.mjs` (never two requests
+to the device at once); `firmware/tests/test_task_state.py` (new). The
+image references are unchanged.
+
+Regression impact: on the device a conversion of a picture's own SVG lines
+shows no "before" picture until it ends and may end without one; the page
+loads its lists one after another; `rand()` is one sequence for all tasks.
+The simulator and the tools keep the usual order of the pipeline.
+
+Not shown on a board: all of the second part. Its figures are the host
+model's (a heap cut after two figures of the board's log: three of three
+planned with 5.7 to 5.8 KB to spare; with 4 KB less the plain message) and
+the simulator's. The two images of this code are with the coordinator
+(`tmp/req014/images-fix2/`).
+
+Documentation: ADR-000229 (second part), `docs/API.md`,
+`docs/IMAGE_PROCESSING.md`, `docs/BUILD_AND_TEST.md`,
+`docs/KNOWN_LIMITATIONS.md`, `docs/audits/memory-pipeline-audit.md` 16.11
+(second part), `docs/requirements/sketch_o_tron.md` (SOT-STO-003,
+SOT-NET-004, SOT-DIAG-001).
+
+## Third part (2026-12-07), after the board's run of the second
+
+The coordinator ran the second part's two images (logs with the evidence).
+Rebuilt libraries: clean on every criterion (no failed allocation, lowest
+free heap 25.9 KB while the page opened, the heap whole afterwards).
+Shipped libraries: both pictures' lines planned from the page with the same
+movements, no restart, no step cut short; but `GET /history` was refused
+once while the page opened (lowest free heap 3.2 KB), the console's
+`api GET /diagnostics` was refused every time after the session, and the
+heap stayed in two parts (largest block 36.9 KB of 51.2 KB) behind one
+exception record made by a task during the session.
+
+Changed:
+
+- `ui/web/app.js`: thumbnails last in the line (`inTurn(…, 'last')`); a 507
+  to a GET asked again after 0.8 s and 1.6 s more, shown after the third.
+- `core/network/api.*`: `diagnosticsText()`, `runtimeText()`,
+  `runtimeRoom()`; the diagnostics and the history written with
+  `JsonWriter`, their room asked once; `log_left_out`;
+  `diagnosticsJson()` and `runtimeJson()` are the text parsed.
+- `core/drawing/svg.cpp`: `recycle()`, one buffer for every shape.
+- `firmware/src/esp_platform.*`: `espTaskLocalLists()`;
+  `firmware/src/main.cpp`: `tasks` prints them.
+
+Tests: `tests/integration/test_api.cpp`
+`api_diagnostics_fit_the_largest_free_block_by_leaving_out_old_log_entries`;
+`tests/unit/test_svg.cpp`
+`svg_reader_keeps_one_buffer_for_the_points_of_every_shape`;
+`tests/unit/test_memory.cpp`: the first conversion of a start on the
+page-open heap added to
+`memory_svg_lines_are_planned_with_a_phones_page_open_on_the_shipped_libraries`;
+`tests/web/e2e.mjs`: the line's order, a list refused once asked again, a
+command not.
+
+Not fixed by it: the heap left in two parts on the shipped libraries (the
+record's task was not known; `tasks` was there to find it); received
+frames refused by the radio's driver while an SVG is read on the shipped
+libraries.
+
+## Fourth part (2026-12-07), after the board's run of the third
+
+The coordinator ran the third part's image for the shipped libraries: one
+full session and three of the browser's part alone (logs with the
+evidence). In all four both pictures were planned from the page, no
+request was refused and nothing was shown as an error; the diagnostics
+were answered. The page's opening left 7.1 to 10.2 KB free. The reading of
+an SVG is where the heap is lowest, 4.3 to 5.5 KB in three of the four
+sessions, with two to seven received frames refused in the radio's driver:
+no better than in the second part.
+
+`tasks` at the start said "0 task(s) with thread-local values": the main
+loop's exception record, which `setup()` was to make since
+REQ-CHAT-20261205-017, was not there. The line for it
+(`(void)std::uncaught_exceptions();`) is not in the image: the library
+declares the function free of side effects and the compiler left the call
+out. The record was therefore made at the main loop's first refused
+allocation, which is the pair the second part's map showed above the
+Picture screen's buffer's place.
+
+Changed:
+
+- `firmware/src/esp_platform.*`: `espMakeExceptionRecord()`
+  (`__cxa_get_globals()` with its result used, then the task's list read
+  for the entry that holds it); `espTaskLocalLists()` gives every entry
+  with its key.
+- `firmware/src/main.cpp`: `setup()` calls it first and says so on the
+  serial port when nothing was made; `tasks` prints the entries.
+- Documents that said the record was made at start-up corrected
+  (`docs/PERFORMANCE.md`, ADR-000219, `docs/KNOWN_LIMITATIONS.md`, the
+  audit).
+
+No host test: the record is the device's run-time library's. Checked in
+both images: `setup()` calls `sot::espMakeExceptionRecord()`, which calls
+`__cxa_get_globals` (the third part's image has neither call).
+
+The board with this image and the shipped libraries (the coordinator, one
+round): `tasks` right after the start shows the main loop's task with its
+exception record (key 1, value at 0x3ffb830c, the heap's lowest region), no
+warning; the session as before (both pictures planned, nine received
+frames refused, 3.7 KB free at the lowest).
+
+## Fifth part (2026-12-07), after the board's long session on the third
+
+Four more sessions of the two pictures (five in all: both planned every
+time, nothing shown as an error; received frames refused in four of them,
+4.3 to 4.8 KB free at the lowest while an SVG was read) and one of seven
+pictures on the shipped libraries: five planned, the sixth (Stone Bridge)
+ended with "Not enough memory to plan this drawing. ...", which is the
+shipped libraries' limit. Two defects around it:
+
+- The next picture chosen showed that message under its own name.
+  `Application::resetWorkspace()` now clears the last conversion's result
+  with the workspace (`core/application/app.cpp`).
+- The artwork list, asked for while a conversion ran, was refused three
+  times and shown as an error. The page now holds back everything it loads
+  for itself while the device prepares a picture (`ui/web/app.js`:
+  `preparing()`, `turn()`, `convert()`); commands and `GET /status` go.
+
+Tests: `tests/integration/test_app.cpp`
+`app_path_too_long_for_free_storage_is_refused_with_the_reason` (the
+failure is the picture's: gone with another one chosen, on the device and
+in `GET /workspace`, the kept text's room unchanged); `tests/web/e2e.mjs`
+(a list waits while the status says "preparing", a command and the status
+do not, the list goes when it says done).
+
 ## Traceability
 
 REQ-CHAT-20261206-014 -> SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001 -> WORK-000133 -> evidence (pending)
@@ -117,3 +298,5 @@ REQ-CHAT-20261206-014 -> SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001 -> 
 
 - 2026-12-07T04:13:37.431488+00:00 created in active by agent-dev-20261206185613-2a7eae
 - 2026-12-07T05:13:33.314809+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Verified on the host only (t2 run 20261207T000932-960375 PASS, VER-000143, gate PASS). To decide, by the coordinator on the board with the two images of this code (shipped and rebuilt libraries): (1) a browser session now leaves the heap whole (largest block after it near the start's, no lone 3,200 / 24 / 28 / 36-byte blocks above 3ffe8a3c); (2) no 507 on the page's pictures, one picture request at a time; (3) whose the two rand() blocks and the exception record were, if any remain. Owner's decision wanted: a picture's own SVG lines with a phone joined on the shipped libraries still end for want of memory about every second time (the card's 18.7 KB mount is held for the whole conversion), now with a message that says what to do: adopt the rebuilt libraries (ADR-000225), or fall back to the on-device line drawing with a note (it draws something else), or leave it.
+- 2026-12-07T05:31:34.389391+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae: The coordinator's board run of the first image on the shipped libraries does not pass (507 on the job list, the picture's lines refused for the view's sake, lowest free 1,816, one restart); second fix
+- 2026-12-07T07:14:24.763838+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Fixed on the host and, up to the fourth part, shown on the board with the shipped libraries: the two test pictures are planned from the page with a browser joined in 5 sessions of 5, nothing shown as an error, and the main loop's exception record is made at the start. Open for the owner and the board: (1) the fifth part (the last failure cleared with the workspace; the page's own requests held while a picture is prepared) is not run on the board, nor the third to fifth part with the rebuilt libraries; (2) with the shipped libraries 4 KB stay free while an SVG is read, the radio's driver is refused received frames in most sessions and a larger drawing can still end for want of memory after several pictures: the remedy is the rebuilt libraries, the owner's decision (REQ-CHAT-20261206-007, ADR-000225); (3) the owner's own phone has not been tried.

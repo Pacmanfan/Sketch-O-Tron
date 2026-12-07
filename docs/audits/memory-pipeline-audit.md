@@ -1686,7 +1686,7 @@ free). Read block by block above 3ffe8a3c with the access point off
 | block | what it is | how it got there | now |
 | --- | --- | --- | --- |
 | 3,072 B of 0xFF at 3fff70f4, between the free 23.8 KB and 28.9 KB | `Library::thumb_`, the thumbnail read last | freed and made again by every `loadThumb`; the list reads 32 | one block made at `Library::init()`, written in place |
-| 8 B of zeros at 3fff0410 and 12 B `{1, 3fff0418, 0}` at 3fffee44 | a task's C++ exception record and its thread-local entry | made at that task's first exception (the main loop's is made in `setup()` since REQ-CHAT-20261205-017) | made at the web server's task's first request (an estimate that it is that task's) |
+| 8 B of zeros at 3fff0410 and 12 B `{1, 3fff0418, 0}` at 3fffee44 | a task's C++ exception record and its thread-local entry | made at that task's first exception (the main loop's was to be made in `setup()` since REQ-CHAT-20261205-017, and was not: the fourth part below) | made at the web server's task's first request (an estimate that it is that task's) |
 | two of 24 B, `abcd330e e66d1234 0005deec 0000000b` | the C library's `rand()` state, per task | the task's first `rand()` | made in `setup()` and at the web server's task's first request; whose they were is not known |
 | 72 B and 92 B strings (rebuilt libraries' run) | `processingStatus_.message`, `notice_.text` | made when the conversion failed | 240 B each from the start, written in place |
 | 20,480 B at 3fff13c4 | the Picture screen's buffer | made again after the access point went off, in the first hole that held it: the small blocks below kept it from its old place | unchanged; follows from the others |
@@ -1723,4 +1723,201 @@ picture was asked for whole, that its encoding was held twice, that the
 thumbnail's block and the texts were made in the middle of the heap, or that
 the page asked for everything at once: the candidate's own browser run
 failed on those, and they are changed in the code for either library set.
+
+#### Second part (2026-12-07): the board's run of the first, and what was changed for it
+
+The coordinator ran the first part's images with a real browser
+(`evidence/VER-000143/board-2026-12-07-*`). Board figures are the
+coordinator's; the model's are the host's.
+
+| | rebuilt libraries (two sessions) | shipped libraries (eight sessions) |
+| --- | --- | --- |
+| failed allocations | 0 | 1 to 5 a session |
+| requests that failed | none | `GET /jobs` every time: `507` in five sessions, the connection closed without an answer in three |
+| lowest free heap | 13,504 and 11,488 B during the browser's session; 10,628 and 8,592 B by the end, after the line drawing asked for over the serial port with the access point off | 1,248 to 2,892 B |
+| thumbnails | 32 of 32 | 32 of 32 |
+| Generate drawing path, Cat and Pinecone | planned (11,760 and 8,195 movements, 15.8 s and 11.0 s) | "Not enough memory to load the image" both, every time |
+| largest block afterwards, access point off (start: 77,812 / 51,188) | 57,332 and 73,716 | 30,708 to 40,948 in the seven sessions without a restart |
+| restart | none | once, in the first session (polled over the serial port with commands that clear its input; no text captured). None in the seven listened to all through |
+
+Read from the logs and the code:
+
+* **The eight requests the page opens with** were under way together. Each
+  answer is held until sent, and on the way out in the IP stack's segments
+  and one 1,622-byte block of the Wi-Fi driver per frame
+  (`esf_buf_alloc_dynamic` from `ieee80211_output_do`; ten such blocks at
+  most, `dynamic_tx_buf_num`). That, not the pictures, took the heap to 2
+  KB; `GET /jobs` then failed on its answer's 6,097-byte string
+  (`Api::jobs`, 320 bytes a job reserved), on a 1,408-byte step of its
+  JSON, or, the answer made, on the 4,664-byte buffer it is sent from
+  (`AsyncAbstractResponse::_ack`; the library then closes the connection).
+* **The conversion's budget with the page open, shipped libraries:** about
+  50 KB free before it; the task's stack 12,288; the mount 18,656 because
+  the SVG is open; 19,720 left, the largest block 13,812. The view's canvas
+  (9 KB at 112 pixels) and picture were asked of that first, and the rule
+  that leaves the Wi-Fi 16 KB gave the picture nothing.
+* **While an SVG is read** a shape of 500 points was held four times (the
+  reader's shape, its copy in the document's frame, the copy in the
+  drawing's frame, the cut piece: 4 KB each, each in one block), and the
+  strokes' 2,305-byte write buffer grew to 4,609 for that shape's record.
+* **`rand()`'s state** is made per task at the first call (24 bytes): the
+  TCP library calls it on its own task and, from the IP stack's poll
+  callback, on the IP stack's.
+
+Changed (ADR-000229, second part): the page's requests one at a time; the
+SVG read first with each stroke moved and stored in the reader's buffer,
+the store's record written in pieces, the SVG closed and the card told to
+rest before the route is planned, the view last and optional; one
+`rand()` without per-task state; no exception record made for the web
+server's task; every step of the main loop and every handler catching a
+lack of memory, and no status made under 10 KB free.
+
+**On the model of the device heap after the change** (shipped libraries'
+mount, access point on, the dense SVG of the model's other cases):
+
+| heap before the conversion | first part | second part |
+| --- | --- | --- |
+| whole (75.2 KB, largest 53.2 KB), three runs in a row | ended, drawn, ended; lowest free 6,120 / 5,104 / 4,628 | drawn three times, nothing refused; lowest free 27,980 / 29,644 / 29,644 |
+| cut after the board's figures with the page open (51.3 KB in 20.5 / 13.8 / 13.0 / 2.0 / 1.3 KB; 13.8 KB the largest block once the stack and the mount are taken), three runs | not run then; on the board every conversion ended | drawn three times, the view 112 pixels wide from a picture read at 79 x 55, 77 x 54 and 91 x 64, nothing refused; lowest free 5,876 / 5,864 / 5,708 (third part: the reader's buffer kept; 5,836 / 5,832 / 5,676 before). As the first conversion of a start on that heap: drawn, nothing refused, lowest free 4,312, the view left out with its note |
+| 4 KB less (47.1 KB in 20.5 / 13.0 / 8.2 / 3.1 / 1.8 KB) | - | "Not enough memory to plan this drawing. The Wi-Fi takes part of it: ..." after one refused allocation (4,096 bytes, the reader's shape; largest block 1,536); with the rebuilt libraries' mount on the same heap: drawn, the view left out with its note |
+
+The second row is an estimate of the board's state, cut from two figures of
+one log; the model runs no browser and no radio traffic beyond the frames
+it always has. The margin in it is small, and the third row is close: the
+board's run decides.
+
+In the simulator's session the page sends 19 requests while it opens and 37
+by the end of the conversions, never two at once (`tests/web/e2e.mjs`).
+
+#### The board's run of the second part (2026-12-07), and the third part
+
+The coordinator's figures (`evidence/VER-000146/board-*fix2*`), one session
+on each library set, the serial port read all through:
+
+| | rebuilt libraries | shipped libraries |
+| --- | --- | --- |
+| failed allocations | 0 | 15: one of 3,841 B on the main loop (the history's text), twelve of 2,308 B in the radio's driver (received frames), then three for the diagnostics asked over the serial port |
+| requests that failed | none | `GET /history` once, 507, 2.6 s after the page opened |
+| Generate drawing path, Cat and Pinecone | 11,760 and 8,195 movements, 15.4 s and 12.2 s | the same movements, 15.1 s and 10.9 s; the view 112 pixels wide from a picture read at 139 x 139 |
+| lowest free heap | 25,908 B while the page opened and the first picture was planned, 15,732 B during the second planning | 3,244 B while the page opened; 2,764 B by the end |
+| an SVG conversion's stages (free / largest block) | - | strokes 20,268 / 9,716; plan 47,332 / 20,468; view 45,436 / 20,468; done 36,728 / 19,444 |
+| polled while the SVG was read | - | 9,164 to 20,032 free, largest block 2,164 to 10,228 |
+| largest block afterwards, access point off (start 77,812 / 51,188) | 73,716; 77,812 after the Gallery steps | 36,852 |
+| steps cut short, restarts | 0, none | 0, none |
+| `api GET /diagnostics` over the serial port afterwards | answered | 507 three times (3,841, 15,361 and 7,681 B refused with 17 to 26 KB free in blocks of 3 to 4 KB) |
+
+What these say:
+
+* The card's buffers do come back before the planning: 20 KB free at
+  "strokes", 47 KB at "plan".
+* One request at a time was not enough for the page's opening on the
+  shipped libraries: the thumbnails shared the line with the lists, the
+  first one mounted the card (18.7 KB and three small blocks, held 3 s),
+  and the history's text had no block.
+* The diagnostics as a tree took about 45 KB in small blocks (40 log
+  entries, twelve failed allocations with their callers, the tasks), and
+  left no block for their own text.
+* After the session one exception record of the C++ library (20 and 24
+  bytes at 3fff155c and 3fff1574) lay 12.7 KB above 3ffee3dc, where the
+  Picture screen's buffer is at a start; the buffer was made behind it
+  (3fff1fac) and 36.9 KB stayed whole. With the rebuilt libraries there was
+  no such record: nothing there threw.
+
+Changed (ADR-000229, third part): thumbnails last in the page's line, a 507
+to a GET asked again by the page; the history and the diagnostics as text
+with their room asked once, the diagnostics made to fit the largest free
+block; one buffer in the SVG reader for every shape; `tasks` names the
+tasks with thread-local values. On the host the diagnostics with a full
+failed-allocation log and 40 log entries are 9,502 bytes of text in one
+block of 11,320.
+
+#### The board's run of the third part (2026-12-07), and the fourth and fifth part
+
+The coordinator's figures for the third part's image with the shipped
+libraries (`evidence/VER-000147/board-*fix3-stock*`): one full session and
+four of the browser's part alone, beside the second part's one:
+
+| shipped libraries | second part | third part (five sessions) |
+| --- | --- | --- |
+| requests that failed | `GET /history` once (507) | none, and none asked again by the page |
+| Generate drawing path, Cat and Pinecone | 11,760 and 8,195 movements, 15.1 s and 10.9 s | the same movements, 15.1 to 16.8 s and 10.6 to 11.5 s |
+| lowest free heap while the page opened | 3,244 B | 7,120, 10,224, 7,256, 10,100 and 7,104 B |
+| lowest free heap while an SVG was read (stage "strokes", the lower of the two pictures) | 4,504 B | 10,336, 4,568, 4,312, 4,316 and 4,752 B |
+| failed allocations | 15: the history's text, twelve received frames, three for the diagnostics | 0, 3, 7, 2 and 9, each a received frame of 2,308 B in the radio's driver, while an SVG was read |
+| an SVG conversion's stages, first session (free / largest block) | strokes 20,268 / 9,716; plan 47,332 / 20,468; view 45,436 / 20,468; done 36,728 / 19,444 | strokes 11,792 / 8,180; plan 47,156 / 19,444; view 45,244 / 19,444; done 32,080 / 18,420 |
+| largest block afterwards, access point just off (start 51,188) | 36,852, and still at the end | 42,996, 38,900, 51,188, 34,804 and 38,900; in the full session 51,188 after the Gallery steps |
+| steps cut short, restarts | 0, none | 0, none |
+| `api GET /diagnostics` over the serial port afterwards | 507 three times | answered three times (6,897, 7,840 and 9,075 B, no log entry left out) |
+| `tasks`: tasks with thread-local values | not in that image | none at the start; the main loop's and the radio's event task after the browser; the main loop's with the access point off |
+
+A sixth session took seven pictures one after another
+(`board-*fix3-stock-wide*`; the rebuilt libraries had planned all seven
+with nothing refused on the second part's image):
+
+| picture | shipped libraries, third part |
+| --- | --- |
+| a phone's photo | planned, 4,166 movements, read at 66 x 66 ("free memory (10 KB)"; 104 x 104 with the rebuilt libraries) |
+| Gothic Cathedral, Elephant, Celtic Knot, Fern | planned: 10,619, 10,740, 22,809 and 2,565 movements; the page's WebSocket closed and came back once |
+| Stone Bridge | "Not enough memory to plan this drawing. The Wi-Fi takes part of it: ..." after 5.0 s: 4,096 B refused in the conversion's task with 7,416 B free, largest block 4,084; 18 received frames refused before it in that session |
+| a second photo | chosen, it showed Stone Bridge's message under its own name; its conversion's own result is not in this run (the test took that text for it) |
+| the artwork list, asked for while that conversion ran | 507 three times (10,257 B refused on the main loop, 14,792 B free, largest block 8,692), then the notice on the page; lowest free heap of the session 1,144 B |
+
+What these say:
+
+* The page's opening has 3.9 to 7 KB more than before, with the thumbnails
+  last and the history as text, and nothing is refused there.
+* The reading of an SVG is where the heap is lowest now, and it is where
+  it was: 4.3 to 4.8 KB in four sessions of five, with the radio's driver
+  refused two to nine received frames. The first session's 10.3 KB was not
+  the rule, and the reader's one buffer did not move the figure. What is
+  held there with the shipped libraries: the card's mount (18.7 KB and
+  three small blocks), the open file (4.1 KB) and the conversion's stack
+  (12.3 KB); the rebuilt libraries' mount is 2.8 KB.
+* With the shipped libraries a session of several pictures can end one of
+  them for want of memory; the message says what to do. The two things
+  around it were wrong: a failure shown under the next picture's name, and
+  a list refused, and shown as an error, because it was asked for while a
+  picture was being prepared.
+* The largest block right after the access point goes off depends on
+  where the Picture screen's buffer is made at that moment. In the full
+  session's map it is at 3fff0734 with 9,044 bytes free below it, where it
+  is at a start (3ffee3dc): the screen was made while something of the
+  access point was still there. The next time the screen was made the
+  buffer lay at its place. No 20 and 24-byte pair in the map.
+* **"0 task(s) with thread-local values" at the start** is the finding. The
+  main loop's exception record was to be there: `setup()` had
+  `(void)std::uncaught_exceptions();` for it since REQ-CHAT-20261205-017.
+  In the image `std::uncaught_exceptions` does not exist and `setup()` goes
+  from `EspSystem::begin()` to `Serial.begin()`: the library declares the
+  function `__attribute__((__pure__))`, and the compiler leaves out a pure
+  call whose result is not used. So the record was made at the main loop's
+  first exception as before. In the second part's run that was the refused
+  history at 2.6 s, with the heap at its tightest, and the record landed
+  at 3fff155c. That pair has no 4-byte list head between its two blocks,
+  which the library makes only for a task without a list: the task had
+  one already, as the main loop's has from the access point's start (the
+  radio's event task loses its with the access point, the web server's task
+  had none). The third part's heap was whole because nothing was refused.
+
+Changed (ADR-000229, fourth part): `espMakeExceptionRecord()`, first thing
+in `setup()`: `__cxa_get_globals()` with its result used, and the start
+says so if the task has no such entry afterwards; `tasks` lists every
+entry with its key and marks the exception record. Checked in both images:
+`setup()` calls `sot::espMakeExceptionRecord()`, which calls
+`__cxa_get_globals`. On the board with the shipped libraries
+(`evidence/VER-000147/board-*fix4-stock*`, one round): `tasks` right after
+the start shows `loopTask` with one entry, key 1, value at 0x3ffb830c,
+marked as the task's exception record, in the heap's lowest region
+(3ffb8000-3ffb9a20); no warning. After the browser the main loop's task
+has a second entry with key 3, as the radio's event task has: the IP
+stack's, by all appearance. That session: both pictures planned, nine
+received frames refused, lowest free heap 3,736 B (stage "strokes"),
+largest block 34,804 with the access point just off (the Picture screen's
+buffer 15.6 KB above its place) and 51,188 after the Gallery steps.
+
+Changed (ADR-000229, fifth part): the last conversion's result is cleared
+with the workspace (another picture chosen, the chosen one deleted, a job
+loaded, the factory reset); the page loads nothing for itself while the
+device prepares a picture, from the accepted conversion to the status that
+ends it, commands and `GET /status` excepted. **Not run on the board.**
 

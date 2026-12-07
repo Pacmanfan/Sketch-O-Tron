@@ -1,0 +1,167 @@
+== phoneflow fix3-stock-5 2026-12-07 01:53:43 | flash 4 MB, free heap 229340, largest block 110580 | storage: LittleFS mounted, 212992 of 1507328 bytes used | ready: free heap 135204, largest block 51188, min free 107048, loop stack never used 11268 of 16384, libraries stock
+  task esp_timer        prio 22 core  0 stack never used 8208   (never used below 4,096 = the rebuilt libraries)
+  start (picture screen)             screen kiosk_picture modal 0 | heap free 98924 largest 51188 min 71136 | internal free 135224 largest 51188 min 107048 | failed allocations 0 (last 0 bytes)
+    > heapmap
+      heapmap: free 99264 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   6964 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1df8-3ffe0000 57864 bytes
+        ... 37 blocks, 35956 bytes, from 3ffd2120
+        free  15100 at 3ffdae28
+        ... 4 blocks, 3108 bytes, from 3ffde928
+        free   2052 at 3ffdf55c
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free   9092 at 3ffe5cc0
+        ... 1 blocks, 11776 bytes, from 3ffe8048
+        free  10504 at 3ffeae4c
+        ... 2 blocks, 23680 bytes, from 3ffed758
+        free  52252 at 3fff33e0
+      heapmap end: 22 entries
+    > tasks
+      task IDLE0            prio  0 core  0 stack never used 496
+      task IDLE1            prio  0 core  1 stack never used 600
+      task ipc0             prio 24 core  0 stack never used 1492
+      task ipc1             prio 24 core  1 stack never used 1532
+      task sot-step         prio  5 core  1 stack never used 2772
+      task sot-motion       prio  3 core  1 stack never used 3152
+      task Tmr Svc          prio  1 core -1 stack never used 3632
+      task esp_timer        prio 22 core  0 stack never used 8208
+      task loopTask         prio  1 core  1 stack never used 10264
+      sot-process (ends with each conversion): 0 run(s), stack never used 0 of 12288 bytes at the lowest
+      0 task(s) with thread-local values
+  phone screen, access point on      screen kiosk_phone modal 0 | heap free 66564 largest 63476 min 63184 | internal free 103008 largest 65524 min 99144 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '47072723-6c83-4dc8-a988-41861abf413f'.
+  PC joined                          screen kiosk_phone modal 0 | heap free 65256 largest 63476 min 59928 | internal free 101480 largest 61428 min 95888 | failed allocations 0 (last 0 bytes)
+-- browser: Cat,Pinecone
+  browser    0.2 open http://192.168.4.1/
+    0.5 s  heap free 65256 largest 63476 min 59928 | 0 (last 0 bytes)
+  browser    0.8   websocket opened ws://192.168.4.1/ws
+  browser    0.9 page is live (status connected)
+  browser    1.1   HTTP 404 GET /favicon.ico | Not found
+    2.5 s  heap free 32808 largest 30708 min 7104 | 0 (last 0 bytes)
+    4.5 s  heap free 41688 largest 32756 min 7104 | 0 (last 0 bytes)
+  browser    6.0 dashboard for 5 s: requests 44 thumbnail requests 32
+  browser    6.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+    6.5 s  heap free 41068 largest 32756 min 7104 | 0 (last 0 bytes)
+  browser    7.9 Convert on Cat after 1.9 s -> converter shows it | Cat | 
+   10.8 s  heap free 14488 largest 10228 min 7104 | 0 (last 0 bytes)
+   11.0 s  heap free 11604 largest 7924 min 7104 | 0 (last 0 bytes)
+   12.5 s  heap free 18844 largest 7924 min 7104 | 0 (last 0 bytes)
+   14.5 s  heap free 17268 largest 7924 min 7104 | 0 (last 0 bytes)
+   16.5 s  heap free 18844 largest 7924 min 7104 | 0 (last 0 bytes)
+   18.5 s  heap free 40856 largest 28660 min 7104 | 0 (last 0 bytes)
+   20.5 s  heap free 40852 largest 32756 min 7104 | 0 (last 0 bytes)
+   21.8 s  heap free 97976, largest 34804, min 43064, loop stack never used 10264 |heap free 97976, largest 34804, min 4306
+   22.6 s  heap free 61412 largest 32756 min 7104 | 0 (last 0 bytes)
+  browser   23.2 Generate drawing path on Cat after 15.3 s -> planned | 11760 movements, 54190 units of line (288 joining strokes), about 22m 54s
+   24.6 s  heap free 61476 largest 32756 min 7104 | 0 (last 0 bytes)
+  browser   26.3 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   26.6 s  heap free 61476 largest 32756 min 7104 | 0 (last 0 bytes)
+  browser   28.2 Convert on Pinecone after 1.9 s -> converter shows it | Pinecone | 
+   28.6 s  heap free 41612 largest 19444 min 7104 | 0 (last 0 bytes)
+   31.3 s  heap free 14308 largest 9716 min 7104 | 0 (last 0 bytes)
+   32.6 s  heap free 7736 largest 2164 min 4752 | 7 (last 2308 bytes)
+   34.6 s  heap free 36768 largest 19444 min 4752 | 9 (last 2308 bytes)
+   36.6 s  heap free 39700 largest 19444 min 4752 | 9 (last 2308 bytes)
+   38.6 s  heap free 60336 largest 32756 min 4752 | 9 (last 2308 bytes)
+  browser   39.0 Generate drawing path on Pinecone after 10.8 s -> planned | 8195 movements, 36734 units of line (288 joining strokes), about 15m 31s
+   40.6 s  heap free 60336 largest 32756 min 4752 | 9 (last 2308 bytes)
+  browser   42.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   42.6 s  heap free 26632 largest 24564 min 4752 | 9 (last 2308 bytes)
+   44.6 s  heap free 60336 largest 32756 min 4752 | 9 (last 2308 bytes)
+  browser   46.0 end: requests 63 | thumbnail requests 32 | answered 62 | HTTP errors 1 | load failures 0 | websockets 1 | notices 0 | steps not ok 0
+  browser   46.0 requests per path (method path: count), most first:
+  browser   46.0        9 GET /api/v1/workspace
+  browser   46.0        4 GET /api/v1/artworks
+  browser   46.0        2 POST /api/v1/workspace/select
+  browser   46.0        2 POST /api/v1/workspace/convert
+  browser   46.0        2 GET /api/v1/workspace/preview/path.bin
+  browser   46.0        1 GET /
+  browser   46.0        1 GET /app.css
+  browser   46.0        1 GET /app.js
+  browser   46.0        1 GET /api/v1/device
+  browser   46.0        1 GET /favicon.ico
+  browser   46.0        1 GET /api/v1/conversion/params
+  browser   46.0        1 GET /api/v1/profiles
+  browser   46.0        1 GET /api/v1/status
+  browser   46.0        1 GET /api/v1/jobs
+  browser   46.0        1 GET /api/v1/artworks/art-0047/thumb
+  browser   46.0        1 GET /api/v1/history
+  browser   46.0        1 GET /api/v1/artworks/art-0038/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0036/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0030/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0028/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0027/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0026/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0025/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0024/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0023/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0022/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0021/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0020/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0019/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0018/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0017/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0016/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0015/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0014/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0013/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0012/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0011/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0010/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0009/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0008/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0007/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0006/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0005/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0004/thumb
+  browser   46.0        1 GET /api/v1/artworks/art-0003/thumb
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0[  49.144] debug pipeline strokes: heap free 14672, largest block 11764
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: [  71.815] warn  memory   9 allocation(s) failed in 1239 ms; the largest of the last 9: 2308 bytes in wifi (free 9116) from 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f; Wi-Fi
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+  browser exit 0; smallest 'largest block' seen while it ran: None
+  browser done, still joined         screen kiosk_phone modal 0 | heap free 62376 largest 59380 min 4752 | internal free 100024 largest 59380 min 40712 | failed allocations 9 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+      last conversion (lowest free/largest at end): strokes 10220/32756  plan 33940/32756  view 10144/23540  done 36616/23540  strokes 4752/19444  plan 29428/19444  view 12212/18420  done 31300/19444
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 21 blocks, 47520 bytes, from 3ffe46bc | free   2904 at 3fff00b0 | used   1664 at 3fff0c0c  abba1234 00000641 6572227b 69736976 3a226e6f 222c3031  "4...A...{"revision":10,"device":" | free  60780 at 3fff1290 | heapmap end: 14 entries
+      diagnostics: errors 0 warnings 1, log entries 22
+        log 71815 warn memory: 9 allocation(s) failed in 1239 ms; the largest of the last 9: 2308 bytes in wifi (free 9116) from 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f; Wi-Fi 
+  nmcli: left the access point (Connection 'sot-audit-test' (47072723-6c83-4dc8-a988-41861abf413f) successfully deleted.)
+  back on the picture screen (AP off) screen kiosk_picture modal 0 | heap free 81484 largest 38900 min 4752 | internal free 119080 largest 38900 min 40712 | failed allocations 9 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+      last conversion (lowest free/largest at end): strokes 10220/32756  plan 33940/32756  view 10144/23540  done 36616/23540  strokes 4752/19444  plan 29428/19444  view 12212/18420  done 31300/19444
+    job clear (the path this run prepared): 200
+== done (quick)
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

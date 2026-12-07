@@ -28,6 +28,20 @@ struct PipelineInput {
     // application gives it for Algorithm::Vector (the "lines" look), which
     // is refused without it.
     IReadStream* vectorSource = nullptr;
+    // Optional, for an SVG drawing with a path (the device, ADR-000229):
+    // the picture of the "before" view is asked for last. The lines are
+    // then read and planned first, with nothing of the view in memory;
+    // vectorRead() is called when the SVG has been read to its end (its
+    // stream may be closed: on the device that gives the memory card's
+    // buffers back before the path is planned); and after the plan
+    // viewSource() reads the picture, which is framed into the view.
+    // `source` is not used then and may be null. viewSource() may lower
+    // maxWorkingWidth (the view's width). A view that cannot be made is no
+    // failure of the conversion: PipelineOutput::viewMissing says so and
+    // the path stands.
+    Status (*viewSource)(void* ctx, GrayImage& picture, int& maxWorkingWidth) = nullptr;
+    void (*vectorRead)(void* ctx) = nullptr;
+    void* viewCtx = nullptr;
     GrayImage* releaseSource = nullptr;     // optional: the same image, freed as soon as it has been framed
     ConversionSettings settings;
     bool withPath = true;                   // false: stop after the conversion
@@ -52,7 +66,9 @@ struct PipelineInput {
     const ScratchArena* scratch = nullptr;
     // Optional: called at the start of each stage (memory diagnostics):
     // "frame", "convert", "strokes", "plan", "estimate", "done"; the line
-    // drawing has "lines" and "route" in place of "convert" and "strokes".
+    // drawing has "lines" and "route" in place of "convert" and "strokes";
+    // an SVG drawing whose view comes last (viewSource) has "strokes",
+    // "plan", "estimate", "view", "done".
     void (*trace)(const char* stage, void* ctx) = nullptr;
     void* traceCtx = nullptr;
     // Optional, tools only (the art lab's search, REQ-CHAT-20261205-003): the
@@ -67,6 +83,10 @@ struct PipelineOutput {
     PathStats stats;
     double estimatedSeconds = 0;
     double convertMs = 0, pathMs = 0;
+    // With PipelineInput::viewSource: the "before" view could not be made
+    // (why: viewStatus); `converted` has no picture, the path is complete.
+    bool viewMissing = false;
+    Status viewStatus;
     // The line drawing (Algorithm::LineDrawing, ADR-000215): the tier the
     // free memory allowed (0: not a line drawing), what its stages made and
     // how long they took (part of pathMs).

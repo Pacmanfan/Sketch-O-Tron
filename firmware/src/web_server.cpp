@@ -116,28 +116,29 @@ struct Body {
     uint8_t data[1];
 };
 
-// What the C++ runtime and the C library make for a task at its first use
-// and keep as long as the task lives: the exception record (8 bytes and a
-// 12-byte entry in the task's list) and rand()'s state (24 bytes). The main
-// loop makes its own in setup(). The web server's task is made by the
-// library, so they are made at its first call into this file: the page's
-// first request, with the heap still whole. Made later, when a page's
-// opening had used the heap up, such blocks were placed in the middle of
-// its largest block and stayed (the 8-byte block at 3fff0410 and its entry
-// at 3fffee44 in tmp/phonemem/phoneflow-stock-feb4f0f.log;
-// REQ-CHAT-20261206-014). That they are this task's is an estimate: the
-// board's map after a browser's session shows whether they still appear.
-void serverTaskState() {
-    static std::atomic<bool> made{false};
-    if (made.exchange(true)) return;
-    (void)std::uncaught_exceptions();
-    (void)rand();
-}
+// The web server's task runs the library's code and the handlers below. A
+// failed C++ allocation there is an exception; the library catches none,
+// and one that reaches its task's loop ends the firmware. The handlers
+// therefore catch everything: a request that cannot be handled for want of
+// memory is answered if that is still possible and its connection closed
+// if not (the page asks again), and it is counted.
+// Nothing is made for this task beforehand any more: its exception record
+// was made at the page's first request (the first attempt of
+// REQ-CHAT-20261206-014) and lay in the middle of the heap afterwards (the
+// 28-byte block at 3fff9778 in tmp/phonemem/phoneflow-fix1-stock-b.log).
+// Without an exception on this task there is no such record, and rand() has
+// no state per task (task_state.cpp).
+std::atomic<uint32_t> g_cutShort{0};
 
 void onBody(AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
-    serverTaskState();
     if (index == 0) {
-        const size_t limit = g_api->maxBodyFor(methodName(request->method()), request->url().c_str());
+        size_t limit = 0;
+        try {
+            limit = g_api->maxBodyFor(methodName(request->method()), request->url().c_str());
+        } catch (...) {
+            g_cutShort.fetch_add(1);
+            return;   // no buffer: answered with 507 by the handler
+        }
         Body* b = static_cast<Body*>(malloc(sizeof(Body) + (total <= limit ? total : 0)));
         if (!b) return;   // answered with 507 by the handler
         b->length = total;
@@ -147,6 +148,20 @@ void onBody(AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t in
     Body* b = static_cast<Body*>(request->_tempObject);
     if (!b || b->rejected || index + len > b->length) return;
     memcpy(b->data + index, data, len);
+}
+
+// The response gets its headers and is handed to the request, which owns
+// it from then on; one that cannot be completed is deleted.
+void sendOut(AsyncWebServerRequest* request, AsyncWebServerResponse* out, int status) {
+    try {
+        out->setCode(status);
+        out->addHeader("Cache-Control", "no-store");
+        out->addHeader("X-Content-Type-Options", "nosniff");
+    } catch (...) {
+        delete out;
+        throw;
+    }
+    request->send(out);
 }
 
 void sendApi(AsyncWebServerRequest* request, ApiResponse& r) {
@@ -166,10 +181,7 @@ void sendApi(AsyncWebServerRequest* request, ApiResponse& r) {
             }
             return got;
         });
-        out->setCode(r.status);
-        out->addHeader("Cache-Control", "no-store");
-        out->addHeader("X-Content-Type-Options", "nosniff");
-        request->send(out);
+        sendOut(request, out, r.status);
         return;
     }
     // The body is moved into a shared buffer and sent in chunks from there:
@@ -182,10 +194,7 @@ void sendApi(AsyncWebServerRequest* request, ApiResponse& r) {
         memcpy(buffer, body->data() + index, n);
         return n;
     });
-    out->setCode(r.status);
-    out->addHeader("Cache-Control", "no-store");
-    out->addHeader("X-Content-Type-Options", "nosniff");
-    request->send(out);
+    sendOut(request, out, r.status);
 }
 
 void sendError(AsyncWebServerRequest* request, ErrorCode code, const char* message) {
@@ -193,8 +202,23 @@ void sendError(AsyncWebServerRequest* request, ErrorCode code, const char* messa
     sendApi(request, r);
 }
 
+void handleRequest(AsyncWebServerRequest* request);
+
 void onRequest(AsyncWebServerRequest* request) {
-    serverTaskState();
+    try {
+        handleRequest(request);
+        return;
+    } catch (...) {
+        g_cutShort.fetch_add(1);
+    }
+    // No memory to answer, not even with an error: the connection is closed.
+    try {
+        request->abort();
+    } catch (...) {
+    }
+}
+
+void handleRequest(AsyncWebServerRequest* request) {
     const String url = request->url();
     if (url.startsWith(kApiPrefix)) {
         Body* b = static_cast<Body*>(request->_tempObject);
@@ -436,27 +460,47 @@ void webServerReport(Print& out) {
 // WS_MAX_QUEUED_MESSAGES statuses of about 1.6 KB each, four times a
 // second, until the heap ran out (REQ-CHAT-20261205-005: the free heap fell
 // to 1.3 KB). It gets the latest status once it has caught up.
+//
+// A status takes its text, a copy of it for the socket and the frames that
+// carry it: about 5 KB for a moment. While less than kStatusHeapFloor is
+// free it is not made at all: the page shows the last one a little longer,
+// and what else needs the memory at that moment (a conversion, a request)
+// keeps it. Should an allocation fail here all the same, the status is
+// left for the next round; the exception never leaves this function.
+constexpr size_t kStatusHeapFloor = 10 * 1024;
+
 void webServerPushStatus(uint32_t nowMs) {
     if (!g_keeper.wanted() || nowMs - g_lastPushMs < 250) return;
     g_lastPushMs = nowMs;
-    socket.cleanupClients(kMaxSocketClients);
-    if (socket.count() == 0) return;
-    // Written as text, never as a tree: it is made four times a second.
-    std::string status = g_api->statusText();
-    const bool greet = g_greet.exchange(false);
-    if (status == g_lastStatus && !g_resend && !greet) return;
-    g_lastStatus.swap(status);
-    AsyncWebSocketSharedBuffer buf = std::make_shared<std::vector<uint8_t>>(g_lastStatus.begin(), g_lastStatus.end());
-    bool skipped = false;
-    for (AsyncWebSocketClient& c : socket.getClients()) {
-        if (c.status() != WS_CONNECTED) continue;
-        if (c.queueLen() == 0)
-            c.text(buf);
-        else
-            skipped = true;
+    try {
+        socket.cleanupClients(kMaxSocketClients);
+        if (socket.count() == 0) return;
+        if (heap_caps_get_free_size(MALLOC_CAP_8BIT) < kStatusHeapFloor) {   // what malloc and new can use
+            g_resend = true;
+            return;
+        }
+        // Written as text, never as a tree: it is made four times a second.
+        std::string status = g_api->statusText();
+        const bool greet = g_greet.exchange(false);
+        if (status == g_lastStatus && !g_resend && !greet) return;
+        g_lastStatus.swap(status);
+        AsyncWebSocketSharedBuffer buf = std::make_shared<std::vector<uint8_t>>(g_lastStatus.begin(), g_lastStatus.end());
+        bool skipped = false;
+        for (AsyncWebSocketClient& c : socket.getClients()) {
+            if (c.status() != WS_CONNECTED) continue;
+            if (c.queueLen() == 0)
+                c.text(buf);
+            else
+                skipped = true;
+        }
+        g_resend = skipped;
+    } catch (...) {
+        g_cutShort.fetch_add(1);
+        g_resend = true;
     }
-    g_resend = skipped;
 }
+
+uint32_t webServerCutShort() { return g_cutShort.load(); }
 
 int webServerClients() { return g_keeper.wanted() ? static_cast<int>(socket.count()) : 0; }
 

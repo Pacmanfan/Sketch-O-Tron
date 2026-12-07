@@ -1,0 +1,142 @@
+heap free 65240 largest 63476 min 59436 | internal free 101684 largest 63476 min 95396 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 34912 largest 32756 min 7120 | internal free 71588 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41444 largest 32756 min 7120 | internal free 77888 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41444 largest 32756 min 7120 | internal free 77888 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41440 largest 32756 min 7120 | internal free 77884 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 14556 largest 8180 min 7120 | internal free 50784 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  53.040] debug pipeline strokes: heap free 11792, largest block 8180
+heap free 18624 largest 10228 min 7120 | internal free 55132 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 18624 largest 10228 min 7120 | internal free 55132 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 18296 largest 10228 min 7120 | internal free 54804 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  59.308] debug pipeline plan: heap free 47156, largest block 19444
+heap free 77128, largest 34804, min 43080, loop stack never used 10264
+heap free 40628 largest 19444 min 7120 | internal free 77164 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 40632 largest 19444 min 7120 | internal free 77168 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  63.106] debug pipeline view: heap free 45244, largest block 19444
+[  63.109] debug app      The view behind the lines is made 112 px wide (free heap 45244, largest block 19444)
+[  63.170] info  app      Picture read at 135x135 for the view behind the lines (room 18420, free heap 36536, largest block 19444)
+[  63.367] debug pipeline done: heap free 32080, largest block 18420
+conversion heap (lowest free / largest block at the end): strokes 10336/19444 plan 34032/19444 view 11948/18420 done 31920/18420
+sot-process: stack never used 5876 of 12288 bytes
+[  63.786] info  app      Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 258 ms, path 10083 ms)
+heap free 53212 largest 32756 min 7120 | internal free 91576 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61232 largest 32756 min 7120 | internal free 97740 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61232 largest 32756 min 7120 | internal free 97740 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41388 largest 19444 min 7120 | internal free 77896 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 14380 largest 9716 min 7120 | internal free 51024 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+[  73.510] debug pipeline strokes: heap free 11816, largest block 9716
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 18540 largest 10228 min 7120 | internal free 55120 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 18540 largest 10228 min 7120 | internal free 55120 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  76.563] debug pipeline plan: heap free 47124, largest block 19444
+heap free 40532 largest 19444 min 7120 | internal free 77128 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  last conversion, strokes  lowest free 11816, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  79.067] debug pipeline view: heap free 45224, largest block 19444
+[  79.069] debug app      The view behind the lines is made 112 px wide (free heap 45224, largest block 19444)
+[  79.153] info  app      Picture read at 135x135 for the view behind the lines (room 18420, free heap 36516, largest block 19444)
+[  79.360] debug pipeline done: heap free 31432, largest block 18420
+conversion heap (lowest free / largest block at the end): strokes 10336/19444 plan 34032/19444 view 11948/18420 done 31920/18420 strokes 11816/19444 plan 33264/19444 view 11956/18420 done 31284/18420
+sot-process: stack never used 5968 of 12288 bytes
+[  79.854] info  app      Prepared path: 8195 movements, 36734 units, est. 15m 31s (convert 290 ms, path 5567 ms)
+heap free 56876 largest 32756 min 7120 | internal free 93432 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  last conversion, strokes  lowest free 11816, largest block at its end 19444
+  last conversion, plan     lowest free 33264, largest block at its end 19444
+  last conversion, view     lowest free 11956, largest block at its end 18420
+  last conversion, done     lowest free 31284, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61184 largest 32756 min 7120 | internal free 97740 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  last conversion, strokes  lowest free 11816, largest block at its end 19444
+  last conversion, plan     lowest free 33264, largest block at its end 19444
+  last conversion, view     lowest free 11956, largest block at its end 18420
+  last conversion, done     lowest free 31284, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61184 largest 32756 min 7120 | internal free 97740 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  last conversion, strokes  lowest free 11816, largest block at its end 19444
+  last conversion, plan     lowest free 33264, largest block at its end 19444
+  last conversion, view     lowest free 11956, largest block at its end 18420
+  last conversion, done     lowest free 31284, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 60860 largest 32756 min 7120 | internal free 97740 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  last conversion, strokes  lowest free 11816, largest block at its end 19444
+  last conversion, plan     lowest free 33264, largest block at its end 19444
+  last conversion, view     lowest free 11956, largest block at its end 18420
+  last conversion, done     lowest free 31284, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61184 largest 32756 min 7120 | internal free 97740 largest 34804 min 43080 | failed allocations 0 (last 0 bytes)
+  last conversion, strokes  lowest free 10336, largest block at its end 19444
+  last conversion, plan     lowest free 34032, largest block at its end 19444
+  last conversion, view     lowest free 11948, largest block at its end 18420
+  last conversion, done     lowest free 31920, largest block at its end 18420
+  last conversion, strokes  lowest free 11816, largest block at its end 19444
+  last conversion, plan     lowest free 33264, largest block at its end 19444
+  last conversion, view     lowest free 11956, largest block at its end 18420
+  last conversion, done     lowest free 31284, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0

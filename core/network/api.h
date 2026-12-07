@@ -81,9 +81,17 @@ public:
     // GET /workspace's body, written as text without a tree: it is polled
     // while a conversion runs (REQ-CHAT-20261205-017).
     std::string workspaceText();
+    // GET /diagnostics' body, written as text without a tree, its room
+    // asked once; where the heap has no block for all of it the oldest log
+    // entries are left out and counted in `log_left_out`
+    // (REQ-CHAT-20261206-014). diagnosticsJson() is the same document parsed.
+    std::string diagnosticsText();
     Json diagnosticsJson();
-    // The platform's run-time figures as diagnosticsJson() reports them under
-    // "runtime" (REQ-CHAT-20261205-018 step 2.1).
+    // The platform's run-time figures as the diagnostics report them under
+    // "runtime" (REQ-CHAT-20261205-018 step 2.1): written by runtimeText(),
+    // runtimeJson() is that text parsed, runtimeRoom() the most it takes.
+    static void runtimeText(JsonWriter& w, const RuntimeDiagnostics& d);
+    static size_t runtimeRoom(const RuntimeDiagnostics& d);
     static Json runtimeJson(const RuntimeDiagnostics& d);
     // The user manual (docs/manual), served when its folder has been copied to
     // "/manual/" on the content storage (the memory card's root, or the

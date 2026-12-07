@@ -75,6 +75,10 @@ public:
     uint32_t count() const { return count_; }
     uint64_t points() const { return points_; }
     uint64_t bytes() const { return fileBytes_ + buf_.size(); }
+    // The room of the buffer now (the records in memory, or the write buffer
+    // on storage, which is sized once and never grows: a stroke's record
+    // goes out in pieces).
+    size_t bufferCapacity() const { return buf_.capacity(); }
     bool empty() const { return count_ == 0; }
     bool onStorage() const { return spilled_; }
     bool finished() const { return finished_; }

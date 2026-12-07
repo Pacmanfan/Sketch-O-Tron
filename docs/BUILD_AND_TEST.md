@@ -269,6 +269,51 @@ ones with its task and callers, the Wi-Fi's state, the stations joined and
 the page's sockets. Read them before the board is restarted: they are in
 memory only.
 
+`heap` then has one more line, always: `main loop steps cut short for want
+of memory: 0; web server's task 0` (REQ-CHAT-20261206-014, ADR-000229). A
+step of the main loop (`screen`, `tick`, `ui`, `status`, `console`) or a
+request handler that could not get memory for what it was doing is cut
+short and counted here instead of ending the firmware; the steps that
+were are named with their counts, and the serial port says `memory: N
+step(s) cut short since the last line` at most once a second. Anything
+but zero means the heap was used up: read `heap fails` for who asked.
+
+`tasks` ends with the tasks that have thread-local values, where their list
+begins and every entry with its key:
+
+```text
+task loopTask         thread-local values: list at 0x..., first entry at 0x...
+  entry at 0x...: key 1, value at 0x... (the task's exception record)
+1 task(s) with thread-local values
+```
+
+The C++ library keeps a task's exception record there (8 bytes and a
+12-byte entry), made at the task's first exception and kept as long as the
+task. The main loop's is made in `setup()` (`espMakeExceptionRecord()`):
+right after a start `tasks` must show `loopTask` with that one entry and no
+other task, and a start that could not make it says `WARNING: the main
+loop's exception record was not made at the start`. Other entries are the
+libraries' own (the radio's event task has one while the access point is
+on). A lone used block `{<key>, <address>, 0}` in a `heapmap` is such an
+entry (its data begins 8 bytes after the block's address in the map): the
+`entry at` line with that address names the task. Until 2026-12-07 the
+main loop's record was not made at the start, although a line in `setup()`
+stood for it (`(void)std::uncaught_exceptions();`: the library declares
+the function free of side effects and the compiler left the call out); it
+was made at the main loop's first refused allocation, and on the board
+with the shipped libraries it then lay where the Picture screen's buffer
+belongs (REQ-CHAT-20261206-014). A call made only for what it leaves
+behind must use its result; `xtensa-esp32-elf-objdump -d -C firmware.elf`
+shows whether `setup()` has it.
+
+Whose `rand()` the image has is read from the build, not from the board:
+`xtensa-esp32-elf-nm firmware.elf | grep ' rand$'` and `addr2line` on that
+address must name `firmware/src/task_state.cpp` (the firmware's own, with
+no state per task; the C library's makes 24 bytes for every task that
+calls it, which is what lay in the middle of the heap after a browser's
+session). `python3 -m unittest discover -s firmware/tests` compiles the
+file on the host (`test_task_state.py`).
+
 `web` reports the browser page's server (SOT-NET-006, ADR-000228). The
 access point being on does not mean that the page answers: the server is
 started with it, and the firmware asks on every pass of the main loop
@@ -347,7 +392,17 @@ such a sequence on a picture that has lines of its own (an SVG artwork),
 with `SOT_MEMLAB_WIFI=1` the access point on:
 `build/debug/sot_unit_tests memory_lab_runs_a_given_sequence_with`. The
 model's memory card stays mounted while one of its files is open, as the
-device's does: an SVG conversion holds the mount for its whole length.
+device's does: an SVG conversion holds the mount while the SVG is read and
+gives it back before the route is planned (REQ-CHAT-20261206-014).
+`carve:<a>/<b>/...` leaves the heap in free pieces of those sizes, the
+largest first. The allocator rounds a request up to its size class before
+it looks for a block, so a piece must be somewhat larger than what is to
+fit in it: 21000 for the shipped libraries' 18,656-byte mount, 13000 for
+the conversion task's 12,288-byte stack.
+`SOT_MEMLAB_PHONE="card:18656,apon,carve:21000/13900/13000/2048/1300,look:lines"`
+is the board's heap with a phone's page open, as far as two figures of its
+log give it (19,720 bytes free, no block over 13,812, once the stack and
+the mount are taken).
 `SOT_MEMLAB_KEPT=1` lists the blocks each conversion left on the main loop
 and on its task (the runs report them as "kept"; a conversion keeps none),
 `SOT_MEMLAB_NOOTHERS=1` stops the other tasks' small blocks the model makes
@@ -502,8 +557,8 @@ restarting commands ask first and refuse.
 | Simulator | `build/debug/sot_simulator_tests` | the LVGL interface driven by simulated touches, the virtual screen, HTTP and WebSocket over real sockets, command-line tools |
 | Image regression | `build/debug/sot_image_regression` | nine images × ten profiles against stored references |
 | Gallery line art | `python3 examples/gallery/make_line_art.py --check` | the gallery's own line art as committed (SOT-GAL-008): each drawing one line from the corner, inside the area and filling it, at most 400 points a shape, 10 to 25 minutes in its measures, the one-line classics never back over themselves, the catalog in step with the drawing code. Needs Python alone. What the device makes of the same drawings is the unit test `join_rule_the_gallerys_own_line_art_*` |
-| Browser | `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim [screenshot-dir]` | the real web UI in headless Chrome against a headless simulator |
-| A phone's session | `node tests/web/phone_session.mjs [--pictures A,B] [--no-path] [--rounds N] [--log FILE] [http://192.168.4.1]` | headless Chrome as a phone on the page of the device (join its access point first) or of a simulator: dashboard, the artwork list with every thumbnail, Convert and Generate drawing path on each picture; reports the requests per path, the most picture requests at once, HTTP errors with their message, the page's notices and the device's failed allocations. Never opens Drawing or Manual. Not part of a tier: it needs the board, whose console (`heap`, `heap fails`, `heapmap`) is read beside it (REQ-CHAT-20261206-014) |
+| Browser | `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim [screenshot-dir]` | the real web UI in headless Chrome against a headless simulator; among the rest, that the page never has two requests to the device under way at once (REQ-CHAT-20261206-014) |
+| A phone's session | `node tests/web/phone_session.mjs [--pictures A,B] [--no-path] [--rounds N] [--log FILE] [http://192.168.4.1]` | headless Chrome as a phone on the page of the device (join its access point first) or of a simulator: dashboard, the artwork list with every thumbnail, Convert and Generate drawing path on each picture; reports the requests per path, the most requests to the device and the most picture requests under way at once (1 each: the page asks for one thing at a time), HTTP errors with their message, the page's notices and the device's failed allocations. Never opens Drawing or Manual. Not part of a tier: it needs the board, whose console (`heap`, `heap fails`, `heapmap`) is read beside it (REQ-CHAT-20261206-014) |
 | Electrical | `python3 hardware/electrical/v3/wiring.py check` (and `wiring.py`, `v2/wiring.py`) | the V3 wiring rules, the agreement with the firmware's pin and bus definitions, generated files current, a self-test; V1 and V2 preserved |
 | Device | `firmware/devtool.py bench`, `firmware/mcp_check.py`, `firmware/machine_test.py`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`); `mcp_check.py` runs the V3 pulse-train timing (`--model` without the chip); `machine_test.py` draws the aspect, repeatability and speed tests, asks for the verdicts and appends them to `docs/measurements/machine_tests.tsv` (`--http URL` runs it against a simulator started with `--wifi --port`) |
 

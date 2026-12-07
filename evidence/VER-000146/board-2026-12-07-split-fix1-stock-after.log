@@ -1,0 +1,125 @@
+== split fix1-stock-after 2026-12-07 00:08:27 | no restart: the state the board is in
+  task esp_timer        prio 22 core  0 stack never used 7856   (never used below 4,096 = the rebuilt libraries)
+C  Gallery: the first subject's pictures, large picture each
+  before the Gallery                       kiosk_picture  heap free 65668 largest 45044 min 13104 | internal free 102044 largest 45044 min 48920 | failed allocations 0 (last 0 bytes)
+  Gallery, subjects                        kiosk_gallery  heap free 65528 largest 45044 min 13104 | internal free 101904 largest 45044 min 48920 | failed allocations 0 (last 0 bytes)
+  first subject's pictures                 kiosk_gallery  heap free 34196 largest 26612 min 13104 | internal free 70572 largest 34804 min 48920 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 4, last for: openRead /gallery/index.tsv
+  large picture 1                          kiosk_gallery  heap free 19872 largest 16372 min 2160 | internal free 56572 largest 34804 min 37976 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 5, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 2                          kiosk_gallery  heap free 20196 largest 16372 min 2160 | internal free 56572 largest 34804 min 37976 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 7, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 3                          kiosk_gallery  heap free 25316 largest 16372 min 2160 | internal free 61692 largest 34804 min 37976 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 9, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 4                          kiosk_gallery  heap free 27364 largest 16372 min 2160 | internal free 63740 largest 34804 min 37976 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 11, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+D  'Next: Style' once, on a picture with a library copy and on one without
+    no picture with a library copy among the four
+  large picture of index.tsv               kiosk_gallery  heap free 20196 largest 16372 min 2160 | internal free 56572 largest 34804 min 37976 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 13, last for: openRead /gallery/index.tsv
+    after 'Next: Style' on index.tsv (has NOT a copy): screen kiosk_style
+  Style screen, preview done               kiosk_style    heap free 44956 largest 19444 min 2160 | internal free 81380 largest 34804 min 37976 | failed allocations 1 (last 4096 bytes)
+      last failed allocation in sot-process at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x4022f9c1 0x40116ba9 0x40116f4e 0x40141cd1
+      sd: mounted now 0, mounts 14, last for: openRead /art/art-0012.gray
+      /workspace: artwork art-0012 error {"code": "out_of_memory", "message": "Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off,  note 
+      /diagnostics: errors None warnings None, log entries 0 (saved split-fix1-stock-after-diag-no-copy.json)
+E  the main region block by block again (blocks still there are the long-lived ones)
+    > heapmap
+      heapmap: free 65736 largest 45044 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1e40-3ffe0000 57792 bytes
+        ... 74 blocks, 32636 bytes, from 3ffd2168
+        free  18272 at 3ffda20c
+      region 3ffe4350-40000000 113840 bytes
+        ... 56 blocks, 66496 bytes, from 3ffe46bc
+        free  46240 at 3fff4b5c
+      heapmap end: 14 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 65688 largest 45044 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline..rsion.."
+        used   6912 at 3ffe5cc0  abba1234 00001a00 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used   4608 at 3ffe77c4  abba1234 00001178 6f6d706f 73006564 732e6174 00646973  "4...x...opmode.sta.ssid.sta.auth"
+        used     44 at 3ffe89c8  abba1234 00000020 00000000 00000000 00000000 00000000  "4... .....................!@...."
+        used     44 at 3ffe89f8  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ..................... @...."
+        used     44 at 3ffe8a28  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ..................... @...."
+        used    120 at 3ffe8a58  abba1234 0000006c 401d0468 401d04bc 401d080c 401d0704  "4...l...h..@...@...@...@l..@0..@"
+        used    104 at 3ffe8ad4  abba1234 0000005c 00000000 3ffe8adc 00000000 00000000  "4...\..........?...............?"
+        used     44 at 3ffe8b40  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................(0.@...."
+        used     44 at 3ffe8b70  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................Hu @...."
+        used     24 at 3ffe8ba0  abba1234 0000000c 00000003 3fff0d08 00000000 baad5678  "4..............?....xV.."
+        free     12 at 3ffe8bbc
+        used  11776 at 3ffe8bcc  abba1234 00002d00 3ffe8bdc 00000008 2d747261 31303030  "4....-.....?....art-0001.....G.d"
+        used   4864 at 3ffeb9d0  abba1234 00001200 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used    608 at 3ffeccd4  abba1234 00000254 00000000 3ffecd0c 3ffecd0c 00000001  "4...T..........?...?....8..?...."
+        used    608 at 3ffecf38  abba1234 00000254 00000000 3ffecf70 3ffecf70 00000001  "4...T.......p..?p..?.......?..R."
+        used    608 at 3ffed19c  abba1234 00000254 00000000 3ffed1d4 3ffed1d4 00000001  "4...T..........?...?.......?...."
+        used    608 at 3ffed400  abba1234 00000254 00000000 3ffed438 3ffed438 00000001  "4...T.......8..?8..?....d..?..1."
+        used     44 at 3ffed664  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................`.!@...."
+        used     44 at 3ffed694  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................P.!@...."
+        used     44 at 3ffed6c4  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................@.!@...."
+        used     44 at 3ffed6f4  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................0.!@P..?"
+        used     44 at 3ffed724  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ................... .!@...."
+        used     28 at 3ffed754  abba1234 00000004 3ffe8ba8 baad5678 00000006 00000001  "4..........?xV..........L..?"
+        used   3200 at 3ffed774  abba1234 00000c00 3ffed784 00000008 2d626f6a 30353030  "4..........?....job-0050........"
+      heapmap end: 25 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 65688 largest 45044 (every block from 3ffedf90 for 40000 bytes)
+        used   2304 at 3ffee3f8  abba1234 000008a8 deadbeef 00000000 ce1600a0 0ef69c54  "4...................T...0. ....o"
+        used   2304 at 3ffeecfc  abba1234 000008a8 0be5c63e 8b5547ea ce629ec5 e510a4fb  "4.......>....GU...b.....]:.%U..."
+        used   2304 at 3ffef600  abba1234 000008a8 deadbeef 00000000 c41600a0 0ef6b4e9  "4.......................0.$....."
+        used    104 at 3ffeff04  abba1234 0000005c 00000000 3ffeff0c 00000000 00000000  "4...\..........?............$..?"
+        used     44 at 3ffeff70  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ...................Hu @...."
+        used    608 at 3ffeffa0  abba1234 00000250 00000000 00000000 00000000 00000000  "4...P..........................."
+        used   1024 at 3fff0204  abba1234 000003e0 3ffeffa8 ffffffff 0000ffff 00000000  "4..........?...................."
+        used    864 at 3fff0608  abba1234 00000350 00000000 3fff0640 3fff0640 00000001  "4...P.......@..?@..?....l..?...."
+        used    864 at 3fff096c  abba1234 00000350 00000000 3fff09a4 3fff09a4 00000001  "4...P..........?...?.......?...."
+        used     44 at 3fff0cd0  abba1234 00000020 0fb5c43b 00000000 00000000 00000000  "4... ...;................? @...."
+        used    104 at 3fff0d00  abba1234 0000005c 3fff0d08 3fff0d08 3fff0d08 3fff0d08  "4...\......?...?...?...?.... ..?"
+        free     44 at 3fff0d6c
+        used     92 at 3fff0d9c  abba1234 00000050 0104a8c0 00000000 00000000 00000000  "4...P..........................."
+        used     16 at 3fff0dfc  abba1234 00000004 3ffe05ec baad5678 00000000 00000000  "4..........?xV.."
+        used    104 at 3fff0e10  abba1234 0000005c 3fff0e18 3fff0e18 3fff0e18 3fff0e18  "4...\......?...?...?...?....0..?"
+        used     24 at 3fff0e7c  abba1234 0000000c 3ffcc47c 3ffcc47c 3ffcc3bc baad5678  "4.......|..?|..?...?xV.."
+        used    736 at 3fff0e98  abba1234 000002d0 3ffe05ec 3ffbde50 3ffc47e0 3ffc53d4  "4..........?P..?.G.?.S.?.T.?...."
+        free    104 at 3fff117c
+        used    104 at 3fff11e8  abba1234 0000005c 00000000 3fff11f0 00000000 00000000  "4...\..........?...............?"
+        used     28 at 3fff1254  abba1234 00000010 3ffbdacc 3fff4890 00000000 00000000  "4..........?.H.?........xV.."
+        free     96 at 3fff1274
+        used     56 at 3fff12d8  abba1234 0000002c 00000000 00000000 00000000 00000000  "4...,..........................."
+        free    132 at 3fff1314
+        used     76 at 3fff139c  abba1234 00000040 3ffb9990 3ffb99b0 3ffb0224 3ffb01e0  "4...@......?...?$..?...?...?.i.?"
+        free     28 at 3fff13ec
+        used   4352 at 3fff140c  abba1234 00001000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used    368 at 3fff2510  abba1234 00000160 3fff2250 00040545 3ffcd284 3ffcd284  "4...`...P".?E......?...?.%.?|..?"
+        used   8704 at 3fff2684  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        used    368 at 3fff4888  abba1234 00000160 3fff44b0 000408b7 3ffcd234 3ffdeea4  "4...`....D.?....4..?...?.H.?,..?"
+        free    256 at 3fff49fc
+        used     88 at 3fff4b00  abba1234 0000004c 00000000 00000000 00000000 00000000  "4...L..........................."
+        free  46240 at 3fff4b5c
+      heapmap end: 32 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 65688 largest 45044 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    task async_tcp        prio 10 core  0 stack never used 7616
+    task loopTask         prio  1 core  1 stack never used 10400
+    sot-process (ends with each conversion): 3 run(s), stack never used 4148 of 12288 bytes at the lowest
+  end, Picture screen                      kiosk_picture  heap free 65188 largest 45044 min 1860 | internal free 101684 largest 45044 min 37676 | failed allocations 2 (last 440 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x4022f9c1 0x4011bd1f 0x4011bdd9 0x4011d6aa
+    > heap fails
+      failed allocations: 2 in all, the last 2:
+        #1 at 236778 ms: 4096 bytes in sot-process, free 5076, largest 1396, from 0x40094281 0x4022f9c1 0x40116ba9 0x40116f4e 0x40141cd1
+        #2 at 243876 ms: 440 bytes in loopTask, free 2100, largest 436, from 0x40094281 0x4022f9c1 0x4011bd1f 0x4011bdd9 0x4011d6aa
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

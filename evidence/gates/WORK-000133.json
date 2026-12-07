@@ -53,6 +53,60 @@
     "10 unowned change(s) in the tree (not this request's; never committed by it)"
    ],
    "passes": 15
+  },
+  {
+   "at": "2026-12-07T06:37:07.241426+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000133",
+   "request": "2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.md",
+   "request_id": "REQ-CHAT-20261206-014",
+   "request_fingerprint": "690c41803d2624807cfa59b325f7e10ca89b7278a0f137c5e1965a9060ff1055",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/application/pipeline.cpp",
+    "core/application/pipeline.h",
+    "core/drawing/stroke_store.cpp",
+    "core/drawing/stroke_store.h",
+    "core/drawing/svg.cpp",
+    "core/drawing/svg.h",
+    "core/network/api.cpp",
+    "core/network/api.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "firmware/src/task_state.cpp",
+    "firmware/src/web_server.cpp",
+    "firmware/src/web_server.h",
+    "firmware/tests/test_task_state.py",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_pipeline.cpp",
+    "tests/unit/test_stroke_ir.cpp",
+    "tests/unit/test_svg.cpp",
+    "tests/web/e2e.mjs",
+    "tests/web/phone_session.mjs",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261207T000332-944209",
+    "20261207T000932-960375",
+    "20261207T013134-1374061"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000143",
+    "VER-000146"
+   ],
+   "head": "52e5eb28be48797b0ec71c8ebb7f33c26790140e",
+   "agent_id": "agent-dev-20261206185613-2a7eae",
+   "fails": [],
+   "warns": [
+    "8 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 17
   }
  ]
 }

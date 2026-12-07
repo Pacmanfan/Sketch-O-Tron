@@ -34,4 +34,9 @@ void webServerService();
 void webServerPushStatus(uint32_t nowMs);
 int webServerClients();
 
+// How often a request or the status could not be handled for want of memory
+// on the web server's own task and was dropped (the connection closed)
+// rather than ending the firmware.
+uint32_t webServerCutShort();
+
 }  // namespace sot

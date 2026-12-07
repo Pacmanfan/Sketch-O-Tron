@@ -219,4 +219,45 @@ public:
     void setBacklight(int percent) override;
 };
 
+// The tasks that have a list of thread-local values, with the list's
+// entries (console `tasks`). The C++ library keeps a task's exception
+// record there: 8 bytes and a 12-byte entry, made at the task's first
+// exception and kept as long as the task lives. Made in the middle of a
+// browser's session, the main loop's pair lay where the Picture screen's
+// buffer belongs and the largest free block stayed at 37 KB instead of
+// 51 KB afterwards (REQ-CHAT-20261206-014). A lone used block
+// `{<key>, <address>, 0}` in a heap map is the entry of the task this
+// names. The libraries keep values of their own in the same lists (the
+// radio's event task has one while the access point is on). The
+// conversion's own task is left out: it ends, and its values with it.
+struct EspTaskLocalList {
+    struct Entry {
+        uintptr_t at;      // the entry's address (in a heap map: 8 bytes after its block's)
+        uint32_t key;
+        uintptr_t value;   // what the key holds for this task
+        bool exceptionRecord;   // the key is the C++ library's for a task's exception record
+    };
+    static constexpr size_t kMaxEntries = 4;
+    char task[16];
+    uintptr_t list;    // what the task's pointer holds
+    uintptr_t first;   // the first entry of the list (the newest value)
+    Entry entries[kMaxEntries];
+    size_t entryCount;   // how many of them `entries` holds
+    bool more;           // the list goes on after them
+};
+size_t espTaskLocalLists(EspTaskLocalList* out, size_t max);
+
+// Makes the calling task's C++ exception record now, where the heap is as it
+// is now, and returns its address; 0 when the task has no thread-local list
+// afterwards, i.e. when nothing was made. The main loop calls it first thing:
+// left to the library the record is made at the task's first exception, which
+// for the main loop is the first allocation refused with a browser's session
+// under way, and it then lies wherever the heap had 8 and 12 bytes at that
+// moment for as long as the firmware runs. `(void)std::uncaught_exceptions();`
+// stood in setup() for this from REQ-CHAT-20261205-017 on and made nothing:
+// the library declares that function free of side effects, so the compiler
+// leaves out a call whose result is not used (the board's `tasks` showed no
+// thread-local value at the start, and the image had no such call).
+uintptr_t espMakeExceptionRecord();
+
 }  // namespace sot

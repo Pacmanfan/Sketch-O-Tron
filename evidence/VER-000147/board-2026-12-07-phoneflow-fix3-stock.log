@@ -1,0 +1,335 @@
+== phoneflow fix3-stock 2026-12-07 01:37:42 | flash 4 MB, free heap 229340, largest block 110580 | storage: LittleFS mounted, 151552 of 1507328 bytes used | ready: free heap 135208, largest block 51188, min free 107008, loop stack never used 11268 of 16384, libraries stock
+  task esp_timer        prio 22 core  0 stack never used 8208   (never used below 4,096 = the rebuilt libraries)
+  start (picture screen)             screen kiosk_picture modal 0 | heap free 98928 largest 51188 min 71096 | internal free 135228 largest 51188 min 107008 | failed allocations 0 (last 0 bytes)
+    > heapmap
+      heapmap: free 99268 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   6964 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1df8-3ffe0000 57864 bytes
+        ... 38 blocks, 35952 bytes, from 3ffd2120
+        free  15100 at 3ffdae28
+        ... 4 blocks, 2832 bytes, from 3ffde928
+        free   2328 at 3ffdf448
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free   9092 at 3ffe5cc0
+        ... 1 blocks, 11776 bytes, from 3ffe8048
+        free  10504 at 3ffeae4c
+        ... 2 blocks, 23680 bytes, from 3ffed758
+        free  52252 at 3fff33e0
+      heapmap end: 22 entries
+    > tasks
+      task IDLE0            prio  0 core  0 stack never used 496
+      task IDLE1            prio  0 core  1 stack never used 600
+      task ipc1             prio 24 core  1 stack never used 1532
+      task ipc0             prio 24 core  0 stack never used 1536
+      task sot-step         prio  5 core  1 stack never used 2772
+      task sot-motion       prio  3 core  1 stack never used 3152
+      task Tmr Svc          prio  1 core -1 stack never used 3632
+      task esp_timer        prio 22 core  0 stack never used 8208
+      task loopTask         prio  1 core  1 stack never used 10264
+      sot-process (ends with each conversion): 0 run(s), stack never used 0 of 12288 bytes at the lowest
+      0 task(s) with thread-local values
+  phone screen, access point on      screen kiosk_phone modal 0 | heap free 66512 largest 63476 min 63176 | internal free 102992 largest 65524 min 99136 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 2): [2K
+Device 'wlo1' successfully activated with '10144da9-6e11-4725-ad3a-eab3c484e38d'.
+  PC joined                          screen kiosk_phone modal 0 | heap free 65240 largest 63476 min 59916 | internal free 101684 largest 63476 min 95876 | failed allocations 0 (last 0 bytes)
+-- browser: Cat,Pinecone
+    0.5 s  heap free 65240 largest 63476 min 59436 | 0 (last 0 bytes)
+  browser    0.4 open http://192.168.4.1/
+  browser    0.9   websocket opened ws://192.168.4.1/ws
+  browser    1.1 page is live (status connected)
+  browser    1.2   HTTP 404 GET /favicon.ico | Not found
+    2.5 s  heap free 34912 largest 32756 min 7120 | 0 (last 0 bytes)
+    4.5 s  heap free 41444 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser    6.1 dashboard for 5 s: requests 44 thumbnail requests 32
+  browser    6.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+    6.5 s  heap free 41444 largest 32756 min 7120 | 0 (last 0 bytes)
+    8.5 s  heap free 41440 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser    8.3 Convert on Cat after 2.1 s -> converter shows it | Cat | 
+   11.3 s  heap free 14556 largest 8180 min 7120 | 0 (last 0 bytes)
+   12.5 s  heap free 18624 largest 10228 min 7120 | 0 (last 0 bytes)
+   14.5 s  heap free 18624 largest 10228 min 7120 | 0 (last 0 bytes)
+   16.5 s  heap free 18296 largest 10228 min 7120 | 0 (last 0 bytes)
+   18.3 s  heap free 77128, largest 34804, min 43080, loop stack never used 10264 |heap free 77128, largest 34804, min 4308
+   18.5 s  heap free 40628 largest 19444 min 7120 | 0 (last 0 bytes)
+   20.6 s  heap free 40632 largest 19444 min 7120 | 0 (last 0 bytes)
+   22.6 s  heap free 53212 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser   23.8 Generate drawing path on Cat after 15.5 s -> planned | 11760 movements, 54190 units of line (288 joining strokes), about 22m 54s
+   24.6 s  heap free 61232 largest 32756 min 7120 | 0 (last 0 bytes)
+   26.6 s  heap free 61232 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser   26.8 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   28.6 s  heap free 41388 largest 19444 min 7120 | 0 (last 0 bytes)
+  browser   28.7 Convert on Pinecone after 1.9 s -> converter shows it | Pinecone | 
+   31.8 s  heap free 14380 largest 9716 min 7120 | 0 (last 0 bytes)
+   32.6 s  heap free 18540 largest 10228 min 7120 | 0 (last 0 bytes)
+   34.6 s  heap free 18540 largest 10228 min 7120 | 0 (last 0 bytes)
+   36.6 s  heap free 40532 largest 19444 min 7120 | 0 (last 0 bytes)
+   38.6 s  heap free 56876 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser   39.8 Generate drawing path on Pinecone after 11.1 s -> planned | 8195 movements, 36734 units of line (288 joining strokes), about 15m 31s
+   40.6 s  heap free 61184 largest 32756 min 7120 | 0 (last 0 bytes)
+   42.6 s  heap free 61184 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser   42.8 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   44.6 s  heap free 60860 largest 32756 min 7120 | 0 (last 0 bytes)
+   46.6 s  heap free 61184 largest 32756 min 7120 | 0 (last 0 bytes)
+  browser   46.8 end: requests 63 | thumbnail requests 32 | answered 62 | HTTP errors 1 | load failures 0 | websockets 1 | notices 0 | steps not ok 0
+  browser   46.8 requests per path (method path: count), most first:
+  browser   46.8        9 GET /api/v1/workspace
+  browser   46.8        4 GET /api/v1/artworks
+  browser   46.8        2 POST /api/v1/workspace/select
+  browser   46.8        2 POST /api/v1/workspace/convert
+  browser   46.8        2 GET /api/v1/workspace/preview/path.bin
+  browser   46.8        1 GET /
+  browser   46.8        1 GET /app.css
+  browser   46.8        1 GET /app.js
+  browser   46.8        1 GET /api/v1/device
+  browser   46.8        1 GET /favicon.ico
+  browser   46.8        1 GET /api/v1/conversion/params
+  browser   46.8        1 GET /api/v1/profiles
+  browser   46.8        1 GET /api/v1/status
+  browser   46.8        1 GET /api/v1/jobs
+  browser   46.8        1 GET /api/v1/artworks/art-0047/thumb
+  browser   46.8        1 GET /api/v1/history
+  browser   46.8        1 GET /api/v1/artworks/art-0038/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0036/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0030/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0028/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0027/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0026/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0025/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0024/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0023/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0022/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0021/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0020/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0019/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0018/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0017/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0016/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0015/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0014/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0013/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0012/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0011/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0010/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0009/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0008/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0007/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0006/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0005/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0004/thumb
+  browser   46.8        1 GET /api/v1/artworks/art-0003/thumb
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+  browser exit 0; smallest 'largest block' seen while it ran: None
+  browser done, still joined         screen kiosk_phone modal 0 | heap free 63168 largest 53236 min 7120 | internal free 99724 largest 53236 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): strokes 10336/19444  plan 34032/19444  view 11948/18420  done 31920/18420  strokes 11816/19444  plan 33264/19444  view 11956/18420  done 31284/18420
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 23 blocks, 49948 bytes, from 3ffe46bc | free   8564 at 3fff0a34 | used    256 at 3fff2bac  abba1234 000000f0 0104a8c0 00000000 00000000 00000000  "4..............................." | free  54092 at 3fff2cb0 | heapmap end: 14 entries
+      diagnostics: errors 0 warnings 0, log entries 21
+    > heap fails
+      failed allocations: 0 in all, the last 0:
+    > sd
+      sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 0, mounts since start: 4 (last for: openRead /art/art-0022.gray); read streams open 0, most at once 2, file slots 3
+    > tasks
+      task IDLE0            prio  0 core  0 stack never used 464
+      task IDLE1            prio  0 core  1 stack never used 600
+      task ipc1             prio 24 core  1 stack never used 1488
+      task ipc0             prio 24 core  0 stack never used 1492
+      task sot-step         prio  5 core  1 stack never used 2672
+      task tiT              prio 18 core  0 stack never used 2940
+      task sot-motion       prio  3 core  1 stack never used 3152
+      task sys_evt          prio 20 core  0 stack never used 3464
+      task Tmr Svc          prio  1 core -1 stack never used 3632
+      task wifi             prio 23 core  0 stack never used 4876
+      task async_tcp        prio 10 core  0 stack never used 5976
+      task esp_timer        prio 22 core  0 stack never used 7856
+      task loopTask         prio  1 core  1 stack never used 10120
+      sot-process (ends with each conversion): 2 run(s), stack never used 5876 of 12288 bytes at the lowest
+      task loopTask         thread-local values: list at 0x3ffdfce8, first entry at 0x3ffdfcfc
+      task sys_evt          thread-local values: list at 0x3ffdfd4c, first entry at 0x3ffe3e9c
+      2 task(s) with thread-local values
+    > heapmap
+      heapmap: free 63764 largest 53236 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1df8-3ffe0000 57864 bytes
+      region 3ffe4350-40000000 113840 bytes
+        ... 23 blocks, 49948 bytes, from 3ffe46bc
+        free   8564 at 3fff0a34
+        used    256 at 3fff2bac  abba1234 000000f0 0104a8c0 00000000 00000000 00000000  "4..............................."
+        free  54092 at 3fff2cb0
+      heapmap end: 14 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 63716 largest 53236 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline..rsion.."
+        used   8704 at 3ffe5cc0  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        used     44 at 3ffe7ec4  abba1234 00000020 071b5727 00000000 001e8480 00000000  "4... ...'W...............! @...?"
+        used     40 at 3ffe7ef4  abba1234 00000010 3ffb6714 0001cd27 401bc388 00000000  "4........g.?'......@....xV..dC.?"
+        used     28 at 3ffe7f20  abba1234 00000010 0204a8c0 bcbae480 00005c55 00001bcf  "4...............U\......xV.."
+        used     20 at 3ffe7f40  abba1234 00000008 3ffe7f28 00000000 baad5678 00000000  "4.......(..?....xV.."
+        free    236 at 3ffe7f58
+        used  11776 at 3ffe8048  abba1234 00002d00 3ffe8058 00000008 2d747261 31303030  "4....-..X..?....art-0001.......S"
+        used   6912 at 3ffeae4c  abba1234 00001a00 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used   2304 at 3ffec950  abba1234 000008a8 deadbeef 00000000 0d1600a0 057128f7  "4....................(q..<`...0u"
+        used   1024 at 3ffed254  abba1234 000003e0 3ffe3b7c ffffffff 0000ffff 00000010  "4.......|;.?...................."
+        used     44 at 3ffed658  abba1234 0000001f 70616568 2070616d 65666633 30353334  "4.......heapmap 3ffe4350 40000.?"
+        free     12 at 3ffed688
+        used    152 at 3ffed698  abba1234 00000088 2e312e30 000e0b00 00000000 00041f00  "4.......0.1....................."
+        used     32 at 3ffed734  abba1234 00000010 3ffdec94 00000000 4024aadc 4017d69c  "4..........?......$@...@xV..,..?"
+        used   3200 at 3ffed758  abba1234 00000c00 3ffed768 00000008 2d626f6a 30353030  "4.......h..?....job-0050...]L.)d"
+      heapmap end: 16 entries
+      heap free 99724, largest 53236, min 43080, loop stack never used 10072
+    > heapmap 3ffedf90 40000
+      heapmap: free 63716 largest 53236 (every block from 3ffedf90 for 40000 bytes)
+        used   2304 at 3ffee3dc  abba1234 000008a8 deadbeef 17006484 071600a0 062823b8  "4............d.......#(..<P....."
+        used   2304 at 3ffeece0  abba1234 000008a8 deadbeef 17006402 0f1600a0 06283321  "4............d......!3(..4@....."
+        used    864 at 3ffef5e4  abba1234 00000350 00000000 3ffef61c 3ffef61c 00000001  "4...P..........?...?....H..?...."
+        used    864 at 3ffef948  abba1234 00000350 00000000 3ffef980 3ffef980 00000001  "4...P..........?...?.......?...."
+        used   1024 at 3ffefcac  abba1234 000003e0 3ffe3b7c bcbae480 00005c55 02038073  "4.......|;.?....U\..s..........."
+        used   1664 at 3fff00b0  abba1234 00000641 6572227b 69736976 3a226e6f 222c3031  "4...A...{"revision":10,"device":"
+        free    732 at 3fff0734
+        used     28 at 3fff0a14  abba1234 00000010 3ffdec94 00000000 4024ab08 4017a6d0  "4..........?......$@...@xV.."
+        free   8564 at 3fff0a34
+        used    256 at 3fff2bac  abba1234 000000f0 0104a8c0 00000000 00000000 00000000  "4..............................."
+        free  54092 at 3fff2cb0
+      heapmap end: 11 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 63716 largest 53236 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    > heapmap 3ffe8a3c 96000
+      heapmap: free 63716 largest 53236 (every block from 3ffe8a3c for 96000 bytes)
+        used   6912 at 3ffeae4c  abba1234 00001a00 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used   2304 at 3ffec950  abba1234 000008a8 deadbeef 00000000 b31600a0 069d4cf1  "4....................L........ k"
+        used   1024 at 3ffed254  abba1234 000003e0 3ffe3b7c ffffffff 0000ffff 00000010  "4.......|;.?...................."
+        used     44 at 3ffed658  abba1234 0000001f 70616568 2070616d 65666633 63336138  "4.......heapmap 3ffe8a3c 96000.?"
+        free     12 at 3ffed688
+        used    152 at 3ffed698  abba1234 00000088 2f342e30 000e0b00 00000000 00041f00  "4.......0.4/...................."
+        used     32 at 3ffed734  abba1234 00000010 3ffdec94 00000000 4024aadc 4017d69c  "4..........?......$@...@xV..,..?"
+        used   3200 at 3ffed758  abba1234 00000c00 3ffed768 00000008 2d626f6a 30353030  "4.......h..?....job-0050...]L.)d"
+        used   2304 at 3ffee3dc  abba1234 000008a8 deadbeef 17006584 0b1600a0 069450c4  "4............e.......P...8P....."
+        used   2304 at 3ffeece0  abba1234 000008a8 f784a9d3 4819e8ad 2b906184 c6ac885a  "4..............H.a.+Z.....2C...."
+        used    864 at 3ffef5e4  abba1234 00000350 00000000 3ffef61c 3ffef61c 00000001  "4...P..........?...?....H..?...."
+        used    864 at 3ffef948  abba1234 00000350 00000000 3ffef980 3ffef980 00000001  "4...P..........?...?.......?...."
+        used   1024 at 3ffefcac  abba1234 000003e0 3ffe3b7c bcbae480 00005c55 02038073  "4.......|;.?....U\..s..........."
+        used   1664 at 3fff00b0  abba1234 00000641 6572227b 69736976 3a226e6f 222c3031  "4...A...{"revision":10,"device":"
+        free    732 at 3fff0734
+        used     28 at 3fff0a14  abba1234 00000010 3ffdec94 00000000 4024ab08 4017a6d0  "4..........?......$@...@xV.."
+        free   8564 at 3fff0a34
+        used    256 at 3fff2bac  abba1234 000000f0 0104a8c0 00000000 00000000 00000000  "4..............................."
+        free  54092 at 3fff2cb0
+      heapmap end: 19 entries
+    no lone block of about 3,200 bytes in the map
+  nmcli: left the access point (Connection 'sot-audit-test' (10144da9-6e11-4725-ad3a-eab3c484e38d) successfully deleted.)
+  PC left, phone screen still shown  screen kiosk_phone modal 0 | heap free 64256 largest 53236 min 7120 | internal free 100812 largest 53236 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): strokes 10336/19444  plan 34032/19444  view 11948/18420  done 31920/18420  strokes 11816/19444  plan 33264/19444  view 11956/18420  done 31284/18420
+  serial: select Cat        -> 200 ok
+  after selecting Cat (on the phone screen, AP on) screen kiosk_phone modal 0 | heap free 64256 largest 53236 min 7120 | internal free 100812 largest 53236 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): strokes 10336/19444  plan 34032/19444  view 11948/18420  done 31920/18420  strokes 11816/19444  plan 33264/19444  view 11956/18420  done 31284/18420
+  serial: Lines of Cat       -> ok 20.98675274848938 s, 4903 movements Memory is low: the picture was read at 93 x 93 px. Less detail: the free memory (14 KB) allowed line drawing t
+  after Lines of Cat (on the phone screen, AP on) screen kiosk_phone modal 0 | heap free 64584 largest 61428 min 7120 | internal free 101104 largest 63476 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 21340/14324  lines 17236/14324  route 13120/14324  plan 15236/14324  done 21572/14324
+  back on the picture screen (AP off) screen kiosk_picture modal 0 | heap free 82748 largest 42996 min 7120 | internal free 119204 largest 42996 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 21340/14324  lines 17236/14324  route 13120/14324  plan 15236/14324  done 21572/14324
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 4 blocks, 26496 bytes, from 3ffe46bc | free  10280 at 3ffeae4c | ... 3 blocks, 3416 bytes, from 3ffed678 | free   9044 at 3ffee3dc | ... 1 blocks, 20480 bytes, from 3fff0734 | free  43204 at 3fff5738 | heapmap end: 20 entries
+      diagnostics: errors 0 warnings 0, log entries 30
+    > heap fails
+      failed allocations: 0 in all, the last 0:
+    > tasks
+      task IDLE0            prio  0 core  0 stack never used 464
+      task IDLE1            prio  0 core  1 stack never used 600
+      task ipc1             prio 24 core  1 stack never used 1488
+      task ipc0             prio 24 core  0 stack never used 1492
+      task sot-step         prio  5 core  1 stack never used 2672
+      task tiT              prio 18 core  0 stack never used 2940
+      task sot-motion       prio  3 core  1 stack never used 3152
+      task Tmr Svc          prio  1 core -1 stack never used 3632
+      task async_tcp        prio 10 core  0 stack never used 5976
+      task esp_timer        prio 22 core  0 stack never used 7856
+      task loopTask         prio  1 core  1 stack never used 9912
+      sot-process (ends with each conversion): 3 run(s), stack never used 4084 of 12288 bytes at the lowest
+      task loopTask         thread-local values: list at 0x3ffdfce8, first entry at 0x3ffdfcfc
+      1 task(s) with thread-local values
+    > heapmap
+      heapmap: free 83244 largest 42996 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   5664 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1df8-3ffe0000 57864 bytes
+        ... 41 blocks, 40808 bytes, from 3ffd2120
+        free  10232 at 3ffdc12c
+      region 3ffe4350-40000000 113840 bytes
+        ... 4 blocks, 26496 bytes, from 3ffe46bc
+        free  10280 at 3ffeae4c
+        ... 3 blocks, 3416 bytes, from 3ffed678
+        free   9044 at 3ffee3dc
+        ... 1 blocks, 20480 bytes, from 3fff0734
+        free  43204 at 3fff5738
+      heapmap end: 20 entries
+    > heapmap 3ffe8a3c 96000
+      heapmap: free 83196 largest 42996 (every block from 3ffe8a3c for 96000 bytes)
+        free  10280 at 3ffeae4c
+        used     28 at 3ffed678  abba1234 00000008 0000000e 0000000f baad5678 3ffe4364  "4...............xV..dC.?p..?"
+        free    188 at 3ffed698
+        used   3200 at 3ffed758  abba1234 00000c00 3ffed768 00000008 2d626f6a 30353030  "4.......h..?....job-0050...]L.)d"
+        free   9044 at 3ffee3dc
+        used  20480 at 3fff0734  abba1234 00004ec0 c9c9c9c9 616d7d7a 99ad9270 665d5b69  "4....N......z}map...i[]f[dWfdo}}"
+        free  43204 at 3fff5738
+      heapmap end: 7 entries
+  serial: select Pinecone   -> 200 ok
+  after selecting Pinecone (picture screen, AP off) screen kiosk_picture modal 0 | heap free 82748 largest 42996 min 7120 | internal free 119204 largest 42996 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 21340/14324  lines 17236/14324  route 13120/14324  plan 15236/14324  done 21572/14324
+  serial: Lines of Pinecone  -> ok 16.485743284225464 s, 4213 movements Memory is low: the picture was read at 112 x 112 px. Less detail: the free memory (22 KB) allowed line drawing
+  after Lines of Pinecone (picture screen, AP off) screen kiosk_picture modal 0 | heap free 82748 largest 42996 min 7120 | internal free 119204 largest 42996 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 36648/10228  lines 31036/10228  route 24856/10228  plan 30312/10228  done 36576/10228
+  end                                screen kiosk_picture modal 0 | heap free 82748 largest 42996 min 7120 | internal free 119204 largest 42996 min 43080 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 36648/10228  lines 31036/10228  route 24856/10228  plan 30312/10228  done 36576/10228
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 4 blocks, 26496 bytes, from 3ffe46bc | free  10280 at 3ffeae4c | ... 3 blocks, 3416 bytes, from 3ffed678 | free   9044 at 3ffee3dc | ... 1 blocks, 20480 bytes, from 3fff0734 | free  43204 at 3fff5738 | heapmap end: 20 entries
+      diagnostics: errors 0 warnings 0, log entries 38
+    > heap fails
+      failed allocations: 0 in all, the last 0:
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

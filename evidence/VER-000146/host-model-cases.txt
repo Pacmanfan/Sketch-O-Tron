@@ -1,0 +1,36 @@
+$ SOT_MEMLAB=1 SOT_MEMLAB_NOTES=1 build/req018-debug/sot_unit_tests memory_svg_lines
+LAB model after start: free 184340 largest 110584 refused 0
+LAB log   look:lines           Picture read at 79x55 for the view behind the lines (room 4432, free heap 20816, largest block 12792)
+LAB log   look:lines           Picture read at 77x54 for the view behind the lines (room 4268, free heap 20652, largest block 6648)
+LAB log   look:lines           Picture read at 91x64 for the view behind the lines (room 5940, free heap 22324, largest block 14328)
+LAB model SVG lines, a phone's page open, the shipped libraries' mount, idle: largest 90104, history a9142092f3fa1e64
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 33528, lowest free  27980 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31920, lowest free  29644 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31920, lowest free  29644 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model carve:21000/13900/13000/2048/1300 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  51324 largest  20472 card FAILS, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31208, lowest free   5876 | after: free  51212 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31104, lowest free   5864 | after: free  51052 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 31104, lowest free   5708 | after: free  50844 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model after start: free 184340 largest 110584 refused 0
+LAB model SVG lines, the first conversion with a phone's page open, the shipped libraries' mount, idle: largest 90104, history f92ecc47128e9e9a
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model carve:21000/13900/13000/2048/1300 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  51324 largest  20472 card FAILS, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width   0 | arena     0 peak     0, heap beside 32712, lowest free   4312 | after: free  51212 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB note  look:lines           Memory is low: the picture behind the lines is not shown.
+PASS memory_svg_lines_are_planned_with_a_phones_page_open_on_the_shipped_libraries (2.690s)
+LAB model after start: free 184340 largest 110584 refused 0
+LAB model SVG lines, a phone's page open, less memory, idle: largest 90104, history 8f7a110bbaf2aac6
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model carve:21000/13000/8192/3072/1800 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  47140 largest  20472 card FAILS, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 29640, lowest free   3404 | after: free  47140 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 28032, lowest free   5072 | after: free  47140 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model card:2780            ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  47140 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width   0 | arena     0 peak     0, heap beside 24544, lowest free   8952 | after: free  46664 largest  20472 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB note  look:lines           Memory is low: the picture behind the lines is not shown.
+PASS memory_svg_lines_that_end_for_want_of_memory_say_what_to_do (0.082s)
+
+2 test(s), 0 failed

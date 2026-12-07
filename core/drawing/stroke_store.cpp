@@ -118,22 +118,31 @@ bool StrokeStore::add(const Stroke& s) {
         status_ = makeError(ErrorCode::TooLarge, "The drawing has too many strokes to plan");
         return false;
     }
-    // The payload first, into the tail of the buffer, then the head before it.
+    // The record goes out as it is made: the payload's length is counted in
+    // a first pass, the head written, then the payload in pieces, and a
+    // buffer on storage is written out whenever the next piece would outgrow
+    // its room. Built whole in the buffer first (payload, then the head
+    // before it), a stroke of 500 points made the buffer grow to twice its
+    // size in one block, which a conversion on the device could not get
+    // with the memory card mounted and a phone's page open
+    // (REQ-CHAT-20261206-014). The bytes are the same in the same order.
     uint8_t tmp[24];
-    const size_t at = buf_.size();
-    int32_t px = quantize(s.front().x), py = quantize(s.front().y);
-    const int32_t fx = px, fy = py;
+    const int32_t fx = quantize(s.front().x), fy = quantize(s.front().y);
     const int32_t lx = quantize(s.back().x), ly = quantize(s.back().y);
-    std::string& b = buf_;
+    int32_t px = fx, py = fy;
+    uint32_t payload = 0;
     for (uint32_t i = 1; i + 1 < n; i++) {
         const int32_t x = quantize(s[i].x), y = quantize(s[i].y);
-        size_t k = putVarint(tmp, zig(x - px));
-        k += putVarint(tmp + k, zig(y - py));
-        b.append(reinterpret_cast<const char*>(tmp), k);
+        payload += static_cast<uint32_t>(putVarint(tmp, zig(x - px)) + putVarint(tmp, zig(y - py)));
         px = x;
         py = y;
     }
-    const uint32_t payload = static_cast<uint32_t>(b.size() - at);
+    const auto write = [this](const uint8_t* p, size_t len) {
+        if (fs_ && buf_.size() + len > memoryBytes_ + kSlack && !flush()) return false;
+        crc_ = crc32(p, len, crc_);
+        put(p, len);
+        return true;
+    };
     uint8_t hd[40];
     size_t k = putVarint(hd, n);
     k += putVarint(hd + k, payload);
@@ -141,8 +150,17 @@ bool StrokeStore::add(const Stroke& s) {
     k += putVarint(hd + k, zig(fy));
     k += putVarint(hd + k, zig(lx));
     k += putVarint(hd + k, zig(ly));
-    b.insert(at, reinterpret_cast<const char*>(hd), k);
-    crc_ = crc32(b.data() + at, b.size() - at, crc_);
+    if (!write(hd, k)) return false;
+    px = fx;
+    py = fy;
+    for (uint32_t i = 1; i + 1 < n; i++) {
+        const int32_t x = quantize(s[i].x), y = quantize(s[i].y);
+        size_t m = putVarint(tmp, zig(x - px));
+        m += putVarint(tmp + m, zig(y - py));
+        if (!write(tmp, m)) return false;
+        px = x;
+        py = y;
+    }
     count_++;
     points_ += n;
     // On storage the buffer is only a write buffer: it is written out once

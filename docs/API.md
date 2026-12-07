@@ -48,8 +48,21 @@ Content types:
   is `507`, its message ending with what the person at the page can do ("Try
   again in a moment. If it stays, switch the device off and on."). The
   simulator and the tools, which report no heap figures, always send the stored
-  picture. A client should ask for pictures one after another: every answer is
-  held in the device's memory until it is sent.
+  picture. A client should send its requests one after another, pictures
+  and everything else alike: the device answers one at a time, and every
+  answer is held in its memory until it is sent. The device's own page does
+  (it opened with eight requests at once before, and the board answered the
+  job list with `507`; REQ-CHAT-20261206-014): what the person asked for
+  first, its own lists next, the thumbnails last (they are read from the
+  memory card, whose buffers are then held for seconds). A `507` to a `GET`
+  means "not at this moment": the page waits 0.8 s, then 1.6 s, and asks
+  again before it shows the message; a command is never sent twice. While
+  the workspace is `processing` the page loads nothing for itself, lists
+  included (on the board the artwork list was refused then, and what a
+  list takes before it is refused is taken from the picture being
+  prepared): only what the person asks for and `GET /status` are sent, and
+  the rest goes with the status that ends the processing. A client should
+  do the same.
 - Paths (`path.bin`) are `application/octet-stream`: one record per point, 4 bytes each,
   `x` then `y` as little-endian signed 16-bit integers in drawing units. The first point is `0,0`.
   `movements = points - 1`. A path and an exported job file (`/jobs/{id}/file`) are sent from storage as
@@ -336,12 +349,12 @@ Workspace: the single conversion being worked on, shared by the touchscreen and 
 |---|---|---|
 | `artwork_id` | string | `""` when nothing is selected |
 | `settings` | object | Working conversion settings |
-| `has_conversion`, `has_path` | bool | Previews / path available |
+| `has_conversion`, `has_path` | bool | Previews / path available. A path can be there without the previews: after a conversion of a picture's own SVG lines on a device whose memory had no room for the picture behind the lines (`note` says "Memory is low: the picture behind the lines is not shown."), and when the previews had to be given up for memory |
 | `revision` | int | Increases whenever the previews change |
 | `saved_job_id` | string | Set once the current path is stored as a job |
 | `note` | string | Always present. Human-readable text when the device reduced the last conversion on its own, else `""` (see below) |
 | `processing`, `percent` | bool, int | Background processing state |
-| `error` | object | `{code, message}` of the last processing run; present only when it failed or was cancelled |
+| `error` | object | `{code, message}` of the last processing run of this workspace; present only when it failed or was cancelled. It goes with the workspace: selecting another artwork, deleting the selected one or loading a job clears it (before REQ-CHAT-20261206-014 it stayed until the next run and was shown for an artwork that had not been tried) |
 | `image_width`, `image_height`, `convert_ms` | int, int, number | Only when `has_conversion` |
 | `path` | object | Only when `has_path`: `width`, `height` (drawing area), `points`, `movements`, `length`, `connector_length`, `direction_changes`, `strokes`, `estimated_seconds`, `path_ms` |
 
@@ -573,7 +586,8 @@ change returns a `ready` job to `prepared`.
 
 ### 5.9 Diagnostics
 
-`GET /diagnostics` -> `200` diagnostics document (section 6).
+`GET /diagnostics` -> `200` diagnostics document (section 6). It is made to fit the device's largest free block (`log_left_out`), so that it is
+answered when memory is short; `507` only when not even the document without its log has room.
 
 ### 5.10 History
 
@@ -669,6 +683,7 @@ Returned by `GET /status` and pushed over `/ws`.
 | `error_count`, `warning_count` | ints |
 | `settings_problem` | string; `""` when the stored settings loaded cleanly |
 | `storage_problems` | array of strings (damaged entries found at start-up) |
+| `log_left_out` | int: how many of the 40 most recent log entries are missing from `log`, the oldest first. `0` unless the device's largest free block could not hold the whole document; then the document is made to fit it by leaving log entries out, and everything else is complete (REQ-CHAT-20261206-014). Always `0` in the simulator |
 | `log` | Up to 40 most recent entries, oldest first: `seq`, `time_ms`, `level`, `tag`, `message` |
 
 ## 7. Resource limits

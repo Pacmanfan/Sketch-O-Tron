@@ -225,6 +225,42 @@ void motionTask(void*) {
 //   api <METHOD> <path> [json-body]
 bool touchLog = false;   // console "touchlog 1": print raw touch readings
 
+// A step of the main loop that cannot get memory is cut short and counted:
+// a failed C++ allocation there is an exception, and one that nothing
+// catches ends the firmware and restarts the board, which also ends a
+// drawing for good (SOT-STO-003, SOT-PROD-004). The requests of the page are
+// answered with their own message (Api::handle); this is for what has no
+// caller to tell: the screen, the application's tick, the status sent to
+// the page, the console. Console `heap` shows the counts.
+enum LoopStep : uint8_t { kStepScreen, kStepTick, kStepUi, kStepStatus, kStepConsole, kStepCount };
+const char* const kLoopStepNames[kStepCount] = {"screen", "tick", "ui", "status", "console"};
+uint32_t loopCutShort[kStepCount] = {};
+uint32_t loopCutShortOther = 0;   // an exception that is not a lack of memory
+uint32_t loopCutShortSaid = 0;
+template <typename F>
+void loopStep(LoopStep which, F&& f) {
+    try {
+        f();
+    } catch (const std::bad_alloc&) {
+        loopCutShort[which]++;
+    } catch (...) {
+        loopCutShort[which]++;
+        loopCutShortOther++;
+    }
+}
+uint32_t loopCutShortTotal() {
+    uint32_t n = 0;
+    for (uint32_t c : loopCutShort) n += c;
+    return n;
+}
+void printLoopCutShort() {
+    Serial.printf("  main loop steps cut short for want of memory: %u", static_cast<unsigned>(loopCutShortTotal()));
+    for (int i = 0; i < kStepCount; i++)
+        if (loopCutShort[i]) Serial.printf(", %s %u", kLoopStepNames[i], static_cast<unsigned>(loopCutShort[i]));
+    if (loopCutShortOther) Serial.printf(" (%u of them by an exception that is not a lack of memory)", static_cast<unsigned>(loopCutShortOther));
+    Serial.printf("; web server's task %u\n", static_cast<unsigned>(webServerCutShort()));
+}
+
 void serialConsole() {
     static std::string line;
     while (Serial.available()) {
@@ -330,6 +366,7 @@ void serialConsole() {
             for (const StageHeapInfo& st : d.stages)
                 Serial.printf("  last conversion, %-8s lowest free %u, largest block at its end %u\n", st.stage, static_cast<unsigned>(st.minFreeHeap),
                               static_cast<unsigned>(st.largestBlockAtEnd));
+            printLoopCutShort();
         } else if (cmd == "heap fails") {
             // The last failed allocations, oldest first (REQ-CHAT-20261206-014):
             // when, how large, who asked (the task and the return addresses
@@ -372,6 +409,21 @@ void serialConsole() {
                 Serial.printf("task %-16s prio %2d core %2d stack never used %u\n", t.name.c_str(), t.priority, t.core, static_cast<unsigned>(t.stackFreeMin));
             Serial.printf("sot-process (ends with each conversion): %u run(s), stack never used %u of %u bytes at the lowest\n",
                           static_cast<unsigned>(d.processRuns), static_cast<unsigned>(d.processStackFreeMin), static_cast<unsigned>(FreeRtosTaskRunner::kStackBytes));
+            // Which tasks have thread-local values, and where: a task's
+            // exception record is one (esp_platform.h).
+            EspTaskLocalList lists[16];
+            const size_t have = espTaskLocalLists(lists, 16);
+            for (size_t i = 0; i < have; i++) {
+                Serial.printf("task %-16s thread-local values: list at 0x%08x, first entry at 0x%08x\n", lists[i].task, static_cast<unsigned>(lists[i].list),
+                              static_cast<unsigned>(lists[i].first));
+                for (size_t k = 0; k < lists[i].entryCount; k++) {
+                    const EspTaskLocalList::Entry& e = lists[i].entries[k];
+                    Serial.printf("  entry at 0x%08x: key %u, value at 0x%08x%s\n", static_cast<unsigned>(e.at), static_cast<unsigned>(e.key), static_cast<unsigned>(e.value),
+                                  e.exceptionRecord ? " (the task's exception record)" : "");
+                }
+                if (lists[i].more) Serial.println("  ... and more");
+            }
+            Serial.printf("%u task(s) with thread-local values\n", static_cast<unsigned>(have));
         } else if (cmd == "wifi on" || cmd == "wifi off") {
             // Switches the access point through the settings, as the touchscreen
             // and PUT /settings do: also when the browser cannot be reached.
@@ -444,16 +496,14 @@ void setup() {
     // caught a lack of memory, with the access point on and the heap at its
     // tightest, it landed in the Picture screen's buffer's place and kept the
     // buffer from being made there again (the 24-byte block {1, 0x3ffbd91c,
-    // 0} in tmp/memtest/apcycle-e694f8e.log, REQ-CHAT-20261205-017).
-    (void)std::uncaught_exceptions();
-    // The same for rand(): the C library keeps its state per task, 24 bytes
-    // made at the task's first call. Two such blocks were in the middle of
-    // the heap after a browser's session (0xabcd330e 0xe66d1234 ...,
-    // tmp/phonemem/phoneflow-stock-feb4f0f.log; REQ-CHAT-20261206-014); which
-    // tasks they belong to is not known, this is the main loop's.
-    (void)rand();
+    // 0} in tmp/memtest/apcycle-e694f8e.log, REQ-CHAT-20261205-017; and again
+    // at 3fff1574 in REQ-CHAT-20261206-014, because the call that stood here
+    // was one the compiler leaves out: esp_platform.h).
+    const uintptr_t exceptionRecord = espMakeExceptionRecord();
+    // rand() has no state per task in this firmware (task_state.cpp).
     Serial.begin(115200);
     delay(50);
+    if (!exceptionRecord) Serial.println("WARNING: the main loop's exception record was not made at the start (console `tasks`)");
     Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, cydBoard().profile);
     Serial.printf("flash %u MB, free heap %u, largest block %u\n", static_cast<unsigned>(ESP.getFlashChipSize() >> 20), ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     bootHeap("boot");
@@ -585,15 +635,25 @@ void loop() {
     static uint32_t lastReport = 0;
     {
         std::lock_guard<std::mutex> lock(appLock);
-        lv_timer_handler();
+        loopStep(kStepScreen, [] { lv_timer_handler(); });
         if (app && ui) {
-            app->tick();
-            ui->tick();
+            loopStep(kStepTick, [] { app->tick(); });
+            loopStep(kStepUi, [] { ui->tick(); });
             webServerSetActive(wifiLink.active());
             webServerService();   // the browser's request, if one is waiting
-            webServerPushStatus(millis());
-            serialConsole();
-            reportFailedAllocations(millis());
+            loopStep(kStepStatus, [] { webServerPushStatus(millis()); });
+            loopStep(kStepConsole, [] { serialConsole(); });
+            loopStep(kStepConsole, [] { reportFailedAllocations(millis()); });
+        }
+    }
+    // Said once a second at most, in a line that needs no memory.
+    {
+        static uint32_t saidMs = 0;
+        const uint32_t total = loopCutShortTotal() + webServerCutShort();
+        if (total != loopCutShortSaid && millis() - saidMs > 1000) {
+            saidMs = millis();
+            Serial.printf("memory: %u step(s) cut short since the last line\n", static_cast<unsigned>(total - loopCutShortSaid));
+            loopCutShortSaid = total;
         }
     }
     sdCard.poll();   // gives the card's buffers back after a few idle seconds

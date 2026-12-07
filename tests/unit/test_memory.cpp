@@ -1871,7 +1871,7 @@ TEST(memory_a_stored_picture_is_shown_and_copied_on_the_heap_a_browser_session_l
 // the picture and its encoding do not both fit, and nothing is refused,
 // before and after a conversion. The picture's SVG lines: with the rebuilt
 // libraries' mount they are drawn; with the shipped libraries' 18.7 KB held
-// for the whole conversion the planning may run out, and then the message
+// while the SVG is read the conversion may run out, and then the message
 // names the Wi-Fi and what to do, after at most one refusal.
 TEST(memory_the_pages_picture_is_answered_with_a_browser_joined) {
     if (!heapCountsMalloc()) return;
@@ -1900,38 +1900,92 @@ TEST(memory_the_pages_picture_is_answered_with_a_browser_joined) {
     CHECK_EQ(rebuilt.refused, 0u);
 }
 
-// A picture's own SVG lines with a phone joined, on a heap that is still
-// whole (REQ-CHAT-20261206-014). With the shipped libraries the card's mount
-// (18,656 bytes in one block) is held for the whole conversion, and the
-// planning then has too little about every second time: sometimes an
-// allocation is refused, sometimes the lines cannot be joined in what is
-// left. Whichever it is, the person is told the same thing, which names what
-// they can do and no detail level (an SVG has none), and nothing is tried
-// again. With the rebuilt libraries' mount (2,780 bytes) the same three
-// conversions work.
-TEST(memory_svg_lines_that_end_for_want_of_memory_say_what_to_do) {
+// A picture's own SVG lines with a phone's page open, on the shipped
+// libraries (REQ-CHAT-20261206-014). The card's mount is one block of 18,656
+// bytes while the SVG is open. The first attempt held it for the whole
+// conversion and asked for the view's canvas and picture first: on the board,
+// with the page open, 19,720 bytes were free (the largest block 13,812) once
+// the task had its stack and the card was mounted, and every conversion
+// ended there (tmp/phonemem/phoneflow-fix1-stock-b.log). Now the SVG is read
+// first, each stroke moved and stored where it is, the SVG closed and the
+// card's buffers given back before the route is planned, and the view made
+// last. On the model that works on a whole heap and on one cut after the
+// board's figures (51.3 KB free before the conversion, of which the stack
+// and the mount's four blocks take 33.0 KB; the largest block left is 13.8
+// KB), with nothing refused. The margin there is small: the lowest free
+// heap is 5.7 to 5.8 KB, and with 4 KB less the conversion ends (the next
+// case). As the first conversion of a start on that heap it is 4.3 KB, and
+// the picture behind the lines is left out with its note: more of the
+// radio's frames are under way when the view is to be made. The drawing is
+// planned either way.
+TEST(memory_svg_lines_are_planned_with_a_phones_page_open_on_the_shipped_libraries) {
     if (!heapCountsMalloc()) return;
     const std::string svg = continuousLineSvg();
     const std::vector<std::string> order = {"card:18656", "apon", "look:lines", "look:lines", "look:lines",
-                                            "card:2780", "look:lines", "look:lines", "look:lines"};
+                                            "carve:21000/13900/13000/2048/1300", "look:lines", "look:lines", "look:lines"};
     size_t idleLargest = 0;
     std::vector<ModelRun> runs;
     boardSequence(order, 92u * 1024u, &idleLargest, runs, 0, &svg, true);
-    printRuns("SVG lines, a phone joined, a whole heap", idleLargest, runs);
+    printRuns("SVG lines, a phone's page open, the shipped libraries' mount", idleLargest, runs);
     REQUIRE(runs.size() == order.size());
-    for (size_t i = 2; i <= 4; i++) {
+    for (size_t i : {size_t(2), size_t(3), size_t(4), size_t(6), size_t(7), size_t(8)}) {
+        const ModelRun& r = runs[i];
+        REQUIRE_OK(r.status);
+        CHECK(r.points > 0);
+        CHECK_EQ(r.refused, 0u);
+        CHECK_EQ(r.width, 112);   // the view behind the lines was made, at the reduced width
+        CHECK(r.note.find("not shown") == std::string::npos);
+        CHECK(r.lowestFree >= (i < 5 ? 10u * 1024u : 3u * 1024u));
+        CHECK(r.cardAfter);
+    }
+    // The heap the page left is the one cut above: about what the board had.
+    CHECK(runs[5].freeAfter > 50u * 1024u && runs[5].freeAfter < 53u * 1024u);
+
+    // The first conversion of a start on that heap: planned, nothing
+    // refused; its view is made or left out with the note, never a reason
+    // to end.
+    const std::vector<std::string> first = {"card:18656", "apon", "carve:21000/13900/13000/2048/1300", "look:lines"};
+    std::vector<ModelRun> firstRuns;
+    boardSequence(first, 92u * 1024u, &idleLargest, firstRuns, 0, &svg, true);
+    printRuns("SVG lines, the first conversion with a phone's page open, the shipped libraries' mount", idleLargest, firstRuns);
+    REQUIRE(firstRuns.size() == first.size());
+    const ModelRun& f = firstRuns[3];
+    REQUIRE_OK(f.status);
+    CHECK(f.points > 0);
+    CHECK_EQ(f.refused, 0u);
+    CHECK(f.lowestFree >= 3u * 1024u);
+    CHECK(f.width == 112 || f.note.find("not shown") != std::string::npos);
+}
+
+// The same on a heap with less (47 KB free in pieces, the largest left
+// after the stack and the mount 8 KB): the shipped libraries' conversion
+// ends, and says what the person can do, which names the Wi-Fi and no
+// detail level (an SVG has none); nothing is tried again. With the rebuilt
+// libraries' mount (2,780 bytes) the lines are planned on that heap, and
+// the picture behind them, for which nothing is left, is left out with a
+// note instead of ending the conversion.
+TEST(memory_svg_lines_that_end_for_want_of_memory_say_what_to_do) {
+    if (!heapCountsMalloc()) return;
+    const std::string svg = continuousLineSvg();
+    const std::vector<std::string> order = {"card:18656", "apon", "carve:21000/13000/8192/3072/1800", "look:lines", "look:lines", "card:2780", "look:lines"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 92u * 1024u, &idleLargest, runs, 0, &svg, true);
+    printRuns("SVG lines, a phone's page open, less memory", idleLargest, runs);
+    REQUIRE(runs.size() == order.size());
+    for (size_t i = 3; i <= 4; i++) {
         const ModelRun& stock = runs[i];
         CHECK(stock.refused <= 1);
-        if (stock.status.ok()) continue;
         CHECK_CODE(stock.status, ErrorCode::OutOfMemory);
         CHECK_EQ(stock.status.message, std::string("Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the "
                                                    "device with the Wi-Fi off, or switch the device off and on."));
+        CHECK(stock.cardAfter);
     }
-    for (size_t i = 6; i <= 8; i++) {
-        REQUIRE_OK(runs[i].status);
-        CHECK(runs[i].points > 0);
-        CHECK_EQ(runs[i].refused, 0u);
-    }
+    const ModelRun& rebuilt = runs[6];
+    REQUIRE_OK(rebuilt.status);
+    CHECK(rebuilt.points > 0);
+    CHECK_EQ(rebuilt.refused, 0u);
+    CHECK_EQ(rebuilt.note, std::string("Memory is low: the picture behind the lines is not shown."));
 }
 
 // Every built-in profile in turn after Lines, as the owner did on the board

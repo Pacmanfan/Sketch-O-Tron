@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cxxabi.h>
 #include <cstring>
 #include <memory>
 #include <mutex>
@@ -547,6 +548,78 @@ RuntimeDiagnostics EspSystem::runtime() {
     std::lock_guard<std::mutex> lock(gStageMu);
     d.stages.assign(gStages, gStages + gStageCount);
     return d;
+}
+
+namespace {
+// One value of a task in the pthread layer's list (its value_entry_t): the
+// layout the heap map of REQ-CHAT-20261206-014 showed, {key, value, next}.
+struct LocalValue {
+    uint32_t key;
+    void* value;
+    LocalValue* next;
+};
+bool inDataMemory(uintptr_t a) { return a >= 0x3FFAE000u && a < 0x40000000u && (a & 3u) == 0; }
+uint32_t gExceptionKey = 0;
+bool gExceptionKeyKnown = false;
+}  // namespace
+
+size_t espTaskLocalLists(EspTaskLocalList* out, size_t max) {
+    UBaseType_t n = uxTaskGetNumberOfTasks() + 2;
+    std::unique_ptr<TaskStatus_t[]> st(new (std::nothrow) TaskStatus_t[n]);
+    if (!st || !out) return 0;
+    size_t count = 0;
+    n = uxTaskGetSystemState(st.get(), n, nullptr);
+    for (UBaseType_t i = 0; i < n && count < max; i++) {
+        const char* name = st[i].pcTaskName ? st[i].pcTaskName : "?";
+        if (!strcmp(name, "sot-process")) continue;   // may end while it is read
+        // Index 0 is the one the pthread layer uses for its values.
+        void* list = pvTaskGetThreadLocalStoragePointer(st[i].xHandle, 0);
+        if (!list) continue;
+        EspTaskLocalList& l = out[count++];
+        strlcpy(l.task, name, sizeof l.task);
+        l.list = reinterpret_cast<uintptr_t>(list);
+        l.first = reinterpret_cast<uintptr_t>(*static_cast<void* const*>(list));
+        l.entryCount = 0;
+        l.more = false;
+        // Another task's list, read without its lock: only what lies in the
+        // data memory and on a word's boundary is followed, and only so far.
+        uintptr_t at = l.first;
+        while (inDataMemory(at)) {
+            if (l.entryCount == EspTaskLocalList::kMaxEntries) {
+                l.more = true;
+                break;
+            }
+            const LocalValue* v = reinterpret_cast<const LocalValue*>(at);
+            EspTaskLocalList::Entry& e = l.entries[l.entryCount++];
+            e.at = at;
+            e.key = v->key;
+            e.value = reinterpret_cast<uintptr_t>(v->value);
+            e.exceptionRecord = gExceptionKeyKnown && v->key == gExceptionKey;
+            at = reinterpret_cast<uintptr_t>(v->next);
+        }
+    }
+    return count;
+}
+
+uintptr_t espMakeExceptionRecord() {
+    // The result is used, in a way the compiler cannot see through: the
+    // library declares __cxa_get_globals() free of side effects too.
+    volatile uintptr_t made = reinterpret_cast<uintptr_t>(abi::__cxa_get_globals());
+    const uintptr_t record = made;
+    void* list = pvTaskGetThreadLocalStoragePointer(nullptr, 0);
+    if (!list) return 0;
+    // Which key is the record's: the entry of this task that holds it.
+    uintptr_t at = reinterpret_cast<uintptr_t>(*static_cast<void* const*>(list));
+    for (int i = 0; i < 16 && inDataMemory(at); i++) {
+        const LocalValue* v = reinterpret_cast<const LocalValue*>(at);
+        if (reinterpret_cast<uintptr_t>(v->value) == record) {
+            gExceptionKey = v->key;
+            gExceptionKeyKnown = true;
+            return record;
+        }
+        at = reinterpret_cast<uintptr_t>(v->next);
+    }
+    return 0;
 }
 
 std::string EspSystem::hardwareProfile() {

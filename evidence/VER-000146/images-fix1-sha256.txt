@@ -1,0 +1,2 @@
+78971b511a14b7accb6eab1a85ac61a716919f6d47ecebd02b852d8cacbd9681  tmp/req014/images/stock/firmware.bin
+6577a3491c9663e4ac75a5ef0493b097d05a4f0dbdd03c62d5fd0b8caf1bdbfb  tmp/req014/images/all/firmware.bin

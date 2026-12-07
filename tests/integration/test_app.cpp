@@ -884,6 +884,26 @@ TEST(app_path_too_long_for_free_storage_is_refused_with_the_reason) {
     CHECK(!app.workspace().hasPath);
     CHECK(!fs.exists("/tmp/path.scratch"));                     // nothing is left behind
     CHECK(app.jobState() == JobState::Empty);
+
+    // The failure is that picture's. Choosing another one does not show it
+    // there, on the device or to the page; the same picture chosen again
+    // (nothing changes) still has it.
+    Api api(app);
+    CHECK(api.workspaceText().find("\"error\"") != std::string::npos);
+    REQUIRE_OK(app.selectArtwork(meta.id));
+    CHECK_CODE(app.processingStatus(), ErrorCode::StorageFull);
+    std::string other;
+    for (const ArtworkMeta& m : app.library().artworks())
+        if (m.id != meta.id) other = m.id;
+    REQUIRE(!other.empty());
+    const size_t room = app.processingStatus().message.capacity();
+    REQUIRE_OK(app.selectArtwork(other));
+    REQUIRE_OK(app.processingStatus());
+    CHECK(app.processingStatus().message.empty());
+    CHECK_EQ(app.processingStatus().message.capacity(), room);   // the kept text's room stays
+    CHECK(app.workspace().note.empty());
+    CHECK(api.workspaceText().find("\"error\"") == std::string::npos);
+    CHECK(api.workspaceText().find(other) != std::string::npos);
 }
 
 TEST(app_scratch_path_of_an_interrupted_session_is_removed_at_startup) {
@@ -2593,9 +2613,23 @@ TEST(app_kept_texts_are_written_in_place_and_a_task_that_cannot_start_says_what_
     CHECK(app.workspace().path.points() > 4);
     CHECK(app.workspace().note.find("reduced") == std::string::npos);   // the lines are not reduced: nothing to note
 
-    // No block for the view behind the lines: the conversion ends with the message and the advice, in the same characters.
+    // No block for the view behind the lines. With a path the lines are
+    // read and planned first and the view is made last: the drawing stands,
+    // the view is left out and the note says so (on the board the view was
+    // asked for first, and the conversion ended there with a phone's page
+    // open; REQ-CHAT-20261206-014).
     system.freeHeap = 9000;
     REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    CHECK(app.workspace().hasPath);
+    CHECK(!app.workspace().hasConversion);
+    CHECK(app.workspace().path.points() > 4);
+    CHECK_EQ(app.workspace().note, std::string("Memory is low: the picture behind the lines is not shown."));
+    GrayImage none;
+    CHECK_CODE(app.convertedImage(true, none), ErrorCode::NotFound);
+    // The view alone (no path) has nothing else to give: it ends with the
+    // message and the advice, in the same characters.
+    REQUIRE_OK(app.startProcessing(false));
     const Status failed = app.processingStatus();
     CHECK_CODE(failed, ErrorCode::OutOfMemory);
     CHECK_EQ(failed.message, std::string("Not enough memory to load the image. Switch the device off and on, then try again."));

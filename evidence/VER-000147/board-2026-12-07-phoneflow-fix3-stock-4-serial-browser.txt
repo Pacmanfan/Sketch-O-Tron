@@ -1,0 +1,179 @@
+heap free 65256 largest 63476 min 59812 | internal free 101700 largest 63476 min 95772 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 34972 largest 32756 min 10100 | internal free 71652 largest 34804 min 46060 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41444 largest 32756 min 10100 | internal free 77888 largest 34804 min 46060 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41444 largest 32756 min 10100 | internal free 77888 largest 34804 min 46060 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41444 largest 32756 min 8304 | internal free 77888 largest 34804 min 44264 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 13624 largest 10740 min 8304 | internal free 50436 largest 34804 min 44264 | failed allocations 0 (last 0 bytes)
+  main loop steps cut short for want of memory: 0[  49.363] debug pipeline strokes: heap free 19488, largest block 10740
+; web server's task 0
+heap free 18484 largest 4084 min 5228 | internal free 55140 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  50.615] warn  memory   2 allocation(s) failed in 0 ms; the largest of the last 2: 2308 bytes in wifi (free 8652) from 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f; Wi-Fi on,
+heap free 18484 largest 4084 min 5228 | internal free 55140 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 18484 largest 4084 min 5228 | internal free 55140 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  55.508] debug pipeline plan: heap free 45468, largest block 19444
+heap free 40468 largest 19444 min 5228 | internal free 77152 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 40468 largest 19444 min 5228 | internal free 77152 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  59.193] debug pipeline view: heap free 45228, largest block 19444
+[  59.196] debug app      The view behind the lines is made 112 px wide (free heap 45228, largest block 19444)
+[  59.277] info  app      Picture read at 135x135 for the view behind the lines (room 18420, free heap 36520, largest block 19444)
+[  59.475] debug pipeline done: heap free 32064, largest block 18420
+conversion heap (lowest free / largest block at the end): strokes 5228/19444 plan 32348/19444 view 11932/18420 done 31912/18420
+sot-process: stack never used 5876 of 12288 bytes
+[  59.943] info  app      Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 279 ms, path 9840 ms)
+heap free 97732, largest 34804, min 41188, loop stack never used 10104
+heap free 61092 largest 49140 min 5228 | internal free 97748 largest 49140 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61080 largest 53236 min 5228 | internal free 97736 largest 53236 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61080 largest 53236 min 5228 | internal free 97736 largest 53236 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 41236 largest 32756 min 5228 | internal free 77892 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  69.643] debug pipeline strokes: heap free 14432, largest block 11764
+heap free 14020 largest 10740 min 5228 | internal free 51088 largest 34804 min 41188 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 18416 largest 5620 min 4316 | internal free 55136 largest 34804 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 21572 largest 8180 min 4316 | internal free 58796 largest 34804 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+[  72.660] debug pipeline plan: heap free 46216, largest block 19444
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 36524 largest 19444 min 4316 | internal free 73256 largest 34804 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  last conversion, strokes  lowest free 4316, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+[  75.091] debug pipeline view: heap free 45228, largest block 19444
+[  75.093] debug app      The view behind the lines is made 112 px wide (free heap 45228, largest block 19444)
+[  75.170] info  app      Picture read at 135x135 for the view behind the lines (room 18420, free heap 36512, largest block 19444)
+[  75.375] debug pipeline done: heap free 36524, largest block 19444
+conversion heap (lowest free / largest block at the end): strokes 5228/19444 plan 32348/19444 view 11932/18420 done 31912/18420 strokes 4316/19444 plan 33104/19444 view 11952/19444 done 36376/19444
+sot-process: stack never used 6072 of 12288 bytes
+[  75.797] info  app      Prepared path: 8195 movements, 36734 units, est. 15m 31s (convert 282 ms, path 5458 ms)
+heap free 61036 largest 53236 min 4316 | internal free 97748 largest 53236 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  last conversion, strokes  lowest free 4316, largest block at its end 19444
+  last conversion, plan     lowest free 33104, largest block at its end 19444
+  last conversion, view     lowest free 11952, largest block at its end 19444
+  last conversion, done     lowest free 36376, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61032 largest 53236 min 4316 | internal free 97736 largest 53236 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  last conversion, strokes  lowest free 4316, largest block at its end 19444
+  last conversion, plan     lowest free 33104, largest block at its end 19444
+  last conversion, view     lowest free 11952, largest block at its end 19444
+  last conversion, done     lowest free 36376, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61032 largest 53236 min 4316 | internal free 97736 largest 53236 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  last conversion, strokes  lowest free 4316, largest block at its end 19444
+  last conversion, plan     lowest free 33104, largest block at its end 19444
+  last conversion, view     lowest free 11952, largest block at its end 19444
+  last conversion, done     lowest free 36376, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61032 largest 53236 min 4316 | internal free 97736 largest 53236 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  last conversion, strokes  lowest free 4316, largest block at its end 19444
+  last conversion, plan     lowest free 33104, largest block at its end 19444
+  last conversion, view     lowest free 11952, largest block at its end 19444
+  last conversion, done     lowest free 36376, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0
+heap free 61032 largest 53236 min 4316 | internal free 97736 largest 53236 min 40276 | failed allocations 2 (last 2308 bytes)
+  last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x4025417d 0x40257731 0x4025798f
+  failed allocations by size: under 256 B 0, under 1 KB 0, under 4 KB 2, under 16 KB 0, 16 KB and more 0 (`heap fails`: the last 2)
+  last conversion, strokes  lowest free 5228, largest block at its end 19444
+  last conversion, plan     lowest free 32348, largest block at its end 19444
+  last conversion, view     lowest free 11932, largest block at its end 18420
+  last conversion, done     lowest free 31912, largest block at its end 18420
+  last conversion, strokes  lowest free 4316, largest block at its end 19444
+  last conversion, plan     lowest free 33104, largest block at its end 19444
+  last conversion, view     lowest free 11952, largest block at its end 19444
+  last conversion, done     lowest free 36376, largest block at its end 19444
+  main loop steps cut short for want of memory: 0; web server's task 0

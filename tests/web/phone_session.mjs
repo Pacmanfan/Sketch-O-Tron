@@ -6,7 +6,8 @@
 // thumbnail, Convert on a picture, Generate drawing path, back to the list,
 // the next picture. It never opens Drawing or Manual: nothing here can move
 // the machine. One line per event; at the end the requests per path, the
-// most picture requests under way at once, the HTTP errors with their
+// most requests to the device and the most picture requests under way at
+// once (both are 1 for this page), the HTTP errors with their
 // message and the notices the page showed.
 //
 // Why a browser and not curl (REQ-CHAT-20261206-014): a browser opens six
@@ -64,6 +65,7 @@ const cleanup = () => { browser.kill(); try { rmSync(work, {recursive: true, for
 const counts = {requests: 0, ok: 0, httpErrors: 0, loadFailures: 0, sockets: 0};
 const urls = new Map(), methods = new Map(), perPath = new Map();
 const pics = {open: new Set(), most: 0};
+const calls = {open: new Set(), most: 0};   // every request to the device's API, pictures included
 const isPic = (u) => /\/api\/v1\/(artworks\/[^/]+\/(thumb|image)|workspace\/preview\/(before|after))/.test(u);
 const short = (u) => u.replace(base, '').slice(0, 70);
 
@@ -87,6 +89,7 @@ async function main() {
       const key = p.request.method + ' ' + p.request.url.replace(base, '').replace(/\?.*$/, '');
       perPath.set(key, (perPath.get(key) || 0) + 1);
       if (isPic(p.request.url)) { pics.open.add(p.requestId); pics.most = Math.max(pics.most, pics.open.size); }
+      if (p.request.url.includes('/api/v1/')) { calls.open.add(p.requestId); calls.most = Math.max(calls.most, calls.open.size); }
     } else if (m.method === 'Network.responseReceived') {
       const st = p.response.status;
       if (st >= 400 && !/favicon/.test(p.response.url)) {
@@ -96,9 +99,9 @@ async function main() {
           say('  HTTP', st, methods.get(p.requestId) || '?', short(p.response.url), '|', ((b.result && b.result.body) || '').replace(/\s+/g, ' ').slice(0, 220));
         }, 400);
       } else counts.ok++;
-    } else if (m.method === 'Network.loadingFinished') { pics.open.delete(p.requestId);
+    } else if (m.method === 'Network.loadingFinished') { pics.open.delete(p.requestId); calls.open.delete(p.requestId);
     } else if (m.method === 'Network.loadingFailed') {
-      pics.open.delete(p.requestId);
+      pics.open.delete(p.requestId); calls.open.delete(p.requestId);
       counts.loadFailures++;
       say('  LOAD FAILED', short(urls.get(p.requestId) || '?'), '|', p.errorText, p.canceled ? '(canceled)' : '');
     } else if (m.method === 'Network.webSocketCreated') { counts.sockets++; say('  websocket opened', short(p.url));
@@ -138,7 +141,7 @@ async function main() {
   if (!live) return 2;
   await js(watch);
   await sleep(5000); await notes();
-  say('dashboard for 5 s: requests', counts.requests, '| most picture requests at once', pics.most);
+  say('dashboard for 5 s: requests', counts.requests, '| most requests to the device at once', calls.most, '| most picture requests at once', pics.most);
 
   const openArtwork = async () => {
     await js("document.querySelector('[data-view=artwork]').click()");
@@ -186,7 +189,7 @@ async function main() {
     await sleep(4000); await notes();
   }
   say('end: requests', counts.requests, '| answered', counts.ok, '| HTTP errors', counts.httpErrors, '| load failures', counts.loadFailures, '| websockets', counts.sockets,
-    '| most picture requests at once', pics.most, '| notices', seen, '| steps not ok', bad);
+    '| most requests to the device at once', calls.most, '| most picture requests at once', pics.most, '| notices', seen, '| steps not ok', bad);
   say('requests per path (method path: count), most first:');
   for (const [k, v] of [...perPath.entries()].sort((x, y) => y[1] - x[1]).slice(0, 45)) say('   ', String(v).padStart(4), k);
   // What the device counted meanwhile, when it says (the simulator has no heap figures).

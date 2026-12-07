@@ -690,9 +690,16 @@ coordinate system as the constant, the conversions keep no block, the place
 reads free 20,480 after the same looks and the buffer is made in it again
 when the access point goes off (largest block afterwards 51,192 / 57,336 /
 59,384 on the model; the board's plain access point cycle left 57,332).
-The firmware makes the main loop's exception record at start-up
+The firmware was to make the main loop's exception record at start-up
 (`std::uncaught_exceptions()` first thing in `setup()`), which the model
-cannot show: the board is to confirm it.
+cannot show. The board's `tasks` of 2026-12-07 showed that it did not: no
+task had a thread-local value after a start, and the image had no such
+call (the compiler leaves it out, its result not being used). The board
+runs above had no record in the place because nothing was refused on the
+main loop in them. Since REQ-CHAT-20261206-014 `espMakeExceptionRecord()`
+makes it, and the board's `tasks` right after a start shows it (key 1,
+value at 0x3ffb830c, in the heap's lowest region; shipped libraries,
+2026-12-07).
 `memory_line_drawings_go_through_an_access_point_cycle` checks that no
 conversion keeps a block (2-4 per conversion on e694f8e's application).
 

@@ -52,7 +52,10 @@ struct SvgReadOptions {
     std::function<double(const SvgFrame&)> onFrame;
     // Called for every stroke, in user units, transforms applied; false stops
     // the reading (readSvg then returns `stopped`, or Cancelled).
-    std::function<bool(const Stroke&)> onStroke;
+    // The stroke is the reader's own buffer and is dropped after the call:
+    // the receiver may change it in place (the pipeline moves it into the
+    // drawing's frame there instead of into a copy).
+    std::function<bool(Stroke&)> onStroke;
     size_t maxShapePoints = 20000;   // points of one shape held at a time
 };
 

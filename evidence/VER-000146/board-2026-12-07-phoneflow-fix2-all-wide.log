@@ -1,0 +1,282 @@
+== phoneflow fix2-all-wide 2026-12-07 01:28:57 | flash 4 MB, free heap 260344, largest block 110580 | storage: LittleFS mounted, 184320 of 1507328 bytes used | ready: free heap 166248, largest block 77812, min free 147748, loop stack never used 11264 of 16384, libraries all
+  task esp_timer        prio 22 core  0 stack never used 3600   (never used below 4,096 = the rebuilt libraries)
+  start (picture screen)             screen kiosk_picture modal 0 | heap free 109460 largest 77812 min 87736 | internal free 166256 largest 77812 min 144192 | failed allocations 0 (last 0 bytes)
+    > heapmap
+      heapmap: free 109800 largest 77812 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffae6e0-3ffb0000 6432 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 10240 bytes, from 3ffe05e4
+        free   4404 at 3ffe2de8
+      region 3ffe4350-40000000 113840 bytes
+        free   9024 at 3ffe46bc
+        ... 2 blocks, 23680 bytes, from 3ffe6a00
+        free  80244 at 3ffec688
+      region 3ffc3a40-3ffe0000 116160 bytes
+        ... 106 blocks, 41312 bytes, from 3ffc3dac
+        free   3204 at 3ffce0b4
+        ... 123 blocks, 54560 bytes, from 3ffced3c
+        free   2816 at 3ffdc448
+        ... 1 blocks, 5632 bytes, from 3ffdcf4c
+        free   6828 at 3ffde550
+      heapmap end: 15 entries
+  phone screen, access point on      screen kiosk_phone modal 0 | heap free 77900 largest 73716 min 69852 | internal free 134840 largest 77812 min 126308 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '16d0d6ce-91f7-4ff8-8db3-25918d676f77'.
+  PC joined                          screen kiosk_phone modal 0 | heap free 76928 largest 73716 min 69852 | internal free 133648 largest 73716 min 126308 | failed allocations 0 (last 0 bytes)
+-- browser: 1000004186,Gothic Cathedral,Elephant,Celtic Knot,Fern,Stone Bridge,1000004173
+    0.5 s  heap free 76928 largest 73716 min 69852 | 0 (last 0 bytes)
+  browser    0.8 open http://192.168.4.1/
+  browser    1.5   websocket opened ws://192.168.4.1/ws
+  browser    1.7 page is live (status connected)
+  browser    1.7   HTTP 404 GET /favicon.ico | Not found
+    2.5 s  heap free 57888 largest 55284 min 28636 | 0 (last 0 bytes)
+    4.5 s  heap free 63120 largest 59380 min 28636 | 0 (last 0 bytes)
+    6.5 s  heap free 70012 largest 61428 min 28636 | 0 (last 0 bytes)
+  browser    6.7 dashboard for 5 s: requests 44 thumbnail requests 32
+  browser    6.7 Artwork list: 32 pictures, thumbnails shown 32 of 32
+    8.6 s  heap free 70016 largest 61428 min 25928 | 0 (last 0 bytes)
+  browser    8.7 Convert on 1000004186 after 1.9 s -> converter shows it | 1000004186 | 
+   11.6 s  heap free 18168 largest 13300 min 16552 | 0 (last 0 bytes)
+   12.6 s  heap free 27460 largest 17396 min 14992 | 0 (last 0 bytes)
+   14.6 s  heap free 27508 largest 17396 min 14992 | 0 (last 0 bytes)
+   16.6 s  heap free 24972 largest 19444 min 14992 | 0 (last 0 bytes)
+   18.6 s  heap free 24196 largest 19444 min 14992 | 0 (last 0 bytes)
+   20.6 s  heap free 25048 largest 19444 min 14992 | 0 (last 0 bytes)
+   21.9 s  heap free 82108, largest 55284, min 71448, loop stack never used 10448 |heap free 82108, largest 55284, min 7144
+   22.6 s  heap free 25128 largest 19444 min 14992 | 0 (last 0 bytes)
+   24.7 s  heap free 23964 largest 19444 min 14992 | 0 (last 0 bytes)
+   26.7 s  heap free 24140 largest 17396 min 14992 | 0 (last 0 bytes)
+   28.7 s  heap free 73156 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   28.8 Generate drawing path on 1000004186 after 20.2 s -> planned | 4046 movements, 111832 units of line (141 joining strokes), about 30m 25s Memory is low: the picture was read at 104 x 104 px. Less detail: the free memory (17 KB) allowed line drawing tier 4
+   30.7 s  heap free 73156 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   31.8 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   32.7 s  heap free 63712 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   33.8 Convert on Gothic Cathedral after 1.9 s -> converter shows it | Gothic Cathedral | 
+   36.8 s  heap free 42776 largest 36852 min 14992 | 0 (last 0 bytes)
+   36.8 s  heap free 37476 largest 32756 min 14992 | 0 (last 0 bytes)
+   38.8 s  heap free 47100 largest 34804 min 14992 | 0 (last 0 bytes)
+   40.8 s  heap free 45572 largest 34804 min 14992 | 0 (last 0 bytes)
+   42.8 s  heap free 48568 largest 38900 min 14992 | 0 (last 0 bytes)
+   44.8 s  heap free 52432 largest 42996 min 14992 | 0 (last 0 bytes)
+   46.9 s  heap free 65308 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   47.8 Generate drawing path on Gothic Cathedral after 14.0 s -> planned | 10619 movements, 50905 units of line (746 joining strokes), about 20m 45s
+   48.9 s  heap free 73120 largest 42996 min 14992 | 0 (last 0 bytes)
+   50.9 s  heap free 73120 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   51.0 Artwork list: 32 pictures, thumbnails shown 17 of 32
+   52.9 s  heap free 69908 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   52.7 Convert on Elephant after 1.7 s -> converter shows it | Elephant | 
+   55.7 s  heap free 42752 largest 36852 min 14992 | 0 (last 0 bytes)
+   57.0 s  heap free 45480 largest 34804 min 14992 | 0 (last 0 bytes)
+   59.0 s  heap free 49272 largest 34804 min 14992 | 0 (last 0 bytes)
+   61.0 s  heap free 48568 largest 38900 min 14992 | 0 (last 0 bytes)
+   63.0 s  heap free 52468 largest 42996 min 14992 | 0 (last 0 bytes)
+   65.0 s  heap free 58748 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   65.8 Generate drawing path on Elephant after 13.0 s -> planned | 10740 movements, 66750 units of line (811 joining strokes), about 25m 21s
+   67.0 s  heap free 73120 largest 42996 min 14992 | 0 (last 0 bytes)
+   69.0 s  heap free 73120 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   68.8 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   71.0 s  heap free 69908 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   70.8 Convert on Celtic Knot after 1.9 s -> converter shows it | Celtic Knot | 
+   73.0 s  heap free 42580 largest 36852 min 14992 | 0 (last 0 bytes)
+   75.1 s  heap free 45508 largest 34804 min 14992 | 0 (last 0 bytes)
+   77.1 s  heap free 51464 largest 34804 min 14992 | 0 (last 0 bytes)
+   79.1 s  heap free 47100 largest 34804 min 14992 | 0 (last 0 bytes)
+   81.1 s  heap free 46032 largest 34804 min 14992 | 0 (last 0 bytes)
+   82.1 s  heap free 108580, largest 55284, min 71448, loop stack never used 10448 |heap free 108580, largest 55284, min 714
+   83.1 s  heap free 45532 largest 34804 min 14992 | 0 (last 0 bytes)
+   85.1 s  heap free 52456 largest 36852 min 14992 | 0 (last 0 bytes)
+   87.1 s  heap free 52444 largest 42996 min 14992 | 0 (last 0 bytes)
+   89.1 s  heap free 52480 largest 42996 min 14992 | 0 (last 0 bytes)
+   91.1 s  heap free 48428 largest 32756 min 14992 | 0 (last 0 bytes)
+  browser   92.6 Generate drawing path on Celtic Knot after 21.9 s -> planned | 22809 movements, 88773 units of line (173 joining strokes), about 37m 22s
+   93.1 s  heap free 73120 largest 42996 min 14992 | 0 (last 0 bytes)
+   95.2 s  heap free 73120 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   95.7 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   97.2 s  heap free 69912 largest 42996 min 14992 | 0 (last 0 bytes)
+  browser   97.8 Convert on Fern after 2.1 s -> converter shows it | Fern | 
+  100.7 s  heap free 42204 largest 38900 min 14992 | 0 (last 0 bytes)
+  101.4 s  heap free 57316 largest 45044 min 14992 | 0 (last 0 bytes)
+  103.2 s  heap free 68800 largest 59380 min 14104 | 0 (last 0 bytes)
+  browser  104.4 Generate drawing path on Fern after 6.6 s -> planned | 2565 movements, 11396 units of line (668 joining strokes), about 4m 3s
+  105.2 s  heap free 73112 largest 59380 min 14104 | 0 (last 0 bytes)
+  107.2 s  heap free 73112 largest 59380 min 14104 | 0 (last 0 bytes)
+  browser  107.4 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  109.2 s  heap free 69900 largest 59380 min 14104 | 0 (last 0 bytes)
+  browser  109.4 Convert on Stone Bridge after 1.9 s -> converter shows it | Stone Bridge | 
+  112.5 s  heap free 42720 largest 36852 min 14104 | 0 (last 0 bytes)
+  113.2 s  heap free 41152 largest 28660 min 14104 | 0 (last 0 bytes)
+  115.2 s  heap free 42720 largest 28660 min 14104 | 0 (last 0 bytes)
+  117.2 s  heap free 44896 largest 28660 min 14104 | 0 (last 0 bytes)
+  119.2 s  heap free 45028 largest 32756 min 14104 | 0 (last 0 bytes)
+  121.3 s  heap free 42812 largest 36852 min 14104 | 0 (last 0 bytes)
+  123.3 s  heap free 42688 largest 34804 min 14104 | 0 (last 0 bytes)
+  125.3 s  heap free 21176 largest 9716 min 14104 | 0 (last 0 bytes)
+  127.3 s  heap free 73112 largest 59380 min 14104 | 0 (last 0 bytes)
+  browser  127.3 Generate drawing path on Stone Bridge after 17.9 s -> planned | 14992 movements, 90366 units of line (291 joining strokes), about 34m 19s
+  129.3 s  heap free 73112 largest 59380 min 14104 | 0 (last 0 bytes)
+  browser  130.3 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  131.3 s  heap free 68824 largest 59380 min 14104 | 0 (last 0 bytes)
+  browser  132.2 Convert on 1000004173 after 1.9 s -> converter shows it | 1000004173 | 
+  134.6 s  heap free 17084 largest 12788 min 14104 | 0 (last 0 bytes)
+  135.3 s  heap free 21984 largest 16372 min 14104 | 0 (last 0 bytes)
+  137.3 s  heap free 24628 largest 18420 min 14104 | 0 (last 0 bytes)
+  139.3 s  heap free 26484 largest 18420 min 14104 | 0 (last 0 bytes)
+  141.4 s  heap free 26516 largest 18420 min 14104 | 0 (last 0 bytes)
+  142.1 s  heap free 81008, largest 55284, min 70560, loop stack never used 10448 |heap free 81008, largest 55284, min 7056
+  143.4 s  heap free 24048 largest 18420 min 14104 | 0 (last 0 bytes)
+  145.4 s  heap free 24048 largest 19444 min 14104 | 0 (last 0 bytes)
+  147.4 s  heap free 18660 largest 15348 min 14104 | 0 (last 0 bytes)
+  149.4 s  heap free 24080 largest 19444 min 14104 | 0 (last 0 bytes)
+  151.4 s  heap free 23984 largest 19444 min 14104 | 0 (last 0 bytes)
+  153.4 s  heap free 24080 largest 19444 min 14104 | 0 (last 0 bytes)
+  155.4 s  heap free 23904 largest 19444 min 14104 | 0 (last 0 bytes)
+  157.4 s  heap free 22628 largest 19444 min 14104 | 0 (last 0 bytes)
+  159.5 s  heap free 73156 largest 61428 min 14104 | 0 (last 0 bytes)
+  browser  160.3 Generate drawing path on 1000004173 after 28.0 s -> planned | 8004 movements, 160653 units of line (69 joining strokes), about 46m 57s Memory is low: the picture was read at 128 x 96 px. Less detail: the free memory (18 KB) allowed line drawing tier 4 o
+  161.5 s  heap free 73156 largest 61428 min 14104 | 0 (last 0 bytes)
+  163.5 s  heap free 73156 largest 61428 min 14104 | 0 (last 0 bytes)
+  browser  163.3 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  165.5 s  heap free 73156 largest 61428 min 14104 | 0 (last 0 bytes)
+  167.5 s  heap free 73156 largest 61428 min 14104 | 0 (last 0 bytes)
+  browser  167.3 end: requests 109 | thumbnail requests 32 | answered 108 | HTTP errors 1 | load failures 0 | websockets 1 | notices 0 | steps not ok 0
+  browser  167.3 requests per path (method path: count), most first:
+  browser  167.3       29 GET /api/v1/workspace
+  browser  167.3        9 GET /api/v1/artworks
+  browser  167.3        7 POST /api/v1/workspace/select
+  browser  167.3        7 POST /api/v1/workspace/convert
+  browser  167.3        7 GET /api/v1/workspace/preview/path.bin
+  browser  167.3        2 GET /api/v1/artworks/art-0011/image
+  browser  167.3        1 GET /
+  browser  167.3        1 GET /app.css
+  browser  167.3        1 GET /app.js
+  browser  167.3        1 GET /api/v1/device
+  browser  167.3        1 GET /favicon.ico
+  browser  167.3        1 GET /api/v1/conversion/params
+  browser  167.3        1 GET /api/v1/profiles
+  browser  167.3        1 GET /api/v1/status
+  browser  167.3        1 GET /api/v1/jobs
+  browser  167.3        1 GET /api/v1/artworks/art-0047/thumb
+  browser  167.3        1 GET /api/v1/history
+  browser  167.3        1 GET /api/v1/artworks/art-0038/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0036/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0030/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0028/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0027/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0026/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0025/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0024/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0023/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0022/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0021/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0020/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0019/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0018/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0017/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0016/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0015/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0014/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0013/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0012/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0011/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0010/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0009/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0008/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0007/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0006/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0005/thumb
+  browser  167.3        1 GET /api/v1/artworks/art-0004/thumb
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0[ 172.677] info  app      Picture read at 128x96 (room 12480, free heap 17844, largest block 12788)
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+      serial: main loop steps cut short for want of memory: 0; web server's task 0
+  browser exit 0; smallest 'largest block' seen while it ran: None
+  browser done, still joined         screen kiosk_phone modal 0 | heap free 75188 largest 65524 min 14104 | internal free 132204 largest 65524 min 70560 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 20804/18420  lines 19012/16372  route 17080/19444  plan 21172/19444  done 27060/19444
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 28 blocks, 35624 bytes, from 3ffe46bc | free   8712 at 3ffed254 | used   1664 at 3ffef460  abba1234 00000641 6572227b 69736976 3a226e6f 222c3532  "4...A...{"revision":25,"device":" | free  66840 at 3ffefae4 | region 3ffc3a40-3ffe0000 116160 bytes | heapmap end: 8 entries
+      diagnostics: errors 0 warnings 0, log entries 40
+  nmcli: left the access point (Connection 'sot-audit-test' (16d0d6ce-91f7-4ff8-8db3-25918d676f77) successfully deleted.)
+  back on the picture screen (AP off) screen kiosk_picture modal 0 | heap free 93304 largest 77812 min 8516 | internal free 150256 largest 77812 min 64972 | failed allocations 0 (last 0 bytes)
+      last conversion (lowest free/largest at end): frame 20804/18420  lines 19012/16372  route 17080/19444  plan 21172/19444  done 27060/19444
+== done (quick)
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

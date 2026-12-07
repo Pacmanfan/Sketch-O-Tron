@@ -72,11 +72,32 @@ SOT_NOINLINE Status vectorStrokes(const PipelineInput& in, int w, int h, std::ve
         set.ordered = f.asWritten;   // a route planned beforehand is drawn as written
         return 0.25 / s;             // curves within a quarter of a drawing unit
     };
-    Stroke mapped, piece;
-    opt.onStroke = [&](const Stroke& st) {
-        mapped.clear();
-        for (const Pt& p : st) mapped.emplace_back(static_cast<float>(p.x * s + ox), static_cast<float>(p.y * s + oy));
-        return clipStroke(mapped, static_cast<float>(w), static_cast<float>(h), piece, [&](const Stroke& k) { return set.store->add(k); });
+    // A stroke is moved into the working frame where it is, in the reader's
+    // own buffer, and one that lies inside the frame (nearly all do) goes to
+    // the store from there. Moved into a copy and cut into another, a shape
+    // of 500 points was held four times, 4 KB each in one block, and on the
+    // device with a phone's page open and the memory card mounted the heap
+    // had no block left for the third (REQ-CHAT-20261206-014). Only a
+    // stroke that leaves the frame is cut, into `piece`.
+    Stroke piece;
+    const float fw = static_cast<float>(w), fh = static_cast<float>(h);
+    opt.onStroke = [&](Stroke& st) {
+        bool inside = true;
+        for (Pt& p : st) {
+            p = Pt(static_cast<float>(p.x * s + ox), static_cast<float>(p.y * s + oy));
+            inside = inside && p.x >= 0 && p.x <= fw && p.y >= 0 && p.y <= fh;
+        }
+        if (!inside) return clipStroke(st, fw, fh, piece, [&](const Stroke& k) { return set.store->add(k); });
+        if (st.size() < 2) return true;
+        // What the cut gives for a stroke inside the frame, to the bit: each
+        // point after the first is its predecessor plus the step to it.
+        Pt before = st[0];
+        for (size_t i = 1; i < st.size(); i++) {
+            const Pt at = st[i];
+            st[i] = Pt(before.x + 1.0f * (at.x - before.x), before.y + 1.0f * (at.y - before.y));
+            before = at;
+        }
+        return set.store->add(st);
     };
     opt.maxShapePoints = in.limits.maxSvgShapePoints;
     Status st = readSvg(*in.vectorSource, opt);
@@ -248,21 +269,42 @@ SOT_NOINLINE Status lineDrawingSet(const PipelineInput& in, PipelineOutput& out,
 // stage; the conversion task's stack is 12,288 bytes (REQ-CHAT-20261206-009).
 
 // "frame" and "convert": the picture framed and adjusted into out.converted.
+// An SVG drawing's stored picture, framed as the drawing is (whole, centred): the "before" view.
+SOT_NOINLINE Status frameVectorView(const GrayImage& picture, const ConversionSettings& settings, double aspect, const ResourceLimits& limits, Converted& converted) {
+    ConversionSettings whole = settings;
+    for (const auto& kv : {std::make_pair(Param::CropX, 0), std::make_pair(Param::CropY, 0), std::make_pair(Param::CropW, 100),
+                           std::make_pair(Param::CropH, 100), std::make_pair(Param::Rotation, 0), std::make_pair(Param::Scale, 100)})
+        whole.set(kv.first, kv.second);
+    GrayImage working;
+    const Status st = frameImage(picture, whole, aspect, limits, working);
+    if (!st.ok()) return st;
+    converted = Converted();
+    converted.tone = std::move(working);
+    return Status::Ok();
+}
+
+// The view of an SVG drawing made last (PipelineInput::viewSource): the
+// picture is read now, framed and freed. Any failure leaves the view out.
+SOT_NOINLINE void lateView(const PipelineInput& in, PipelineOutput& out, double aspect) {
+    ResourceLimits limits = in.limits;
+    GrayImage picture;
+    Status st = in.viewSource(in.viewCtx, picture, limits.maxWorkingWidth);
+    if (st.ok() && picture.empty()) st = makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+    if (st.ok()) st = frameVectorView(picture, in.settings, aspect, limits, out.converted);
+    if (st.ok()) return;
+    out.converted = Converted();
+    out.viewMissing = true;
+    out.viewStatus = st;
+}
+
 template <typename Trace>
 SOT_NOINLINE Status frameStage(const PipelineInput& in, PipelineOutput& out, bool lines, double aspect, Trace& trace) {
     Status st;
     GrayImage working;   // released before the memory-hungry path stage (aspect: the area inside the margin)
-    if (in.vectorSource) {
-        // The drawing's stored picture, framed as the drawing is (whole, centred): the "before" view.
-        ConversionSettings whole = in.settings;
-        for (const auto& kv : {std::make_pair(Param::CropX, 0), std::make_pair(Param::CropY, 0), std::make_pair(Param::CropW, 100),
-                               std::make_pair(Param::CropH, 100), std::make_pair(Param::Rotation, 0), std::make_pair(Param::Scale, 100)})
-            whole.set(kv.first, kv.second);
-        st = frameImage(*in.source, whole, aspect, in.limits, working);
+    if (in.vectorSource || in.settings.algorithm() == Algorithm::Vector) {
+        st = frameVectorView(*in.source, in.settings, aspect, in.limits, out.converted);
         if (in.releaseSource) in.releaseSource->clear();
         if (!st.ok()) return st;
-        out.converted = Converted();
-        out.converted.tone = std::move(working);
     } else if (lines) {
         // The canvas: the framed, adjusted picture, always at the device's
         // widest working size; the lines are made from it after the framing.
@@ -326,14 +368,19 @@ SOT_NOINLINE Status planStage(const PipelineInput& in, PipelineOutput& out, std:
 }  // namespace
 
 Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
-    if (!in.source || in.source->empty()) return makeError(ErrorCode::InvalidArgument, "No image to convert");
+    const bool vector = in.vectorSource != nullptr || in.settings.algorithm() == Algorithm::Vector;
+    // An SVG drawing with a path whose view is made last (the device): the
+    // lines are read and planned with nothing of the view in memory.
+    const bool viewLast = vector && in.withPath && in.viewSource != nullptr;
+    if (!viewLast && (!in.source || in.source->empty())) return makeError(ErrorCode::InvalidArgument, "No image to convert");
     if (in.drawWidth <= 0 || in.drawHeight <= 0) return makeError(ErrorCode::InvalidArgument, "Invalid drawing dimensions");
-    if (in.settings.algorithm() == Algorithm::Vector && !in.vectorSource)
+    // The view alone (no path) needs no lines: the SVG is not read for it.
+    if (!in.vectorSource && in.withPath && in.settings.algorithm() == Algorithm::Vector)
         return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
     const bool lines = in.settings.algorithm() == Algorithm::LineDrawing && !in.vectorSource;
     const int m0 = std::max(in.margin, 0);
     const double aspect = static_cast<double>(std::max(in.drawWidth - 2 * m0, 1)) / std::max(in.drawHeight - 2 * m0, 1);
-    const int srcW = in.source->width(), srcH = in.source->height();   // before releaseSource frees it
+    const int srcW = viewLast ? 0 : in.source->width(), srcH = viewLast ? 0 : in.source->height();   // before releaseSource frees it
     const uint64_t t0 = in.clock ? in.clock->nowMs() : 0;
     auto trace = [&](const char* stage) {
         if (in.limits.stageMark) in.limits.stageMark(in.limits.stageMarkCtx, stage);
@@ -348,9 +395,13 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
         }
     } stageEnd{in.limits};
     Status st;
-    trace("frame");
-    st = frameStage(in, out, lines, aspect, trace);
-    if (!st.ok()) return st;
+    if (!viewLast) {
+        trace("frame");
+        st = frameStage(in, out, lines, aspect, trace);
+        if (!st.ok()) return st;
+    } else {
+        out.converted = Converted();
+    }
     const uint64_t t1 = in.clock ? in.clock->nowMs() : 0;
     out.convertMs = static_cast<double>(t1 - t0);
     if (!in.withPath) return Status::Ok();
@@ -368,6 +419,8 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
         workW = std::max(in.drawWidth - 2 * std::max(in.margin, 0), 1);
         workH = std::max(in.drawHeight - 2 * std::max(in.margin, 0), 1);
         st = vectorStrokes(in, workW, workH, sets, scratch);
+        // The SVG has been read to its end (or given up): nothing reads it again.
+        if (in.vectorRead) in.vectorRead(in.viewCtx);
     } else if (lines) {
         st = lineDrawingSet(in, out, scratch, srcW, srcH, aspect, workW, workH, sets, trace);
     } else {
@@ -381,8 +434,16 @@ Status runConversionPipeline(const PipelineInput& in, PipelineOutput& out) {
         out.stats.blankLength += out.route.paper / lineTiers()[static_cast<size_t>(out.lineTier - 1)].K;
         out.stats.bridges += static_cast<uint32_t>(out.route.bridges);
     }
-    trace("done");
     out.pathMs = in.clock ? static_cast<double>(in.clock->nowMs() - t1) : 0;
+    if (viewLast) {
+        // The strokes and the planner's memory are back; the view takes what is left.
+        sets.clear();
+        trace("view");
+        const uint64_t t2 = in.clock ? in.clock->nowMs() : 0;
+        lateView(in, out, aspect);
+        out.convertMs = in.clock ? static_cast<double>(in.clock->nowMs() - t2) : 0;
+    }
+    trace("done");
     return Status::Ok();
 }
 

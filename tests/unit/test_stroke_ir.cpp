@@ -113,6 +113,67 @@ TEST(stroke_ir_is_smaller_than_float_records) {
     CHECK(store.bytes() < 200ull * 112);                  // about two bytes a point
 }
 
+// A store on storage writes a stroke's record out as it is made: its buffer
+// never grows beyond its allowance and the room for a typical record, however
+// long the stroke (built whole in the buffer first, a stroke of 500 points
+// doubled the buffer in one block, which the device could not get with a
+// phone's page open; REQ-CHAT-20261206-014). The file is byte for byte what a
+// store in memory holds.
+TEST(stroke_ir_a_long_stroke_goes_to_storage_in_pieces_and_reads_back_the_same) {
+    std::vector<Stroke> strokes;
+    Stroke longOne;
+    for (int i = 0; i < 1000; i++) longOne.push_back(Pt(static_cast<float>((i * 37) % 500) + 0.125f * static_cast<float>(i % 8), static_cast<float>((i * 91) % 300)));
+    strokes.push_back(Stroke{Pt(1, 1), Pt(2, 2)});
+    strokes.push_back(longOne);
+    strokes.push_back(Stroke{Pt(5, 5)});
+    strokes.push_back(longOne);
+    strokes.push_back(Stroke{Pt(7, 7), Pt(8, 8), Pt(9, 9)});
+
+    StrokeStore memory;
+    memory.begin(nullptr, "", 0);
+    for (const auto& s : strokes) REQUIRE(memory.add(s));
+    REQUIRE_OK(memory.finish());
+
+    MemFileSystem fs;
+    StrokeStore spilled;
+    const size_t allowance = 2048;
+    spilled.begin(&fs, "/strokes.scratch", allowance);
+    const size_t room = spilled.bufferCapacity();
+    CHECK(room >= allowance && room <= allowance + 512);
+    for (const auto& s : strokes) {
+        REQUIRE(spilled.add(s));
+        CHECK_EQ(spilled.bufferCapacity(), room);   // never grown
+    }
+    REQUIRE_OK(spilled.finish());
+    REQUIRE_OK(spilled.verify());
+    CHECK_EQ(spilled.bytes(), memory.bytes());
+    CHECK_EQ(spilled.count(), memory.count());
+
+    StrokeStore::Reader a, b, la, lb;
+    REQUIRE_OK(memory.open(a));
+    REQUIRE_OK(spilled.open(b));
+    REQUIRE_OK(memory.open(la));
+    REQUIRE_OK(spilled.open(lb));
+    StrokeInfo ia, ib;
+    Stroke sa, sb;
+    size_t n = 0;
+    while (a.nextInfo(ia)) {
+        REQUIRE(b.nextInfo(ib));
+        CHECK_EQ(ia.count, ib.count);
+        REQUIRE(la.load(ia, sa));
+        REQUIRE(lb.load(ib, sb));
+        REQUIRE(sa.size() == sb.size());
+        for (size_t i = 0; i < sa.size(); i++) CHECK(sa[i].x == sb[i].x && sa[i].y == sb[i].y);
+        n++;
+    }
+    CHECK(!b.nextInfo(ib));
+    CHECK_EQ(n, strokes.size());
+    // The file itself is the memory store's bytes.
+    std::string file;
+    REQUIRE_OK(fs.readFile("/strokes.scratch", file, 1u << 20));
+    CHECK_EQ(file.size(), static_cast<size_t>(memory.bytes()));
+}
+
 TEST(stroke_ir_single_points_heads_and_random_access) {
     StrokeStore store;
     store.begin(nullptr, "", 0);

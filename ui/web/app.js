@@ -13,15 +13,79 @@ const session = (() => {
 })();
 const state = {status: null, device: null, schema: null, profiles: [], ws: null, view: 'dashboard', mode: 'after', path: null, pathDims: [560, 400], settings: null, wsRev: -1, noticeSeq: -1};
 
-async function api(method, path, body, raw) {
-  const opt = {method, headers: {'X-SOT-Session': session}};
-  if (body !== undefined) opt.body = (body instanceof Blob || body instanceof ArrayBuffer) ? body : JSON.stringify(body);
-  const r = await fetch(API + path, opt);
-  if (raw && r.ok) return r;
-  let j = null;
-  try { j = await r.json(); } catch (e) { /* not JSON */ }
-  if (!r.ok) throw new Error(j && j.error ? j.error.message : 'Request failed (' + r.status + ')');
-  return j;
+// ---- one request at a time -----------------------------------------------------------------
+// The device answers one request at a time and holds each answer in memory
+// until it is sent. A page that asks for several things at once (the lists,
+// the workspace and the settings when it opens, on a browser's six
+// connections) has all those answers in the device's memory together: on the
+// board the page's opening took the free memory to 2 KB and the job list was
+// refused (REQ-CHAT-20261206-014). So every request of this page waits its
+// turn here, the pictures included; what the person asked for (anything that
+// is not a GET) goes before what the page loads for itself, and the
+// thumbnails come last: they are read from the memory card, whose buffers
+// (19 KB with the libraries the firmware is built with today) are then
+// held for seconds, and with those taken the board had no memory left for
+// a list still on its way (the history was refused at the page's opening).
+//
+// While the device prepares a picture it needs its memory for that: with
+// those libraries the artwork list (10 KB in one block) was refused three
+// times during a line drawing and the page said "Not enough memory to serve
+// this request" although nothing was wrong, and what the list took before
+// it was refused was taken from the picture. So what the page loads for
+// itself waits until the status says the picture is done (onStatus goes on
+// with the line). What the person asked for does not wait, and neither does
+// the status asked for when the WebSocket is down: that is how the page
+// learns that the picture is done.
+const line = {busy: false, first: [], rest: [], last: []};
+let holdUntil = 0;   // a conversion was accepted a moment ago: the status has not said so yet
+const preparing = () => !!(state.status && state.status.workspace.processing) || Date.now() < holdUntil;
+function inTurn(fn, when) {
+  return new Promise((res, rej) => { (line[when] || line.rest).push({fn, res, rej}); turn(); });
+}
+async function turn() {
+  if (line.busy) return;
+  const t = line.first.shift() || (preparing() ? null : line.rest.shift() || line.last.shift());
+  if (!t) return;
+  line.busy = true;
+  try { t.res(await t.fn()); } catch (e) { t.rej(e); }
+  line.busy = false;
+  turn();
+}
+// An answer that does not come in 30 s is given up, so that one lost answer
+// cannot hold every request behind it.
+// "No memory for this at the moment" (507) to something the page reads for
+// itself is not the person's business yet: what the device was sending has
+// gone a moment later. The page waits, with the line standing still, and
+// asks again, twice at most; only then is the device's message shown. A
+// command (anything that is not a GET) is never sent twice.
+const kAgainMs = [800, 1600];
+const pause = (ms) => new Promise((res) => setTimeout(res, ms));
+function api(method, path, body, raw) {
+  return inTurn(async () => {
+    for (let again = 0; ; again++) {
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 30000);
+      try {
+        const opt = {method, headers: {'X-SOT-Session': session}, signal: stop.signal};
+        if (body !== undefined) opt.body = (body instanceof Blob || body instanceof ArrayBuffer) ? body : JSON.stringify(body);
+        let r;
+        try { r = await fetch(API + path, opt); } catch (e) { throw new Error(stop.signal.aborted ? 'The device did not answer' : e.message); }
+        if (raw && r.ok) {
+          // Read to its end before the next request is sent.
+          const type = r.headers.get('Content-Type') || '', buf = await r.arrayBuffer();
+          return {arrayBuffer: async () => buf, blob: async () => new Blob([buf], {type})};
+        }
+        let j = null;
+        try { j = await r.json(); } catch (e) { /* not JSON */ }
+        if (r.status === 507 && method === 'GET' && again < kAgainMs.length) {
+          await pause(kAgainMs[again]);
+          continue;
+        }
+        if (!r.ok) throw new Error(j && j.error ? j.error.message : 'Request failed (' + r.status + ')');
+        return j;
+      } finally { clearTimeout(timer); }
+    }
+  }, method !== 'GET' || path === '/status' ? 'first' : 'rest');
 }
 function notify(text, level) {
   const n = $('notice');
@@ -35,13 +99,14 @@ const dur = (s) => { s = Math.round(s || 0); return s >= 3600 ? Math.floor(s / 3
 const bytes = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B';
 const kv = (pairs) => pairs.map(([k, v]) => '<div class="k">' + esc(k) + '</div><div>' + esc(v) + '</div>').join('');
 
-// ---- pictures from the device: one at a time ----------------------------------------------
+// ---- pictures from the device: one at a time, and none during a conversion -----------------
 // A browser asks for all the pictures of a page at once, on six connections.
 // The device has room for one answer at a time: the artwork list's 32
 // thumbnails took 46 KB of its 81 KB free within three seconds of the page
 // opening, and left its memory in pieces for the rest of the session
 // (REQ-CHAT-20261206-014). So every picture is asked for through this queue,
-// one after another, and none while the device prepares a picture (it needs
+// one after another and each in its turn among the page's other requests
+// (inTurn), and none while the device prepares a picture (it needs
 // its memory for that; the queue goes on with the status that ends it).
 const pics = {queue: [], busy: false};
 function later(task) { pics.queue.push(task); nextPic(); }
@@ -60,12 +125,12 @@ function loadPics(root) {
   root.querySelectorAll('img[data-src]').forEach((el) => {
     const src = el.dataset.src;
     el.removeAttribute('data-src');
-    later(() => new Promise((res) => {
+    later(() => inTurn(() => new Promise((res) => {
       if (!el.isConnected) return res();
       const t = setTimeout(res, 20000);
       el.onload = el.onerror = () => { clearTimeout(t); res(); };
       el.src = src;
-    }));
+    }), 'last'));
   });
 }
 
@@ -106,6 +171,7 @@ function onStatus(s) {
   renderJob();
   renderPosition();
   nextPic();
+  turn();   // what waited for a picture to be done
   $('progress').classList.toggle('hidden', !s.workspace.processing);
   $('progress').firstElementChild.style.width = s.workspace.percent + '%';
   $('doCancel').classList.toggle('hidden', !s.workspace.processing);
@@ -374,8 +440,12 @@ $('algorithm').onchange = () => {
 };
 $('style').onchange = () => putSettings({style: +$('style').value, name: 'Custom'});
 $('profile').onchange = run(async () => { if ($('profile').value !== 'Custom') { await api('POST', '/workspace/profile', {name: $('profile').value}); await refreshWorkspace(); } });
-$('doPreview').onclick = run(async () => { state.mode = 'after'; await api('POST', '/workspace/convert', {path: false}); });
-$('doPath').onclick = run(async () => { state.mode = 'path'; $('pathPos').value = 1000; await api('POST', '/workspace/convert', {path: true}); });
+// The device prepares the picture from the moment it has accepted this:
+// the page's own requests wait from then on, for the second in which the
+// next status arrives, and after that for as long as the status says so.
+const convert = async (path) => { await api('POST', '/workspace/convert', {path}); holdUntil = Date.now() + 1000; setTimeout(turn, 1050); };
+$('doPreview').onclick = run(async () => { state.mode = 'after'; await convert(false); });
+$('doPath').onclick = run(async () => { state.mode = 'path'; $('pathPos').value = 1000; await convert(true); });
 $('doCancel').onclick = run(() => api('POST', '/workspace/cancel', {}));
 $('saveConv').onclick = run(async () => { await api('POST', '/workspace/save', {}); notify('Conversion settings saved with the artwork', 'info'); loadArtwork(); });
 $('saveJob').onclick = run(async () => { const body = {}; if ($('jobName').value) body.name = $('jobName').value; await api('POST', '/jobs', body); await refreshWorkspace(); loadJobs(); });

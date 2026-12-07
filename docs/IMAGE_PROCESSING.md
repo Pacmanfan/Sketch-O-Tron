@@ -55,7 +55,8 @@ command-line tool and the regression suite.
 Stage names reported through the optional trace callback are `frame`, `convert`, `strokes`, `plan`, `estimate`,
 `done` (with a path sink the estimate is part of `plan` and `estimate` is not reported). The line drawing
 (`line_drawing`, section 6) reports `frame`, `lines` (stages A-C), `route`, `plan`, `done` instead: it has no
-`convert` stage and makes its strokes in `lines` and `route`. With `withPath = false` the
+`convert` stage and makes its strokes in `lines` and `route`. A picture's own SVG lines (`vector`, section 6) with
+the view made last report `strokes`, `plan`, `estimate`, `view`, `done`. With `withPath = false` the
 pipeline stops after `convert`. The working image is moved into the result as
 `tone` (no copy), and an optional `releaseSource` image is freed as soon as framing has run. Progress is reported as a
 percentage and a cancel flag; a cancelled stage returns `Cancelled`.
@@ -244,6 +245,19 @@ order and direction, joined end to start, so the route planned on the PC is kept
 with no line inside its frame is `InvalidArgument` ("The SVG has no lines to draw"). The "before" preview is the stored
 picture framed whole. Every other algorithm converts an SVG artwork's stored picture like any picture, so a look that
 fills dark areas may find nothing to draw in its one-pixel lines.
+
+The reader holds the points of one shape at a time in one buffer, kept from shape to shape (the largest so far), so a
+block for them is asked of the heap once and not for every shape. Each stroke is moved into the drawing's frame in that buffer and stored from there
+(`SvgReadOptions::onStroke` may change the stroke it is given); only a stroke that leaves the frame is cut into a second
+buffer. The store writes a stroke's record as it is made, in pieces, so its write buffer keeps its size whatever the
+stroke's length. The lines do not depend on the picture: the pipeline takes the view either first, from a picture
+given to it (the simulator and the tools), or last, from a picture it asks for once the route is planned
+(`PipelineInput::viewSource`; the device, REQ-CHAT-20261206-014, ADR-000229). On the device the SVG is closed as soon as
+it has been read (`PipelineInput::vectorRead`) and the memory card's buffers are given back before the route is planned;
+the picture behind the lines is then read from the internal store to fit what is free, and when it has no room the
+conversion ends with its path and without the previews (`PipelineOutput::viewMissing`; the workspace's note says
+"Memory is low: the picture behind the lines is not shown."). The path is the same in either order, point for point.
+With `withPath = false` only the view is made and the SVG is not opened.
 
 **Threshold.** A pixel is a mark when `tone < threshold`.
 

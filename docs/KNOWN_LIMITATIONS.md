@@ -295,40 +295,58 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Software limitations
 
-* **A picture's own lines (SVG) with a phone joined, on the shipped
-  libraries.** A conversion that draws a picture's SVG reads the SVG from
-  the memory card as the path is planned, so the card stays mounted for its
-  whole length, and with the libraries the firmware is built with today the
-  mount is one block of 18.7 KB. Beside the conversion task's 12.3 KB stack
-  and the Wi-Fi that leaves the planning too little: on the model of the
-  device heap such a conversion with the access point on ended for want of
-  memory in two of three runs in a row on a whole heap, and in every run on
-  the heap in pieces of the board's browser session
-  (`memory_svg_lines_that_end_for_want_of_memory_say_what_to_do`,
-  `memory_the_pages_picture_is_answered_with_a_browser_joined`).
-  It then says "Not enough memory to plan this drawing. The Wi-Fi takes
-  part of it: prepare the picture at the device with the Wi-Fi off, or
-  switch the device off and on." and nothing is tried again. The other
-  looks, the picture itself on the page and on the touchscreen, and the
-  gallery's copy are not affected (REQ-CHAT-20261206-014, ADR-000229). The
-  rebuilt libraries (ADR-000225, not the device's firmware yet) make the
-  mount 2.8 KB; on the model the same conversions then work. Copying the
-  SVG to the internal store first is not an option: the gallery's line
-  drawings are up to 732 KB.
-* **After a browser has used the page the heap can stay in pieces until the
-  device restarts.** On the board of 2026-12-06 one browser session left the
-  largest free block at 28.7 KB (shipped libraries) or 36.9 KB (rebuilt) for
-  the rest of the boot, where a start leaves 57 to 82 KB. The blocks that
-  were found in the middle are no longer made there (the thumbnail read
-  last, the conversion's message, the notice's text; ADR-000229), and the
-  page no longer asks for everything at once. Two small blocks of the C
-  library (`rand()`'s state, 24 bytes each) were also there; whose they are
-  is not known, they are made early for the two tasks the firmware can
-  reach. Whether a session now leaves the heap whole is to be read on the
-  board (`tests/web/phone_session.mjs`, then `heap` and `heapmap`). A
-  client other than the device's own page that asks for many things at once
-  can still use the heap up for that moment; requests are then refused with
-  `507`, one by one, not retried.
+* **With a phone's page open, the libraries the firmware is built with today
+  leave little memory.** On the board of 2026-12-07 five sessions of a
+  browser opened the page and planned both test pictures' own SVG lines
+  from it with no request refused: the page asks for one thing at a time
+  and for its thumbnails last, the SVG is read first, the card's buffers
+  are given back before the route is planned, and the picture behind the
+  lines is made last, smaller or not at all ("Memory is low: the picture
+  behind the lines is not shown."). The free memory went down to 7 to 10 KB
+  while the page opened and, in four of the five sessions, to 4.3 to 4.8 KB
+  while an SVG was read, where the radio could not get its 2.3 KB for two
+  to nine received frames (they were sent again; nothing showed on the
+  page). In a session of seven pictures one after another the sixth, a
+  larger drawing of the gallery, ended for want of memory; the rebuilt
+  libraries planned all seven. While the device prepares a picture the
+  page loads nothing for itself (a list asked for then was refused and
+  shown as an error; **the change is not run on the board yet**), and when
+  a list is refused for the moment the page asks again by itself, twice,
+  before it shows the device's message. A
+  conversion that does run out says "Not enough memory to plan this
+  drawing. The Wi-Fi takes part of it: prepare the picture at the device
+  with the Wi-Fi off, or switch the device off and on.", and nothing is
+  tried again (REQ-CHAT-20261206-014, ADR-000229). With the rebuilt
+  libraries (ADR-000225, not the device's firmware yet) a session had no
+  refusal either and never less than 15.7 KB free. Copying the SVG to the
+  internal store first is not an option: the gallery's line drawings are up
+  to 732 KB.
+* **Right after the access point is switched off the largest free block can
+  be 35 to 49 KB instead of 51 KB, until the Picture screen is made the
+  next time,** with the libraries the firmware is built with today (73.7
+  instead of 77.8 KB with the rebuilt ones): the screen's buffer is made
+  at that moment above its usual place (the board of 2026-12-07). What kept
+  the heap in two parts until a restart is gone: the thumbnail read last,
+  the conversion's message and the notice's text have their room from the
+  start, `rand()` keeps nothing per task, and the main loop's exception
+  record is made at the start (the board's `tasks` shows it there since
+  2026-12-07; until then the record was made at the main loop's first
+  refused allocation, wherever the heap had room at that moment, and after
+  such a session the largest block was 36.9 KB). The web server's task
+  still gets its own record at its first exception; none was seen in any
+  run. A client
+  other than the device's own page that asks for many things at once can
+  still use the heap up for that moment; requests are then refused with
+  `507`, one by one, not retried by the device, and a request that cannot
+  even be refused has its connection closed.
+* **A failed allocation inside the web server's library, on its own task and
+  outside the firmware's handlers, still ends the firmware.** The library
+  allocates with plain `new` and catches nothing. The firmware's own steps
+  and handlers each catch a lack of memory now (the board restarted once in
+  eight browser sessions of the first attempt with 1 to 3 KB free; why was
+  not captured; none in the sessions since), and the page asks for one
+  thing at a time, which is what keeps the heap away from there; a new
+  connection accepted with nothing free is not covered.
 
 * **The phone screen's join code comes back late when a phone leaves
   silently.** The simple mode's phone screen shows the code that joins the
@@ -383,7 +401,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
   the access point was on (the conversion's note, the path's scratch file
   name, the job header's coordinate system) and the main loop's C++
   exception record (24 bytes, made with its first caught lack of memory).
-  Those are now made once at start-up or kept in place, and the board
+  Those are now made once at start-up or kept in place (the exception
+  record only since REQ-CHAT-20261206-014: f2023eb's line for it made
+  nothing, and its runs had no caught lack of memory), and the board
   confirmed it (f2023eb, `tmp/memtest/apcycle-f2023eb.log`): after Lines,
   Pattern and Lines with the access point on the place still read free
   20,480 bytes, the buffer was made in it again (largest block 55,284 from

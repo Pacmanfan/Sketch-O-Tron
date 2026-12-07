@@ -85,6 +85,8 @@ const size_t kScratchSlack = 1024;
 // A conversion that found no block for its picture, however small: said
 // with what the person can do (finishProcessing).
 const char* const kNoRoomForPicture = "Not enough memory to load the image";
+// An SVG's lines planned where the memory had no room for the picture behind them.
+const char* const kNoViewNote = "Memory is low: the picture behind the lines is not shown.";
 // Room for a text that is kept until the next one of its kind (the
 // conversion's message, the notice), made once at start-up; a longer text is
 // cut to it.
@@ -123,6 +125,7 @@ struct Application::ProcessResult {
     bool park = false;   // the images are parked on the internal store at the end (the device)
     bool wifi = false;   // the network was on when it started: the heap keeps kWifiHeapKeep more
     bool network = false;   // the access point was on when it started, whatever the look (the SVG look's picture leaves it its share)
+    bool viewMissing = false;   // an SVG's lines planned without the picture behind them: the path stands alone
     int wantedWidth = 0;
     int sourceW = 0, sourceH = 0;   // the stored picture's size (the arena's sizing)
     uint64_t pathStorage = 0;       // what the path's scratch file may take
@@ -183,6 +186,12 @@ void Application::resetWorkspace() {
     convertedNote.clear();
     ws_.note.swap(note);
     ws_.converted.note.swap(convertedNote);
+    // The last conversion's result was that workspace's. Left standing it was
+    // shown under the next picture's name as soon as that one was chosen:
+    // "Not enough memory to plan this drawing" for a picture nobody had
+    // tried yet (REQ-CHAT-20261206-014).
+    processingStatus_.code = ErrorCode::Ok;
+    processingStatus_.message.clear();   // its room stays (keepText)
 }
 
 void Application::clearConverted() {
@@ -764,13 +773,19 @@ Status Application::startProcessing(bool withPath) {
     }
     if (!st.ok()) return st;
     if (ws_.settings.algorithm() == Algorithm::Vector) {
-        // The SVG is read as the drawing is planned. Its open stream keeps a
-        // memory card mounted until then (relax() below leaves it): an SVG
-        // conversion has no working image, so the card's buffers fit.
+        // The SVG is read at the start of the conversion, into the strokes'
+        // scratch storage. Its open stream keeps a memory card mounted
+        // until then (relax() below leaves it); the conversion's task closes
+        // it when it has been read, before the path is planned.
         const ArtworkMeta* am = library_.find(ws_.artworkId);
         if (!am || !am->isVector()) return makeError(ErrorCode::InvalidArgument, "This picture has no lines of its own (SVG): choose another look");
-        job->vector = library_.openOriginal(ws_.artworkId);
-        if (!job->vector) return makeError(ErrorCode::IoError, "The SVG of the picture could not be read");
+        // The view alone needs no lines: without a path the SVG is not
+        // opened, and the card's buffers are not held for it (18.7 KB with
+        // the shipped libraries, which the view's picture then has).
+        if (withPath) {
+            job->vector = library_.openOriginal(ws_.artworkId);
+            if (!job->vector) return makeError(ErrorCode::IoError, "The SVG of the picture could not be read");
+        }
     }
     // Nothing more is read from the artwork store until the result is saved:
     // a memory card can give its buffers back to the conversion. Scratch
@@ -867,6 +882,46 @@ std::string Application::lowerWorkingWidth(ProcessResult& job, const MemoryInfo&
 }
 
 void Application::processEntry(void* ctx) { static_cast<Application*>(ctx)->runProcessing(); }
+
+// The picture behind a picture's own SVG lines, on the device: it gives the
+// "before" view only. The canvas it is framed into has a fixed size and is
+// held with it for a moment, so the canvas's room is held first (when a
+// block has it) and the picture takes what is left: whole where a block
+// holds it while the heap keeps kFrameHeapKeep and, with the Wi-Fi on, the
+// network's share, and smaller when no block does. The lines drawn are the
+// SVG's: a smaller picture is logged and is no loss of detail to put in the
+// note. The view is framed at the full working width where the heap is
+// above the low-memory threshold and a block holds its canvas, else at the
+// reduced width, as the other looks' working image is (18 KB at the full
+// width, 9 KB at the reduced one; the lines are planned in drawing units
+// and do not depend on it). Without a block for the canvas or room for a
+// picture it is refused here, before anything is asked of the heap.
+Status Application::readViewPicture(ProcessResult& r, GrayImage& picture, int& maxWorkingWidth) {
+    size_t canvas = canvasBytesFor(r, maxWorkingWidth);
+    const MemoryInfo m0 = p_.system->memory();
+    if (((r.limits.lowMemoryThreshold && m0.freeHeap < r.limits.lowMemoryThreshold) || m0.largestBlock < canvas + kScratchSlack) &&
+        r.limits.lowMemoryWorkingWidth > 0 && r.limits.lowMemoryWorkingWidth < maxWorkingWidth) {
+        maxWorkingWidth = r.limits.lowMemoryWorkingWidth;
+        canvas = canvasBytesFor(r, maxWorkingWidth);
+        log_.logf(LogLevel::Debug, "app", "The view behind the lines is made %d px wide (free heap %u, largest block %u)", maxWorkingWidth,
+                  static_cast<unsigned>(m0.freeHeap), static_cast<unsigned>(m0.largestBlock));
+    }
+    void* canvasRoom = p_.system->memory().largestBlock >= canvas + kScratchSlack ? std::malloc(canvas) : nullptr;
+    const MemoryInfo mi = p_.system->memory();
+    const size_t keep = kFrameHeapKeep + (r.network ? kWifiHeapKeep : 0);
+    const size_t fit = std::min<size_t>(mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0, mi.freeHeap > keep ? mi.freeHeap - keep : 0);
+    size_t room = fit;
+    bool reduced = false;
+    Status st;
+    if (!canvasRoom) st = makeError(ErrorCode::OutOfMemory, "");
+    else st = readGrayFileFitting(*p_.fs, r.sourceFile, [](void* bytes) { return *static_cast<size_t*>(bytes); }, &room, picture, &reduced);
+    std::free(canvasRoom);
+    if (st.ok() && reduced)
+        log_.logf(LogLevel::Info, "app", "Picture read at %dx%d for the view behind the lines (room %u, free heap %u, largest block %u)", picture.width(),
+                  picture.height(), static_cast<unsigned>(fit), static_cast<unsigned>(mi.freeHeap), static_cast<unsigned>(mi.largestBlock));
+    if (st.code == ErrorCode::OutOfMemory) st = makeError(ErrorCode::OutOfMemory, kNoRoomForPicture);
+    return st;
+}
 
 void Application::runProcessing() {
     ProcessResult& r = *pending_;
@@ -969,55 +1024,42 @@ void Application::runProcessing() {
                 if ((withArena || attempt == 2) && r.status.code == ErrorCode::OutOfMemory) continue;
                 break;
             }
-        } else if (r.source.empty() && !r.sourceFile.empty()) {
-            // A picture's own SVG lines on the device: the picture gives the
-            // "before" view only. The canvas it is framed into has a fixed
-            // size and is held with it for a moment, so the canvas's room is
-            // held first (when a block has it) and the picture takes what is
-            // left: whole where a block holds it while the heap keeps
-            // kFrameHeapKeep and, with the Wi-Fi on, the network's share,
-            // and smaller when no block does. The lines drawn are the
-            // SVG's: a smaller picture is logged and is no loss of detail
-            // to put in the note.
-            // The view is framed at the full working width where the heap
-            // is above the low-memory threshold and a block holds its
-            // canvas, else at the reduced width, as the other looks'
-            // working image is (the canvas stays until the path is planned:
-            // 18 KB at the full width, 9 KB at the reduced one, which a
-            // heap with the Wi-Fi on does not have beside the planning; the
-            // lines are planned in drawing units and do not depend on it).
-            // Without a block for either the conversion ends here with the
-            // message that says what to do, before anything is refused.
-            size_t canvas = canvasBytesFor(r, r.limits.maxWorkingWidth);
-            const MemoryInfo m0 = p_.system->memory();
-            if (((r.limits.lowMemoryThreshold && m0.freeHeap < r.limits.lowMemoryThreshold) || m0.largestBlock < canvas + kScratchSlack) &&
-                r.limits.lowMemoryWorkingWidth > 0 && r.limits.lowMemoryWorkingWidth < r.limits.maxWorkingWidth) {
-                r.limits.maxWorkingWidth = r.limits.lowMemoryWorkingWidth;
-                canvas = canvasBytesFor(r, r.limits.maxWorkingWidth);
-                log_.logf(LogLevel::Debug, "app", "The view behind the lines is made %d px wide (free heap %u, largest block %u)", r.limits.maxWorkingWidth,
-                          static_cast<unsigned>(m0.freeHeap), static_cast<unsigned>(m0.largestBlock));
-            }
-            void* canvasRoom = p_.system->memory().largestBlock >= canvas + kScratchSlack ? std::malloc(canvas) : nullptr;
-            const MemoryInfo mi = p_.system->memory();
-            const size_t keep = kFrameHeapKeep + (r.network ? kWifiHeapKeep : 0);
-            const size_t fit = std::min<size_t>(mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0, mi.freeHeap > keep ? mi.freeHeap - keep : 0);
-            size_t room = fit;
-            bool reduced = false;
-            if (!canvasRoom) r.status = makeError(ErrorCode::OutOfMemory, "");
-            else r.status = readGrayFileFitting(*p_.fs, r.sourceFile, [](void* bytes) { return *static_cast<size_t*>(bytes); }, &room, r.source, &reduced);
-            std::free(canvasRoom);
-            if (r.status.ok() && reduced)
-                log_.logf(LogLevel::Info, "app", "Picture read at %dx%d for the view behind the lines (room %u, free heap %u, largest block %u)", r.source.width(),
-                          r.source.height(), static_cast<unsigned>(fit), static_cast<unsigned>(mi.freeHeap), static_cast<unsigned>(mi.largestBlock));
-            if (!r.status.ok()) {
-                if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, kNoRoomForPicture);
-                break;
-            }
+        } else if (r.source.empty() && !r.sourceFile.empty() && !r.withPath) {
+            // A picture's own SVG lines on the device, the view alone (no
+            // path): the picture is the "before" view and is read now.
+            r.status = readViewPicture(r, r.source, r.limits.maxWorkingWidth);
+            if (!r.status.ok()) break;
         }
+        // With a path the same picture is read last (lateView below): the
+        // lines are read and planned first, with nothing of the view in
+        // memory, and the SVG is closed as soon as it has been read, which
+        // gives a memory card's buffers back before the planning. On the
+        // board, with a phone's page open and the shipped libraries, 19.7 KB
+        // were free when this task had its stack and the card was mounted;
+        // the view's canvas and picture were asked of that first, and the
+        // conversion ended there (tmp/phonemem/phoneflow-fix1-stock-b.log,
+        // REQ-CHAT-20261206-014).
+        struct LateView {
+            Application* self;
+            ProcessResult* r;
+        } lateView{this, &r};
+        const bool viewLast = r.source.empty() && !r.sourceFile.empty() && r.withPath && r.vector;
         PipelineInput in;
         in.source = &r.source;
         in.releaseSource = &r.source;
         in.vectorSource = r.vector.get();
+        if (viewLast) {
+            in.viewCtx = &lateView;
+            in.viewSource = [](void* ctx, GrayImage& picture, int& maxWorkingWidth) {
+                LateView* v = static_cast<LateView*>(ctx);
+                return v->self->readViewPicture(*v->r, picture, maxWorkingWidth);
+            };
+            in.vectorRead = [](void* ctx) {
+                LateView* v = static_cast<LateView*>(ctx);
+                v->r->vector.reset();               // closed: nothing reads the SVG again
+                v->self->p_.contentFs()->relax();   // a memory card gives its buffers back now
+            };
+        }
         in.settings = r.settings;
         in.withPath = r.withPath;
         in.drawWidth = r.drawWidth;
@@ -1045,6 +1087,13 @@ void Application::runProcessing() {
         SOT_GUARD_END(r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory for this conversion; lower the detail level or the density"))
         r.source.clear();
         if (r.status.ok() && r.withPath) r.status = r.path.finish();
+        if (r.status.ok() && out.viewMissing) {
+            r.viewMissing = true;
+            memoryNote += std::string(memoryNote.empty() ? "" : " ") + kNoViewNote;
+            const MemoryInfo mi = p_.system->memory();
+            log_.logf(LogLevel::Info, "app", "The picture behind the lines is left out: %s (free heap %u, largest block %u)", out.viewStatus.message.c_str(),
+                      static_cast<unsigned>(mi.freeHeap), static_cast<unsigned>(mi.largestBlock));
+        }
         if ((withArena || attempt == 2) && r.status.code == ErrorCode::OutOfMemory && !r.progress->cancelled()) {
             out.converted = Converted();   // out of the arena before it goes
             r.path.clear();
@@ -1121,7 +1170,10 @@ void Application::finishProcessing() {
         if (!ws_.note.empty()) ws_.note += ' ';
         ws_.note += r->note;
     }
-    ws_.hasConversion = true;
+    // Without the view (an SVG's lines planned in a memory that had no room
+    // for the picture behind them) the path stands alone, as it does when
+    // the previews had to go (releaseScratch).
+    ws_.hasConversion = !r->viewMissing;
     ws_.convertMs = r->convertMs;
     ws_.drawWidth = r->drawWidth;
     ws_.drawHeight = r->drawHeight;
