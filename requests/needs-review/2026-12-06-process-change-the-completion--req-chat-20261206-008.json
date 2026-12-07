@@ -1,0 +1,167 @@
+{
+  "request_id": "REQ-CHAT-20261206-008",
+  "source": "chat",
+  "type": "PROCESS-CHANGE",
+  "priority": "NORMAL",
+  "created": "2026-12-06T19:18:30-05:00",
+  "created_utc": "2026-12-07T00:18:30+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Process change: the completion gate's rule about linked failed test runs. Owner, 2026-12-06, answering the coordinator. The coordinator wrote: 'One decision: four old tickets can't close (V1 wiring diagram, dev setup, touch calibration, V3). Their tests pass today, but an old failed run stays linked to each and the gate counts it forever. Options: Change the gate rule so an old failed run stops counting once a later full run passes on the current code. This is my recommendation; an agent drafts the wording and you approve it, as with ADR-000222. Waive each ticket. Leave them open.' The owner answered: 'go ahead and change the gate rule'. Change scripts/completion_gate.py and its requirement so that a linked test run classified FAIL no longer fails the gate once a later request-scoped run of the same or a higher tier has passed on the request's current code; a failed run with no later pass still fails the gate, and a request whose code changed after its latest linked run still fails it. The tickets concerned: REQ-CHAT-20261128-002 (WORK-000035), REQ-CHAT-20261124-001 (WORK-000002), REQ-CHAT-20261124-005 (touch calibration) and REQ-CHAT-20261129-002 (WORK-000040). This is not a gate waiver for any of them.",
+  "file": "requests/inbox/2026-12-06-process-change-the-completion--req-chat-20261206-008.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "307148f0aa117ec1ffb78d548a9267a8fed7a1456f1afd73025e7af44c2df972",
+  "classification": {
+    "proposed_type": "PROCESS-CHANGE",
+    "proposed_source": "override",
+    "normalized_type": "PROCESS-CHANGE",
+    "heuristic_type": "BUG",
+    "final_type": "PROCESS-CHANGE",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override PROCESS-CHANGE accepted (text alone suggests BUG: request statement is framed as bug: failed, is not, still fails)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Process change: the completion gate's rule about linked failed test runs."
+      },
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "Process change",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Process change: the completion gate's rule about linked failed test runs."
+      },
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "completion gate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Process change: the completion gate's rule about linked failed test runs."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Their tests pass today, but an old failed run stays linked to each and the gate counts it forever."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Options: Change the gate rule so an old failed run stops counting once a later full run passes on the current code."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Change scripts/completion_gate.py and its requirement so that a linked test run classified FAIL no longer fails the gate once a later request-scoped run of the same or a higher tier has passed on the "
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "still fails",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Change scripts/completion_gate.py and its requirement so that a linked test run classified FAIL no longer fails the gate once a later request-scoped run of the same or a higher tier has passed on the "
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "still fails",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Change scripts/completion_gate.py and its requirement so that a linked test run classified FAIL no longer fails the gate once a later request-scoped run of the same or a higher tier has passed on the "
+      },
+      {
+        "category": "PROCESS-CHANGE",
+        "where": "head",
+        "phrase": "scripts/completion_gate.py",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Change scripts/completion_gate.py and its requirement so that a linked test run classified FAIL no longer fails the gate once a later request-scoped run of the same or a higher tier has passed on the "
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "is not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "This is not a gate waiver for any of them."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 7,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 3,
+        "body": 0
+      }
+    },
+    "evidence_total": 12,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000127"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-07T01:03:38.398460+00:00",
+    "by": "agent-dev-20261206191914-427fbe",
+    "reason": "the owner approves, changes or rejects the wording in ADR-000226"
+  }
+}
