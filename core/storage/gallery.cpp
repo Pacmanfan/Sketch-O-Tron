@@ -351,17 +351,27 @@ std::vector<std::string> Gallery::starters() const {
 // Pictures and thumbnails are in the stored image format: read straight into
 // the image, no decoder and no second buffer. The size is checked from the
 // file's length before anything is allocated.
-Status Gallery::loadGray(const std::string& path, const std::string& what, int maxW, int maxH, GrayImage& out) const {
+// `fitting`: for a screen, read smaller when `room` says that the whole
+// picture has no place (readGrayFileFitting); a picture read smaller is
+// within the limits its file's length was checked against.
+Status Gallery::loadGray(const std::string& path, const std::string& what, int maxW, int maxH, GrayImage& out, bool fitting, PictureRoom room, void* roomCtx,
+                         bool* reduced) const {
+    if (reduced) *reduced = false;
     const int64_t size = fs_.fileSize(path);
     if (size < 0) return makeError(ErrorCode::NotFound, what + " is missing from the memory card");
     if (size < 13 || static_cast<uint64_t>(size) > static_cast<uint64_t>(maxW) * static_cast<uint64_t>(maxH) + 12)
         return makeError(ErrorCode::TooLarge, what + " is larger than this device accepts");
     GrayImage img;
-    Status st = readGrayFile(fs_, path, img);
+    Status st = fitting ? readGrayFileFitting(fs_, path, room, roomCtx, img, reduced) : readGrayFile(fs_, path, img);
     if (!st.ok()) return makeError(st.code, what + ": " + st.message);
     if (img.width() > maxW || img.height() > maxH) return makeError(ErrorCode::TooLarge, what + " is larger than this device accepts");
     out = std::move(img);
     return Status::Ok();
+}
+
+Status Gallery::loadPictureFitting(const std::string& id, const ResourceLimits& limits, PictureRoom room, void* roomCtx, GrayImage& out, bool* reduced) const {
+    if (!validId(id)) return makeError(ErrorCode::InvalidArgument, "Not a gallery picture id");
+    return loadGray(dir_ + "/" + id + ".gray", "The gallery's picture " + id, limits.maxNormalizedDim, limits.maxNormalizedDim, out, true, room, roomCtx, reduced);
 }
 
 Status Gallery::loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const {

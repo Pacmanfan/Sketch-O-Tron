@@ -1,0 +1,224 @@
+{
+ "firmware_version": "1.0.0",
+ "hardware_profile": "ESP32-2432S028R (ILI9341), 4 MB flash",
+ "uptime_ms": 557512,
+ "memory": {
+  "available": true,
+  "free_heap": 76116,
+  "min_free_heap": 15224,
+  "largest_block": 36852
+ },
+ "storage": {
+  "total": 31941722112,
+  "used": 23330816,
+  "free": 31918391296,
+  "artworks": 32,
+  "jobs": 19,
+  "kind": "microSD (FAT)",
+  "medium": "card",
+  "internal_kind": "LittleFS"
+ },
+ "wifi": {
+  "supported": true,
+  "active": true,
+  "ssid": "Sketch-O-Tron",
+  "address": "192.168.4.1",
+  "clients": 1
+ },
+ "active_job": "",
+ "job_state": "empty",
+ "position_valid": true,
+ "position_reason": "",
+ "position_source": "restored",
+ "position_saved": "idle",
+ "position_writes": 0,
+ "motion": {
+  "state": "idle",
+  "driver": "A4988 via MCP23017",
+  "driver_state": "disabled",
+  "steps_executed": 0,
+  "queue_depth": 0,
+  "queue_capacity": 32,
+  "queue_low_water": null,
+  "queue_runs": 0,
+  "queue_near_underruns": 0,
+  "fault": ""
+ },
+ "runtime": {
+  "available": true,
+  "internal": {
+   "free_heap": 128540,
+   "min_free_heap": 71680,
+   "largest_block": 55284
+  },
+  "failed_allocations": 7,
+  "last_failed_size": 12919,
+  "tasks": [
+   {
+    "name": "sot-step",
+    "priority": 5,
+    "core": 1,
+    "stack_free_min": 2712
+   },
+   {
+    "name": "sot-motion",
+    "priority": 3,
+    "core": 1,
+    "stack_free_min": 3156
+   },
+   {
+    "name": "loopTask",
+    "priority": 1,
+    "core": 1,
+    "stack_free_min": 10516
+   },
+   {
+    "name": "IDLE0",
+    "priority": 0,
+    "core": 0,
+    "stack_free_min": 500
+   },
+   {
+    "name": "IDLE1",
+    "priority": 0,
+    "core": 1,
+    "stack_free_min": 604
+   },
+   {
+    "name": "async_tcp",
+    "priority": 10,
+    "core": 0,
+    "stack_free_min": 6064
+   },
+   {
+    "name": "tiT",
+    "priority": 18,
+    "core": 0,
+    "stack_free_min": 2960
+   },
+   {
+    "name": "ipc1",
+    "priority": 24,
+    "core": 1,
+    "stack_free_min": 1532
+   },
+   {
+    "name": "Tmr Svc",
+    "priority": 1,
+    "core": null,
+    "stack_free_min": 3668
+   },
+   {
+    "name": "esp_timer",
+    "priority": 22,
+    "core": 0,
+    "stack_free_min": 3284
+   },
+   {
+    "name": "wifi",
+    "priority": 23,
+    "core": 0,
+    "stack_free_min": 4876
+   },
+   {
+    "name": "sys_evt",
+    "priority": 20,
+    "core": 0,
+    "stack_free_min": 2380
+   },
+   {
+    "name": "ipc0",
+    "priority": 24,
+    "core": 0,
+    "stack_free_min": 1500
+   }
+  ],
+  "process_task": {
+   "runs": 2,
+   "stack_free_min": 8256
+  },
+  "conversion_stages": [
+   {
+    "stage": "frame",
+    "min_free_heap": 16916,
+    "largest_block_at_end": 36852
+   }
+  ]
+ },
+ "error_count": 0,
+ "warning_count": 2,
+ "settings_problem": "",
+ "storage_problems": [],
+ "log": [
+  {
+   "seq": 1,
+   "time_ms": 835,
+   "level": "info",
+   "tag": "app",
+   "message": "Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash"
+  },
+  {
+   "seq": 2,
+   "time_ms": 4782,
+   "level": "info",
+   "tag": "app",
+   "message": "Artwork and jobs are on the memory card (microSD (FAT))"
+  },
+  {
+   "seq": 3,
+   "time_ms": 4912,
+   "level": "info",
+   "tag": "gallery",
+   "message": "Gallery: 39 pictures in 10 categories"
+  },
+  {
+   "seq": 4,
+   "time_ms": 7128,
+   "level": "info",
+   "tag": "motion",
+   "message": "Motion initialized (driver: A4988 via MCP23017)"
+  },
+  {
+   "seq": 5,
+   "time_ms": 7176,
+   "level": "info",
+   "tag": "position",
+   "message": "Position restored from the last stop: -0.0, 0.0 units from the origin"
+  },
+  {
+   "seq": 6,
+   "time_ms": 7177,
+   "level": "info",
+   "tag": "app",
+   "message": "Ready: 32 artwork(s), 19 job(s)"
+  },
+  {
+   "seq": 7,
+   "time_ms": 45138,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "frame: heap free 23824, largest block 11764"
+  },
+  {
+   "seq": 8,
+   "time_ms": 45445,
+   "level": "warn",
+   "tag": "app",
+   "message": "Processing failed: Not enough memory to process the image at this detail level"
+  },
+  {
+   "seq": 9,
+   "time_ms": 296832,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "frame: heap free 23224, largest block 11764"
+  },
+  {
+   "seq": 10,
+   "time_ms": 296850,
+   "level": "warn",
+   "tag": "app",
+   "message": "Processing failed: Not enough memory to process the image at this detail level"
+  }
+ ]
+}

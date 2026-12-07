@@ -1,0 +1,33 @@
+block3200 sdkall-f39efa7 2026-12-06 23:26:00
+where: screen kiosk_picture modal 0
+heap: heap free 94204 largest 73716 min 30272 | internal free 151144 largest 73716 min 86728 | failed allocations 0 (last 0 bytes)
+heap:   last conversion, frame    lowest free 32232, largest block at its end 26612
+heap:   last conversion, strokes  lowest free 30272, largest block at its end 26612
+heap:   last conversion, plan     lowest free 41524, largest block at its end 26612
+heap:   last conversion, done     lowest free 56600, largest block at its end 26612
+tasks: task IDLE0            prio  0 core  0 stack never used 500
+tasks: task IDLE1            prio  0 core  1 stack never used 604
+tasks: task ipc0             prio 24 core  0 stack never used 1500
+tasks: task ipc1             prio 24 core  1 stack never used 1500
+tasks: task sot-step         prio  5 core  1 stack never used 2676
+tasks: task tiT              prio 18 core  0 stack never used 3024
+tasks: task sot-motion       prio  3 core  1 stack never used 3148
+tasks: task esp_timer        prio 22 core  0 stack never used 3284
+tasks: task Tmr Svc          prio  1 core -1 stack never used 3668
+tasks: task async_tcp        prio 10 core  0 stack never used 6236
+tasks: task loopTask         prio  1 core  1 stack never used 10432
+tasks: sot-process (ends with each conversion): 1 run(s), stack never used 6244 of 12288 bytes at the lowest
+heapmap: heapmap: free 94688 largest 73716 (free blocks of 2048 bytes and more, and the used blocks between them)
+heapmap: region 3ffae6e0-3ffb0000 6432 bytes
+heapmap: region 3ffe0440-3ffe3f20 15072 bytes
+heapmap: region 3ffe4350-40000000 113840 bytes
+heapmap:   free   5364 at 3ffe46bc
+heapmap:   ... 3 blocks, 32384 bytes, from 3ffe5bb4
+heapmap:   free  75196 at 3ffeda40
+heapmap: region 3ffc3720-3ffe0000 116960 bytes
+heapmap:   ... 248 blocks, 82192 bytes, from 3ffc3a8c
+heapmap:   free   4084 at 3ffd7f7c
+heapmap:   ... 3 blocks, 10524 bytes, from 3ffd8f74
+heapmap:   free   3960 at 3ffdb89c
+heapmap: heapmap end: 11 entries
+no lone block of about 3,200 bytes in the map

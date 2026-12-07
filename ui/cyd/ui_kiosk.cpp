@@ -236,7 +236,11 @@ void Ui::kioskStrip(int stage) {
 
 void Ui::kioskShowPreview(lv_obj_t* holder) {
     if (preview_.empty()) {
-        if (!preview_.create(168, 120, 0xC9)) return;
+        // Asked for only where the heap has its room (pictureRoom()): made
+        // while a conversion holds the memory it was refused, once for every
+        // time the screen was built (the board: two refusals of 20,160 bytes
+        // on the way from the gallery to the Style screen).
+        if (app_.pictureRoom() < 168u * 120u || !preview_.create(168, 120, 0xC9)) return;
         memset(preview_.data(), 0xC9, preview_.size());
     }
     // While a new preview is being prepared the previous one stays visible.
@@ -306,7 +310,7 @@ void Ui::kioskPictureBuffer() {
     }
     if (!preview_.empty() || kioskBufTried_ || app_.processing()) return;
     kioskBufTried_ = true;
-    preview_.create(kPicBufW, kPicBufH, kPicFill);
+    if (app_.pictureRoom() >= static_cast<size_t>(kPicBufW) * kPicBufH) preview_.create(kPicBufW, kPicBufH, kPicFill);
 }
 
 void Ui::kioskLeavePhone() {
@@ -376,7 +380,7 @@ void Ui::buildKioskPicture() {
     }
     const bool allowed = kioskPictureAllowed();
     if (kioskPicId_.empty() && allowed) {
-        if (preview_.empty()) preview_.create(kPicBufW, kPicBufH, kPicFill);
+        if (preview_.empty() && app_.pictureRoom() >= static_cast<size_t>(kPicBufW) * kPicBufH) preview_.create(kPicBufW, kPicBufH, kPicFill);
         if (!preview_.empty() && app_.library().loadImageInto(id, preview_, kPicFill).ok()) kioskPicId_ = id;
         else if (!preview_.empty()) memset(preview_.data(), kPicFill, preview_.size());   // a part of it is not shown
     }
@@ -661,14 +665,25 @@ void Ui::kioskGalleryDetail(lv_obj_t* c) {
     images_.emplace_back(new GrayImage());
     dscs_.emplace_back(new lv_image_dsc_t());
     GrayImage& img = *images_.back();
-    Status ld = app_.gallery().loadPicture(pic.id, app_.limits(), img);
+    // The picture for this view only: whole when a block holds it once the
+    // card is mounted, else smaller and scaled to the same place (the file
+    // is used as it is by "Next: Style", whatever is shown here). Read
+    // whole, 25,600 bytes in one block beside the card's mount, it was
+    // refused on the board in a heap whose largest block was 30.7 KB
+    // (REQ-CHAT-20261206-014, ADR-000229).
+    bool coarse = false;
+    Status ld = app_.gallery().loadPictureFitting(pic.id, app_.limits(), Application::pictureRoomOf, &app_, img, &coarse);
+    if (ld.code == ErrorCode::OutOfMemory) ld = makeError(ld.code, "Not enough memory to show this picture. " + app_.memoryAdvice());
     if (ld.ok() && !img.empty()) {
         const int scale = std::min(178 * 100 / img.width(), 144 * 100 / img.height());
         const int w = img.width() * scale / 100, h = img.height() * scale / 100;
         lv_obj_t* im = grayImage(frame, &img, dscs_.back().get(), (178 - w) / 2, (144 - h) / 2, scale);
         lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
+        // Said only when it shows: less than half the stored picture's side.
+        coarse = coarse && img.width() * 2 < pic.width;
     } else {
-        textBlock(frame, ld.message, 8, 40, 166, 80, &lv_font_montserrat_12, kWarn);
+        coarse = false;
+        textBlock(frame, ld.message, 8, 30, 166, 100, &lv_font_montserrat_12, kWarn);
     }
     textBlock(c, pic.name, 194, 50, 122, 40, &lv_font_montserrat_16, kText);
     label(c, difficultyLabel(pic.difficulty), 194, 92, 122, &lv_font_montserrat_14, difficultyColor(pic.difficulty));
@@ -678,6 +693,7 @@ void Ui::kioskGalleryDetail(lv_obj_t* c) {
             if (key == l.key) tryLooks += (tryLooks.empty() ? "" : ", ") + std::string(l.label);
     std::string text = pic.description;
     if (!tryLooks.empty()) text += (text.empty() ? "" : " ") + std::string("Try: ") + tryLooks + ".";
+    if (coarse) text = "Shown coarse: memory is low. The drawing is not affected.";
     textBlock(c, kioskProblem_.empty() ? text : kioskProblem_, 194, 112, 122, 74, &lv_font_montserrat_12, kioskProblem_.empty() ? kMuted : kWarn);
     kioskButton(c, LV_SYMBOL_LEFT " Back", 4, kBarY, kPrimW, kBtnH, [this] {
         kioskGalPick_.clear();
@@ -699,10 +715,10 @@ void Ui::kioskGalleryDetail(lv_obj_t* c) {
         kioskStartPreview_ = true;
         go(Screen::KioskStyle);
     }, 1, &lv_font_montserrat_16);
-    if (!ld.ok()) {
-        setDisabled(next, true);
-        if (kioskProblem_.empty()) kioskProblem_ = ld.message;
-    }
+    // A picture that cannot be shown can still be used: its copy is made
+    // file to file and needs no block of the picture's size. Only a picture
+    // that is missing or damaged cannot.
+    if (!ld.ok() && ld.code != ErrorCode::OutOfMemory) setDisabled(next, true);
 }
 
 // ---- 2: Style -------------------------------------------------------------------------------------------

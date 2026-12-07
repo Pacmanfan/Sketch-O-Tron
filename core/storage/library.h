@@ -43,6 +43,15 @@ Status readGrayFile(IFileSystem& fs, const std::string& path, GrayImage& out);
 // shape kept, each pixel the mean of the stored ones it covers (a picture
 // for a conversion when no free block holds it whole, REQ-CHAT-20261205-017).
 Status readGrayFileWithin(IFileSystem& fs, const std::string& path, size_t maxBytes, GrayImage& out);
+// The same for a picture that is shown or served, not converted: `room` is
+// asked once the file is open (on the device the open mounts the memory
+// card, whose buffers come first) for the bytes a picture may take now, and
+// the picture is read whole when it fits, else smaller. Without `room` it
+// is read whole. Less room than kLeastPictureBytes is refused as a lack of
+// memory rather than shown as a blur. `reduced`: read smaller than stored
+// (REQ-CHAT-20261206-014, ADR-000229).
+constexpr size_t kLeastPictureBytes = 48 * 48;
+Status readGrayFileFitting(IFileSystem& fs, const std::string& path, PictureRoom room, void* roomCtx, GrayImage& out, bool* reduced = nullptr);
 
 // The artwork metadata's format version. 2 (REQ-CHAT-20261205-017): a
 // picture saved by version 1 with a look the owner has since retired opens
@@ -134,6 +143,16 @@ public:
     // Stores an image with the SVG drawing made of it (a gallery picture),
     // the SVG copied from `svg` in small pieces.
     Status addVectorImage(const GrayImage& img, IReadStream& svg, const std::string& name, int64_t now, ArtworkMeta& out);
+    // Stores a picture that is already in the stored format (a gallery
+    // picture), file to file: `path` on `from` is copied in pieces of 4 KB
+    // and its thumbnail is made from the file a row at a time, so the picture
+    // is never in memory whole (ADR-000229); the files are the ones addImage
+    // and addVectorImage write for the same picture. `svgPath`: its line
+    // drawing's file on `from` (opened once the picture is stored: two files
+    // of a store are open at a time), or empty. A file that is not a stored
+    // picture, is damaged, or is larger than the stored size is refused and
+    // adds nothing.
+    Status addStoredPicture(IFileSystem& from, const std::string& path, const std::string& svgPath, const std::string& name, int64_t now, ArtworkMeta& out);
     // Gives an artwork that has no original the SVG drawing made of its picture
     // (a gallery copy made before the gallery had it).
     Status attachSvg(const std::string& id, IReadStream& svg);
@@ -149,6 +168,9 @@ public:
     // The original file as a stream (an SVG is read as it is drawn, never whole).
     std::unique_ptr<IReadStream> openOriginal(const std::string& id);
     Status loadImage(const std::string& id, GrayImage& out);
+    // The stored picture for a screen or a response: whole when `room`
+    // allows it, else smaller (readGrayFileFitting).
+    Status loadImageFitting(const std::string& id, PictureRoom room, void* roomCtx, GrayImage& out, bool* reduced = nullptr);
     // The stored picture's file (the format of writeGrayFile) as a stream,
     // and its path on the library's store.
     std::unique_ptr<IReadStream> openImage(const std::string& id);
@@ -160,11 +182,7 @@ public:
     Status loadImageInto(const std::string& id, GrayImage& canvas, uint8_t fill);
     Status loadThumb(const std::string& id, GrayImage& out);
     // The thumbnail read last, when it is `id`'s: never reads the store.
-    bool cachedThumb(const std::string& id, GrayImage& out) const {
-        if (id.empty() || id != thumbId_ || thumb_.empty()) return false;
-        out = thumb_;
-        return !out.empty();
-    }
+    bool cachedThumb(const std::string& id, GrayImage& out) const { return !id.empty() && id == thumbId_ && thumbTo(out); }
     Status loadOriginal(const std::string& id, std::string& data);
     Status rename(const std::string& id, const std::string& name);
     Status setFavorite(const std::string& id, bool favorite);
@@ -236,9 +254,11 @@ private:
     // The files of an artwork of w x h pixels: `writeImages(grayPath, thumbPath)`
     // writes the picture and its thumbnail (`imageBytes` together), then the
     // original and the metadata follow; nothing is left of a failed one.
+    // `lateOriginal`: the original's stream when `writeImages` opens it
+    // itself, once the images are written (addStoredPicture).
     template <typename WriteImages>
     Status storeFiles(ArtworkMeta& meta, int w, int h, uint64_t imageBytes, WriteImages&& writeImages, const uint8_t* original, size_t originalLen,
-                      IReadStream* originalStream);
+                      IReadStream* originalStream, std::unique_ptr<IReadStream>* lateOriginal = nullptr);
     Status indexJob(const std::string& id, JobSummary& out);
     Status adoptJob(const std::string& id, const std::string& artworkId, bool linkArtwork, JobSummary* out);
     std::string newId(const char* prefix, const char* counterKey);
@@ -248,11 +268,22 @@ private:
 
     IFileSystem& fs_;
     IFileSystem* staging_ = nullptr;
-    // The thumbnail read last (3 KB). The touchscreen shows the selected
-    // artwork again and again; the store (a memory card that is released
-    // during a conversion) is not asked each time.
+    // The thumbnail read last. The touchscreen shows the selected artwork
+    // again and again; the store (a memory card that is released during a
+    // conversion) is not asked each time. Its pixels are in one block of the
+    // largest thumbnail's size (3 KB) that is made at init() and written in
+    // place: as an image of its own it was freed and made again with every
+    // thumbnail read, and the page's artwork list reads them all, so the
+    // last one stayed wherever the heap had room at that moment, in the
+    // middle of the block a picture or a conversion needs (the board of
+    // 2026-12-06 after a browser's session: 3,072 bytes at 3fff70f4 between
+    // the free 23.8 KB and 28.9 KB, for the rest of the boot;
+    // REQ-CHAT-20261206-014, ADR-000229).
     std::string thumbId_;
-    GrayImage thumb_;
+    std::unique_ptr<uint8_t[]> thumbPx_;
+    int thumbW_ = 0, thumbH_ = 0;
+    bool thumbTo(GrayImage& out) const;                        // a copy of the kept thumbnail; false when there is none or no room
+    void keepThumb(const std::string& id, const GrayImage& img);
     Logger& log_;
     ResourceLimits limits_;
     std::vector<ArtworkMeta> artworks_;

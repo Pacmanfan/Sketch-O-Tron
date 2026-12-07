@@ -1,0 +1,313 @@
+== phoneflow stock-feb4f0f 2026-12-06 23:32:49 | flash 4 MB, free heap 229804, largest block 110580 | storage: LittleFS mounted, 151552 of 1507328 bytes used | ready: free heap 139416, largest block 57332, min free 107900, loop stack never used 11268 of 16384
+  task esp_timer        prio 22 core  0 stack never used 8208   (never used below 4,096 = the rebuilt libraries)
+  start (picture screen)             screen kiosk_picture modal 0 | heap free 103276 largest 57332 min 72132 | internal free 139432 largest 57332 min 107900 | failed allocations 0 (last 0 bytes)
+  phone screen, access point on      screen kiosk_phone modal 0 | heap free 70952 largest 69620 min 63200 | internal free 107252 largest 69620 min 99016 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with 'fd32e575-3cc9-49f9-afbf-2616879f142b'.
+  PC joined                          screen kiosk_phone modal 0 | heap free 69656 largest 65524 min 63200 | internal free 105736 largest 65524 min 99016 | failed allocations 0 (last 0 bytes)
+-- browser: Cat,Pinecone
+  browser    0.2 open http://192.168.4.1/
+  browser    0.8   websocket opened ws://192.168.4.1/ws
+    1.0 s  heap free 69656 largest 65524 min 63200 failed 0 (last 0 bytes)
+  browser    1.0 page is live (status connected)
+  browser    1.0   LOAD FAILED /api/v1/jobs | net::ERR_CONNECTION_RESET 
+  browser    1.1   HTTP 404 GET /favicon.ico | Not found
+  browser    1.9   HTTP 507 GET /api/v1/artworks/art-0028/thumb | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+  browser    2.0   HTTP 507 GET /api/v1/artworks/art-0027/thumb | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+    3.5 s  heap free 14944 largest 4852 min 5088 failed 20 (last 2308 bytes)
+    6.0 s  heap free 42764 largest 22516 min 5088 failed 20 (last 2308 bytes)
+  browser    6.0   NOTICE on the page: error: Failed to fetch
+  browser    6.0 dashboard for 5 s: requests 43 thumbnail requests 32
+  browser    6.0 Artwork list: 32 pictures, thumbnails shown 30 of 32
+  browser    7.1   HTTP 507 GET /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser    7.2   HTTP 507 GET /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser    8.2 Convert on Cat after 2.1 s -> converter shows it | Cat | 
+    8.5 s  heap free 42740 largest 20468 min 5088 failed 22 (last 25600 bytes)
+  browser    8.7   HTTP 507 POST /api/v1/workspace/convert | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser    8.8   HTTP 507 GET /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser    9.9   NOTICE on the page: error: Not enough memory to load the image
+  browser    9.9 Generate drawing path on Cat after 1.7 s -> A WARNING OR ERROR NOTICE CAME | 
+   11.0 s  heap free 42740 largest 22516 min 5088 failed 24 (last 25600 bytes)
+  browser   12.9 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   13.5 s  heap free 62600 largest 22516 min 5088 failed 24 (last 25600 bytes)
+  browser   13.8   HTTP 507 GET /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser   13.9   HTTP 507 GET /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser   14.8 Convert on Pinecone after 1.9 s -> converter shows it | Pinecone | 
+  browser   15.3   HTTP 507 POST /api/v1/workspace/convert | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  browser   15.4   HTTP 507 GET /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+   16.0 s  heap free 35716 largest 22516 min 5088 failed 28 (last 25600 bytes)
+  browser   16.5   NOTICE on the page: error: Not enough memory to load the image
+  browser   16.5 Generate drawing path on Pinecone after 1.7 s -> A WARNING OR ERROR NOTICE CAME | 
+   18.5 s  heap free 42756 largest 22516 min 5088 failed 28 (last 25600 bytes)
+  browser   19.6 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   21.0 s  heap free 62608 largest 22516 min 5072 failed 28 (last 25600 bytes)
+  browser   23.6 end: requests 66 | thumbnail requests 34 | answered 54 | HTTP errors 11 | load failures 1 | websockets 1 | notices 3 | steps not ok 2
+  browser   23.6 requests per path (method path: count), most first:
+  browser   23.6        9 GET /api/v1/workspace
+  browser   23.6        4 GET /api/v1/artworks
+  browser   23.6        3 GET /api/v1/artworks/art-0012/image
+  browser   23.6        3 GET /api/v1/artworks/art-0022/image
+  browser   23.6        2 GET /api/v1/artworks/art-0028/thumb
+  browser   23.6        2 GET /api/v1/artworks/art-0027/thumb
+  browser   23.6        2 POST /api/v1/workspace/select
+  browser   23.6        2 POST /api/v1/workspace/convert
+  browser   23.6        1 GET /
+  browser   23.6        1 GET /app.css
+  browser   23.6        1 GET /app.js
+  browser   23.6        1 GET /api/v1/device
+  browser   23.6        1 GET /favicon.ico
+  browser   23.6        1 GET /api/v1/conversion/params
+  browser   23.6        1 GET /api/v1/profiles
+  browser   23.6        1 GET /api/v1/status
+  browser   23.6        1 GET /api/v1/jobs
+  browser   23.6        1 GET /api/v1/artworks/art-0047/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0038/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0036/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0030/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0026/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0025/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0024/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0023/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0022/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0021/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0020/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0019/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0018/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0017/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0016/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0015/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0014/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0013/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0012/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0011/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0010/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0009/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0008/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0007/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0006/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0005/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0004/thumb
+  browser   23.6        1 GET /api/v1/artworks/art-0003/thumb
+  browser exit 1; smallest 'largest block' seen while it ran: 4852
+  browser done, still joined         screen kiosk_phone modal 0 | heap free 64632 largest 28660 min 5072 | internal free 100932 largest 34804 min 40888 | failed allocations 28 (last 25600 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4016ba1d 0x4016cd7f
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 32 blocks, 42896 bytes, from 3ffe46bc | free   5440 at 3ffeeecc | ... 9 blocks, 3984 bytes, from 3fff0410 | free  23852 at 3fff13c4 | ... 1 blocks, 3200 bytes, from 3fff70f4 | free  28872 at 3fff7d78 | used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?" | free   4504 at 3fffee64 | heapmap end: 18 entries
+      diagnostics: errors 0 warnings 0, log entries 7
+    > sd
+      sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 0, mounts since start: 4 (last for: openRead /art/art-0022.gray); read streams open 0, most at once 2, file slots 3
+    > tasks
+      task IDLE0            prio  0 core  0 stack never used 496
+      task IDLE1            prio  0 core  1 stack never used 600
+      task ipc1             prio 24 core  1 stack never used 1488
+      task ipc0             prio 24 core  0 stack never used 1492
+      task sot-step         prio  5 core  1 stack never used 2756
+      task tiT              prio 18 core  0 stack never used 2944
+      task sot-motion       prio  3 core  1 stack never used 3156
+      task sys_evt          prio 20 core  0 stack never used 3424
+      task Tmr Svc          prio  1 core -1 stack never used 3632
+      task wifi             prio 23 core  0 stack never used 4864
+      task async_tcp        prio 10 core  0 stack never used 6012
+      task esp_timer        prio 22 core  0 stack never used 7892
+      task loopTask         prio  1 core  1 stack never used 10664
+      sot-process (ends with each conversion): 0 run(s), stack never used 0 of 12288 bytes at the lowest
+    > heapmap
+      heapmap: free 65116 largest 28660 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1b98-3ffe0000 58472 bytes
+      region 3ffe4350-40000000 113840 bytes
+        ... 32 blocks, 42896 bytes, from 3ffe46bc
+        free   5440 at 3ffeeecc
+        ... 9 blocks, 3984 bytes, from 3fff0410
+        free  23852 at 3fff13c4
+        ... 1 blocks, 3200 bytes, from 3fff70f4
+        free  28872 at 3fff7d78
+        used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?"
+        free   4504 at 3fffee64
+      heapmap end: 18 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 65068 largest 28660 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline........."
+        used    608 at 3ffe5cc0  abba1234 00000254 00000000 3ffe5cf8 3ffe5cf8 00000001  "4...T........\.?.\.?....$].?...."
+        used    608 at 3ffe5f24  abba1234 00000254 00000000 3ffe5f5c 3ffe5f5c 00000001  "4...T.......\_.?\_.?....._.?...."
+        used    608 at 3ffe6188  abba1234 00000254 00000000 3ffe61c0 3ffe61c0 00000001  "4...T........a.?.a.?.....a.?..1."
+        used   2304 at 3ffe63ec  abba1234 000008a8 deadbeef 17006285 101600a0 03641208  "4............b........d..4`... ."
+        used    104 at 3ffe6cf0  abba1234 0000005c 00000000 3ffe6cf8 00000000 00000000  "4...\........l.?.............m.?"
+        used    104 at 3ffe6d5c  abba1234 0000005c 00000000 3ffe6d64 00000000 00000000  "4...\.......dm.?............|m.?"
+        used     44 at 3ffe6dc8  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ....................K @...."
+        used     44 at 3ffe6df8  abba1234 00000020 00000000 00000000 00000000 00000000  "4... ....................K @...."
+        used    608 at 3ffe6e28  abba1234 00000250 00000000 00000000 00000000 00000000  "4...P..........................."
+        used   1024 at 3ffe708c  abba1234 000003e0 3ffe6e30 ffffffff 0000ffff 00000010  "4.......0n.?...................."
+        used     48 at 3ffe7490  abba1234 00000020 04502add 00000000 00000000 00000000  "4... ....*P.............d. @...."
+        used  11776 at 3ffe74c4  abba1234 00002d00 3ffe74d4 00000008 2d747261 31303030  "4....-...t.?....art-0001......PU"
+        used   6912 at 3ffea2c8  abba1234 00001a00 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used    608 at 3ffebdcc  abba1234 00000254 00000000 3ffebe04 3ffebe04 00000001  "4...T..........?...?....0..?...."
+        used    608 at 3ffec030  abba1234 00000254 00000000 3ffec068 3ffec068 00000001  "4...T.......h..?h..?.......?...."
+        used    120 at 3ffec294  abba1234 0000006c 401cda30 401cda84 401cddd4 401cdccc  "4...l...0..@...@...@...@4..@...@"
+        used     20 at 3ffec310  abba1234 00000008 3ffeedc0 00000000 baad5678 00000000  "4..........?....xV.."
+        used   3200 at 3ffec328  abba1234 00000c00 3ffec338 00000008 2d626f6a 30353030  "4.......8..?....job-0050....zN.L"
+        used   2304 at 3ffecfac  abba1234 000008a8 deadbeef 00000000 3e1600a0 0365a632  "4..................>2.e..4P....t"
+        used   2304 at 3ffed8b0  abba1234 000008a8 deadbeef 00000000 321600a0 03640b1d  "4..................2..d..4@....t"
+      heapmap end: 21 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 65068 largest 28660 (every block from 3ffedf90 for 40000 bytes)
+        used    864 at 3ffee1b4  abba1234 00000350 00000000 3ffee1ec 3ffee1ec 00000001  "4...P..........?...?.......?...."
+        used    864 at 3ffee518  abba1234 00000350 00000000 3ffee550 3ffee550 00000001  "4...P.......P..?P..?....|..?...."
+        used    104 at 3ffee87c  abba1234 0000005c 3ffee884 3ffee884 3ffee884 3ffee884  "4...\......?...?...?...?.......?"
+        used     92 at 3ffee8e8  abba1234 00000050 0104a8c0 00000000 00000000 00000000  "4...P..........................."
+        free     28 at 3ffee948
+        used   1024 at 3ffee968  abba1234 000003e0 3ffe6e30 bcbae480 00005c55 02038073  "4.......0n.?....U\..s..........."
+        used     44 at 3ffeed6c  abba1234 0000001f 70616568 2070616d 65666633 30396664  "4.......heapmap 3ffedf90 40000.?"
+        free     24 at 3ffeed9c
+        used     28 at 3ffeedb8  abba1234 00000010 0204a8c0 bcbae480 00005c55 00001bee  "4...............U\......xV.."
+        used     36 at 3ffeedd8  abba1234 00000018 abcd330e e66d1234 0005deec 0000000b  "4........3..4.m..........<'l4.p!"
+        used     44 at 3ffeee00  abba1234 00000020 04ad6953 00000000 001e8480 00000000  "4... ...Si..............x. @p..?"
+        used    152 at 3ffeee30  abba1234 00000088 2f322f31 000e0b00 00000000 00041f00  "4.......1/2/...................."
+        free   5440 at 3ffeeecc
+        used     24 at 3fff0410  abba1234 00000008 00000000 00000000 baad5678 3fff0408  "4...............xV.....?"
+        free    264 at 3fff042c
+        used     28 at 3fff0538  abba1234 00000010 3ffb68c4 00000000 40249e64 4017dc8c  "4........h.?....d.$@...@xV.."
+        free    124 at 3fff0558
+        used     32 at 3fff05d8  abba1234 00000010 3ffb68c4 00000000 40249e90 4017acbc  "4........h.?......$@...@xV.....?"
+        free   1556 at 3fff05fc
+        used     36 at 3fff0c14  abba1234 00000018 abcd330e e66d1234 0005deec 3ffe000b  "4........3..4.m........?.I...".."
+        free    256 at 3fff0c3c
+        used   1664 at 3fff0d40  abba1234 00000641 6572227b 69736976 3a226e6f 64222c36  "4...A...{"revision":6,"device":{"
+        free  23852 at 3fff13c4
+        used   3200 at 3fff70f4  abba1234 00000c00 ffffffff ffffffff ffffffff ffffffff  "4..............................."
+      heapmap end: 24 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 65068 largest 28660 (every block from 3fff7bd0 for 33840 bytes)
+        free  28872 at 3fff7d78
+        used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?"
+        free   4504 at 3fffee64
+      heapmap end: 3 entries
+    > heapmap 3ffe8a3c 96000
+      heapmap: free 65068 largest 28660 (every block from 3ffe8a3c for 96000 bytes)
+        used   6912 at 3ffea2c8  abba1234 00001a00 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4..............................."
+        used    608 at 3ffebdcc  abba1234 00000254 00000000 3ffebe04 3ffebe04 00000001  "4...T..........?...?....0..?...."
+        used    608 at 3ffec030  abba1234 00000254 00000000 3ffec068 3ffec068 00000001  "4...T.......h..?h..?.......?...."
+        used    120 at 3ffec294  abba1234 0000006c 401cda30 401cda84 401cddd4 401cdccc  "4...l...0..@...@...@...@4..@...@"
+        used     20 at 3ffec310  abba1234 00000008 3ffeedc0 00000000 baad5678 00000000  "4..........?....xV.."
+        used   3200 at 3ffec328  abba1234 00000c00 3ffec338 00000008 2d626f6a 30353030  "4.......8..?....job-0050....zN.L"
+        used   2304 at 3ffecfac  abba1234 000008a8 deadbeef 17006585 0c1600a0 04713cf9  "4............e.......<q..4P....."
+        used   2304 at 3ffed8b0  abba1234 000008a8 4be3453e b5d6e297 19651c03 2537177d  "4.......>E.K......e.}.7%..1..@.."
+        used    864 at 3ffee1b4  abba1234 00000350 00000000 3ffee1ec 3ffee1ec 00000001  "4...P..........?...?.......?...."
+        used    864 at 3ffee518  abba1234 00000350 00000000 3ffee550 3ffee550 00000001  "4...P.......P..?P..?....|..?...."
+        used    104 at 3ffee87c  abba1234 0000005c 3ffee884 3ffee884 3ffee884 3ffee884  "4...\......?...?...?...?.......?"
+        used     92 at 3ffee8e8  abba1234 00000050 0104a8c0 00000000 00000000 00000000  "4...P..........................."
+        free     28 at 3ffee948
+        used   1024 at 3ffee968  abba1234 000003e0 3ffe6e30 bcbae480 00005c55 02038073  "4.......0n.?....U\..s..........."
+        used     44 at 3ffeed6c  abba1234 0000001f 70616568 2070616d 65666633 63336138  "4.......heapmap 3ffe8a3c 96000.?"
+        free     24 at 3ffeed9c
+        used     28 at 3ffeedb8  abba1234 00000010 0204a8c0 bcbae480 00005c55 00001be2  "4...............U\......xV.."
+        used     36 at 3ffeedd8  abba1234 00000018 abcd330e e66d1234 0005deec 0000000b  "4........3..4.m..........<'l4.p!"
+        used     44 at 3ffeee00  abba1234 00000020 05648453 00000000 001e8480 00000000  "4... ...S.d.............x. @p..?"
+        used    152 at 3ffeee30  abba1234 00000088 2e322f31 000e0b00 00000000 00041f00  "4.......1/2....................."
+        free   5440 at 3ffeeecc
+        used     24 at 3fff0410  abba1234 00000008 00000000 00000000 baad5678 3fff0408  "4...............xV.....?"
+        free    264 at 3fff042c
+        used     28 at 3fff0538  abba1234 00000010 3ffb68c4 00000000 40249e64 4017dc8c  "4........h.?....d.$@...@xV.."
+        free    124 at 3fff0558
+        used     32 at 3fff05d8  abba1234 00000010 3ffb68c4 00000000 40249e90 4017acbc  "4........h.?......$@...@xV.....?"
+        free   1556 at 3fff05fc
+        used     36 at 3fff0c14  abba1234 00000018 abcd330e e66d1234 0005deec 3ffe000b  "4........3..4.m........?.I...".."
+        free    256 at 3fff0c3c
+        used   1664 at 3fff0d40  abba1234 00000641 6572227b 69736976 3a226e6f 64222c36  "4...A...{"revision":6,"device":{"
+        free  23852 at 3fff13c4
+        used   3200 at 3fff70f4  abba1234 00000c00 ffffffff ffffffff ffffffff ffffffff  "4..............................."
+        free  28872 at 3fff7d78
+        used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?"
+        free   4504 at 3fffee64
+      heapmap end: 35 entries
+    > heapmap 3fff70f4 3200
+      heapmap: free 65068 largest 28660 (every block from 3fff70f4 for 3200 bytes)
+        used   3200 at 3fff70f4  abba1234 00000c00 ffffffff ffffffff ffffffff ffffffff  "4..............................."
+      heapmap end: 1 entries
+  nmcli: left the access point (Connection 'sot-audit-test' (fd32e575-3cc9-49f9-afbf-2616879f142b) successfully deleted.)
+  PC left, phone screen still shown  screen kiosk_phone modal 0 | heap free 65712 largest 28660 min 5072 | internal free 102020 largest 34804 min 40888 | failed allocations 28 (last 25600 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4016ba1d 0x4016cd7f
+  serial: select Cat        -> 200 ok
+  after selecting Cat (on the phone screen, AP on) screen kiosk_phone modal 0 | heap free 65712 largest 28660 min 5072 | internal free 102020 largest 34804 min 40888 | failed allocations 28 (last 25600 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4016ba1d 0x4016cd7f
+  serial: Lines of Cat       -> ok 22.50144672393799 s, 4805 movements Memory is low: the picture was read at 94 x 94 px. Less detail: the free memory (15 KB) allowed line drawing t
+  after Lines of Cat (on the phone screen, AP on) screen kiosk_phone modal 0 | heap free 65636 largest 28660 min 5072 | internal free 102020 largest 34804 min 40888 | failed allocations 28 (last 25600 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4016ba1d 0x4016cd7f
+      last conversion (lowest free/largest at end): plan 16116/10740  done 20192/10740  frame 15784/10740  lines 18156/10740  route 14012/10740  plan 16116/10740  done 20192/10740
+  back on the picture screen (AP off) screen kiosk_picture modal 0 | heap free 83760 largest 28660 min 5072 | internal free 120072 largest 34804 min 40888 | failed allocations 28 (last 25600 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4016ba1d 0x4016cd7f
+      last conversion (lowest free/largest at end): frame 15784/10740  lines 18156/10740  route 14012/10740  plan 16116/10740  done 20192/10740
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 1 blocks, 5632 bytes, from 3ffe46bc | free   4140 at 3ffe5cc0 | ... 4 blocks, 13768 bytes, from 3ffe6cf0 | free   8284 at 3ffea2c8 | ... 1 blocks, 3200 bytes, from 3ffec328 | free   7720 at 3ffecfac | used     36 at 3ffeedd8  abba1234 00000018 abcd330e e66d1234 0005deec 0000000b  "4........3..4.m..........<'l4.p!" | free   5644 at 3ffeee00 | ... 6 blocks, 24480 bytes, from 3fff0410 | free   3368 at 3fff63c8 | ... 1 blocks, 3200 bytes, from 3fff70f4 | free  28872 at 3fff7d78 | used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?" | free   4504 at 3fffee64 | heapmap end: 28 entries
+      diagnostics: errors 0 warnings 0, log entries 16
+    > heapmap
+      heapmap: free 84256 largest 28660 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   6964 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1b98-3ffe0000 58472 bytes
+        ... 36 blocks, 36472 bytes, from 3ffd1ec0
+        free   4864 at 3ffdadc8
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free   4140 at 3ffe5cc0
+        ... 4 blocks, 13768 bytes, from 3ffe6cf0
+        free   8284 at 3ffea2c8
+        ... 1 blocks, 3200 bytes, from 3ffec328
+        free   7720 at 3ffecfac
+        used     36 at 3ffeedd8  abba1234 00000018 abcd330e e66d1234 0005deec 0000000b  "4........3..4.m..........<'l4.p!"
+        free   5644 at 3ffeee00
+        ... 6 blocks, 24480 bytes, from 3fff0410
+        free   3368 at 3fff63c8
+        ... 1 blocks, 3200 bytes, from 3fff70f4
+        free  28872 at 3fff7d78
+        used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?"
+        free   4504 at 3fffee64
+      heapmap end: 28 entries
+    > heapmap 3ffe8a3c 96000
+      heapmap: free 84208 largest 28660 (every block from 3ffe8a3c for 96000 bytes)
+        free   8284 at 3ffea2c8
+        used   3200 at 3ffec328  abba1234 00000c00 3ffec338 00000008 2d626f6a 30353030  "4.......8..?....job-0050....zN.L"
+        free   7720 at 3ffecfac
+        used     36 at 3ffeedd8  abba1234 00000018 abcd330e e66d1234 0005deec 0000000b  "4........3..4.m..........<'l4.p!"
+        free   5644 at 3ffeee00
+        used     24 at 3fff0410  abba1234 00000008 00000000 00000000 baad5678 3fff0408  "4...............xV.....?"
+        free   2020 at 3fff042c
+        used     36 at 3fff0c14  abba1234 00000018 abcd330e e66d1234 0005deec 3ffe000b  "4........3..4.m........?.I...".."
+        used     20 at 3fff0c3c  abba1234 00000008 0000000e 0000000f baad5678 00000000  "4...............xV.."
+        free   1900 at 3fff0c54
+        used  20480 at 3fff13c4  abba1234 00004ec0 c9c9c9c9 616d7d7a 99ad9270 665d5b69  "4....N......z}map...i[]f[dWfdo}}"
+        free   3368 at 3fff63c8
+        used   3200 at 3fff70f4  abba1234 00000c00 ffffffff ffffffff ffffffff ffffffff  "4..............................."
+        free  28872 at 3fff7d78
+        used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?"
+        free   4504 at 3fffee64
+      heapmap end: 16 entries
+  serial: select Pinecone   -> 200 ok
+  after selecting Pinecone (picture screen, AP off) screen kiosk_picture modal 0 | heap free 83760 largest 28660 min 5072 | internal free 120072 largest 34804 min 40888 | failed allocations 28 (last 25600 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4016ba1d 0x4016cd7f
+      last conversion (lowest free/largest at end): frame 15784/10740  lines 18156/10740  route 14012/10740  plan 16116/10740  done 20192/10740
+  serial: Lines of Pinecone  -> ok 16.5436909198761 s, 3599 movements Memory is low: converted at reduced size (112 px wide). Memory is low: the picture was read at 84 x 84 px. Les
+  after Lines of Pinecone (picture screen, AP off) screen kiosk_picture modal 0 | heap free 83748 largest 28660 min 5072 | internal free 120060 largest 34804 min 40888 | failed allocations 32 (last 17120 bytes)
+      last failed allocation in sot-process at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x40145fea 0x40146524
+      last conversion (lowest free/largest at end): done 58400/8180  frame 51112/8180  lines 48832/8180  route 45592/8180  plan 51232/8180  done 58400/8180
+  end                                screen kiosk_picture modal 0 | heap free 83744 largest 28660 min 5072 | internal free 120056 largest 34804 min 40888 | failed allocations 32 (last 17120 bytes)
+      last failed allocation in sot-process at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x40145fea 0x40146524
+      last conversion (lowest free/largest at end): frame 51112/8180  lines 48832/8180  route 45592/8180  plan 51232/8180  done 58400/8180
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 1 blocks, 5632 bytes, from 3ffe46bc | free   4140 at 3ffe5cc0 | ... 4 blocks, 13768 bytes, from 3ffe6cf0 | free   8284 at 3ffea2c8 | ... 1 blocks, 3200 bytes, from 3ffec328 | free   7720 at 3ffecfac | used     36 at 3ffeedd8  abba1234 00000018 abcd330e e66d1234 0005deec 0000000b  "4........3..4.m..........<'l4.p!" | free   5644 at 3ffeee00 | ... 6 blocks, 24480 bytes, from 3fff0410 | free   3368 at 3fff63c8 | ... 1 blocks, 3200 bytes, from 3fff70f4 | free  28872 at 3fff7d78 | used     28 at 3fffee44  abba1234 0000000c 00000001 3fff0418 00000000 baad5678  "4..............?....xV..<..?" | free   4504 at 3fffee64 | heapmap end: 28 entries
+      diagnostics: errors 0 warnings 0, log entries 30
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

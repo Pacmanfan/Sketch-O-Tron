@@ -1,0 +1,344 @@
+{
+ "firmware_version": "1.0.0",
+ "hardware_profile": "ESP32-2432S028R (ILI9341), 4 MB flash",
+ "uptime_ms": 635514,
+ "memory": {
+  "available": true,
+  "free_heap": 94092,
+  "min_free_heap": 15224,
+  "largest_block": 36852
+ },
+ "storage": {
+  "total": 31941722112,
+  "used": 23330816,
+  "free": 31918391296,
+  "artworks": 32,
+  "jobs": 19,
+  "kind": "microSD (FAT)",
+  "medium": "card",
+  "internal_kind": "LittleFS"
+ },
+ "wifi": {
+  "supported": true,
+  "active": false,
+  "ssid": "Sketch-O-Tron",
+  "address": "",
+  "clients": 0
+ },
+ "active_job": "",
+ "job_state": "empty",
+ "position_valid": true,
+ "position_reason": "",
+ "position_source": "restored",
+ "position_saved": "idle",
+ "position_writes": 0,
+ "motion": {
+  "state": "idle",
+  "driver": "A4988 via MCP23017",
+  "driver_state": "disabled",
+  "steps_executed": 0,
+  "queue_depth": 0,
+  "queue_capacity": 32,
+  "queue_low_water": null,
+  "queue_runs": 0,
+  "queue_near_underruns": 0,
+  "fault": ""
+ },
+ "runtime": {
+  "available": true,
+  "internal": {
+   "free_heap": 146516,
+   "min_free_heap": 71680,
+   "largest_block": 55284
+  },
+  "failed_allocations": 7,
+  "last_failed_size": 12919,
+  "tasks": [
+   {
+    "name": "sot-step",
+    "priority": 5,
+    "core": 1,
+    "stack_free_min": 2676
+   },
+   {
+    "name": "sot-motion",
+    "priority": 3,
+    "core": 1,
+    "stack_free_min": 3156
+   },
+   {
+    "name": "loopTask",
+    "priority": 1,
+    "core": 1,
+    "stack_free_min": 10448
+   },
+   {
+    "name": "IDLE0",
+    "priority": 0,
+    "core": 0,
+    "stack_free_min": 500
+   },
+   {
+    "name": "IDLE1",
+    "priority": 0,
+    "core": 1,
+    "stack_free_min": 604
+   },
+   {
+    "name": "async_tcp",
+    "priority": 10,
+    "core": 0,
+    "stack_free_min": 6064
+   },
+   {
+    "name": "tiT",
+    "priority": 18,
+    "core": 0,
+    "stack_free_min": 2960
+   },
+   {
+    "name": "Tmr Svc",
+    "priority": 1,
+    "core": null,
+    "stack_free_min": 3668
+   },
+   {
+    "name": "ipc0",
+    "priority": 24,
+    "core": 0,
+    "stack_free_min": 1500
+   },
+   {
+    "name": "ipc1",
+    "priority": 24,
+    "core": 1,
+    "stack_free_min": 1500
+   },
+   {
+    "name": "esp_timer",
+    "priority": 22,
+    "core": 0,
+    "stack_free_min": 3248
+   }
+  ],
+  "process_task": {
+   "runs": 4,
+   "stack_free_min": 3900
+  },
+  "conversion_stages": [
+   {
+    "stage": "frame",
+    "min_free_heap": 41028,
+    "largest_block_at_end": 8692
+   },
+   {
+    "stage": "lines",
+    "min_free_heap": 36888,
+    "largest_block_at_end": 8692
+   },
+   {
+    "stage": "route",
+    "min_free_heap": 34412,
+    "largest_block_at_end": 8692
+   },
+   {
+    "stage": "plan",
+    "min_free_heap": 34604,
+    "largest_block_at_end": 8692
+   },
+   {
+    "stage": "done",
+    "min_free_heap": 40920,
+    "largest_block_at_end": 8692
+   }
+  ]
+ },
+ "error_count": 0,
+ "warning_count": 2,
+ "settings_problem": "",
+ "storage_problems": [],
+ "log": [
+  {
+   "seq": 1,
+   "time_ms": 835,
+   "level": "info",
+   "tag": "app",
+   "message": "Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash"
+  },
+  {
+   "seq": 2,
+   "time_ms": 4782,
+   "level": "info",
+   "tag": "app",
+   "message": "Artwork and jobs are on the memory card (microSD (FAT))"
+  },
+  {
+   "seq": 3,
+   "time_ms": 4912,
+   "level": "info",
+   "tag": "gallery",
+   "message": "Gallery: 39 pictures in 10 categories"
+  },
+  {
+   "seq": 4,
+   "time_ms": 7128,
+   "level": "info",
+   "tag": "motion",
+   "message": "Motion initialized (driver: A4988 via MCP23017)"
+  },
+  {
+   "seq": 5,
+   "time_ms": 7176,
+   "level": "info",
+   "tag": "position",
+   "message": "Position restored from the last stop: -0.0, 0.0 units from the origin"
+  },
+  {
+   "seq": 6,
+   "time_ms": 7177,
+   "level": "info",
+   "tag": "app",
+   "message": "Ready: 32 artwork(s), 19 job(s)"
+  },
+  {
+   "seq": 7,
+   "time_ms": 45138,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "frame: heap free 23824, largest block 11764"
+  },
+  {
+   "seq": 8,
+   "time_ms": 45445,
+   "level": "warn",
+   "tag": "app",
+   "message": "Processing failed: Not enough memory to process the image at this detail level"
+  },
+  {
+   "seq": 9,
+   "time_ms": 296832,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "frame: heap free 23224, largest block 11764"
+  },
+  {
+   "seq": 10,
+   "time_ms": 296850,
+   "level": "warn",
+   "tag": "app",
+   "message": "Processing failed: Not enough memory to process the image at this detail level"
+  },
+  {
+   "seq": 11,
+   "time_ms": 569790,
+   "level": "debug",
+   "tag": "app",
+   "message": "Scratch arena: 36848 bytes in 1 block(s)"
+  },
+  {
+   "seq": 12,
+   "time_ms": 569922,
+   "level": "info",
+   "tag": "app",
+   "message": "Picture read at 140x140 (room 19728, free heap 26620, largest block 16372)"
+  },
+  {
+   "seq": 13,
+   "time_ms": 569924,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "frame: heap free 26548, largest block 16372"
+  },
+  {
+   "seq": 14,
+   "time_ms": 570253,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "lines: heap free 24136, largest block 16372"
+  },
+  {
+   "seq": 15,
+   "time_ms": 576369,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "route: heap free 24088, largest block 16372"
+  },
+  {
+   "seq": 16,
+   "time_ms": 583231,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "plan: heap free 26104, largest block 16372"
+  },
+  {
+   "seq": 17,
+   "time_ms": 584878,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "done: heap free 24192, largest block 16372"
+  },
+  {
+   "seq": 18,
+   "time_ms": 585381,
+   "level": "info",
+   "tag": "app",
+   "message": "Prepared path: 5310 movements, 40327 units, est. 14m 59s (convert 328 ms, path 14627 ms)"
+  },
+  {
+   "seq": 19,
+   "time_ms": 608667,
+   "level": "debug",
+   "tag": "app",
+   "message": "Scratch arena: 36848 bytes in 1 block(s)"
+  },
+  {
+   "seq": 20,
+   "time_ms": 608793,
+   "level": "info",
+   "tag": "app",
+   "message": "Picture read at 140x140 (room 19728, free heap 43504, largest block 8692)"
+  },
+  {
+   "seq": 21,
+   "time_ms": 608797,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "frame: heap free 43432, largest block 8692"
+  },
+  {
+   "seq": 22,
+   "time_ms": 609121,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "lines: heap free 43440, largest block 8692"
+  },
+  {
+   "seq": 23,
+   "time_ms": 614799,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "route: heap free 43380, largest block 8692"
+  },
+  {
+   "seq": 24,
+   "time_ms": 620610,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "plan: heap free 42980, largest block 8692"
+  },
+  {
+   "seq": 25,
+   "time_ms": 621848,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "done: heap free 41068, largest block 8692"
+  },
+  {
+   "seq": 26,
+   "time_ms": 622404,
+   "level": "info",
+   "tag": "app",
+   "message": "Prepared path: 4448 movements, 33819 units, est. 12m 53s (convert 324 ms, path 12730 ms)"
+  }
+ ]
+}

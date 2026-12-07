@@ -322,9 +322,31 @@ void serialConsole() {
                           static_cast<unsigned>(d.internal.freeHeap), static_cast<unsigned>(d.internal.largestBlock), static_cast<unsigned>(d.internal.minFreeHeap),
                           static_cast<unsigned>(d.allocFailures), static_cast<unsigned>(d.lastFailedSize));
             if (*EspSystem::lastFailedAllocWhere()) Serial.printf("  last failed allocation in %s\n", EspSystem::lastFailedAllocWhere());
+            if (d.allocFailures)
+                Serial.printf("  failed allocations by size: under 256 B %u, under 1 KB %u, under 4 KB %u, under 16 KB %u, 16 KB and more %u (`heap fails`: the last %u)\n",
+                              static_cast<unsigned>(d.failedBySize[0]), static_cast<unsigned>(d.failedBySize[1]), static_cast<unsigned>(d.failedBySize[2]),
+                              static_cast<unsigned>(d.failedBySize[3]), static_cast<unsigned>(d.failedBySize[4]), static_cast<unsigned>(d.failed.size()));
             for (const StageHeapInfo& st : d.stages)
                 Serial.printf("  last conversion, %-8s lowest free %u, largest block at its end %u\n", st.stage, static_cast<unsigned>(st.minFreeHeap),
                               static_cast<unsigned>(st.largestBlockAtEnd));
+        } else if (cmd == "heap fails") {
+            // The last failed allocations, oldest first (REQ-CHAT-20261206-014):
+            // when, how large, who asked (the task and the return addresses
+            // above malloc: addr2line against this build's firmware.elf), and
+            // the heap at that moment. "largest -": not read for that one (the
+            // heap is walked for it at most five times a second).
+            const RuntimeDiagnostics d = espSystem.runtime();
+            Serial.printf("failed allocations: %u in all, the last %u:\n", static_cast<unsigned>(d.allocFailures), static_cast<unsigned>(d.failed.size()));
+            for (const FailedAllocation& f : d.failed) {
+                Serial.printf("  #%u at %u ms: %u bytes in %s, free %u, largest ", static_cast<unsigned>(f.seq), static_cast<unsigned>(f.timeMs), static_cast<unsigned>(f.size),
+                              f.task.c_str(), static_cast<unsigned>(f.freeHeap));
+                if (f.largestBlock) Serial.printf("%u", static_cast<unsigned>(f.largestBlock));
+                else Serial.print("-");
+                Serial.print(", from");
+                for (uint32_t pc : f.callers)
+                    if (pc) Serial.printf(" 0x%08x", static_cast<unsigned>(pc));
+                Serial.println();
+            }
         } else if (cmd == "heapmap") {
             printHeapMap();
         } else if (cmd.compare(0, 8, "heapmap ") == 0) {
@@ -376,7 +398,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }
@@ -413,6 +435,12 @@ void setup() {
     // buffer from being made there again (the 24-byte block {1, 0x3ffbd91c,
     // 0} in tmp/memtest/apcycle-e694f8e.log, REQ-CHAT-20261205-017).
     (void)std::uncaught_exceptions();
+    // The same for rand(): the C library keeps its state per task, 24 bytes
+    // made at the task's first call. Two such blocks were in the middle of
+    // the heap after a browser's session (0xabcd330e 0xe66d1234 ...,
+    // tmp/phonemem/phoneflow-stock-feb4f0f.log; REQ-CHAT-20261206-014); which
+    // tasks they belong to is not known, this is the main loop's.
+    (void)rand();
     Serial.begin(115200);
     delay(50);
     Serial.printf("\nSketch-O-Tron %s on %s\n", SOT_VERSION, cydBoard().profile);
@@ -497,6 +525,47 @@ void setup() {
     espSystem.startHeapMonitor();   // from here the lowest free heap is also measured per conversion stage
 }
 
+// One log line for each burst of failed allocations (REQ-CHAT-20261206-014).
+// The count alone said that 314 had failed, and only the last one's size and
+// caller; a reading taken minutes later could not say what the others were,
+// nor whether a phone was joined when they failed. The line is written when a
+// burst has been quiet for a second, or has lasted five, and only while a
+// block is free for its text; until then the burst waits and grows.
+void reportFailedAllocations(uint32_t nowMs) {
+    static uint32_t reported = 0, seen = 0, firstMs = 0, lastMs = 0;
+    const uint32_t n = EspSystem::allocFailureCount();
+    if (n == reported) return;
+    if (n != seen) {
+        if (seen == reported) firstMs = nowMs;
+        seen = n;
+        lastMs = nowMs;
+    }
+    if (nowMs - lastMs < 1000 && nowMs - firstMs < 5000) return;
+    // Asked at most twice a second: the answer walks the heap with interrupts off.
+    static uint32_t askedMs = 0;
+    if (nowMs - askedMs < 500) return;
+    askedMs = nowMs;
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) < 2048) return;
+    EspSystem::FailureBurst b;
+    const bool any = EspSystem::failuresAfter(reported, b);
+    char line[240];
+    int len = snprintf(line, sizeof line, "%u allocation(s) failed in %u ms", static_cast<unsigned>(n - reported), static_cast<unsigned>(lastMs - firstMs));
+    if (any) {
+        len += snprintf(line + len, sizeof line - len, "; the largest of the last %u: %u bytes in %s (free %u", static_cast<unsigned>(b.kept), static_cast<unsigned>(b.size), b.task,
+                        static_cast<unsigned>(b.freeHeap));
+        if (b.largestBlock && len < static_cast<int>(sizeof line)) len += snprintf(line + len, sizeof line - len, ", largest block %u", static_cast<unsigned>(b.largestBlock));
+        if (len < static_cast<int>(sizeof line)) len += snprintf(line + len, sizeof line - len, ") from");
+        for (uint32_t pc : b.callers)
+            if (pc && len < static_cast<int>(sizeof line)) len += snprintf(line + len, sizeof line - len, " 0x%08x", static_cast<unsigned>(pc));
+    }
+    if (len < static_cast<int>(sizeof line)) {
+        const NetworkLinkStatus net = wifiLink.status();
+        snprintf(line + len, sizeof line - len, "; Wi-Fi %s, %d joined, %d page socket(s)", net.active ? "on" : "off", net.active ? net.clients : 0, webServerClients());
+    }
+    reported = n;
+    app->log().log(LogLevel::Warn, "memory", line);
+}
+
 void loop() {
     static uint32_t lastReport = 0;
     {
@@ -509,6 +578,7 @@ void loop() {
             webServerService();   // the browser's request, if one is waiting
             webServerPushStatus(millis());
             serialConsole();
+            reportFailedAllocations(millis());
         }
     }
     sdCard.poll();   // gives the card's buffers back after a few idle seconds

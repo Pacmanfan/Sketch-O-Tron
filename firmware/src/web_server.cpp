@@ -37,6 +37,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <memory>
 #include <vector>
 
@@ -115,7 +116,26 @@ struct Body {
     uint8_t data[1];
 };
 
+// What the C++ runtime and the C library make for a task at its first use
+// and keep as long as the task lives: the exception record (8 bytes and a
+// 12-byte entry in the task's list) and rand()'s state (24 bytes). The main
+// loop makes its own in setup(). The web server's task is made by the
+// library, so they are made at its first call into this file: the page's
+// first request, with the heap still whole. Made later, when a page's
+// opening had used the heap up, such blocks were placed in the middle of
+// its largest block and stayed (the 8-byte block at 3fff0410 and its entry
+// at 3fffee44 in tmp/phonemem/phoneflow-stock-feb4f0f.log;
+// REQ-CHAT-20261206-014). That they are this task's is an estimate: the
+// board's map after a browser's session shows whether they still appear.
+void serverTaskState() {
+    static std::atomic<bool> made{false};
+    if (made.exchange(true)) return;
+    (void)std::uncaught_exceptions();
+    (void)rand();
+}
+
 void onBody(AsyncWebServerRequest* request, uint8_t* data, size_t len, size_t index, size_t total) {
+    serverTaskState();
     if (index == 0) {
         const size_t limit = g_api->maxBodyFor(methodName(request->method()), request->url().c_str());
         Body* b = static_cast<Body*>(malloc(sizeof(Body) + (total <= limit ? total : 0)));
@@ -174,6 +194,7 @@ void sendError(AsyncWebServerRequest* request, ErrorCode code, const char* messa
 }
 
 void onRequest(AsyncWebServerRequest* request) {
+    serverTaskState();
     const String url = request->url();
     if (url.startsWith(kApiPrefix)) {
         Body* b = static_cast<Body*>(request->_tempObject);

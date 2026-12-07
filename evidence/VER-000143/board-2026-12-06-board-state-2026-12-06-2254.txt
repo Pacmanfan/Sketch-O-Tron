@@ -1,0 +1,35 @@
+Read-only readings from the board by the coordinator, 2026-12-06 about 22:52-22:55 local, firmware f39efa7 (stock libraries),
+after the owner had joined with a real phone through the join code, opened the page and tried to load the gallery picture "Cat"
+from the page ("I keep getting errors on the web page about memory. I'm loading the cat and getting a memory error").
+By the time of the readings the owner had left the phone screen: Wi-Fi off, screen kiosk_gallery, job "prepared".
+
+devtool.py busy: IN USE (job prepared) | job prepared '' 0% | motion idle | processing no | no restart seen on open
+where: screen kiosk_gallery modal 0
+heap free 104204 largest 51188 min 1896 | internal free 140516 largest 51188 min 37712 | failed allocations 314 (last 25600 bytes)
+  last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x4011945f 0x4015021a 0x4016b6c9 0x40166114
+  last conversion, frame    lowest free 20160, largest block at its end 15348
+  last conversion, lines    lowest free 21364, largest block at its end 15348
+  last conversion, route    lowest free 11384, largest block at its end 15348
+  last conversion, plan     lowest free 22332, largest block at its end 15348
+  last conversion, done     lowest free 35052, largest block at its end 15348
+lvmem total 26720 free 19376 max_used 12232 frag 1%
+sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 0, mounts since start: 13
+    (last for: openRead /gallery/index.tsv); read streams open 0, most at once 2, file slots 3
+/diagnostics runtime: failed_allocations 314, last_failed_size 25600, process_task runs 4, stack_free_min 4128
+/status network: active false, clients 0 (the owner had left the phone screen)
+Two heap readings 9 s apart (22:54:31, 22:54:40): failed allocations 314 both times, i.e. nothing failing with Wi-Fi off.
+
+The last failed allocation decoded against tmp/flash-f39efa7/build/pio/cyd-i2c100/firmware.elf:
+0x40082779 heap_caps_alloc_failed (heap_caps.c:52)
+0x4008279b heap_caps_malloc (heap_caps.c:88)
+0x400827b5 heap_caps_malloc_default (heap_caps.c:110)
+0x40094281 malloc (newlib heap.c:24)
+0x4011945f sot::scratchAllocate(unsigned int)            core/common/arena.cpp:275
+0x4015021a sot::GrayImage::create(int, int, unsigned char) core/image/image.cpp:104
+0x4016b6c9 sot::readGrayFile(IFileSystem&, const std::string&, GrayImage&) core/storage/library.cpp:44   -> "Not enough memory to load the image"
+0x40166114 sot::Gallery::loadGray(...)                     core/storage/gallery.cpp
+
+For comparison, the coordinator's own runs on stock 1f7d8ff with this PC (curl) as the phone (tmp/memtest/audit167-w-1f7d8ff-stock.log,
+docs/audits/memory-pipeline-audit.md 16.10): after an upload with the card mounted, access point on: free 47,660 / largest 27,636 (first run)
+and 43,844 / 15,348 (second run); the candidate with the rebuilt libraries in the same state: 76,172 / 61,428 and 72,492 / 59,380.
+In tmp/memtest/looksnew-f39efa7.log a gallery picture was selected with the access point on and nobody joined: largest block 45,044, no failure.

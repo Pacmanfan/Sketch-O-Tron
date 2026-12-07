@@ -54,7 +54,10 @@ void Ui::startProcessing(bool withPath) {
 // 2 = the actual connected drawing path.
 void Ui::updatePreview() {
     const Workspace& ws = app_.workspace();
-    if (preview_.empty() && !preview_.create(kPrevW, kPrevH, 0xC9)) return;
+    // The buffer is asked for only where the heap has its room: this runs
+    // whenever the preview changes, and an attempt the heap refuses is one
+    // more failed allocation each time.
+    if (preview_.empty() && (app_.pictureRoom() < static_cast<size_t>(kPrevW) * kPrevH || !preview_.create(kPrevW, kPrevH, 0xC9))) return;
     memset(preview_.data(), 0xC9, preview_.size());
     if (app_.processing()) return;   // the workspace is being replaced
     if (previewMode_ == 2) {
@@ -70,14 +73,23 @@ void Ui::updatePreview() {
         GrayImage src, scaled;
         if (app_.convertedImage(previewMode_ == 0, src).ok() && resizeImage(src, kPrevW, kPrevH, scaled).ok()) preview_ = std::move(scaled);
     } else if (!ws.artworkId.empty()) {
-        // Nothing converted yet: show the stored artwork.
-        GrayImage img, scaled;
-        if (app_.library().loadImage(ws.artworkId, img).ok()) {
-            double f = std::min(static_cast<double>(kPrevW) / img.width(), static_cast<double>(kPrevH) / img.height());
-            int w = std::max(1, static_cast<int>(img.width() * f)), h = std::max(1, static_cast<int>(img.height() * f));
-            if (resizeImage(img, w, h, scaled).ok())
-                for (int y = 0; y < h; y++) memcpy(&preview_.at((kPrevW - w) / 2, (kPrevH - h) / 2 + y), &scaled.data()[static_cast<size_t>(y) * static_cast<size_t>(w)], static_cast<size_t>(w));
+        // Nothing converted yet: show the stored artwork. Read whole when a
+        // block holds it, else smaller (ADR-000229); and when not even the
+        // copy at the view's size has room, a row at a time straight into
+        // the view, which then is not enlarged.
+        bool shown = false;
+        {
+            GrayImage img, scaled;
+            if (app_.library().loadImageFitting(ws.artworkId, Application::pictureRoomOf, &app_, img).ok()) {
+                double f = std::min(static_cast<double>(kPrevW) / img.width(), static_cast<double>(kPrevH) / img.height());
+                int w = std::max(1, static_cast<int>(img.width() * f)), h = std::max(1, static_cast<int>(img.height() * f));
+                if (resizeImage(img, w, h, scaled).ok()) {
+                    for (int y = 0; y < h; y++) memcpy(&preview_.at((kPrevW - w) / 2, (kPrevH - h) / 2 + y), &scaled.data()[static_cast<size_t>(y) * static_cast<size_t>(w)], static_cast<size_t>(w));
+                    shown = true;
+                }
+            }
         }
+        if (!shown) (void)app_.library().loadImageInto(ws.artworkId, preview_, 0xC9);
     }
 }
 

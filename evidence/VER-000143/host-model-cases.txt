@@ -1,0 +1,46 @@
+$ SOT_MEMLAB=1 SOT_MEMLAB_NOTES=1 build/req018-debug/sot_unit_tests memory_a_stored_picture_is_shown memory_the_pages_picture memory_svg_lines
+LAB model after start: free 184340 largest 110584 refused 0
+LAB log   look:lines           Picture read at 152x107 for the view behind the lines (room 16376, free heap 46972, largest block 17400)
+LAB model the heap a browser session left, idle: largest 90104, history b508558517450db7
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94248 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model carve:30788/11860/8284/7692/6964/4864/4648 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75172 largest  30712 card FAILS, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model whole                Not enough memory to load th tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free  53296 | after: free  75172 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model show                 ok                           tier 0 width 123 | arena     0 peak     0, heap beside     0, lowest free  41696 | after: free  64412 largest  19448 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model copy                 ok                           tier 0 width 160 | arena     0 peak     0, heap beside     0, lowest free  27220 | after: free  64412 largest  19448 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model hide                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free  64412 | after: free  75172 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to start p tier 0 width   0 | arena     0 peak     0, heap beside  9768, lowest free  52212 | after: free  75172 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model card:2780            ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75172 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39024, lowest free  21736 | after: free  75172 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model show                 ok                           tier 0 width 160 | arena     0 peak     0, heap beside     0, lowest free  51612 | after: free  56736 largest  12280 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model hide                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free  56736 | after: free  75172 largest  30712 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+PASS memory_a_stored_picture_is_shown_and_copied_on_the_heap_a_browser_session_left (1.045s)
+LAB model after start: free 184340 largest 110584 refused 0
+LAB log   look:lines           Picture read at 81x57 for the view behind the lines (room 4676, free heap 21060, largest block 6392)
+LAB model a browser joined, idle: largest 90104, history 61b47ddffcacd8d9
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model carve:28660/23852/5440/4504/3368 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  65900 largest  27640 card FAILS, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model page:image           ok                           tier 0 width 158 | arena     0 peak     0, heap beside     0, lowest free  16332 | after: free  65900 largest  27640 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 46760, lowest free   4456 | after: free  65900 largest  27640 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model page:image           ok                           tier 0 width 158 | arena     0 peak     0, heap beside     0, lowest free  16332 | after: free  65900 largest  27640 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model card:2780            ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  65900 largest  27640 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39024, lowest free  12452 | after: free  65900 largest  27640 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model page:image           ok                           tier 0 width 158 | arena     0 peak     0, heap beside     0, lowest free  32972 | after: free  65900 largest  27640 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+PASS memory_the_pages_picture_is_answered_with_a_browser_joined (0.801s)
+LAB model after start: free 184340 largest 110584 refused 0
+LAB log   look:lines           Picture read at 140x98 for the view behind the lines (room 13960, free heap 30344, largest block 29688)
+LAB log   look:lines           Picture read at 140x98 for the view behind the lines (room 13960, free heap 30344, largest block 29688)
+LAB log   look:lines           Picture read at 138x97 for the view behind the lines (room 13484, free heap 29868, largest block 20472)
+LAB model SVG lines, a phone joined, a whole heap, idle: largest 90104, history b9decfbb297784d2
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 53936, lowest free   6120 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 54896, lowest free   5104 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 54896, lowest free   4628 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model card:2780            ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39024, lowest free  21264 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39272, lowest free  21012 | after: free  74444 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39024, lowest free  21008 | after: free  74444 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+PASS memory_svg_lines_that_end_for_want_of_memory_say_what_to_do (2.113s)
+
+3 test(s), 0 failed

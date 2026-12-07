@@ -299,6 +299,20 @@ public:
     NetworkLinkStatus networkStatus() const;
     PowerStatus powerStatus() const;
     MemoryInfo memoryInfo() const;
+    // The bytes of pixels a picture that is shown or served may take at this
+    // moment (ADR-000229): the largest free block less 1 KB, and not more
+    // than the free heap less what the main loop keeps for everything else
+    // (8 KB, and the network's 8 KB while the Wi-Fi is on). Unlimited where
+    // the platform reports no heap figures. pictureRoomOf: the same as a
+    // PictureRoom whose context is the application.
+    size_t pictureRoom() const;
+    static size_t pictureRoomOf(void* application);
+    // What the person can do when a picture has no room: one sentence that
+    // names the cause they can change (a picture being prepared, the Wi-Fi,
+    // else a restart). atDevice: the person stands at the touchscreen and
+    // can switch the Wi-Fi off; the page's user (false) cannot, the page
+    // lives on it, and is told to try again and then to restart.
+    std::string memoryAdvice(bool atDevice = true) const;
     std::string hardwareProfile() const;
     const char* version() const;
     void requestRestart();

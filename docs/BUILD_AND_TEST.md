@@ -193,7 +193,7 @@ The firmware has a console on the USB serial port for bring-up and
 measurement. It uses the same validated API as the browser.
 
 ```text
-status | diag | heap | heapmap [<hex address> <bytes>] | tasks | lvmem | where
+status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | lvmem | where
 web | wifi on|off                                    the page's server and its port / the access point
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
@@ -224,6 +224,18 @@ it is what keeps the largest block down. `heapmap <hex address> <bytes>`
 lists every block, free or used, that starts in that range, one by one (at
 most 72), the same way: a place looked at closely, such as the 20,480 bytes
 the Picture screen's buffer leaves while the access point is on.
+
+`heap` ends with the failed allocations by size, and `heap fails` lists the
+last twelve one by one (REQ-CHAT-20261206-014): `#314 at 912345 ms: 25600
+bytes in loopTask, free 83748, largest 30708, from 0x4008fc49 ...` (the
+return addresses above the allocator, for `addr2line`; "largest -" where the
+heap was not walked for that one: at most five times a second). The same is
+in `GET /api/v1/diagnostics` (`runtime.failed_allocations_by_size`,
+`failed_allocation_log`), and each burst of failures writes one line in the
+device's log, tag `memory`: how many in how long, the largest of the kept
+ones with its task and callers, the Wi-Fi's state, the stations joined and
+the page's sockets. Read them before the board is restarted: they are in
+memory only.
 
 `web` reports the browser page's server (SOT-NET-006, ADR-000228). The
 access point being on does not mean that the page answers: the server is
@@ -291,6 +303,19 @@ card; `SOT_MEMLAB_CARDSTAYS=1` leaves the card mounted after that read),
 `heapmap`; `map:<bytes>` lists the free blocks from that size and every
 used one from it, with the bytes asked for), and `SOT_MEMLAB_NOTES=1` adds
 each run's note and the arena and picture-read log lines.
+A stored picture's requests outside a conversion (REQ-CHAT-20261206-014) are
+operations too: `whole` (the picture read into one block of its size, as up
+to firmware f39efa7), `show` / `hide` (the touchscreen's large picture, read
+to fit and held), `copy` (the gallery's copy, file to file), `page:image`
+(`GET /artworks/<id>/image`) and `card:<bytes>` (the card's mount is one
+block of that size from there on: 18656 the shipped libraries, 2780 the
+rebuilt ones); each run reports the allocations the heap refused during it.
+`SOT_MEMLAB_PHONE="card:18656,carve:30788/11860/8284,show,look:lines"` runs
+such a sequence on a picture that has lines of its own (an SVG artwork),
+with `SOT_MEMLAB_WIFI=1` the access point on:
+`build/debug/sot_unit_tests memory_lab_runs_a_given_sequence_with`. The
+model's memory card stays mounted while one of its files is open, as the
+device's does: an SVG conversion holds the mount for its whole length.
 `SOT_MEMLAB_KEPT=1` lists the blocks each conversion left on the main loop
 and on its task (the runs report them as "kept"; a conversion keeps none),
 `SOT_MEMLAB_NOOTHERS=1` stops the other tasks' small blocks the model makes
@@ -424,6 +449,7 @@ restarting commands ask first and refuse.
 | Image regression | `build/debug/sot_image_regression` | nine images × ten profiles against stored references |
 | Gallery line art | `python3 examples/gallery/make_line_art.py --check` | the gallery's own line art as committed (SOT-GAL-008): each drawing one line from the corner, inside the area and filling it, at most 400 points a shape, 10 to 25 minutes in its measures, the one-line classics never back over themselves, the catalog in step with the drawing code. Needs Python alone. What the device makes of the same drawings is the unit test `join_rule_the_gallerys_own_line_art_*` |
 | Browser | `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim [screenshot-dir]` | the real web UI in headless Chrome against a headless simulator |
+| A phone's session | `node tests/web/phone_session.mjs [--pictures A,B] [--no-path] [--rounds N] [--log FILE] [http://192.168.4.1]` | headless Chrome as a phone on the page of the device (join its access point first) or of a simulator: dashboard, the artwork list with every thumbnail, Convert and Generate drawing path on each picture; reports the requests per path, the most picture requests at once, HTTP errors with their message, the page's notices and the device's failed allocations. Never opens Drawing or Manual. Not part of a tier: it needs the board, whose console (`heap`, `heap fails`, `heapmap`) is read beside it (REQ-CHAT-20261206-014) |
 | Electrical | `python3 hardware/electrical/v3/wiring.py check` (and `wiring.py`, `v2/wiring.py`) | the V3 wiring rules, the agreement with the firmware's pin and bus definitions, generated files current, a self-test; V1 and V2 preserved |
 | Device | `firmware/devtool.py bench`, `firmware/mcp_check.py`, `firmware/machine_test.py`, console | measurements on the real board (recorded in `docs/PERFORMANCE.md`); `mcp_check.py` runs the V3 pulse-train timing (`--model` without the chip); `machine_test.py` draws the aspect, repeatability and speed tests, asks for the verdicts and appends them to `docs/measurements/machine_tests.tsv` (`--http URL` runs it against a simulator started with `--wifi --port`) |
 

@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 
 #include "alloc_track.h"
 #include "configuration/settings.h"
@@ -959,4 +961,209 @@ TEST(storage_copy_to_file_streams_in_pieces_and_checks_the_length) {
     CHECK_CODE(copyToFile(fs, h, "/h"), ErrorCode::StorageFull);
     CHECK(!fs.exists("/h"));
     CHECK(!fs.exists("/h.tmp"));
+}
+
+// ---- a stored picture outside a conversion (REQ-CHAT-20261206-014, ADR-000229) --------------------
+
+namespace {
+// A file system that counts the files open at once and tells what was open
+// when the caller's room was asked for.
+struct CountingFs : IFileSystem {
+    MemFileSystem inner;
+    int open = 0, mostOpen = 0;
+    struct Stream : IReadStream {
+        std::unique_ptr<IReadStream> in;
+        CountingFs* fs;
+        Stream(std::unique_ptr<IReadStream> s, CountingFs* f) : in(std::move(s)), fs(f) { fs->mostOpen = std::max(fs->mostOpen, ++fs->open); }
+        ~Stream() override { fs->open--; }
+        size_t read(uint8_t* b, size_t n) override { return in->read(b, n); }
+        uint64_t size() const override { return in->size(); }
+        bool seek(uint64_t p) override { return in->seek(p); }
+    };
+    bool exists(const std::string& p) override { return inner.exists(p); }
+    int64_t fileSize(const std::string& p) override { return inner.fileSize(p); }
+    Status readFile(const std::string& p, std::string& o, size_t m) override { return inner.readFile(p, o, m); }
+    Status writeFile(const std::string& p, const void* d, size_t n) override { return inner.writeFile(p, d, n); }
+    Status appendFile(const std::string& p, const void* d, size_t n) override { return inner.appendFile(p, d, n); }
+    Status remove(const std::string& p) override { return inner.remove(p); }
+    Status rename(const std::string& a, const std::string& b) override { return inner.rename(a, b); }
+    Status makeDir(const std::string& p) override { return inner.makeDir(p); }
+    Status list(const std::string& d, std::vector<FileInfo>& o) override { return inner.list(d, o); }
+    std::unique_ptr<IReadStream> openRead(const std::string& p) override {
+        std::unique_ptr<IReadStream> in = inner.openRead(p);
+        return in ? std::unique_ptr<IReadStream>(new Stream(std::move(in), this)) : nullptr;
+    }
+    uint64_t totalBytes() override { return inner.totalBytes(); }
+    uint64_t usedBytes() override { return inner.usedBytes(); }
+    const char* kind() const override { return "counting"; }
+};
+struct RoomAsked {
+    CountingFs* fs;
+    size_t bytes;
+    int calls = 0, openThen = 0;
+    static size_t of(void* ctx) {
+        RoomAsked* r = static_cast<RoomAsked*>(ctx);
+        r->calls++;
+        r->openThen = r->fs->open;
+        return r->bytes;
+    }
+};
+}  // namespace
+
+// The room is asked for once, with the file open (on the device the open
+// mounts the memory card, whose buffers take the largest block: asked
+// before, the answer was 18.7 KB too large). A picture that fits is the
+// file's; one that does not is the same picture with fewer pixels, the
+// checksum still verified; and with room for less than 48 x 48 the read
+// says so before anything is allocated.
+TEST(storage_a_gray_file_is_read_to_fit_the_room_given_once_it_is_open) {
+    CountingFs fs;
+    const GrayImage pic = photoImage(160, 160);
+    REQUIRE_OK(writeGrayFile(fs, "/p.gray", pic));
+    GrayImage whole, out;
+    REQUIRE_OK(readGrayFile(fs, "/p.gray", whole));
+
+    RoomAsked all{&fs, static_cast<size_t>(-1)};
+    bool reduced = true;
+    REQUIRE_OK(readGrayFileFitting(fs, "/p.gray", RoomAsked::of, &all, out, &reduced));
+    CHECK_EQ(all.calls, 1);
+    CHECK_EQ(all.openThen, 1);
+    CHECK(!reduced);
+    CHECK_EQ(out.width(), 160);
+    CHECK(memcmp(out.data(), whole.data(), whole.size()) == 0);
+
+    RoomAsked exact{&fs, 160u * 160u};
+    REQUIRE_OK(readGrayFileFitting(fs, "/p.gray", RoomAsked::of, &exact, out, &reduced));
+    CHECK(!reduced);
+    CHECK_EQ(out.size(), whole.size());
+
+    // 11,108 bytes: what the board's heap of 2026-12-06 23:00 had for a picture beside the card's mount.
+    RoomAsked tight{&fs, 11108};
+    REQUIRE_OK(readGrayFileFitting(fs, "/p.gray", RoomAsked::of, &tight, out, &reduced));
+    CHECK(reduced);
+    CHECK(out.size() <= 11108);
+    CHECK_EQ(out.width(), out.height());        // the same shape
+    CHECK(out.width() >= 100);                  // and the largest that fits (105 x 105)
+    GrayImage within;
+    REQUIRE_OK(readGrayFileWithin(fs, "/p.gray", 11108, within));
+    REQUIRE(within.width() == out.width() && within.height() == out.height());
+    CHECK(memcmp(out.data(), within.data(), out.size()) == 0);
+    long sumWhole = 0, sumOut = 0;
+    for (size_t i = 0; i < whole.size(); i++) sumWhole += whole.data()[i];
+    for (size_t i = 0; i < out.size(); i++) sumOut += out.data()[i];
+    CHECK(std::abs(static_cast<double>(sumWhole) / whole.size() - static_cast<double>(sumOut) / out.size()) < 2.0);   // the same picture
+
+    // Less than 48 x 48: refused with the message, and nothing was asked of the heap for it.
+    // (What opening the file takes in this test's file system is measured first.)
+    RoomAsked none{&fs, kLeastPictureBytes - 1};
+    out.clear();
+    size_t before = heapLive();
+    heapResetPeak();
+    { std::unique_ptr<IReadStream> in = fs.openRead("/p.gray"); }
+    const size_t opening = heapPeak() - before;
+    before = heapLive();
+    heapResetPeak();
+    Status st = readGrayFileFitting(fs, "/p.gray", RoomAsked::of, &none, out, &reduced);
+    CHECK_CODE(st, ErrorCode::OutOfMemory);
+    CHECK_EQ(st.message, std::string("Not enough memory to load the image"));
+    if (heapCountsMalloc()) CHECK(heapPeak() - before < opening + 1024);
+    CHECK_EQ(fs.open, 0);
+
+    // A damaged file is found also when it is read smaller.
+    std::string* raw = fs.inner.raw("/p.gray");
+    REQUIRE(raw != nullptr);
+    (*raw)[raw->size() / 2] ^= 0x55;
+    CHECK_CODE(readGrayFileFitting(fs, "/p.gray", RoomAsked::of, &tight, out, &reduced), ErrorCode::Corrupt);
+    CHECK_CODE(readGrayFileFitting(fs, "/missing.gray", RoomAsked::of, &tight, out, &reduced), ErrorCode::NotFound);
+}
+
+// The gallery's copy, file to file: the artwork's files are byte for byte
+// what the copy from a picture in memory wrote, and at most two files are
+// open at once (the device's card has three).
+TEST(storage_a_stored_picture_is_added_file_to_file_byte_for_byte) {
+    const GrayImage pic = photoImage(160, 160);
+    const std::string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path d=\"M1 1 L9 9\"/></svg>";
+    CountingFs from;
+    REQUIRE_OK(writeGrayFile(from, "/gallery/a.gray", pic));
+    REQUIRE_OK(from.writeFile("/gallery/a.svg", svg.data(), svg.size()));
+
+    LibRig memory, files;
+    ArtworkMeta a, b;
+    {
+        std::unique_ptr<IReadStream> in = from.openRead("/gallery/a.svg");
+        REQUIRE(in != nullptr);
+        REQUIRE_OK(memory.lib.addVectorImage(pic, *in, "Cat", 100, a));
+    }
+    // (That no block of the picture's size is asked for is shown on the
+    // model of the device heap, tests/unit/test_memory.cpp: this test's file
+    // system keeps its files in memory.)
+    from.mostOpen = 0;
+    REQUIRE_OK(files.lib.addStoredPicture(from, "/gallery/a.gray", "/gallery/a.svg", "Cat", 100, b));
+    CHECK(from.mostOpen <= 2);
+    CHECK_EQ(from.open, 0);
+    CHECK_EQ(b.width, 160);
+    CHECK_EQ(b.height, 160);
+    CHECK(b.isVector());
+    CHECK_EQ(a.id, b.id);
+    std::vector<FileInfo> la, lb;
+    REQUIRE_OK(memory.fs.list("/art", la));
+    REQUIRE_OK(files.fs.list("/art", lb));
+    REQUIRE(la.size() == lb.size() && la.size() >= 3);
+    for (const FileInfo& f : la) {
+        std::string x, y;
+        REQUIRE_OK(memory.fs.readFile("/art/" + f.name, x, 1 << 20));
+        REQUIRE_OK(files.fs.readFile("/art/" + f.name, y, 1 << 20));
+        if (f.name.find(".meta") == std::string::npos && f.name.find(".json") == std::string::npos) CHECK(x == y);
+    }
+    GrayImage back;
+    REQUIRE_OK(files.lib.loadImage(b.id, back));
+    CHECK(memcmp(back.data(), pic.data(), pic.size()) == 0);
+
+    // Without lines of its own, a file that is not there, a damaged one, one too large for the device.
+    ArtworkMeta c;
+    REQUIRE_OK(files.lib.addStoredPicture(from, "/gallery/a.gray", "", "Plain", 101, c));
+    CHECK(!c.isVector());
+    CHECK_CODE(files.lib.addStoredPicture(from, "/gallery/none.gray", "", "x", 102, c), ErrorCode::NotFound);
+    CHECK_CODE(files.lib.addStoredPicture(from, "/gallery/a.gray", "/gallery/none.svg", "x", 102, c), ErrorCode::IoError);
+    std::string* raw = from.inner.raw("/gallery/a.gray");
+    REQUIRE(raw != nullptr);
+    (*raw)[raw->size() / 2] ^= 0x55;
+    CHECK_CODE(files.lib.addStoredPicture(from, "/gallery/a.gray", "", "x", 103, c), ErrorCode::Corrupt);
+    Logger log{8};
+    MemFileSystem smallFs;
+    ResourceLimits small = ResourceLimits::desktop();
+    small.maxNormalizedDim = 120;
+    Library limited(smallFs, log, small);
+    REQUIRE_OK(limited.init());
+    REQUIRE_OK(writeGrayFile(from, "/gallery/b.gray", pic));
+    CHECK_CODE(limited.addStoredPicture(from, "/gallery/b.gray", "", "x", 104, c), ErrorCode::TooLarge);
+    CHECK_EQ(from.open, 0);
+}
+
+// The thumbnail read last is kept in one block made at the start and
+// written in place: reading every artwork's thumbnail in turn, as the page's
+// artwork list does, makes no new block (on the board the block made by the
+// last one stayed in the middle of the heap).
+TEST(storage_the_kept_thumbnail_is_one_block_made_at_the_start) {
+    LibRig r;
+    const std::string a = r.add("A"), b = r.add("B");
+    REQUIRE(!a.empty() && !b.empty());
+    GrayImage t, c;
+    CHECK(!r.lib.cachedThumb(a, c));
+    REQUIRE_OK(r.lib.loadThumb(a, t));
+    REQUIRE(r.lib.cachedThumb(a, c));
+    REQUIRE(c.width() == t.width() && c.height() == t.height());
+    CHECK(memcmp(c.data(), t.data(), t.size()) == 0);
+    CHECK(!r.lib.cachedThumb(b, c));
+    const size_t live = heapLive();
+    for (int i = 0; i < 8; i++) {
+        GrayImage x;
+        REQUIRE_OK(r.lib.loadThumb(i % 2 ? a : b, x));
+    }
+    CHECK_EQ(heapLive(), live);
+    REQUIRE(r.lib.cachedThumb(a, c));
+    CHECK(!r.lib.cachedThumb(b, c));
+    CHECK(!r.lib.cachedThumb("", c));
+    REQUIRE_OK(r.lib.remove(a));
+    CHECK(!r.lib.cachedThumb(a, c));
 }

@@ -1,0 +1,167 @@
+== split stock-feb4f0f 2026-12-06 23:36:32 | flash 4 MB, free heap 229804, largest block 110580 | storage: LittleFS mounted, 200704 of 1507328 bytes used | ready: free heap 139404, largest block 57332, min free 107884, loop stack never used 11268 of 16384
+  task esp_timer        prio 22 core  0 stack never used 8208   (never used below 4,096 = the rebuilt libraries)
+A  after the start
+  start                                    kiosk_picture  heap free 103268 largest 57332 min 72116 | internal free 139424 largest 57332 min 107884 | failed allocations 0 (last 0 bytes)
+    > heapmap
+      heapmap: free 103608 largest 57332 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   6964 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1b98-3ffe0000 58472 bytes
+        ... 25 blocks, 31648 bytes, from 3ffd1ec0
+        free  19456 at 3ffd9ac4
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free   6144 at 3ffe5cc0
+        ... 1 blocks, 11776 bytes, from 3ffe74c4
+        free   8284 at 3ffea2c8
+        ... 2 blocks, 23680 bytes, from 3ffec328
+        free  57420 at 3fff1fb0
+      heapmap end: 20 entries
+B  Picture -> From phone, the PC joins, GET / and /api/v1/status, leaves, back to Picture
+  phone screen, access point on            kiosk_phone    heap free 70920 largest 69620 min 63208 | internal free 107220 largest 69620 min 99024 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 4): [2K
+Device 'wlo1' successfully activated with '8522e4c5-8bac-479d-be99-70be1844f60d'.
+    GET /: 200 1936
+    GET /api/v1/status: 200 1198
+  PC joined, page fetched                  kiosk_phone    heap free 65492 largest 63476 min 57524 | internal free 99484 largest 61428 min 93340 | failed allocations 0 (last 0 bytes)
+  nmcli: left the access point (Connection 'sot-audit-test' (8522e4c5-8bac-479d-be99-70be1844f60d) successfully deleted.)
+  back on Picture, access point off        kiosk_picture  heap free 87148 largest 57332 min 52240 | internal free 123396 largest 57332 min 88056 | failed allocations 0 (last 0 bytes)
+B2 largest block still 57332: audit167's pass over all screens
+  after the pass over all screens          kiosk_picture  heap free 83524 largest 57332 min 52240 | internal free 119760 largest 57332 min 88056 | failed allocations 0 (last 0 bytes)
+   state: free 83524 largest 57332 (NOT reached)
+    > heapmap
+      heapmap: free 83944 largest 57332 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 2 blocks, 11008 bytes, from 3ffe05e4
+        free   3632 at 3ffe30ec
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1b98-3ffe0000 58472 bytes
+        ... 37 blocks, 36468 bytes, from 3ffd1ec0
+        free   4864 at 3ffdadc8
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free   4140 at 3ffe5cc0
+        ... 4 blocks, 13768 bytes, from 3ffe6cf0
+        free   8284 at 3ffea2c8
+        ... 2 blocks, 23680 bytes, from 3ffec328
+        free  57420 at 3fff1fb0
+      heapmap end: 20 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 83896 largest 57332 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline........."
+        free   4140 at 3ffe5cc0
+        used    104 at 3ffe6cf0  abba1234 0000005c 00000000 3ffe6cf8 00000000 00000000  "4...\........l.?.............m.?"
+        used    104 at 3ffe6d5c  abba1234 0000005c 00000000 3ffe6d64 00000000 00000000  "4...\.......dm.?............|m.?"
+        free   1784 at 3ffe6dc8
+        used  11776 at 3ffe74c4  abba1234 00002d00 3ffe74d4 00000008 2d747261 31303030  "4....-...t.?....art-0001....E.PU"
+        free   8284 at 3ffea2c8
+        used   3200 at 3ffec328  abba1234 00000c00 3ffec338 00000008 2d626f6a 30353030  "4.......8..?....job-0050...#xN.L"
+        used  20480 at 3ffecfac  abba1234 00004ec0 c9c9c9c9 616d7d7a 99ad9270 665d5b69  "4....N......z}map...i[]f[dWfdo}}"
+      heapmap end: 9 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 83896 largest 57332 (every block from 3ffedf90 for 40000 bytes)
+        free  57420 at 3fff1fb0
+      heapmap end: 1 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 83896 largest 57332 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+C  Gallery: the first subject's pictures, large picture each
+  Gallery, subjects                        kiosk_gallery  heap free 103872 largest 77812 min 52240 | internal free 140112 largest 77812 min 88056 | failed allocations 0 (last 0 bytes)
+  first subject's pictures                 kiosk_gallery  heap free 72492 largest 57332 min 52240 | internal free 108728 largest 57332 min 88056 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 6, last for: openRead /gallery/index.tsv
+  large picture 1                          kiosk_gallery  heap free 57608 largest 31732 min 46096 | internal free 93844 largest 34804 min 81912 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 7, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 2                          kiosk_gallery  heap free 57608 largest 31732 min 46096 | internal free 93844 largest 34804 min 81912 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 9, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 3                          kiosk_gallery  heap free 63752 largest 36852 min 46096 | internal free 99988 largest 36852 min 81912 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 11, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 4                          kiosk_gallery  heap free 65800 largest 38900 min 46096 | internal free 102036 largest 38900 min 81912 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 13, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+D  'Next: Style' once, on a picture with a library copy and on one without
+    no picture with a library copy among the four
+  large picture of index.tsv               kiosk_gallery  heap free 57608 largest 31732 min 46096 | internal free 93844 largest 34804 min 81912 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 15, last for: openRead /gallery/index.tsv
+    after 'Next: Style' on index.tsv (has NOT a copy): screen kiosk_style
+  Style screen, preview done               kiosk_style    heap free 63704 largest 36852 min 25128 | internal free 100004 largest 36852 min 60944 | failed allocations 2 (last 20160 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4017a6c7 0x4017e93c
+      sd: mounted now 0, mounts 16, last for: openRead /art/art-0012.gray
+      /workspace: artwork art-0012 error null note 
+      /diagnostics: errors 0 warnings 0, log entries 15 (saved split-stock-feb4f0f-diag-no-copy.json)
+        log {"seq": 6, "time_ms": 6604, "level": "info", "tag": "app", "message": "Ready: 32 artwork(s), 19 job(s)"}
+        log {"seq": 7, "time_ms": 18053, "level": "info", "tag": "web", "message": "page server listening"}
+        log {"seq": 8, "time_ms": 50809, "level": "info", "tag": "web", "message": "page server closed (port 80: listen 0, open 0, time-wait 0 (0 s), bound 0; heap 87572/57332)"}
+        log {"seq": 9, "time_ms": 102662, "level": "info", "tag": "web", "message": "page server listening"}
+        log {"seq": 10, "time_ms": 105700, "level": "info", "tag": "web", "message": "page server closed (port 80: listen 0, open 0, time-wait 0 (0 s), bound 0; heap 104296/77812)"}
+        log {"seq": 11, "time_ms": 226102, "level": "debug", "tag": "pipeline", "message": "frame: heap free 43160, largest block 18420"}
+        log {"seq": 12, "time_ms": 226445, "level": "debug", "tag": "pipeline", "message": "strokes: heap free 52048, largest block 26612"}
+        log {"seq": 13, "time_ms": 231654, "level": "debug", "tag": "pipeline", "message": "plan: heap free 51768, largest block 26612"}
+        log {"seq": 14, "time_ms": 235140, "level": "debug", "tag": "pipeline", "message": "done: heap free 46752, largest block 26612"}
+        log {"seq": 15, "time_ms": 235599, "level": "info", "tag": "app", "message": "Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 344 ms, path 8733 ms)"}
+E  the main region block by block again (blocks still there are the long-lived ones)
+    > heapmap
+      heapmap: free 104296 largest 77812 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 2 blocks, 11008 bytes, from 3ffe05e4
+        free   3632 at 3ffe30ec
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1b98-3ffe0000 58472 bytes
+        ... 37 blocks, 36468 bytes, from 3ffd1ec0
+        free   4864 at 3ffdadc8
+      region 3ffe4350-40000000 113840 bytes
+        ... 1 blocks, 5632 bytes, from 3ffe46bc
+        free   4140 at 3ffe5cc0
+        ... 4 blocks, 13768 bytes, from 3ffe6cf0
+        free   8284 at 3ffea2c8
+        ... 1 blocks, 3200 bytes, from 3ffec328
+        free  77904 at 3ffecfac
+      heapmap end: 20 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 104248 largest 77812 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline........."
+        free   4140 at 3ffe5cc0
+        used    104 at 3ffe6cf0  abba1234 0000005c 00000000 3ffe6cf8 00000000 00000000  "4...\........l.?.............m.?"
+        used    104 at 3ffe6d5c  abba1234 0000005c 00000000 3ffe6d64 00000000 00000000  "4...\.......dm.?............|m.?"
+        free   1784 at 3ffe6dc8
+        used  11776 at 3ffe74c4  abba1234 00002d00 3ffe74d4 00000008 2d747261 31303030  "4....-...t.?....art-0001....E.PU"
+        free   8284 at 3ffea2c8
+        used   3200 at 3ffec328  abba1234 00000c00 3ffec338 00000008 2d626f6a 30353030  "4.......8..?....job-0050...#xN.L"
+        free  77904 at 3ffecfac
+      heapmap end: 9 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 104248 largest 77812 (every block from 3ffedf90 for 40000 bytes)
+      heapmap end: 0 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 104248 largest 77812 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    task async_tcp        prio 10 core  0 stack never used 6108
+    task loopTask         prio  1 core  1 stack never used 10472
+    sot-process (ends with each conversion): 1 run(s), stack never used 6260 of 12288 bytes at the lowest
+  end, Picture screen                      kiosk_picture  heap free 83448 largest 57332 min 25128 | internal free 119760 largest 57332 min 60944 | failed allocations 2 (last 20160 bytes)
+      last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x40119463 0x40150162 0x4017a6c7 0x4017e93c
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

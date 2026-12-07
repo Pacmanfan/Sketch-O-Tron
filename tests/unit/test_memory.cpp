@@ -802,6 +802,11 @@ namespace {
 // rest in small pieces (the SPI driver and the card's state).
 const size_t kCardBlockBytes[] = {22792, 1100, 600, 400};
 const int kCardBlocks = 4;
+// The mount's one large block when a run says otherwise ("card:<bytes>" in
+// boardSequence; 0: the figure above). The board with three files open at
+// most, firmware f39efa7: 18,656 bytes with the shipped libraries, 2,780 with
+// the rebuilt ones (docs/audits/memory-pipeline-audit.md 16.10).
+size_t gCardMountBlock = 0;
 struct CardFs : IFileSystem {
     PosixFileSystem inner;
     void* buffers[kCardBlocks] = {};
@@ -813,7 +818,7 @@ struct CardFs : IFileSystem {
     // no block for the mount.
     bool take() {
         if (held) return true;
-        for (int i = 0; i < kCardBlocks; i++) buffers[i] = std::malloc(kCardBlockBytes[i]);
+        for (int i = 0; i < kCardBlocks; i++) buffers[i] = std::malloc(i == 0 && gCardMountBlock ? gCardMountBlock : kCardBlockBytes[i]);
         held = true;
         for (void* b : buffers)
             if (!b) {
@@ -834,11 +839,33 @@ struct CardFs : IFileSystem {
     Status rename(const std::string& a, const std::string& b) override { return take() ? inner.rename(a, b) : unmounted(); }
     Status makeDir(const std::string& p) override { return take() ? inner.makeDir(p) : unmounted(); }
     Status list(const std::string& d, std::vector<FileInfo>& o) override { return take() ? inner.list(d, o) : unmounted(); }
-    std::unique_ptr<IReadStream> openRead(const std::string& p) override { return take() ? inner.openRead(p) : nullptr; }
+    // A file that is open keeps the card mounted, as on the device
+    // (SdCardFileSystem::relax() unmounts only with no stream open): an SVG
+    // drawing's conversion reads its SVG from the card as the path is
+    // planned, so the mount's block is in the heap for the whole of it
+    // (REQ-CHAT-20261206-014; before, the model let the card rest under an
+    // open stream and its SVG conversions had 22.8 KB more than the board's).
+    struct Stream : IReadStream {
+        std::unique_ptr<IReadStream> in;
+        CardFs* card;
+        Stream(std::unique_ptr<IReadStream> s, CardFs* c) : in(std::move(s)), card(c) { card->openStreams++; }
+        ~Stream() override { card->openStreams--; }
+        size_t read(uint8_t* buf, size_t n) override { return in->read(buf, n); }
+        uint64_t size() const override { return in->size(); }
+        bool seek(uint64_t pos) override { return in->seek(pos); }
+    };
+    int openStreams = 0;
+    std::unique_ptr<IReadStream> openRead(const std::string& p) override {
+        if (!take()) return nullptr;
+        std::unique_ptr<IReadStream> in = inner.openRead(p);
+        if (!in) return nullptr;
+        return std::unique_ptr<IReadStream>(new Stream(std::move(in), this));
+    }
     uint64_t totalBytes() override { return inner.totalBytes(); }
     uint64_t usedBytes() override { return inner.usedBytes(); }
     const char* kind() const override { return "card"; }
     void relax() override {
+        if (openStreams > 0) return;
         for (void*& b : buffers) {
             std::free(b);
             b = nullptr;
@@ -937,6 +964,8 @@ struct ModelRun {
     size_t leftBlocks = 0, leftBytes = 0;   // what the conversion's task made and left behind (StackRunner)
     size_t keptBlocks = 0, keptBytes = 0;   // what the main loop made during the conversion and still holds
     bool networkRetry = false;   // made again without the network's share (the Wi-Fi on)
+    size_t refused = 0;      // allocations the heap refused during it (the board's "failed allocations")
+    size_t answerBytes = 0;  // "page:image": the size of the answer's body
 };
 
 // The board's run of 2026-12-05 (tmp/pagoda): a 160 x 160 picture, Lines,
@@ -1151,7 +1180,63 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             card.take();   // the picture read into it
             if (!getenv("SOT_MEMLAB_CARDSTAYS")) card.relax();
         };
+        // What a stored picture's requests outside a conversion take
+        // (REQ-CHAT-20261206-014, ADR-000229), on the picture of this run:
+        // "whole": the picture read into one block of its size, as every
+        //   screen and the page's request did up to firmware f39efa7;
+        // "show" / "hide": the touchscreen's large picture, read to fit
+        //   (the Gallery's and the Picture view's: Library::loadImageFitting
+        //   and Gallery::loadPictureFitting are one read), held until "hide";
+        // "copy": the gallery's copy of it, file to file (Next: Style on a
+        //   picture that has none), while "show" still holds the picture;
+        // "page:image": GET /artworks/<id>/image as the page's converter asks;
+        // "card:<bytes>": the card's mount takes one block of that size from here on.
+        GrayImage shown;
+        struct CardBlock {
+            ~CardBlock() { gCardMountBlock = 0; }
+        } cardBlock;
         for (ModelRun& r : runs) {
+            if (r.name.compare(0, 5, "card:") == 0) {
+                card.relax();
+                gCardMountBlock = static_cast<size_t>(atoi(r.name.c_str() + 5));
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                r.cardAfter = true;
+                continue;
+            }
+            if (r.name == "whole" || r.name == "show" || r.name == "hide" || r.name == "copy" || r.name == "page:image") {
+                const size_t refusedBefore = heapModelFailures();
+                heapModelResetLowest();
+                if (r.name == "whole") {
+                    GrayImage img;
+                    keepStatus(r.status, app->library().loadImage(meta.id, img));
+                    r.width = img.width();
+                } else if (r.name == "show") {
+                    keepStatus(r.status, app->library().loadImageFitting(meta.id, Application::pictureRoomOf, app.get(), shown));
+                    r.width = shown.width();
+                } else if (r.name == "hide") {
+                    shown.clear();
+                } else if (r.name == "copy") {
+                    ArtworkMeta copy;
+                    keepStatus(r.status, app->library().addStoredPicture(card, app->library().imageFile(meta.id), "", "copy", 1700000000, copy));
+                    r.width = copy.width;
+                } else {
+                    ApiRequest req;
+                    req.method = "GET";
+                    req.path = std::string(kApiPrefix) + "/artworks/" + meta.id + "/image";
+                    ApiResponse resp = api.handle(req);
+                    if (resp.status != 200) keepStatus(r.status, makeError(ErrorCode::OutOfMemory, "HTTP " + std::to_string(resp.status) + " " + resp.body));
+                    else if (resp.body.size() > 26) r.width = static_cast<uint8_t>(resp.body[18]) | (static_cast<uint8_t>(resp.body[19]) << 8);
+                    r.answerBytes = resp.body.size();
+                }
+                r.lowestFree = heapModelLowest();
+                r.refused = heapModelFailures() - refusedBefore;
+                card.relax();
+                r.freeAfter = heapModelFree();
+                r.largestAfter = heapModelLargest();
+                r.cardAfter = true;
+                continue;
+            }
             if (r.name == "map" || r.name.compare(0, 4, "map:") == 0) {   // the model's heapmap here ("map:<bytes>": blocks from that size listed)
                 heapModelMap(r.name == "map" ? 2048 : static_cast<size_t>(atoi(r.name.c_str() + 4)));
                 r.freeAfter = heapModelFree();
@@ -1255,7 +1340,9 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
             static uint32_t conversions = 0;
             const uint32_t convTag = 0x80000000u + ++conversions;   // the main loop's part (the task's is the runner's)
             heapModelSetTag(convTag);
+            const size_t refusedBefore = heapModelFailures();
             if (r.status.ok()) keepStatus(r.status, app->startProcessing(true));
+            r.refused = heapModelFailures() - refusedBefore;
             heapModelSetTag(0);
             r.lowestFree = heapModelLowest();
             r.arena = app->scratch().lastCapacity() != arenasBefore || app->scratch().peak() ? app->scratch().lastCapacity() : 0;
@@ -1307,9 +1394,10 @@ void printRuns(const char* what, size_t idleLargest, const std::vector<ModelRun>
     printf("LAB model %s, idle: largest %zu, history %016llx\n", what, idleLargest, static_cast<unsigned long long>(heapModelHistory()));
     for (const auto& r : runs)
         printf("LAB model %-20s %-28.28s tier %d width %3d | arena %5zu peak %5zu, heap beside %5zu, lowest free %6zu | after: free %6zu largest %6zu card %s, "
-               "left by the task %zu (%zu B), kept %zu (%zu B)%s\n",
+               "left by the task %zu (%zu B), kept %zu (%zu B), refused %zu%s\n",
                r.name.c_str(), r.status.ok() ? "ok" : r.status.message.c_str(), r.tier, r.width, r.arena, r.arenaPeak, r.heapBeside, r.lowestFree,
-               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.keptBlocks, r.keptBytes, r.networkRetry ? ", again without the network's share" : "");
+               r.freeAfter, r.largestAfter, r.cardAfter ? "ok" : "FAILS", r.leftBlocks, r.leftBytes, r.keptBlocks, r.keptBytes, r.refused,
+               r.networkRetry ? ", again without the network's share" : "");
     if (getenv("SOT_MEMLAB_NOTES"))
         for (const auto& r : runs)
             if (!r.note.empty()) printf("LAB note  %-20s %s\n", r.name.c_str(), r.note.c_str());
@@ -1698,6 +1786,151 @@ TEST(memory_a_vector_artwork_converts_after_a_fresh_boot_on_a_model_of_the_devic
             CHECK(r.pathBytes > 8 * 1024);   // past the 7,680 bytes at which the board's in-memory path doubled to 15,361
             CHECK(r.note.find("reduced size") == std::string::npos);
         }
+    }
+}
+
+// Exploration: SOT_MEMLAB_PHONE="card:18656,carve:30788/11860,show,look:lines" runs
+// that sequence with an SVG artwork (SOT_MEMLAB_WIFI: the access point on).
+TEST(memory_lab_runs_a_given_sequence_with_a_picture_that_has_lines) {
+    const char* spec = getenv("SOT_MEMLAB_PHONE");
+    if (!spec || !heapCountsMalloc()) return;
+    std::vector<std::string> order;
+    std::string item;
+    for (const char* c = spec;; c++) {
+        if (*c == ',' || *c == 0) {
+            if (!item.empty()) order.push_back(item);
+            item.clear();
+            if (!*c) break;
+        } else {
+            item += *c;
+        }
+    }
+    const std::string svg = continuousLineSvg();
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, getenv("SOT_MEMLAB_IDLE") ? static_cast<size_t>(atoi(getenv("SOT_MEMLAB_IDLE"))) : 92 * 1024, &idleLargest, runs, 0, &svg);
+    printRuns(spec, idleLargest, runs);
+    for (const ModelRun& r : runs) printf("LAB phone %-44s %s | width %d answer %zu refused %zu | %s\n", r.name.c_str(), r.status.ok() ? "ok" : "FAILED", r.width, r.answerBytes, r.refused,
+                                          r.status.ok() ? r.note.c_str() : r.status.message.c_str());
+}
+
+// The owner's board of 2026-12-06 after a phone had used the page
+// (REQ-CHAT-20261206-014, tmp/phonemem/board-state-2300-pinecone.txt):
+// Wi-Fi off again, 83.7 KB free, the free blocks of 2 KB and more 30,788,
+// 11,860, 8,284, 7,692, 6,964, 4,864 and 4,648 bytes, and the shipped
+// libraries, whose card mount is one block of 18,656 bytes. Every picture
+// read whole failed there ("Not enough memory to load the image", 315 failed
+// allocations): the mount takes the only block that holds it, and none is
+// left for the picture. On that heap:
+// - the whole-picture read fails, with one refused allocation (the board's);
+// - the picture is shown smaller, the room asked for with the card mounted,
+//   and nothing is refused;
+// - the gallery's copy is made while the picture is still shown, file to
+//   file, and nothing is refused;
+// - the picture's own SVG lines cannot be drawn: the card stays mounted for
+//   the whole of an SVG conversion, and its 18.7 KB and the task's 12.3 KB
+//   stack both need the 30.8 KB block. The person is told what to do, after
+//   at most one refusal (the stack's);
+// - with the rebuilt libraries' mount, one block of 2,780 bytes (ADR-000225),
+//   the lines are drawn and the picture is shown whole.
+TEST(memory_a_stored_picture_is_shown_and_copied_on_the_heap_a_browser_session_left) {
+    if (!heapCountsMalloc()) return;
+    const std::string svg = continuousLineSvg();
+    const std::vector<std::string> order = {"card:18656", "carve:30788/11860/8284/7692/6964/4864/4648", "whole", "show", "copy", "hide",
+                                            "look:lines", "card:2780", "look:lines", "show", "hide"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 92u * 1024u, &idleLargest, runs, 0, &svg);
+    printRuns("the heap a browser session left", idleLargest, runs);
+    REQUIRE(runs.size() == order.size());
+    const ModelRun &whole = runs[2], &show = runs[3], &copy = runs[4], &stock = runs[6], &rebuilt = runs[8], &showRebuilt = runs[9];
+    CHECK_CODE(whole.status, ErrorCode::OutOfMemory);
+    CHECK_EQ(whole.refused, 1u);
+    REQUIRE_OK(show.status);
+    CHECK(show.width >= 48 && show.width < 160);
+    CHECK_EQ(show.refused, 0u);
+    REQUIRE_OK(copy.status);
+    CHECK_EQ(copy.width, 160);
+    CHECK_EQ(copy.refused, 0u);
+    CHECK_CODE(stock.status, ErrorCode::OutOfMemory);
+    CHECK(stock.status.message.find("Switch the device off and on") != std::string::npos);
+    CHECK(stock.refused <= 1);
+    REQUIRE_OK(rebuilt.status);
+    CHECK(rebuilt.points > 0);
+    CHECK_EQ(rebuilt.refused, 0u);
+    REQUIRE_OK(showRebuilt.status);
+    CHECK_EQ(showRebuilt.width, 160);
+    for (const ModelRun& r : runs) CHECK(r.cardAfter || r.name.compare(0, 6, "carve:") == 0);
+}
+
+// With a browser joined: the access point on, and the heap as a real
+// browser's session left it on the board with the shipped libraries
+// (tmp/phonemem/phoneflow-stock-feb4f0f.log: 65.7 KB free, the largest block
+// 28,660; the page's GET /artworks/<id>/image answered 507 three times and
+// no conversion ran). The page's picture is answered, with fewer pixels when
+// the picture and its encoding do not both fit, and nothing is refused,
+// before and after a conversion. The picture's SVG lines: with the rebuilt
+// libraries' mount they are drawn; with the shipped libraries' 18.7 KB held
+// for the whole conversion the planning may run out, and then the message
+// names the Wi-Fi and what to do, after at most one refusal.
+TEST(memory_the_pages_picture_is_answered_with_a_browser_joined) {
+    if (!heapCountsMalloc()) return;
+    const std::string svg = continuousLineSvg();
+    const std::vector<std::string> order = {"card:18656", "apon", "carve:28660/23852/5440/4504/3368", "page:image", "look:lines", "page:image",
+                                            "card:2780", "look:lines", "page:image"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 92u * 1024u, &idleLargest, runs, 0, &svg, true);
+    printRuns("a browser joined", idleLargest, runs);
+    REQUIRE(runs.size() == order.size());
+    for (size_t i : {size_t(3), size_t(5), size_t(8)}) {
+        REQUIRE_OK(runs[i].status);
+        CHECK(runs[i].width >= 100 && runs[i].width <= 160);
+        CHECK(runs[i].answerBytes > 1000);
+        CHECK_EQ(runs[i].refused, 0u);
+    }
+    const ModelRun &stock = runs[4], &rebuilt = runs[7];
+    if (!stock.status.ok()) {
+        CHECK_CODE(stock.status, ErrorCode::OutOfMemory);
+        CHECK(stock.status.message.find("Wi-Fi") != std::string::npos || stock.status.message.find("switch the device off and on") != std::string::npos);
+    }
+    CHECK(stock.refused <= 1);
+    REQUIRE_OK(rebuilt.status);
+    CHECK(rebuilt.points > 0);
+    CHECK_EQ(rebuilt.refused, 0u);
+}
+
+// A picture's own SVG lines with a phone joined, on a heap that is still
+// whole (REQ-CHAT-20261206-014). With the shipped libraries the card's mount
+// (18,656 bytes in one block) is held for the whole conversion, and the
+// planning then has too little about every second time: sometimes an
+// allocation is refused, sometimes the lines cannot be joined in what is
+// left. Whichever it is, the person is told the same thing, which names what
+// they can do and no detail level (an SVG has none), and nothing is tried
+// again. With the rebuilt libraries' mount (2,780 bytes) the same three
+// conversions work.
+TEST(memory_svg_lines_that_end_for_want_of_memory_say_what_to_do) {
+    if (!heapCountsMalloc()) return;
+    const std::string svg = continuousLineSvg();
+    const std::vector<std::string> order = {"card:18656", "apon", "look:lines", "look:lines", "look:lines",
+                                            "card:2780", "look:lines", "look:lines", "look:lines"};
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence(order, 92u * 1024u, &idleLargest, runs, 0, &svg, true);
+    printRuns("SVG lines, a phone joined, a whole heap", idleLargest, runs);
+    REQUIRE(runs.size() == order.size());
+    for (size_t i = 2; i <= 4; i++) {
+        const ModelRun& stock = runs[i];
+        CHECK(stock.refused <= 1);
+        if (stock.status.ok()) continue;
+        CHECK_CODE(stock.status, ErrorCode::OutOfMemory);
+        CHECK_EQ(stock.status.message, std::string("Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the "
+                                                   "device with the Wi-Fi off, or switch the device off and on."));
+    }
+    for (size_t i = 6; i <= 8; i++) {
+        REQUIRE_OK(runs[i].status);
+        CHECK(runs[i].points > 0);
+        CHECK_EQ(runs[i].refused, 0u);
     }
 }
 

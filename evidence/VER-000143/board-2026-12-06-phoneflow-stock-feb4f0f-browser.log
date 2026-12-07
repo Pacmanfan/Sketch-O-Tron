@@ -1,0 +1,73 @@
+   0.2 open http://192.168.4.1/
+   0.8   websocket opened ws://192.168.4.1/ws
+   1.0 page is live (status connected)
+   1.0   LOAD FAILED /api/v1/jobs | net::ERR_CONNECTION_RESET 
+   1.1   HTTP 404 GET /favicon.ico | Not found
+   1.9   HTTP 507 GET /api/v1/artworks/art-0028/thumb | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+   2.0   HTTP 507 GET /api/v1/artworks/art-0027/thumb | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+   6.0   NOTICE on the page: error: Failed to fetch
+   6.0 dashboard for 5 s: requests 43 thumbnail requests 32
+   6.0 Artwork list: 32 pictures, thumbnails shown 30 of 32
+   7.1   HTTP 507 GET /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+   7.2   HTTP 507 GET /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+   8.2 Convert on Cat after 2.1 s -> converter shows it | Cat | 
+   8.7   HTTP 507 POST /api/v1/workspace/convert | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+   8.8   HTTP 507 GET /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+   9.9   NOTICE on the page: error: Not enough memory to load the image
+   9.9 Generate drawing path on Cat after 1.7 s -> A WARNING OR ERROR NOTICE CAME | 
+  12.9 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  13.8   HTTP 507 GET /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  13.9   HTTP 507 GET /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  14.8 Convert on Pinecone after 1.9 s -> converter shows it | Pinecone | 
+  15.3   HTTP 507 POST /api/v1/workspace/convert | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  15.4   HTTP 507 GET /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to load the image"}}
+  16.5   NOTICE on the page: error: Not enough memory to load the image
+  16.5 Generate drawing path on Pinecone after 1.7 s -> A WARNING OR ERROR NOTICE CAME | 
+  19.6 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  23.6 end: requests 66 | thumbnail requests 34 | answered 54 | HTTP errors 11 | load failures 1 | websockets 1 | notices 3 | steps not ok 2
+  23.6 requests per path (method path: count), most first:
+  23.6        9 GET /api/v1/workspace
+  23.6        4 GET /api/v1/artworks
+  23.6        3 GET /api/v1/artworks/art-0012/image
+  23.6        3 GET /api/v1/artworks/art-0022/image
+  23.6        2 GET /api/v1/artworks/art-0028/thumb
+  23.6        2 GET /api/v1/artworks/art-0027/thumb
+  23.6        2 POST /api/v1/workspace/select
+  23.6        2 POST /api/v1/workspace/convert
+  23.6        1 GET /
+  23.6        1 GET /app.css
+  23.6        1 GET /app.js
+  23.6        1 GET /api/v1/device
+  23.6        1 GET /favicon.ico
+  23.6        1 GET /api/v1/conversion/params
+  23.6        1 GET /api/v1/profiles
+  23.6        1 GET /api/v1/status
+  23.6        1 GET /api/v1/jobs
+  23.6        1 GET /api/v1/artworks/art-0047/thumb
+  23.6        1 GET /api/v1/artworks/art-0038/thumb
+  23.6        1 GET /api/v1/artworks/art-0036/thumb
+  23.6        1 GET /api/v1/artworks/art-0030/thumb
+  23.6        1 GET /api/v1/artworks/art-0026/thumb
+  23.6        1 GET /api/v1/artworks/art-0025/thumb
+  23.6        1 GET /api/v1/artworks/art-0024/thumb
+  23.6        1 GET /api/v1/artworks/art-0023/thumb
+  23.6        1 GET /api/v1/artworks/art-0022/thumb
+  23.6        1 GET /api/v1/artworks/art-0021/thumb
+  23.6        1 GET /api/v1/artworks/art-0020/thumb
+  23.6        1 GET /api/v1/artworks/art-0019/thumb
+  23.6        1 GET /api/v1/artworks/art-0018/thumb
+  23.6        1 GET /api/v1/artworks/art-0017/thumb
+  23.6        1 GET /api/v1/artworks/art-0016/thumb
+  23.6        1 GET /api/v1/artworks/art-0015/thumb
+  23.6        1 GET /api/v1/artworks/art-0014/thumb
+  23.6        1 GET /api/v1/artworks/art-0013/thumb
+  23.6        1 GET /api/v1/artworks/art-0012/thumb
+  23.6        1 GET /api/v1/artworks/art-0011/thumb
+  23.6        1 GET /api/v1/artworks/art-0010/thumb
+  23.6        1 GET /api/v1/artworks/art-0009/thumb
+  23.6        1 GET /api/v1/artworks/art-0008/thumb
+  23.6        1 GET /api/v1/artworks/art-0007/thumb
+  23.6        1 GET /api/v1/artworks/art-0006/thumb
+  23.6        1 GET /api/v1/artworks/art-0005/thumb
+  23.6        1 GET /api/v1/artworks/art-0004/thumb
+  23.6        1 GET /api/v1/artworks/art-0003/thumb

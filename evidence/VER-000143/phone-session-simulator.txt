@@ -1,0 +1,32 @@
+   0.3 open http://127.0.0.1:18558/
+   0.4   websocket opened ws://127.0.0.1:18558/ws
+   0.6 page is live (status connected)
+   5.6 dashboard for 5 s: requests 16 | most picture requests at once 1
+   5.6 Artwork list: 4 pictures, thumbnails shown 4 of 4
+   8.3 Convert on Sketch-O-Tron after 2.7 s -> converter shows it | Sketch-O-Tron |  | picture drawn: yes
+  10.3 Generate drawing path on Sketch-O-Tron after 1.9 s -> planned | 3391 movements, 79483 units of line (212 joining strokes), about 22m 16s
+  13.5 Artwork list: 4 pictures, thumbnails shown 4 of 4
+  17.5 end: requests 27 | answered 27 | HTTP errors 0 | load failures 0 | websockets 1 | most picture requests at once 1 | notices 0 | steps not ok 0
+  17.5 requests per path (method path: count), most first:
+  17.5        5 GET /api/v1/workspace
+  17.5        3 GET /api/v1/artworks
+  17.5        2 GET /api/v1/artworks/art-0004/image
+  17.5        1 GET /
+  17.5        1 GET /app.css
+  17.5        1 GET /app.js
+  17.5        1 GET /api/v1/device
+  17.5        1 GET /favicon.ico
+  17.5        1 GET /api/v1/conversion/params
+  17.5        1 GET /api/v1/profiles
+  17.5        1 GET /api/v1/status
+  17.5        1 GET /api/v1/jobs
+  17.5        1 GET /api/v1/artworks/art-0004/thumb
+  17.5        1 GET /api/v1/history
+  17.5        1 GET /api/v1/artworks/art-0003/thumb
+  17.5        1 GET /api/v1/artworks/art-0002/thumb
+  17.5        1 GET /api/v1/artworks/art-0001/thumb
+  17.5        1 POST /api/v1/workspace/select
+  17.5        1 POST /api/v1/workspace/convert
+  17.5        1 GET /api/v1/workspace/preview/path.bin
+  17.5 device: no heap figures (a simulator)
+exit 0

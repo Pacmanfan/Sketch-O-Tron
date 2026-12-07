@@ -1,0 +1,132 @@
+== split sdkall-f39efa7 2026-12-06 23:21:28 | flash 4 MB, free heap 261144, largest block 110580 | storage: LittleFS mounted, 212992 of 1507328 bytes used | ready: free heap 170792, largest block 81908, min free 148408, loop stack never used 11264 of 16384
+  task esp_timer        prio 22 core  0 stack never used 3600   (never used below 4,096 = the rebuilt libraries)
+A  after the start
+  start                                    kiosk_picture  heap free 114016 largest 81908 min 92000 | internal free 170812 largest 81908 min 148408 | failed allocations 0 (last 0 bytes)
+    > heapmap
+      heapmap: free 114356 largest 81908 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffae6e0-3ffb0000 6432 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 10240 bytes, from 3ffe05e4
+        free   4404 at 3ffe2de8
+      region 3ffe4350-40000000 113840 bytes
+        free   5364 at 3ffe46bc
+        ... 2 blocks, 23680 bytes, from 3ffe5bb4
+        free  83904 at 3ffeb83c
+      region 3ffc3720-3ffe0000 116960 bytes
+        ... 106 blocks, 41312 bytes, from 3ffc3a8c
+        free   3204 at 3ffcdd94
+        ... 118 blocks, 37768 bytes, from 3ffcea1c
+        free   4116 at 3ffd7f7c
+        ... 1 blocks, 5632 bytes, from 3ffd8f94
+        free   9220 at 3ffda598
+      heapmap end: 15 entries
+B  Picture -> From phone, the PC joins, GET / and /api/v1/status, leaves, back to Picture
+  phone screen, access point on            kiosk_phone    heap free 82872 largest 81908 min 78580 | internal free 139812 largest 81908 min 135036 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '9ad0c352-9378-4f48-8ebc-6a5aca69448b'.
+    GET /: 200 1936
+    GET /api/v1/status: 200 1186
+  PC joined, page fetched                  kiosk_phone    heap free 75404 largest 69620 min 69504 | internal free 134780 largest 73716 min 125960 | failed allocations 0 (last 0 bytes)
+  nmcli: left the access point (Connection 'sot-audit-test' (9ad0c352-9378-4f48-8ebc-6a5aca69448b) successfully deleted.)
+  back on Picture, access point off        kiosk_picture  heap free 97928 largest 73716 min 69504 | internal free 154804 largest 73716 min 125960 | failed allocations 0 (last 0 bytes)
+B2 largest block still 73716: audit167's pass over all screens
+  after the pass over all screens          kiosk_picture  heap free 94296 largest 73716 min 69504 | internal free 151172 largest 73716 min 125960 | failed allocations 0 (last 0 bytes)
+   state: free 94296 largest 73716 (NOT reached)
+    > heapmap
+      heapmap: free 94716 largest 73716 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffae6e0-3ffb0000 6432 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+      region 3ffe4350-40000000 113840 bytes
+        free   5364 at 3ffe46bc
+        ... 3 blocks, 32384 bytes, from 3ffe5bb4
+        free  75196 at 3ffeda40
+      region 3ffc3720-3ffe0000 116960 bytes
+        ... 248 blocks, 82192 bytes, from 3ffc3a8c
+        free   4084 at 3ffd7f7c
+        ... 3 blocks, 10524 bytes, from 3ffd8f74
+        free   3960 at 3ffdb89c
+      heapmap end: 11 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 94668 largest 73716 (every block from 3ffe4350 for 40000 bytes)
+        free   5364 at 3ffe46bc
+        used   3200 at 3ffe5bb4  abba1234 00000c00 3ffe5bc4 00000008 2d626f6a 30353030  "4........[.?....job-0050..V...b:"
+        used   8704 at 3ffe6838  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        used  20480 at 3ffe8a3c  abba1234 00004ec0 c9c9c9c9 616d7d7a 99ad9270 665d5b69  "4....N......z}map...i[]f[dWfdo}}"
+        free  75196 at 3ffeda40
+      heapmap end: 5 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 94668 largest 73716 (every block from 3ffedf90 for 40000 bytes)
+      heapmap end: 0 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 94668 largest 73716 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+C  Gallery: the first subject's pictures, large picture each
+  Gallery, subjects                        kiosk_gallery  heap free 114648 largest 94196 min 69504 | internal free 171524 largest 94196 min 125960 | failed allocations 0 (last 0 bytes)
+  first subject's pictures                 kiosk_gallery  heap free 99988 largest 86004 min 69504 | internal free 156864 largest 86004 min 125960 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 6, last for: openRead /gallery/index.tsv
+  large picture 1                          kiosk_gallery  heap free 84980 largest 65524 min 69504 | internal free 141856 largest 65524 min 125960 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 7, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 2                          kiosk_gallery  heap free 85000 largest 65524 min 69504 | internal free 141876 largest 65524 min 125960 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 9, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 3                          kiosk_gallery  heap free 91144 largest 73716 min 69504 | internal free 148020 largest 73716 min 125960 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 11, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+  large picture 4                          kiosk_gallery  heap free 93184 largest 73716 min 69504 | internal free 150060 largest 73716 min 125960 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 13, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 0
+D  'Next: Style' once, on a picture with a library copy and on one without
+    no picture with a library copy among the four
+  large picture of index.tsv               kiosk_gallery  heap free 84980 largest 65524 min 69504 | internal free 141856 largest 65524 min 125960 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 15, last for: openRead /gallery/index.tsv
+    after 'Next: Style' on index.tsv (has NOT a copy): screen kiosk_style
+  Style screen, preview done               kiosk_style    heap free 91080 largest 55284 min 30272 | internal free 148028 largest 55284 min 86728 | failed allocations 0 (last 0 bytes)
+      sd: mounted now 0, mounts 16, last for: openRead /art/art-0012.gray
+      /workspace: artwork art-0012 error null note 
+      /diagnostics: errors 0 warnings 0, log entries 11 (saved split-sdkall-f39efa7-diag-no-copy.json)
+        log {"seq": 2, "time_ms": 4493, "level": "info", "tag": "app", "message": "Artwork and jobs are on the memory card (microSD (FAT))"}
+        log {"seq": 3, "time_ms": 4621, "level": "info", "tag": "gallery", "message": "Gallery: 39 pictures in 10 categories"}
+        log {"seq": 4, "time_ms": 6834, "level": "info", "tag": "motion", "message": "Motion initialized (driver: A4988 via MCP23017)"}
+        log {"seq": 5, "time_ms": 6873, "level": "info", "tag": "position", "message": "Position restored from the last stop: -0.0, 0.0 units from the origin"}
+        log {"seq": 6, "time_ms": 6874, "level": "info", "tag": "app", "message": "Ready: 32 artwork(s), 19 job(s)"}
+        log {"seq": 7, "time_ms": 215984, "level": "debug", "tag": "pipeline", "message": "frame: heap free 70540, largest block 55284"}
+        log {"seq": 8, "time_ms": 216328, "level": "debug", "tag": "pipeline", "message": "strokes: heap free 58948, largest block 26612"}
+        log {"seq": 9, "time_ms": 222051, "level": "debug", "tag": "pipeline", "message": "plan: heap free 58668, largest block 26612"}
+        log {"seq": 10, "time_ms": 225674, "level": "debug", "tag": "pipeline", "message": "done: heap free 56760, largest block 26612"}
+        log {"seq": 11, "time_ms": 226164, "level": "info", "tag": "app", "message": "Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 344 ms, path 9349 ms)"}
+E  the main region block by block again (blocks still there are the long-lived ones)
+    > heapmap
+      heapmap: free 115052 largest 94196 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffae6e0-3ffb0000 6432 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+      region 3ffe4350-40000000 113840 bytes
+        free   5364 at 3ffe46bc
+        ... 2 blocks, 11904 bytes, from 3ffe5bb4
+        free  95680 at 3ffe8a3c
+      region 3ffc3720-3ffe0000 116960 bytes
+        ... 250 blocks, 82184 bytes, from 3ffc3a8c
+        free   4084 at 3ffd7f7c
+        ... 3 blocks, 10524 bytes, from 3ffd8f74
+        free   3960 at 3ffdb89c
+      heapmap end: 11 entries
+    > heapmap 3ffe4350 40000
+      heapmap: free 115004 largest 94196 (every block from 3ffe4350 for 40000 bytes)
+        free   5364 at 3ffe46bc
+        used   3200 at 3ffe5bb4  abba1234 00000c00 3ffe5bc4 00000008 2d626f6a 30353030  "4........[.?....job-0050..V...b:"
+        used   8704 at 3ffe6838  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        free  95680 at 3ffe8a3c
+      heapmap end: 4 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 115004 largest 94196 (every block from 3ffedf90 for 40000 bytes)
+      heapmap end: 0 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 115004 largest 94196 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    task async_tcp        prio 10 core  0 stack never used 6236
+    task loopTask         prio  1 core  1 stack never used 10432
+    sot-process (ends with each conversion): 1 run(s), stack never used 6244 of 12288 bytes at the lowest
+  end, Picture screen                      kiosk_picture  heap free 94204 largest 73716 min 30272 | internal free 151144 largest 73716 min 86728 | failed allocations 0 (last 0 bytes)
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

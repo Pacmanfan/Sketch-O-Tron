@@ -95,10 +95,10 @@ void startClosedStrokeNearBorder(Stroke& s, float w, float h) {
 }
 
 // ---- an unordered set: one line over its own ink (SOT-DRAW-002) ----
-Status noRoomToJoin() {
-    return makeError(ErrorCode::TooLarge, "The drawing's lines cannot be joined without crossing blank paper in the memory free now; "
-                                          "lower the detail or try again with fewer apps running");
-}
+const char* const kNoRoomToJoin = "The drawing's lines cannot be joined without crossing blank paper in the memory free now; "
+                                  "lower the detail or try again with fewer apps running";
+
+Status noRoomToJoin() { return makeError(ErrorCode::TooLarge, kNoRoomToJoin); }
 
 // An ink map's cell (whole working pixels): the map at most 8 KB and a quarter of `memory`.
 int inkCellFor(int w, int h, size_t memory) {
@@ -370,6 +370,8 @@ Status planPath(std::vector<StrokeSet>& sets, int workWidth, int workHeight, con
     else if (path.capacity() > path.size() + path.size() / 8 + 64) path.shrink_to_fit();
     return st;
 }
+
+bool isNoRoomToJoin(const Status& st) { return st.code == ErrorCode::TooLarge && st.message == kNoRoomToJoin; }
 
 Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, const PlanOptions& opt,
                   IPathSink& sink, PathStats& stats, const Kinematics* kinematics, double* estimatedSeconds, Progress* progress) {

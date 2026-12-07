@@ -43,10 +43,13 @@ ApiResponse jsonList(const char* key, const List& list, ToJson toJson) {
     r.body += "]}";
     return r;
 }
-ApiResponse binary(const std::string& data, const char* type) {
+// The body is taken over, not copied: a picture's encoding (12.9 KB for a
+// stored picture on the device) was in memory twice, beside the picture, and
+// the copy was what the board refused (REQ-CHAT-20261206-014).
+ApiResponse binary(std::string data, const char* type) {
     ApiResponse r;
     r.contentType = type;
-    r.body = data;
+    r.body = std::move(data);
     return r;
 }
 ApiResponse notFound() { return Api::error(ErrorCode::NotFound, "No such resource"); }
@@ -371,6 +374,18 @@ ApiResponse Api::route(const ApiRequest& req, const std::vector<std::string>& se
 
 // ---- artwork --------------------------------------------------------------------------
 
+namespace {
+// What the picture of a response may take: it and its encoding (half its
+// size on the device, as large as it elsewhere, in a block of its own) share
+// Application::pictureRoom().
+size_t responsePictureRoom(void* application) {
+    const Application* app = static_cast<const Application*>(application);
+    const size_t room = app->pictureRoom();
+    if (room == static_cast<size_t>(-1)) return room;
+    return app->limits().compactPreviews ? room / 3 * 2 : room / 2;
+}
+}  // namespace
+
 ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>& seg) {
     Library& lib = app_.library();
     if (seg.size() == 1) {
@@ -424,7 +439,12 @@ ApiResponse Api::artworks(const ApiRequest& req, const std::vector<std::string>&
     if (seg.size() == 3 && req.method == "GET") {
         GrayImage img;
         if (seg[2] == "image") {
-            Status st = lib.loadImage(id, img);
+            // The picture and its encoding are held together for a moment:
+            // the picture is read whole when both fit what is free, else
+            // smaller (ADR-000229). On the board a whole picture, 25,600
+            // bytes in one block, was refused with a phone joined.
+            Status st = lib.loadImageFitting(id, responsePictureRoom, &app_, img);
+            if (st.code == ErrorCode::OutOfMemory) st = makeError(st.code, st.message + ". " + app_.memoryAdvice(false));
             return st.ok() ? binary(encodePreviewBmp(img, app_.limits().compactPreviews), "image/bmp") : error(st);
         }
         if (seg[2] == "thumb") {
@@ -1070,6 +1090,26 @@ Json Api::runtimeJson(const RuntimeDiagnostics& d) {
     if (!d.available) return r;
     r.set("internal", Json::object().set("free_heap", d.internal.freeHeap).set("min_free_heap", d.internal.minFreeHeap).set("largest_block", d.internal.largestBlock));
     r.set("failed_allocations", d.allocFailures).set("last_failed_size", d.lastFailedSize);
+    // What was refused, not only how often (ADR-000229): totals by the size
+    // asked for, and the last ones with the task, the callers and the heap
+    // at that moment.
+    static const char* const kSizes[RuntimeDiagnostics::kFailedSizes] = {"under_256", "under_1k", "under_4k", "under_16k", "16k_and_more"};
+    Json bySize = Json::object();
+    for (int i = 0; i < RuntimeDiagnostics::kFailedSizes; i++) bySize.set(kSizes[i], d.failedBySize[i]);
+    r.set("failed_allocations_by_size", bySize);
+    Json failed = Json::array();
+    for (const FailedAllocation& f : d.failed) {
+        Json callers = Json::array();
+        for (uint32_t pc : f.callers) {
+            if (!pc) break;
+            char hex[12];
+            snprintf(hex, sizeof hex, "0x%08x", static_cast<unsigned>(pc));
+            callers.push(hex);
+        }
+        failed.push(Json::object().set("seq", f.seq).set("time_ms", f.timeMs).set("size", f.size).set("free_heap", f.freeHeap)
+                        .set("largest_block", f.largestBlock ? Json(f.largestBlock) : Json()).set("task", f.task).set("callers", callers));
+    }
+    r.set("failed_allocation_log", failed);
     Json tasks = Json::array();
     for (const TaskStackInfo& t : d.tasks)
         tasks.push(Json::object().set("name", t.name).set("priority", t.priority).set("core", t.core >= 0 ? Json(t.core) : Json()).set("stack_free_min", t.stackFreeMin));

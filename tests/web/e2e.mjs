@@ -37,7 +37,23 @@ async function main() {
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   let seq = 0;
   const pending = new Map();
-  ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+  // The page's requests for pictures of the device (REQ-CHAT-20261206-014):
+  // how many are under way at once, and how often each address is asked for.
+  const pics = {open: new Set(), most: 0, asked: new Map()};
+  const isPic = (u) => /\/api\/v1\/(artworks\/[^/]+\/(thumb|image)|workspace\/preview\/(before|after))/.test(u);
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); return; }
+    const q = m.params || {};
+    if (m.method === 'Network.requestWillBeSent' && isPic(q.request.url)) {
+      pics.open.add(q.requestId);
+      pics.most = Math.max(pics.most, pics.open.size);
+      const key = q.request.url.replace(/^https?:\/\/[^/]+/, '');
+      pics.asked.set(key, (pics.asked.get(key) || 0) + 1);
+    } else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') {
+      pics.open.delete(q.requestId);
+    }
+  };
   const cdp = (method, params = {}) => new Promise((res) => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({id, method, params})); });
   const js = async (expr) => {
     const r = await cdp('Runtime.evaluate', {expression: expr, awaitPromise: true, returnByValue: true});
@@ -60,6 +76,7 @@ async function main() {
 
   await cdp('Page.enable');
   await cdp('Runtime.enable');
+  await cdp('Network.enable');
   await cdp('Page.navigate', {url: base + '/'});
   // 2. connect a browser
   check(await until("document.getElementById('conn').textContent === 'connected'", 'page connects to the device'), 'dashboard is live');
@@ -82,6 +99,12 @@ async function main() {
   await until("document.getElementById('uploadInfo').textContent.startsWith('Uploaded')", 'upload finishes');
   const arts = (await api('GET', '/artworks')).artworks;
   check(arts.length === before + 1 && arts.some((a) => a.name === 'upload'), 'uploaded image is in the device library');
+  // The artwork list's pictures are asked for one after another, each once:
+  // asked for all at once, on a browser's six connections, they took the
+  // device's memory down to 5 KB when a phone opened the page.
+  check(await until("(() => { const im = [...document.querySelectorAll('#artGrid img')]; return im.length > 1 && im.every((i) => i.complete && i.naturalWidth > 0); })()",
+    'every thumbnail of the list is shown'), 'the artwork list shows every thumbnail (' + arts.length + ' artworks)');
+  check(pics.most === 1, 'pictures are asked of the device one at a time (most at once: ' + pics.most + ')');
   await shot('web-artwork');
 
   // 4. convert it
@@ -111,6 +134,15 @@ async function main() {
     let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90) n++; return n; })()`);
   check(inked > 300, 'the connected path is rendered in the browser (' + inked + ' dark pixels)');
   await shot('web-converter-path');
+
+  // While the device prepared pictures its status changed many times: the
+  // dashboard's picture of the artwork was asked for once, and still one
+  // picture at a time.
+  const dashThumb = [...pics.asked.entries()].filter(([k]) => k.endsWith('/artworks/' + arts.find((a) => a.name === 'upload').id + '/thumb'));
+  check(dashThumb.length === 1 && dashThumb[0][1] <= 3, 'a picture is not asked for again with every status (the uploaded artwork\'s thumbnail: ' +
+    (dashThumb.length ? dashThumb[0][1] : 0) + ' requests: the list twice, the dashboard once)');
+  check(pics.most === 1, 'still one picture at a time after the conversions (most at once: ' + pics.most + ')');
+  check(await js("(() => { const i = document.getElementById('dashArt'); return !!i && i.complete && i.naturalWidth > 0; })()"), 'the dashboard shows the current artwork');
 
   // 6. save the job
   await js("document.getElementById('jobName').value = 'Browser job'; document.getElementById('saveJob').click()");

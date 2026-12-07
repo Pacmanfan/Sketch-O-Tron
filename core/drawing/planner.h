@@ -73,6 +73,12 @@ Status planPathTo(std::vector<StrokeSet>& sets, int workWidth, int workHeight, c
                   IPathSink& sink, PathStats& stats, const Kinematics* kinematics = nullptr,
                   double* estimatedSeconds = nullptr, Progress* progress = nullptr);
 
+// Whether `st` is the planner's refusal to join the lines in the memory free
+// now (the lines are never joined across blank paper instead, SOT-DRAW-002).
+// Its text proposes a lower detail; a caller whose drawing has none (a
+// picture's own SVG lines) says something else (ADR-000229).
+bool isNoRoomToJoin(const Status& st);
+
 // The same into a vector (desktop tools and tests).
 Status planPath(std::vector<StrokeSet>& sets, int workWidth, int workHeight, const PlanOptions& opt,
                 std::vector<IPt>& path, PathStats& stats, Progress* progress = nullptr);

@@ -1,0 +1,27 @@
+$ SOT_MEMLAB=1 SOT_MEMLAB_NOTES=1 SOT_MEMLAB_PHONE="card:18656,apon,look:lines,look:lines,look:lines,card:2780,look:lines,look:lines,look:lines" build/req018-debug/sot_unit_tests memory_lab_runs_a_given_sequence_with
+LAB model after start: free 184340 largest 110584 refused 0
+LAB log   look:lines           Picture read at 140x98 for the view behind the lines (room 13960, free heap 30344, largest block 29688)
+LAB log   look:lines           Picture read at 140x98 for the view behind the lines (room 13960, free heap 30344, largest block 29688)
+LAB log   look:lines           Picture read at 138x97 for the view behind the lines (room 13484, free heap 29868, largest block 20472)
+LAB model card:18656,apon,look:lines,look:lines,look:lines,card:2780,look:lines,look:lines,look:lines, idle: largest 90104, history b9decfbb297784d2
+LAB model card:18656           ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  94828 largest  90104 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model apon                 ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 53936, lowest free   6120 | after: free  75176 largest  53240 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 1
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 54896, lowest free   5104 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           Not enough memory to plan th tier 0 width   0 | arena     0 peak     0, heap beside 54896, lowest free   4628 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model card:2780            ok                           tier 0 width   0 | arena     0 peak     0, heap beside     0, lowest free      0 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39024, lowest free  21264 | after: free  74700 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39272, lowest free  21012 | after: free  74444 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB model look:lines           ok                           tier 0 width 112 | arena     0 peak     0, heap beside 39024, lowest free  21008 | after: free  74444 largest  29688 card ok, left by the task 0 (0 B), kept 0 (0 B), refused 0
+LAB phone card:18656                                   ok | width 0 answer 0 refused 0 | 
+LAB phone apon                                         ok | width 0 answer 0 refused 0 | 
+LAB phone look:lines                                   FAILED | width 0 answer 0 refused 1 | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   FAILED | width 0 answer 0 refused 0 | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+LAB phone card:2780                                    ok | width 0 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+LAB phone look:lines                                   ok | width 112 answer 0 refused 0 | 
+PASS memory_lab_runs_a_given_sequence_with_a_picture_that_has_lines (3.120s)
+
+1 test(s), 0 failed

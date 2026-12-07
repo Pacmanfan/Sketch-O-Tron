@@ -1,0 +1,161 @@
+{
+  "request_id": "REQ-CHAT-20261206-014",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "HIGH",
+  "created": "2026-12-06T22:56:02-05:00",
+  "created_utc": "2026-12-07T03:56:02+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "With a real phone joined to the board's access point and the page open, loading a gallery picture from the page fails with a memory error. Owner at the board, 2026-12-06, firmware f39efa7 (stock libraries), verbatim: 'I connected with the qr code. I keep getting errors on the web page about memory. I'm loading the cat and getting a memory error.' The coordinator's read-only readings a few minutes later (attached, tmp/phonemem/board-state-2026-12-06-2254.txt): failed allocations 314, the last one 25,600 bytes in loopTask, decoded as Gallery::loadGray -> readGrayFile -> GrayImage::create -> scratchAllocate -> malloc (core/storage/library.cpp:44, 'Not enough memory to load the image'); the last conversion's stage lines all show 'largest block at its end 15348' (a Lines conversion that did finish: frame, lines, route, plan, done; route's lowest free 11,384); lowest free since start reads 1,896; with Wi-Fi off again the heap is free 104,204 / largest 51,188 and nothing fails. So the measured fact is: a 25,600-byte picture buffer (160 x 160 grey) was asked for when no free block of that size existed, at least once and probably many of the 314 times. Not known: the sizes of the other 313 failed allocations and what repeated them (the page retrying, the touchscreen's screen, thumbnails), the exact text the page showed, how small the largest block was at the moment of each failure, and how many connections the phone's browser held. The coordinator's own tests did not show this because they used curl as the phone and selected the picture over the serial port: with the access point on and nobody joined the largest block was 45,044 and a gallery picture loaded. Related measurements: on the stock libraries the state 'access point on, card mounted, after an upload' had a largest block of 27,636 and 15,348 in two runs, and the firmware with the rebuilt libraries (REQ-CHAT-20261206-007, ADR-000225) had 61,428 and 59,380 in the same state, so that candidate may remove the cause; that is an inference, not tested with a phone. Expected: with a phone joined and the page open, picking any gallery picture from the page works, at a reduced size with a note if memory is short, as a photo's conversion already does; an allocation that cannot succeed is not retried hundreds of times; and the message on the page says what the person can do. Find the cause in the code (what holds the memory while a phone's browser is connected; why the picture needs one block of 25,600 bytes at that moment; what retries), reproduce it without the owner's phone if possible (a real browser on the PC joined to the access point, not curl), fix it for the stock libraries as well as the candidate, and give the coordinator the board sequence that confirms it.",
+  "file": "requests/inbox/2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.md",
+  "attachments": [
+    "tmp/phonemem/board-state-2026-12-06-2254.txt"
+  ],
+  "context": "",
+  "text_sha256": "4a72bcf5b6b2a085d76b1b09997ca4900a26208cbca27451142ed389fa639621",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: failed, fails, failure",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "strong",
+        "note": "",
+        "sentence": "With a real phone joined to the board's access point and the page open, loading a gallery picture from the page fails with a memory error."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "I'm loading the cat and getting a memory error.' The coordinator's read-only readings a few minutes later (attached, tmp/phonemem/board-state-2026-12-06-2254.txt): failed allocations 314, the last one"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "I'm loading the cat and getting a memory error.' The coordinator's read-only readings a few minutes later (attached, tmp/phonemem/board-state-2026-12-06-2254.txt): failed allocations 314, the last one"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not known: the sizes of the other 313 failed allocations and what repeated them (the page retrying, the touchscreen's screen, thumbnails), the exact text the page showed, how small the largest block w"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failure",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not known: the sizes of the other 313 failed allocations and what repeated them (the page retrying, the touchscreen's screen, thumbnails), the exact text the page showed, how small the largest block w"
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "cannot",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Expected: with a phone joined and the page open, picking any gallery picture from the page works, at a reduced size with a note if memory is short, as a photo's conversion already does; an allocation "
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "is not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Expected: with a phone joined and the page open, picking any gallery picture from the page works, at a reduced size with a note if memory is short, as a photo's conversion already does; an allocation "
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "reproduce",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Find the cause in the code (what holds the memory while a phone's browser is connected; why the picture needs one block of 25,600 bytes at that moment; what retries), reproduce it without the owner's "
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "fix",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Find the cause in the code (what holds the memory while a phone's browser is connected; why the picture needs one block of 25,600 bytes at that moment; what retries), reproduce it without the owner's "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 5,
+        "body": 4
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 10,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000133"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-07T05:13:33.435635+00:00",
+    "by": "agent-dev-20261206185613-2a7eae",
+    "reason": "Verified on the host only (t2 run 20261207T000932-960375 PASS, VER-000143, gate PASS). To decide, by the coordinator on the board with the two images of this code (shipped and rebuilt libraries): (1) a browser session now leaves the heap whole (largest block after it near the start's, no lone 3,200 / 24 / 28 / 36-byte blocks above 3ffe8a3c); (2) no 507 on the page's pictures, one picture request at a time; (3) whose the two rand() blocks and the exception record were, if any remain. Owner's decision wanted: a picture's own SVG lines with a phone joined on the shipped libraries still end for want of memory about every second time (the card's 18.7 KB mount is held for the whole conversion), now with a message that says what to do: adopt the rebuilt libraries (ADR-000225), or fall back to the on-device line drawing with a note (it draws something else), or leave it."
+  }
+}

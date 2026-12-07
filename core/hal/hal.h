@@ -225,11 +225,28 @@ struct StageHeapInfo {
     uint32_t minFreeHeap = 0;      // lowest free heap during the stage
     uint32_t largestBlockAtEnd = 0;  // largest free block when the stage ended
 };
+// One allocation the heap refused (ADR-000229): what was asked, by whom, and
+// what the heap had at that moment.
+struct FailedAllocation {
+    uint32_t seq = 0;            // 1 for the first since start
+    uint32_t timeMs = 0;         // since start
+    uint32_t size = 0;           // bytes asked for
+    uint32_t freeHeap = 0;       // what malloc could use then
+    uint32_t largestBlock = 0;   // its largest free block then; 0: not measured for this one
+    std::string task;
+    static constexpr int kCallers = 5;
+    uint32_t callers[kCallers] = {};   // return addresses, the allocation function first, then who called it; 0: none
+};
 struct RuntimeDiagnostics {
     bool available = false;
     MemoryInfo internal;               // internal RAM only (the heap figures above are what malloc can use)
     uint32_t allocFailures = 0;        // failed allocations since start
     uint32_t lastFailedSize = 0;
+    // Since start, by the size asked for: under 256 B, under 1 KB, under
+    // 4 KB, under 16 KB, 16 KB and more.
+    static constexpr int kFailedSizes = 5;
+    uint32_t failedBySize[kFailedSizes] = {};
+    std::vector<FailedAllocation> failed;   // the last ones, oldest first
     std::vector<TaskStackInfo> tasks;
     uint32_t processRuns = 0;          // conversions run in the background task so far
     uint32_t processStackFreeMin = 0;  // its stack never used, lowest over those runs

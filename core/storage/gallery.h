@@ -96,6 +96,16 @@ public:
     // The picture (at most limits.maxNormalizedDim on each side) and its thumbnail.
     Status loadPicture(const std::string& id, const ResourceLimits& limits, GrayImage& out) const;
     Status loadThumb(const std::string& id, GrayImage& out) const;
+    // The picture for a screen: whole when `room` (asked with the file open,
+    // readGrayFileFitting) allows it, else smaller, `reduced` saying so. A
+    // picture is used through its file (pictureFile), never through this.
+    Status loadPictureFitting(const std::string& id, const ResourceLimits& limits, PictureRoom room, void* roomCtx, GrayImage& out,
+                              bool* reduced = nullptr) const;
+    // The picture's file on the gallery's store, for a copy made file to
+    // file (Library::addStoredPicture); empty for an id that is not one.
+    std::string pictureFile(const std::string& id) const { return validId(id) ? dir_ + "/" + id + ".gray" : std::string(); }
+    std::string svgFile(const std::string& id) const { return validId(id) ? dir_ + "/" + id + ".svg" : std::string(); }
+    IFileSystem& store() const { return fs_; }
     // The picture's line drawing (nullptr when it has none or it cannot be opened).
     std::unique_ptr<IReadStream> openSvg(const std::string& id) const;
 
@@ -113,7 +123,8 @@ private:
         bool starter = false;
     };
     Status readRecord(IReadStream& in, const Entry& e, GalleryPicture& out) const;
-    Status loadGray(const std::string& path, const std::string& what, int maxW, int maxH, GrayImage& out) const;
+    Status loadGray(const std::string& path, const std::string& what, int maxW, int maxH, GrayImage& out, bool fitting = false, PictureRoom room = nullptr,
+                    void* roomCtx = nullptr, bool* reduced = nullptr) const;
     void problem(const std::string& text);
 
     IFileSystem& fs_;

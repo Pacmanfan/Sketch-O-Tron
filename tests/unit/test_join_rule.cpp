@@ -592,3 +592,40 @@ TEST(join_rule_gallery_pictures_convert_in_every_look_in_little_memory_on_a_boun
         }
     }
 }
+
+// The planner's refusal to join lines in the memory free now is recognised as
+// such, and nothing else is: its text proposes a lower detail, which a
+// picture's own SVG lines do not have, so the application says something else
+// for them (REQ-CHAT-20261206-014, ADR-000229).
+TEST(join_rule_a_refusal_for_want_of_memory_is_told_from_a_drawing_that_is_too_large) {
+    // Two separate squares: joining them needs the route, and the route needs memory.
+    const auto squares = [] {
+        StrokeSet set;
+        set.strokes.push_back({{20, 20}, {60, 20}, {60, 60}, {20, 60}, {20, 20}});
+        set.strokes.push_back({{90, 30}, {130, 30}, {130, 70}, {90, 70}, {90, 30}});
+        return std::vector<StrokeSet>{set};
+    };
+    PlanOptions opt;
+    std::vector<IPt> path;
+    PathStats stats;
+
+    std::vector<StrokeSet> sets = squares();
+    REQUIRE_OK(planPath(sets, 160, 114, opt, path, stats));
+    CHECK(!isNoRoomToJoin(Status::Ok()));
+
+    opt.routeMemoryBytes = 8;   // no route fits in that
+    sets = squares();
+    path.clear();
+    const Status noRoom = planPath(sets, 160, 114, opt, path, stats);
+    CHECK_CODE(noRoom, ErrorCode::TooLarge);
+    CHECK(isNoRoomToJoin(noRoom));
+    CHECK(noRoom.message.find("cannot be joined without crossing blank paper") != std::string::npos);
+
+    opt.routeMemoryBytes = static_cast<size_t>(-1);
+    opt.maxPoints = 3;          // the other TooLarge: more points than the limit
+    sets = squares();
+    path.clear();
+    const Status tooMany = planPath(sets, 160, 114, opt, path, stats);
+    CHECK_CODE(tooMany, ErrorCode::TooLarge);
+    CHECK(!isNoRoomToJoin(tooMany));
+}

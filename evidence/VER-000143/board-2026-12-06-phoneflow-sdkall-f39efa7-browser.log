@@ -1,0 +1,20 @@
+   1.1 open http://192.168.4.1/
+   1.7   websocket opened ws://192.168.4.1/ws
+   1.9 page is live (status connected)
+   1.9   HTTP 404 /favicon.ico | Not found
+   6.9 dashboard for 5 s: requests 44 thumbnail requests 32
+   6.9 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   8.2   HTTP 507 /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+   9.1 Convert on Cat after 2.1 s -> converter shows it | Cat | 
+  10.5   HTTP 507 /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 255.8   NOTICE on the page: warn: Processing failed: Not enough memory to process the image at this detail level
+ 255.8 Generate drawing path on Cat after 246.7 s -> NOTHING in 240 s | Not enough memory to process the image at this detail level
+ 259.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 260.3   HTTP 507 /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 260.6   HTTP 507 /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 260.7 Convert on Pinecone after 1.7 s -> converter shows it | Pinecone | Not enough memory to process the image at this detail level
+ 262.0   HTTP 507 /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+ 507.4   NOTICE on the page: warn: Processing failed: Not enough memory to process the image at this detail level
+ 507.4 Generate drawing path on Pinecone after 246.7 s -> NOTHING in 240 s | Not enough memory to process the image at this detail level
+ 510.5 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 514.5 end: requests 64 | thumbnail requests 32 | answered 58 | HTTP errors 6 | load failures 0 | websockets 1 | notices 2 | steps not ok 2

@@ -2519,3 +2519,100 @@ TEST(app_shape_keeps_its_orientation_on_a_machine_with_swapped_and_inverted_axes
     CHECK_NEAR(r.app->position().logicalX(), cx, 1e-9);
     CHECK_NEAR(r.app->position().logicalY(), cy, 1e-9);
 }
+
+// The texts that are written when something fails and stay until the next
+// one (the conversion's message, the notice) are written into room made at
+// the start: made at the moment of a failure they were placed in the middle
+// of the heap's free block and stayed there (REQ-CHAT-20261206-014). And a
+// conversion whose task cannot be started (its stack is a block of the
+// heap) says so as a lack of memory, with what to do.
+TEST(app_kept_texts_are_written_in_place_and_a_task_that_cannot_start_says_what_to_do) {
+    struct HeapSystem : ISystem {
+        uint32_t freeHeap = 200000;
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = m.minFreeHeap = freeHeap;
+            m.largestBlock = freeHeap / 2;
+            return m;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    struct Tasks : ITaskRunner {
+        bool allow = true;
+        bool run(Fn fn, void* ctx) override {
+            if (!allow) return false;
+            fn(ctx);
+            return true;
+        }
+        bool busy() const override { return false; }
+        void breathe() override {}
+    };
+    MemFileSystem fs(1500 * 1024);
+    DesktopClock clock(true);
+    HeapSystem system;
+    Tasks tasks;
+    TestNetwork network;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.tasks = &tasks;
+    p.network = &network;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    // A picture with lines of its own: its conversion frames the picture behind the lines on the heap.
+    const std::string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M10 10 L90 10 L90 90 L10 90 Z M20 20 L80 80\"/></svg>";
+    ArtworkMeta meta;
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(svg.data()), svg.size(), "square", meta));
+    REQUIRE_OK(app.selectArtwork(meta.id));
+    REQUIRE(app.workspace().settings.algorithm() == Algorithm::Vector);
+    const char* const messageAt = app.processingStatus().message.data();
+    const size_t messageRoom = app.processingStatus().message.capacity();
+    const char* const noticeAt = app.notice().text.data();
+    const size_t noticeRoom = app.notice().text.capacity();
+    CHECK(messageRoom >= 200);
+    CHECK(noticeRoom >= 200);
+
+    tasks.allow = false;
+    Status st = app.startProcessing(true);
+    CHECK_CODE(st, ErrorCode::OutOfMemory);
+    CHECK_EQ(st.message, std::string("Not enough memory to start preparing the picture. Switch the device off and on, then try again."));
+    CHECK(!app.processing());
+    network.active = true;
+    st = app.startProcessing(true);
+    CHECK_EQ(st.message, std::string("Not enough memory to start preparing the picture. Try again in a moment. If it stays, switch the device off and on."));
+    network.active = false;
+    tasks.allow = true;
+
+    // With memory: drawn, the view behind the lines at the reduced width (the heap is under the threshold).
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    CHECK(app.workspace().path.points() > 4);
+    CHECK(app.workspace().note.find("reduced") == std::string::npos);   // the lines are not reduced: nothing to note
+
+    // No block for the view behind the lines: the conversion ends with the message and the advice, in the same characters.
+    system.freeHeap = 9000;
+    REQUIRE_OK(app.startProcessing(true));
+    const Status failed = app.processingStatus();
+    CHECK_CODE(failed, ErrorCode::OutOfMemory);
+    CHECK_EQ(failed.message, std::string("Not enough memory to load the image. Switch the device off and on, then try again."));
+    CHECK(app.processingStatus().message.data() == messageAt);
+    CHECK_EQ(app.processingStatus().message.capacity(), messageRoom);
+    CHECK(app.notice().text.find("Processing failed") != std::string::npos);
+    CHECK(app.notice().text.data() == noticeAt);
+    CHECK_EQ(app.notice().text.capacity(), noticeRoom);
+
+    // And again with memory: the message is cleared where it is.
+    system.freeHeap = 200000;
+    REQUIRE_OK(app.startProcessing(true));
+    REQUIRE_OK(app.processingStatus());
+    CHECK(app.processingStatus().message.empty());
+    CHECK(app.processingStatus().message.data() == messageAt);
+    // A text longer than the room is cut to it, never moved.
+    app.notify(LogLevel::Info, std::string(600, 'x'));
+    CHECK(app.notice().text.data() == noticeAt);
+    CHECK_EQ(app.notice().text.size(), noticeRoom);
+}

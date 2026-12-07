@@ -39,6 +39,17 @@ Content types:
   platform; any other image is 8 bits per pixel (256 gray levels) on the desktop simulator and
   4 bits per pixel (16 gray levels) on the device and on a simulator started with
   `--embedded-limits`. Read the depth from the BMP header.
+- `/artworks/{id}/image` is read to fit the memory that is free on the device
+  (REQ-CHAT-20261206-014, ADR-000229): the picture and its encoding share the
+  largest free block less 1 KB, and not more than the free heap less 8 KB (16 KB
+  while the Wi-Fi is on). The stored picture is sent when that holds it, else
+  the same picture with fewer pixels in the same shape (use the BMP's own width
+  and height, never the artwork's). With room for less than 48 x 48 the answer
+  is `507`, its message ending with what the person at the page can do ("Try
+  again in a moment. If it stays, switch the device off and on."). The
+  simulator and the tools, which report no heap figures, always send the stored
+  picture. A client should ask for pictures one after another: every answer is
+  held in the device's memory until it is sent.
 - Paths (`path.bin`) are `application/octet-stream`: one record per point, 4 bytes each,
   `x` then `y` as little-endian signed 16-bit integers in drawing units. The first point is `0,0`.
   `movements = points - 1`. A path and an exported job file (`/jobs/{id}/file`) are sent from storage as
@@ -210,7 +221,7 @@ Artwork object:
 | GET | `/artworks/{id}` | | `200` artwork object plus `settings` (conversion settings object, 5.4) | `404` |
 | PATCH | `/artworks/{id}` | `{"name": string, "favorite": bool}`, both optional | `200` artwork object | `400` wrong type or invalid name (nothing is changed); `404` |
 | DELETE | `/artworks/{id}` | | `200 {"ok":true}`; saved jobs are kept | `404`; `409 busy` the artwork is being processed |
-| GET | `/artworks/{id}/image` | | `200 image/bmp` stored image | `404`; `400 corrupt`; `507` |
+| GET | `/artworks/{id}/image` | | `200 image/bmp` the stored image; with fewer pixels, in the same shape, when the device's free memory does not hold the picture and its encoding together (see below) | `404`; `400 corrupt`; `507` with what to do |
 | GET | `/artworks/{id}/thumb` | | `200 image/bmp`, 64x48 | as above |
 | GET | `/artworks/{id}/original` | | `200` the uploaded file, streamed: `image/png`, `image/jpeg` or `image/bmp`; an SVG as `application/octet-stream`, so a browser never runs script it may carry from the device's address | `404` unknown id or original not kept |
 | POST | `/artworks/{id}/duplicate` | `{"name": string}` optional (default `"<name> copy"`) | `201` artwork object of the copy (same saved settings; no original, except an SVG artwork's copy, which has its own copy of the SVG) | `400` invalid name; `404`; `507` |
@@ -339,7 +350,7 @@ Workspace: the single conversion being worked on, shared by the touchscreen and 
 | POST | `/workspace/select` | `{"artwork_id": string}` | `200` ws doc. Selecting another artwork resets the workspace and loads that artwork's saved settings, or the default profile | `400` missing or malformed id; `404`; `409 busy` |
 | PUT | `/workspace/settings` | Any subset of the settings object; merged over the current working settings. A non-empty body without `name` sets `name` to `Custom` | `200` ws doc. A change discards the conversion, the path and `saved_job_id` | `400` type, range, name or incompatible pair; `409 busy` |
 | POST | `/workspace/profile` | `{"name": string}` | `200` ws doc with the profile applied | `400`; `404` no such profile; `409 busy` |
-| POST | `/workspace/convert` | `{"path": bool}` optional, default `false`. `true` also generates the drawing path, statistics and time estimate | `202` ws doc | `400` `path` not a bool; `409 invalid_state` no artwork selected, drawing in progress, fault, invalid machine settings; `409 busy` already processing; `404`/`400 corrupt`/`507` stored image unusable |
+| POST | `/workspace/convert` | `{"path": bool}` optional, default `false`. `true` also generates the drawing path, statistics and time estimate | `202` ws doc | `400` `path` not a bool; `409 invalid_state` no artwork selected, drawing in progress, fault, invalid machine settings; `409 busy` already processing; `404`/`400 corrupt`/`507` stored image unusable; `507` the conversion's task cannot be started for want of memory ("Not enough memory to start preparing the picture." and what to do; until REQ-CHAT-20261206-014 this was `409 busy`) |
 | POST | `/workspace/cancel` | none | `200` ws doc (always; cancellation is asynchronous) | |
 | POST | `/workspace/save` | none | `200` ws doc; stores the working settings with the artwork | `409 invalid_state` no artwork selected; `404`; `400` |
 | GET | `/workspace/preview/before` | | `200 image/bmp` framed and adjusted image (on the device read back from the internal store, where a conversion leaves its images, ADR-000218) | `404` no conversion; `409 busy` while processing |
@@ -348,7 +359,14 @@ Workspace: the single conversion being worked on, shared by the touchscreen and 
 
 Conversion runs in the background on the device: `202` is returned with `processing: true`; watch
 `status.workspace.processing` / `percent`, then read `GET /workspace`. A failure is reported in
-`error` (and as a status notice), not as an HTTP error. When the platform runs processing inline
+`error` (and as a status notice), not as an HTTP error. A conversion that ends for want of memory
+has `error.code` `out_of_memory`; where the device knows what the person can do, the message ends
+with it: "Not enough memory to load the image. Try again in a moment. If it stays, switch the
+device off and on." when the picture has no room, and for a picture's own SVG lines, which have
+no detail to lower, "Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare
+the picture at the device with the Wi-Fi off, or switch the device off and on." (without the
+Wi-Fi: "... Switch the device off and on, then try again."), whether an allocation was refused or
+the lines could not be joined in the memory left (ADR-000229). When the platform runs processing inline
 (simulator without background processing, tests) the `202` response already contains the result. Starting a conversion discards the previous previews
 and clears the current job; with `path: true` a successful run leaves the job state `prepared`,
 with `path: false` it leaves it `empty`.
@@ -647,7 +665,7 @@ Returned by `GET /status` and pushed over `/ws`.
 | `position_saved` | What the internal store holds (`/cfg/position`, SOT-POS-003): `"idle"` (a rest record, restored at the next start), `"moving"` (a movement started after it; never restored) or `"none"` |
 | `position_writes` | int: writes (and removals) of the saved position since start-up; only on movement starts and stops, never per step |
 | `motion` | `state`, `driver`, `driver_state` (`not_present`, `uninitialized`, `disabled`, `enabled`, `fault`), `steps_executed`, `queue_depth`, `queue_capacity` (32), `queue_low_water` (the fewest moves queued behind a starting one during the current or last run, Idle to Idle, counting only starts after which more moves still arrived, so the final drain does not count; `null` before any run), `queue_runs` (runs since start), `queue_near_underruns` (starts with nothing queued behind them that more moves then followed: the motion was already planned to slow down), `fault` |
-| `runtime` | The platform's run-time figures (REQ-CHAT-20261205-018 step 2.1). `available` (bool; `false` in the simulator, which measures none of them); only when true: `internal` (`free_heap`, `min_free_heap`, `largest_block` of internal RAM), `failed_allocations` and `last_failed_size` (bytes) since start, `tasks` (every task: `name`, `priority`, `core` or `null` when not pinned, `stack_free_min`: bytes of its stack never used), `process_task` (the conversion task, which ends with each conversion: `runs`, `stack_free_min` lowest over the runs or `null` before the first), `conversion_stages` (the last conversion: `stage` `frame`/`convert`/`strokes`/`plan`/`estimate`/`done`, `min_free_heap` the lowest free heap during it, `largest_block_at_end`) |
+| `runtime` | The platform's run-time figures (REQ-CHAT-20261205-018 step 2.1). `available` (bool; `false` in the simulator, which measures none of them); only when true: `internal` (`free_heap`, `min_free_heap`, `largest_block` of internal RAM), `failed_allocations` and `last_failed_size` (bytes) since start, `failed_allocations_by_size` (the same count by request size: `under_256`, `under_1k`, `under_4k`, `under_16k`, `16k_and_more`), `failed_allocation_log` (the last twelve, oldest first: `seq` its number since start, `time_ms` since start, `size`, `free_heap` at that moment, `largest_block` or `null` where it was not read for that one, `task`, `callers`: up to five return addresses above the allocator as `"0x..."`, to decode with the toolchain's `addr2line` against the same build's `firmware.elf`), `tasks` (every task: `name`, `priority`, `core` or `null` when not pinned, `stack_free_min`: bytes of its stack never used), `process_task` (the conversion task, which ends with each conversion: `runs`, `stack_free_min` lowest over the runs or `null` before the first), `conversion_stages` (the last conversion: `stage` `frame`/`convert`/`strokes`/`plan`/`estimate`/`done`, `min_free_heap` the lowest free heap during it, `largest_block_at_end`) |
 | `error_count`, `warning_count` | ints |
 | `settings_problem` | string; `""` when the stored settings loaded cleanly |
 | `storage_problems` | array of strings (damaged entries found at start-up) |

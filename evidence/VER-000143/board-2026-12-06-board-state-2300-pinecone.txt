@@ -1,0 +1,52 @@
+read-only readings 2026-12-06 23:00:52 (owner: 'pinecone doesn't work either')
+where: screen kiosk_style modal 0
+heap: heap free 83748 largest 30708 min 1896 | internal free 120060 largest 34804 min 37712 | failed allocations 315 (last 25600 bytes)
+heap:   last failed allocation in loopTask at 0x40082779 0x4008279b 0x400827b5 0x40094281 0x4011945f 0x4015021a 0x4016b6c9 0x4016ca2b
+heap:   last conversion, frame    lowest free 20160, largest block at its end 15348
+heap:   last conversion, lines    lowest free 21364, largest block at its end 15348
+heap:   last conversion, route    lowest free 11384, largest block at its end 15348
+heap:   last conversion, plan     lowest free 22332, largest block at its end 15348
+heap:   last conversion, done     lowest free 35052, largest block at its end 15348
+lvmem: lvmem total 26612 free 18328 max_used 12232 frag 1%
+sd: sd: SDHC card, total 31941722112 bytes, used 23330816 bytes; artwork and jobs are on the card; mounted now: 0, mounts since start: 28 (last for: openRead /art/art-0022.gray); read streams open 0, most at once 2, file slots 3
+tasks: task IDLE0            prio  0 core  0 stack never used 488
+tasks: task IDLE1            prio  0 core  1 stack never used 608
+tasks: task ipc1             prio 24 core  1 stack never used 1488
+tasks: task ipc0             prio 24 core  0 stack never used 1492
+tasks: task sot-step         prio  5 core  1 stack never used 2672
+tasks: task tiT              prio 18 core  0 stack never used 2792
+tasks: task sot-motion       prio  3 core  1 stack never used 3152
+tasks: task Tmr Svc          prio  1 core -1 stack never used 3640
+tasks: task async_tcp        prio 10 core  0 stack never used 6004
+tasks: task esp_timer        prio 22 core  0 stack never used 7856
+tasks: task loopTask         prio  1 core  1 stack never used 10204
+tasks: sot-process (ends with each conversion): 4 run(s), stack never used 4128 of 12288 bytes at the lowest
+heapmap: heapmap: free 84244 largest 30708 (free blocks of 2048 bytes and more, and the used blocks between them)
+heapmap: region 3ffb8000-3ffb9a20 6688 bytes
+heapmap: region 3ffb0000-3ffb2730 10032 bytes
+heapmap: region 3ffae6e0-3ffaff10 6192 bytes
+heapmap: region 3ffb2730-3ffb6bf8 17608 bytes
+heapmap: region 3ffaff10-3ffb0000 240 bytes
+heapmap: region 3ffb6bf8-3ffb8000 5128 bytes
+heapmap: region 3ffe0440-3ffe3f20 15072 bytes
+heapmap:   ... 1 blocks, 7680 bytes, from 3ffe05e4
+heapmap:   free   6964 at 3ffe23e8
+heapmap: region 3ffb9a20-3ffbdb28 16648 bytes
+heapmap: region 3ffd1b40-3ffe0000 58560 bytes
+heapmap:   ... 36 blocks, 36472 bytes, from 3ffd1e68
+heapmap:   free   4864 at 3ffdad70
+heapmap: region 3ffe4350-40000000 113840 bytes
+heapmap:   ... 1 blocks, 5632 bytes, from 3ffe46bc
+heapmap:   free   4648 at 3ffe5cc0
+heapmap:   ... 5 blocks, 13256 bytes, from 3ffe6eec
+heapmap:   free   8284 at 3ffea2c8
+heapmap:   ... 1 blocks, 3200 bytes, from 3ffec328
+heapmap:   free   7692 at 3ffecfac
+heapmap:   ... 6 blocks, 22636 bytes, from 3ffeedbc
+heapmap:   free  30788 at 3fff4640
+heapmap:   ... 3 blocks, 4884 bytes, from 3fffbe88
+heapmap:   free  11860 at 3fffd1a8
+heapmap: heapmap end: 24 entries
+status: {"job": {"state": "prepared", "id": "", "name": "", "artwork_id": "", "progress": {"percent": 0, "done": 0, "total": 0, "elapsed_seconds": 0, "remaining_seconds": 0, "speed": 0}, "can_start": false, "blocker": "Save the job before drawing"}, "network": {"supported": true, "active": false, "ssid": "Sketch-O-Tron", "address": "", "clients": 0, "secured": false}, "control": {"owner": "none", "yours": false}}
+0x4016b6c9: sot::readGrayFile(sot::IFileSystem&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, sot::GrayImage&) at core/storage/library.cpp:44
+0x4016ca2b: sot::Library::loadImage(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, sot::GrayImage&) at core/storage/library.cpp:721 (discriminator 2)

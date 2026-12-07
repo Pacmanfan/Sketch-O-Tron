@@ -136,6 +136,22 @@ public:
     // of the conversion's planned attempts (its task, sot-process, trying a
     // tier or a picture size) or the radio's (the Wi-Fi and IP tasks).
     static const char* lastFailedAllocWhere();
+    // The failed allocations after number `afterSeq` (REQ-CHAT-20261206-014):
+    // how many, and the largest of those still kept (the last twelve are),
+    // without allocating anything: the main loop writes one log line for
+    // each burst from it. False when there is none.
+    struct FailureBurst {
+        uint32_t count = 0;        // failures after afterSeq
+        uint32_t lastSeq = 0;      // the number of the last one
+        uint32_t kept = 0;         // how many of them are still kept
+        uint32_t size = 0;         // the largest kept request
+        uint32_t freeHeap = 0;     // free heap when it failed
+        uint32_t largestBlock = 0; // largest free block near that moment; 0: not read
+        uint32_t callers[FailedAllocation::kCallers] = {};
+        char task[16] = {};
+    };
+    static bool failuresAfter(uint32_t afterSeq, FailureBurst& out);
+    static uint32_t allocFailureCount();
     MemoryInfo memory() override;
     RuntimeDiagnostics runtime() override;
     std::string hardwareProfile() override;

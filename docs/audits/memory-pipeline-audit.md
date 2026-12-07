@@ -1647,3 +1647,76 @@ rest is the image `all` as a whole, because no item ran alone.
 the candidate, and how an accepted set becomes the device's build is the
 owner's choice among the options of ADR-000225, item 5. Until then the
 default environment and the device's firmware are the ordinary ones.
+
+### 16.11 A phone's browser session (REQ-CHAT-20261206-014, WORK-000133, ADR-000229): what it took, what it left, what was changed
+
+The owner's report of 2026-12-06 ("errors on the web page about memory",
+"loading the cat", "pinecone doesn't work either") and the coordinator's
+board runs of that night. The logs are copied to the evidence of
+WORK-000133; firmware f39efa7 (rebuilt libraries: the `all` candidate) and
+feb4f0f (shipped libraries; f39efa7 plus the page server's listen fix).
+Nothing below was measured on the fixed firmware: that run is with the
+coordinator.
+
+**What a session takes while the page opens** (headless Chrome as a phone:
+dashboard, the status socket, the artwork list's 32 thumbnails on the
+browser's six connections):
+
+| | start (Picture screen) | phone screen, AP on | PC joined | 3.5 s after the page opened | failed allocations then |
+| --- | --- | --- | --- | --- | --- |
+| shipped libraries, feb4f0f | 103,276 free / 57,332 largest | 70,952 / 69,620 | 69,656 / 65,524 | 14,944 / 4,852, lowest 5,088 | 20 (the last 2,308 B) |
+| rebuilt libraries, f39efa7 `all` | 114,012 / 81,908 | 82,848 / 81,908 | 81,560 / 77,812 | 35,184 / 23,540, lowest 16,868 | 0 |
+
+The same requests one after another (`curl`: `GET /`, `/status`) took 6 KB
+and left the heap whole on both. So about 46 to 55 KB go to a browser's
+parallel requests for a few seconds: the answers held until sent, the
+connections' buffers, and on the shipped libraries the card's mount (18,656
+B) each time a thumbnail is read.
+
+**What a session left** (largest free block for the rest of the boot):
+28,660 B on the shipped libraries (83,760 free, Wi-Fi off), 36,852 B on the
+rebuilt ones (94,236 free); the owner's board at 23:00: 30,708 (83,748
+free). Read block by block above 3ffe8a3c with the access point off
+(shipped libraries):
+
+| block | what it is | how it got there | now |
+| --- | --- | --- | --- |
+| 3,072 B of 0xFF at 3fff70f4, between the free 23.8 KB and 28.9 KB | `Library::thumb_`, the thumbnail read last | freed and made again by every `loadThumb`; the list reads 32 | one block made at `Library::init()`, written in place |
+| 8 B of zeros at 3fff0410 and 12 B `{1, 3fff0418, 0}` at 3fffee44 | a task's C++ exception record and its thread-local entry | made at that task's first exception (the main loop's is made in `setup()` since REQ-CHAT-20261205-017) | made at the web server's task's first request (an estimate that it is that task's) |
+| two of 24 B, `abcd330e e66d1234 0005deec 0000000b` | the C library's `rand()` state, per task | the task's first `rand()` | made in `setup()` and at the web server's task's first request; whose they were is not known |
+| 72 B and 92 B strings (rebuilt libraries' run) | `processingStatus_.message`, `notice_.text` | made when the conversion failed | 240 B each from the start, written in place |
+| 20,480 B at 3fff13c4 | the Picture screen's buffer | made again after the access point went off, in the first hole that held it: the small blocks below kept it from its old place | unchanged; follows from the others |
+
+**What asked for a picture's size in one block** (25,600 B for 160 x 160):
+the five places of ADR-000229's Context. On the board with the heap in
+pieces every one of them failed; with the browser joined `GET
+/artworks/{id}/image` needed 51.4 KB in three blocks (picture, encoding,
+the encoding's copy in `binary()`).
+
+**On the model of the device heap** (`tests/unit/test_memory.cpp`, the
+card's mount set to the board's figures with `card:<bytes>`):
+
+| heap | request | shipped libraries (mount 18,656) | rebuilt (mount 2,780) |
+| --- | --- | --- | --- |
+| the owner's 23:00 heap, Wi-Fi off (75.2 KB in 30,788 / 11,860 / 8,284 / 7,692 / 6,964 / 4,864 / 4,648) | the picture read whole, as f39efa7 | refused (1 refusal, as the board) | - |
+| | the picture read to fit | shown 123 px wide of 160, 0 refusals | shown whole |
+| | the gallery's copy, file to file, while the picture is shown | made, 0 refusals | - |
+| | the picture's SVG lines | "Not enough memory to start preparing the picture. Switch the device off and on, then try again." (the stack has no block beside the mount; 1 refusal) | drawn, 0 refusals |
+| a browser joined, the board's state after the session (65.9 KB, largest 27.6 KB) | `GET /artworks/{id}/image` | answered 158 px wide, 0 refusals | the same |
+| | the picture's SVG lines | "Not enough memory to plan this drawing. The Wi-Fi takes part of it: ..." (1 refusal; lowest free 4,456) | drawn, 0 refusals (lowest free 12,452) |
+| a browser joined, a whole heap (75.2 KB, largest 53.2 KB) | the picture's SVG lines, three runs in a row | failed (an allocation refused), drawn, failed (the lines could not be joined in the memory left); lowest free 6,120 / 5,104 / 4,628; both failures say "Not enough memory to plan this drawing. ..." | drawn three times, 0 refusals (lowest free 21,264 / 21,012 / 21,008) |
+
+The model's card now stays mounted while one of its files is open, as
+`SdCardFileSystem::relax()` does on the device; before, an SVG conversion on
+the model had the mount's block back for its whole length, 22.8 KB more
+than the board's.
+
+**What the rebuilt libraries change here, and what they do not.** They make
+the card's mount 2,780 B instead of 18,656 B. That is what an SVG
+conversion with the Wi-Fi on lacks on the shipped ones, and it is why the
+page's opening left 16.9 KB instead of 5.1 KB. They do not change that a
+picture was asked for whole, that its encoding was held twice, that the
+thumbnail's block and the texts were made in the middle of the heap, or that
+the page asked for everything at once: the candidate's own browser run
+failed on those, and they are changed in the code for either library set.
+

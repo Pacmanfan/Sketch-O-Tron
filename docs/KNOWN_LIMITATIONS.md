@@ -295,6 +295,41 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Software limitations
 
+* **A picture's own lines (SVG) with a phone joined, on the shipped
+  libraries.** A conversion that draws a picture's SVG reads the SVG from
+  the memory card as the path is planned, so the card stays mounted for its
+  whole length, and with the libraries the firmware is built with today the
+  mount is one block of 18.7 KB. Beside the conversion task's 12.3 KB stack
+  and the Wi-Fi that leaves the planning too little: on the model of the
+  device heap such a conversion with the access point on ended for want of
+  memory in two of three runs in a row on a whole heap, and in every run on
+  the heap in pieces of the board's browser session
+  (`memory_svg_lines_that_end_for_want_of_memory_say_what_to_do`,
+  `memory_the_pages_picture_is_answered_with_a_browser_joined`).
+  It then says "Not enough memory to plan this drawing. The Wi-Fi takes
+  part of it: prepare the picture at the device with the Wi-Fi off, or
+  switch the device off and on." and nothing is tried again. The other
+  looks, the picture itself on the page and on the touchscreen, and the
+  gallery's copy are not affected (REQ-CHAT-20261206-014, ADR-000229). The
+  rebuilt libraries (ADR-000225, not the device's firmware yet) make the
+  mount 2.8 KB; on the model the same conversions then work. Copying the
+  SVG to the internal store first is not an option: the gallery's line
+  drawings are up to 732 KB.
+* **After a browser has used the page the heap can stay in pieces until the
+  device restarts.** On the board of 2026-12-06 one browser session left the
+  largest free block at 28.7 KB (shipped libraries) or 36.9 KB (rebuilt) for
+  the rest of the boot, where a start leaves 57 to 82 KB. The blocks that
+  were found in the middle are no longer made there (the thumbnail read
+  last, the conversion's message, the notice's text; ADR-000229), and the
+  page no longer asks for everything at once. Two small blocks of the C
+  library (`rand()`'s state, 24 bytes each) were also there; whose they are
+  is not known, they are made early for the two tasks the firmware can
+  reach. Whether a session now leaves the heap whole is to be read on the
+  board (`tests/web/phone_session.mjs`, then `heap` and `heapmap`). A
+  client other than the device's own page that asks for many things at once
+  can still use the heap up for that moment; requests are then refused with
+  `507`, one by one, not retried.
+
 * **The phone screen's join code comes back late when a phone leaves
   silently.** The simple mode's phone screen shows the code that joins the
   Wi-Fi again when no phone is on the access point any more (SOT-UI-011).

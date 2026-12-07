@@ -5,7 +5,9 @@
 #include <esp_cpu_utils.h>
 #include <esp_debug_helpers.h>
 #include <esp_heap_caps.h>
+#include <esp_timer.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -341,8 +343,30 @@ constexpr int kFailedPcs = 8;
 char gLastFailedTask[16] = {};
 uint32_t gLastFailedPc[kFailedPcs] = {};
 
+// The last refused allocations, not only the last one (ADR-000229): on
+// 2026-12-06 the board had counted 314 and could say what one of them was.
+// A fixed ring (624 bytes), filled by the failing task under a spin lock;
+// nothing here allocates. The return addresses kept start at the allocation
+// function (the first three frames are always the heap's own). The largest
+// free block is a walk over the heap with interrupts off: it is taken at
+// most once in kWalkEveryMs, and never from an interrupt.
+constexpr int kFailRing = 12;
+constexpr int kFailSkip = 3;   // heap_caps_alloc_failed, heap_caps_malloc, heap_caps_malloc_default
+constexpr int64_t kWalkEveryMs = 200;
+struct FailRecord {
+    uint32_t seq, timeMs, size, freeHeap, largestBlock;
+    char task[12];
+    uint32_t pc[FailedAllocation::kCallers];
+};
+FailRecord gFailRing[kFailRing] = {};
+uint32_t gFailBySize[RuntimeDiagnostics::kFailedSizes] = {};
+int64_t gLastWalkMs = -kWalkEveryMs;
+portMUX_TYPE gFailMux = portMUX_INITIALIZER_UNLOCKED;
+
+int failedSizeClass(size_t size) { return size < 256 ? 0 : size < 1024 ? 1 : size < 4096 ? 2 : size < 16384 ? 3 : 4; }
+
 void onAllocFailed(size_t size, uint32_t, const char*) {
-    gAllocFailures.fetch_add(1, std::memory_order_relaxed);
+    const uint32_t seq = gAllocFailures.fetch_add(1, std::memory_order_relaxed) + 1;
     gLastFailedSize.store(static_cast<uint32_t>(size), std::memory_order_relaxed);
     const char* task = pcTaskGetName(nullptr);
     strncpy(gLastFailedTask, task ? task : "?", sizeof gLastFailedTask - 1);
@@ -354,6 +378,27 @@ void onAllocFailed(size_t size, uint32_t, const char*) {
         if (!frame.next_pc || !esp_backtrace_get_next_frame(&frame)) break;
     }
     while (n < kFailedPcs) gLastFailedPc[n++] = 0;
+
+    FailRecord r = {};
+    r.seq = seq;
+    const int64_t nowMs = esp_timer_get_time() / 1000;
+    r.timeMs = static_cast<uint32_t>(nowMs);
+    r.size = static_cast<uint32_t>(size);
+    r.freeHeap = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+    strncpy(r.task, task ? task : "?", sizeof r.task - 1);
+    for (int i = 0; i < FailedAllocation::kCallers && kFailSkip + i < kFailedPcs; i++) r.pc[i] = gLastFailedPc[kFailSkip + i];
+    bool walk = false;
+    portENTER_CRITICAL_SAFE(&gFailMux);
+    if (!xPortInIsrContext() && nowMs - gLastWalkMs >= kWalkEveryMs) {
+        gLastWalkMs = nowMs;
+        walk = true;
+    }
+    portEXIT_CRITICAL_SAFE(&gFailMux);
+    if (walk) r.largestBlock = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    portENTER_CRITICAL_SAFE(&gFailMux);
+    gFailBySize[failedSizeClass(size)]++;
+    gFailRing[(seq - 1) % kFailRing] = r;
+    portEXIT_CRITICAL_SAFE(&gFailMux);
 }
 void lowerTo(std::atomic<uint32_t>& v, uint32_t x) {
     uint32_t cur = v.load();
@@ -376,6 +421,29 @@ const char* EspSystem::lastFailedAllocWhere() {
     for (int i = 0; i < kFailedPcs && gLastFailedPc[i] && len > 0 && static_cast<size_t>(len) < sizeof out; i++)
         len += snprintf(out + len, sizeof out - len, " 0x%08x", static_cast<unsigned>(gLastFailedPc[i]));
     return out;
+}
+
+uint32_t EspSystem::allocFailureCount() { return gAllocFailures.load(); }
+
+bool EspSystem::failuresAfter(uint32_t afterSeq, FailureBurst& out) {
+    out = FailureBurst();
+    portENTER_CRITICAL(&gFailMux);
+    for (const FailRecord& r : gFailRing) {
+        if (r.seq <= afterSeq) continue;
+        out.kept++;
+        if (r.seq > out.lastSeq) out.lastSeq = r.seq;
+        if (r.size < out.size) continue;
+        out.size = r.size;
+        out.freeHeap = r.freeHeap;
+        out.largestBlock = r.largestBlock;
+        memcpy(out.callers, r.pc, sizeof out.callers);
+        memcpy(out.task, r.task, sizeof r.task < sizeof out.task ? sizeof r.task : sizeof out.task);
+    }
+    portEXIT_CRITICAL(&gFailMux);
+    if (out.kept == 0) return false;
+    out.task[sizeof out.task - 1] = 0;
+    out.count = out.lastSeq - afterSeq;
+    return true;
 }
 
 void EspSystem::startHeapMonitor() {
@@ -438,6 +506,28 @@ RuntimeDiagnostics EspSystem::runtime() {
     d.internal.largestBlock = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL);
     d.allocFailures = gAllocFailures.load();
     d.lastFailedSize = gLastFailedSize.load();
+    {
+        // Copied out under the lock, made into the answer after it: the
+        // strings allocate, and an allocation that fails writes the ring.
+        FailRecord ring[kFailRing];
+        portENTER_CRITICAL(&gFailMux);
+        memcpy(ring, gFailRing, sizeof ring);
+        for (int i = 0; i < RuntimeDiagnostics::kFailedSizes; i++) d.failedBySize[i] = gFailBySize[i];
+        portEXIT_CRITICAL(&gFailMux);
+        std::sort(ring, ring + kFailRing, [](const FailRecord& a, const FailRecord& b) { return a.seq < b.seq; });
+        for (const FailRecord& r : ring) {
+            if (!r.seq) continue;
+            FailedAllocation f;
+            f.seq = r.seq;
+            f.timeMs = r.timeMs;
+            f.size = r.size;
+            f.freeHeap = r.freeHeap;
+            f.largestBlock = r.largestBlock;
+            f.task = r.task;
+            for (int i = 0; i < FailedAllocation::kCallers; i++) f.callers[i] = r.pc[i];
+            d.failed.push_back(std::move(f));
+        }
+    }
     d.processRuns = gProcessRuns.load();
     d.processStackFreeMin = d.processRuns ? gProcessStackMin.load() : 0;
     UBaseType_t n = uxTaskGetNumberOfTasks() + 2;   // room for tasks created meanwhile

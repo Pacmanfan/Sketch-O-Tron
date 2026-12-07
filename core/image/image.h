@@ -96,6 +96,11 @@ struct Progress {
     }
 };
 
+// How many bytes of pixels a picture that is shown or served may take at
+// this moment (the platform's free heap; storage/library.h
+// readGrayFileFitting, ADR-000229).
+using PictureRoom = size_t (*)(void* ctx);
+
 class GrayImage {
 public:
     GrayImage() = default;

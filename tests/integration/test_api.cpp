@@ -550,6 +550,124 @@ TEST(api_diagnostics_report_the_device_runtime_figures) {
     // Before any conversion ran in the background task: no figure is invented.
     r.processRuns = 0;
     CHECK(Api::runtimeJson(r).get("process_task").get("stack_free_min").isNull());
+    // The failed allocations by size, and the last ones one by one
+    // (REQ-CHAT-20261206-014): who asked, how much, and the heap then. The
+    // largest block is null where it was not read for that one.
+    CHECK_EQ(j.get("failed_allocations_by_size").get("16k_and_more").asInt(-1), 0);
+    CHECK_EQ(j.get("failed_allocation_log").size(), 0u);
+    r.failedBySize[0] = 280;
+    r.failedBySize[2] = 20;
+    r.failedBySize[4] = 14;
+    FailedAllocation f;
+    f.seq = 313;
+    f.timeMs = 912345;
+    f.size = 2308;
+    f.freeHeap = 5088;
+    f.largestBlock = 0;
+    f.task = "tiT";
+    f.callers[0] = 0x40119463;
+    r.failed.push_back(f);
+    f.seq = 314;
+    f.size = 25600;
+    f.freeHeap = 83748;
+    f.largestBlock = 30708;
+    f.task = "loopTask";
+    f.callers[0] = 0x4008fc49;
+    f.callers[1] = 0x4022557d;
+    r.failed.push_back(f);
+    j = Api::runtimeJson(r);
+    CHECK_EQ(j.get("failed_allocations_by_size").get("under_256").asInt(), 280);
+    CHECK_EQ(j.get("failed_allocations_by_size").get("under_4k").asInt(), 20);
+    CHECK_EQ(j.get("failed_allocations_by_size").get("16k_and_more").asInt(), 14);
+    REQUIRE(j.get("failed_allocation_log").size() == 2u);
+    const Json first = j.get("failed_allocation_log").at(0), last = j.get("failed_allocation_log").at(1);
+    CHECK_EQ(first.get("seq").asInt(), 313);
+    CHECK_EQ(first.get("size").asInt(), 2308);
+    CHECK_EQ(first.get("task").asString(""), std::string("tiT"));
+    CHECK(first.get("largest_block").isNull());
+    CHECK_EQ(first.get("callers").size(), 1u);
+    CHECK_EQ(last.get("size").asInt(), 25600);
+    CHECK_EQ(last.get("free_heap").asInt(), 83748);
+    CHECK_EQ(last.get("largest_block").asInt(), 30708);
+    REQUIRE(last.get("callers").size() == 2u);
+    CHECK_EQ(last.get("callers").at(1).asString(""), std::string("0x4022557d"));
+}
+
+// The page's picture of an artwork (REQ-CHAT-20261206-014): read to fit what
+// is free for it and its encoding together. With room for both it is the
+// stored picture; with less it has fewer pixels and the same shape; with
+// room for nothing worth showing the answer is 507 with what the person at
+// the page can do, and never "switch the Wi-Fi off": the page lives on it.
+TEST(api_artwork_picture_is_answered_to_fit_the_memory_and_says_what_to_do_without_it) {
+    struct HeapSystem : ISystem {
+        uint32_t freeHeap = 200000, largest = 100000;
+        MemoryInfo memory() override {
+            MemoryInfo m;
+            m.available = true;
+            m.freeHeap = m.minFreeHeap = freeHeap;
+            m.largestBlock = largest;
+            return m;
+        }
+        std::string hardwareProfile() override { return "test"; }
+        void restart() override {}
+    };
+    MemFileSystem fs(1500 * 1024);
+    DesktopClock clock(true);
+    HeapSystem system;
+    TestNetwork network;
+    Platform p;
+    p.fs = &fs;
+    p.clock = &clock;
+    p.system = &system;
+    p.network = &network;
+    p.limits = ResourceLimits::embedded();
+    Application app(p);
+    REQUIRE_OK(app.start());
+    Api api(app);
+    const std::string png = encodePng(photoImage(160, 160));
+    ArtworkMeta meta;
+    REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "big", meta));
+    ApiRequest req;
+    req.method = "GET";
+    req.path = std::string(kApiPrefix) + "/artworks/" + meta.id + "/image";
+    auto widthOf = [](const ApiResponse& r) { return r.body.size() > 26 ? static_cast<uint8_t>(r.body[18]) | (static_cast<uint8_t>(r.body[19]) << 8) : -1; };
+    auto heightOf = [](const ApiResponse& r) { return r.body.size() > 26 ? static_cast<uint8_t>(r.body[22]) | (static_cast<uint8_t>(r.body[23]) << 8) : -1; };
+
+    ApiResponse whole = api.handle(req);
+    REQUIRE(whole.status == 200);
+    CHECK_EQ(whole.contentType, std::string("image/bmp"));
+    CHECK_EQ(widthOf(whole), 160);
+    CHECK_EQ(app.pictureRoom(), 100000u - 1024u);   // the largest block less 1 KB
+
+    // The board with a browser joined: 65.7 KB free, the largest block 28,660, the access point on.
+    network.active = true;
+    system.freeHeap = 65712;
+    system.largest = 28660;
+    CHECK_EQ(app.pictureRoom(), 28660u - 1024u);
+    ApiResponse smaller = api.handle(req);
+    REQUIRE(smaller.status == 200);
+    CHECK(widthOf(smaller) < 160 && widthOf(smaller) >= 120);
+    CHECK_EQ(widthOf(smaller), heightOf(smaller));
+    CHECK(static_cast<size_t>(widthOf(smaller)) * heightOf(smaller) <= (28660u - 1024u) / 3 * 2);
+    CHECK(smaller.body.size() < whole.body.size());
+
+    // Free heap is the limit, not the largest block: 8 KB are kept for the main loop and 8 KB for the network.
+    system.freeHeap = 30000;
+    CHECK_EQ(app.pictureRoom(), 30000u - 16384u);
+    network.active = false;
+    CHECK_EQ(app.pictureRoom(), 30000u - 8192u);
+    network.active = true;
+
+    system.freeHeap = 18000;
+    system.largest = 4852;
+    ApiResponse none = api.handle(req);
+    CHECK_EQ(none.status, 507);
+    CHECK(none.body.find("Not enough memory to load the image. Try again in a moment. If it stays, switch the device off and on.") != std::string::npos);
+    CHECK(none.body.find("Wi-Fi") == std::string::npos);
+    CHECK_EQ(app.memoryAdvice(), std::string("Switch the Wi-Fi off, or the device off and on, then try again."));   // at the touchscreen
+    network.active = false;
+    CHECK_EQ(app.memoryAdvice(), std::string("Switch the device off and on, then try again."));
+    CHECK_EQ(app.memoryAdvice(false), std::string("Switch the device off and on, then try again."));
 }
 
 // After a drawing, the queue's low-water mark of the run is reported.

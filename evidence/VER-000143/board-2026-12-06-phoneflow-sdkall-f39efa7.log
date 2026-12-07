@@ -1,0 +1,95 @@
+== phoneflow sdkall-f39efa7 2026-12-06 23:08:51 | flash 4 MB, free heap 261144, largest block 110580 | storage: LittleFS mounted, 151552 of 1507328 bytes used | ready: free heap 170776, largest block 81908, min free 148408, loop stack never used 11264 of 16384
+  task esp_timer        prio 22 core  0 stack never used 3600   (never used below 4,096 = the rebuilt libraries)
+  start (picture screen)             screen kiosk_picture modal 0 | heap free 114012 largest 81908 min 92000 | internal free 170808 largest 81908 min 148408 | failed allocations 0 (last 0 bytes)
+  phone screen, access point on      screen kiosk_phone modal 0 | heap free 82848 largest 81908 min 78560 | internal free 139788 largest 81908 min 135016 | failed allocations 0 (last 0 bytes)
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '0627eaa8-fb75-45a5-91c6-6eaf2c844c66'.
+  PC joined                          screen kiosk_phone modal 0 | heap free 81560 largest 77812 min 76992 | internal free 138280 largest 77812 min 133448 | failed allocations 0 (last 0 bytes)
+-- browser: Cat,Pinecone
+    1.0 s  heap free 81560 largest 77812 min 76992 failed 0 (last 0 bytes)
+  browser    1.1 open http://192.168.4.1/
+  browser    1.7   websocket opened ws://192.168.4.1/ws
+  browser    1.9 page is live (status connected)
+  browser    1.9   HTTP 404 /favicon.ico | Not found
+    3.5 s  heap free 35184 largest 23540 min 19340 failed 0 (last 0 bytes)
+    6.0 s  heap free 71372 largest 36852 min 16868 failed 0 (last 0 bytes)
+  browser    6.9 dashboard for 5 s: requests 44 thumbnail requests 32
+  browser    6.9 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  browser    8.2   HTTP 507 /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+    8.5 s  heap free 73348 largest 36852 min 16868 failed 0 (last 0 bytes)
+  browser    9.1 Convert on Cat after 2.1 s -> converter shows it | Cat | 
+  browser   10.5   HTTP 507 /api/v1/artworks/art-0012/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+   11.1 s  heap free 65272 largest 36852 min 16868 failed 3 (last 12919 bytes)
+   13.6 s  heap free 71016 largest 36852 min 16868 failed 3 (last 12919 bytes)
+   16.1 s  heap free 74220 largest 36852 min 16868 failed 3 (last 12919 bytes)
+  181.9 s  heap free 74164 largest 36852 min 16868 failed 3 (last 12919 bytes)
+  184.4 s  heap free 74220 largest 36852 min 16868 failed 3 (last 12919 bytes)
+  browser  255.8   NOTICE on the page: warn: Processing failed: Not enough memory to process the image at this detail level
+  browser  255.8 Generate drawing path on Cat after 246.7 s -> NOTHING in 240 s | Not enough memory to process the image at this detail level
+  browser  259.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  browser  260.3   HTTP 507 /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+  browser  260.6   HTTP 507 /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+  browser  260.7 Convert on Pinecone after 1.7 s -> converter shows it | Pinecone | Not enough memory to process the image at this detail level
+  browser  262.0   HTTP 507 /api/v1/artworks/art-0022/image | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+  262.4 s  heap free 61908 largest 36852 min 15224 failed 6 (last 17120 bytes)
+  264.9 s  heap free 70996 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  267.4 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  290.0 s  heap free 73896 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  292.5 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  337.8 s  heap free 73572 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  340.3 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  355.4 s  heap free 73896 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  357.9 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  370.5 s  heap free 74164 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  373.0 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  445.9 s  heap free 71708 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  448.4 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  458.5 s  heap free 74196 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  461.0 s  heap free 74220 largest 36852 min 15224 failed 7 (last 12919 bytes)
+  browser  507.4   NOTICE on the page: warn: Processing failed: Not enough memory to process the image at this detail level
+  browser  507.4 Generate drawing path on Pinecone after 246.7 s -> NOTHING in 240 s | Not enough memory to process the image at this detail level
+  browser  510.5 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  browser  514.5 end: requests 64 | thumbnail requests 32 | answered 58 | HTTP errors 6 | load failures 0 | websockets 1 | notices 2 | steps not ok 2
+  browser exit 1; smallest 'largest block' seen while it ran: 23540
+  browser done, still joined         screen kiosk_phone modal 0 | heap free 76244 largest 36852 min 15224 | internal free 133216 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): frame 16916/36852
+      heapmap: region 3ffe4350-40000000 113840 bytes | ... 21 blocks, 34612 bytes, from 3ffe46bc | free   3440 at 3ffece44 | used     92 at 3ffedbb8  abba1234 0000004f 636f7250 69737365 6620676e 656c6961  "4...O...Processing failed: Not e" | free   3120 at 3ffedc18 | used     24 at 3ffee84c  abba1234 00000008 00000000 00000000 baad5678 3ffee844  "4...............xV..D..?" | free  29608 at 3ffee868 | ... 1 blocks, 3200 bytes, from 3fff5c14 | free  38756 at 3fff6898 | region 3ffc3720-3ffe0000 116960 bytes | heapmap end: 12 entries
+      diagnostics: errors 0 warnings 2, log entries 10
+        log 45445 warn app: Processing failed: Not enough memory to process the image at this detail level
+        log 296850 warn app: Processing failed: Not enough memory to process the image at this detail level
+  nmcli: left the access point (Connection 'sot-audit-test' (0627eaa8-fb75-45a5-91c6-6eaf2c844c66) successfully deleted.)
+  PC left, phone screen still shown  screen kiosk_phone modal 0 | heap free 77328 largest 36852 min 15224 | internal free 134296 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): frame 16916/36852
+  serial: select Cat        -> 200 Not enough memory to process the image at this detail level
+  after selecting Cat (on the phone screen, AP on) screen kiosk_phone modal 0 | heap free 77328 largest 36852 min 15224 | internal free 134296 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): frame 16916/36852
+  serial: Lines of Cat       -> ok 15.946553945541382 s, 5310 movements Memory is low: the picture was read at 140 x 140 px. Less detail: the free memory (25 KB) allowed line drawing
+  after Lines of Cat (on the phone screen, AP on) screen kiosk_phone modal 0 | heap free 77280 largest 36852 min 15224 | internal free 134296 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): plan 17736/16372  done 24028/16372  frame 24120/16372  lines 19500/16372  route 17512/16372  plan 17736/16372  done 24028/16372
+  back on the picture screen (AP off) screen kiosk_picture modal 0 | heap free 94236 largest 36852 min 15224 | internal free 151192 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): frame 24120/16372  lines 19500/16372  route 17512/16372  plan 17736/16372  done 24028/16372
+      heapmap: region 3ffe4350-40000000 113840 bytes | free   4764 at 3ffe46bc | ... 7 blocks, 12484 bytes, from 3ffe595c | free  17300 at 3ffe8a3c | used     72 at 3ffecdd4  abba1234 0000003c 20746f00 756f6e65 6d206867 726f6d65  "4...<....ot enough memory to pro" | free   3476 at 3ffece20 | used     92 at 3ffedbb8  abba1234 0000004f 636f7250 69737365 6620676e 656c6961  "4...O...Processing failed: Not e" | free   3120 at 3ffedc18 | ... 2 blocks, 20504 bytes, from 3ffee84c | free   9124 at 3fff386c | ... 1 blocks, 3200 bytes, from 3fff5c14 | free  38756 at 3fff6898 | region 3ffc3720-3ffe0000 116960 bytes | ... 106 blocks, 41312 bytes, from 3ffc3a8c | free   2808 at 3ffcdd94 | ... 142 blocks, 52692 bytes, fr
+      diagnostics: errors 0 warnings 2, log entries 18
+        log 45445 warn app: Processing failed: Not enough memory to process the image at this detail level
+        log 296850 warn app: Processing failed: Not enough memory to process the image at this detail level
+  serial: select Pinecone   -> 200 ok
+  after selecting Pinecone (picture screen, AP off) screen kiosk_picture modal 0 | heap free 94236 largest 36852 min 15224 | internal free 151192 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): frame 24120/16372  lines 19500/16372  route 17512/16372  plan 17736/16372  done 24028/16372
+  serial: Lines of Pinecone  -> ok 14.019994497299194 s, 4448 movements Memory is low: the picture was read at 140 x 140 px. Less detail: the free memory (28 KB) allowed line drawing
+  after Lines of Pinecone (picture screen, AP off) screen kiosk_picture modal 0 | heap free 94236 largest 36852 min 15224 | internal free 151192 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): plan 34604/8692  done 40920/8692  frame 41028/8692  lines 36888/8692  route 34412/8692  plan 34604/8692  done 40920/8692
+  end                                screen kiosk_picture modal 0 | heap free 94236 largest 36852 min 15224 | internal free 151192 largest 55284 min 71680 | failed allocations 7 (last 12919 bytes)
+      last failed allocation in loopTask at 0x4008234d 0x4008236f 0x40082389 0x4008fc49 0x4022557d 0x40106cff 0x40108d2e 0x40162126
+      last conversion (lowest free/largest at end): frame 41028/8692  lines 36888/8692  route 34412/8692  plan 34604/8692  done 40920/8692
+      heapmap: region 3ffe4350-40000000 113840 bytes | free   4764 at 3ffe46bc | ... 7 blocks, 12484 bytes, from 3ffe595c | free  17300 at 3ffe8a3c | used     72 at 3ffecdd4  abba1234 0000003c 20746f00 756f6e65 6d206867 726f6d65  "4...<....ot enough memory to pro" | free   3476 at 3ffece20 | used     92 at 3ffedbb8  abba1234 0000004f 636f7250 69737365 6620676e 656c6961  "4...O...Processing failed: Not e" | free   3120 at 3ffedc18 | ... 2 blocks, 20504 bytes, from 3ffee84c | free   9124 at 3fff386c | ... 1 blocks, 3200 bytes, from 3fff5c14 | free  38756 at 3fff6898 | region 3ffc3720-3ffe0000 116960 bytes | ... 106 blocks, 41312 bytes, from 3ffc3a8c | free   2808 at 3ffcdd94 | ... 142 blocks, 52692 bytes, fr
+      diagnostics: errors 0 warnings 2, log entries 26
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

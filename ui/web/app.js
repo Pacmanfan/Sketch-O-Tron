@@ -35,6 +35,40 @@ const dur = (s) => { s = Math.round(s || 0); return s >= 3600 ? Math.floor(s / 3
 const bytes = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B';
 const kv = (pairs) => pairs.map(([k, v]) => '<div class="k">' + esc(k) + '</div><div>' + esc(v) + '</div>').join('');
 
+// ---- pictures from the device: one at a time ----------------------------------------------
+// A browser asks for all the pictures of a page at once, on six connections.
+// The device has room for one answer at a time: the artwork list's 32
+// thumbnails took 46 KB of its 81 KB free within three seconds of the page
+// opening, and left its memory in pieces for the rest of the session
+// (REQ-CHAT-20261206-014). So every picture is asked for through this queue,
+// one after another, and none while the device prepares a picture (it needs
+// its memory for that; the queue goes on with the status that ends it).
+const pics = {queue: [], busy: false};
+function later(task) { pics.queue.push(task); nextPic(); }
+async function nextPic() {
+  if (pics.busy || (state.status && state.status.workspace.processing)) return;
+  const task = pics.queue.shift();
+  if (!task) return;
+  pics.busy = true;
+  try { await task(); } catch (e) { /* that picture stays empty */ }
+  pics.busy = false;
+  nextPic();
+}
+// <img data-src> in markup just written: fetched in turn. A picture that is
+// not answered in 20 s is given up, so that one lost answer cannot hold the rest.
+function loadPics(root) {
+  root.querySelectorAll('img[data-src]').forEach((el) => {
+    const src = el.dataset.src;
+    el.removeAttribute('data-src');
+    later(() => new Promise((res) => {
+      if (!el.isConnected) return res();
+      const t = setTimeout(res, 20000);
+      el.onload = el.onerror = () => { clearTimeout(t); res(); };
+      el.src = src;
+    }));
+  });
+}
+
 // ---- live status: WebSocket with polling fallback -----------------------------------------
 function connect() {
   let ws;
@@ -71,6 +105,7 @@ function onStatus(s) {
   renderDashboard();
   renderJob();
   renderPosition();
+  nextPic();
   $('progress').classList.toggle('hidden', !s.workspace.processing);
   $('progress').firstElementChild.style.width = s.workspace.percent + '%';
   $('doCancel').classList.toggle('hidden', !s.workspace.processing);
@@ -83,30 +118,51 @@ function renderDashboard() {
   const s = state.status;
   if (!s) return;
   const art = s.workspace.artwork_id || s.job.artwork_id;
-  $('view-dashboard').innerHTML =
+  // Written again only when something on it changed, and the picture's
+  // element is kept while the artwork is the same: a status arrives up to
+  // four times a second, and a new <img> each time was a new request to the
+  // device each time (the answers are not cached).
+  const html =
     '<div class="cols"><div class="card"><h2>Device</h2><div class="kv">' + kv([
       ['Status', s.motion.state + (s.motion.simulated ? ' (simulated motors)' : '')], ['Version', s.device.version], ['Hardware', s.device.hardware],
       ['Machine', s.machine.name], ['Drawing area', s.machine.draw_width + ' x ' + s.machine.draw_height + ' units'],
       ['Position', posText(s.position)]]) + '</div></div>' +
-    '<div class="card"><h2>Current artwork</h2>' + (art ? '<img src="' + API + '/artworks/' + art + '/thumb" width="128" style="image-rendering:pixelated;background:#fff;border-radius:4px">' : '<div class="muted">None selected</div>') + '</div>' +
+    '<div class="card"><h2>Current artwork</h2>' + (art ? '<span id="dashArtSlot"></span>' : '<div class="muted">None selected</div>') + '</div>' +
     '<div class="card"><h2>Current job</h2><div class="kv">' + kv([['State', s.job.state], ['Name', s.job.name || '-'], ['Progress', s.job.progress.percent + '%'],
       ['Remaining', s.job.progress.total ? dur(s.job.progress.remaining_seconds) : '-']]) + '</div></div>' +
     '<div class="card"><h2>Storage</h2><div class="kv">' + kv([['Used', bytes(s.storage.used) + ' of ' + bytes(s.storage.total)], ['Free', bytes(s.storage.free)],
       ['Artwork', s.storage.artworks], ['Jobs', s.storage.jobs]]) + '</div></div>' +
     '<div class="card"><h2>Network</h2><div class="kv">' + kv([['Access point', s.network.active ? s.network.ssid : 'off'], ['Address', s.network.address || '-'],
       ['Clients', s.network.clients], ['Security', 'open network (no password)']]) + '</div></div></div>';
+  if (html === state.dashHtml) return;
+  state.dashHtml = html;
+  let img = $('dashArt');
+  $('view-dashboard').innerHTML = html;
+  if (!art) return;
+  if (!img || img.dataset.art !== art) {
+    img = document.createElement('img');
+    img.id = 'dashArt';
+    img.width = 128;
+    img.alt = '';
+    img.style.cssText = 'image-rendering:pixelated;background:#fff;border-radius:4px';
+    img.dataset.art = art;
+    img.dataset.src = API + '/artworks/' + art + '/thumb';
+  }
+  $('dashArtSlot').replaceWith(img);
+  loadPics($('view-dashboard'));
 }
 
 // ---- artwork -----------------------------------------------------------------------------
 const loadArtwork = run(async () => {
   const list = (await api('GET', '/artworks?filter=' + $('artFilter').value)).artworks;
   $('artGrid').innerHTML = list.length ? list.map((a) =>
-    '<div class="art" data-id="' + a.id + '"><img src="' + API + '/artworks/' + a.id + '/thumb" alt=""><div class="name">' + (a.favorite ? '&#9733; ' : '') + esc(a.name) + '</div>' +
+    '<div class="art" data-id="' + a.id + '"><img data-src="' + API + '/artworks/' + a.id + '/thumb" alt=""><div class="name">' + (a.favorite ? '&#9733; ' : '') + esc(a.name) + '</div>' +
     '<div class="meta">' + (a.processed ? esc(a.algorithm + ' / ' + a.style) : 'original') + (a.job_id ? ' &middot; job saved' : '') + (a.drawn_count ? ' &middot; drawn ' + a.drawn_count + 'x' : '') + '</div>' +
     '<div class="acts"><button class="small primary" data-act="convert">Convert</button><button class="small" data-act="fav">' + (a.favorite ? 'Unfavorite' : 'Favorite') + '</button>' +
     '<button class="small" data-act="rename">Rename</button><button class="small" data-act="dup">Duplicate</button><button class="small danger" data-act="del">Delete</button></div></div>').join('')
     : '<div class="muted">No artwork here yet. Upload an image to begin.</div>';
   state.art = list;
+  loadPics($('artGrid'));
 });
 $('artFilter').onchange = loadArtwork;
 $('artGrid').onclick = run(async (ev) => {
@@ -228,6 +284,7 @@ async function drawStage() {
   $('pathTools').classList.toggle('hidden', state.mode !== 'path');
   g.fillStyle = '#c9ccc6';
   g.fillRect(0, 0, cv.width, cv.height);
+  const want = state.stageSeq = (state.stageSeq || 0) + 1;   // a picture still waiting for an earlier call is dropped
   if (!ws || !ws.artwork_id) return;
   try {
     if (state.mode === 'path' && ws.has_path) {
@@ -238,12 +295,46 @@ async function drawStage() {
       }
       drawPath(+$('pathPos').value / 1000);
     } else {
-      const src = ws.has_conversion ? API + '/workspace/preview/' + (state.mode === 'before' ? 'before' : 'after') + '?r=' + ws.revision : API + '/artworks/' + ws.artwork_id + '/image';
-      const img = new Image();
-      img.onload = () => { g.imageSmoothingEnabled = false; const f = Math.min(cv.width / img.width, cv.height / img.height); g.drawImage(img, (cv.width - img.width * f) / 2, (cv.height - img.height * f) / 2, img.width * f, img.height * f); };
-      img.src = src;
+      // In its turn after the other pictures, and only the newest one asked
+      // for. Fetched rather than set as an <img>'s address, so that a
+      // refusal's own text (what the device says to do) can be shown in the
+      // picture's place. The device may answer with fewer pixels than the
+      // artwork has when its memory is short: scaled to the same place.
+      const path = ws.has_conversion ? '/workspace/preview/' + (state.mode === 'before' ? 'before' : 'after') + '?r=' + ws.revision : '/artworks/' + ws.artwork_id + '/image';
+      // The picture last shown is kept: the converter draws its stage
+      // again with every change of the workspace, and the same picture was
+      // asked of the device three times for one "Convert".
+      const draw = (img) => {
+        g.imageSmoothingEnabled = false;
+        const f = Math.min(cv.width / img.width, cv.height / img.height);
+        g.drawImage(img, (cv.width - img.width * f) / 2, (cv.height - img.height * f) / 2, img.width * f, img.height * f);
+      };
+      if (state.stagePic && state.stagePic.path === path) { draw(state.stagePic.img); return; }
+      later(async () => {
+        if (want !== state.stageSeq) return;
+        let img;
+        try {
+          img = await createImageBitmap(await (await api('GET', path, undefined, true)).blob());
+        } catch (e) {
+          if (want === state.stageSeq) stageText('The picture could not be shown: ' + e.message);
+          return;
+        }
+        state.stagePic = {path, img};
+        if (want === state.stageSeq) draw(img);
+      });
     }
   } catch (e) { /* the preview is replaced on the next refresh */ }
+}
+// A message in the picture's place, wrapped to the canvas.
+function stageText(text) {
+  const cv = $('stage'), g = cv.getContext('2d');
+  g.fillStyle = '#2a2a2a';
+  g.font = '15px sans-serif';
+  let line = '', y = 30;
+  for (const word of text.split(' ')) {
+    if (line && g.measureText(line + ' ' + word).width > cv.width - 32) { g.fillText(line, 16, y); y += 20; line = word; } else line = line ? line + ' ' + word : word;
+  }
+  g.fillText(line, 16, y);
 }
 // Draws the first `fraction` of the path exactly as the device will draw it:
 // one unbroken line, including the strokes that join separate features.

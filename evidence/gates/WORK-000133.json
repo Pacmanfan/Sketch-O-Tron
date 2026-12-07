@@ -1,0 +1,58 @@
+{
+ "work": "WORK-000133",
+ "runs": [
+  {
+   "at": "2026-12-07T05:13:15.024396+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000133",
+   "request": "2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.md",
+   "request_id": "REQ-CHAT-20261206-014",
+   "request_fingerprint": "1ef581e2fb1eb22bd418ae1a33aec1b5c4f6735a7981bcf273e550a784dc32af",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/drawing/planner.cpp",
+    "core/drawing/planner.h",
+    "core/hal/hal.h",
+    "core/image/image.h",
+    "core/network/api.cpp",
+    "core/storage/gallery.cpp",
+    "core/storage/gallery.h",
+    "core/storage/library.cpp",
+    "core/storage/library.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "firmware/src/web_server.cpp",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_app.cpp",
+    "tests/unit/test_gallery.cpp",
+    "tests/unit/test_join_rule.cpp",
+    "tests/unit/test_memory.cpp",
+    "tests/unit/test_storage.cpp",
+    "tests/web/e2e.mjs",
+    "tests/web/phone_session.mjs",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_work.cpp",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261207T000332-944209",
+    "20261207T000932-960375"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000143"
+   ],
+   "head": "191dbd417dd3a8fe89605585fbf6092e64b6d4c8",
+   "agent_id": "agent-dev-20261206185613-2a7eae",
+   "fails": [],
+   "warns": [
+    "10 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 15
+  }
+ ]
+}

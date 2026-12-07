@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -81,6 +82,14 @@ const size_t kRasterHeapLeast = 24 * 1024;   // and what it settles for rather t
 // is worth taking (reserveScratchFor).
 const size_t kWifiHeapKeep = 8 * 1024;
 const size_t kScratchSlack = 1024;
+// A conversion that found no block for its picture, however small: said
+// with what the person can do (finishProcessing).
+const char* const kNoRoomForPicture = "Not enough memory to load the image";
+// Room for a text that is kept until the next one of its kind (the
+// conversion's message, the notice), made once at start-up; a longer text is
+// cut to it.
+const size_t kKeptTextBytes = 240;
+void keepText(std::string& to, const std::string& from) { to.assign(from, 0, std::min(from.size(), std::max<size_t>(to.capacity(), 15))); }
 // What the heap keeps (beside the network's share) while the picture is read
 // for framing: a picture that does not fit the arena is read smaller rather
 // than taken from this. With the access point on, a 17 KB picture read into
@@ -113,6 +122,7 @@ struct Application::ProcessResult {
     bool useArena = false;
     bool park = false;   // the images are parked on the internal store at the end (the device)
     bool wifi = false;   // the network was on when it started: the heap keeps kWifiHeapKeep more
+    bool network = false;   // the access point was on when it started, whatever the look (the SVG look's picture leaves it its share)
     int wantedWidth = 0;
     int sourceW = 0, sourceH = 0;   // the stored picture's size (the arena's sizing)
     uint64_t pathStorage = 0;       // what the path's scratch file may take
@@ -153,6 +163,15 @@ Application::Application(const Platform& platform)
     // string grows), it is only not placed in advance.
     ws_.note.reserve(320);
     ws_.converted.note.reserve(192);
+    // The same for the texts that are written when something fails and
+    // stay until the next one (the conversion's message, the notice): made
+    // at the moment of a failure they were placed wherever the heap had
+    // room then, in the middle of the block the next conversion needs (the
+    // board of 2026-12-06 after a browser's session: blocks of 72 and 92
+    // bytes, "Processing failed: Not e..." and its message, between the
+    // free ones; REQ-CHAT-20261206-014). Written in place (keepText).
+    processingStatus_.message.reserve(kKeptTextBytes);
+    notice_.text.reserve(kKeptTextBytes);
 }
 
 void Application::resetWorkspace() {
@@ -186,7 +205,7 @@ const char* Application::version() const { return SOT_VERSION; }
 void Application::notify(LogLevel level, const std::string& text) {
     notice_.seq++;
     notice_.level = level;
-    notice_.text = text;
+    keepText(notice_.text, text);
     log_.log(level, "app", text);
     revision_++;
 }
@@ -601,14 +620,33 @@ Status Application::galleryCopy(const std::string& galleryId, ArtworkMeta& out) 
     Status st = gallery_.find(galleryId, pic);
     if (!st.ok()) return st;
     SOT_GUARD_BEGIN
-    GrayImage img;   // the stored picture as it is: no decoding
-    st = gallery_.loadPicture(pic.id, p_.limits, img);
+    // The stored picture as it is, file to file: no decoding, and never in
+    // memory whole. Read whole it took a block of its size (25,600 bytes at
+    // 160 x 160) beside the one the Gallery screen holds for the same
+    // picture and beside the card's mount (ADR-000229). Its size is checked
+    // from the file's length before anything is copied.
+    IFileSystem& store = gallery_.store();
+    const std::string file = gallery_.pictureFile(pic.id);
+    const std::string what = "The gallery's picture " + pic.id;
+    const int64_t size = store.fileSize(file);
+    const uint64_t most = static_cast<uint64_t>(p_.limits.maxNormalizedDim) * static_cast<uint64_t>(p_.limits.maxNormalizedDim) + 12;
+    if (size < 0) st = makeError(ErrorCode::NotFound, what + " is missing from the memory card");
+    else if (size < 13 || static_cast<uint64_t>(size) > most) st = makeError(ErrorCode::TooLarge, what + " is larger than this device accepts");
     // With its line drawing when it has one (copied in small pieces);
-    // without, if that cannot be opened, rather than not at all.
-    std::unique_ptr<IReadStream> svg = st.ok() && pic.svg ? gallery_.openSvg(pic.id) : nullptr;
-    if (st.ok() && pic.svg && !svg) log_.log(LogLevel::Warn, "gallery", "The line drawing of " + pic.id + " is missing; the picture is added without it");
-    if (st.ok()) st = svg ? library_.addVectorImage(img, *svg, pic.name, p_.clock->unixTime(), out) : library_.addImage(img, pic.name, p_.clock->unixTime(), out);
-    SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to use this picture"))
+    // without, if that is not there, rather than not at all.
+    std::string svgFile = st.ok() && pic.svg ? gallery_.svgFile(pic.id) : std::string();
+    if (!svgFile.empty() && !store.exists(svgFile)) {
+        svgFile.clear();
+        log_.log(LogLevel::Warn, "gallery", "The line drawing of " + pic.id + " is missing; the picture is added without it");
+    }
+    if (st.ok()) {
+        st = library_.addStoredPicture(store, file, svgFile, pic.name, p_.clock->unixTime(), out);
+        // What is wrong with the gallery's file is said of the gallery's
+        // picture; what the library lacks (room, storage) as it says it.
+        if (st.code == ErrorCode::TooLarge) st = makeError(st.code, what + " is larger than this device accepts");
+        else if (st.code == ErrorCode::Corrupt || st.code == ErrorCode::NotFound || st.code == ErrorCode::OutOfMemory) st = makeError(st.code, what + ": " + st.message);
+    }
+    SOT_GUARD_END(st = makeError(ErrorCode::OutOfMemory, "Not enough memory to use this picture. " + memoryAdvice()))
     if (!st.ok()) return st;
     log_.log(LogLevel::Info, "gallery", "Added '" + pic.name + "' from the gallery as " + out.id);
     st = library_.setParent(out.id, parent);
@@ -708,7 +746,14 @@ Status Application::startProcessing(bool withPath) {
     // The network's share is kept where the conversion sizes itself from the heap.
     job->wifi = job->useArena && networkStatus().active;
     wifiKeep_.store(job->wifi ? kWifiHeapKeep : 0);
-    if (job->useArena) {
+    job->network = job->park && networkStatus().active;
+    // Where the heap is measured (the device) the picture is read by the
+    // conversion's task from the working copy, whole when a block holds it
+    // and smaller when none does: also for a picture's own SVG lines, whose
+    // picture is only the "before" view. Read here, whole, it asked the
+    // main loop for a block of its size beside the card's mount, and in a
+    // split heap the SVG look could not start (ADR-000229).
+    if (job->park) {
         st = prepareWorkingSource(job->sourceFile);
         if (const ArtworkMeta* am = library_.find(ws_.artworkId)) {
             job->sourceW = am->width;
@@ -784,7 +829,8 @@ Status Application::startProcessing(bool withPath) {
     progress_.percent.store(0);
     progress_.cancel.store(false);
     processingDone_.store(false);
-    processingStatus_ = Status::Ok();
+    processingStatus_.code = ErrorCode::Ok;
+    processingStatus_.message.clear();   // its room stays (keepText)
     pending_ = std::move(job);
     processing_.store(true);
     revision_++;
@@ -792,7 +838,9 @@ Status Application::startProcessing(bool withPath) {
         processing_.store(false);
         pending_.reset();
         job_.transition(JobState::Empty);
-        return makeError(ErrorCode::Busy, "The processing task could not be started");
+        // The task's stack is a block of the heap (12 KB on the device): no
+        // block for it is what this is, and the person is told what to do.
+        return makeError(ErrorCode::OutOfMemory, "Not enough memory to start preparing the picture. " + memoryAdvice(false));
     }
     if (processingDone_.load()) finishProcessing();   // inline runner: already complete
     return Status::Ok();
@@ -917,8 +965,52 @@ void Application::runProcessing() {
                 scratchFree(canvasRoom);   // the canvas takes it again at once (the arena's bottom, or the heap's block of its size)
             }
             if (!r.status.ok()) {
-                if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, "Not enough memory to load the image");
+                if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, kNoRoomForPicture);
                 if ((withArena || attempt == 2) && r.status.code == ErrorCode::OutOfMemory) continue;
+                break;
+            }
+        } else if (r.source.empty() && !r.sourceFile.empty()) {
+            // A picture's own SVG lines on the device: the picture gives the
+            // "before" view only. The canvas it is framed into has a fixed
+            // size and is held with it for a moment, so the canvas's room is
+            // held first (when a block has it) and the picture takes what is
+            // left: whole where a block holds it while the heap keeps
+            // kFrameHeapKeep and, with the Wi-Fi on, the network's share,
+            // and smaller when no block does. The lines drawn are the
+            // SVG's: a smaller picture is logged and is no loss of detail
+            // to put in the note.
+            // The view is framed at the full working width where the heap
+            // is above the low-memory threshold and a block holds its
+            // canvas, else at the reduced width, as the other looks'
+            // working image is (the canvas stays until the path is planned:
+            // 18 KB at the full width, 9 KB at the reduced one, which a
+            // heap with the Wi-Fi on does not have beside the planning; the
+            // lines are planned in drawing units and do not depend on it).
+            // Without a block for either the conversion ends here with the
+            // message that says what to do, before anything is refused.
+            size_t canvas = canvasBytesFor(r, r.limits.maxWorkingWidth);
+            const MemoryInfo m0 = p_.system->memory();
+            if (((r.limits.lowMemoryThreshold && m0.freeHeap < r.limits.lowMemoryThreshold) || m0.largestBlock < canvas + kScratchSlack) &&
+                r.limits.lowMemoryWorkingWidth > 0 && r.limits.lowMemoryWorkingWidth < r.limits.maxWorkingWidth) {
+                r.limits.maxWorkingWidth = r.limits.lowMemoryWorkingWidth;
+                canvas = canvasBytesFor(r, r.limits.maxWorkingWidth);
+                log_.logf(LogLevel::Debug, "app", "The view behind the lines is made %d px wide (free heap %u, largest block %u)", r.limits.maxWorkingWidth,
+                          static_cast<unsigned>(m0.freeHeap), static_cast<unsigned>(m0.largestBlock));
+            }
+            void* canvasRoom = p_.system->memory().largestBlock >= canvas + kScratchSlack ? std::malloc(canvas) : nullptr;
+            const MemoryInfo mi = p_.system->memory();
+            const size_t keep = kFrameHeapKeep + (r.network ? kWifiHeapKeep : 0);
+            const size_t fit = std::min<size_t>(mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0, mi.freeHeap > keep ? mi.freeHeap - keep : 0);
+            size_t room = fit;
+            bool reduced = false;
+            if (!canvasRoom) r.status = makeError(ErrorCode::OutOfMemory, "");
+            else r.status = readGrayFileFitting(*p_.fs, r.sourceFile, [](void* bytes) { return *static_cast<size_t*>(bytes); }, &room, r.source, &reduced);
+            std::free(canvasRoom);
+            if (r.status.ok() && reduced)
+                log_.logf(LogLevel::Info, "app", "Picture read at %dx%d for the view behind the lines (room %u, free heap %u, largest block %u)", r.source.width(),
+                          r.source.height(), static_cast<unsigned>(fit), static_cast<unsigned>(mi.freeHeap), static_cast<unsigned>(mi.largestBlock));
+            if (!r.status.ok()) {
+                if (r.status.code == ErrorCode::OutOfMemory) r.status = makeError(ErrorCode::OutOfMemory, kNoRoomForPicture);
                 break;
             }
         }
@@ -986,7 +1078,26 @@ void Application::finishProcessing() {
     std::unique_ptr<ProcessResult> r = std::move(pending_);
     processing_.store(false);
     processingDone_.store(false);
-    processingStatus_ = r->status;
+    // A conversion that ends for want of memory says what the person can do
+    // (ADR-000229). A picture's own SVG lines have no detail or density to
+    // lower, which is what the pipeline's and the planner's own messages
+    // propose: their conversion holds the memory card's mount for its whole
+    // length, and with the Wi-Fi on as well the planning has too little,
+    // whether an allocation is refused or the lines cannot be joined in what
+    // is left.
+    const bool svgLines = r->settings.algorithm() == Algorithm::Vector;
+    if (r->status.code == ErrorCode::OutOfMemory || (svgLines && isNoRoomToJoin(r->status))) {
+        if (r->status.message == kNoRoomForPicture) {
+            r->status.message += ". " + memoryAdvice(false);
+        } else if (svgLines) {
+            r->status.code = ErrorCode::OutOfMemory;
+            r->status.message = "Not enough memory to plan this drawing. ";
+            r->status.message += r->network ? "The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on."
+                                            : "Switch the device off and on, then try again.";
+        }
+    }
+    processingStatus_.code = r->status.code;
+    keepText(processingStatus_.message, r->status.message);
     ws_.revision++;
     if (!r->status.ok()) {
         ws_.hasConversion = ws_.hasPath = false;
@@ -2056,6 +2167,21 @@ Status Application::factoryReset() {
 NetworkLinkStatus Application::networkStatus() const { return p_.network ? p_.network->status() : NetworkLinkStatus(); }
 PowerStatus Application::powerStatus() const { return p_.power->read(); }
 MemoryInfo Application::memoryInfo() const { return p_.system->memory(); }
+
+size_t Application::pictureRoom() const {
+    const MemoryInfo mi = p_.system ? p_.system->memory() : MemoryInfo();
+    if (!mi.available) return static_cast<size_t>(-1);
+    const size_t keep = kFrameHeapKeep + (networkStatus().active ? kWifiHeapKeep : 0);
+    return std::min<size_t>(mi.largestBlock > kScratchSlack ? mi.largestBlock - kScratchSlack : 0, mi.freeHeap > keep ? mi.freeHeap - keep : 0);
+}
+
+size_t Application::pictureRoomOf(void* application) { return static_cast<const Application*>(application)->pictureRoom(); }
+
+std::string Application::memoryAdvice(bool atDevice) const {
+    if (processing_.load()) return "Wait until the picture being prepared is ready, then try again.";
+    if (!networkStatus().active) return "Switch the device off and on, then try again.";
+    return atDevice ? "Switch the Wi-Fi off, or the device off and on, then try again." : "Try again in a moment. If it stays, switch the device off and on.";
+}
 std::string Application::hardwareProfile() const { return p_.system->hardwareProfile(); }
 
 void Application::requestRestart() {
