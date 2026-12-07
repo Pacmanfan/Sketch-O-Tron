@@ -184,6 +184,69 @@ TEST(line_drawing_strokes_match_the_prototype) {
     CHECK_EQ(bad, 0u);
 }
 
+namespace {
+// Stages A-C of a framed picture at one tier with the tier's need as the
+// heap's cap, the strokes spilling to a file as on the device: on the
+// internal store, under the pipeline's name for it (kStrokeScratchPrefix of
+// core/application/app.cpp and "lines.scratch" of lineDrawingSet()), past
+// the device's strokeMemoryBytes. The caller is in a BoardDir (fixtures.h),
+// so the store's root is as long as the board's mount point and what the
+// file system layer asks the heap for with every write is the board's: with
+// the scratch directory as the root it was the source tree's path and the
+// process id, which were in the peaks of the pictures that spill most
+// (photo_detail at Tier 5: 5,624 bytes with a directory path of up to 80
+// characters, 5,928 at 240) and, from a path of 242 characters on, refused
+// "geometric" at Tier 5 as out of memory (REQ-CHAT-20261206-017).
+// A run ends with nothing it made still held. A block that stayed would be
+// something made on first use and kept for the life of the process: the
+// first run of a process would count it and every later one would not, so a
+// figure would depend on what ran before. Such a thing is to be made before
+// the count starts.
+struct StagesRun {
+    Status status;
+    size_t used = 0;   // the peak beyond the canvas and the strokes' write buffer
+    LineDrawingStats st;
+    size_t inkBytes = 0;
+    bool spilled = false;   // the strokes went to the file: its writes are inside the count
+};
+StagesRun stagesWithinTheTier(const GrayImage& canvas, const LineTier& tier, int w, int h) {
+    StagesRun r;
+    const size_t before = heapLive();
+    {
+        PosixFileSystem fs(kBoardInternal);
+        (void)fs.makeDir("/tmp");
+        StrokeStore store;
+        store.begin(&fs, "/tmp/strokes-lines.scratch", 2048);
+        InkMap ink;
+        {
+            HeapBudget budget(tier.needs);
+            try {
+                r.status = lineDrawingStrokes(canvas.data(), canvas.width(), canvas.height(), canvas.width(), w, h, tier, LineDrawingParams(), store, ink, &r.st);
+            } catch (const std::bad_alloc&) {
+                r.status = Status(ErrorCode::OutOfMemory, "");
+            }
+            r.used = budget.used();
+        }
+        r.inkBytes = ink.bytes();
+        r.spilled = store.onStorage();
+    }
+    if (r.status.ok() && heapLive() != before)   // (a failure's message is held by `r`)
+        fail(__FILE__, __LINE__, "stages A-C left the heap at " + std::to_string(heapLive()) + " bytes in use, from " + std::to_string(before) +
+                                     ": something made inside the count is still held");
+    return r;
+}
+
+// A regression picture framed into the 160 px canvas, as the device has it.
+bool framedPicture(const char* name, GrayImage& canvas) {
+    std::string file;
+    GrayImage full, stored;
+    ConversionSettings cs;
+    return readHostFile(std::string(SOT_SOURCE_DIR) + "/tests/image_regression/images/" + name + ".png", file) &&
+           decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), full).ok() &&
+           fitWithin(full, 160, stored).ok() && frameImage(stored, cs, 519.0 / 348.0, ResourceLimits::embedded(), canvas).ok();
+}
+}  // namespace
+
 TEST(line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image) {
     // The nine regression pictures framed into the 160 px canvas, at every
     // tier: the stages' own memory (beyond the canvas and the strokes' write
@@ -191,45 +254,65 @@ TEST(line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image) {
     // size alone would be 180 KB.
     const char* names[] = {"portrait", "landscape", "photo_detail", "logo", "line_drawing", "geometric", "high_contrast", "low_contrast", "fine_texture"};
     size_t worst[5] = {0, 0, 0, 0, 0};
+    BoardDir dir("line_drawing_mem");
+    REQUIRE(dir.entered);
     for (const char* name : names) {
-        std::string file;
-        REQUIRE(readHostFile(std::string(SOT_SOURCE_DIR) + "/tests/image_regression/images/" + name + ".png", file));
-        GrayImage full, stored, canvas;
-        REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), full));
-        REQUIRE_OK(fitWithin(full, 160, stored));
-        ConversionSettings cs;
-        REQUIRE_OK(frameImage(stored, cs, 519.0 / 348.0, ResourceLimits::embedded(), canvas));
+        GrayImage canvas;
+        REQUIRE(framedPicture(name, canvas));
         for (const auto& tier : lineTiers()) {
             int w, h;
             lineWorkingSize(canvas.width(), canvas.height(), tier.K, 519, 348, w, h);
-            PosixFileSystem fs(scratchDir("line_drawing_mem"));   // strokes spill to a file, as on the device
-            (void)fs.makeDir("/tmp");
-            StrokeStore store;
-            store.begin(&fs, "/tmp/l.scratch", 2048);           // the device's strokeMemoryBytes
-            InkMap ink;
-            LineDrawingStats st;
-            size_t used;
-            Status s;
-            {
-                HeapBudget budget(tier.needs);
-                try {
-                    s = lineDrawingStrokes(canvas.data(), canvas.width(), canvas.height(), canvas.width(), w, h, tier, LineDrawingParams(), store, ink, &st);
-                } catch (const std::bad_alloc&) {
-                    s = Status(ErrorCode::OutOfMemory, "");
-                }
-                used = budget.used();
-            }
-            if (!s.ok()) printf("    %s tier %d: %s %s\n", name, tier.number, errorCodeName(s.code), s.message.c_str());
-            CHECK_OK(s);
-            worst[tier.number - 1] = std::max(worst[tier.number - 1], used);
+            const StagesRun r = stagesWithinTheTier(canvas, tier, w, h);
+            if (!r.status.ok()) printf("    %s tier %d: %s %s\n", name, tier.number, errorCodeName(r.status.code), r.status.message.c_str());
+            CHECK_OK(r.status);
+            worst[tier.number - 1] = std::max(worst[tier.number - 1], r.used);
             if (getenv("SOT_MEMLAB"))
                 printf("LAB %s tier %d (%d x %d): peak %zu of %zu; nodes %zu, chain %zu, strokes %zu + %zu, points %zu, ink %zu B\n", name, tier.number, w, h,
-                       used, tier.needs, st.nodes, st.longestChain, st.lineStrokes, st.hatchStrokes, st.points, ink.bytes());
-            CHECK(used <= tier.needs);
+                       r.used, tier.needs, r.st.nodes, r.st.longestChain, r.st.lineStrokes, r.st.hatchStrokes, r.st.points, r.inkBytes);
+            CHECK(r.used <= tier.needs);
         }
     }
     if (getenv("SOT_MEMLAB"))
         printf("LAB stages A-C peaks per tier: %zu %zu %zu %zu %zu\n", worst[0], worst[1], worst[2], worst[3], worst[4]);
+    dir.leave();
+    removeHostTree(dir.path);
+}
+
+// The count is the same wherever the source tree is and whatever the process
+// ran before (REQ-CHAT-20261206-017): the picture whose peaks had the
+// scratch directory's path in them at every tier, in a scratch directory
+// with a short name and in one whose name is 180 characters longer. Both
+// times the stages ask the heap for the same blocks in the same order, so
+// no figure counted there can differ. What ran before cannot reach a figure
+// either: every run ends with nothing it made still held
+// (stagesWithinTheTier), whichever case of the process is the first to run
+// the stages.
+TEST(line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before) {
+    GrayImage canvas;
+    REQUIRE(framedPicture("photo_detail", canvas));
+    std::vector<size_t> used[2];
+    std::vector<uint64_t> asked[2];
+    for (int k = 0; k < 2; k++) {
+        BoardDir dir(k ? "line_drawing_dir-" + std::string(180, 'x') : std::string("line_drawing_dir"));
+        REQUIRE(dir.entered);
+        for (const auto& tier : lineTiers()) {
+            int w, h;
+            lineWorkingSize(canvas.width(), canvas.height(), tier.K, 519, 348, w, h);
+            StagesRun r;
+            asked[k].push_back(heapRequestsOf([&] { r = stagesWithinTheTier(canvas, tier, w, h); }));
+            CHECK_OK(r.status);
+            CHECK(r.spilled);
+            used[k].push_back(r.used);
+        }
+        dir.leave();
+        removeHostTree(dir.path);
+    }
+    CHECK(used[0] == used[1]);
+    CHECK(asked[0] == asked[1]);
+    if (getenv("SOT_MEMLAB"))
+        for (size_t i = 0; i < used[0].size() && i < used[1].size(); i++)
+            printf("LAB photo_detail tier %zu in two directories: peak %zu and %zu, requests %016llx and %016llx\n", i + 1, used[0][i], used[1][i],
+                   static_cast<unsigned long long>(asked[0][i]), static_cast<unsigned long long>(asked[1][i]));
 }
 
 TEST(line_drawing_cancel_stops_every_stage) {

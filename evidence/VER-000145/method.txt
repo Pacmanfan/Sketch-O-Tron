@@ -1,0 +1,27 @@
+How the figures of this directory were taken (REQ-CHAT-20261206-017). Host only; the board was not touched, nothing
+was built for it (the change is in tests/ and tests/support/ only).
+
+Trees: two git worktrees of 38c9e29 under tmp/req017/ of the repository, at paths of 36 and 108 characters (counted with
+the leading /home/...), each with its own build directories (cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug
+-DSOT_BUILD_SIMULATOR=OFF, target sot_unit_tests). "Before" is the commit unchanged, "after" the commit with the
+request's five test files (tools/change.patch). gcc 13, x86-64, Linux. The shared checkout had another request's
+uncommitted work in core/ at the time, which is why the comparison was made in these copies and not there.
+
+A figure is the host counter's (tests/support/alloc_track.h: every allocation of the project's code charged as the
+device's heap would charge it), never the board's.
+
+before.txt            38c9e29 unchanged in the two trees: result, every printed line that differs between them, the two
+                      cases' lines, alone against the whole binary
+sweep-before.txt      38c9e29 + tools/lab-before.patch: the scratch directory's path set to 1..4000 characters
+                      (53 lengths); the worst peaks, one picture's peaks, the read's bytes and the result per length
+after.txt             38c9e29 + the change in the two trees: result, lines that differ (none), the four cases alone and
+                      in the whole binary, the differences against before in each tree, and the same sweep (31 lengths)
+mutations.txt         each dependence put back (the directory as the root; a block made on first use inside the count):
+                      which check fails
+route-neighbour.txt   line_route_memory_stays_within_the_tier, which has the same kind of store: its figures by path
+                      length; not changed
+tools/change.patch    the request's change to the five test files, as committed and as built in the two trees
+tools/lab-before.patch  the investigation's switch (SOT_LAB_ROOT: scratchDir() returns exactly this path); never in
+                      the sources
+tools/sweep_cases.sh  the sweep's driver
+run-<id>.json         the t2 run(s) of scripts/run_tests.py in the shared checkout, linked in the work record

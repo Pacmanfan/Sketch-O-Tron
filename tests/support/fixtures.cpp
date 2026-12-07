@@ -1,10 +1,12 @@
 #include "fixtures.h"
 
+#include <fcntl.h>
 #include <unistd.h>
 
 #include <cmath>
 
 #include "platform/posix_fs.h"
+#include "test.h"
 
 namespace sot_test {
 
@@ -53,6 +55,21 @@ std::string scratchDir(const std::string& name) {
     removeHostTree(dir);
     makeHostDirs(dir);
     return dir;
+}
+
+const char* const kBoardInternal = "_littlefs";
+const char* const kBoardCard = "_sd";
+
+BoardDir::BoardDir(const std::string& name) : path(scratchDir(name)) {
+    back_ = open(".", O_RDONLY | O_DIRECTORY);
+    entered = back_ >= 0 && chdir(path.c_str()) == 0;
+}
+
+void BoardDir::leave() {
+    if (back_ < 0) return;
+    if (entered && fchdir(back_) != 0) fail(__FILE__, __LINE__, "the working directory could not be restored after a case's run in its scratch directory");
+    close(back_);
+    back_ = -1;
 }
 
 Status TestNetwork::start(const std::string& s) {

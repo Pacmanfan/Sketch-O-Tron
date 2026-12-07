@@ -545,8 +545,11 @@ a memory card): decoded in bands into the internal store it imports with
 52 KB free (lowest free 7,236) and 48 KB free (7,140); TJpgDec in bands
 holds 7,696 bytes at most for it (one band of 16 rows and the 5 KB work
 area), against 24,336 for the whole decode. The Picture screen's read of a
-stored picture into the preview buffer holds 168 bytes beside it for a
-160 x 107 picture (copied) and 6,008 for a 160 x 160 one (reduced).
+stored picture into the preview buffer holds 112 bytes beside it for a
+160 x 107 picture (copied) and 6,008 for a 160 x 160 one (reduced). (112
+since REQ-CHAT-20261206-017, with the store's root as long as the board's
+mount point; the 168 recorded here before had the test's scratch directory
+in it, see "The host-budget cases without the host's directory" below.)
 
 Heap figures are for memory that `malloc`/`new` can actually use
 (`MALLOC_CAP_8BIT`); the larger numbers printed by the boot line include a
@@ -873,18 +876,109 @@ bytes lower in Release than in Debug (10,820 against 10,888 at 52 KB idle
 now); not looked into.
 
 Two cases that count the host's heap around a store in the scratch
-directory, not on the model, still have the directory's path in single
-figures and were left as they are (the whole binary with `SOT_MEMLAB=1`
-in the four trees, every printed figure compared):
+directory, not on the model, still had the directory's path in single
+figures then and were left as they were (the whole binary with
+`SOT_MEMLAB=1` in the four trees, every printed figure compared):
 `line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image`
 (a picture's peak, for example photo_detail at Tier 5: 5,624 bytes with
 the tree at 23 characters, 5,720 at 103; the worst peak per tier, which
-is what the tier's budget is held against, is the same in all four:
+is what the tier's budget is held against, was the same in all four:
 28,328, 28,328, 17,744, 10,608 and 7,032 bytes) and
 `storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time` (152
 bytes at 23 characters, 232 at 103, of the 8,192 allowed). Every other
 figure the unit tests print, run times apart, was the same in the four
-trees.
+trees. The next section takes the path out of these two.
+
+### The host-budget cases without the host's directory (host, 2026-12-07, REQ-CHAT-20261206-017)
+
+Host figures, not board figures; nothing here was run on the board. Taken
+from 38c9e29 in two copies of the tree, at paths of 36 and 108 characters
+(Debug, `SOT_MEMLAB=1 build/.../sot_unit_tests`, the whole binary and the
+cases alone, every printed line compared with the run times taken out), and
+with the scratch directory's path set to a length of 1 to 4,000 characters
+by a switch that is not in the sources (kept with the evidence of
+WORK-000135).
+
+Before, the store of each case had the scratch directory
+(`<tree>/tmp/tests/<name>-<process id>`) as its root, so every file
+operation inside the count made a string of that path:
+
+| | Tree at 36 characters | Tree at 108 characters |
+|---|---|---|
+| Stages A-C, photo_detail, peak at tiers 1 to 5 | 25,712 / 25,712 / 16,224 / 9,240 / 5,624 | 25,856 / 25,856 / 16,352 / 9,344 / 5,736 |
+| Stages A-C, portrait, tiers 1 and 2 | 26,024 / 26,024 | 26,128 / 26,128 |
+| Stages A-C, fine_texture, tiers 3 and 5 | 16,224 / 5,664 | 16,320 / 5,744 |
+| Stages A-C, worst of the nine pictures per tier (need 45,056 / 31,744 / 19,456 / 13,312 / 7,168) | 28,328 / 28,328 / 17,744 / 10,608 / 7,032 | the same |
+| Picture read into a canvas: 160 x 107 and 37 x 23 (copied) | 168 | 240 |
+| Picture read into a canvas: 160 x 160, 90 x 150 (reduced) | 6,008 / 3,640 | the same |
+| Lines that differ between the two trees, of all the unit tests print | 11 | |
+
+The worst peak per tier did not move between these two trees, but it does
+with a longer path. By the scratch directory's path length (the unchanged
+cases, the two alone):
+
+| Scratch directory's path | Worst peak per tier, stages A-C | Picture read, copied | Result |
+|---|---|---|---|
+| 1 to 150 characters | 28,328 / 28,328 / 17,744 / 10,608 / 7,032 | 112 to 256 | pass |
+| 200 | 28,328 / 28,328 / 17,744 / 10,664 / 7,080 | 304 | pass |
+| 240, 241 | 28,328 / 28,328 / 17,744 / 10,744 / 7,160 | 344 | pass |
+| 242 and each of the 27 lengths tried above it, to 4,000 | a picture is refused | 344 at 242, 4,104 at 4,000 | the first case fails: "geometric tier 5: out_of_memory" from 242, more pictures from 1,000, another tier from 1,200 |
+
+So the first case failed in any tree whose path is about 207 characters or
+longer (242 less `/tmp/tests/line_drawing_mem-` and a seven-digit process
+id), and the failure names a picture and a tier as if the stages had grown.
+The second could not fail below the host's longest path (4,104 of the 8,192
+allowed at 4,000 characters), but the figure recorded for it was the
+directory's.
+
+Now each case enters its scratch directory (`BoardDir`,
+`tests/support/fixtures.h`) and its store has the root `_littlefs`, as long
+as the board's `/littlefs` (a conversion's scratch files are on the
+internal store, and so is the library without a card); the stroke file has
+the pipeline's name for it (`/tmp/strokes-lines.scratch`; it was
+`/tmp/l.scratch`). The budgets are the ones they were (the tier's need;
+8,192 bytes for the read). After:
+
+| | Tree at 36 characters | Tree at 108 characters |
+|---|---|---|
+| Stages A-C, photo_detail, peak at tiers 1 to 5 | 25,664 / 25,664 / 16,224 / 9,240 / 5,624 | the same |
+| Stages A-C, portrait, tiers 1 and 2 | 26,024 / 26,024 | the same |
+| Stages A-C, fine_texture, tiers 3 and 5 | 16,224 / 5,664 | the same |
+| Stages A-C, worst of the nine pictures per tier | 28,328 / 28,328 / 17,744 / 10,608 / 7,032 | the same |
+| Picture read into a canvas: 160 x 107 and 37 x 23 (copied) | 112 | 112 |
+| Picture read into a canvas: 160 x 160, 90 x 150 (reduced) | 6,008 / 3,640 | the same |
+| Lines that differ between the two trees, of all the unit tests print (794 lines) | 0 | |
+
+The two cases and their two checks print the same 56 lines in both trees,
+in the whole binary and each alone in its own process, and the same at
+every scratch directory path from 1 to 4,000 characters; `sot_unit_tests`
+passes whole in both trees (278 cases). Against the figures recorded
+before: the worst peak per tier, which the documents quote, is unchanged;
+of the 45 single peaks only photo_detail at tiers 1 and 2 moved in the
+36-character tree (25,712 to 25,664); the read of a copied picture is 112
+bytes where 168 (and, in the repository's directory, 152) was recorded.
+Tier 5 keeps 136 bytes to spare (7,032 of 7,168), now in every tree.
+
+Two checks keep it so
+(`line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before`,
+`storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before`):
+the work in two scratch directories whose names differ by 180 characters
+must ask the heap for the same blocks in the same order, and every counted
+piece of work must end with nothing it made still held. With the directory
+put back as the root they fail (photo_detail: 25,744 against 26,096 at
+Tier 1, 5,624 against 5,976 at Tier 5; the read: 168 against 352), and so
+does whichever case first runs the work when a block is made inside the
+count on first use and kept.
+
+Looked at and not changed: `line_route_memory_stays_within_the_tier` also
+counts around a store whose root is the scratch directory. Everything the
+five `line_route_*` cases print is the same with a directory path of 1 to
+600 characters (ten lengths) and in the two trees, before and after; one
+picture's peak moves at 800 (fine_texture at Tier 5, 5,544 to 5,704), the
+case still passes at 1,000 and fails at 1,500 ("A tile of the route does
+not fit the memory given"). A source tree would need a path of about 770
+characters for the first of these, so the case was left as it is; the same
+three lines would take the path out of it.
 
 ### What a decode and a conversion need (host, 2026-12-05)
 

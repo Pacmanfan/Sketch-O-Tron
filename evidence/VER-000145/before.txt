@@ -1,0 +1,133 @@
+Before the change (REQ-CHAT-20261206-017): 38c9e29 unchanged, Debug, SOT_MEMLAB=1, the whole unit binary run from each tree's own directory.
+Trees: s = /home/.../tmp/req017/s (36 characters), long = /home/.../tmp/req017/a-copy-of-the-tree-at-a-deliberately-long-path-for-req-017-xxxxxxxxxxxxxx (108 characters).
+
+Result: 36: 276 test(s), 0 failed; 108: 276 test(s), 0 failed
+Lines that differ between the two trees (run times taken out; '<' 36 characters, '>' 108): 11
+< LAB portrait tier 1 (519 x 347): peak 26024 of 45056
+< LAB portrait tier 2 (519 x 347): peak 26024 of 31744
+> LAB portrait tier 1 (519 x 347): peak 26128 of 45056
+> LAB portrait tier 2 (519 x 347): peak 26128 of 31744
+< LAB photo_detail tier 1 (519 x 347): peak 25712 of 45056
+< LAB photo_detail tier 2 (519 x 347): peak 25712 of 31744
+< LAB photo_detail tier 3 (389 x 260): peak 16224 of 19456
+< LAB photo_detail tier 4 (260 x 174): peak 9240 of 13312
+< LAB photo_detail tier 5 (160 x 107): peak 5624 of 7168
+> LAB photo_detail tier 1 (519 x 347): peak 25856 of 45056
+> LAB photo_detail tier 2 (519 x 347): peak 25856 of 31744
+> LAB photo_detail tier 3 (389 x 260): peak 16352 of 19456
+> LAB photo_detail tier 4 (260 x 174): peak 9344 of 13312
+> LAB photo_detail tier 5 (160 x 107): peak 5736 of 7168
+< LAB fine_texture tier 3 (389 x 260): peak 16224 of 19456
+> LAB fine_texture tier 3 (389 x 260): peak 16320 of 19456
+< LAB fine_texture tier 5 (160 x 107): peak 5664 of 7168
+> LAB fine_texture tier 5 (160 x 107): peak 5744 of 7168
+< LAB picture into a canvas: 160 x 107, 168 B
+> LAB picture into a canvas: 160 x 107, 240 B
+< LAB picture into a canvas: 37 x 23, 168 B
+> LAB picture into a canvas: 37 x 23, 240 B
+
+The two cases alone in one process, tree at 36 characters, against the whole binary: the same 50 lines
+
+All lines of the two cases, tree at 36 characters:
+LAB portrait tier 1 (519 x 347): peak 26024 of 45056
+LAB portrait tier 2 (519 x 347): peak 26024 of 31744
+LAB portrait tier 3 (389 x 260): peak 15840 of 19456
+LAB portrait tier 4 (260 x 174): peak 8840 of 13312
+LAB portrait tier 5 (160 x 107): peak 5240 of 7168
+LAB landscape tier 1 (519 x 347): peak 25656 of 45056
+LAB landscape tier 2 (519 x 347): peak 25656 of 31744
+LAB landscape tier 3 (389 x 260): peak 15840 of 19456
+LAB landscape tier 4 (260 x 174): peak 8840 of 13312
+LAB landscape tier 5 (160 x 107): peak 5240 of 7168
+LAB photo_detail tier 1 (519 x 347): peak 25712 of 45056
+LAB photo_detail tier 2 (519 x 347): peak 25712 of 31744
+LAB photo_detail tier 3 (389 x 260): peak 16224 of 19456
+LAB photo_detail tier 4 (260 x 174): peak 9240 of 13312
+LAB photo_detail tier 5 (160 x 107): peak 5624 of 7168
+LAB logo tier 1 (519 x 347): peak 27296 of 45056
+LAB logo tier 2 (519 x 347): peak 27296 of 31744
+LAB logo tier 3 (389 x 260): peak 16432 of 19456
+LAB logo tier 4 (260 x 174): peak 8840 of 13312
+LAB logo tier 5 (160 x 107): peak 5240 of 7168
+LAB line_drawing tier 1 (519 x 347): peak 25984 of 45056
+LAB line_drawing tier 2 (519 x 347): peak 25984 of 31744
+LAB line_drawing tier 3 (389 x 260): peak 15840 of 19456
+LAB line_drawing tier 4 (260 x 174): peak 8840 of 13312
+LAB line_drawing tier 5 (160 x 107): peak 5240 of 7168
+LAB geometric tier 1 (519 x 347): peak 28328 of 45056
+LAB geometric tier 2 (519 x 347): peak 28328 of 31744
+LAB geometric tier 3 (389 x 260): peak 17744 of 19456
+LAB geometric tier 4 (260 x 174): peak 10608 of 13312
+LAB geometric tier 5 (160 x 107): peak 7032 of 7168
+LAB high_contrast tier 1 (519 x 347): peak 25712 of 45056
+LAB high_contrast tier 2 (519 x 347): peak 25712 of 31744
+LAB high_contrast tier 3 (389 x 260): peak 15840 of 19456
+LAB high_contrast tier 4 (260 x 174): peak 8840 of 13312
+LAB high_contrast tier 5 (160 x 107): peak 5240 of 7168
+LAB low_contrast tier 1 (519 x 347): peak 25656 of 45056
+LAB low_contrast tier 2 (519 x 347): peak 25656 of 31744
+LAB low_contrast tier 3 (389 x 260): peak 15840 of 19456
+LAB low_contrast tier 4 (260 x 174): peak 8840 of 13312
+LAB low_contrast tier 5 (160 x 107): peak 5240 of 7168
+LAB fine_texture tier 1 (519 x 347): peak 25656 of 45056
+LAB fine_texture tier 2 (519 x 347): peak 25656 of 31744
+LAB fine_texture tier 3 (389 x 260): peak 16224 of 19456
+LAB fine_texture tier 4 (260 x 174): peak 9224 of 13312
+LAB fine_texture tier 5 (160 x 107): peak 5664 of 7168
+LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+LAB picture into a canvas: 160 x 107, 168 B
+LAB picture into a canvas: 160 x 160, 6008 B
+LAB picture into a canvas: 90 x 150, 3640 B
+LAB picture into a canvas: 37 x 23, 168 B
+
+All lines of the two cases, tree at 108 characters:
+LAB portrait tier 1 (519 x 347): peak 26128 of 45056
+LAB portrait tier 2 (519 x 347): peak 26128 of 31744
+LAB portrait tier 3 (389 x 260): peak 15840 of 19456
+LAB portrait tier 4 (260 x 174): peak 8840 of 13312
+LAB portrait tier 5 (160 x 107): peak 5240 of 7168
+LAB landscape tier 1 (519 x 347): peak 25656 of 45056
+LAB landscape tier 2 (519 x 347): peak 25656 of 31744
+LAB landscape tier 3 (389 x 260): peak 15840 of 19456
+LAB landscape tier 4 (260 x 174): peak 8840 of 13312
+LAB landscape tier 5 (160 x 107): peak 5240 of 7168
+LAB photo_detail tier 1 (519 x 347): peak 25856 of 45056
+LAB photo_detail tier 2 (519 x 347): peak 25856 of 31744
+LAB photo_detail tier 3 (389 x 260): peak 16352 of 19456
+LAB photo_detail tier 4 (260 x 174): peak 9344 of 13312
+LAB photo_detail tier 5 (160 x 107): peak 5736 of 7168
+LAB logo tier 1 (519 x 347): peak 27296 of 45056
+LAB logo tier 2 (519 x 347): peak 27296 of 31744
+LAB logo tier 3 (389 x 260): peak 16432 of 19456
+LAB logo tier 4 (260 x 174): peak 8840 of 13312
+LAB logo tier 5 (160 x 107): peak 5240 of 7168
+LAB line_drawing tier 1 (519 x 347): peak 25984 of 45056
+LAB line_drawing tier 2 (519 x 347): peak 25984 of 31744
+LAB line_drawing tier 3 (389 x 260): peak 15840 of 19456
+LAB line_drawing tier 4 (260 x 174): peak 8840 of 13312
+LAB line_drawing tier 5 (160 x 107): peak 5240 of 7168
+LAB geometric tier 1 (519 x 347): peak 28328 of 45056
+LAB geometric tier 2 (519 x 347): peak 28328 of 31744
+LAB geometric tier 3 (389 x 260): peak 17744 of 19456
+LAB geometric tier 4 (260 x 174): peak 10608 of 13312
+LAB geometric tier 5 (160 x 107): peak 7032 of 7168
+LAB high_contrast tier 1 (519 x 347): peak 25712 of 45056
+LAB high_contrast tier 2 (519 x 347): peak 25712 of 31744
+LAB high_contrast tier 3 (389 x 260): peak 15840 of 19456
+LAB high_contrast tier 4 (260 x 174): peak 8840 of 13312
+LAB high_contrast tier 5 (160 x 107): peak 5240 of 7168
+LAB low_contrast tier 1 (519 x 347): peak 25656 of 45056
+LAB low_contrast tier 2 (519 x 347): peak 25656 of 31744
+LAB low_contrast tier 3 (389 x 260): peak 15840 of 19456
+LAB low_contrast tier 4 (260 x 174): peak 8840 of 13312
+LAB low_contrast tier 5 (160 x 107): peak 5240 of 7168
+LAB fine_texture tier 1 (519 x 347): peak 25656 of 45056
+LAB fine_texture tier 2 (519 x 347): peak 25656 of 31744
+LAB fine_texture tier 3 (389 x 260): peak 16320 of 19456
+LAB fine_texture tier 4 (260 x 174): peak 9224 of 13312
+LAB fine_texture tier 5 (160 x 107): peak 5744 of 7168
+LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+LAB picture into a canvas: 160 x 107, 240 B
+LAB picture into a canvas: 160 x 160, 6008 B
+LAB picture into a canvas: 90 x 150, 3640 B
+LAB picture into a canvas: 37 x 23, 240 B

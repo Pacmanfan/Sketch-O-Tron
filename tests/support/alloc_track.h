@@ -105,5 +105,22 @@ void heapModelListUsed(const char* label);
 // and found the same heap at each of them. It can still be read after
 // heapModelEnd(), until the next heapModelBegin().
 uint64_t heapModelHistory();
+// What a piece of work asks the heap for, as one number: the history of a
+// model of one large region that is on for the work alone. Two pieces of
+// work with the same number made the same requests, of the same sizes, in
+// the same order: nothing that differs between them (the place of the
+// source tree, what the process ran before) reached the heap, so no figure
+// counted there can differ either (REQ-CHAT-20261206-017). Not while
+// another model is on.
+template <typename Work>
+uint64_t heapRequestsOf(Work&& work) {
+    const size_t region[] = {8u * 1024u * 1024u};
+    heapModelBegin(region, 1);
+    struct End {
+        ~End() { heapModelEnd(); }
+    } end;
+    work();
+    return heapModelHistory();
+}
 
 }  // namespace sot_test

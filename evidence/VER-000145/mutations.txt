@@ -1,0 +1,62 @@
+Mutations (REQ-CHAT-20261206-017): each dependence put back into the changed files (as committed), in the 36-character
+tree, Debug, SOT_MEMLAB=1; which check fails. The files were restored after each (the tree's diff equals the change again).
+
+M1a  stagesWithinTheTier(): the store's root is the scratch directory's own path again (getcwd()) instead of kBoardInternal.
+     Run: line_drawing_memory (the case and its check). The case passes, as it did before the change in a tree this short;
+     the check fails.
+     LAB stages A-C peaks per tier: 28328 28328 17744 10608 7032
+     PASS line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image (4.097s)
+         test_line_drawing.cpp:312: CHECK(used[0] == used[1])
+         test_line_drawing.cpp:313: CHECK(asked[0] == asked[1])
+     LAB photo_detail tier 1 in two directories: peak 25744 and 26096, requests 5d466cbf867d4e6e and 55db73d0a02a741e
+     LAB photo_detail tier 2 in two directories: peak 25744 and 26096, requests 5d466cbf867d4e6e and 55db73d0a02a741e
+     LAB photo_detail tier 3 in two directories: peak 16240 and 16592, requests 2cd5702301064b9a and 1344ff2d439001c6
+     LAB photo_detail tier 4 in two directories: peak 9240 and 9584, requests b18cdfd89bc61580 and f4e57dd6d35170bc
+     LAB photo_detail tier 5 in two directories: peak 5624 and 5976, requests 5747c9f7a6e74429 and ef2c8915a7818491
+     FAIL line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before (0.746s)
+     2 test(s), 1 failed
+
+M1b  BoardLibRig: the store's root is the scratch directory (dir.path) instead of kBoardInternal.
+     Run: storage_a_stored_picture_is_read storage_a_stored_picture_read_is_the_same. The case passes (its bound is 8192);
+     the check, which uses the same rig, fails.
+     PASS storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time (0.020s)
+         test_storage.cpp:211: used[0] == used[1]  (168 vs 352)
+         test_storage.cpp:212: asked[0] == asked[1]  (6906359450603557509 vs 14519439934219844585)
+     LAB picture into a canvas in two directories: 168 B and 352 B, requests 5fd8515430631285 and c97f69b160cb7be9
+     FAIL storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before (0.010s)
+     2 test(s), 1 failed
+
+M2a  stagesWithinTheTier(): a block made on first use inside the count and kept (a static vector of 40 ints).
+     Run 1: the check alone (line_drawing_memory_is_the_same).
+         test_line_drawing.cpp:236: stages A-C left the heap at 29128 bytes in use, from 28928: something made inside the count is still held
+         test_line_drawing.cpp:312: CHECK(used[0] == used[1])
+         test_line_drawing.cpp:313: CHECK(asked[0] == asked[1])
+     LAB photo_detail tier 1 in two directories: peak 25864 and 25664, requests f677205113e22173 and 6186a5f3935d4889
+     LAB photo_detail tier 2 in two directories: peak 25664 and 25664, requests 6186a5f3935d4889 and 6186a5f3935d4889
+     LAB photo_detail tier 3 in two directories: peak 16224 and 16224, requests c0a0e41417645109 and c0a0e41417645109
+     LAB photo_detail tier 4 in two directories: peak 9240 and 9240, requests 3cf4623e9aca4453 and 3cf4623e9aca4453
+     LAB photo_detail tier 5 in two directories: peak 5624 and 5624, requests 359c6de7311d7dd2 and 359c6de7311d7dd2
+     FAIL line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before (0.809s)
+     1 test(s), 1 failed
+     Run 2: the case and its check in one process (line_drawing_memory): the one that runs the stages first fails.
+         test_line_drawing.cpp:236: stages A-C left the heap at 29120 bytes in use, from 28920: something made inside the count is still held
+     FAIL line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image (4.476s)
+     PASS line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before (0.804s)
+     2 test(s), 1 failed
+
+M2b  readIntoCanvas(): the same block made inside the count of the first read.
+     Run 1: the check alone (storage_a_stored_picture_read_is_the_same).
+         test_storage.cpp:129: heapLive() == before  (46696 vs 46496)
+         test_storage.cpp:213: used[0] == used[1]  (312 vs 112)
+         test_storage.cpp:214: asked[0] == asked[1]  (14055257880042644259 vs 2893196353472220389)
+     LAB picture into a canvas in two directories: 312 B and 112 B, requests c30e4e92ee73a323 and 2826b2c1322acce5
+     FAIL storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before (0.012s)
+     1 test(s), 1 failed
+     Run 2: the case and its check in one process: the one that reads first fails.
+         test_storage.cpp:129: heapLive() == before  (63904 vs 63704)
+     FAIL storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time (0.023s)
+     PASS storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before (0.012s)
+     2 test(s), 1 failed
+
+Without a mutation the four cases pass (after.txt).
+(Line numbers of test_storage.cpp and test_line_drawing.cpp are those of the mutated files.)

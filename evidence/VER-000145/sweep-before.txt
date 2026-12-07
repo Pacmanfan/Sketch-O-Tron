@@ -1,0 +1,63 @@
+The unchanged cases by the scratch directory's path length (REQ-CHAT-20261206-017).
+38c9e29 + tools/lab-before.patch (SOT_LAB_ROOT: scratchDir() returns exactly this path, whatever the name; never in the sources),
+Debug; tools/sweep_cases.sh: the two cases in one process per length, the directory a relative path of that many characters.
+
+length  | stages A-C, worst peak per tier   | photo_detail, tiers 1 to 5   | picture read (4 sizes) | result
+1       | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 112 6008 3640 112      | 2 test(s), 0 failed 
+5       | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 112 6008 3640 112      | 2 test(s), 0 failed 
+10      | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 112 6008 3640 112      | 2 test(s), 0 failed 
+16      | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 120 6008 3640 120      | 2 test(s), 0 failed 
+20      | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 120 6008 3640 120      | 2 test(s), 0 failed 
+30      | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 136 6008 3640 136      | 2 test(s), 0 failed 
+40      | 28328 28328 17744 10608 7032      | 25664 25664 16224 9240 5624  | 144 6008 3640 144      | 2 test(s), 0 failed 
+52      | 28328 28328 17744 10608 7032      | 25680 25680 16224 9240 5624  | 152 6008 3640 152      | 2 test(s), 0 failed 
+58      | 28328 28328 17744 10608 7032      | 25696 25696 16224 9240 5624  | 160 6008 3640 160      | 2 test(s), 0 failed 
+60      | 28328 28328 17744 10608 7032      | 25696 25696 16224 9240 5624  | 160 6008 3640 160      | 2 test(s), 0 failed 
+80      | 28328 28328 17744 10608 7032      | 25728 25728 16224 9240 5624  | 184 6008 3640 184      | 2 test(s), 0 failed 
+100     | 28328 28328 17744 10608 7032      | 25776 25776 16272 9264 5656  | 200 6008 3640 200      | 2 test(s), 0 failed 
+150     | 28328 28328 17744 10608 7032      | 25872 25872 16368 9360 5752  | 256 6008 3640 256      | 2 test(s), 0 failed 
+200     | 28328 28328 17744 10664 7080      | 25968 25968 16464 9456 5848  | 304 6008 3640 304      | 2 test(s), 0 failed 
+204     | 28328 28328 17744 10680 7096      | 25984 25984 16480 9472 5864  | 304 6008 3640 304      | 2 test(s), 0 failed 
+208     | 28328 28328 17744 10680 7096      | 25984 25984 16480 9472 5864  | 312 6008 3640 312      | 2 test(s), 0 failed 
+212     | 28328 28328 17744 10696 7112      | 26000 26000 16496 9488 5880  | 312 6008 3640 312      | 2 test(s), 0 failed 
+216     | 28328 28328 17744 10696 7112      | 26000 26000 16496 9488 5880  | 320 6008 3640 320      | 2 test(s), 0 failed 
+220     | 28328 28328 17744 10712 7128      | 26016 26016 16512 9504 5896  | 320 6008 3640 320      | 2 test(s), 0 failed 
+224     | 28328 28328 17744 10712 7128      | 26016 26016 16512 9504 5896  | 328 6008 3640 328      | 2 test(s), 0 failed 
+228     | 28328 28328 17744 10728 7144      | 26032 26032 16528 9520 5912  | 328 6008 3640 328      | 2 test(s), 0 failed 
+232     | 28328 28328 17744 10728 7144      | 26032 26032 16528 9520 5912  | 336 6008 3640 336      | 2 test(s), 0 failed 
+236     | 28328 28328 17744 10744 7160      | 26048 26048 16544 9536 5928  | 336 6008 3640 336      | 2 test(s), 0 failed 
+240     | 28328 28328 17744 10744 7160      | 26048 26048 16544 9536 5928  | 344 6008 3640 344      | 2 test(s), 0 failed 
+241     | 28328 28328 17744 10744 7160      | 26048 26048 16544 9536 5928  | 344 6008 3640 344      | 2 test(s), 0 failed 
+242     | 28328 28328 17744 10760 7032      | 26064 26064 16560 9552 5944  | 344 6008 3640 344      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+243     | 28328 28328 17744 10760 7032      | 26064 26064 16560 9552 5944  | 344 6008 3640 344      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+244     | 28328 28328 17744 10760 7032      | 26064 26064 16560 9552 5944  | 344 6008 3640 344      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+248     | 28328 28328 17744 10760 7032      | 26064 26064 16560 9552 5944  | 352 6008 3640 352      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+252     | 28328 28328 17744 10776 7032      | 26080 26080 16576 9568 5960  | 352 6008 3640 352      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+256     | 28328 28328 17744 10776 7032      | 26080 26080 16576 9568 5960  | 360 6008 3640 360      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+260     | 28328 28328 17744 10792 7032      | 26096 26096 16592 9584 5976  | 360 6008 3640 360      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+264     | 28328 28328 17744 10792 7032      | 26096 26096 16592 9584 5976  | 368 6008 3640 368      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+268     | 28328 28328 17744 10808 7032      | 26112 26112 16608 9600 5992  | 368 6008 3640 368      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+272     | 28328 28328 17744 10808 7032      | 26112 26112 16608 9600 5992  | 376 6008 3640 376      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+276     | 28328 28328 17744 10824 7032      | 26128 26128 16624 9616 6008  | 376 6008 3640 376      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+280     | 28328 28328 17744 10824 7032      | 26128 26128 16624 9616 6008  | 384 6008 3640 384      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+284     | 28328 28328 17752 10840 7032      | 26144 26144 16640 9632 6024  | 384 6008 3640 384      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+288     | 28328 28328 17752 10840 7032      | 26144 26144 16640 9632 6024  | 392 6008 3640 392      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+292     | 28328 28328 17768 10856 7032      | 26160 26160 16656 9648 6040  | 392 6008 3640 392      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+296     | 28328 28328 17768 10856 7032      | 26160 26160 16656 9648 6040  | 400 6008 3640 400      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+300     | 28328 28328 17784 10872 7032      | 26176 26176 16672 9664 6056  | 400 6008 3640 400      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+400     | 28328 28328 17976 11064 7056      | 26368 26368 16864 9856 6248  | 504 6008 3640 504      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+600     | 28432 28432 18376 11464 6864      | 26768 26768 17264 10256 6648  | 704 6008 3640 704      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+800     | 28696 28696 18776 11864 7056      | 27168 27168 17664 10656 7048  | 904 6008 3640 904      | 2 test(s), 1 failed  geometric tier 5: out_of_memory ;
+1000    | 29096 29096 19176 12264 7152      | 27568 27568 18064 11056 7152  | 1104 6008 3640 1104    | 2 test(s), 1 failed  photo_detail tier 5: out_of_memory ; geometric tier 5: out_of_memory ; fine_texture tier 5: out_of_memory ;
+1200    | 29496 29496 19056 12664 7168      | 27968 27968 18464 11456 6944  | 1304 6008 3640 1304    | 2 test(s), 1 failed  portrait tier 5: out_of_memory ; photo_detail tier 5: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 5: out_of_memory ; fine_texture tier 5: out_of_memory ;
+1500    | 30104 30104 19256 13272 6280      | 28576 28576 19072 12064 5800  | 1600 6008 3640 1600    | 2 test(s), 1 failed  portrait tier 5: out_of_memory ; landscape tier 5: out_of_memory ; photo_detail tier 5: out_of_memory ; logo tier 5: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 5: out_of_memory ; high_contrast tier 5: out_of_memory ; fine_texture tier 5: out_of_memory ;
+2000    | 31096 31096 19400 13056 6776      | 29568 29568 19400 13056 6584  | 2104 6008 3640 2104    | 2 test(s), 1 failed  portrait tier 3: out_of_memory ; portrait tier 5: out_of_memory ; landscape tier 5: out_of_memory ; photo_detail tier 3: out_of_memory ; photo_detail tier 5: out_of_memory ; logo tier 5: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 4: out_of_memory ; geometric tier 5: out_of_memory ; high_contrast tier 5: out_of_memory ; fine_texture tier 3: out_of_memory ; fine_texture tier 5: out_of_memory ;
+2500    | 32104 31080 18432 13152 7088      | 30576 30576 18432 13152 5064  | 2600 6008 3640 2600    | 2 test(s), 1 failed  portrait tier 3: out_of_memory ; portrait tier 4: out_of_memory ; portrait tier 5: out_of_memory ; landscape tier 3: out_of_memory ; landscape tier 5: out_of_memory ; photo_detail tier 3: out_of_memory ; photo_detail tier 4: out_of_memory ; photo_detail tier 5: out_of_memory ; logo tier 3: out_of_memory ; logo tier 4: out_of_memory ; logo tier 5: out_of_memory ; geometric tier 2: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 4: out_of_memory ; geometric tier 5: out_of_memory ; high_contrast tier 3: out_of_memory ; high_contrast tier 4: out_of_memory ; high_contrast tier 5: out_of_memory ; fine_texture tier 3: out_of_memory ; fine_texture tier 4: out_of_memory ; fine_texture tier 5: out_of_memory ;
+3000    | 33096 31728 19424 12432 7056      | 31568 31568 19424 12432 5560  | 3104 6008 3640 3104    | 2 test(s), 1 failed  portrait tier 2: out_of_memory ; portrait tier 3: out_of_memory ; portrait tier 4: out_of_memory ; portrait tier 5: out_of_memory ; landscape tier 3: out_of_memory ; landscape tier 4: out_of_memory ; landscape tier 5: out_of_memory ; photo_detail tier 3: out_of_memory ; photo_detail tier 4: out_of_memory ; photo_detail tier 5: out_of_memory ; logo tier 3: out_of_memory ; logo tier 4: out_of_memory ; logo tier 5: out_of_memory ; line_drawing tier 5: out_of_memory ; geometric tier 2: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 4: out_of_memory ; geometric tier 5: out_of_memory ; high_contrast tier 3: out_of_memory ; high_contrast tier 4: out_of_memory ; high_contrast tier 5: out_of_memory ; low_contrast tier 5: out_of_memory ; fine_texture tier 3: out_of_memory ; fine_texture tier 4: out_of_memory ; fine_texture tier 5: out_of_memory ;
+3500    | 34104 31336 18736 13144 6064      | 32576 30376 16904 9912 6064  | 3600 6008 3640 3600    | 2 test(s), 1 failed  portrait tier 2: out_of_memory ; portrait tier 3: out_of_memory ; portrait tier 4: out_of_memory ; portrait tier 5: out_of_memory ; landscape tier 2: out_of_memory ; landscape tier 3: out_of_memory ; landscape tier 4: out_of_memory ; landscape tier 5: out_of_memory ; photo_detail tier 2: out_of_memory ; photo_detail tier 3: out_of_memory ; photo_detail tier 4: out_of_memory ; photo_detail tier 5: out_of_memory ; logo tier 2: out_of_memory ; logo tier 3: out_of_memory ; logo tier 4: out_of_memory ; logo tier 5: out_of_memory ; line_drawing tier 5: out_of_memory ; geometric tier 2: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 4: out_of_memory ; geometric tier 5: out_of_memory ; high_contrast tier 2: out_of_memory ; high_contrast tier 3: out_of_memory ; high_contrast tier 4: out_of_memory ; high_contrast tier 5: out_of_memory ; low_contrast tier 5: out_of_memory ; fine_texture tier 2: out_of_memory ; fine_texture tier 3: out_of_memory ; fine_texture tier 4: out_of_memory ; fine_texture tier 5: out_of_memory ;
+4000    | 35096 31368 19232 12472 6560      | 33568 31368 17400 10408 6560  | 4104 6008 4104 4104    | 2 test(s), 1 failed  portrait tier 2: out_of_memory ; portrait tier 3: out_of_memory ; portrait tier 4: out_of_memory ; portrait tier 5: out_of_memory ; landscape tier 2: out_of_memory ; landscape tier 3: out_of_memory ; landscape tier 4: out_of_memory ; landscape tier 5: out_of_memory ; photo_detail tier 2: out_of_memory ; photo_detail tier 3: out_of_memory ; photo_detail tier 4: out_of_memory ; photo_detail tier 5: out_of_memory ; logo tier 2: out_of_memory ; logo tier 3: out_of_memory ; logo tier 4: out_of_memory ; logo tier 5: out_of_memory ; line_drawing tier 5: out_of_memory ; geometric tier 2: out_of_memory ; geometric tier 3: out_of_memory ; geometric tier 4: out_of_memory ; geometric tier 5: out_of_memory ; high_contrast tier 2: out_of_memory ; high_contrast tier 3: out_of_memory ; high_contrast tier 4: out_of_memory ; high_contrast tier 5: out_of_memory ; low_contrast tier 5: out_of_memory ; fine_texture tier 2: out_of_memory ; fine_texture tier 3: out_of_memory ; fine_texture tier 4: out_of_memory ; fine_texture tier 5: out_of_memory ;
+
+The tiers' needs: 45056 31744 19456 13312 7168. The read's bound: 8192.
+First failing length: 242 (241 passes with 7160 of 7168 at Tier 5).
+A scratch directory is <tree>/tmp/tests/line_drawing_mem-<process id>: 28 characters and the process id beyond the tree's path;
+with a seven-digit process id the tree's path is 35 characters shorter than the directory's (242 -> 207).

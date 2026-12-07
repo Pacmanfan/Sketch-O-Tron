@@ -151,7 +151,7 @@ intermediate copy (2,944 bytes) beside the upload and the decoded picture; `make
 thumbnail directly.
 
 The touchscreen's Picture screen reads the stored picture the same way into the Style screen's 168 x 120 preview
-buffer (`Library::loadImageInto`: fitted, never enlarged, a row at a time; 168 bytes held beside the buffer for a
+buffer (`Library::loadImageInto`: fitted, never enlarged, a row at a time; 112 bytes held beside the buffer for a
 160 x 107 picture, 6,008 for a 160 x 160 one reduced, on the host), so a picture shown does not take a block of its
 own (`docs/ux/KIOSK_UX_AUDIT_SPEC.md` section 6.1). The memory card rests right after that read.
 

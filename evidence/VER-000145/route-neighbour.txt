@@ -1,0 +1,44 @@
+A neighbouring case, looked at and not changed (REQ-CHAT-20261206-017): line_route_memory_stays_within_the_tier
+(tests/unit/test_line_route.cpp) also counts the host's heap (HeapBudget of the tier's need less the ink map) around a store
+whose root is the scratch directory; line_route_draws_every_stroke_once_in_one_line_in_the_frame and
+line_route_reads_each_stroke_about_once_with_an_arena have such a store too.
+
+1. In the two trees (36 and 108 characters), whole binary, before and after: no line of the line_route_* cases differs
+   (before.txt lists every line that differs before; after.txt: none).
+
+2. By the scratch directory's path length: 38c9e29 + tools/lab-before.patch, Debug, SOT_MEMLAB=1, the five line_route_* cases
+   in one process per length (tools/sweep_cases.sh). md5: of everything printed, run times taken out.
+   length | stage D peaks per tier (with ink)  | md5        | result
+   1      | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   20     | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   58     | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   100    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   150    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   200    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   250    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   300    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   400    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   600    | 44630 31254 19023 12895 6748       | f412fc9613 | 5 test(s), 0 failed, 0 refused
+   800    | 44630 31254 19023 12895 6748       | 17d3b8ccf1 | 5 test(s), 0 failed, 0 refused
+   1000   | 44630 31254 19023 12895 6892       | 9d6edd30f8 | 5 test(s), 0 failed, 0 refused
+   1500   | 44630 31254 19023 12895 6956       | 6959eee0d0 | 5 test(s), 1 failed, 7 refused
+   2000   | 44630 31254 19023 13095 6748       | 859f477e58 | 5 test(s), 1 failed, 8 refused
+   3000   | 44630 31254 19023 12895 6924       | eef1d6bfc4 | 5 test(s), 1 failed, 15 refused
+   4000   | 44630 31254 19167 12895 6748       | 4ad6e7d572 | 5 test(s), 1 failed, 20 refused
+
+   The tiers' needs: 45056 31744 19456 13312 7168.
+   The one line that differs between 600 and 800 characters:
+   < LAB fine_texture tier 5 (160 x 107): route peak 5544 + ink 540 = 6100 of 7168 (own count 5512)
+   > LAB fine_texture tier 5 (160 x 107): route peak 5704 + ink 540 = 6260 of 7168 (own count 5512)
+   The refusals at 1500 characters:
+    portrait tier 5: out_of_memory A tile of the route does not fit the memory given
+    photo_detail tier 5: out_of_memory A tile of the route does not fit the memory given
+    logo tier 5: out_of_memory A tile of the route does not fit the memory given
+    geometric tier 5: out_of_memory A tile of the route does not fit the memory given
+    high_contrast tier 5: out_of_memory A tile of the route does not fit the memory given
+    fine_texture tier 4: out_of_memory A tile of the route doe test_line_route.cpp:408: s failed: A tile of the route does not fit the memory given
+    fine_texture tier 5: out_of_memory A tile of the route does not fit the memory given
+
+   A scratch directory is <tree>/tmp/tests/line_route_mem-<process id>: 26 characters and the process id beyond the tree's
+   path, so a directory path of 800 characters is a tree at about 767.
+   Not measured: the lengths between 600 and 800, and between 1000 and 1500.

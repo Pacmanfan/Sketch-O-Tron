@@ -386,6 +386,28 @@ fails when a first run, a second run and a run from a scratch directory 60
 characters longer do not agree. A model case that fails in a copy of the
 tree therefore fails in the repository's directory too, and the reverse.
 
+The same rule holds for a case that counts the host's heap around a store
+without the model (`HeapBudget`; REQ-CHAT-20261206-017): it enters its
+scratch directory with `BoardDir` and gives its store the root
+`kBoardInternal` or `kBoardCard` (`tests/support/fixtures.h`), never
+`scratchDir()` itself. With the directory as the root its path was in the
+count: `line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image`
+refused a picture at Tier 5 as out of memory once that path had 242
+characters (a source tree at 207, with a seven-digit process id), which
+reads like a memory regression of the product and is none. Such a case also ends each counted
+piece of work with nothing it made still held (a block that stayed would be
+something made on first use, which only the first run of a process would
+count), and a second case
+(`line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before`,
+`storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before`)
+does the work in two scratch directories whose names differ by 180
+characters and fails unless both ask the heap for the same blocks in the
+same order (`heapRequestsOf()` of `tests/support/alloc_track.h`). One case
+still has the directory as its store's root,
+`line_route_memory_stays_within_the_tier`: nothing it prints moves below a
+directory path of 800 characters and it passes at 1,000 (it fails at
+1,500); `docs/PERFORMANCE.md` has the figures.
+
 `firmware/devtool.py` (run with PlatformIO's Python, which has pyserial)
 wraps it:
 

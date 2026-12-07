@@ -1,0 +1,400 @@
+diff --git a/tests/support/alloc_track.h b/tests/support/alloc_track.h
+index e14b5f1..c0d46a1 100644
+--- a/tests/support/alloc_track.h
++++ b/tests/support/alloc_track.h
+@@ -105,5 +105,22 @@ void heapModelListUsed(const char* label);
+ // and found the same heap at each of them. It can still be read after
+ // heapModelEnd(), until the next heapModelBegin().
+ uint64_t heapModelHistory();
++// What a piece of work asks the heap for, as one number: the history of a
++// model of one large region that is on for the work alone. Two pieces of
++// work with the same number made the same requests, of the same sizes, in
++// the same order: nothing that differs between them (the place of the
++// source tree, what the process ran before) reached the heap, so no figure
++// counted there can differ either (REQ-CHAT-20261206-017). Not while
++// another model is on.
++template <typename Work>
++uint64_t heapRequestsOf(Work&& work) {
++    const size_t region[] = {8u * 1024u * 1024u};
++    heapModelBegin(region, 1);
++    struct End {
++        ~End() { heapModelEnd(); }
++    } end;
++    work();
++    return heapModelHistory();
++}
+ 
+ }  // namespace sot_test
+diff --git a/tests/support/fixtures.cpp b/tests/support/fixtures.cpp
+index 708b98d..d42a304 100644
+--- a/tests/support/fixtures.cpp
++++ b/tests/support/fixtures.cpp
+@@ -1,10 +1,12 @@
+ #include "fixtures.h"
+ 
++#include <fcntl.h>
+ #include <unistd.h>
+ 
+ #include <cmath>
+ 
+ #include "platform/posix_fs.h"
++#include "test.h"
+ 
+ namespace sot_test {
+ 
+@@ -55,6 +57,21 @@ std::string scratchDir(const std::string& name) {
+     return dir;
+ }
+ 
++const char* const kBoardInternal = "_littlefs";
++const char* const kBoardCard = "_sd";
++
++BoardDir::BoardDir(const std::string& name) : path(scratchDir(name)) {
++    back_ = open(".", O_RDONLY | O_DIRECTORY);
++    entered = back_ >= 0 && chdir(path.c_str()) == 0;
++}
++
++void BoardDir::leave() {
++    if (back_ < 0) return;
++    if (entered && fchdir(back_) != 0) fail(__FILE__, __LINE__, "the working directory could not be restored after a case's run in its scratch directory");
++    close(back_);
++    back_ = -1;
++}
++
+ Status TestNetwork::start(const std::string& s) {
+     if (failStart) return makeError(ErrorCode::IoError, "radio failure");
+     active = true;
+diff --git a/tests/support/fixtures.h b/tests/support/fixtures.h
+index 3fbfc84..8057bc7 100644
+--- a/tests/support/fixtures.h
++++ b/tests/support/fixtures.h
+@@ -20,6 +20,40 @@ sot::GrayImage filledImage(int w, int h, uint8_t v);
+ // Scratch directory unique to this process, removed by the caller if wanted.
+ std::string scratchDir(const std::string& name);
+ 
++// A store as the board has it, for a case that counts the heap around file
++// operations (HeapBudget, the heap model; REQ-CHAT-20261206-012 and -017).
++// PosixFileSystem makes a string of its root and the path for every
++// operation. With scratchDir() as the root that string has the source
++// tree's path and the process id in it: a figure of the host, another one in
++// every tree, and enough at a long path to fail a case whose budget is the
++// board's. The board's file system layer makes such a string too (Arduino's
++// VFS: malloc(strlen(mount point) + strlen(path) + 1) for every operation),
++// but of "/littlefs" or "/sd" and the path. So such a case works in its
++// scratch directory (BoardDir) and gives its stores these relative roots,
++// which are as long as the board's mount points: the strings are the
++// board's size, and neither the tree's place nor the process id reaches a
++// figure.
++extern const char* const kBoardInternal;   // "_littlefs", as long as "/littlefs": the internal store (settings, a conversion's scratch files, everything without a card)
++extern const char* const kBoardCard;       // "_sd", as long as "/sd": the memory card (pictures and jobs when there is one)
++// scratchDir(name), emptied, as the process's working directory until the
++// object goes or leave() is called; the directory itself stays for the
++// caller to remove (`path`, after leave()). The tests run their cases in one
++// thread, one after another, so the working directory is nobody else's
++// meanwhile. `entered` is false when the directory could not be entered:
++// REQUIRE it before using a relative root.
++struct BoardDir {
++    explicit BoardDir(const std::string& name);
++    ~BoardDir() { leave(); }
++    void leave();   // back to the working directory before
++    BoardDir(const BoardDir&) = delete;
++    BoardDir& operator=(const BoardDir&) = delete;
++    std::string path;
++    bool entered = false;
++
++private:
++    int back_ = -1;   // the working directory before
++};
++
+ // A small built-in gallery under /gallery of `fs` (format 2 of
+ // tools/gallery/build_gallery.py: stored-format pictures): category "animals" with 8 pictures
+ // (a0..a6 and c0; a0 and a3 are starters, a0 recommends crosshatch) and
+diff --git a/tests/unit/test_line_drawing.cpp b/tests/unit/test_line_drawing.cpp
+index 0d21f3a..f3ac90d 100644
+--- a/tests/unit/test_line_drawing.cpp
++++ b/tests/unit/test_line_drawing.cpp
+@@ -184,6 +184,69 @@ TEST(line_drawing_strokes_match_the_prototype) {
+     CHECK_EQ(bad, 0u);
+ }
+ 
++namespace {
++// Stages A-C of a framed picture at one tier with the tier's need as the
++// heap's cap, the strokes spilling to a file as on the device: on the
++// internal store, under the pipeline's name for it (kStrokeScratchPrefix of
++// core/application/app.cpp and "lines.scratch" of lineDrawingSet()), past
++// the device's strokeMemoryBytes. The caller is in a BoardDir (fixtures.h),
++// so the store's root is as long as the board's mount point and what the
++// file system layer asks the heap for with every write is the board's: with
++// the scratch directory as the root it was the source tree's path and the
++// process id, which were in the peaks of the pictures that spill most
++// (photo_detail at Tier 5: 5,624 bytes with a directory path of up to 80
++// characters, 5,928 at 240) and, from a path of 242 characters on, refused
++// "geometric" at Tier 5 as out of memory (REQ-CHAT-20261206-017).
++// A run ends with nothing it made still held. A block that stayed would be
++// something made on first use and kept for the life of the process: the
++// first run of a process would count it and every later one would not, so a
++// figure would depend on what ran before. Such a thing is to be made before
++// the count starts.
++struct StagesRun {
++    Status status;
++    size_t used = 0;   // the peak beyond the canvas and the strokes' write buffer
++    LineDrawingStats st;
++    size_t inkBytes = 0;
++    bool spilled = false;   // the strokes went to the file: its writes are inside the count
++};
++StagesRun stagesWithinTheTier(const GrayImage& canvas, const LineTier& tier, int w, int h) {
++    StagesRun r;
++    const size_t before = heapLive();
++    {
++        PosixFileSystem fs(kBoardInternal);
++        (void)fs.makeDir("/tmp");
++        StrokeStore store;
++        store.begin(&fs, "/tmp/strokes-lines.scratch", 2048);
++        InkMap ink;
++        {
++            HeapBudget budget(tier.needs);
++            try {
++                r.status = lineDrawingStrokes(canvas.data(), canvas.width(), canvas.height(), canvas.width(), w, h, tier, LineDrawingParams(), store, ink, &r.st);
++            } catch (const std::bad_alloc&) {
++                r.status = Status(ErrorCode::OutOfMemory, "");
++            }
++            r.used = budget.used();
++        }
++        r.inkBytes = ink.bytes();
++        r.spilled = store.onStorage();
++    }
++    if (r.status.ok() && heapLive() != before)   // (a failure's message is held by `r`)
++        fail(__FILE__, __LINE__, "stages A-C left the heap at " + std::to_string(heapLive()) + " bytes in use, from " + std::to_string(before) +
++                                     ": something made inside the count is still held");
++    return r;
++}
++
++// A regression picture framed into the 160 px canvas, as the device has it.
++bool framedPicture(const char* name, GrayImage& canvas) {
++    std::string file;
++    GrayImage full, stored;
++    ConversionSettings cs;
++    return readHostFile(std::string(SOT_SOURCE_DIR) + "/tests/image_regression/images/" + name + ".png", file) &&
++           decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), full).ok() &&
++           fitWithin(full, 160, stored).ok() && frameImage(stored, cs, 519.0 / 348.0, ResourceLimits::embedded(), canvas).ok();
++}
++}  // namespace
++
+ TEST(line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image) {
+     // The nine regression pictures framed into the 160 px canvas, at every
+     // tier: the stages' own memory (beyond the canvas and the strokes' write
+@@ -191,45 +254,65 @@ TEST(line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image) {
+     // size alone would be 180 KB.
+     const char* names[] = {"portrait", "landscape", "photo_detail", "logo", "line_drawing", "geometric", "high_contrast", "low_contrast", "fine_texture"};
+     size_t worst[5] = {0, 0, 0, 0, 0};
++    BoardDir dir("line_drawing_mem");
++    REQUIRE(dir.entered);
+     for (const char* name : names) {
+-        std::string file;
+-        REQUIRE(readHostFile(std::string(SOT_SOURCE_DIR) + "/tests/image_regression/images/" + name + ".png", file));
+-        GrayImage full, stored, canvas;
+-        REQUIRE_OK(decodeImage(reinterpret_cast<const uint8_t*>(file.data()), file.size(), ResourceLimits::desktop(), full));
+-        REQUIRE_OK(fitWithin(full, 160, stored));
+-        ConversionSettings cs;
+-        REQUIRE_OK(frameImage(stored, cs, 519.0 / 348.0, ResourceLimits::embedded(), canvas));
++        GrayImage canvas;
++        REQUIRE(framedPicture(name, canvas));
+         for (const auto& tier : lineTiers()) {
+             int w, h;
+             lineWorkingSize(canvas.width(), canvas.height(), tier.K, 519, 348, w, h);
+-            PosixFileSystem fs(scratchDir("line_drawing_mem"));   // strokes spill to a file, as on the device
+-            (void)fs.makeDir("/tmp");
+-            StrokeStore store;
+-            store.begin(&fs, "/tmp/l.scratch", 2048);           // the device's strokeMemoryBytes
+-            InkMap ink;
+-            LineDrawingStats st;
+-            size_t used;
+-            Status s;
+-            {
+-                HeapBudget budget(tier.needs);
+-                try {
+-                    s = lineDrawingStrokes(canvas.data(), canvas.width(), canvas.height(), canvas.width(), w, h, tier, LineDrawingParams(), store, ink, &st);
+-                } catch (const std::bad_alloc&) {
+-                    s = Status(ErrorCode::OutOfMemory, "");
+-                }
+-                used = budget.used();
+-            }
+-            if (!s.ok()) printf("    %s tier %d: %s %s\n", name, tier.number, errorCodeName(s.code), s.message.c_str());
+-            CHECK_OK(s);
+-            worst[tier.number - 1] = std::max(worst[tier.number - 1], used);
++            const StagesRun r = stagesWithinTheTier(canvas, tier, w, h);
++            if (!r.status.ok()) printf("    %s tier %d: %s %s\n", name, tier.number, errorCodeName(r.status.code), r.status.message.c_str());
++            CHECK_OK(r.status);
++            worst[tier.number - 1] = std::max(worst[tier.number - 1], r.used);
+             if (getenv("SOT_MEMLAB"))
+                 printf("LAB %s tier %d (%d x %d): peak %zu of %zu; nodes %zu, chain %zu, strokes %zu + %zu, points %zu, ink %zu B\n", name, tier.number, w, h,
+-                       used, tier.needs, st.nodes, st.longestChain, st.lineStrokes, st.hatchStrokes, st.points, ink.bytes());
+-            CHECK(used <= tier.needs);
++                       r.used, tier.needs, r.st.nodes, r.st.longestChain, r.st.lineStrokes, r.st.hatchStrokes, r.st.points, r.inkBytes);
++            CHECK(r.used <= tier.needs);
+         }
+     }
+     if (getenv("SOT_MEMLAB"))
+         printf("LAB stages A-C peaks per tier: %zu %zu %zu %zu %zu\n", worst[0], worst[1], worst[2], worst[3], worst[4]);
++    dir.leave();
++    removeHostTree(dir.path);
++}
++
++// The count is the same wherever the source tree is and whatever the process
++// ran before (REQ-CHAT-20261206-017): the picture whose peaks had the
++// scratch directory's path in them at every tier, in a scratch directory
++// with a short name and in one whose name is 180 characters longer. Both
++// times the stages ask the heap for the same blocks in the same order, so
++// no figure counted there can differ. What ran before cannot reach a figure
++// either: every run ends with nothing it made still held
++// (stagesWithinTheTier), whichever case of the process is the first to run
++// the stages.
++TEST(line_drawing_memory_is_the_same_wherever_the_tree_is_and_whatever_ran_before) {
++    GrayImage canvas;
++    REQUIRE(framedPicture("photo_detail", canvas));
++    std::vector<size_t> used[2];
++    std::vector<uint64_t> asked[2];
++    for (int k = 0; k < 2; k++) {
++        BoardDir dir(k ? "line_drawing_dir-" + std::string(180, 'x') : std::string("line_drawing_dir"));
++        REQUIRE(dir.entered);
++        for (const auto& tier : lineTiers()) {
++            int w, h;
++            lineWorkingSize(canvas.width(), canvas.height(), tier.K, 519, 348, w, h);
++            StagesRun r;
++            asked[k].push_back(heapRequestsOf([&] { r = stagesWithinTheTier(canvas, tier, w, h); }));
++            CHECK_OK(r.status);
++            CHECK(r.spilled);
++            used[k].push_back(r.used);
++        }
++        dir.leave();
++        removeHostTree(dir.path);
++    }
++    CHECK(used[0] == used[1]);
++    CHECK(asked[0] == asked[1]);
++    if (getenv("SOT_MEMLAB"))
++        for (size_t i = 0; i < used[0].size() && i < used[1].size(); i++)
++            printf("LAB photo_detail tier %zu in two directories: peak %zu and %zu, requests %016llx and %016llx\n", i + 1, used[0][i], used[1][i],
++                   static_cast<unsigned long long>(asked[0][i]), static_cast<unsigned long long>(asked[1][i]));
+ }
+ 
+ TEST(line_drawing_cancel_stops_every_stage) {
+diff --git a/tests/unit/test_storage.cpp b/tests/unit/test_storage.cpp
+index 4d42479..dbeb52a 100644
+--- a/tests/unit/test_storage.cpp
++++ b/tests/unit/test_storage.cpp
+@@ -90,6 +90,45 @@ TEST(storage_save_load_delete_artwork) {
+     CHECK(left.empty());                                        // no orphaned files
+ }
+ 
++namespace {
++// A library on a file system that streams (MemFileSystem holds a file
++// whole), as the board has it without a card: the rig works in its scratch
++// directory and the store's root is as long as the board's mount point
++// (BoardDir, fixtures.h; the internal store's, the longer of the two), so
++// what the file system layer asks the heap for to open a file is the
++// board's. With the scratch directory as the root, the count of a picture
++// that is copied was that directory's path (112 bytes with a path of 1
++// character, 160 at 58, 304 at 200, 4,104 at 4,000; REQ-CHAT-20261206-017).
++struct BoardLibRig {
++    BoardDir dir;
++    PosixFileSystem fs;
++    Logger log{32};
++    Library lib;
++    explicit BoardLibRig(const std::string& name)
++        : dir(name), fs(dir.entered ? std::string(kBoardInternal) : dir.path, 4 * 1024 * 1024), lib(fs, log, ResourceLimits::embedded()) {}
++    ~BoardLibRig() {
++        dir.leave();
++        removeHostTree(dir.path);
++    }
++};
++// Library::loadImageInto with what it holds beside the canvas counted. The
++// read ends with nothing it made still held: a block that stayed would be
++// something made on first use and kept, which the first read of a process
++// would count and every later one would not, so a figure would depend on
++// what ran before.
++Status readIntoCanvas(Library& lib, const std::string& id, GrayImage& canvas, size_t& used) {
++    const size_t before = heapLive();
++    Status st;
++    {
++        const HeapBudget budget(1 << 20);
++        st = lib.loadImageInto(id, canvas, 0xC9);
++        used = budget.used();
++    }
++    if (st.ok()) CHECK_EQ(heapLive(), before);   // (a failure's message is held by `st`)
++    return st;
++}
++}  // namespace
++
+ // Through a staging store (the device with a memory card): a baseline JPEG
+ // goes there a band of rows at a time and its thumbnail is made from there;
+ // a PNG is decoded whole first. Either way the stored picture, its thumbnail
+@@ -100,11 +139,10 @@ TEST(storage_save_load_delete_artwork) {
+ // never enlarged, centred on the fill; the same pixels as the picture (or as
+ // resizeImage of it when it is reduced); a damaged file is refused.
+ TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
+-    const std::string dir = scratchDir("intocanvas");   // a file system that streams (MemFileSystem holds a file whole)
+-    (void)system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str());
+-    PosixFileSystem fs(dir, 4 * 1024 * 1024);
+-    Logger log{32};
+-    Library lib(fs, log, ResourceLimits::embedded());
++    BoardLibRig rig("intocanvas");
++    REQUIRE(rig.dir.entered);
++    PosixFileSystem& fs = rig.fs;
++    Library& lib = rig.lib;
+     REQUIRE_OK(lib.init());
+     for (const auto& size : {std::make_pair(160, 107), std::make_pair(160, 160), std::make_pair(90, 150), std::make_pair(37, 23)}) {
+         const std::string png = encodePng(photoImage(size.first, size.second));
+@@ -116,11 +154,7 @@ TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
+         REQUIRE(canvas.create(168, 120, 0));
+         const uint8_t* buffer = canvas.data();
+         size_t used = 0;
+-        {
+-            const HeapBudget budget(1 << 20);
+-            REQUIRE_OK(lib.loadImageInto(m.id, canvas, 0xC9));
+-            used = budget.used();
+-        }
++        REQUIRE_OK(readIntoCanvas(lib, m.id, canvas, used));
+         if (getenv("SOT_MEMLAB")) printf("LAB picture into a canvas: %d x %d, %zu B\n", whole.width(), whole.height(), used);
+         if (heapCountsMalloc()) CHECK(used < 8 * 1024);   // the picture is never in memory whole: a row, the resizer's open rows
+         CHECK(canvas.data() == buffer);
+@@ -146,7 +180,39 @@ TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
+     }
+     GrayImage none;
+     CHECK(!lib.loadImageInto("nope", none, 0).ok());
+-    removeHostTree(dir);
++}
++
++// The count is the same wherever the source tree is and whatever the process
++// ran before (REQ-CHAT-20261206-017): the picture that is copied (all that
++// is held beside the canvas is the file system layer's), read by the rig and
++// the counted read of the case above, in a scratch directory with a short
++// name and in one whose name is 180 characters longer. Both times the read
++// asks the heap for the same blocks in the same order, so no figure counted
++// there can differ. What ran before cannot reach a figure either: a read
++// ends with nothing it made still held (readIntoCanvas), whichever case of
++// the process is the first to read a picture this way.
++TEST(storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before) {
++    size_t used[2] = {0, 0};
++    uint64_t asked[2] = {0, 0};
++    for (int k = 0; k < 2; k++) {
++        BoardLibRig rig(k ? "intocanvas_dir-" + std::string(180, 'x') : std::string("intocanvas_dir"));
++        REQUIRE(rig.dir.entered);
++        REQUIRE_OK(rig.lib.init());
++        const std::string png = encodePng(photoImage(160, 107));
++        ArtworkMeta m;
++        REQUIRE_OK(rig.lib.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Picture", 100, m));
++        GrayImage canvas;
++        REQUIRE(canvas.create(168, 120, 0));
++        Status st;
++        asked[k] = heapRequestsOf([&] { st = readIntoCanvas(rig.lib, m.id, canvas, used[k]); });
++        CHECK_OK(st);
++    }
++    CHECK(used[0] > 0);   // the open is inside the count
++    CHECK_EQ(used[0], used[1]);
++    CHECK_EQ(asked[0], asked[1]);
++    if (getenv("SOT_MEMLAB"))
++        printf("LAB picture into a canvas in two directories: %zu B and %zu B, requests %016llx and %016llx\n", used[0], used[1],
++               static_cast<unsigned long long>(asked[0]), static_cast<unsigned long long>(asked[1]));
+ }
+ 
+ TEST(storage_a_staged_import_stores_what_a_direct_one_does) {

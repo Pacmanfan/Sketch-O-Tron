@@ -1,0 +1,36 @@
+{
+ "work": "WORK-000135",
+ "runs": [
+  {
+   "at": "2026-12-07T06:18:29.008379+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000135",
+   "request": "2026-12-06-two-host-budget-unit-cases-sti-req-chat-20261206-017.md",
+   "request_id": "REQ-CHAT-20261206-017",
+   "request_fingerprint": "36579b3f20a86604a2f526f1cf651f853c4cc2e7fdf1b6fc8a802a1a25547830",
+   "request_code_paths": [
+    "tests/support/alloc_track.h",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_line_drawing.cpp",
+    "tests/unit/test_storage.cpp"
+   ],
+   "test_runs": [
+    "20261207T010552-1261898",
+    "20261207T011242-1287898"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000145"
+   ],
+   "head": "38c9e291a481473cf292b60a2c98ab330078208e",
+   "agent_id": "agent-dev-20261206221508-00d719",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

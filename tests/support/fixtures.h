@@ -20,6 +20,40 @@ sot::GrayImage filledImage(int w, int h, uint8_t v);
 // Scratch directory unique to this process, removed by the caller if wanted.
 std::string scratchDir(const std::string& name);
 
+// A store as the board has it, for a case that counts the heap around file
+// operations (HeapBudget, the heap model; REQ-CHAT-20261206-012 and -017).
+// PosixFileSystem makes a string of its root and the path for every
+// operation. With scratchDir() as the root that string has the source
+// tree's path and the process id in it: a figure of the host, another one in
+// every tree, and enough at a long path to fail a case whose budget is the
+// board's. The board's file system layer makes such a string too (Arduino's
+// VFS: malloc(strlen(mount point) + strlen(path) + 1) for every operation),
+// but of "/littlefs" or "/sd" and the path. So such a case works in its
+// scratch directory (BoardDir) and gives its stores these relative roots,
+// which are as long as the board's mount points: the strings are the
+// board's size, and neither the tree's place nor the process id reaches a
+// figure.
+extern const char* const kBoardInternal;   // "_littlefs", as long as "/littlefs": the internal store (settings, a conversion's scratch files, everything without a card)
+extern const char* const kBoardCard;       // "_sd", as long as "/sd": the memory card (pictures and jobs when there is one)
+// scratchDir(name), emptied, as the process's working directory until the
+// object goes or leave() is called; the directory itself stays for the
+// caller to remove (`path`, after leave()). The tests run their cases in one
+// thread, one after another, so the working directory is nobody else's
+// meanwhile. `entered` is false when the directory could not be entered:
+// REQUIRE it before using a relative root.
+struct BoardDir {
+    explicit BoardDir(const std::string& name);
+    ~BoardDir() { leave(); }
+    void leave();   // back to the working directory before
+    BoardDir(const BoardDir&) = delete;
+    BoardDir& operator=(const BoardDir&) = delete;
+    std::string path;
+    bool entered = false;
+
+private:
+    int back_ = -1;   // the working directory before
+};
+
 // A small built-in gallery under /gallery of `fs` (format 2 of
 // tools/gallery/build_gallery.py: stored-format pictures): category "animals" with 8 pictures
 // (a0..a6 and c0; a0 and a3 are starters, a0 recommends crosshatch) and

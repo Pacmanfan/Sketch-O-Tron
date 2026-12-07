@@ -90,6 +90,45 @@ TEST(storage_save_load_delete_artwork) {
     CHECK(left.empty());                                        // no orphaned files
 }
 
+namespace {
+// A library on a file system that streams (MemFileSystem holds a file
+// whole), as the board has it without a card: the rig works in its scratch
+// directory and the store's root is as long as the board's mount point
+// (BoardDir, fixtures.h; the internal store's, the longer of the two), so
+// what the file system layer asks the heap for to open a file is the
+// board's. With the scratch directory as the root, the count of a picture
+// that is copied was that directory's path (112 bytes with a path of 1
+// character, 160 at 58, 304 at 200, 4,104 at 4,000; REQ-CHAT-20261206-017).
+struct BoardLibRig {
+    BoardDir dir;
+    PosixFileSystem fs;
+    Logger log{32};
+    Library lib;
+    explicit BoardLibRig(const std::string& name)
+        : dir(name), fs(dir.entered ? std::string(kBoardInternal) : dir.path, 4 * 1024 * 1024), lib(fs, log, ResourceLimits::embedded()) {}
+    ~BoardLibRig() {
+        dir.leave();
+        removeHostTree(dir.path);
+    }
+};
+// Library::loadImageInto with what it holds beside the canvas counted. The
+// read ends with nothing it made still held: a block that stayed would be
+// something made on first use and kept, which the first read of a process
+// would count and every later one would not, so a figure would depend on
+// what ran before.
+Status readIntoCanvas(Library& lib, const std::string& id, GrayImage& canvas, size_t& used) {
+    const size_t before = heapLive();
+    Status st;
+    {
+        const HeapBudget budget(1 << 20);
+        st = lib.loadImageInto(id, canvas, 0xC9);
+        used = budget.used();
+    }
+    if (st.ok()) CHECK_EQ(heapLive(), before);   // (a failure's message is held by `st`)
+    return st;
+}
+}  // namespace
+
 // Through a staging store (the device with a memory card): a baseline JPEG
 // goes there a band of rows at a time and its thumbnail is made from there;
 // a PNG is decoded whole first. Either way the stored picture, its thumbnail
@@ -100,11 +139,10 @@ TEST(storage_save_load_delete_artwork) {
 // never enlarged, centred on the fill; the same pixels as the picture (or as
 // resizeImage of it when it is reduced); a damaged file is refused.
 TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
-    const std::string dir = scratchDir("intocanvas");   // a file system that streams (MemFileSystem holds a file whole)
-    (void)system(("rm -rf '" + dir + "' && mkdir -p '" + dir + "'").c_str());
-    PosixFileSystem fs(dir, 4 * 1024 * 1024);
-    Logger log{32};
-    Library lib(fs, log, ResourceLimits::embedded());
+    BoardLibRig rig("intocanvas");
+    REQUIRE(rig.dir.entered);
+    PosixFileSystem& fs = rig.fs;
+    Library& lib = rig.lib;
     REQUIRE_OK(lib.init());
     for (const auto& size : {std::make_pair(160, 107), std::make_pair(160, 160), std::make_pair(90, 150), std::make_pair(37, 23)}) {
         const std::string png = encodePng(photoImage(size.first, size.second));
@@ -116,11 +154,7 @@ TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
         REQUIRE(canvas.create(168, 120, 0));
         const uint8_t* buffer = canvas.data();
         size_t used = 0;
-        {
-            const HeapBudget budget(1 << 20);
-            REQUIRE_OK(lib.loadImageInto(m.id, canvas, 0xC9));
-            used = budget.used();
-        }
+        REQUIRE_OK(readIntoCanvas(lib, m.id, canvas, used));
         if (getenv("SOT_MEMLAB")) printf("LAB picture into a canvas: %d x %d, %zu B\n", whole.width(), whole.height(), used);
         if (heapCountsMalloc()) CHECK(used < 8 * 1024);   // the picture is never in memory whole: a row, the resizer's open rows
         CHECK(canvas.data() == buffer);
@@ -146,7 +180,39 @@ TEST(storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time) {
     }
     GrayImage none;
     CHECK(!lib.loadImageInto("nope", none, 0).ok());
-    removeHostTree(dir);
+}
+
+// The count is the same wherever the source tree is and whatever the process
+// ran before (REQ-CHAT-20261206-017): the picture that is copied (all that
+// is held beside the canvas is the file system layer's), read by the rig and
+// the counted read of the case above, in a scratch directory with a short
+// name and in one whose name is 180 characters longer. Both times the read
+// asks the heap for the same blocks in the same order, so no figure counted
+// there can differ. What ran before cannot reach a figure either: a read
+// ends with nothing it made still held (readIntoCanvas), whichever case of
+// the process is the first to read a picture this way.
+TEST(storage_a_stored_picture_read_is_the_same_wherever_the_tree_is_and_whatever_ran_before) {
+    size_t used[2] = {0, 0};
+    uint64_t asked[2] = {0, 0};
+    for (int k = 0; k < 2; k++) {
+        BoardLibRig rig(k ? "intocanvas_dir-" + std::string(180, 'x') : std::string("intocanvas_dir"));
+        REQUIRE(rig.dir.entered);
+        REQUIRE_OK(rig.lib.init());
+        const std::string png = encodePng(photoImage(160, 107));
+        ArtworkMeta m;
+        REQUIRE_OK(rig.lib.importImage(reinterpret_cast<const uint8_t*>(png.data()), png.size(), "Picture", 100, m));
+        GrayImage canvas;
+        REQUIRE(canvas.create(168, 120, 0));
+        Status st;
+        asked[k] = heapRequestsOf([&] { st = readIntoCanvas(rig.lib, m.id, canvas, used[k]); });
+        CHECK_OK(st);
+    }
+    CHECK(used[0] > 0);   // the open is inside the count
+    CHECK_EQ(used[0], used[1]);
+    CHECK_EQ(asked[0], asked[1]);
+    if (getenv("SOT_MEMLAB"))
+        printf("LAB picture into a canvas in two directories: %zu B and %zu B, requests %016llx and %016llx\n", used[0], used[1],
+               static_cast<unsigned long long>(asked[0]), static_cast<unsigned long long>(asked[1]));
 }
 
 TEST(storage_a_staged_import_stores_what_a_direct_one_does) {

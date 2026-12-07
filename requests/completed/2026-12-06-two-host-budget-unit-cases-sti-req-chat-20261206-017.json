@@ -1,0 +1,106 @@
+{
+  "request_id": "REQ-CHAT-20261206-017",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "LOW",
+  "created": "2026-12-06T23:52:33-05:00",
+  "created_utc": "2026-12-07T04:52:33+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Two host-budget unit cases still carry the length of the source tree path in their figures, the same host artefact REQ-CHAT-20261206-012 removed from the heap model cases (WORK-000132, f83d3fe; reported there as left open). (1) line_drawing_memory_stays_within_the_tier_and_never_holds_a_grey_image enforces a real heap cap with 136 bytes to spare at Tier 5 (7,032 of 7,168); individual pictures peaks grow about 1 to 2 bytes per character of tree path (photo_detail at Tier 5: 5,624 B at a 23-character tree, 5,720 B at 103). The worst peak did not move across four trees, and the case passed at scratch roots of 5 to 200 characters, but at what path length it would fail was not measured. (2) storage_a_stored_picture_is_read_into_a_canvas_a_row_at_a_time: 152 B against 232 B of 8,192 allowed. A failure of (1) in an agents isolated tree would look like a product memory regression while being a host artefact. Suggested by the agent that found it: move ModelDir (relative roots of the boards mount-point lengths) from tests/unit/test_memory.cpp into tests/support/fixtures.* and use it in both cases; this shifts a few figures recorded in docs/PERFORMANCE.md by tens of bytes, which must then be re-recorded and said so. Tests only; no firmware change.",
+  "file": "requests/inbox/2026-12-06-two-host-budget-unit-cases-sti-req-chat-20261206-017.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "423e760b5d61fa7cde9de02d4ddbced19ca631d8c0f667199423dda32b3eae67",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: failure",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failure",
+        "strength": "strong",
+        "note": "",
+        "sentence": "A failure of (1) in an agents isolated tree would look like a product memory regression while being a host artefact."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000135"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-07T06:18:32.126034+00:00",
+    "by": "agent-dev-20261206221508-00d719",
+    "gates": [
+      {
+        "work": "WORK-000135",
+        "at": "2026-12-07T06:18:29.008379+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "36579b3f20a86604a2f526f1cf651f853c4cc2e7fdf1b6fc8a802a1a25547830",
+        "test_runs": [
+          "20261207T010552-1261898",
+          "20261207T011242-1287898"
+        ]
+      }
+    ]
+  }
+}
