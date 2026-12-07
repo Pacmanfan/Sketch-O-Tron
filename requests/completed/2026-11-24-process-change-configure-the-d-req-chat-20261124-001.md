@@ -5,7 +5,7 @@
 **Type:** PROCESS-CHANGE
 **Priority:** HIGH
 **Created:** 2026-11-24T00:02:43-05:00
-**Status:** needs-review
+**Status:** completed
 **Attachments:** - none
 
 ## Original User Statement
@@ -29,15 +29,22 @@
 
 Intent: investigate process-change per classification; derive requirement and verify.
 
+Done as ADR-000205 says (commit 86321f1, 2026-11-24): `devsys.json`, the project-specific sections of `AGENTS.md` and the product suites in `scripts/test_manifest.json`. The owner approved the process change on 2026-12-06 (the follow-up below). Completed through the normal gate on 2026-12-06 with a new full t2 run for the request; no waiver (WORK-000002).
+
 ## Observed / Unknown
 
 - Observed: see original statement above.
 - Unknown: exact scope — agent to derive
 - Follow-ups will be appended under ## Follow-up Context
 
+
+### Follow-up 2026-12-06T23:54:19.149595+00:00
+
+> Owner, 2026-12-06, answering the coordinator's question on this request's process change. Question: 'The dev-system setup for this project (AGENTS.md and devsys.json as configured on 24 November, ADR-000205) is a process change, and its ticket needs your review to close. All work since then has run under it. Do you approve it?' Options offered: 'Approve (Recommended)': your approval is recorded in the ticket and it closes once its tests pass through the normal gate; 'Not yet'. The owner chose: 'Approve (Recommended)'. This approves the process change of ADR-000205 as committed; it is not a gate waiver.
+
+
 ## Follow-up Context
 
-_No follow-up yet._
 
 ## Processing Notes
 
@@ -47,7 +54,8 @@ _No follow-up yet._
 
 ## Traceability
 
-- Intent: pending (created from this request)
-- Requirement: pending
+- Intent: recorded above (Inferred Intent)
+- Requirement: REQ-DEVOPS-047, REQ-DEVOPS-046
+- Decision: ADR-000205 (ACCEPTED; the owner's review of 2026-12-06 is the follow-up above)
 - Work: WORK-000002
-- Evidence: pending
+- Evidence: VER-000002 (2026-11-24, the failed run 20261124T001640-2782383) and VER-000140 (2026-12-06, run 20261206T232612-786422, which supersedes it)

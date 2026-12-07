@@ -1,6 +1,6 @@
 # ADR-000205: The development-control system is configured for Sketch-O-Tron
 
-**Status:** ACCEPTED
+**Status:** ACCEPTED (human review 2026-12-06: the owner approved the process change as committed; recorded in the request, follow-up 2026-12-06T23:54:19Z)
 **Date:** 2026-11-24
 **Type:** process change (protected artifacts: `AGENTS.md`, `devsys.json`)
 **Requirements:** `docs/requirements/development_operations.md` REQ-DEVOPS-047 (project configuration), REQ-DEVOPS-046 (tiered tests)
@@ -44,4 +44,13 @@ constraints in the constitution.
   configured for this repository).
 * Process-change work requires human review (`docs/process/process-protection.md`):
   the operator requested this work in the session that performed it; the
-  request is left for their confirmation.
+  request was left for their confirmation.
+* **Confirmed 2026-12-06.** The owner was asked: "The dev-system setup for
+  this project (AGENTS.md and devsys.json as configured on 24 November,
+  ADR-000205) is a process change, and its ticket needs your review to
+  close. All work since then has run under it. Do you approve it?" The
+  owner chose "Approve (Recommended)". The answer is recorded in the
+  request (REQ-CHAT-20261124-001, follow-up 2026-12-06T23:54:19Z). It
+  approves the process change of this ADR as committed in 86321f1; it is
+  not a gate waiver. Later process changes to the same files have their own
+  decisions (ADR-000222, ADR-000226).

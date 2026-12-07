@@ -25,6 +25,43 @@
    ],
    "warns": [],
    "passes": 13
+  },
+  {
+   "at": "2026-12-07T04:33:03.184303+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000002",
+   "request": "2026-11-24-process-change-configure-the-d-req-chat-20261124-001.md",
+   "request_id": "REQ-CHAT-20261124-001",
+   "request_fingerprint": "bf873d7323a12242d0c67c60351eab78a5aaf29246c3e8712f245aa92790b31a",
+   "request_code_paths": [
+    "devsys.json",
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [
+    "20261206T232612-786422"
+   ],
+   "superseded_test_runs": [
+    {
+     "run": "20261124T001640-2782383",
+     "by": "20261206T232612-786422",
+     "groups": [
+      "scripts/unit"
+     ]
+    }
+   ],
+   "evidence": [
+    "VER-000002",
+    "VER-000140"
+   ],
+   "head": "2c3507b47de6137c6cbf3e30f3d4fb564b8d319a",
+   "agent_id": "agent-dev-20261206225657-dc6526",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)",
+    "test run 20261124T001640-2782383: FAIL (tier t2, affected scope) \u2014 superseded by later run 20261206T232612-786422 (PASS, tier t2, on the request's current code), which ran and passed scripts/unit; the failed run stays linked (ADR-000226)"
+   ],
+   "passes": 15
   }
  ]
 }

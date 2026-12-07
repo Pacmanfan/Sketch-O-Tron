@@ -7,7 +7,7 @@
   "created_utc": "2026-11-24T05:02:43+00:00",
   "id_date": "2026-11-24",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "completed",
   "original_text": "Process change: configure the development-control system for the Sketch-O-Tron project. devsys.json: build system cmake (source dir ., build dir build/debug), project.source_roots (core, ui, firmware, simulator, tests), architecture invariants (the portable core has no ESP32/Arduino/LVGL include; the UI never generates motor steps), and the no-test patterns for documentation and hardware reference files. AGENTS.md: replace the <PROJECT> placeholders and fill the PROJECT-SPECIFIC sections (repository constraints, real test data, build and test runner flags, deployment/flashing, crash diagnostics, user documentation) for Sketch-O-Tron. Register the project test suites in scripts/test_manifest.json. Follows from REQ-CHAT-20261123-001 (the user asked to initialize the project and implement the V1 specification).",
   "file": "requests/inbox/2026-11-24-process-change-configure-the-d-req-chat-20261124-001.md",
   "attachments": [],
@@ -95,9 +95,26 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-11-24T05:23:29.917420+00:00",
-    "by": "agent-dev-20261123212513-b99e01",
-    "reason": "Process change to AGENTS.md and devsys.json (ADR-000205): human review is required by docs/process/process-protection.md. The linked t2 run fails only in two pre-existing, environmental framework tests that scan the untracked auto_ci_cd/ checkout inside the repository (VER-000002); moving or removing that directory is the operator's decision."
-  }
+    "to": "completed",
+    "at": "2026-12-07T04:33:08.433219+00:00",
+    "by": "agent-dev-20261206225657-dc6526",
+    "gates": [
+      {
+        "work": "WORK-000002",
+        "at": "2026-12-07T04:33:03.184303+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "bf873d7323a12242d0c67c60351eab78a5aaf29246c3e8712f245aa92790b31a",
+        "test_runs": [
+          "20261206T232612-786422"
+        ]
+      }
+    ]
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-06T23:54:19.149595+00:00",
+      "text": "Owner, 2026-12-06, answering the coordinator's question on this request's process change. Question: 'The dev-system setup for this project (AGENTS.md and devsys.json as configured on 24 November, ADR-000205) is a process change, and its ticket needs your review to close. All work since then has run under it. Do you approve it?' Options offered: 'Approve (Recommended)': your approval is recorded in the ticket and it closes once its tests pass through the normal gate; 'Not yet'. The owner chose: 'Approve (Recommended)'. This approves the process change of ADR-000205 as committed; it is not a gate waiver.",
+      "attachments": []
+    }
+  ]
 }
