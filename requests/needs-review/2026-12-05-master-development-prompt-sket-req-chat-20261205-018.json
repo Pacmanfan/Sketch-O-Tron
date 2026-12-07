@@ -402,16 +402,17 @@
       "WORK-000101",
       "WORK-000103",
       "WORK-000104",
-      "WORK-000115"
+      "WORK-000115",
+      "WORK-000123"
     ]
   },
   "commits": [],
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-12-06T17:09:16.503317+00:00",
-    "by": "agent-dev-20261205143522-fd5e1a",
-    "reason": "Open items after WORK-000115 (2026-12-06). (2) is done: updateSettings stops the access point before it writes the settings file since ecdab20 (REQ-017), now tested (app_access_point_stops_before_the_settings_are_saved, VER-000121). (1) audit docs/audits/memory-pipeline-audit.md 16.9 maps steps 1-11 of 16.7 to the coordinator's board runs of 2026-12-06. Not covered: tasks at idle, with the access point on and after an upload; the status page held open (3); a drawing (4, manual: the machine moves); the wifi heap lines; three more access point cycles (9); sd's most at once and a gallery copy (10); lvmem per screen (11); the boot lines of the current build. For the coordinator: tmp/memtest/audit167.py <label> runs all of them except 4 and the gallery copy. (3) 16.9: streaming JPEG decode and the browser's re-encode are done by REQ-017; the preview strips are moot. Waiting for board figures: LVGL pool (step 11), the radio's task stack (6/7), async_tcp 6 KB and static receive buffers 3 -> 2 (7), card slots 3 -> 2 (10). Waiting for the owner: the project sdkconfig rebuild (needs an ADR), and library entries without their conversion settings. (4) WORK-000080's waiver (the owner's 'Waive all three', recorded at the request's follow-up of 2026-12-06T01:55) applies only at completion, after (1) and (3). Not completed; no waiver used."
+    "at": "2026-12-07T00:10:38.785380+00:00",
+    "by": "agent-dev-20261206185613-2a7eae",
+    "reason": "Open after WORK-000123 (2026-12-06). The coordinator's board run of b8bb25d (tmp/memtest/audit167.py, 17:10-17:17 local time; log copied to evidence/VER-000130/) is written into audit docs/audits/memory-pipeline-audit.md 16.9: steps 1/5, 2/5, 6, 8, 9, 10a, 10c and 11 for 20 of 22 screens are covered. Not covered, waiting for board figures: (a) steps 3 (the status page held open for 60 s), 7 (an upload and its Lines with a phone joined, then tasks) and 10b (a browser download, then sd): in that run the PC never joined the access point, although the script ended with exit code 0; the coordinator runs the three again when the owner frees the board. (b) step 11 for the Jobs screen, where the board panicked and restarted (REQ-CRASH-20261206-002, being fixed), then Import in the same pass, and a screen with a modal open. (c) step 4 (a drawing) and step 10's gallery copy on the touchscreen: operator steps. Proposals: the LVGL pool is contradicted by the Jobs crash and is not to be made smaller; the card's file slots stay 3 (most at once is 2 after a start alone); the radio's task stack, async_tcp 6 KB and static receive buffers 3 -> 2 wait for step 7's tasks; the project sdkconfig rebuild is the owner's decision of 2026-12-06 and its own request, REQ-CHAT-20261206-007; library entries without their conversion settings and the 32-bit-only IRAM region: the owner has not been asked. WORK-000080's waiver (the owner's 'Waive all three', follow-up of 2026-12-06T01:55) applies only at the request's completion, after (a) to (c). Not completed; no waiver used."
   },
   "follow_ups": [
     {
