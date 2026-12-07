@@ -49,6 +49,40 @@ constexpr uint32_t kUnlockHoldMs = 2000;
 
 const char* screenName(Screen s);
 
+// ---- LVGL's pool (SOT-UI-017, ADR-000224) ----------------------------------
+// The widgets live in LVGL's own pool (LV_MEM_SIZE, 28 KB on the device), and
+// LVGL does not survive an empty one: while a screen is drawn it writes
+// through the null pointer a failed allocation gives. Two rules keep the pool
+// from running out. No list grows with what is stored: only one page of
+// rows is ever made (kJobsPerPage, kMenuPerPage, the four rows of the
+// settings lists). And this much of the pool stays free in one piece: what a
+// built screen may still need. Drawing takes at most 2,864 bytes beside the
+// widgets (a scaled picture's line buffer of 4 display lines, 2,560 bytes,
+// and its draw task) and a notice over the screen 624 bytes (figures of the
+// 32-bit device-pool build, docs/PERFORMANCE.md). What is made between two
+// checks is one widget, below 1.5 KB (the keyboard is the largest); the two
+// larger things, a QR code's first buffer and the log page's text, are told
+// to the check (`more`). The pool therefore never has less than 2.5 KB free
+// while a screen is made.
+constexpr uint32_t kUiPoolFloor = 4096;
+constexpr int kJobsPerPage = 3;   // saved jobs on the Jobs screen
+constexpr int kMenuPerPage = 4;   // choices of a menu
+// Bytes of the pool free in one piece.
+uint32_t uiPoolFree();
+// Thrown by uiPoolGuard(); caught by Ui::build() and by every function LVGL
+// calls back, never passed through LVGL's own (C) frames.
+struct UiPoolShort {};
+// Called before a widget is made: throws UiPoolShort when less than the
+// floor, and `more` for a widget that takes more than 1.5 KB, is free.
+void uiPoolGuard(uint32_t more = 0);
+// A widget made by LVGL's `create`, after the check. Every widget of this
+// interface is made through it (or through the helpers of Ui, which use it),
+// except the notices that are shown when the pool is short.
+inline lv_obj_t* uiNew(lv_obj_t* (*create)(lv_obj_t*), lv_obj_t* parent, uint32_t more = 0) {
+    uiPoolGuard(more);
+    return create(parent);
+}
+
 class Ui {
 public:
     Ui(Application& app, IDisplay* panel);
@@ -71,6 +105,9 @@ public:
     int listPageCount() const { return listPages(current_ == Screen::Diagnostics ? 1 : 0); }
     void setWizardStep(int s) { wizardStep_ = s; }
     bool modalOpen() const { return modal_ != nullptr; }
+    // The pool was too short for the current screen: a notice is shown in its place (SOT-UI-017).
+    bool poolShort() const { return poolShort_; }
+    int jobsPage() const { return jobsPage_; }
     // Touch calibration (ui_touchcal.cpp). Without a calibrator the panel
     // needs none and the setting is shown as not needed.
     void setTouchCalibrator(ITouchCalibrator* calibrator);
@@ -106,6 +143,16 @@ private:
     void menu(const std::string& title, const std::vector<std::string>& items, std::function<void(int)> onPick);
     void textInput(const std::string& title, const std::string& initial, std::function<void(const std::string&)> onDone);
     void closeModal();
+    // A dialog over the screen: opened (the backdrop), deleted with the handlers
+    // made for it, and given up when the pool is too short for it.
+    void openModal();
+    void deleteModal();
+    void modalRefused();
+    void buildMenu();
+    // "< 2 / 5 >": two buttons and the page between them, 130 x 30 px.
+    void pager(lv_obj_t* parent, int x, int y, int page, int pages, std::function<void(int)> turn);
+    // The notice shown in place of a screen the pool is too short for.
+    void buildPoolShort(uint32_t freeBytes);
     void rebuild() { pendingRebuild_ = true; }
     static void eventTrampoline(lv_event_t* e);
 
@@ -166,6 +213,7 @@ private:
     int listPages(int extraPages = 0) const;
     void applySettings(const Settings& s);
     void calibrationShow();
+    void calibrationOverlay();            // the widgets of the overlay; throws UiPoolShort
     void calibrationTick();
     bool touchPressed() const;   // a pointer is pressed now (no rebuild under a finger)
     void calibrationEnd(const std::string& message, uint32_t color);
@@ -187,6 +235,18 @@ private:
     bool pendingBack_ = false;
     bool pendingRebuild_ = false;
     bool pendingCloseModal_ = false;
+    // The dialog's handlers start here in handlers_: they go with the dialog.
+    size_t modalHandlers_ = 0;
+    // A menu (ui.cpp): its choices are shown kMenuPerPage at a time; a choice
+    // and a page turn are carried out by tick(), after the tap's event.
+    std::string menuTitle_;
+    std::vector<std::string> menuItems_;
+    std::function<void(int)> menuPick_;
+    int menuPage_ = 0;
+    int pendingMenuPick_ = -1;
+    int pendingMenuPage_ = -1;
+    bool poolShort_ = false;            // the notice stands in for the current screen
+    Screen poolShortLogged_ = Screen::Count;   // the screen whose lack was logged last
     uint32_t seenRevision_ = 0;
     uint32_t seenNotice_ = 0;
     uint64_t lastLiveMs_ = 0;
@@ -196,6 +256,7 @@ private:
     std::string detailId_;
     int browserFilter_ = 0;
     int browserPage_ = 0;
+    int jobsPage_ = 0;                  // page of the Jobs screen's list
     int previewMode_ = 1;               // 0 before, 1 after, 2 path
     lv_obj_t* holdButton_ = nullptr;    // the manual arrow held down while its move runs
     int jogSpeed_ = 60;
@@ -205,7 +266,7 @@ private:
     int settingsCategory_ = 0;
     int wizardStep_ = 0;
     // Paged lists: long lists are shown four rows at a time, which bounds the
-    // number of LVGL objects (the device's LVGL pool is small).
+    // number of LVGL objects (the device's LVGL pool is small; SOT-UI-017).
     int listPage_ = 0;
     int rowIndex_ = 0;
     int rowsShown_ = 0;

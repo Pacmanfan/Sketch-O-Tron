@@ -70,6 +70,14 @@ the simulator, the command-line tools and the regression suite all call it.
 * `ui/cyd/` depends on `core/` and LVGL only. It never calls the motion
   engine's step functions or a stepper driver. Checked by invariant
   `ui-no-step-generation`.
+* `ui/cyd/` makes every widget through `uiNew()` or the helpers that use it
+  (`label`, `button`, `panel`, the kiosk's), never with a bare
+  `lv_..._create`: the widgets live in LVGL's own 28 KB pool, which LVGL does
+  not check when it draws, and `uiNew()` keeps 4 KB of it free
+  (`kUiPoolFloor`). A screen, menu or dialog that would not leave them is
+  replaced by a notice. No list makes more than a page of rows, whatever is
+  stored (SOT-UI-017, ADR-000224; `sim_pool_*`, in bytes in the 32-bit
+  device-pool build of `docs/BUILD_AND_TEST.md`).
 * `core/network/api.*` reaches everything through `Application`; it has no
   file, socket or motor access of its own.
 * Hardware is reached only through the interfaces in `core/hal/hal.h`.

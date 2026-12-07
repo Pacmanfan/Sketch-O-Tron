@@ -156,7 +156,7 @@ void Ui::buildConvert() {
     });
 
     if (app_.processing()) {
-        lv_obj_t* bar = lv_bar_create(c);
+        lv_obj_t* bar = uiNew(lv_bar_create, c);
         lv_obj_set_pos(bar, 6, 176);
         lv_obj_set_size(bar, 220, 14);
         lv_obj_set_style_bg_color(bar, col(kPanelHi), 0);
@@ -189,21 +189,14 @@ bool Ui::nextRow(int& y) {
 
 int Ui::listPages(int extraPages) const { return std::max(1, (rowIndex_ + 3) / 4 + extraPages); }
 
-// "< 2/5 >" below a paged list.
+// "< 2 / 5 >" below a paged list (the page control itself: Ui::pager).
 void Ui::listPager(lv_obj_t* parent, int x, int extraPages) {
     const int pages = listPages(extraPages);
     if (listPage_ >= pages) {   // rows disappeared (settings changed): show the last page
         listPage_ = pages - 1;
         rebuild();
     }
-    lv_obj_t* prev = button(parent, LV_SYMBOL_LEFT, x, 180, 40, 30, [this] { listPage_--; rebuild(); });
-    char text[32];
-    snprintf(text, sizeof(text), "%d / %d", listPage_ + 1, pages);
-    lv_obj_t* l = label(parent, text, x + 42, 187, 46, &lv_font_montserrat_12, kMuted);
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_t* next = button(parent, LV_SYMBOL_RIGHT, x + 90, 180, 40, 30, [this] { listPage_++; rebuild(); });
-    setDisabled(prev, listPage_ <= 0);
-    setDisabled(next, listPage_ >= pages - 1);
+    pager(parent, x, 180, listPage_, pages, [this](int p) { listPage_ = p; rebuild(); });
 }
 
 void Ui::settingRow(lv_obj_t* list, const std::string& name, const std::string& value, Fn minus, Fn plus, bool available) {
@@ -227,7 +220,7 @@ void Ui::infoRow(lv_obj_t* list, const std::string& name, const std::string& val
 void Ui::buildParams() {
     header("Adjust", true);
     lv_obj_t* c = content();
-    lv_obj_t* list = lv_obj_create(c);
+    lv_obj_t* list = uiNew(lv_obj_create, c);
     lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(list, 0, 0);
     lv_obj_set_style_pad_all(list, 0, 0);
@@ -318,7 +311,7 @@ void Ui::buildPrepare() {
     label(c, fits.ok() ? LV_SYMBOL_OK " Within travel limits" : LV_SYMBOL_WARNING " " + fits.message, x, 106, w, &lv_font_montserrat_12, fits.ok() ? kOk : kError);
 
     if (app_.processing()) {
-        lv_obj_t* bar = lv_bar_create(c);
+        lv_obj_t* bar = uiNew(lv_bar_create, c);
         lv_obj_set_pos(bar, 6, 150);
         lv_obj_set_size(bar, 220, 14);
         lv_obj_set_style_bg_color(bar, col(kPanelHi), 0);
@@ -563,7 +556,7 @@ void Ui::buildDrawing() {
     live_[0] = label(c, "0%", 110, 26, 110, &lv_font_montserrat_28, kAccent);
     live_[4] = label(c, "", 216, 34, 98, &lv_font_montserrat_14);
     live_[2] = label(c, "", 110, 62, 204, &lv_font_montserrat_12, kMuted);
-    lv_obj_t* bar = lv_bar_create(c);
+    lv_obj_t* bar = uiNew(lv_bar_create, c);
     lv_obj_set_pos(bar, 6, 86);
     lv_obj_set_size(bar, 308, 16);
     lv_obj_set_style_bg_color(bar, col(kPanelHi), 0);

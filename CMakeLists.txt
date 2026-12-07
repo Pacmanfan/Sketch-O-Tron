@@ -14,6 +14,17 @@ endif()
 
 option(SOT_BUILD_SIMULATOR "Build the desktop simulator (needs LVGL)" ON)
 option(SOT_BUILD_TESTS "Build the automated tests" ON)
+# The device's LVGL pool on the host (SOT-UI-017, ADR-000224): a 32-bit build
+# (pointers and LVGL's structures of the ESP32's size) with the device's
+# LV_MEM_SIZE, in which the pool tests (sot_simulator_tests sim_pool_) meet
+# the device's limit. Needs the compiler's 32-bit libraries (g++-multilib);
+# docs/BUILD_AND_TEST.md. Not a build to run the other tests in.
+option(SOT_DEVICE_POOL "32-bit build with the device's LVGL pool, for the pool tests" OFF)
+if(SOT_DEVICE_POOL)
+  add_compile_options(-m32)
+  add_link_options(-m32)
+  add_compile_definitions(SOT_LVGL_DEVICE_POOL=1)
+endif()
 set(SOT_LVGL_DIR "" CACHE PATH "Existing LVGL source tree (skips the download)")
 set(SOT_LVGL_VERSION "v9.2.2" CACHE STRING "Pinned LVGL release")
 

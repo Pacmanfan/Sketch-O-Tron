@@ -1,0 +1,19 @@
+pio run -e cyd-i2c100, private build directories (PLATFORMIO_BUILD_DIR)
+
+88ac385, exported tree tmp/req-crash-jobs/base:
+RAM:   [==        ]  25.0% (used 81884 bytes from 327680 bytes)
+Flash: [========  ]  80.8% (used 2116994 bytes from 2621440 bytes)
+firmware.bin: 2190560 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (83.6 %), 430880 bytes left
+========================= [SUCCESS] Took 56.32 seconds =========================
+
+88ac385 + this change, exported tree tmp/req-crash-jobs/aftr (same path length):
+RAM:   [==        ]  25.0% (used 81884 bytes from 327680 bytes)
+Flash: [========  ]  80.9% (used 2121294 bytes from 2621440 bytes)
+firmware.bin: 2195232 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (83.7 %), 426208 bytes left
+========================= [SUCCESS] Took 35.41 seconds =========================
+
+the working tree with this change (build/crash002-pio):
+RAM:   [==        ]  25.0% (used 81884 bytes from 327680 bytes)
+Flash: [========  ]  80.9% (used 2121198 bytes from 2621440 bytes)
+firmware.bin: 2195136 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (83.7 %), 426304 bytes left
+========================= [SUCCESS] Took 19.98 seconds =========================

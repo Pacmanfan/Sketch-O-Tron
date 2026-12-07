@@ -1,0 +1,80 @@
+    jobs screen: 31 widgets, pool used 10276 with 4 jobs, 10276 with 64 jobs (free 16088, in one piece 16036)
+PASS sim_pool_jobs_list_is_paged_and_does_not_grow_with_the_number_of_jobs (0.168s)
+    profile menu of 34 choices over the Convert screen: 18 widgets, 4576 bytes of the pool (free in one piece 9756)
+PASS sim_pool_menus_are_paged_and_pick_the_right_entry_on_every_page (0.111s)
+    main                                 34 widgets  used  11040  free  15240  in one piece  15188
+    browser                              42 widgets  used  13488  free  12520  in one piece  12468
+    convert                              36 widgets  used  11860  free  14308  in one piece  14256
+    params                               50 widgets  used  15020  free  10772  in one piece  10720
+    params page 2                        50 widgets  used  15020  free  10772  in one piece  10720
+    params page 3                        50 widgets  used  15020  free  10772  in one piece  10720
+    params page 4                        29 widgets  used   9984  free  16404  in one piece  14652
+    prepare                              33 widgets  used  10876  free  15424  in one piece  14652
+    manual                               43 widgets  used  13856  free  12052  in one piece  12004
+    drawing                              24 widgets  used   8608  free  17960  in one piece  14652
+    jobs                                 35 widgets  used  11428  free  14816  in one piece  14652
+    import                               20 widgets  used   7832  free  18836  in one piece  14652
+    settings                             36 widgets  used  11680  free  14512  in one piece  14460
+    settings_page                        44 widgets  used  13508  free  12476  in one piece  12424
+    diagnostics                          32 widgets  used  10344  free  16020  in one piece  14652
+    diagnostics page 2                   32 widgets  used  10396  free  15968  in one piece  14652
+    diagnostics page 3                   21 widgets  used   9392  free  17236  in one piece  14652
+    wizard                               14 widgets  used   6340  free  20504  in one piece  14652
+    kiosk_picture                        27 widgets  used   9608  free  16836  in one piece  14652
+    kiosk_phone                          24 widgets  used   9584  free  16992  in one piece  14652
+    kiosk_gallery                        20 widgets  used   7808  free  18848  in one piece  14652
+    kiosk_style                          25 widgets  used   8756  free  17808  in one piece  14652
+    kiosk_draw                           26 widgets  used   9044  free  17480  in one piece  14652
+    kiosk_start                          30 widgets  used  10404  free  15940  in one piece  14652
+    kiosk_drawing                        17 widgets  used   7056  free  19700  in one piece  14652
+    shapes                               38 widgets  used  12340  free  13780  in one piece  13728
+    settings 0 page 1                    42 widgets  used  13008  free  13028  in one piece  12976
+    settings 0 page 2                    40 widgets  used  12456  free  13644  in one piece  13592
+    settings 0 page 3                    40 widgets  used  12468  free  13632  in one piece  13580
+    settings 0 page 4                    19 widgets  used   7396  free  19304  in one piece  19252
+    settings 1 page 1                    40 widgets  used  12476  free  13624  in one piece  13572
+    settings 1 page 2                    38 widgets  used  11944  free  14220  in one piece  14168
+    settings 1 page 3                    19 widgets  used   7388  free  19312  in one piece  19260
+    settings 2 page 1                    32 widgets  used  10416  free  15940  in one piece  15888
+    settings 2 page 2                    22 widgets  used   8036  free  18592  in one piece  18540
+    settings 3 page 1                    36 widgets  used  11396  free  14832  in one piece  14780
+    settings 3 page 2                    19 widgets  used   7388  free  19312  in one piece  19260
+    settings 4 page 1                    32 widgets  used  10360  free  15996  in one piece  15944
+    settings 4 page 2                    22 widgets  used   8008  free  18620  in one piece  18568
+    settings 5 page 1                    30 widgets  used   9832  free  16588  in one piece  16536
+    settings 5 page 2                    27 widgets  used   9228  free  17264  in one piece  17212
+    settings 6 page 1                    28 widgets  used   9296  free  17188  in one piece  17136
+    settings 6 page 2                    22 widgets  used   8024  free  18604  in one piece  18552
+    settings 7 page 1                    32 widgets  used  10388  free  15968  in one piece  15916
+    settings 7 page 2                    31 widgets  used  10284  free  16080  in one piece  16028
+    wizard step 1                        12 widgets  used   5840  free  21060  in one piece  21008
+    wizard step 2                        13 widgets  used   6096  free  20764  in one piece  20712
+    wizard step 3                        19 widgets  used   7800  free  18868  in one piece  18816
+    wizard step 4                        15 widgets  used   6684  free  20112  in one piece  20060
+    wizard step 5                        14 widgets  used   6312  free  20524  in one piece  20472
+    wizard step 6                        14 widgets  used   6364  free  20472  in one piece  20420
+    wizard step 7                        14 widgets  used   6248  free  20596  in one piece  20544
+    wizard step 8                        14 widgets  used   6424  free  20412  in one piece  20360
+    convert + profile menu               52 widgets  used  15928  free   9756  in one piece   9756
+    params + keyboard                    53 widgets  used  16596  free   9104  in one piece   9024
+    jobs + job menu                      42 widgets  used  13196  free  12848  in one piece  12848
+    jobs + delete question               41 widgets  used  12880  free  13204  in one piece  13204
+    browser, six of 64                   40 widgets  used  13000  free  13060  in one piece  13008
+    detail                               29 widgets  used   9892  free  16524  in one piece  16472
+    detail + artwork menu                47 widgets  used  14468  free  11412  in one piece  11412
+    kiosk picture, stored picture        25 widgets  used   9108  free  17392  in one piece  17360
+    kiosk picture + full mode question   33 widgets  used  11092  free  15184  in one piece  15184
+    kiosk gallery, subjects              18 widgets  used   7308  free  19404  in one piece  19372
+    kiosk gallery, four pictures         33 widgets  used  10640  free  15680  in one piece  15648
+    kiosk gallery, one picture           18 widgets  used   7200  free  19532  in one piece  19500
+    drawing, running                     22 widgets  used   8136  free  18484  in one piece  18380
+    drawing + stop question              32 widgets  used  10564  free  15804  in one piece  15804
+    kiosk drawing, running               19 widgets  used   7592  free  19100  in one piece  17872
+    kiosk drawing + stop question        27 widgets  used   9520  free  16956  in one piece  16956
+    69 states; fullest: params + keyboard (9024 bytes free in one piece); high-water mark 17288 of 25684 (pointers of 4 bytes, LV_MEM_SIZE 28672)
+PASS sim_pool_every_screen_with_full_stores_keeps_the_floor_free (1.637s)
+    pool made short: 4396 bytes free, 4396 in one piece, with the notice shown (5 widgets)
+PASS sim_pool_short_gives_a_notice_instead_of_a_restart (0.129s)
+PASS sim_pool_every_widget_is_made_through_the_guard (0.001s)
+
+5 test(s), 0 failed

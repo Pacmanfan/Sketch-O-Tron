@@ -945,6 +945,112 @@ shown) are not yet taken, the board being in use.
 | Flash (`pio run -e cyd-i2c100`, d2f4aed with and without the change) | +848 bytes (2,116,050 to 2,116,898; `firmware.bin` 2,189,584 to 2,190,464 of 2,621,440) |
 | Static RAM | unchanged, 81,884 bytes |
 
+### LVGL's pool per screen, and the Jobs screen's crash (REQ-CRASH-20261206-002, 2026-12-06)
+
+The touchscreen's widgets live in LVGL's own pool (`LV_MEM_SIZE`, 28,672
+bytes; SOT-UI-017, ADR-000224). **Every figure of this section is a host
+figure**: the simulator built as a 32-bit program with the device's pool
+(`-DSOT_DEVICE_POOL=ON`, `docs/BUILD_AND_TEST.md`), headless and without the
+workbench, read with `lv_mem_monitor` as the console's `lvmem` reads it. The
+board was in use; **after the fix nothing was measured on it**. How well
+the host stands for the board was checked before the fix, against the
+board's `lvmem` at b8bb25d with the same stores (19 jobs, 31 pictures):
+
+| Screen | Host: total / free | Board: total / free | Free, host minus board |
+|---|---|---|---|
+| main | 26,252 / 15,060 | 26,244 / 15,008 | 52 |
+| detail | 26,924 / 21,424 | 26,916 / 21,376 | 48 |
+| convert | 26,860 / 20,820 | 26,852 / 20,772 | 48 |
+| params | 25,844 / 11,320 | 25,836 / 11,272 | 48 |
+| prepare | 26,796 / 20,244 | 26,788 / 20,196 | 48 |
+| manual | 25,960 / 12,596 | 25,952 / 12,548 | 48 |
+| drawing | 26,628 / 18,572 | 26,624 / 18,552 | 20 |
+| settings | 26,244 / 15,068 | 26,236 / 15,020 | 48 |
+| settings_page | 26,036 / 13,028 | 26,028 / 12,980 | 48 |
+| diagnostics | 26,420 / 16,568 | 26,412 / 16,496 | 72 |
+| wizard | 26,900 / 21,060 | 26,892 / 21,012 | 48 |
+| kiosk_style | 26,888 / 21,060 | 26,880 / 21,012 | 48 |
+| kiosk_start | 26,400 / 16,496 | 26,392 / 16,448 | 48 |
+| shapes | 26,172 / 14,336 | 26,164 / 14,288 | 48 |
+
+The board has 20 to 72 bytes less free than the host says, 48 on eleven of
+the fourteen. The host figures of these screens are the same after the fix
+(the screens without a list of their own did not change).
+
+**The Jobs screen before the fix** made a button and three labels for every
+saved job (28 allocations, about 1,180 bytes of the pool a job):
+
+| Saved jobs | Widgets | Free once built | What happened |
+|---|---|---|---|
+| 0 | 14 | 20,676 | |
+| 17 | 82 | 2,504 | |
+| 18 | 86 | 1,432 | drawn (drawing took 596 bytes more) |
+| 19 | 90 | 356 (304 in one piece) | crash while it was drawn: `lv_memcpy` to address 0 in `lv_draw_label` (`lv_draw_label.c:96`), the board's call chain frame for frame |
+| 20 and more | | | LVGL's failure handler while the screen was built |
+
+(The widget counts of 17 and 18 jobs are 14 + 4 a job; the others were
+counted.) The conversion profile menu with all 34 profiles ended in LVGL's
+failure handler over the Convert screen in the same way; a menu took about
+1.4 KB and 610 bytes a choice.
+
+**After the fix** (`build/<tree>/sot_simulator_tests sim_pool_` in the
+device-pool build; the Jobs screen with names such as "Picture number 7 -
+Lines" and no current job):
+
+| Jobs screen | Widgets | Total / free once built |
+|---|---|---|
+| no saved job | 14 | 26,852 / 20,676 |
+| 3 jobs (one page, no page control) | 26 | 26,516 / 17,492 |
+| 4, 19 or 64 jobs (a full page and its control) | 31 | 26,364 / 16,040 |
+| 64 jobs with names of 40 letters, and a current job (its Open button) | 35 | 26,244 / 14,816 |
+
+With every store at its limit (64 pictures, 64 jobs, 24 user profiles, a
+gallery on the card, names of 40 letters, the log full of the longest
+entries), `sim_pool_every_screen_with_full_stores_keeps_the_floor_free`
+builds and draws 69 states: every screen, every page of the settings, the
+parameters, the diagnostics and the wizard, and the menus, dialogs and
+keyboard over the fullest screens. Those with a list, and the fullest:
+
+| State | Widgets | Used | Free | Free in one piece |
+|---|---|---|---|---|
+| main | 34 | 11,040 | 15,240 | 15,188 |
+| browser (six of 64 pictures) | 42 | 13,488 | 12,520 | 12,468 |
+| params, each of its three full pages | 50 | 15,020 | 10,772 | 10,720 |
+| manual | 43 | 13,856 | 12,052 | 12,004 |
+| jobs (three of 64) | 35 | 11,428 | 14,816 | 14,652 |
+| settings, the fullest page (Machine, first) | 42 | 13,008 | 13,028 | 12,976 |
+| diagnostics, a page of rows | 32 | 10,396 | 15,968 | 14,652 |
+| diagnostics, the log page (nine entries of 150 letters) | 21 | 9,392 | 17,236 | 14,652 |
+| shapes | 38 | 12,340 | 13,780 | 13,728 |
+| kiosk gallery, the subjects | 18 | 7,308 | 19,404 | 19,372 |
+| kiosk gallery, four pictures | 33 | 10,640 | 15,680 | 15,648 |
+| kiosk gallery, one picture | 18 | 7,200 | 19,532 | 19,500 |
+| kiosk phone (the join code) | 24 | 9,584 | 16,992 | 14,652 |
+| convert + the profile menu (34 choices, four shown) | 52 | 15,928 | 9,756 | 9,756 |
+| params + the keyboard | 53 | 16,596 | 9,104 | 9,024 |
+| jobs + a job's menu | 42 | 13,196 | 12,848 | 12,848 |
+| jobs + the delete question | 41 | 12,880 | 13,204 | 13,204 |
+| detail + the artwork menu | 47 | 14,468 | 11,412 | 11,412 |
+| drawing + the stop question | 32 | 10,564 | 15,804 | 15,804 |
+
+The fullest state is the parameter list with the keyboard: 9,024 bytes free
+in one piece, against a floor of 4,096 (`kUiPoolFloor`). The pool's
+high-water mark over the whole walk, drawing included, is 17,288 of 25,684
+bytes. ("Free in one piece" of 14,652 is what the walk's earlier states left
+in pieces, not that state's own.) The complete table is the test's output.
+
+| Item | Value |
+|---|---|
+| Drawing, beside the widgets | 596 bytes on a screen without scaled pictures (one draw task and its descriptor at a time, `LV_USE_OS` none); 2,864 bytes on the artwork browser (the line buffer of a scaled thumbnail, 4 lines of 320 px at 2 bytes: 2,560) |
+| A message over the screen (120 letters) | 624 bytes |
+| The notice shown in place of a screen that does not fit | 1,148 bytes; an empty screen leaves 23,892 free |
+| A page of a menu (four choices and the page control), over the Convert screen | 4,576 bytes (was 6,284 for the eight algorithms) |
+| The check before each widget (`uiPoolGuard`: one `lv_mem_monitor`, a walk of the pool's blocks) | 1.7 microseconds on the development host with the parameter list shown (404 blocks); that screen's build of 50 widgets takes 0.75 ms there. On the board: not measured (a few milliseconds a screen is an estimate) |
+| Simulator tests in the device-pool build | the five `sim_pool_` tests pass; of the other 38, 32 pass and six fail: they use the Manual and settings screens with the simulator's workbench (not on the device), which takes about 9 KB of the same pool, and those screens then give the short-pool notice. With the workbench switched off in a scratch copy of the tests, all but one pass; the one left is the workbench's own test |
+| Flash (`pio run -e cyd-i2c100`, 88ac385 with and without the change, both in an exported tree of the same path length) | +4,300 bytes (2,116,994 to 2,121,294; `firmware.bin` 2,190,560 to 2,195,232 of 2,621,440) |
+| Static RAM | unchanged, 81,884 bytes (`LV_MEM_SIZE` is not changed) |
+| On the board | not measured after the fix. To check: `screen 8` then `lvmem` with 19 or more jobs (expected about total 26,356, free 15,990 without a current job; 48 bytes below the host's 26,364 / 16,040), and no restart |
+
 ## Conversion on the device
 
 `firmware/devtool.py bench`: every built-in profile on each of the four

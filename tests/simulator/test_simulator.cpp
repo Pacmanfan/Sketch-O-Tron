@@ -1937,3 +1937,660 @@ TEST(sim_kiosk_home_after_a_restart_makes_the_machine_ready_to_draw) {
     CHECK(sim.ui().current() == Screen::KioskDrawing);
     removeHostTree(o.dataDir);
 }
+
+// ---- the touchscreen's own memory: LVGL's pool (SOT-UI-017, ADR-000224, REQ-CRASH-20261206-002) ----
+// These four cases also run in the device-pool build (-DSOT_DEVICE_POOL=ON:
+// 32-bit, LV_MEM_SIZE as on the device), where the pool is the board's and the
+// figures printed are the ones the board's `lvmem` gives (docs/BUILD_AND_TEST.md).
+namespace {
+SimOptions poolOptions(const std::string& name, bool fullMode = true) {
+    SimOptions o = headless(name);
+    o.fullMode = fullMode;
+    o.workbench = false;   // the pool holds the touchscreen alone, as on the device
+    return o;
+}
+struct PoolFigures {
+    size_t total, used, free, biggest, maxUsed;
+};
+PoolFigures poolNow() {
+    lv_mem_monitor_t m;
+    lv_mem_monitor(&m);
+    return {m.total_size, m.total_size - m.free_size, m.free_size, m.free_biggest_size, m.max_used};
+}
+int widgetsBelow(lv_obj_t* o) {
+    int n = 1;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) n += widgetsBelow(lv_obj_get_child(o, static_cast<int32_t>(i)));
+    return n;
+}
+lv_obj_t* topLayer(Simulator& sim) { return lv_display_get_layer_top(lv_obj_get_display(sim.ui().rootObject())); }
+// The screen's widgets and those of a dialog or notice over it.
+int widgetsShown(Simulator& sim) { return widgetsBelow(sim.ui().rootObject()) + widgetsBelow(topLayer(sim)) - 1; }
+std::vector<std::string> labelTexts(lv_obj_t* below) {
+    std::vector<lv_obj_t*> labels;
+    collect(below, &lv_label_class, labels);
+    std::vector<std::string> out;
+    for (lv_obj_t* l : labels) out.push_back(lv_label_get_text(l));
+    return out;
+}
+bool has(const std::vector<std::string>& texts, const std::string& part) {
+    for (const auto& t : texts)
+        if (t.find(part) != std::string::npos) return true;
+    return false;
+}
+// A saved job named `name` (three points: the list shows "2 moves").
+std::string storeNamedJob(Application& app, const std::string& name) {
+    DrawingJob j;
+    j.header.id = app.library().newJobId();
+    j.header.name = name;
+    j.header.created = 1700000000 + static_cast<int64_t>(app.library().jobs().size());
+    j.header.width = 100;
+    j.header.height = 100;
+    j.path = {{0, 0}, {10, 0}, {10, 10}};
+    return app.library().saveJob(j).ok() ? j.header.id : std::string();
+}
+std::string numbered(const char* what, int i) {
+    char buf[48];
+    snprintf(buf, sizeof(buf), "%s %02d", what, i);
+    return buf;
+}
+// The names of the jobs the Jobs screen lists, top to bottom: a row is a
+// button with three labels (name, moves and time, style), the name first.
+std::vector<std::string> jobRows(Simulator& sim) {
+    std::vector<lv_obj_t*> buttons;
+    collect(sim.ui().rootObject(), &lv_button_class, buttons);
+    std::vector<std::string> out;
+    for (lv_obj_t* b : buttons)
+        if (lv_obj_get_child_count(b) == 3) out.push_back(lv_label_get_text(lv_obj_get_child(b, 0)));
+    return out;
+}
+// Touch targets of the full interface's paged lists and menus (screen coordinates).
+const Tap kJobsPrev{26, 221}, kJobsNext{116, 221};
+const Tap kJobRow[3] = {{160, 106}, {160, 145}, {160, 184}};
+const Tap kMenuRow[4] = {{156, 58}, {156, 98}, {156, 138}, {156, 178}};
+const Tap kMenuPrev{115, 215}, kMenuNext{205, 215};
+const Tap kConvertProfile{247, 56}, kDetailMore{265, 216}, kParamsSave{186, 221};
+// The choices a menu shows now: its buttons' texts without the close button and the page arrows.
+std::vector<std::string> menuChoices(Simulator& sim) {
+    std::vector<lv_obj_t*> buttons;
+    collect(topLayer(sim), &lv_button_class, buttons);
+    std::vector<std::string> out;
+    for (lv_obj_t* b : buttons) {
+        lv_obj_t* l = lv_obj_get_child(b, 0);
+        const std::string t = l ? lv_label_get_text(l) : "";
+        if (t != LV_SYMBOL_CLOSE && t != LV_SYMBOL_LEFT && t != LV_SYMBOL_RIGHT) out.push_back(t);
+    }
+    return out;
+}
+// Takes the pool away until `leave` bytes are free, in one piece, and nothing
+// else that is worth a widget. The blocks taken are returned; freeing them
+// gives the pool back.
+std::vector<void*> takePool(size_t leave) {
+    std::vector<void*> taken;
+    void* keep = lv_malloc(leave);                    // the piece that stays free
+    if (!keep) return taken;
+    for (int guard = 0; guard < 100000; guard++) {
+        size_t want = poolNow().biggest;
+        void* p = nullptr;
+        while (want >= 8 && !(p = lv_malloc(want))) want -= std::max<size_t>(want / 16, 4);   // a block's size class may be below its size
+        if (!p) break;
+        taken.push_back(p);
+    }
+    lv_free(keep);
+    return taken;
+}
+void givePool(std::vector<void*>& taken) {
+    for (void* p : taken) lv_free(p);
+    taken.clear();
+}
+// Makes the pool short for every screen: `above` bytes more than the floor
+// are free while the short-pool notice is shown. (A screen is built after
+// the one before it was deleted, so the pool is taken in two steps: first
+// with a small screen shown, until the large one `big` no longer fits and
+// gives the notice, then the rest with the notice shown.)
+bool makePoolShort(Simulator& sim, Screen big, size_t above, std::vector<void*>& taken) {
+    taken = takePool(kUiPoolFloor + above);
+    sim.ui().goNow(big);
+    if (!sim.ui().poolShort()) return false;
+    const std::vector<void*> more = takePool(kUiPoolFloor + above);
+    taken.insert(taken.end(), more.begin(), more.end());
+    return true;
+}
+const char* kPoolNotice = "Not enough display memory";
+}  // namespace
+
+// The crash of REQ-CRASH-20261206-002: the Jobs screen made a row (a button
+// and three labels, about 1,180 bytes of the device's pool) for every saved
+// job, and with 19 jobs LVGL had nothing left to draw the screen with. Now
+// three jobs to a page: with the store full (64) the screen has the widgets
+// and the pool use it has with four jobs, every job is on exactly one page,
+// a row's menu acts on that row's job, and a page that no longer exists
+// gives way to the last one.
+TEST(sim_pool_jobs_list_is_paged_and_does_not_grow_with_the_number_of_jobs) {
+    Simulator sim(poolOptions("pool_jobs"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+    std::vector<std::string> ids;
+    for (int i = 0; i < kJobsPerPage + 1; i++) ids.push_back(storeNamedJob(app, numbered("Saved job", i)));
+    ui.goNow(Screen::Jobs);
+    sim.step(200);
+    CHECK_EQ(jobRows(sim).size(), static_cast<size_t>(kJobsPerPage));          // a full page and the page control
+    CHECK(screenHas(sim, "1 / 2"));
+    const int widgetsFew = widgetsShown(sim);
+    const size_t usedFew = poolNow().used;
+    while (app.library().jobs().size() < kMaxJobs) {
+        ids.push_back(storeNamedJob(app, numbered("Saved job", static_cast<int>(ids.size()))));
+        REQUIRE(!ids.back().empty());
+    }
+    ui.goNow(Screen::Jobs);
+    sim.step(200);
+    CHECK(!ui.poolShort());
+    const int pages = (static_cast<int>(kMaxJobs) + kJobsPerPage - 1) / kJobsPerPage;
+    CHECK_EQ(jobRows(sim).size(), static_cast<size_t>(kJobsPerPage));
+    CHECK(screenHas(sim, "1 / " + std::to_string(pages)));
+    CHECK_EQ(widgetsShown(sim), widgetsFew);                                   // 64 jobs: not one widget more than with 4
+    const PoolFigures full = poolNow();
+    printf("    jobs screen: %d widgets, pool used %zu with 4 jobs, %zu with %zu jobs (free %zu, in one piece %zu)\n", widgetsFew, usedFew, full.used,
+           static_cast<size_t>(kMaxJobs), full.free, full.biggest);
+    CHECK(full.used <= usedFew + 64);                                          // a digit more in "1 / 22" and in the count
+    // Every job is on exactly one page, in the store's order.
+    std::vector<std::string> seen;
+    for (int p = 0; p < pages; p++) {
+        CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)));
+        const std::vector<std::string> rows = jobRows(sim);
+        CHECK_EQ(rows.size(), static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1)));
+        seen.insert(seen.end(), rows.begin(), rows.end());
+        CHECK(widgetsShown(sim) <= widgetsFew);
+        sim.click(kJobsNext.x, kJobsNext.y);                                   // on the last page: disabled, nothing happens
+        sim.step(100);
+    }
+    CHECK_EQ(ui.jobsPage(), pages - 1);
+    REQUIRE(seen.size() == kMaxJobs);
+    for (size_t i = 0; i < seen.size(); i++) CHECK_EQ(seen[i], app.library().jobs()[i].name);
+    // Back to the second page; its second row's menu loads that row's job.
+    for (int p = pages - 1; p > 1; p--) {
+        sim.click(kJobsPrev.x, kJobsPrev.y);
+        sim.step(100);
+    }
+    CHECK_EQ(ui.jobsPage(), 1);
+    const std::string wantId = app.library().jobs()[static_cast<size_t>(kJobsPerPage + 1)].id;
+    const std::string wantName = app.library().jobs()[static_cast<size_t>(kJobsPerPage + 1)].name;
+    CHECK_EQ(jobRows(sim)[1], wantName);
+    sim.click(kJobRow[1].x, kJobRow[1].y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    CHECK(has(labelTexts(topLayer(sim)), wantName));                           // the menu's title is the job
+    CHECK_EQ(menuChoices(sim).size(), static_cast<size_t>(2));                 // Load, Delete: no page control
+    sim.click(kMenuRow[0].x, kMenuRow[0].y);                                   // Load
+    sim.step(200);
+    CHECK(!ui.modalOpen());
+    CHECK(ui.current() == Screen::Prepare);
+    REQUIRE(app.hasCurrentJob());
+    CHECK_EQ(app.currentJob().id, wantId);
+    // Delete the only job of the last page: asked first, then gone, and the last page is now the one before.
+    ui.goNow(Screen::Jobs);
+    sim.step(100);
+    for (int p = ui.jobsPage(); p < pages - 1; p++) {
+        sim.click(kJobsNext.x, kJobsNext.y);
+        sim.step(100);
+    }
+    REQUIRE(jobRows(sim).size() == 1);
+    const std::string lastId = app.library().jobs().back().id;
+    sim.click(kJobRow[0].x, kJobRow[0].y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    sim.click(kMenuRow[1].x, kMenuRow[1].y);                                   // Delete
+    sim.step(100);
+    REQUIRE(ui.modalOpen());                                                   // the question, not the menu
+    CHECK(has(labelTexts(topLayer(sim)), "Delete job?"));
+    CHECK(app.library().findJob(lastId) != nullptr);                           // nothing is deleted before the answer
+    sim.click(kConfirmOk.x, kConfirmOk.y);
+    sim.step(200);
+    CHECK(!ui.modalOpen());
+    CHECK(app.library().findJob(lastId) == nullptr);
+    CHECK_EQ(app.library().jobs().size(), static_cast<size_t>(kMaxJobs - 1));
+    CHECK_EQ(ui.jobsPage(), pages - 2);
+    CHECK_EQ(jobRows(sim).size(), static_cast<size_t>(kJobsPerPage));
+    CHECK(screenHas(sim, std::to_string(pages - 1) + " / " + std::to_string(pages - 1)));
+    removeHostTree(sim.options().dataDir);
+}
+
+// A menu made a button for every choice: the conversion profile menu (10
+// built-in profiles and up to 24 of the user's, about 610 bytes of the
+// device's pool each) ran the pool out over the Convert screen at about 22
+// choices. Now four choices to a page. Every choice is on exactly one page,
+// a tap picks the choice it shows, and a choice that opens a dialog (rename,
+// delete) gets its dialog: the menu is gone before the choice is carried out.
+TEST(sim_pool_menus_are_paged_and_pick_the_right_entry_on_every_page) {
+    Simulator sim(poolOptions("pool_menus"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+    REQUIRE(!app.library().artworks().empty());
+    REQUIRE_OK(app.selectArtwork(app.library().artworks().front().id));
+    for (int i = 0; i < 24; i++) {                                             // the user's profiles, to the store's limit
+        ConversionSettings p = app.workspace().settings;
+        p.name = numbered("My own profile number", i);
+        REQUIRE_OK(app.settingsStore().saveProfile(p));
+    }
+    std::vector<std::string> names;
+    for (const auto& p : app.settingsStore().allProfiles()) names.push_back(p.name);
+    REQUIRE(names.size() > 30);
+    const int pages = (static_cast<int>(names.size()) + kMenuPerPage - 1) / kMenuPerPage;
+    ui.goNow(Screen::Convert);
+    sim.step(200);
+    const PoolFigures screen = poolNow();
+    const int screenWidgets = widgetsShown(sim);
+    sim.click(kConvertProfile.x, kConvertProfile.y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    CHECK(!ui.poolShort());
+    const int menuWidgets = widgetsShown(sim) - screenWidgets;
+    const size_t menuUsed = poolNow().used - screen.used;
+    printf("    profile menu of %zu choices over the Convert screen: %d widgets, %zu bytes of the pool (free in one piece %zu)\n", names.size(), menuWidgets,
+           menuUsed, poolNow().biggest);
+    // backdrop, box, title, close (2), four choices (8), page control (5)
+    CHECK_EQ(menuWidgets, 5 + 2 * kMenuPerPage + 5);
+    std::vector<std::string> seen;
+    for (int p = 0; p < pages; p++) {
+        CHECK(has(labelTexts(topLayer(sim)), std::to_string(p + 1) + " / " + std::to_string(pages)));
+        const std::vector<std::string> shown = menuChoices(sim);
+        CHECK(shown.size() <= static_cast<size_t>(kMenuPerPage));
+        seen.insert(seen.end(), shown.begin(), shown.end());
+        CHECK(widgetsShown(sim) - screenWidgets <= menuWidgets);
+        CHECK(poolNow().used - screen.used <= menuUsed + 64);                  // no page costs more than the first
+        if (p < pages - 1) {
+            sim.click(kMenuNext.x, kMenuNext.y);
+            sim.step(100);
+            REQUIRE(ui.modalOpen());
+        }
+    }
+    REQUIRE(seen.size() == names.size());
+    for (size_t i = 0; i < names.size(); i++) CHECK_EQ(seen[i], names[i]);
+    // The last page's last choice, then (menu opened again, at its first page) the third page's second.
+    const size_t lastRow = (names.size() - 1) % kMenuPerPage;
+    sim.click(kMenuRow[lastRow].x, kMenuRow[lastRow].y);
+    sim.step(200);
+    CHECK(!ui.modalOpen());
+    CHECK_EQ(app.workspace().settings.name, names.back());
+    sim.click(kConvertProfile.x, kConvertProfile.y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    CHECK_EQ(menuChoices(sim)[0], names[0]);
+    for (int p = 0; p < 2; p++) {
+        sim.click(kMenuNext.x, kMenuNext.y);
+        sim.step(100);
+    }
+    sim.click(kMenuPrev.x, kMenuPrev.y);                                       // and one back: the second page
+    sim.step(100);
+    CHECK_EQ(menuChoices(sim)[0], names[static_cast<size_t>(kMenuPerPage)]);
+    sim.click(kMenuNext.x, kMenuNext.y);
+    sim.step(100);
+    sim.click(kMenuRow[1].x, kMenuRow[1].y);
+    sim.step(200);
+    CHECK(!ui.modalOpen());
+    CHECK_EQ(app.workspace().settings.name, names[static_cast<size_t>(2 * kMenuPerPage + 1)]);
+    // The handlers made for a dialog go with it: turning pages does not pile them up on the heap.
+    // (Counted through the pool: the screen below is as it was.)
+    CHECK(poolNow().used <= screen.used + 64);
+    // A choice that opens a dialog. The artwork's menu: Rename, Duplicate,
+    // Reprocess, Save as New Version | Delete (and Load Saved Job with a job).
+    ui.goNow(Screen::Main);
+    sim.step(100);
+    sim.click(kMainArtwork.x, kMainArtwork.y);
+    sim.step(100);
+    sim.click(kBrowserFirst.x, kBrowserFirst.y);
+    sim.step(100);
+    REQUIRE(ui.current() == Screen::Detail);
+    const size_t artworks = app.library().artworks().size();
+    sim.click(kDetailMore.x, kDetailMore.y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    CHECK_EQ(menuChoices(sim).size(), static_cast<size_t>(kMenuPerPage));
+    CHECK_EQ(menuChoices(sim)[0], std::string("Rename"));
+    sim.click(kMenuRow[0].x, kMenuRow[0].y);                                   // Rename: the keyboard
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    std::vector<lv_obj_t*> keyboards;
+    collect(topLayer(sim), &lv_keyboard_class, keyboards);
+    CHECK_EQ(keyboards.size(), static_cast<size_t>(1));
+    CHECK(has(labelTexts(topLayer(sim)), "Rename artwork"));
+    lv_obj_send_event(keyboards[0], LV_EVENT_CANCEL, nullptr);                 // the keyboard's close key
+    sim.step(100);
+    CHECK(!ui.modalOpen());
+    sim.click(kDetailMore.x, kDetailMore.y);
+    sim.step(100);
+    sim.click(kMenuNext.x, kMenuNext.y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    CHECK_EQ(menuChoices(sim)[0], std::string("Delete"));
+    sim.click(kMenuRow[0].x, kMenuRow[0].y);
+    sim.step(100);
+    REQUIRE(ui.modalOpen());
+    CHECK(has(labelTexts(topLayer(sim)), "Delete artwork?"));
+    CHECK_EQ(app.library().artworks().size(), artworks);
+    sim.click(kConfirmOk.x, kConfirmOk.y);
+    sim.step(200);
+    CHECK(!ui.modalOpen());
+    CHECK_EQ(app.library().artworks().size(), artworks - 1);
+    removeHostTree(sim.options().dataDir);
+}
+
+// With every store at its limit (64 artworks, 64 jobs, 24 user profiles, a
+// gallery on the card, names of the longest length) every screen, every page
+// of its lists and every menu, dialog and keyboard over it is built and
+// drawn: none shows the short-pool notice, none has more than 64 widgets. In
+// the device-pool build each also leaves the floor free in one piece once it
+// is built, and the pool's high-water mark over the whole walk stays 2 KB
+// below its size; the figures printed there are the board's.
+TEST(sim_pool_every_screen_with_full_stores_keeps_the_floor_free) {
+    SimOptions o = headless("pool_full", 0);                                   // with Wi-Fi: the phone screen and its code
+    o.workbench = false;
+    o.cardDir = scratchDir("pool-full-card");
+    {
+        PosixFileSystem card(o.cardDir);
+        writeTestGallery(card);
+    }
+    Simulator sim(o);
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+    const std::string png = encodePng(photoImage(160, 120));
+    for (int i = 0; app.library().artworks().size() < kMaxArtworks && i < 200; i++) {
+        ArtworkMeta meta;
+        REQUIRE_OK(app.importArtwork(reinterpret_cast<const uint8_t*>(png.data()), png.size(), numbered("A picture with a name of forty letters", i), meta));
+    }
+    REQUIRE(app.library().artworks().size() == kMaxArtworks);
+    while (app.library().jobs().size() < kMaxJobs - 1)
+        REQUIRE(!storeNamedJob(app, numbered("Saved job with a name of forty letter", static_cast<int>(app.library().jobs().size()))).empty());
+    REQUIRE_OK(app.selectArtwork(app.library().artworks().front().id));
+    for (int i = 0; i < 24; i++) {
+        ConversionSettings p = app.workspace().settings;
+        p.name = numbered("A profile with a name of forty letter", i);
+        REQUIRE_OK(app.settingsStore().saveProfile(p));
+    }
+    REQUIRE_OK(app.startProcessing(true));                                     // a preview and a path: the Convert and Prepare screens at their fullest
+    settle(sim);
+    REQUIRE_OK(app.saveJob("The job that is drawn, forty letters long"));        // the 64th job, and the current one
+    REQUIRE(app.library().jobs().size() == kMaxJobs);
+    for (int i = 0; i < 12; i++) app.log().log(LogLevel::Warn, "test", std::string(150, 'm'));   // the log page's nine longest entries
+
+    struct Row {
+        std::string what;
+        int widgets;
+        PoolFigures built;
+    };
+    std::vector<Row> rows;
+    size_t lowestTotal = SIZE_MAX;
+    auto measure = [&](const std::string& what) {
+        CHECK(!ui.poolShort());
+        if (ui.poolShort()) printf("    %s: the pool was too short\n", what.c_str());
+        const Row r{what, widgetsShown(sim), poolNow()};
+        sim.step(200);                                                         // drawn
+        lowestTotal = std::min(lowestTotal, r.built.total);
+        if (r.widgets > 64) sot_test::fail(__FILE__, __LINE__, what + ": " + std::to_string(r.widgets) + " widgets");
+#if defined(SOT_LVGL_DEVICE_POOL)
+        if (r.built.biggest < kUiPoolFloor) sot_test::fail(__FILE__, __LINE__, what + ": " + std::to_string(r.built.biggest) + " bytes free in one piece");
+#endif
+        rows.push_back(r);
+    };
+    auto closeDialog = [&] {
+        ui.goNow(ui.current());                                                // a rebuild deletes the dialog
+        sim.step(50);
+    };
+    for (int s = 0; s < static_cast<int>(Screen::Count); s++) {
+        const Screen screen = static_cast<Screen>(s);
+        if (screen == Screen::Detail) continue;                                // below, with its picture
+        ui.setListPage(0);
+        ui.goNow(screen);
+        measure(screenName(screen));
+        if (screen == Screen::Params || screen == Screen::Diagnostics)
+            for (int p = 1; p < ui.listPageCount(); p++) {
+                ui.setListPage(p);
+                ui.goNow(screen);
+                measure(std::string(screenName(screen)) + " page " + std::to_string(p + 1));
+            }
+    }
+    for (int c = 0; c < 8; c++) {
+        ui.setSettingsCategory(c);
+        ui.goNow(Screen::SettingsPage);
+        const int pages = ui.listPageCount();
+        for (int p = 0; p < pages; p++) {
+            ui.setListPage(p);
+            ui.goNow(Screen::SettingsPage);
+            measure("settings " + std::to_string(c) + " page " + std::to_string(p + 1));
+        }
+    }
+    for (int w = 0; w < 8; w++) {
+        ui.setWizardStep(w);
+        ui.goNow(Screen::Wizard);
+        measure("wizard step " + std::to_string(w + 1));
+    }
+    ui.setWizardStep(0);
+    // Dialogs over the fullest screens they are opened from.
+    ui.goNow(Screen::Convert);
+    sim.step(100);
+    sim.click(kConvertProfile.x, kConvertProfile.y);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("convert + profile menu");
+    closeDialog();
+    ui.setListPage(0);
+    ui.goNow(Screen::Params);
+    sim.step(100);
+    sim.click(kParamsSave.x, kParamsSave.y);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("params + keyboard");
+    closeDialog();
+    ui.goNow(Screen::Jobs);
+    sim.step(100);
+    sim.click(kJobRow[0].x, kJobRow[0].y);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("jobs + job menu");
+    sim.click(kMenuRow[1].x, kMenuRow[1].y);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("jobs + delete question");
+    closeDialog();
+    ui.goNow(Screen::Main);
+    sim.step(50);
+    sim.click(kMainArtwork.x, kMainArtwork.y);
+    sim.step(100);
+    measure("browser, six of 64");
+    sim.click(kBrowserFirst.x, kBrowserFirst.y);
+    sim.step(100);
+    CHECK(ui.current() == Screen::Detail);
+    measure("detail");
+    sim.click(kDetailMore.x, kDetailMore.y);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("detail + artwork menu");
+    closeDialog();
+    // The simple mode: its picture, the gallery's lists and one picture, the question of the gear.
+    ui.goNow(Screen::KioskPicture);
+    sim.step(2500);                                                            // the stored picture, once the heap is quiet
+    measure("kiosk picture, stored picture");
+    sim.hold(kKGear.x, kKGear.y, kUnlockHoldMs + 300);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("kiosk picture + full mode question");
+    closeDialog();
+    sim.click(kKGallery.x, kKGallery.y);
+    sim.step(100);
+    CHECK(ui.current() == Screen::KioskGallery);
+    measure("kiosk gallery, subjects");
+    sim.click(kKCategory[0].x, kKCategory[0].y);
+    sim.step(100);
+    measure("kiosk gallery, four pictures");
+    sim.click(kKTile[0].x, kKTile[0].y);
+    sim.step(100);
+    measure("kiosk gallery, one picture");
+    // A drawing that runs: both drawing screens and their stop questions.
+    ui.goNow(Screen::Main);
+    sim.step(100);
+    REQUIRE_OK(app.setOrigin(kTouchController));
+    REQUIRE_OK(app.startDrawing(kTouchController));
+    ui.goNow(Screen::Drawing);
+    measure("drawing, running");
+    sim.click(kDrawingStop.x, kDrawingStop.y);
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("drawing + stop question");
+    closeDialog();
+    ui.goNow(Screen::KioskDrawing);
+    measure("kiosk drawing, running");
+    sim.click(kKRight.x, kKRight.y);                                           // Stop
+    sim.step(50);
+    CHECK(ui.modalOpen());
+    measure("kiosk drawing + stop question");
+    closeDialog();
+    CHECK(app.jobState() == JobState::Running);
+    REQUIRE_OK(app.stopDrawing());
+    ui.goNow(Screen::Main);
+    sim.step(100);
+
+    const PoolFigures end = poolNow();
+    size_t leastFree = SIZE_MAX;
+    std::string fullest;
+    for (const Row& r : rows) {
+        printf("    %-36s %2d widgets  used %6zu  free %6zu  in one piece %6zu\n", r.what.c_str(), r.widgets, r.built.used, r.built.free, r.built.biggest);
+        if (r.built.biggest < leastFree) {
+            leastFree = r.built.biggest;
+            fullest = r.what;
+        }
+    }
+    printf("    %zu states; fullest: %s (%zu bytes free in one piece); high-water mark %zu of %zu (pointers of %zu bytes, LV_MEM_SIZE %u)\n", rows.size(),
+           fullest.c_str(), leastFree, end.maxUsed, lowestTotal, sizeof(void*), static_cast<unsigned>(LV_MEM_SIZE));
+    CHECK(rows.size() >= 50);
+#if defined(SOT_LVGL_DEVICE_POOL)
+    CHECK(leastFree >= kUiPoolFloor);
+    CHECK(end.maxUsed + 2048 <= lowestTotal);                                  // drawing included, the pool never came within 2 KB of full
+#endif
+    removeHostTree(o.dataDir);
+    removeHostTree(o.cardDir);
+}
+
+// The guard: a pool that is short for any reason gives a notice with a way
+// back, not a restart. The pool is taken away with blocks of the test's own.
+TEST(sim_pool_short_gives_a_notice_instead_of_a_restart) {
+    std::vector<void*> taken;
+    std::vector<lv_obj_t*> buttons;
+    lv_area_t a;
+    {
+    Simulator sim(poolOptions("pool_short"));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+    for (int i = 0; i < 2; i++) REQUIRE(!storeNamedJob(app, numbered("Saved job", i)).empty());
+    ui.goNow(Screen::Main);
+    sim.step(100);
+    CHECK(!ui.poolShort());
+    CHECK(!screenHas(sim, kPoolNotice));
+    const uint32_t warnings = app.log().warningCount();
+    // A little more than the floor is free: no screen fits, every one gives the notice and is drawn.
+    ui.goNow(Screen::Import);                                                  // a small screen
+    REQUIRE(makePoolShort(sim, Screen::Params, 300, taken));
+    sim.step(60);
+    const PoolFigures shortPool = poolNow();
+    printf("    pool made short: %zu bytes free, %zu in one piece, with the notice shown (%d widgets)\n", shortPool.free, shortPool.biggest, widgetsShown(sim));
+    for (int s = 0; s < static_cast<int>(Screen::Count); s++) {
+        ui.goNow(static_cast<Screen>(s));
+        if (!ui.poolShort()) sot_test::fail(__FILE__, __LINE__, std::string("no notice on ") + screenName(static_cast<Screen>(s)));
+        CHECK(ui.current() == static_cast<Screen>(s));
+        sim.step(60);
+    }
+    CHECK(screenHas(sim, kPoolNotice));
+    CHECK(app.log().warningCount() > warnings);                                // the lack is logged
+    CHECK(widgetsShown(sim) <= 6);
+    // The notice's button goes back; with the pool still short the screen it goes back to gives the notice too.
+    ui.goNow(Screen::Main);
+    ui.goNow(Screen::Jobs);
+    sim.step(60);
+    REQUIRE(ui.poolShort());
+    collect(ui.rootObject(), &lv_button_class, buttons);
+    REQUIRE(buttons.size() == 1);
+    lv_obj_get_coords(buttons[0], &a);
+    sim.click((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    sim.step(100);
+    CHECK(ui.current() == Screen::Main);
+    CHECK(ui.poolShort());
+    // The pool is back: the screen is.
+    givePool(taken);
+    ui.goNow(Screen::Jobs);
+    sim.step(100);
+    CHECK(!ui.poolShort());
+    CHECK(!screenHas(sim, kPoolNotice));
+    CHECK_EQ(jobRows(sim).size(), static_cast<size_t>(2));
+    // A dialog that does not fit is not opened, and says so; the screen stays.
+    taken = takePool(kUiPoolFloor + 300);
+    sim.click(kJobRow[0].x, kJobRow[0].y);
+    sim.step(100);
+    CHECK(!ui.modalOpen());
+    CHECK(!ui.poolShort());
+    CHECK(has(labelTexts(topLayer(sim)), kPoolNotice));
+    CHECK_EQ(jobRows(sim).size(), static_cast<size_t>(2));
+    givePool(taken);
+    sim.step(6000);                                                            // the message has gone
+    sim.click(kJobRow[0].x, kJobRow[0].y);
+    sim.step(100);
+    CHECK(ui.modalOpen());
+    CHECK_EQ(menuChoices(sim).size(), static_cast<size_t>(2));
+    removeHostTree(sim.options().dataDir);
+    }
+
+    // The simple mode's notice has a target of the simple mode's size.
+    Simulator kiosk(poolOptions("pool_short_kiosk", false));
+    REQUIRE_OK(kiosk.start());
+    kiosk.step(100);
+    REQUIRE(kiosk.ui().current() == Screen::KioskPicture);
+    REQUIRE(makePoolShort(kiosk, Screen::KioskStart, 300, taken));
+    kiosk.ui().goNow(Screen::KioskStyle);
+    kiosk.step(100);
+    CHECK(kiosk.ui().poolShort());
+    CHECK(screenHas(kiosk, kPoolNotice));
+    checkGeometry(kiosk, "pool-short notice");
+    givePool(taken);
+    buttons.clear();
+    collect(kiosk.ui().rootObject(), &lv_button_class, buttons);
+    REQUIRE(buttons.size() == 1);
+    lv_obj_get_coords(buttons[0], &a);
+    kiosk.click((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    kiosk.step(200);
+    CHECK(kiosk.ui().current() == Screen::KioskPicture);                       // back to the simple mode's first screen
+    CHECK(!kiosk.ui().poolShort());
+    removeHostTree(kiosk.options().dataDir);
+}
+
+// The guard only sees the widgets that are made through it. A bare LVGL
+// create call in the interface's sources would make a widget the floor does
+// not count: there are seven, all in ui.cpp, and they are the ones that must
+// not be checked (the root screen, made once at the start; the message over
+// the screen, two; the short-pool notice, four).
+TEST(sim_pool_every_widget_is_made_through_the_guard) {
+    const char* files[] = {"ui.cpp", "ui_work.cpp", "ui_settings.cpp", "ui_kiosk.cpp", "ui_touchcal.cpp"};
+    for (const char* file : files) {
+        std::string text;
+        REQUIRE(readHostFile(std::string(SOT_SOURCE_DIR) + "/ui/cyd/" + file, text));
+        int bare = 0, guarded = 0;
+        size_t lineStart = 0;
+        while (lineStart < text.size()) {
+            size_t lineEnd = text.find('\n', lineStart);
+            if (lineEnd == std::string::npos) lineEnd = text.size();
+            const std::string line = text.substr(lineStart, lineEnd - lineStart);
+            lineStart = lineEnd + 1;
+            const size_t create = line.find("_create(");
+            if (create == std::string::npos || line.find("lv_") == std::string::npos) continue;
+            const size_t comment = line.find("//");
+            if (comment != std::string::npos && comment < create) continue;
+            bare++;
+        }
+        for (size_t at = text.find("uiNew("); at != std::string::npos; at = text.find("uiNew(", at + 1)) guarded++;
+        const int allowed = std::string(file) == "ui.cpp" ? 7 : 0;
+        if (bare != allowed)
+            sot_test::fail(__FILE__, __LINE__, std::string(file) + ": " + std::to_string(bare) + " bare lv_..._create calls, " + std::to_string(allowed) +
+                                                   " expected (make widgets with uiNew or the helpers of Ui)");
+        CHECK(guarded > 0);
+    }
+}

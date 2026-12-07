@@ -1,0 +1,36 @@
+Device-pool build (32-bit, LV_MEM_SIZE 28672), whole simulator suite, with the fix:
+FAIL sim_standalone_workflow_by_touch_only (1.010s)
+FAIL sim_manual_go_to_origin_returns_to_the_origin (0.078s)
+FAIL sim_shape_is_drawn_around_the_stylus_from_the_manual_screen (0.077s)
+FAIL sim_manual_arrows_move_while_held_and_stop_on_release (0.073s)
+FAIL sim_machine_settings_edit_the_edge_safe_zone (0.041s)
+FAIL net_conflicting_browser_commands_over_http (0.045s)
+43 test(s), 6 failed
+
+The same with the simulator's workbench switched off in a scratch copy of the tests (before the fifth sim_pool_ test was added):
+    test_simulator.cpp:436: CHECK(sim.workbenchScreenshot(sim.options().dataDir + "/bench.png"))
+FAIL sim_virtual_surface_shows_connecting_lines_and_can_be_erased (0.088s)
+--
+
+42 test(s), 1 failed
+
+Isolated tree (git archive of 88ac385 plus only this request's files), 64-bit:
+sot_unit_tests: 257 test(s), 1 failed
+    test_memory.cpp:1058: REQUIRE(preview.create(168, 120, 0xC9))
+FAIL memory_line_drawings_go_through_an_access_point_cycle (5.466s)
+sot_integration_tests: 96 test(s), 0 failed
+sot_simulator_tests: 43 test(s), 0 failed
+sot_image_regression: 4 test(s), 0 failed
+sot_unit_tests, second run: 257 test(s), 1 failed; the failing case alone: PASS (twice)
+(sot_unit_tests is built from tests/unit, core, the desktop platform and the test support: none of its sources and none of the 15,177 header dependencies ninja records for them is under ui/cyd or LVGL. This request's files are not in that binary.)
+tests/web/e2e.mjs against the isolated tree's simulator: 28 PASS, 0 FAIL
+
+Shared tree, private build build/crash002-debug, after REQ-CHAT-20261206-006 took its unit test back out:
+sot_unit_tests: 257 test(s), 0 failed
+tests/web/e2e.mjs against build/crash002-debug/sketch-o-tron-sim: 28 PASS, 0 FAIL
+
+sketch-o-tron-sim screenshots, build/debug of 17:39 (before the change) against build/crash002-debug: 79 pictures, jobs.png differs; kiosk-6-phone-joined, kiosk-6-phone-waiting and wizard-4-wifi-on differ between two runs of one binary too (the simulator's port).
+
+The device-pool runs above were repeated after the last change of the sources (20:10, build/crash002-pool32 rebuilt): sim_pool_ 5 of 5 pass with the same figures, the whole simulator suite 43 test(s), 6 failed (the same six), and the two probe logs (host32-after-jobs-by-count.log, host32-after-every-screen-19-jobs-31-pictures.log) came out byte for byte the same.
+
+The t2 run before the linked one, 20261206T194305-3336611: FAIL. sot_unit 258 cases, 1 failed: join_rule_the_gallerys_own_line_art_is_one_line_inside_the_margin_in_10_to_25_minutes (tests/unit/test_join_rule.cpp:527, a case of REQ-CHAT-20261206-006 whose SVG files were not in the tree yet; its owner took it out again). sot_simulator STALE (examples/gallery/line_art/landmarks.py of that request newer than the test binary). The other seven jobs passed.

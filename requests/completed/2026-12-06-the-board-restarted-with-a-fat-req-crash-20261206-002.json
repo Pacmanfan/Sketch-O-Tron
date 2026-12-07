@@ -1,0 +1,116 @@
+{
+  "request_id": "REQ-CRASH-20261206-002",
+  "source": "crash",
+  "type": "CRASH",
+  "priority": "HIGH",
+  "created": "2026-12-06T18:54:18-05:00",
+  "created_utc": "2026-12-06T23:54:18+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The board restarted with a fatal error when the full mode's Jobs screen was shown. Firmware b8bb25d on the real ESP32-2432S028R, 2026-12-06, during the coordinator's run of tmp/memtest/audit167.py (step 11: console command 'screen N' for every screen, then 'lvmem'). After 'screen 8' (reply 'screen jobs') the board printed 'Guru Meditation Error: Core 1 panic'ed (StoreProhibited). Exception was unhandled.' and restarted (rst:0xc SW_CPU_RESET). 19 jobs and 31 pictures were stored on the card. Backtrace (first 9 frames, the log cut the rest): 0x40244e22 0x400dcfab 0x400f9373 0x40243395 0x400d5ab2 0x400d5b4a 0x400d9eba 0x400da1e7 0x400d9f85, decoded against the b8bb25d build: lv_memcpy (lv_string_builtin.c:105) <- lv_draw_label (lv_draw_label.c:96) <- lv_label_event draw_main (lv_label.c:835) <- lv_obj_event_base <- event_send_core <- lv_obj_send_event <- lv_obj_redraw (lv_refr.c:116) <- refr_obj <- lv_obj_redraw. lv_draw_label.c:96 copies the label's draw descriptor into memory from lv_malloc without checking it, so this is LVGL's 28 KB pool running out while the Jobs screen is drawn. Before it, lvmem showed max_used 15,552 of about 26,600 (free 11,272 at the lowest, on the Params screen); the screens before and after it (browser, detail, convert, params, prepare, manual, drawing, import, settings and all simple-mode screens) did not crash. The system heap was fine: free 87,332, largest 57,332, failed allocations 0. Expected: the Jobs screen opens with any number of stored jobs (up to the limit) without exhausting the LVGL pool, and no screen can crash the device when the pool is short. Not yet reproduced a second time: the owner was using the board afterwards.",
+  "file": "requests/inbox/2026-12-06-the-board-restarted-with-a-fat-req-crash-20261206-002.md",
+  "attachments": [
+    "tmp/crash-jobs/audit167-b8bb25d.log",
+    "tmp/crash-jobs/backtrace-decoded.txt"
+  ],
+  "context": "",
+  "text_sha256": "e56efaf888a4084abe812800eea02f16f2448420a9de91e3380095787112b910",
+  "classification": {
+    "proposed_type": "CRASH",
+    "proposed_source": "override",
+    "normalized_type": "CRASH",
+    "heuristic_type": "CRASH",
+    "final_type": "CRASH",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "reported fatal runtime failure: Backtrace, fatal error",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "CRASH",
+        "where": "head",
+        "phrase": "fatal error",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The board restarted with a fatal error when the full mode's Jobs screen was shown."
+      },
+      {
+        "category": "CRASH",
+        "where": "head",
+        "phrase": "Backtrace",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Backtrace (first 9 frames, the log cut the rest): 0x40244e22 0x400dcfab 0x400f9373 0x40243395 0x400d5ab2 0x400d5b4a 0x400d9eba 0x400da1e7 0x400d9f85, decoded against the b8bb25d build: lv_memcpy (lv_s"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 2,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 4,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000125"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-07T01:16:33.338862+00:00",
+    "by": "agent-dev-20261206185616-dcb10d",
+    "gates": [
+      {
+        "work": "WORK-000125",
+        "at": "2026-12-07T01:16:28.573721+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "821a061dd257f651e2221161bd90b4c6ec418e4ba446c16d7125e19666dbd89b",
+        "test_runs": [
+          "20261206T200357-3556445"
+        ]
+      }
+    ]
+  }
+}

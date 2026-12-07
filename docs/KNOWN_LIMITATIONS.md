@@ -25,6 +25,17 @@
   has joined, and LVGL's pool (`lvmem`) with the join code shown. The codes of names longer than 24 characters (a narrower quiet
   zone, or modules of 2 px for the longest) have not been read by a camera
   either.
+* **The Jobs screen and the paged menus on the board** (SOT-UI-017,
+  REQ-CRASH-20261206-002). The board restarted on the Jobs screen with 19
+  saved jobs. The cause was found and the fix checked on a 32-bit host
+  build with the device's pool, which gave the board's `lvmem` figures
+  within 72 bytes before the fix and stopped in the board's call chain; the
+  fixed firmware has not run on the board. Not yet done there: `screen 8`
+  and `lvmem` with 19 or more jobs (expected about 15.99 KB free without a
+  current job, at any number of jobs), the page control and a job's menu by
+  touch, the conversion profile menu with many profiles, and the time a
+  screen takes to appear with the pool check before each widget
+  (`docs/PERFORMANCE.md`).
 * **The ST7789 build** (`cyd-st7789`) compiles but has not run on hardware.
   The ST7789 code path itself runs on the capacitive board.
 * **Windows/macOS** builds of the simulator were not attempted.
@@ -380,6 +391,14 @@ Measured figures are in `docs/PERFORMANCE.md`.
   outline density is 60; the "converted image" preview then shows the tone
   image rather than the edges that are drawn. The path preview is always the
   real path.
+* **LVGL's pool is guarded, not LVGL** (SOT-UI-017, ADR-000224). LVGL 9.2
+  does not check its own allocations when it draws. The interface keeps 4
+  KB of the pool free and shows a notice instead of a screen, menu or
+  dialog that would not leave them; LVGL itself is unchanged. The bytes are
+  checked only in the device-pool build, which is run by hand
+  (`docs/BUILD_AND_TEST.md`): the tests of `scripts/run_tests.py` catch a
+  list that grows with the stores and a state of more than 64 widgets, not
+  a screen that has simply become too large for the device.
 * **Control sessions** prevent accidental competing commands; they are not
   security. A browser can force a takeover, and an idle session keeps
   control until another one takes it.

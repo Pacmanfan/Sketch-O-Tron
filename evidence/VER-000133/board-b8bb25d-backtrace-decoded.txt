@@ -1,0 +1,14 @@
+0x40244e22: lv_memcpy at build/pio-libdeps/cyd-i2c100/lvgl/src/stdlib/builtin/lv_string_builtin.c:105
+ (inlined by) lv_memcpy at build/pio-libdeps/cyd-i2c100/lvgl/src/stdlib/builtin/lv_string_builtin.c:56
+0x400dcfab: lv_draw_label at build/pio-libdeps/cyd-i2c100/lvgl/src/draw/lv_draw_label.c:96
+ (inlined by) lv_draw_label at build/pio-libdeps/cyd-i2c100/lvgl/src/draw/lv_draw_label.c:82
+0x400f9373: draw_main at build/pio-libdeps/cyd-i2c100/lvgl/src/widgets/label/lv_label.c:835
+ (inlined by) lv_label_event at build/pio-libdeps/cyd-i2c100/lvgl/src/widgets/label/lv_label.c:768
+ (inlined by) lv_label_event at build/pio-libdeps/cyd-i2c100/lvgl/src/widgets/label/lv_label.c:719
+0x40243395: lv_obj_event_base at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_obj_event.c:89
+0x400d5ab2: event_send_core at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_obj_event.c:364
+0x400d5b4a: lv_obj_send_event at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_obj_event.c:67
+0x400d9eba: lv_obj_redraw at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_refr.c:116
+0x400da1e7: refr_obj at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_refr.c:1032
+ (inlined by) refr_obj at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_refr.c:1015
+0x400d9f85: lv_obj_redraw at build/pio-libdeps/cyd-i2c100/lvgl/src/core/lv_refr.c:167

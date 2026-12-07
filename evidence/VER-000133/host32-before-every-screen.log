@@ -1,0 +1,69 @@
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 0, artworks 31 (library had 4)
+stored: 0 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+0 main                 objects 35
+  built                lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+  drawn                lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+1 browser              objects 40
+  built                lvmem total 26060 free 13252 used 12808 biggest 13200 max_used 12808 frag 1%
+  drawn                lvmem total 26060 free 13252 used 12808 biggest 13200 max_used 15672 frag 1%
+2 detail               objects 11
+  built                lvmem total 26924 free 21424 used 5500 biggest 21372 max_used 15672 frag 1%
+  drawn                lvmem total 26924 free 21424 used 5500 biggest 21372 max_used 15672 frag 1%
+3 convert              objects 13
+  built                lvmem total 26860 free 20820 used 6040 biggest 20768 max_used 15672 frag 1%
+  drawn                lvmem total 26860 free 20820 used 6040 biggest 20768 max_used 15672 frag 1%
+4 params               objects 48
+  built                lvmem total 25844 free 11320 used 14524 biggest 11268 max_used 15672 frag 1%
+  drawn                lvmem total 25844 free 11320 used 14524 biggest 11268 max_used 15672 frag 1%
+5 prepare              objects 15
+  built                lvmem total 26796 free 20244 used 6552 biggest 20192 max_used 15672 frag 1%
+  drawn                lvmem total 26796 free 20244 used 6552 biggest 20192 max_used 15672 frag 1%
+6 manual               objects 41
+  built                lvmem total 25960 free 12596 used 13364 biggest 12548 max_used 15672 frag 1%
+  drawn                lvmem total 25960 free 12596 used 13364 biggest 12548 max_used 15672 frag 1%
+7 drawing              objects 22
+  built                lvmem total 26628 free 18572 used 8056 biggest 18476 max_used 15672 frag 1%
+  drawn                lvmem total 26628 free 18572 used 8056 biggest 18476 max_used 15672 frag 1%
+8 jobs                 objects 14
+  built                lvmem total 26852 free 20676 used 6176 biggest 20624 max_used 15672 frag 1%
+  drawn                lvmem total 26852 free 20676 used 6176 biggest 20624 max_used 15672 frag 1%
+9 import               objects 15
+  built                lvmem total 26812 free 20216 used 6596 biggest 20164 max_used 15672 frag 1%
+  drawn                lvmem total 26812 free 20216 used 6596 biggest 20164 max_used 15672 frag 1%
+10 settings            objects 34
+  built                lvmem total 26244 free 15068 used 11176 biggest 15016 max_used 15672 frag 1%
+  drawn                lvmem total 26244 free 15068 used 11176 biggest 15016 max_used 15672 frag 1%
+11 settings_page       objects 42
+  built                lvmem total 26036 free 13028 used 13008 biggest 12976 max_used 15672 frag 1%
+  drawn                lvmem total 26036 free 13028 used 13008 biggest 12976 max_used 15672 frag 1%
+12 diagnostics         objects 30
+  built                lvmem total 26420 free 16568 used 9852 biggest 16516 max_used 15672 frag 1%
+  drawn                lvmem total 26420 free 16568 used 9852 biggest 16516 max_used 15672 frag 1%
+13 wizard              objects 12
+  built                lvmem total 26900 free 21060 used 5840 biggest 21008 max_used 15672 frag 1%
+  drawn                lvmem total 26900 free 21060 used 5840 biggest 21008 max_used 15672 frag 1%
+14 kiosk_picture       objects 21
+  built                lvmem total 26612 free 18456 used 8156 biggest 18424 max_used 15672 frag 1%
+  drawn                lvmem total 26612 free 18456 used 8156 biggest 18424 max_used 15672 frag 1%
+15 kiosk_phone         objects 16
+  built                lvmem total 26776 free 19976 used 6800 biggest 19944 max_used 15672 frag 1%
+  drawn                lvmem total 26776 free 19976 used 6800 biggest 19944 max_used 15672 frag 1%
+16 kiosk_gallery       objects 13
+  built                lvmem total 26864 free 20732 used 6132 biggest 20700 max_used 15672 frag 1%
+  drawn                lvmem total 26864 free 20732 used 6132 biggest 20700 max_used 15672 frag 1%
+17 kiosk_style         objects 12
+  built                lvmem total 26888 free 21060 used 5828 biggest 21028 max_used 15672 frag 1%
+  drawn                lvmem total 26888 free 21060 used 5828 biggest 21028 max_used 15672 frag 1%
+18 kiosk_draw          objects 12
+  built                lvmem total 26888 free 21060 used 5828 biggest 21028 max_used 15672 frag 1%
+  drawn                lvmem total 26888 free 21060 used 5828 biggest 21028 max_used 15672 frag 1%
+19 kiosk_start         objects 28
+  built                lvmem total 26400 free 16496 used 9904 biggest 16464 max_used 15672 frag 1%
+  drawn                lvmem total 26400 free 16496 used 9904 biggest 16464 max_used 15672 frag 1%
+20 kiosk_drawing       objects 15
+  built                lvmem total 26812 free 20264 used 6548 biggest 20232 max_used 15672 frag 1%
+  drawn                lvmem total 26812 free 20264 used 6548 biggest 20232 max_used 15672 frag 1%
+21 shapes              objects 36
+  built                lvmem total 26172 free 14336 used 11836 biggest 14284 max_used 15672 frag 1%
+  drawn                lvmem total 26172 free 14336 used 11836 biggest 14284 max_used 15672 frag 1%

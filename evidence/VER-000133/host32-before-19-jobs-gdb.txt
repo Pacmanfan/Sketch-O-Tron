@@ -1,0 +1,49 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[Detaching after vfork from child process 3093548]
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 19, artworks 31 (library had 4)
+stored: 19 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+8 jobs                 objects 90
+  built                lvmem total 24724 free 356 used 24368 biggest 304 max_used 24368 frag 15%
+
+Program received signal SIGSEGV, Segmentation fault.
+0x082262f8 in lv_memcpy (dst=dst@entry=0x0, src=src@entry=0xffffc09c, len=<optimized out>, len@entry=96) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/stdlib/builtin/lv_string_builtin.c:104
+104	        _REPEAT8(_COPY(d32, s32))
+#0  0x082262f8 in lv_memcpy (dst=dst@entry=0x0, src=src@entry=0xffffc09c, len=<optimized out>, len@entry=96) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/stdlib/builtin/lv_string_builtin.c:104
+#1  0x0822638a in lv_memcpy (dst=0x0, src=0xffffc09c, len=96) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/stdlib/builtin/lv_string_builtin.c:62
+#2  0x0820fbec in lv_draw_label (coords=0xffffc07c, dsc=0xffffc09c, layer=0x842b5c0 <work_mem_int+2304>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/draw/lv_draw_label.c:96
+#3  lv_draw_label (layer=0x842b5c0 <work_mem_int+2304>, dsc=0xffffc09c, coords=0xffffc07c) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/draw/lv_draw_label.c:82
+#4  0x0823389c in draw_main (e=0xffffc170) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/widgets/label/lv_label.c:835
+#5  lv_label_event (class_p=0x8427200 <lv_label_class>, e=0xffffc170) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/widgets/label/lv_label.c:768
+#6  lv_label_event (class_p=0x8427200 <lv_label_class>, e=0xffffc170) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/widgets/label/lv_label.c:719
+#7  0x081fcda2 in lv_obj_event_base (class_p=0x0, e=0xffffc170) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_obj_event.c:89
+#8  0x081fce4b in event_send_core (e=0xffffc170) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_obj_event.c:364
+#9  0x081fcf43 in lv_obj_send_event (obj=0xffffc0bc, event_code=4294951100, param=0x20) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_obj_event.c:67
+#10 0x08208de3 in lv_obj_redraw (layer=0x842b5c0 <work_mem_int+2304>, obj=0x842c1a8 <work_mem_int+5352>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:116
+#11 0x082093dd in refr_obj (layer=layer@entry=0x842b5c0 <work_mem_int+2304>, obj=obj@entry=0x842c1a8 <work_mem_int+5352>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1032
+#12 0x08208eed in refr_obj (obj=0x842c1a8 <work_mem_int+5352>, layer=<optimized out>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1017
+#13 lv_obj_redraw (layer=0x842b5c0 <work_mem_int+2304>, obj=0x842c020 <work_mem_int+4960>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:167
+#14 0x082093dd in refr_obj (layer=layer@entry=0x842b5c0 <work_mem_int+2304>, obj=obj@entry=0x842c020 <work_mem_int+4960>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1032
+#15 0x08208eed in refr_obj (obj=0x842c020 <work_mem_int+4960>, layer=<optimized out>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1017
+#16 lv_obj_redraw (layer=0x842b5c0 <work_mem_int+2304>, obj=0x842bf34 <work_mem_int+4724>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:167
+#17 0x082093dd in refr_obj (layer=layer@entry=0x842b5c0 <work_mem_int+2304>, obj=obj@entry=0x842bf34 <work_mem_int+4724>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1032
+#18 0x08208eed in refr_obj (obj=0x842bf34 <work_mem_int+4724>, layer=<optimized out>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1017
+#19 lv_obj_redraw (layer=0x842b5c0 <work_mem_int+2304>, obj=0x842be64 <work_mem_int+4516>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:167
+#20 0x082093dd in refr_obj (layer=layer@entry=0x842b5c0 <work_mem_int+2304>, obj=obj@entry=0x842be64 <work_mem_int+4516>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:1032
+#21 0x08209add in refr_obj (obj=0x842be64 <work_mem_int+4516>, layer=0x842b5c0 <work_mem_int+2304>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:856
+#22 refr_obj_and_children (layer=layer@entry=0x842b5c0 <work_mem_int+2304>, top_obj=<optimized out>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:820
+#23 0x08209c3b in refr_area_part (layer=layer@entry=0x842b5c0 <work_mem_int+2304>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:753
+#24 0x0820ab23 in refr_area (area_p=<optimized out>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:647
+#25 refr_invalid_areas () at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:586
+#26 lv_display_refr_timer (tmr=0x842b610 <work_mem_int+2384>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/core/lv_refr.c:398
+#27 0x0822417a in lv_timer_exec (timer=0x842b610 <work_mem_int+2384>) at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/misc/lv_timer.c:326
+#28 lv_timer_handler () at /home/dev/Sketch-O-Tron/build/debug/_deps/lvgl-src/src/misc/lv_timer.c:107
+#29 0x08050339 in sot::Simulator::pump (this=0xffffce64, elapsedMs=1) at /home/dev/Sketch-O-Tron/simulator/src/simulator.cpp:278
+#30 0x0805040b in sot::Simulator::step (this=0xffffce64, ms=200) at /home/dev/Sketch-O-Tron/simulator/src/simulator.cpp:290
+#31 0x0804bbe2 in main (argc=5, argv=0xffffd294) at /home/dev/Sketch-O-Tron/tmp/req-crash-jobs/probe.cpp:98

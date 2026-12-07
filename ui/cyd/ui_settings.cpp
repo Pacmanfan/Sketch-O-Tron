@@ -25,7 +25,7 @@ std::string num(double v, const char* unit = "") {
 }
 
 lv_obj_t* makeList(lv_obj_t* parent) {
-    lv_obj_t* list = lv_obj_create(parent);
+    lv_obj_t* list = uiNew(lv_obj_create, parent);
     lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(list, 0, 0);
     lv_obj_set_style_pad_all(list, 0, 0);
@@ -289,7 +289,7 @@ void Ui::buildDiagnostics() {
             snprintf(head, sizeof(head), "%.1fs %s", static_cast<double>(e.timeMs) / 1000.0, e.level == LogLevel::Error ? "ERR " : e.level == LogLevel::Warn ? "WRN " : "");
             text += head + e.message + "\n";
         }
-        lv_obj_t* log = lv_label_create(list);
+        lv_obj_t* log = uiNew(lv_label_create, list, static_cast<uint32_t>(text.size()));   // nine entries: up to 1.6 KB
         lv_obj_set_pos(log, 2, 0);
         lv_obj_set_size(log, 304, 172);
         lv_label_set_long_mode(log, LV_LABEL_LONG_WRAP);
@@ -312,7 +312,7 @@ void Ui::buildWizard() {
     snprintf(title, sizeof(title), "%d/8  %s", step + 1, titles[step]);
     header(title, false);
     lv_obj_t* c = content();
-    lv_obj_t* text = lv_label_create(c);
+    lv_obj_t* text = uiNew(lv_label_create, c);
     lv_obj_set_pos(text, 10, 8);
     lv_obj_set_width(text, 300);
     lv_label_set_long_mode(text, LV_LABEL_LONG_WRAP);

@@ -1,0 +1,29 @@
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 3, artworks 31 (library had 4)
+stored: 3 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+8 jobs                 objects 26
+  built                lvmem total 26516 free 17508 used 9008 biggest 17456 max_used 12036 frag 1%
+  drawn                lvmem total 26516 free 17508 used 9008 biggest 17456 max_used 12036 frag 1%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 17, artworks 31 (library had 4)
+stored: 17 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+8 jobs                 objects 82
+  built                lvmem total 24948 free 2504 used 22444 biggest 2452 max_used 22444 frag 3%
+  drawn                lvmem total 24948 free 2504 used 22444 biggest 2452 max_used 23040 frag 3%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 18, artworks 31 (library had 4)
+stored: 18 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+8 jobs                 objects 86
+  built                lvmem total 24836 free 1432 used 23404 biggest 1380 max_used 23404 frag 4%
+  drawn                lvmem total 24836 free 1432 used 23404 biggest 1380 max_used 24000 frag 4%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 19, artworks 31 (library had 4)
+stored: 19 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+7 drawing              objects 22
+  built                lvmem total 26628 free 18572 used 8056 biggest 18476 max_used 12036 frag 1%
+  drawn                lvmem total 26628 free 18572 used 8056 biggest 18476 max_used 12036 frag 1%
+8 jobs                 objects 90
+  built                lvmem total 24724 free 356 used 24368 biggest 304 max_used 24368 frag 15%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 20, artworks 31 (library had 4)
+stored: 20 jobs, 31 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%

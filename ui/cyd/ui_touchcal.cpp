@@ -22,7 +22,7 @@ const uint64_t kTargetTimeoutMs = 20000;
 const uint64_t kConfirmTimeoutMs = 10000;
 
 lv_obj_t* bar(lv_obj_t* parent, int x, int y, int w, int h) {
-    lv_obj_t* o = lv_obj_create(parent);
+    lv_obj_t* o = uiNew(lv_obj_create, parent);
     lv_obj_remove_style_all(o);
     lv_obj_set_style_bg_color(o, lv_color_hex(kAccent), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
@@ -51,10 +51,23 @@ void Ui::startTouchCalibration() {
     calibrationShow();
 }
 
-// Draws the overlay for the current step.
+// Draws the overlay for the current step. With LVGL's pool too short for it
+// (SOT-UI-017) the calibration ends and the calibration in use stays.
 void Ui::calibrationShow() {
-    if (modal_) lv_obj_delete(modal_);
-    modal_ = lv_obj_create(lv_display_get_layer_top(display_));
+    deleteModal();
+    try {
+        calibrationOverlay();
+    } catch (const UiPoolShort&) {
+        if (calStep_ >= 4) calibrator_->applyCalibration(appliedCal_);   // the one being tried out is given up
+        app_.log().logf(LogLevel::Warn, "ui", "display memory short: %u bytes free in one piece, the touch calibration was ended",
+                        static_cast<unsigned>(uiPoolFree()));
+        calibrationEnd("Not enough display memory - the calibration was not changed", kWarn);
+    }
+}
+
+void Ui::calibrationOverlay() {
+    modalHandlers_ = handlers_.size();   // its button's handler goes with it (deleteModal)
+    modal_ = uiNew(lv_obj_create, lv_display_get_layer_top(display_));
     lv_obj_remove_style_all(modal_);
     lv_obj_set_style_bg_color(modal_, lv_color_hex(kBg), 0);
     lv_obj_set_style_bg_opa(modal_, LV_OPA_COVER, 0);
@@ -91,10 +104,7 @@ void Ui::calibrationShow() {
 void Ui::calibrationEnd(const std::string& message, uint32_t color) {
     calStep_ = -1;
     calKeep_ = false;
-    if (modal_) {
-        lv_obj_delete(modal_);
-        modal_ = nullptr;
-    }
+    deleteModal();
     toast(message, color);
     rebuild();
 }

@@ -22,7 +22,9 @@ target_include_directories(sot_lvgl SYSTEM PUBLIC ${lvgl_SOURCE_DIR} ${lvgl_SOUR
 target_include_directories(sot_lvgl PUBLIC ${CMAKE_SOURCE_DIR}/ui/cyd)
 target_compile_definitions(sot_lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE SOT_DESKTOP=1)
 target_compile_options(sot_lvgl PRIVATE -w -O2)
-find_package(X11)
+if(NOT SOT_DEVICE_POOL)   # the device-pool build is headless: no 32-bit X11 is asked for
+  find_package(X11)
+endif()
 if(X11_FOUND)
   target_compile_definitions(sot_lvgl PUBLIC SOT_HAVE_X11=1)
   target_link_libraries(sot_lvgl PUBLIC ${X11_LIBRARIES})

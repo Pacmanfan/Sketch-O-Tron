@@ -1,0 +1,43 @@
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 3, artworks 6 (library had 4)
+stored: 3 jobs, 6 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+profiles: 34
+convert + profile menu: screen objects 34
+  screen drawn         lvmem total 26220 free 14868 used 11352 biggest 14816 max_used 12036 frag 1%
+LVGL assertion failed
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 3, artworks 6 (library had 4)
+stored: 3 jobs, 6 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+profiles: 34
+convert + algorithm menu: screen objects 34
+  screen drawn         lvmem total 26220 free 14868 used 11352 biggest 14816 max_used 12036 frag 1%
+  modal 1, top layer objects 23
+  modal built          lvmem total 25556 free 8584 used 16972 biggest 8584 max_used 17460 frag 0%
+  modal drawn          lvmem total 25556 free 8584 used 16972 biggest 8584 max_used 17460 frag 0%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 3, artworks 6 (library had 4)
+stored: 3 jobs, 6 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+profiles: 34
+convert + style menu: screen objects 34
+  screen drawn         lvmem total 26220 free 14868 used 11352 biggest 14816 max_used 12036 frag 1%
+  modal 1, top layer objects 9
+  modal built          lvmem total 26004 free 12720 used 13284 biggest 12720 max_used 13772 frag 0%
+  modal drawn          lvmem total 26004 free 12720 used 13284 biggest 12720 max_used 13772 frag 0%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 3, artworks 6 (library had 4)
+stored: 3 jobs, 6 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+profiles: 34
+params + keyboard: screen objects 48
+  screen drawn         lvmem total 25844 free 11320 used 14524 biggest 11268 max_used 15120 frag 1%
+  modal 1, top layer objects 6
+  modal built          lvmem total 25700 free 9104 used 16596 biggest 9024 max_used 17256 frag 1%
+  modal drawn          lvmem total 25700 free 9104 used 16596 biggest 9024 max_used 17256 frag 1%
+pointer 4 bytes, LV_MEM_SIZE 28672, jobs 3, artworks 6 (library had 4)
+stored: 3 jobs, 6 artworks
+start                  lvmem total 26252 free 15060 used 11192 biggest 15008 max_used 12036 frag 1%
+profiles: 34
+jobs + job menu: screen objects 26
+  screen drawn         lvmem total 26516 free 17508 used 9008 biggest 17456 max_used 12036 frag 1%
+  modal 1, top layer objects 11
+  modal built          lvmem total 26236 free 14768 used 11468 biggest 14768 max_used 12064 frag 0%
+  modal drawn          lvmem total 26236 free 14768 used 11468 biggest 14768 max_used 12064 frag 0%

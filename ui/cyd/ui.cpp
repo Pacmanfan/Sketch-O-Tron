@@ -40,6 +40,22 @@ std::string dateText(int64_t t) {
 }
 }  // namespace
 
+// ---- LVGL's pool (SOT-UI-017, ADR-000224) ----------------------------------
+// A screen that does not fit is unwound with an exception (UiPoolShort).
+#if !defined(__cpp_exceptions) && !defined(__EXCEPTIONS)
+#error "ui/cyd needs C++ exceptions (-fexceptions): the pool guard unwinds a half-built screen with one"
+#endif
+
+uint32_t uiPoolFree() {
+    lv_mem_monitor_t m;
+    lv_mem_monitor(&m);
+    return static_cast<uint32_t>(m.free_biggest_size);
+}
+
+void uiPoolGuard(uint32_t more) {
+    if (uiPoolFree() < kUiPoolFloor + more) throw UiPoolShort();
+}
+
 const char* screenName(Screen s) {
     static const char* names[] = {"main", "browser", "detail", "convert", "params", "prepare", "manual", "drawing",
                                   "jobs", "import", "settings", "settings_page", "diagnostics", "wizard",
@@ -77,10 +93,14 @@ void Ui::begin(lv_display_t* display) {
 
 void Ui::eventTrampoline(lv_event_t* e) {
     Fn* fn = static_cast<Fn*>(lv_event_get_user_data(e));
-    // LVGL is C code: nothing may propagate through it.
-    SOT_GUARD_BEGIN
-    if (fn && *fn) (*fn)();
-    SOT_GUARD_END((void)0)
+    // LVGL is C code: nothing may propagate through it. UiPoolShort is
+    // caught where widgets are made (build, the dialogs, the calibration
+    // overlay); this is the last line, for a handler that makes one itself.
+    try {
+        if (fn && *fn) (*fn)();
+    } catch (const std::bad_alloc&) {
+    } catch (const UiPoolShort&) {
+    }
 }
 
 void Ui::onEvent(lv_obj_t* obj, lv_event_code_t code, Fn fn) {
@@ -99,7 +119,7 @@ void Ui::setDisabled(lv_obj_t* obj, bool disabled) {
 }
 
 lv_obj_t* Ui::label(lv_obj_t* parent, const std::string& text, int x, int y, int w, const lv_font_t* font, uint32_t color) {
-    lv_obj_t* l = lv_label_create(parent);
+    lv_obj_t* l = uiNew(lv_label_create, parent);
     lv_label_set_text(l, text.c_str());
     lv_obj_set_pos(l, x, y);
     if (w > 0) {
@@ -113,7 +133,7 @@ lv_obj_t* Ui::label(lv_obj_t* parent, const std::string& text, int x, int y, int
 }
 
 lv_obj_t* Ui::panel(lv_obj_t* parent, int x, int y, int w, int h) {
-    lv_obj_t* p = lv_obj_create(parent);
+    lv_obj_t* p = uiNew(lv_obj_create, parent);
     plain(p, kPanel);
     lv_obj_set_style_radius(p, 6, 0);
     lv_obj_set_pos(p, x, y);
@@ -123,7 +143,7 @@ lv_obj_t* Ui::panel(lv_obj_t* parent, int x, int y, int w, int h) {
 
 // kind: 0 secondary, 1 primary (amber), 2 destructive, 3 quiet
 lv_obj_t* Ui::button(lv_obj_t* parent, const char* text, int x, int y, int w, int h, Fn fn, int kind) {
-    lv_obj_t* b = lv_button_create(parent);
+    lv_obj_t* b = uiNew(lv_button_create, parent);
     lv_obj_set_pos(b, x, y);
     lv_obj_set_size(b, w, h);
     const uint32_t bg = kind == 1 ? kAccent : kind == 2 ? kError : kind == 3 ? kPanel : kPanelHi;
@@ -134,7 +154,7 @@ lv_obj_t* Ui::button(lv_obj_t* parent, const char* text, int x, int y, int w, in
     lv_obj_set_style_border_width(b, 0, 0);
     lv_obj_set_style_pad_all(b, 2, 0);
     lv_obj_set_style_text_color(b, col(kind == 1 ? 0x1A1205 : kText), 0);
-    lv_obj_t* l = lv_label_create(b);
+    lv_obj_t* l = uiNew(lv_label_create, b);
     lv_label_set_text(l, text);
     lv_obj_set_width(l, w - 6);
     lv_obj_set_height(l, lv_font_get_line_height(&lv_font_montserrat_14));
@@ -154,7 +174,7 @@ lv_obj_t* Ui::grayImage(lv_obj_t* parent, GrayImage* img, lv_image_dsc_t* dsc, i
     dsc->header.stride = static_cast<uint32_t>(img->width());
     dsc->data = img->data();
     dsc->data_size = static_cast<uint32_t>(img->size());
-    lv_obj_t* o = lv_image_create(parent);
+    lv_obj_t* o = uiNew(lv_image_create, parent);
     lv_image_set_src(o, dsc);
     lv_obj_set_pos(o, x, y);
     lv_obj_set_size(o, img->width() * scalePercent / 100, img->height() * scalePercent / 100);
@@ -163,7 +183,7 @@ lv_obj_t* Ui::grayImage(lv_obj_t* parent, GrayImage* img, lv_image_dsc_t* dsc, i
 }
 
 lv_obj_t* Ui::header(const char* title, bool withBack) {
-    lv_obj_t* bar = lv_obj_create(root_);
+    lv_obj_t* bar = uiNew(lv_obj_create, root_);
     plain(bar, kPanel);
     lv_obj_set_pos(bar, 0, 0);
     lv_obj_set_size(bar, kW, kHeader);
@@ -176,7 +196,7 @@ lv_obj_t* Ui::header(const char* title, bool withBack) {
     lv_obj_t* t = label(bar, title, tx, 4, kW - 100 - tx - 2, &lv_font_montserrat_16, withBack ? kText : kAccent);
     (void)t;
     // Status indicators: Wi-Fi, position validity, machine state.
-    statusIcons_ = lv_obj_create(bar);
+    statusIcons_ = uiNew(lv_obj_create, bar);
     plain(statusIcons_, kPanel);
     lv_obj_set_pos(statusIcons_, kW - 100, 0);
     lv_obj_set_size(statusIcons_, 100, kHeader);
@@ -187,16 +207,21 @@ lv_obj_t* Ui::header(const char* title, bool withBack) {
 }
 
 lv_obj_t* Ui::content() {
-    body_ = lv_obj_create(root_);
+    body_ = uiNew(lv_obj_create, root_);
     plain(body_, kBg);
     lv_obj_set_pos(body_, 0, kHeader);
     lv_obj_set_size(body_, kW, kH - kHeader);
     return body_;
 }
 
+// A notice over the screen. It is made inside the floor (a screen leaves
+// kUiPoolFloor free for it and for drawing), so it is not checked against
+// the floor; with less than its own need free it is not shown.
 void Ui::toast(const std::string& text, uint32_t color) {
     lv_obj_t* top = lv_display_get_layer_top(display_);
     if (toast_) lv_obj_delete(toast_);
+    toast_ = nullptr;
+    if (uiPoolFree() < 1024 + text.size()) return;
     toast_ = lv_obj_create(top);
     plain(toast_, 0x0E0F11);
     lv_obj_set_style_radius(toast_, 6, 0);
@@ -231,7 +256,7 @@ void Ui::closeModal() { pendingCloseModal_ = true; }
 
 namespace {
 lv_obj_t* modalBackdrop(lv_display_t* d) {
-    lv_obj_t* m = lv_obj_create(lv_display_get_layer_top(d));
+    lv_obj_t* m = uiNew(lv_obj_create, lv_display_get_layer_top(d));
     plain(m, 0x000000);
     lv_obj_set_style_bg_opa(m, LV_OPA_70, 0);
     lv_obj_set_size(m, kW, kH);
@@ -242,69 +267,135 @@ lv_obj_t* modalBackdrop(lv_display_t* d) {
 }
 }  // namespace
 
-void Ui::confirm(const std::string& title, const std::string& message, const char* okText, Fn onOk) {
-    if (modal_) return;
+// A dialog's widgets hang below modal_; the handlers made for it are the
+// ones after modalHandlers_ (nothing else makes handlers while a dialog is
+// open), so they are dropped with it: opening dialogs and turning a menu's
+// pages does not pile handlers up on the heap until the screen is left.
+void Ui::openModal() {
+    modalHandlers_ = handlers_.size();
     modal_ = modalBackdrop(display_);
-    // Large buttons (46 and 48 px tall, 154 px wide), as the simple mode requires (SOT-UI-014).
-    lv_obj_t* box = panel(modal_, 0, 30, 320, 180);
-    label(box, title, 12, 10, 296, &lv_font_montserrat_16, kAccent);
-    lv_obj_t* msg = lv_label_create(box);
-    lv_obj_set_pos(msg, 12, 38);
-    lv_obj_set_size(msg, 296, 70);
-    lv_label_set_long_mode(msg, LV_LABEL_LONG_DOT);
-    lv_obj_set_style_text_font(msg, &lv_font_montserrat_14, 0);
-    lv_label_set_text(msg, message.c_str());
-    button(box, "Cancel", 4, 122, 154, 46, [this] { closeModal(); });
-    lv_obj_t* ok = button(box, okText, 162, 120, 154, 48, [this, onOk] {
-        closeModal();
-        if (onOk) onOk();
-    }, 2);
-    lv_obj_add_flag(ok, LV_OBJ_FLAG_USER_1);
 }
 
+void Ui::deleteModal() {
+    if (!modal_) return;
+    lv_obj_delete(modal_);
+    modal_ = nullptr;
+    if (handlers_.size() > modalHandlers_) handlers_.resize(modalHandlers_);
+}
+
+// The pool is too short for the dialog that was being made (SOT-UI-017):
+// what was made of it is deleted, and a message says why nothing opened.
+void Ui::modalRefused() {
+    deleteModal();
+    pendingMenuPick_ = pendingMenuPage_ = -1;
+    menuPick_ = nullptr;
+    menuItems_.clear();
+    app_.log().logf(LogLevel::Warn, "ui", "display memory short: %u bytes free in one piece, a dialog over '%s' was not opened", static_cast<unsigned>(uiPoolFree()),
+                    screenName(current_));
+    toast("Not enough display memory to open this", kWarn);
+}
+
+void Ui::confirm(const std::string& title, const std::string& message, const char* okText, Fn onOk) {
+    if (modal_) return;
+    try {
+        openModal();
+        // Large buttons (46 and 48 px tall, 154 px wide), as the simple mode requires (SOT-UI-014).
+        lv_obj_t* box = panel(modal_, 0, 30, 320, 180);
+        label(box, title, 12, 10, 296, &lv_font_montserrat_16, kAccent);
+        lv_obj_t* msg = uiNew(lv_label_create, box);
+        lv_obj_set_pos(msg, 12, 38);
+        lv_obj_set_size(msg, 296, 70);
+        lv_label_set_long_mode(msg, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_text_font(msg, &lv_font_montserrat_14, 0);
+        lv_label_set_text(msg, message.c_str());
+        button(box, "Cancel", 4, 122, 154, 46, [this] { closeModal(); });
+        lv_obj_t* ok = button(box, okText, 162, 120, 154, 48, [this, onOk] {
+            closeModal();
+            if (onOk) onOk();
+        }, 2);
+        lv_obj_add_flag(ok, LV_OBJ_FLAG_USER_1);
+        uiPoolGuard();   // the floor is free once the dialog is made, as after a screen
+    } catch (const UiPoolShort&) {
+        modalRefused();
+    }
+}
+
+// A menu: its choices kMenuPerPage at a time, with a page control when there
+// are more (SOT-UI-017; a button was made for every choice, and the 34
+// conversion profiles a full store has ran the pool out). A tap on a choice
+// or on the page control is carried out by tick(), after the tap's event:
+// the menu is deleted first, so a choice that opens a dialog of its own
+// (rename, delete) finds none open.
 void Ui::menu(const std::string& title, const std::vector<std::string>& items, std::function<void(int)> onPick) {
     if (modal_) return;
-    modal_ = modalBackdrop(display_);
-    lv_obj_t* box = panel(modal_, 40, 10, 240, 220);
-    label(box, title, 10, 8, 180, &lv_font_montserrat_16, kAccent);
-    button(box, LV_SYMBOL_CLOSE, 198, 2, 40, 30, [this] { closeModal(); }, 3);
-    lv_obj_t* list = lv_obj_create(box);
-    plain(list, kPanel);
-    lv_obj_set_pos(list, 8, 36);
-    lv_obj_set_size(list, 224, 178);
-    lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_scroll_dir(list, LV_DIR_VER);
-    for (size_t i = 0; i < items.size(); i++) {
-        const int idx = static_cast<int>(i);
-        button(list, items[i].c_str(), 0, idx * 40, 216, 36, [this, onPick, idx] {
-            closeModal();
-            if (onPick) onPick(idx);
-        });
+    menuTitle_ = title;
+    menuItems_ = items;
+    menuPick_ = std::move(onPick);
+    menuPage_ = 0;
+    pendingMenuPick_ = pendingMenuPage_ = -1;
+    buildMenu();
+}
+
+void Ui::buildMenu() {
+    const int n = static_cast<int>(menuItems_.size());
+    const int pages = std::max(1, (n + kMenuPerPage - 1) / kMenuPerPage);
+    menuPage_ = clampT(menuPage_, 0, pages - 1);
+    try {
+        openModal();
+        lv_obj_t* box = panel(modal_, 40, 4, 240, 232);
+        label(box, menuTitle_, 10, 8, 180, &lv_font_montserrat_16, kAccent);
+        button(box, LV_SYMBOL_CLOSE, 198, 2, 40, 30, [this] { closeModal(); }, 3);
+        for (int i = 0; i < kMenuPerPage; i++) {
+            const int idx = menuPage_ * kMenuPerPage + i;
+            if (idx >= n) break;
+            button(box, menuItems_[static_cast<size_t>(idx)].c_str(), 8, 36 + i * 40, 216, 36, [this, idx] { pendingMenuPick_ = idx; });
+        }
+        if (pages > 1) pager(box, 55, 196, menuPage_, pages, [this](int p) { pendingMenuPage_ = p; });
+        uiPoolGuard();
+    } catch (const UiPoolShort&) {
+        modalRefused();
     }
 }
 
 void Ui::textInput(const std::string& title, const std::string& initial, std::function<void(const std::string&)> onDone) {
     if (modal_) return;
-    modal_ = modalBackdrop(display_);
-    lv_obj_set_style_bg_opa(modal_, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(modal_, col(kBg), 0);
-    label(modal_, title, 8, 4, 300, &lv_font_montserrat_14, kAccent);
-    lv_obj_t* ta = lv_textarea_create(modal_);
-    lv_obj_set_pos(ta, 6, 24);
-    lv_obj_set_size(ta, 308, 36);
-    lv_textarea_set_one_line(ta, true);
-    lv_textarea_set_max_length(ta, 40);
-    lv_textarea_set_text(ta, initial.c_str());
-    lv_obj_t* kb = lv_keyboard_create(modal_);
-    lv_obj_set_size(kb, kW, 172);
-    lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, 0);
-    lv_keyboard_set_textarea(kb, ta);
-    onEvent(kb, LV_EVENT_READY, [this, ta, onDone] {
-        std::string text = lv_textarea_get_text(ta);
-        closeModal();
-        if (onDone) onDone(text);
-    });
-    onEvent(kb, LV_EVENT_CANCEL, [this] { closeModal(); });
+    try {
+        openModal();
+        lv_obj_set_style_bg_opa(modal_, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(modal_, col(kBg), 0);
+        label(modal_, title, 8, 4, 300, &lv_font_montserrat_14, kAccent);
+        lv_obj_t* ta = uiNew(lv_textarea_create, modal_);
+        lv_obj_set_pos(ta, 6, 24);
+        lv_obj_set_size(ta, 308, 36);
+        lv_textarea_set_one_line(ta, true);
+        lv_textarea_set_max_length(ta, 40);
+        lv_textarea_set_text(ta, initial.c_str());
+        lv_obj_t* kb = uiNew(lv_keyboard_create, modal_);
+        lv_obj_set_size(kb, kW, 172);
+        lv_obj_align(kb, LV_ALIGN_BOTTOM_MID, 0, 0);
+        lv_keyboard_set_textarea(kb, ta);
+        onEvent(kb, LV_EVENT_READY, [this, ta, onDone] {
+            std::string text = lv_textarea_get_text(ta);
+            closeModal();
+            if (onDone) onDone(text);
+        });
+        onEvent(kb, LV_EVENT_CANCEL, [this] { closeModal(); });
+        uiPoolGuard();   // the keyboard is the largest single widget: checked once it is made
+    } catch (const UiPoolShort&) {
+        modalRefused();
+    }
+}
+
+// "< 2 / 5 >": the page control of every paged list and menu.
+void Ui::pager(lv_obj_t* parent, int x, int y, int page, int pages, std::function<void(int)> turn) {
+    lv_obj_t* prev = button(parent, LV_SYMBOL_LEFT, x, y, 40, 30, [turn, page] { turn(page - 1); });
+    char text[32];
+    snprintf(text, sizeof(text), "%d / %d", page + 1, pages);
+    lv_obj_t* l = label(parent, text, x + 42, y + 7, 46, &lv_font_montserrat_12, kMuted);
+    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_t* next = button(parent, LV_SYMBOL_RIGHT, x + 90, y, 40, 30, [turn, page] { turn(page + 1); });
+    setDisabled(prev, page <= 0);
+    setDisabled(next, page >= pages - 1);
 }
 
 void Ui::go(Screen s) { pending_ = s; }
@@ -327,13 +418,14 @@ void Ui::build() {
         kioskProblem_.clear();
         builtScreen_ = current_;
     }
-    if (modal_) {
-        lv_obj_delete(modal_);
-        modal_ = nullptr;
-    }
+    deleteModal();
+    pendingMenuPick_ = pendingMenuPage_ = -1;
+    menuPick_ = nullptr;
+    menuItems_.clear();
     holdEnd();   // a held arrow is about to be deleted: its release would never arrive
     lv_obj_clean(root_);
     handlers_.clear();
+    modalHandlers_ = 0;
     images_.clear();
     dscs_.clear();
     for (auto& l : live_) l = nullptr;
@@ -354,32 +446,98 @@ void Ui::build() {
     statusIcons_ = nullptr;
     body_ = nullptr;
     pendingRebuild_ = false;
-    switch (current_) {
-        case Screen::Main: buildMain(); break;
-        case Screen::Browser: buildBrowser(); break;
-        case Screen::Detail: buildDetail(); break;
-        case Screen::Convert: buildConvert(); break;
-        case Screen::Params: buildParams(); break;
-        case Screen::Prepare: buildPrepare(); break;
-        case Screen::Manual: buildManual(); break;
-        case Screen::Drawing: buildDrawing(); break;
-        case Screen::Jobs: buildJobs(); break;
-        case Screen::Import: buildImport(); break;
-        case Screen::Settings: buildSettings(); break;
-        case Screen::SettingsPage: buildSettingsPage(); break;
-        case Screen::Diagnostics: buildDiagnostics(); break;
-        case Screen::Wizard: buildWizard(); break;
-        case Screen::KioskPicture: buildKioskPicture(); break;
-        case Screen::KioskPhone: buildKioskPhone(); break;
-        case Screen::KioskGallery: buildKioskGallery(); break;
-        case Screen::KioskStyle: buildKioskStyle(); break;
-        case Screen::KioskDraw: buildKioskDraw(); break;
-        case Screen::KioskStart: buildKioskStart(); break;
-        case Screen::KioskDrawing: buildKioskDrawing(); break;
-        case Screen::Shapes: buildShapes(); break;
-        default: buildMain();
+    // The screen is made with the pool checked before each widget
+    // (uiPoolGuard, SOT-UI-017). A pool too short for it gives a notice in its
+    // place: LVGL would otherwise write through a null pointer, while the
+    // screen is made or, unchecked by anything, while it is drawn.
+    poolShort_ = false;
+    try {
+        switch (current_) {
+            case Screen::Main: buildMain(); break;
+            case Screen::Browser: buildBrowser(); break;
+            case Screen::Detail: buildDetail(); break;
+            case Screen::Convert: buildConvert(); break;
+            case Screen::Params: buildParams(); break;
+            case Screen::Prepare: buildPrepare(); break;
+            case Screen::Manual: buildManual(); break;
+            case Screen::Drawing: buildDrawing(); break;
+            case Screen::Jobs: buildJobs(); break;
+            case Screen::Import: buildImport(); break;
+            case Screen::Settings: buildSettings(); break;
+            case Screen::SettingsPage: buildSettingsPage(); break;
+            case Screen::Diagnostics: buildDiagnostics(); break;
+            case Screen::Wizard: buildWizard(); break;
+            case Screen::KioskPicture: buildKioskPicture(); break;
+            case Screen::KioskPhone: buildKioskPhone(); break;
+            case Screen::KioskGallery: buildKioskGallery(); break;
+            case Screen::KioskStyle: buildKioskStyle(); break;
+            case Screen::KioskDraw: buildKioskDraw(); break;
+            case Screen::KioskStart: buildKioskStart(); break;
+            case Screen::KioskDrawing: buildKioskDrawing(); break;
+            case Screen::Shapes: buildShapes(); break;
+            default: buildMain();
+        }
+        refreshLive();
+        uiPoolGuard();   // what the last widget and the live values took
+        poolShortLogged_ = Screen::Count;
+    } catch (const UiPoolShort&) {
+        buildPoolShort(uiPoolFree());
     }
-    refreshLive();
+}
+
+// The notice in place of a screen the pool is too short for: three widgets,
+// made without the check (they are what is shown when the check fails). The
+// button is the simple mode's size (SOT-UI-014). When not even these fit the
+// pool is beyond use: LVGL's failure handler restarts the device with its
+// message, which is what LVGL itself would do a moment later, less cleanly.
+void Ui::buildPoolShort(uint32_t freeBytes) {
+    lv_obj_clean(root_);
+    handlers_.clear();
+    modalHandlers_ = 0;
+    images_.clear();
+    dscs_.clear();
+    for (auto& l : live_) l = nullptr;
+    previewImg_ = nullptr;
+    statusIcons_ = nullptr;
+    body_ = nullptr;
+    holdButton_ = nullptr;
+    poolShort_ = true;
+    if (poolShortLogged_ != current_) {   // once per screen, not at every attempt to build it again
+        poolShortLogged_ = current_;
+        app_.log().logf(LogLevel::Warn, "ui", "display memory short: %u bytes free in one piece before screen '%s' was complete (at least %u must stay free)",
+                        static_cast<unsigned>(freeBytes), screenName(current_), static_cast<unsigned>(kUiPoolFloor));
+    }
+    if (uiPoolFree() < 2048) sot_lvgl_assert_failed();
+    lv_obj_t* title = lv_label_create(root_);
+    lv_obj_set_pos(title, 12, 20);
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(title, col(kWarn), 0);
+    lv_label_set_text(title, "Not enough display memory");
+    lv_obj_t* text = lv_label_create(root_);
+    lv_obj_set_pos(text, 12, 56);
+    lv_obj_set_size(text, 296, 110);
+    lv_label_set_long_mode(text, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(text, &lv_font_montserrat_14, 0);
+    lv_label_set_text(text, "This screen cannot be shown: the display's own memory is too full for it. Nothing is lost. Go back and open it again; "
+                            "if this stays, switch the device off and on.");
+    lv_obj_t* b = lv_button_create(root_);
+    lv_obj_set_pos(b, 83, 180);
+    lv_obj_set_size(b, 154, 48);
+    lv_obj_set_style_bg_color(b, col(kAccent), 0);
+    lv_obj_set_style_radius(b, 6, 0);
+    lv_obj_set_style_shadow_width(b, 0, 0);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_USER_1);
+    lv_obj_t* l = lv_label_create(b);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(l, col(0x1A1205), 0);
+    lv_label_set_text(l, LV_SYMBOL_LEFT " Back");
+    lv_obj_center(l);
+    // Back: the screen before this one; in the simple mode its first screen.
+    const bool kiosk = isKiosk(current_);
+    onClick(b, [this, kiosk] {
+        if (kiosk) go(kioskHome());
+        else back();
+    });
 }
 
 bool Ui::touchPressed() const {
@@ -392,10 +550,29 @@ void Ui::tick() {
     if (!root_) return;
     if (pendingCloseModal_) {
         pendingCloseModal_ = false;
-        if (modal_) {
-            lv_obj_delete(modal_);
-            modal_ = nullptr;
-        }
+        deleteModal();
+        pendingMenuPick_ = pendingMenuPage_ = -1;
+        menuPick_ = nullptr;   // a menu that was closed keeps nothing
+        menuItems_.clear();
+    }
+    // A menu's choice or page turn, after the tap's event: the menu is
+    // deleted first, then the choice is carried out (it may open a dialog of
+    // its own) or the other page is made.
+    if (pendingMenuPick_ >= 0 && modal_) {
+        const int pick = pendingMenuPick_;
+        pendingMenuPick_ = pendingMenuPage_ = -1;
+        deleteModal();
+        const std::function<void(int)> chosen = std::move(menuPick_);
+        menuPick_ = nullptr;
+        menuItems_.clear();
+        SOT_GUARD_BEGIN
+        if (chosen) chosen(pick);
+        SOT_GUARD_END(toast("Not enough memory", kError))
+    } else if (pendingMenuPage_ >= 0 && modal_) {
+        menuPage_ = pendingMenuPage_;
+        pendingMenuPage_ = -1;
+        deleteModal();
+        buildMenu();
     }
     if (pendingBack_) {
         pendingBack_ = false;
@@ -755,16 +932,21 @@ void Ui::buildJobs() {
         label(c, "No saved jobs yet. Prepare a drawing from the artwork library.", 10, 80, 300, &lv_font_montserrat_12, kMuted);
         return;
     }
-    lv_obj_t* list = lv_obj_create(c);
-    plain(list, kBg);
-    lv_obj_set_pos(list, 6, 62);
-    lv_obj_set_size(list, 308, 148);
-    lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_scroll_dir(list, LV_DIR_VER);
-    int row = 0;
-    for (const auto& j : jobs) {
+    // The saved jobs, kJobsPerPage to a page: only the page's rows are made, so
+    // the screen takes the same from LVGL's pool with 4 jobs and with 64
+    // (SOT-UI-017). A row is a button and three labels, about 1,180 bytes of
+    // the device's pool; one for every job in a scrolling list left nothing to
+    // draw the screen with at 19 jobs, and the board restarted
+    // (REQ-CRASH-20261206-002).
+    const int n = static_cast<int>(jobs.size());
+    const int pages = (n + kJobsPerPage - 1) / kJobsPerPage;
+    jobsPage_ = clampT(jobsPage_, 0, pages - 1);   // jobs were deleted: the last page that exists
+    for (int i = 0; i < kJobsPerPage; i++) {
+        const int idx = jobsPage_ * kJobsPerPage + i;
+        if (idx >= n) break;
+        const JobSummary& j = jobs[static_cast<size_t>(idx)];
         std::string id = j.id, name = j.name;
-        lv_obj_t* b = button(list, "", 0, row * 42, 300, 38, [this, id, name] {
+        lv_obj_t* b = button(c, "", 6, 62 + i * 39, 308, 36, [this, id, name] {
             menu(name, {"Load", "Delete"}, [this, id, name](int pick) {
                 if (pick == 0) {
                     Status st = app_.loadJob(id);
@@ -776,11 +958,14 @@ void Ui::buildJobs() {
             });
         });
         lv_obj_clean(b);
-        label(b, j.name, 6, 2, 180, &lv_font_montserrat_14);
-        label(b, std::to_string(j.pointCount ? j.pointCount - 1 : 0) + " moves, " + formatDuration(j.estimatedSeconds), 6, 19, 220, &lv_font_montserrat_12, kMuted);
-        label(b, j.style, 200, 4, 94, &lv_font_montserrat_12, kAccent);
-        row++;
+        label(b, j.name, 6, 0, 190, &lv_font_montserrat_14);
+        label(b, std::to_string(j.pointCount ? j.pointCount - 1 : 0) + " moves, " + formatDuration(j.estimatedSeconds), 6, 17, 220, &lv_font_montserrat_12, kMuted);
+        lv_obj_t* style = label(b, j.style, 204, 2, 94, &lv_font_montserrat_12, kAccent);
+        lv_obj_set_style_text_align(style, LV_TEXT_ALIGN_RIGHT, 0);
     }
+    if (pages > 1) pager(c, 6, 180, jobsPage_, pages, [this](int p) { jobsPage_ = p; rebuild(); });
+    lv_obj_t* count = label(c, std::to_string(n) + " of " + std::to_string(kMaxJobs) + " jobs", 150, 187, 164, &lv_font_montserrat_12, kMuted);
+    lv_obj_set_style_text_align(count, LV_TEXT_ALIGN_RIGHT, 0);
 }
 
 // ---- import ------------------------------------------------------------------------------------
@@ -789,7 +974,7 @@ void Ui::buildImport() {
     header("New Image", true);
     lv_obj_t* c = content();
     NetworkLinkStatus n = app_.networkStatus();
-    lv_obj_t* msg = lv_label_create(c);
+    lv_obj_t* msg = uiNew(lv_label_create, c);
     lv_obj_set_pos(msg, 10, 8);
     lv_obj_set_width(msg, 300);
     lv_label_set_long_mode(msg, LV_LABEL_LONG_WRAP);

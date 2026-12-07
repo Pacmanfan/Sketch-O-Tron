@@ -64,7 +64,7 @@ uint32_t difficultyColor(Difficulty d) { return d == Difficulty::Easy ? kOk : d 
 
 // A wrapped, height-limited text block.
 lv_obj_t* textBlock(lv_obj_t* parent, const std::string& text, int x, int y, int w, int h, const lv_font_t* font, uint32_t color) {
-    lv_obj_t* l = lv_label_create(parent);
+    lv_obj_t* l = uiNew(lv_label_create, parent);
     lv_obj_set_pos(l, x, y);
     lv_obj_set_size(l, w, h);
     lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
@@ -112,11 +112,13 @@ int qrCode(lv_obj_t* parent, const std::string& text, int right, int y, int maxS
     }
     const int side = (modules + 2 * quiet) * px;
     if (side > maxSide) return -1;
-    lv_obj_t* square = lv_obj_create(parent);
+    lv_obj_t* square = uiNew(lv_obj_create, parent);
     flat(square, 0xFFFFFF);
     lv_obj_set_pos(square, right - side, y);
     lv_obj_set_size(square, side, side);
-    lv_obj_t* qr = lv_qrcode_create(square);
+    // The widget starts with a buffer of its default size (140 px: 2,528
+    // bytes), exchanged below for the code's own.
+    lv_obj_t* qr = uiNew(lv_qrcode_create, square, 2700);
     lv_qrcode_set_size(qr, modules * px);
     lv_qrcode_set_dark_color(qr, lv_color_black());
     lv_qrcode_set_light_color(qr, lv_color_white());
@@ -143,7 +145,7 @@ bool Ui::estimateReliable() const {
 }
 
 lv_obj_t* Ui::kioskBody() {
-    body_ = lv_obj_create(root_);
+    body_ = uiNew(lv_obj_create, root_);
     flat(body_, kBg);
     lv_obj_set_pos(body_, 0, 0);
     lv_obj_set_size(body_, kW, kH);
@@ -179,7 +181,7 @@ lv_obj_t* Ui::kioskTile(lv_obj_t* parent, int x, int y, int w, int h, const std:
 }
 
 void Ui::kioskStrip(int stage) {
-    lv_obj_t* bar = lv_obj_create(root_);
+    lv_obj_t* bar = uiNew(lv_obj_create, root_);
     flat(bar, kPanel);
     lv_obj_set_pos(bar, 0, 0);
     lv_obj_set_size(bar, kW, kStrip);
@@ -192,7 +194,7 @@ void Ui::kioskStrip(int stage) {
             const std::string text = (done ? std::string(LV_SYMBOL_OK) : std::to_string(i + 1)) + " " + names[i];
             label(bar, text, 8 + i * 82, 6, 78, &lv_font_montserrat_14, active ? kAccent : done ? kOk : kMuted);
             if (active) {
-                lv_obj_t* u = lv_obj_create(bar);
+                lv_obj_t* u = uiNew(lv_obj_create, bar);
                 flat(u, kAccent);
                 lv_obj_set_pos(u, 8 + i * 82, 24);
                 lv_obj_set_size(u, 62, 3);
@@ -203,7 +205,7 @@ void Ui::kioskStrip(int stage) {
 
     // The unlock gear: a 48 x 46 touch area with a small dim icon. Held for
     // kUnlockHoldMs it asks to confirm; a short tap does nothing.
-    lv_obj_t* gear = lv_button_create(root_);
+    lv_obj_t* gear = uiNew(lv_button_create, root_);
     lv_obj_set_pos(gear, kGearX, 0);
     lv_obj_set_size(gear, kGearW, kGearH);
     lv_obj_set_style_bg_opa(gear, LV_OPA_TRANSP, 0);
@@ -211,7 +213,7 @@ void Ui::kioskStrip(int stage) {
     lv_obj_set_style_shadow_width(gear, 0, 0);
     lv_obj_set_style_border_width(gear, 0, 0);
     lv_obj_set_style_pad_all(gear, 0, 0);
-    lv_obj_t* icon = lv_label_create(gear);
+    lv_obj_t* icon = uiNew(lv_label_create, gear);
     lv_label_set_text(icon, LV_SYMBOL_SETTINGS);
     lv_obj_set_style_text_font(icon, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(icon, col(kGearColor), 0);
@@ -399,7 +401,7 @@ void Ui::buildKioskPicture() {
         if (shown == &preview_) previewImg_ = im;
     }
     if (chosen) {
-        lv_obj_t* badge = lv_obj_create(frame);
+        lv_obj_t* badge = uiNew(lv_obj_create, frame);
         flat(badge, kAccent);
         lv_obj_set_style_radius(badge, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_pos(badge, 150, 4);
@@ -741,7 +743,7 @@ void Ui::buildKioskStyle() {
     lv_obj_set_style_radius(pv, 2, 0);
     lv_obj_set_style_bg_color(pv, col(kScreen), 0);
     kioskShowPreview(pv);
-    lv_obj_t* band = lv_obj_create(pv);
+    lv_obj_t* band = uiNew(lv_obj_create, pv);
     flat(band, 0x000000);
     lv_obj_set_style_bg_opa(band, LV_OPA_60, 0);
     lv_obj_set_pos(band, 0, kPrevH - 24);
@@ -749,7 +751,7 @@ void Ui::buildKioskStyle() {
     label(band, look >= 0 ? looks()[static_cast<size_t>(look)].label : "Your own settings", 6, 4, 160, &lv_font_montserrat_14, kText);
     label(band, LV_SYMBOL_RIGHT, kPrevW - 18, 6, 0, &lv_font_montserrat_12, kAccent);
     if (busy) {
-        lv_obj_t* bar = lv_bar_create(c);
+        lv_obj_t* bar = uiNew(lv_bar_create, c);
         lv_obj_set_pos(bar, kPrevX, 175);
         lv_obj_set_size(bar, kPrevW, 8);
         lv_obj_set_style_bg_color(bar, col(kPanelHi), 0);
@@ -758,7 +760,7 @@ void Ui::buildKioskStyle() {
         live_[0] = bar;
     } else {
         for (int i = 0; i < count; i++) {   // where this look is in the cycle
-            lv_obj_t* dot = lv_obj_create(c);
+            lv_obj_t* dot = uiNew(lv_obj_create, c);
             flat(dot, avail[static_cast<size_t>(i)] == look ? kAccent : 0x4A4F57);
             lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
             lv_obj_set_pos(dot, kPrevX + kPrevW / 2 - count * 7 + i * 14 + 4, 175);
@@ -843,7 +845,7 @@ void Ui::buildKioskDraw() {
     lv_obj_set_style_radius(pv, 2, 0);
     lv_obj_set_style_bg_color(pv, col(kScreen), 0);
     kioskShowPreview(pv);
-    lv_obj_t* area = lv_obj_create(pv);   // the drawing area's boundary
+    lv_obj_t* area = uiNew(lv_obj_create, pv);   // the drawing area's boundary
     flat(area, kScreen);
     lv_obj_set_style_bg_opa(area, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(area, 1, 0);
@@ -959,14 +961,14 @@ void Ui::buildKioskStart() {
         }, 0, &lv_font_montserrat_14);
     } else {
         // The toy's screen with the start point: the drawing's top-left corner (Y grows downwards).
-        lv_obj_t* toy = lv_obj_create(c);
+        lv_obj_t* toy = uiNew(lv_obj_create, c);
         flat(toy, kScreen);
         lv_obj_set_style_radius(toy, 4, 0);
         lv_obj_set_style_border_width(toy, 4, 0);
         lv_obj_set_style_border_color(toy, col(kError), 0);
         lv_obj_set_pos(toy, kColX, 106);
         lv_obj_set_size(toy, kColW, 62);
-        lv_obj_t* dot = lv_obj_create(toy);
+        lv_obj_t* dot = uiNew(lv_obj_create, toy);
         flat(dot, 0x202225);
         lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_pos(dot, 4, 4);
@@ -1001,7 +1003,7 @@ void Ui::buildKioskDrawing() {
     live_[0] = label(c, "", kColX + 4, 36, kColW - 4, &lv_font_montserrat_28, kAccent);   // percent
     live_[1] = label(c, "", kColX + 4, 76, kColW - 4, &lv_font_montserrat_12, kMuted);    // time left
     live_[2] = label(c, "", kColX + 4, 96, kColW - 4, &lv_font_montserrat_16, kOk);       // state
-    lv_obj_t* bar = lv_bar_create(c);
+    lv_obj_t* bar = uiNew(lv_bar_create, c);
     lv_obj_set_pos(bar, 4, 176);
     lv_obj_set_size(bar, 312, 10);
     lv_obj_set_style_bg_color(bar, col(kPanelHi), 0);

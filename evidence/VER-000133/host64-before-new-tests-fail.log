@@ -1,0 +1,165 @@
+    test_simulator.cpp:2057: jobRows(sim).size() == static_cast<size_t>(kJobsPerPage)  (4 vs 3)
+    test_simulator.cpp:2058: CHECK(screenHas(sim, "1 / 2"))
+    test_simulator.cpp:2069: jobRows(sim).size() == static_cast<size_t>(kJobsPerPage)  (64 vs 3)
+    test_simulator.cpp:2070: CHECK(screenHas(sim, "1 / " + std::to_string(pages)))
+    test_simulator.cpp:2071: widgetsShown(sim) == widgetsFew  (270 vs 30)
+    test_simulator.cpp:2075: CHECK(full.used <= usedFew + 64)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 3)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2079: CHECK(screenHas(sim, std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2081: rows.size() == static_cast<size_t>(p < pages - 1 ? kJobsPerPage : static_cast<int>(kMaxJobs) - kJobsPerPage * (pages - 1))  (64 vs 1)
+    test_simulator.cpp:2083: CHECK(widgetsShown(sim) <= widgetsFew)
+    test_simulator.cpp:2087: ui.jobsPage() == pages - 1  (0 vs 21)
+    test_simulator.cpp:2088: REQUIRE(seen.size() == kMaxJobs)
+    jobs screen: 30 widgets, pool used 15856 with 4 jobs, 109680 with 64 jobs (free 395888, in one piece 395792)
+FAIL sim_pool_jobs_list_is_paged_and_does_not_grow_with_the_number_of_jobs (0.073s)
+    test_simulator.cpp:2173: menuWidgets == 5 + 2 * kMenuPerPage + 5  (74 vs 18)
+    test_simulator.cpp:2176: CHECK(has(labelTexts(topLayer(sim)), std::to_string(p + 1) + " / " + std::to_string(pages)))
+    test_simulator.cpp:2178: CHECK(shown.size() <= static_cast<size_t>(kMenuPerPage))
+    test_simulator.cpp:2185: REQUIRE(ui.modalOpen())
+    profile menu of 34 choices over the Convert screen: 74 widgets, 33536 bytes of the pool (free in one piece 461912)
+FAIL sim_pool_menus_are_paged_and_pick_the_right_entry_on_every_page (0.049s)
+    test_simulator.cpp:2311: jobs: 274 widgets
+    test_simulator.cpp:2311: convert + profile menu: 108 widgets
+    test_simulator.cpp:2311: jobs + job menu: 282 widgets
+    test_simulator.cpp:2374: CHECK(ui.modalOpen())
+    test_simulator.cpp:2311: jobs + delete question: 272 widgets
+    test_simulator.cpp:2426: CHECK(ui.modalOpen())
+    test_simulator.cpp:2429: CHECK(app.jobState() == JobState::Running)
+    main                                 34 widgets  used  17656  free 501104  in one piece 501008
+    browser                              42 widgets  used  21872  free 496344  in one piece 496248
+    convert                              36 widgets  used  19320  free 499216  in one piece 499120
+    params                               50 widgets  used  24624  free 493160  in one piece 493064
+    params page 2                        50 widgets  used  24624  free 493160  in one piece 493064
+    params page 3                        50 widgets  used  24624  free 493160  in one piece 493064
+    params page 4                        29 widgets  used  16176  free 502800  in one piece 500120
+    prepare                              33 widgets  used  17384  free 501416  in one piece 500120
+    manual                               43 widgets  used  22736  free 495280  in one piece 495160
+    drawing                              24 widgets  used  13608  free 505736  in one piece 500120
+    jobs                                 274 widgets  used 112432  free 392904  in one piece 392808
+    import                               20 widgets  used  12344  free 507192  in one piece 500120
+    settings                             36 widgets  used  18912  free 499672  in one piece 499576
+    settings_page                        44 widgets  used  21960  free 496208  in one piece 496112
+    diagnostics                          32 widgets  used  16488  free 502440  in one piece 500120
+    diagnostics page 2                   32 widgets  used  16528  free 502400  in one piece 500120
+    diagnostics page 3                   21 widgets  used  14176  free 505280  in one piece 500120
+    wizard                               14 widgets  used   9832  free 510064  in one piece 500120
+    kiosk_picture                        27 widgets  used  15504  free 503584  in one piece 500120
+    kiosk_phone                          24 widgets  used  14536  free 504816  in one piece 500120
+    kiosk_gallery                        20 widgets  used  12440  free 507072  in one piece 500120
+    kiosk_style                          25 widgets  used  13992  free 505336  in one piece 500120
+    kiosk_draw                           26 widgets  used  14408  free 504840  in one piece 500120
+    kiosk_start                          30 widgets  used  16864  free 502024  in one piece 500120
+    kiosk_drawing                        17 widgets  used  11184  free 508528  in one piece 500120
+    shapes                               38 widgets  used  20104  free 498336  in one piece 498240
+    settings 0 page 1                    42 widgets  used  21160  free 497112  in one piece 497016
+    settings 0 page 2                    40 widgets  used  20240  free 498160  in one piece 498064
+    settings 0 page 3                    40 widgets  used  20224  free 498176  in one piece 498080
+    settings 0 page 4                    19 widgets  used  11792  free 507808  in one piece 507712
+    settings 1 page 1                    40 widgets  used  20224  free 498176  in one piece 498080
+    settings 1 page 2                    38 widgets  used  19328  free 499200  in one piece 499104
+    settings 1 page 3                    19 widgets  used  11776  free 507824  in one piece 507728
+    settings 2 page 1                    32 widgets  used  16688  free 502224  in one piece 502128
+    settings 2 page 2                    22 widgets  used  12784  free 506672  in one piece 506576
+    settings 3 page 1                    36 widgets  used  18416  free 500240  in one piece 500144
+    settings 3 page 2                    19 widgets  used  11784  free 507816  in one piece 507720
+    settings 4 page 1                    32 widgets  used  16664  free 502248  in one piece 502152
+    settings 4 page 2                    22 widgets  used  12776  free 506680  in one piece 506584
+    settings 5 page 1                    30 widgets  used  15712  free 503328  in one piece 503232
+    settings 5 page 2                    27 widgets  used  14736  free 504448  in one piece 504352
+    settings 6 page 1                    28 widgets  used  14792  free 504376  in one piece 504280
+    settings 6 page 2                    22 widgets  used  12792  free 506664  in one piece 506568
+    settings 7 page 1                    32 widgets  used  16640  free 502272  in one piece 502176
+    settings 7 page 2                    31 widgets  used  16584  free 502344  in one piece 502248
+    wizard step 1                        12 widgets  used   9056  free 510944  in one piece 510848
+    wizard step 2                        13 widgets  used   9592  free 510328  in one piece 510232
+    wizard step 3                        19 widgets  used  12384  free 507152  in one piece 507056
+    wizard step 4                        15 widgets  used  10536  free 509256  in one piece 509160
+    wizard step 5                        14 widgets  used   9904  free 509968  in one piece 509872
+    wizard step 6                        14 widgets  used   9960  free 509912  in one piece 509816
+    wizard step 7                        14 widgets  used   9808  free 510080  in one piece 509984
+    wizard step 8                        14 widgets  used  10008  free 509864  in one piece 509768
+    convert + profile menu               108 widgets  used  52360  free 461624  in one piece 461624
+    params + keyboard                    53 widgets  used  26808  free 490792  in one piece 490752
+    jobs + job menu                      282 widgets  used 115864  free 389016  in one piece 389016
+    jobs + delete question               272 widgets  used 111648  free 393792  in one piece 393696
+    browser, six of 64                   40 widgets  used  21128  free 497192  in one piece 497096
+    detail                               29 widgets  used  15696  free 503336  in one piece 503240
+    detail + artwork menu                45 widgets  used  22600  free 495488  in one piece 495488
+    kiosk picture, stored picture        25 widgets  used  14776  free 504424  in one piece 504368
+    kiosk picture + full mode question   33 widgets  used  18016  free 500736  in one piece 500736
+    kiosk gallery, subjects              18 widgets  used  11712  free 507912  in one piece 507856
+    kiosk gallery, four pictures         33 widgets  used  17240  free 501600  in one piece 501544
+    kiosk gallery, one picture           18 widgets  used  11472  free 508192  in one piece 508136
+    drawing, running                     22 widgets  used  12864  free 506592  in one piece 506472
+    drawing + stop question              32 widgets  used  16808  free 502128  in one piece 502128
+    kiosk drawing, running               19 widgets  used  12056  free 507528  in one piece 505608
+    kiosk drawing + stop question        19 widgets  used  12056  free 507528  in one piece 505608
+    69 states; fullest: jobs + job menu (389016 bytes free in one piece); high-water mark 116888 of 504880 (pointers of 8 bytes, LV_MEM_SIZE 524288)
+FAIL sim_pool_every_screen_with_full_stores_keeps_the_floor_free (1.356s)
+    test_simulator.cpp:2477: no notice on main
+    test_simulator.cpp:2477: no notice on browser
+    test_simulator.cpp:2477: no notice on detail
+    test_simulator.cpp:2477: no notice on convert
+LVGL assertion failed

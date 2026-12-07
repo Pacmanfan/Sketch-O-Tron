@@ -6,15 +6,20 @@
 
 #define LV_COLOR_DEPTH 16
 
-/* Memory: LVGL's own pool. 28 KB on the device (measured peak 15 KB, see
- * docs/PERFORMANCE.md), roomier on the desktop. */
+/* Memory: LVGL's own pool. 28 KB on the device (figures per screen in
+ * docs/PERFORMANCE.md; the interface keeps kUiPoolFloor of it free, SOT-UI-017),
+ * roomier on the desktop: a 64-bit program's widgets are about 1.7 times as
+ * large, and the simulator's workbench shares the pool. SOT_LVGL_DEVICE_POOL
+ * (cmake -DSOT_DEVICE_POOL=ON, a 32-bit host build) gives the host the
+ * device's pool and layer buffer, so that the pool tests meet the device's
+ * limit and print the device's figures (docs/BUILD_AND_TEST.md). */
 #define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
 #define LV_USE_STDLIB_STRING LV_STDLIB_BUILTIN
 #define LV_USE_STDLIB_SPRINTF LV_STDLIB_BUILTIN
-#if defined(SOT_DESKTOP)
+#if defined(SOT_DESKTOP) && !defined(SOT_LVGL_DEVICE_POOL)
 #define LV_MEM_SIZE (512 * 1024U)
 #else
-#define LV_MEM_SIZE (28 * 1024U) /* measured peak on the device: 15 KB */
+#define LV_MEM_SIZE (28 * 1024U) /* the device: figures per screen in docs/PERFORMANCE.md */
 #endif
 
 #define LV_DEF_REFR_PERIOD 30
@@ -34,7 +39,7 @@
 #define LV_DRAW_SW_SUPPORT_I1 1
 #define LV_DRAW_SW_COMPLEX 1
 #define LV_USE_DRAW_SW_COMPLEX_GRADIENTS 0
-#if defined(SOT_DESKTOP)
+#if defined(SOT_DESKTOP) && !defined(SOT_LVGL_DEVICE_POOL)
 #define LV_DRAW_LAYER_SIMPLE_BUF_SIZE (64 * 1024)
 #else
 #define LV_DRAW_LAYER_SIMPLE_BUF_SIZE (8 * 1024)
