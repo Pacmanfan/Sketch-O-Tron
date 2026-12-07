@@ -272,7 +272,7 @@ Created at runtime (never tracked):
 | `devsys.py` | Operator front end: `install` (framework files; instance files from `scripts/templates/`), `init`, `doctor`, `status [--write-mirrors]`, `sweep`, `next [--claim]`, `verify-structure`, `build …`, `verify-commit`, `ci`. | Every command is a thin layer over the library; each automated step has a manual equivalent. |
 | `work.py` | `create`, `transition`, `show`, `list` for work records. | Owner-checked; validates requirements and ADRs; registers every file before writing; journaled; idempotent. |
 | `evidence.py` | `create`, `attach-run`, `show`. | Allocates VER, writes the fields the gate reads, links the work record, copies run records into `evidence/VER-*/`. Refuses an unknown run before writing anything. |
-| `completion_gate.py` | Gate for a work item; `--record` appends to `evidence/gates/<W>.json` (gate version 3). | FAIL rules in §7.1. Keyword checks are WARN only. |
+| `completion_gate.py` | Gate for a work item; `--record` appends to `evidence/gates/<W>.json` (gate version 4: with the failed runs a later run supersedes, ADR-000226). | FAIL rules in §7.1. Keyword checks are WARN only. |
 | `commit_request.py` | Commits only the request's owned delta. | Private index; per-path three-way merge against the baseline, or shared-manifest lines naming the request's tokens; refuses overlaps and unowned paths; completed requests are re-gated; CAS `update-ref`; trailers; `--dry-run`, `--report`. |
 | `create_request.py` | Submit-only intake, `--follow-up`, `--file [--reclassify]`, `--review-all`. | Duplicate refusal and creation in one critical section; follow-ups under a per-request lock; closed requests refused. |
 | `allocate_id.py` | Next `WORK`/`VER`/`ADR`/`REQ-<SRC>-<date>` id. | `max(counter, store scan, git-ref scan) + 1`. Only the request store issues request ids. |
@@ -336,7 +336,7 @@ have `severity: "gate"`.
 | Decision | `docs/decisions/ADR-NNNNNN-<slug>.md` | `ADR-NNNNNN` | `decisions.txt` |
 | Work item | `work/<state>/WORK-NNNNNN-<slug>.md`: Status, Type, Request, Requirements, Decision, Evidence, Test-Suites, Test-Run headers; `## Transitions` | `WORK-NNNNNN` | `work.txt`: `WORK-ID \| status \| title \| record \| requirements \| evidence` |
 | Evidence | `evidence/VER-NNNNNN-<slug>.md` (Status, Requirements, Work, Command, Result, Test-Run; Environment; Notes) + `evidence/VER-NNNNNN/run-<id>.json` | `VER-NNNNNN` | `evidence.txt`: `VER-ID \| classification \| date \| requirements/work \| record` |
-| Gate record | `evidence/gates/WORK-NNNNNN.json`: `{"work", "runs": [{at, verdict, gate_version, work, request, request_id, request_fingerprint, request_code_paths, test_runs, evidence, head, agent_id, fails, warns, passes}]}` (append-only history) | per work item | commit trailer `Gate-Record` |
+| Gate record | `evidence/gates/WORK-NNNNNN.json`: `{"work", "runs": [{at, verdict, gate_version, work, request, request_id, request_fingerprint, request_code_paths, test_runs, superseded_test_runs, evidence, head, agent_id, fails, warns, passes}]}` (append-only history; `superseded_test_runs` since `gate_version` 4, ADR-000226) | per work item | commit trailer `Gate-Record` |
 | Collision declarations | `docs/process/historical-id-collisions.md` | — | parsed by `drift_detect` |
 
 ### 5.2 Untracked machine state (`.agent/state/`, main worktree of a clone)
@@ -517,8 +517,17 @@ agent then follows §2.1. Each tool refuses out-of-order use:
   not passing;
 - the request changed code and has no linked run that is PASS, executed and
   at least `min_tier`;
-- a linked run is FAIL, EMPTY or INTERRUPTED, or its record is missing
-  where a run is needed;
+- a linked run is EMPTY or INTERRUPTED, or its record is missing where a
+  run is needed;
+- a linked run is FAIL and no later linked run supersedes it (ADR-000226):
+  a `--request` run for the same request, of the same or a higher tier,
+  PASS without `--allow-stale`, on the request's current code (the current
+  fingerprint, covering every code path the failed run's did), that
+  contains every group of the failed run and itself ran and passed (PASS,
+  not CACHED / FLAKY / EXPECTED) the groups that failed; after a CRASH the
+  request's code must also differ between the two runs. A superseded run
+  stays linked, is reported as a WARN and is written to the gate record
+  (`superseded_test_runs`);
 - the fingerprint differs from the latest request-scoped run;
 - checklist items are open;
 - a protected artifact is registered without process-change work and an

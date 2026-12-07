@@ -230,7 +230,13 @@ lanes (`--tier perf` ...), never implied. Register a new test suite in
 `scripts/test_manifest.json` (an unregistered test binary fails
 `scripts/tests/test_run_tests.py`). Link the run in the work record:
 `**Test-Run:** <run id>` — `scripts/completion_gate.py` fails a linked run that
-failed and a request whose code changed after its latest linked run. STALE
+failed, unless a later linked run supersedes it: a run with `--request` for
+the same request, of the same or a higher tier, that passed on the request's
+current code, contains every group of the failed run and itself ran and
+passed the groups that failed (not CACHED, FLAKY or EXPECTED). A crash is
+superseded only if the request's code also changed between the two runs. The
+failed run stays linked and the gate reports it (REQ-DEVOPS-019). The gate
+also fails a request whose code changed after its latest linked run. STALE
 means rebuild first (`--build`); ENVIRONMENTAL means a binary was replaced
 mid-run (shared build tree: use a per-request tree such as
 `build/<name>-debug` or a worktree); FLAKY cases passed only when re-run

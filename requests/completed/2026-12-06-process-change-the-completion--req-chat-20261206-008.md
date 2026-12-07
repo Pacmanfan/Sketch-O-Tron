@@ -5,7 +5,7 @@
 **Type:** PROCESS-CHANGE
 **Priority:** NORMAL
 **Created:** 2026-12-06T19:18:30-05:00
-**Status:** needs-review
+**Status:** completed
 **Attachments:** - none
 
 ## Original User Statement
@@ -30,7 +30,7 @@
 Intent: change the completion gate's rule about linked failed test runs, in two steps as with ADR-000222.
 
 - Step 1 (2026-12-06, agent-dev-20261206191914-427fbe): ADR-000226 written as PROPOSED. It holds the rule in plain words, the requirement text (REQ-DEVOPS-009, REQ-DEVOPS-019), the `AGENTS.md` sentence and the code change. Nothing protected is edited. The change and its tests are prepared and run in the scratch area (`tmp/gate-rule/`). The request then waits in needs-review for the owner to approve, change or reject the wording.
-- Step 2 (after the owner's answer is recorded in this file): apply exactly what was approved, run t2, complete WORK-000127 through the gate.
+- Step 2 (after the owner's answer is recorded in this file): apply exactly what was approved, run t2, complete WORK-000127 through the gate. Done 2026-12-06 by agent-dev-20261206225657-dc6526 after the owner's approval below ("approve ADR-000226 as written"): sections 5 to 8 of ADR-000226 applied, the gate one condition stricter than the ADR's appendix (a failed run whose record names no tier is not superseded; WORK-000127 says why), ADR-000226 ACCEPTED.
 - Not part of this request: completing the four tickets named above. No gate waiver is used.
 
 ## Observed / Unknown
@@ -39,9 +39,14 @@ Intent: change the completion gate's rule about linked failed test runs, in two 
 - Unknown at intake, decided in ADR-000226 for the owner's review: what "covers" means when the two runs select different suites; whether a crash follows the same rule; EMPTY and INTERRUPTED linked runs (left as they are).
 - Follow-ups will be appended under ## Follow-up Context
 
+
+### Follow-up 2026-12-07T03:56:19.941572+00:00
+
+> OWNER DECISION 2026-12-06 (chat, verbatim): 'approve ADR-000226 as written'. The owner approves ADR-000226 exactly as proposed in commit 7dbee69, including its three choices: (1) the superseding run's fingerprint must cover every code file the failed run's covered; (2) a CRASH is superseded only if the code also changed; (3) EMPTY and INTERRUPTED runs are unchanged. Earlier the same day the owner had answered the question on the rule's wording with 'Approve as written (Recommended)' and said 'go ahead and change the gate rule'. Step 2 may now be done: apply tmp/gate-rule/gate-rule.patch and tmp/gate-rule/gate-rule-docs.patch and the requirements row in tmp/gate-rule/requirements-row.txt, set ADR-000226 to ACCEPTED with the owner's approval recorded, run the process tests, and complete the request through the gate. This approval covers the rule only; it is not a waiver for any request.
+
+
 ## Follow-up Context
 
-_No follow-up yet._
 
 ## Processing Notes
 
@@ -52,7 +57,7 @@ _No follow-up yet._
 ## Traceability
 
 - Intent: recorded above (Inferred Intent)
-- Requirement: REQ-DEVOPS-019 and REQ-DEVOPS-009 (amendment proposed in ADR-000226, not yet made); REQ-DEVOPS-046, REQ-DEVOPS-023
-- Decision: ADR-000226 (PROPOSED)
+- Requirement: REQ-DEVOPS-019 and REQ-DEVOPS-009 (amended 2026-12-06 as ADR-000226 section 5 says); REQ-DEVOPS-046, REQ-DEVOPS-023
+- Decision: ADR-000226 (ACCEPTED; the owner's approval of 2026-12-06 is the follow-up above)
 - Work: WORK-000127
-- Evidence: pending
+- Evidence: VER-000139 (t2 run 20261206T231555-402254)

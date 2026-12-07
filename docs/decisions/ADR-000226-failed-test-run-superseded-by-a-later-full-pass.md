@@ -1,6 +1,6 @@
 # ADR-000226: A failed linked test run is superseded by a later full pass
 
-**Status:** PROPOSED (needs the owner's review: protected artifacts and the completion rule)
+**Status:** ACCEPTED (human review 2026-12-06: the owner approved it as written, "approve ADR-000226 as written"; recorded in the request, follow-up 2026-12-07T03:56:19Z)
 **Date:** 2026-12-06
 **Type:** process change (protected artifacts: `AGENTS.md`, `docs/requirements/development_operations.md`; completion rule: `scripts/completion_gate.py`)
 **Requirements:** `docs/requirements/development_operations.md` REQ-DEVOPS-019 (completion gate), REQ-DEVOPS-009 (verification evidence), REQ-DEVOPS-046 (recorded test runs), REQ-DEVOPS-023 (process protection)
@@ -9,28 +9,28 @@
 
 ## Context
 
-### The rule today
+### The rule before this change
 
 A work record names the test runs its evidence rests on
 (`**Test-Run:** <run id>`, written by `scripts/evidence.py`).
-`docs/requirements/development_operations.md`, REQ-DEVOPS-009, says:
+`docs/requirements/development_operations.md`, REQ-DEVOPS-009, said:
 
 > `scripts/completion_gate.py` SHALL fail a linked run that failed and a
 > request whose code changed after its latest linked run, and SHALL warn
 > when no run is linked.
 
-`AGENTS.md`, Build and Tests, says the same:
+`AGENTS.md`, Build and Tests, said the same:
 
 > `scripts/completion_gate.py` fails a linked run that failed and a request
 > whose code changed after its latest linked run.
 
-The gate does exactly that. Every linked run classified FAIL fails the gate,
-whatever later runs show. No tool removes a link. Removing one by hand
+The gate did exactly that. Every linked run classified FAIL failed the gate,
+whatever later runs showed. No tool removes a link. Removing one by hand
 would hide the failure.
 
-### What it blocks
+### What it blocked
 
-Four tickets cannot complete. In each, the failure was dealt with long ago.
+Four tickets could not complete. In each, the failure was dealt with long ago.
 The runs below were read from their records on 2026-12-06.
 
 | Ticket | Work | Linked failed run | What failed | What became of it |
@@ -40,16 +40,16 @@ The runs below were read from their records on 2026-12-06.
 | REQ-CHAT-20261124-005 (touch calibration) | WORK-000006 | 20261124T195826-1082045 | `sot_web/browser`, two checks | a race in the test, fixed (VER-000007); two later full runs passed and are linked |
 | REQ-CHAT-20261129-002 (V3) | WORK-000040 | 20261129T120548-598815 and 20261129T121315-693185 | `scripts/unit` | the same as the first two |
 
-Five more open work records hold a linked failed run: WORK-000059,
+Five more open work records held a linked failed run: WORK-000059,
 WORK-000080, WORK-000094, WORK-000095 and WORK-000106. No test crashed in
 any of these runs.
 
-### A side effect of the present rule
+### A side effect of the rule as it was
 
 The gate sees only the runs a record links, and the agent chooses which runs
-to link (`scripts/evidence.py create --test-run`). An agent that records its
-failed run blocks its own ticket for good. An agent that links only its
-last, passing run does not. The four tickets are blocked because their
+to link (`scripts/evidence.py create --test-run`). An agent that recorded its
+failed run blocked its own ticket for good. An agent that linked only its
+last, passing run did not. The four tickets were blocked because their
 failed runs were recorded.
 
 ### The owner's decision
@@ -58,7 +58,7 @@ On 2026-12-06 the coordinator offered three options: change the rule, waive
 each ticket, or leave them open. The owner answered "go ahead and change the
 gate rule" (REQ-CHAT-20261206-008). This is not a waiver for any ticket.
 
-## Decision (proposed)
+## Decision
 
 ### 1. The rule
 
@@ -375,29 +375,43 @@ path-request route. Dropping this condition would remove the wait, and
 
 * Process-change work record WORK-000127, `Type: process-change`, with this
   ADR as its decision.
-* Nothing protected is changed while this ADR is PROPOSED:
+* Nothing protected was changed while this ADR was PROPOSED:
   `AGENTS.md`, `docs/requirements/development_operations.md` and
-  `scripts/completion_gate.py` are as they were. The request waits in
+  `scripts/completion_gate.py` stayed as they were. The request waited in
   needs-review for the owner to approve, change or reject the wording of
-  "Decision (proposed)" (`docs/process/process-protection.md`).
-* The change is prepared as two patches in the scratch area (local, not
-  committed): `tmp/gate-rule/gate-rule.patch` (the gate and its tests,
+  the section above, then headed "Decision (proposed)"
+  (`docs/process/process-protection.md`).
+* **Approved 2026-12-06.** The owner's words: "approve ADR-000226 as
+  written". Earlier the same day the owner had said "go ahead and change the
+  gate rule" and had answered the question on the wording with "Approve as
+  written". The approval covers the ADR as proposed in commit 7dbee69 with
+  the three choices it had left to the owner: the superseding run's
+  fingerprint must cover every code file the failed run's covered; a crash
+  is superseded only if the request's code also changed; EMPTY and
+  INTERRUPTED linked runs stay as they were (the question at the end of
+  that bullet in section 4 is answered: they do not follow the rule). It is
+  recorded in the request (REQ-CHAT-20261206-008, follow-up
+  2026-12-07T03:56:19Z). It is an approval of the rule, not a waiver for
+  any ticket.
+* The change was prepared before the approval as two patches in the scratch
+  area (local, not committed): `tmp/gate-rule/gate-rule.patch` (the gate and its tests,
   sha256 `b4348e61d54938a4959152af4c0b32ff66a6318e8d86a1540852c1c74e91bd2b`) and `tmp/gate-rule/gate-rule-docs.patch` (sections
   5, 6 and 8 without the manifest row, sha256 `e9df4bb73dcdc1e7a3c9eb335428ae895880ff1f9b68a8446472771d09c4adba`). Appendix A is
   the gate's part of the first patch. If the scratch area is lost, the
   tests are rewritten from the table above.
-* Both were applied to a scratch worktree of commit 88ac385 and run there:
+* Before the approval both were applied to a scratch worktree of commit
+  88ac385 and run there:
   * `python3 -m unittest scripts.tests.test_completion_gate_superseded_runs
     scripts.tests.test_completion_gate_test_run
     scripts.tests.test_completion_gate_checklists`: 66 tests, OK (39 new, 11
     and 16 existing).
-  * The new module against the gate as it is today: all 39 cases fail.
+  * The new module against the gate as it was then: all 39 cases fail.
   * `scripts/run_tests.py --tier t2 --no-cache --paths <the eight changed
     files>`: run 20261206T195331-3444340, PASS, 5 of 5 jobs executed
     (devsys/structure, audits/drift, audits/doc_integrity, audits/invariants
     and scripts/unit, the whole development-system suite, 384.6 s). This is
     a `--paths` run in a scratch tree. It is not linked and is not gate
-    evidence; step 3 below runs t2 for the request.
+    evidence; the t2 run for the request is in WORK-000127.
   * An earlier scratch run, 20261206T194347-3343393, is INTERRUPTED: it was
     stopped to add the code-file condition of rule 7. It is not a result.
   * A mutation check (`tmp/gate-rule/mutate.py`): 20 single changes to the
@@ -405,14 +419,52 @@ path-request route. Dropping this condition would remove the wait, and
     Each made at least one case of the new module fail; none survived.
   * `git apply --check` of both patches against the main tree at b009a66:
     both apply.
-* After approval, in this order:
+* Applied after the approval, on 2026-12-06 (the tree had moved from
+  b009a66 to a03d272 by then), in this order:
   1. the protected files and the other paths registered
      (`scripts/claim.py --own`);
-  2. exactly the edits of sections 5 to 8 made (the two patches, the
-     manifest row, `DATE-APPLIED`);
+  2. the edits of sections 5 to 8 made: the two patches, whose sha256 are
+     the ones above and which applied without change; the manifest row;
+     `DATE-APPLIED` written as 2026-12-06. The gate's part of the first
+     patch was compared with Appendix A before it was applied: identical.
+     The sentences in REQ-DEVOPS-009, REQ-DEVOPS-019 and `AGENTS.md` were
+     compared with sections 5 and 6 after it: identical;
   3. the t2 tier run for the request and linked;
   4. this ADR set to ACCEPTED with the approval recorded;
-  5. WORK-000127 completed through the gate.
+  5. WORK-000127 completed through the gate (the run and the gate record
+     are in WORK-000127 and its evidence).
+* **Applied stricter than Appendix A in one place.** The patches were read
+  against sections 1 to 4 before they were applied, with the question
+  whether the code lets anything through that the rule does not. One case
+  was found. A failed run whose record names no tier met condition 5
+  ("its tier includes the failed run's tier") with a later run of any tier:
+  the gate read "no tier" as "no tier to include". No record written by
+  `scripts/run_tests.py` is like that (all 321 run records in the
+  repository on that day name their tier), so no ticket is affected. The
+  gate as applied returns "not superseded: its record does not name its
+  tier" for such a run, as it does for a record that does not name the
+  group that failed. This is four lines in `superseding_run()` that
+  Appendix A does not have, and one more case in the test module
+  (`test_a_failed_run_whose_record_names_no_tier_is_not_superseded`, 40
+  cases in all). The change can only keep a failed run failing; it lets
+  nothing more through. Sections 1 to 6 are applied word for word.
+* Two lines of `CI_CD.md` beyond section 8, so that the document describes
+  the gate record as it is: the record's field list names
+  `superseded_test_runs`, and the tool table says gate version 4.
+* Checked again at application, on the gate as applied:
+  `scripts/tests/test_completion_gate_superseded_runs.py` (40 cases),
+  `test_completion_gate_test_run.py` (11) and
+  `test_completion_gate_checklists.py` (16) pass; the new module fails on
+  the gate as it was (every case); the mutation check, with one mutant
+  added for the tier condition, leaves no survivor (21 of 21). 18 more
+  cases on written records were tried by hand. 13 were refused (a run
+  without a time, a later run without a tier or a fingerprint, a group
+  without a status, shards PASS and CACHED, a truthy `allow_stale`, a crash
+  named only in the group row or only in a case line, a STALE group left
+  out, an odd classification). 4 are cases the rule accepts: a FLAKY case
+  in a group that had not failed; a failed run made without `--request`,
+  whose fingerprint covered no file; a full pass followed by a narrower
+  run; the links listed in another order. One was the tier case above.
 * The four tickets are not touched by this request. Each needs its own
   resumed claim, its code registered again and a new full run (WORK-000127
   lists what each needs).
@@ -424,6 +476,18 @@ path-request route. Dropping this condition would remove the wait, and
   nothing about whether the failure was fixed.
 
 ## Appendix A: the change to `scripts/completion_gate.py`
+
+As approved. The gate as applied has these lines more, after the check that
+the failed run's record names the group that failed (see "Applied stricter
+than Appendix A in one place" above):
+
+```python
+    if not failed.get("tier"):
+        # Stricter than ADR-000226's Appendix A, added when the rule was applied:
+        # without the failed run's tier, "the later run's tier includes it"
+        # cannot be shown, and a run of any tier would count.
+        return None, "its record does not name its tier"
+```
 
 ```diff
 diff --git a/scripts/completion_gate.py b/scripts/completion_gate.py

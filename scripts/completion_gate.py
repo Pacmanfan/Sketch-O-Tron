@@ -16,8 +16,9 @@ FAIL (each rule configurable under "completion" in devsys.json):
     row has a status outside passing_evidence_statuses; Status / Work missing
   * the request changed code and no linked test run (**Test-Run:**) of at
     least min_tier passed on the current code: a missing run record, a run
-    that FAILED, was EMPTY (executed nothing) or INTERRUPTED, or code changed
-    after the latest request-scoped run                   (require_test_run)
+    that FAILED and is not superseded (below), was EMPTY (executed nothing)
+    or INTERRUPTED, or code changed after the latest request-scoped run
+                                                           (require_test_run)
   * an open checklist item / not-done phase that is not waived
   * a protected artifact registered without process-change + ADR
   * drift_detect / doc_integrity report FAIL findings
@@ -26,7 +27,23 @@ FAIL (each rule configurable under "completion" in devsys.json):
   * require_audit_profile set and no audit run of that profile on HEAD without FAIL
 
 WARN: keyword guidance (regression impact, documentation, traceability,
-blockers), no request-owned change, unowned changes in the tree.
+blockers), no request-owned change, unowned changes in the tree, a failed
+linked run that a later run supersedes.
+
+Superseded failed runs (REQ-DEVOPS-019, ADR-000226). A linked run classified
+FAIL does not fail the gate when a LATER run linked to the same work record
+  * was run with --request for this request,
+  * is classified PASS and did not use --allow-stale,
+  * is of the same or a higher tier,
+  * contains every suite group the failed run contained, and itself ran and
+    passed (PASS, not CACHED, FLAKY or EXPECTED) each group that failed, and
+  * ran on the request's current code: its fingerprint is the current one
+    and covers every code path the failed run's fingerprint covered.
+If a case CRASHED in the failed run, the request's code must also differ
+between the two runs: a crash that does not show again on the same code is
+intermittent, not fixed. The failed run stays linked; the gate reports the
+supersession as a warning and writes it into the gate record. EMPTY and
+INTERRUPTED linked runs are not superseded.
 
 --record writes the verdict to evidence/gates/<WORK-ID>.json (appending to its
 history) and registers that file in the request's claim when the caller owns
@@ -52,7 +69,8 @@ import process_protection  # noqa: E402
 
 # AGENT_PROCESS_ROOT overrides the repository root (tests use synthetic trees).
 ROOT = cfgmod.repo_root()
-GATE_VERSION = 3   # 3: records the request code paths (devsys.py verify-commit)
+GATE_VERSION = 4   # 3: records the request code paths (devsys.py verify-commit)
+                   # 4: records superseded failed runs (ADR-000226)
 
 # Open items (REQ-DEVOPS-044, ADR-000155): an unchecked or partial checklist
 # item, or a phase / item explicitly marked not done, blocks completion unless
@@ -172,9 +190,124 @@ def _evidence_checks(work_id, ws, policy, passes, warns, fails):
     return sorted(set(ids))
 
 
-def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> list:
+# -- superseded failed runs (REQ-DEVOPS-019, ADR-000226)
+_FAILED_STATUSES = ("FAIL", "TIMEOUT", "CRASH")     # run_tests.FAILING
+
+
+def _run_groups(record) -> dict:
+    """{"suite/group": row} of a run record; {} when it carries no group rows."""
+    return {f"{g.get('suite')}/{g.get('group')}": g for g in record.get("groups") or [] if isinstance(g, dict)}
+
+
+def _group_statuses(row) -> set:
+    """Every status a group's shards ended with."""
+    return set(row.get("statuses") or ([row["status"]] if row.get("status") else []))
+
+
+def _group_jobs(record, key) -> list:
+    """The jobs of one group ("suite/group", or "suite/group[n/m]" per shard)."""
+    return [j for j in record.get("jobs_detail") or []
+            if j.get("label") == key or str(j.get("label", "")).startswith(key + "[")]
+
+
+def _crashed(record) -> list:
+    """What CRASHED in a run: the cases its jobs name, else the jobs, else the groups."""
+    jobs = record.get("jobs_detail") or []
+    cases = [c.split(" ", 2)[-1] for j in jobs for c in j.get("cases") or [] if str(c).startswith("CRASH ")]
+    if cases:
+        return cases
+    labels = [str(j.get("label")) for j in jobs if j.get("status") == "CRASH"]
+    return labels or [key for key, row in _run_groups(record).items() if "CRASH" in _group_statuses(row)]
+
+
+def superseding_run(failed, linked, request, current, tiers_of):
+    """The later linked run that supersedes ``failed`` (a run record classified
+    FAIL), as ``(record, facts)``; ``(None, reason)`` when there is none.
+
+    ``linked``: every run record linked to the work record. ``request``: the
+    file name of the request the work record links. ``current``: the request's
+    current fingerprint, None without a claim. ``tiers_of``: the tiers a tier
+    includes. ``facts``: the groups that failed and were run again, whether
+    the request's code is the same in both runs, what crashed, and the failed
+    cases the later run does not list as passed."""
+    if current is None:
+        return None, "the request has no claim, so its current code cannot be compared"
+    groups = _run_groups(failed)
+    failed_groups = [key for key, row in groups.items() if _group_statuses(row) & set(_FAILED_STATUSES)]
+    if not failed_groups:
+        return None, "its record does not name the group that failed"
+    if not failed.get("tier"):
+        # Stricter than ADR-000226's Appendix A, added when the rule was applied:
+        # without the failed run's tier, "the later run's tier includes it"
+        # cannot be shown, and a run of any tier would count.
+        return None, "its record does not name its tier"
+    crashed = _crashed(failed)
+    later = sorted((r for r in linked if r is not failed and failed.get("started_at")
+                    and str(r.get("started_at") or "") > str(failed["started_at"])),
+                   key=lambda r: str(r.get("started_at")), reverse=True)
+    if not later:
+        return None, "no later linked run"
+    reasons = []
+    for run in later:
+        rid = run.get("run_id")
+        classification = str(run.get("classification", ""))
+        theirs = _run_groups(run)
+        missing = [key for key in groups if key not in theirs]
+        # A group that failed must have been run again by this run and have
+        # passed there: CACHED rests on an earlier pass, FLAKY and EXPECTED
+        # mean the failure showed again.
+        not_passed = [f"{key} ({'/'.join(sorted(_group_statuses(theirs[key]))) or 'no status'})"
+                      for key in failed_groups if key in theirs and _group_statuses(theirs[key]) != {"PASS"}]
+        # "The request's code" must be at least the code the failed run was
+        # fingerprinted on: a claim that was released and taken up again
+        # starts with no registered path, and its fingerprint proves nothing.
+        # (A path this run lists as registered but no longer as code was
+        # reclassified by tests.no_test_patterns; it is not missing.)
+        uncovered = sorted(set(failed.get("request_code_paths") or [])
+                           - set(run.get("request_code_paths") or []) - set(run.get("changed") or []))
+        if (classification.split() or [""])[0] != "PASS":
+            reasons.append(f"run {rid} is {classification or 'unclassified'}")
+        elif run.get("allow_stale"):
+            reasons.append(f"run {rid} ran with --allow-stale")
+        elif run.get("request") != request or not run.get("request_fingerprint"):
+            reasons.append(f"run {rid} was not scoped to this request (--request)")
+        elif not tiers_of(failed.get("tier")) <= tiers_of(run.get("tier")):
+            reasons.append(f"run {rid} is tier {run.get('tier')}, which does not include tier {failed.get('tier')}")
+        elif missing:
+            reasons.append(f"run {rid} did not contain {', '.join(missing)}")
+        elif not_passed:
+            reasons.append(f"run {rid} did not itself run and pass {', '.join(not_passed)}"
+                           + (" — re-run with --no-cache" if "CACHED" in " ".join(not_passed) else ""))
+        elif run["request_fingerprint"] != current:
+            reasons.append(f"run {rid} ran on other code than the request's current code")
+        elif uncovered:
+            reasons.append(f"the fingerprint of run {rid} does not cover {', '.join(uncovered[:4])}"
+                           f"{' ...' if len(uncovered) > 4 else ''}, which the failed run's did: register "
+                           "the request's code again (scripts/claim.py --own) and re-run")
+        elif crashed and (not failed.get("request_fingerprint")
+                          or failed["request_fingerprint"] == run["request_fingerprint"]):
+            reasons.append(f"a case crashed in it ({', '.join(crashed[:3])}) and the request's code is not shown "
+                           f"to differ in run {rid}: a crash that does not show again on the same code is "
+                           "intermittent, not fixed")
+        else:
+            # Named for the reviewer, not a condition: case names are not
+            # stable in every suite (a line-reporting suite names a check by
+            # its first word, and a failing check may print other words).
+            unlisted = []
+            for key in failed_groups:
+                passed = {str(c).split(" ", 2)[-1] for j in _group_jobs(run, key) for c in j.get("cases") or []
+                          if str(c).startswith("PASS ")}
+                unlisted += [c for c in groups[key].get("failed") or [] if c not in passed]
+            return run, {"groups": failed_groups, "crashed": crashed, "unlisted_cases": unlisted,
+                         "same_code": bool(failed.get("request_fingerprint"))
+                         and failed["request_fingerprint"] == run["request_fingerprint"]}
+    return None, "; ".join(reasons[:2])      # why the latest later run(s) do not supersede it
+
+
+def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> tuple:
     """Linked **Test-Run:** records: returns the ids of runs that cover the
-    request (PASS, tier >= min_tier, something executed)."""
+    request (PASS, tier >= min_tier, something executed) and the failed runs
+    a later run supersedes ([{"run", "by", "groups"}])."""
     import agent_process
     import run_tests
     code_paths = agent_process.request_code_paths(ROOT, claim) if claim else None
@@ -188,7 +321,7 @@ def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> 
             "No recorded test run linked (**Test-Run:** <run id> from scripts/run_tests.py)"
             + (" but the request changed code: " + ", ".join(code_paths[:5]) if needs_run else
                " — evidence is prose only (REQ-DEVOPS-046)"))
-        return []
+        return [], []
     try:
         manifest = run_tests.load_manifest()
     except (OSError, ValueError):
@@ -196,8 +329,16 @@ def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> 
         manifest = {"tiers": {"t0": {"includes": []}, "t1": {"includes": ["t0"]},
                               "t2": {"includes": ["t0", "t1"]}, "t3": {"includes": ["t0", "t1", "t2"]}}}
     min_tier = policy["min_tier"]
+
+    def tiers_of(tier) -> set:
+        try:
+            return run_tests.tier_set(manifest, tier) if tier else set()
+        except SystemExit:
+            return {tier}
     records_ = []
     covering = []
+    failed_runs = []     # (record, summary) of linked runs classified FAIL: decided after the loop
+    superseded = []
     for rid in run_ids:
         path = run_tests.find_run_record(rid, ROOT)
         if path is None:
@@ -216,13 +357,12 @@ def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> 
         summary = f"test run {rid}: {classification} (tier {tier}, {record.get('scope')} scope)"
         jobs = record.get("jobs_detail")
         executed = jobs is None or any(j.get("status") in ("PASS", "CACHED", "FLAKY", "EXPECTED") for j in jobs)
-        try:
-            tiers = run_tests.tier_set(manifest, tier) if tier else set()
-        except SystemExit:
-            tiers = {tier}
+        tiers = tiers_of(tier)
         head = classification.split()[0] if classification else ""
-        if head in ("FAIL", "EMPTY", "INTERRUPTED"):
-            fails.append(summary + " — a linked run " + {"FAIL": "failed", "EMPTY": "executed nothing",
+        if head == "FAIL":
+            failed_runs.append((record, summary))
+        elif head in ("EMPTY", "INTERRUPTED"):
+            fails.append(summary + " — a linked run " + {"EMPTY": "executed nothing",
                                                         "INTERRUPTED": "was interrupted"}[head])
         elif head == "BLOCKED":
             warns.append(summary + " — some suites could not run; it does not cover the request")
@@ -235,6 +375,27 @@ def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> 
             covering.append(rid)
         if record.get("allow_stale"):
             warns.append(f"test run {rid} ran with --allow-stale (binaries possibly older than their sources)")
+    # A linked run that failed fails the gate unless a later linked run
+    # supersedes it (REQ-DEVOPS-019, ADR-000226). It stays linked either way.
+    current = agent_process.request_fingerprint(ROOT, claim)[0] if claim is not None else None
+    for record, summary in failed_runs:
+        by, facts = superseding_run(record, records_, (claim or {}).get("target"), current, tiers_of)
+        if by is None:
+            fails.append(summary + f" — a linked run failed (not superseded: {facts})")
+            continue
+        note = (f" — superseded by later run {by['run_id']} ({by.get('classification')}, tier {by.get('tier')}, "
+                f"on the request's current code), which ran and passed {', '.join(facts['groups'])}; "
+                "the failed run stays linked (ADR-000226)")
+        if facts["same_code"]:
+            note += "; the request's code is the same in both runs: the cause was outside it or is intermittent"
+        if facts["crashed"]:
+            note += (f"; a case crashed in the failed run ({', '.join(facts['crashed'][:3])}) and the request's "
+                     "code has changed since: check that the change fixed it")
+        if facts["unlisted_cases"]:
+            note += ("; failed case(s) the later run does not list as passed: "
+                     + ", ".join(facts["unlisted_cases"][:5]))
+        warns.append(summary + note)
+        superseded.append({"run": record.get("run_id"), "by": by["run_id"], "groups": facts["groups"]})
     if needs_run and not covering:
         fails.append(f"no linked test run that passed and includes tier {min_tier} "
                      f"(python3 scripts/run_tests.py --tier {min_tier} --request <file>)")
@@ -244,18 +405,17 @@ def _test_run_checks(ws, ev_files_text, claim, policy, passes, warns, fails) -> 
             (fails if needs_run else warns).append(
                 "no linked test run was scoped to the request (--request): cannot prove it ran on the "
                 "request's current code")
-        return covering
+        return covering, superseded
     latest = fingerprinted[-1]
     if claim is None:
         warns.append(f"test run {latest['run_id']}: the request's claim is gone — fingerprint not re-checked")
-        return covering
-    current, _ = agent_process.request_fingerprint(ROOT, claim)
+        return covering, superseded
     if current != latest["request_fingerprint"]:
         fails.append(f"the request's code changed after test run {latest['run_id']}: re-run "
                      f"scripts/run_tests.py --request <file> and link the new run (REQ-DEVOPS-046)")
     else:
         passes.append(f"test run {latest['run_id']} exercised the request's current code (fingerprint match)")
-    return covering
+    return covering, superseded
 
 
 def _repository_checks(policy, passes, warns, fails):
@@ -299,7 +459,8 @@ def check(work_id: str, agent_id=None):
     import agent_process
     policy = cfgmod.load(ROOT)["completion"]
     fails, warns, passes = [], [], []
-    info = {"work": work_id, "claim": None, "request": None, "test_runs": [], "evidence": []}
+    info = {"work": work_id, "claim": None, "request": None, "test_runs": [], "superseded_test_runs": [],
+            "evidence": []}
 
     wfs = _find_work_files(work_id)
     if not wfs:
@@ -393,7 +554,8 @@ def check(work_id: str, agent_id=None):
     # -- evidence and test runs
     info["evidence"] = _evidence_checks(work_id, ws, policy, passes, warns, fails)
     _, ev_files = _evidence_for_work(work_id, ws)
-    info["test_runs"] = _test_run_checks(ws, [_read(f) for f in ev_files], claim, policy, passes, warns, fails)
+    info["test_runs"], info["superseded_test_runs"] = _test_run_checks(
+        ws, [_read(f) for f in ev_files], claim, policy, passes, warns, fails)
 
     # -- open items
     items = open_items(ws)
@@ -451,6 +613,7 @@ def write_record(work_id, verdict, fails, warns, passes, info, agent_id) -> Path
              "work": work_id, "request": info.get("request"), "request_id": (claim or {}).get("request_id"),
              "request_fingerprint": fingerprint, "request_code_paths": code_paths,
              "test_runs": info.get("test_runs", []),
+             "superseded_test_runs": info.get("superseded_test_runs", []),
              "evidence": info.get("evidence", []), "head": head or None, "agent_id": agent_id,
              "fails": fails, "warns": warns, "passes": len(passes)}
     if claim is not None and agent_process.rel(ROOT, path) not in (claim.get("files") or {}):
@@ -484,7 +647,9 @@ def main():
             return e.code
     if args.json:
         print(json.dumps({"work": args.work, "verdict": verdict, "fails": fails, "warns": warns, "passes": passes,
-                          "test_runs": info.get("test_runs"), "record": str(recorded) if recorded else None}, indent=2))
+                          "test_runs": info.get("test_runs"),
+                          "superseded_test_runs": info.get("superseded_test_runs"),
+                          "record": str(recorded) if recorded else None}, indent=2))
     else:
         print(f"Completion gate for {args.work}")
         print(f"  PASS checks: {len(passes)}")

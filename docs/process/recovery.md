@@ -114,6 +114,18 @@ evidence entry (`evidence.py create --status fail`); fix and re-verify with a
 new VER. A run that executed nothing (EMPTY) or was stopped (INTERRUPTED) is
 not a result.
 
+A failed run that is linked stays linked. The gate stops counting it once a
+later linked run supersedes it (REQ-DEVOPS-019, ADR-000226): run the whole
+tier again for the request (`scripts/run_tests.py --tier t2 --request <file>
+--no-cache`, so that the groups that failed are run, not taken from the
+cache) and link that run. The gate then lists the failed run as superseded.
+If it does not, its FAIL line says why (a group missing, CACHED, a lower
+tier, other code, a crash on unchanged code). A request that was released
+and is resumed has a new claim with no registered path: register its code
+again (`scripts/claim.py --own`; the old run record lists it under
+`request_code_paths`) before that run, or the run's fingerprint covers
+nothing and supersedes nothing.
+
 ## Release refused
 
 `--release-request` refuses while an owned path still differs from HEAD —

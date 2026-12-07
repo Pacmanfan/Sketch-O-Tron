@@ -6,7 +6,8 @@ A work record (or its evidence) names scripts/run_tests.py runs on a
 **Test-Run:** line. The gate fails a linked run that failed, and a request
 whose registered code changed after its latest linked run; it warns when no
 run is linked. Runs the REAL gate against a throw-away tree through
-AGENT_PROCESS_ROOT.
+AGENT_PROCESS_ROOT. A failed run that a later full pass supersedes
+(ADR-000226) is covered by test_completion_gate_superseded_runs.py.
 
 Run: python3 -m unittest scripts.tests.test_completion_gate_test_run -v
 """

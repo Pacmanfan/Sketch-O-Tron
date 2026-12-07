@@ -1,0 +1,33 @@
+{
+ "work": "WORK-000127",
+ "runs": [
+  {
+   "at": "2026-12-07T04:23:34.070574+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000127",
+   "request": "2026-12-06-process-change-the-completion--req-chat-20261206-008.md",
+   "request_id": "REQ-CHAT-20261206-008",
+   "request_fingerprint": "d5d4610d5f42a526260fd326ceedc6fad8f19eca81c82e1495db3eedbd8651e5",
+   "request_code_paths": [
+    "scripts/completion_gate.py",
+    "scripts/tests/test_completion_gate_superseded_runs.py",
+    "scripts/tests/test_completion_gate_test_run.py"
+   ],
+   "test_runs": [
+    "20261206T231555-402254"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000139"
+   ],
+   "head": "feb4f0fd608f035afc205bba7799cd41da1e78ab",
+   "agent_id": "agent-dev-20261206225657-dc6526",
+   "fails": [],
+   "warns": [
+    "8 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

@@ -7,7 +7,7 @@
   "created_utc": "2026-12-07T00:18:30+00:00",
   "id_date": "2026-12-06",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "completed",
   "original_text": "Process change: the completion gate's rule about linked failed test runs. Owner, 2026-12-06, answering the coordinator. The coordinator wrote: 'One decision: four old tickets can't close (V1 wiring diagram, dev setup, touch calibration, V3). Their tests pass today, but an old failed run stays linked to each and the gate counts it forever. Options: Change the gate rule so an old failed run stops counting once a later full run passes on the current code. This is my recommendation; an agent drafts the wording and you approve it, as with ADR-000222. Waive each ticket. Leave them open.' The owner answered: 'go ahead and change the gate rule'. Change scripts/completion_gate.py and its requirement so that a linked test run classified FAIL no longer fails the gate once a later request-scoped run of the same or a higher tier has passed on the request's current code; a failed run with no later pass still fails the gate, and a request whose code changed after its latest linked run still fails it. The tickets concerned: REQ-CHAT-20261128-002 (WORK-000035), REQ-CHAT-20261124-001 (WORK-000002), REQ-CHAT-20261124-005 (touch calibration) and REQ-CHAT-20261129-002 (WORK-000040). This is not a gate waiver for any of them.",
   "file": "requests/inbox/2026-12-06-process-change-the-completion--req-chat-20261206-008.md",
   "attachments": [],
@@ -159,9 +159,26 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-12-07T01:03:38.398460+00:00",
-    "by": "agent-dev-20261206191914-427fbe",
-    "reason": "the owner approves, changes or rejects the wording in ADR-000226"
-  }
+    "to": "completed",
+    "at": "2026-12-07T04:23:52.623263+00:00",
+    "by": "agent-dev-20261206225657-dc6526",
+    "gates": [
+      {
+        "work": "WORK-000127",
+        "at": "2026-12-07T04:23:34.070574+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "d5d4610d5f42a526260fd326ceedc6fad8f19eca81c82e1495db3eedbd8651e5",
+        "test_runs": [
+          "20261206T231555-402254"
+        ]
+      }
+    ]
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-07T03:56:19.941572+00:00",
+      "text": "OWNER DECISION 2026-12-06 (chat, verbatim): 'approve ADR-000226 as written'. The owner approves ADR-000226 exactly as proposed in commit 7dbee69, including its three choices: (1) the superseding run's fingerprint must cover every code file the failed run's covered; (2) a CRASH is superseded only if the code also changed; (3) EMPTY and INTERRUPTED runs are unchanged. Earlier the same day the owner had answered the question on the rule's wording with 'Approve as written (Recommended)' and said 'go ahead and change the gate rule'. Step 2 may now be done: apply tmp/gate-rule/gate-rule.patch and tmp/gate-rule/gate-rule-docs.patch and the requirements row in tmp/gate-rule/requirements-row.txt, set ADR-000226 to ACCEPTED with the owner's approval recorded, run the process tests, and complete the request through the gate. This approval covers the rule only; it is not a waiver for any request.",
+      "attachments": []
+    }
+  ]
 }
