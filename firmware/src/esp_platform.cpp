@@ -588,6 +588,7 @@ NetworkLinkStatus WifiApLink::status() {
         wifi_sta_list_t list;
         if (esp_wifi_ap_get_sta_list(&list) == ESP_OK) s.clients = list.num;
     }
+    if (active_ && pageReady_) s.pageReady = pageReady_();
     return s;
 }
 

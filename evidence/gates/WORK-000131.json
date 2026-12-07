@@ -1,0 +1,101 @@
+{
+ "work": "WORK-000131",
+ "runs": [
+  {
+   "at": "2026-12-07T04:04:41.378337+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000131",
+   "request": "2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+   "request_id": "REQ-CHAT-20261206-011",
+   "request_fingerprint": "cab7f05596ad9f07d147dd3b0c5f1f2a250d3ec689d8148f0b0759752d367c3b",
+   "request_code_paths": [
+    "core/hal/hal.h",
+    "core/network/api.cpp",
+    "core/network/listen_keeper.cpp",
+    "core/network/listen_keeper.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "firmware/src/web_server.cpp",
+    "firmware/src/web_server.h",
+    "simulator/include/platform/desktop_platform.h",
+    "simulator/include/platform/http_server.h",
+    "simulator/src/platform/desktop_platform.cpp",
+    "simulator/src/platform/http_server.cpp",
+    "simulator/src/simulator.cpp",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_status_text.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_listen_keeper.cpp",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_settings.cpp"
+   ],
+   "test_runs": [
+    "20261206T225752-246430"
+   ],
+   "evidence": [
+    "VER-000138"
+   ],
+   "head": "e4a0d47ec19d5049fd8f3f736b02a8ce663deb4d",
+   "agent_id": "agent-dev-20261206221338-837ed6",
+   "fails": [],
+   "warns": [
+    "8 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  },
+  {
+   "at": "2026-12-07T04:05:02.541241+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000131",
+   "request": "2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+   "request_id": "REQ-CHAT-20261206-011",
+   "request_fingerprint": "cab7f05596ad9f07d147dd3b0c5f1f2a250d3ec689d8148f0b0759752d367c3b",
+   "request_code_paths": [
+    "core/hal/hal.h",
+    "core/network/api.cpp",
+    "core/network/listen_keeper.cpp",
+    "core/network/listen_keeper.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "firmware/src/web_server.cpp",
+    "firmware/src/web_server.h",
+    "simulator/include/platform/desktop_platform.h",
+    "simulator/include/platform/http_server.h",
+    "simulator/src/platform/desktop_platform.cpp",
+    "simulator/src/platform/http_server.cpp",
+    "simulator/src/simulator.cpp",
+    "tests/integration/test_api.cpp",
+    "tests/integration/test_status_text.cpp",
+    "tests/simulator/test_simulator.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_listen_keeper.cpp",
+    "ui/cyd/ui.cpp",
+    "ui/cyd/ui.h",
+    "ui/cyd/ui_kiosk.cpp",
+    "ui/cyd/ui_settings.cpp"
+   ],
+   "test_runs": [
+    "20261206T225752-246430"
+   ],
+   "evidence": [
+    "VER-000138"
+   ],
+   "head": "e4a0d47ec19d5049fd8f3f736b02a8ce663deb4d",
+   "agent_id": "agent-dev-20261206221338-837ed6",
+   "fails": [],
+   "warns": [
+    "8 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

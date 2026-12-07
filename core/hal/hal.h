@@ -255,6 +255,11 @@ struct NetworkLinkStatus {
     // holding the status socket). 0 while it is off. The simple mode's phone
     // screen shows its Wi-Fi join code while this is 0 (SOT-UI-011).
     int clients = 0;
+    // While the access point is on: whether the browser page answers at
+    // `address` (the web server is listening). False while its start is
+    // being tried again (SOT-NET-006): no screen shows the address then.
+    // A link that is its own server leaves it true.
+    bool pageReady = true;
 };
 
 class INetworkLink {

@@ -149,7 +149,7 @@ HttpServer::~HttpServer() { close(); }
 uint64_t HttpServer::now() const { return clock_ ? clock_->nowMs() : hostMs(); }
 
 bool HttpServer::listen(int port) {
-    close();
+    stopListening();
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return false;
     int one = 1;
@@ -171,11 +171,15 @@ bool HttpServer::listen(int port) {
     return true;
 }
 
+void HttpServer::stopListening() {
+    if (listenFd_ >= 0) ::close(listenFd_);
+    listenFd_ = -1;
+}
+
 void HttpServer::close() {
     for (auto& c : conns_) ::close(c.fd);
     conns_.clear();
-    if (listenFd_ >= 0) ::close(listenFd_);
-    listenFd_ = -1;
+    stopListening();
 }
 
 void HttpServer::setEnabled(bool enabled) {

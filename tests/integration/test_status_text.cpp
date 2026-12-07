@@ -73,7 +73,8 @@ Json referenceStatus(Application& app, const std::string* controller = nullptr) 
     w.set("processing", app.processing()).set("percent", app.processingPercent());
     j.set("workspace", w);
     NetworkLinkStatus n = app.networkStatus();
-    j.set("network", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients).set("secured", false));
+    j.set("network", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients).set("secured", false)
+                         .set("page", n.active && n.pageReady));
     StorageUsage u = app.library().usage();
     j.set("storage", Json::object().set("total", static_cast<unsigned long long>(u.total)).set("used", static_cast<unsigned long long>(u.used))
                          .set("free", static_cast<unsigned long long>(u.free)).set("artworks", static_cast<unsigned long long>(u.artworkCount))
@@ -164,6 +165,31 @@ TEST(api_status_text_is_the_status_tree_byte_for_byte) {
     REQUIRE_OK(r.rig.app->setNetworkEnabled(true));
     r.rig.network.clients = 2;
     r.same("access point on");
+    // The access point on and the page not answering at its address (the web
+    // server is not listening, SOT-NET-006): `page` says so, in the status and
+    // in the diagnostics; off, there is no page either.
+    CHECK(r.api.statusText().find("\"clients\":2,\"secured\":false,\"page\":true}") != std::string::npos);
+    r.rig.network.pageReady = false;
+    r.same("access point on, the page not answering");
+    CHECK(r.api.statusText().find("\"active\":true,") != std::string::npos);
+    CHECK(r.api.statusText().find("\"secured\":false,\"page\":false}") != std::string::npos);
+    {
+        Json d;
+        REQUIRE(Json::parse(r.call("GET", "/diagnostics").body, d));
+        CHECK(d.get("wifi").get("active").asBool(false));
+        CHECK(!d.get("wifi").get("page").asBool(true));
+    }
+    r.rig.network.pageReady = true;
+    {
+        Json d;
+        REQUIRE(Json::parse(r.call("GET", "/diagnostics").body, d));
+        CHECK(d.get("wifi").get("page").asBool(false));
+    }
+    REQUIRE_OK(r.rig.app->setNetworkEnabled(false));
+    r.same("access point off");
+    CHECK(r.api.statusText().find("\"secured\":false,\"page\":false}") != std::string::npos);   // off: nothing answers
+    REQUIRE_OK(r.rig.app->setNetworkEnabled(true));
+    r.same("access point on again");
 
     // What one status costs the heap (host, 64-bit; counted as the device's
     // allocator would charge it, tests/support/alloc_track.h): the tree and

@@ -1,0 +1,149 @@
+{
+  "request_id": "REQ-CHAT-20261206-011",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "HIGH",
+  "created": "2026-12-06T22:13:06-05:00",
+  "created_utc": "2026-12-07T03:13:06+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The browser page is not answered on the simple mode's From phone screen after a certain sequence of access-point sessions, although the access point is on and the board sees the phone. Measured by the coordinator on the real ESP32-2432S028R, 2026-12-06, with this PC's Wi-Fi as the phone (curl --interface wlo1 to http://192.168.4.1/). Fails 3 of 3 times in this sequence in one boot (tmp/memtest/sdkround.sh): audit167.py (reset; console wifi on, this PC joins, GET / 200, status page held 60 s, phone upload and Lines, a job download, wifi off; three more wifi on/off cycles; screen N for all 22 screens, which shows the phone screen, screen 15, for about 2.5 s), then audit167w.py (console wifi on, GET / 200 with 1,936 bytes, status page 60 s, upload, Lines, download 200, wifi off, 6 s, the upload deleted), then 2 s later qrcheck.py (screen 15 = the phone screen switches the access point on; 4 s; the PC joins; /status says active true, clients 1, address 192.168.4.1; GET / returns '000 0', no answer). Firmware 1f7d8ff with the stock libraries, 1f7d8ff with the rebuilt libraries (the sdkconfig candidate) and f39efa7: the same result each time (tmp/pagebug/audit167-qr-1f7d8ff-stock.log, audit167-qr-1f7d8ff-sdkall.log, audit167-qr-f39efa7-round.log). The join code / address code switching still worked in those runs (lvmem 17,292 / 17,488, station seen after 0.3 s). Not failing, all on f39efa7 in one boot: three console sessions 3 s and 150 s apart (audit167-bind-f39efa7.log), the same with a job download before the quick restart (audit167-bind-f39efa7-dl.log), the phone screen right after those (audit167-qr-f39efa7-a.log), audit167w.py followed 2 s later by qrcheck.py without audit167.py before them (audit167-qr-f39efa7-b.log), and a 2.5 s visit to the phone screen followed by console and phone-screen sessions in turn (audit167-glitch-f39efa7.log). On 097e104 the phone screen's GET / answered 200 in a run that followed a restart. One difference seen between failing and passing runs: before the failing phone-screen visit the idle heap was free 83,180-83,196 where passing runs had 86,956-87,172, and that 3.6 KB less first appears in audit167's log after its pass over all screens (free 87,096 before the pass, 83,476 after it; largest block 49,140 before, 29,684 after). Not known: whether curl was refused or timed out, whether the page comes back later in the same access-point session or after a new one (the next script restarts the board), and whether a phone's browser behaves as curl does. Expected: whenever the phone screen shows the address code, http://192.168.4.1 answers; if the web server cannot start, the firmware retries or says so on the screen and in the log, and never stays silent.",
+  "file": "requests/inbox/2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+  "attachments": [
+    "tmp/pagebug/audit167-qr-f39efa7-round.log",
+    "tmp/pagebug/audit167-f39efa7-round.log",
+    "tmp/pagebug/audit167-w-f39efa7-round.log"
+  ],
+  "context": "",
+  "text_sha256": "82b70220b81a52cc48ca324c870daf22fea0137180b93a095bd71420ee3de6b5",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: Fails, failing, glitch, is not",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "is not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The browser page is not answered on the simple mode's From phone screen after a certain sequence of access-point sessions, although the access point is on and the board sees the phone."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "Fails",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "Fails 3 of 3 times in this sequence in one boot (tmp/memtest/sdkround.sh): audit167.py (reset; console wifi on, this PC joins, GET / 200, status page held 60 s, phone upload and Lines, a job download,"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failing",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not failing, all on f39efa7 in one boot: three console sessions 3 s and 150 s apart (audit167-bind-f39efa7.log), the same with a job download before the quick restart (audit167-bind-f39efa7-dl.log), t"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "glitch",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not failing, all on f39efa7 in one boot: three console sessions 3 s and 150 s apart (audit167-bind-f39efa7.log), the same with a job download before the quick restart (audit167-bind-f39efa7-dl.log), t"
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "failing",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "One difference seen between failing and passing runs: before the failing phone-screen visit the idle heap was free 83,180-83,196 where passing runs had 86,956-87,172, and that 3.6 KB less first appear"
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "failing",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "One difference seen between failing and passing runs: before the failing phone-screen visit the idle heap was free 83,180-83,196 where passing runs had 86,956-87,172, and that 3.6 KB less first appear"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 4,
+        "body": 2
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 6,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000131"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-07T04:05:06.173782+00:00",
+    "by": "agent-dev-20261206221338-837ed6",
+    "gates": [
+      {
+        "work": "WORK-000131",
+        "at": "2026-12-07T04:05:02.541241+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "cab7f05596ad9f07d147dd3b0c5f1f2a250d3ec689d8148f0b0759752d367c3b",
+        "test_runs": [
+          "20261206T225752-246430"
+        ]
+      }
+    ]
+  }
+}

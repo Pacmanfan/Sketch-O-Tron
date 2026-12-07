@@ -197,6 +197,10 @@ private:
     void kioskSetLook(int look, const int choice[3]);
     void kioskApplyPending();
     void kioskLeavePhone();
+    // Whether the browser page answers at the access point's address: asked
+    // by every screen that shows the address, which shows it only then
+    // (SOT-NET-006). tick() builds such a screen again when the answer changes.
+    bool pageAnswers(const NetworkLinkStatus& n);
     // True while the heap is quiet enough for the Picture screen to read its
     // 160 px picture: no conversion, Wi-Fi off, and neither has changed for a
     // moment (kPictureSettleMs).
@@ -301,6 +305,7 @@ private:
     int32_t kioskErasedAt_[2] = {0, 0};    // motor position when it was given: any movement withdraws it
     bool kioskPhoneActive_ = false;        // the upload screen switched Wi-Fi on
     bool kioskPhoneJoined_ = false;        // the upload screen was built for a phone on the access point (the address code, not the join code)
+    bool pageShown_ = false;               // the screen that shows the page's address was built for a page that answers (SOT-NET-006)
     uint32_t kioskImportSeen_ = 0;         // last import event already handled on the upload screen
     std::string kioskReceived_;            // artwork received on the upload screen
     std::string kioskProblem_;             // a reason shown on the current kiosk screen

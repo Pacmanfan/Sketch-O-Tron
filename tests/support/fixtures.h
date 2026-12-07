@@ -42,6 +42,7 @@ struct TestNetwork : sot::INetworkLink {
     bool failStart = false;
     std::string ssid;
     int clients = 0;
+    bool pageReady = true;   // the web server is listening (NetworkLinkStatus::pageReady, SOT-NET-006)
     sot::Status start(const std::string& s) override;
     void stop() override { active = false; }
     sot::NetworkLinkStatus status() override;

@@ -626,7 +626,7 @@ Returned by `GET /status` and pushed over `/ws`.
 | `motion` | `state` (`uninitialized`, `idle`, `running`, `pausing`, `paused`, `stopping`, `fault`), `driver` (driver name or `none`), `simulated` (bool), `available` (bool: not uninitialized and not in fault), `fault` (message or `""`), `calibrated` (bool) |
 | `machine` | `name`, `draw_width`, `draw_height` |
 | `workspace` | `artwork_id`, `has_conversion`, `has_path`, `revision`, `processing`, `percent` |
-| `network` | `supported`, `active`, `ssid`, `address`, `clients`, `secured` (always `false`) |
+| `network` | `supported`, `active`, `ssid`, `address`, `clients`, `secured` (always `false`), `page` (bool: the access point is on **and** the web server is listening, so the browser page answers at `address`; `false` while the access point is off or the server's start is still being tried again, SOT-NET-006. A client that reads this over HTTP or the WebSocket sees `true`; the touchscreen and the serial console read the same field) |
 | `storage` | `total`, `used`, `free` (bytes), `artworks`, `jobs` (counts), `medium`: `"card"` when artwork and jobs are on a memory card found at start-up, else `"internal"`. The sizes are those of that store |
 | `control` | `owner` (`none`, `touch`, `browser`); `yours` (bool) in `GET /status` only |
 | `power` | `available` (bool). Only when `available` is true: `battery_present`, `charging`, `external_power`, `low_battery`, and `battery_percent` when it is known. Without power-monitoring hardware the object is just `{"available": false}` |
@@ -640,7 +640,7 @@ Returned by `GET /status` and pushed over `/ws`.
 | `uptime_ms` | int |
 | `memory` | `available` (bool); only when true: `free_heap`, `min_free_heap`, `largest_block` (bytes; what `malloc` can use, `min_free_heap` the lowest since start) |
 | `storage` | `total`, `used`, `free`, `artworks`, `jobs`, `medium` (`card` / `internal`), `kind` of the store in use (e.g. `LittleFS`, `microSD (FAT)`), `internal_kind` (the internal store, which always holds the settings) |
-| `wifi` | `supported`, `active`, `ssid`, `address`, `clients` |
+| `wifi` | `supported`, `active`, `ssid`, `address`, `clients`, `page` (as `network.page` of the status document) |
 | `active_job`, `job_state` | Current job id (`""` if none) and state |
 | `position_valid`, `position_reason` | bool, string |
 | `position_source` | `"set"`, `"restored"` or `"none"` (as `source` in the position doc) |

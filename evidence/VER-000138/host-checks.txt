@@ -1,0 +1,40 @@
+Host checks of REQ-CHAT-20261206-011 (private tree build/req011-debug, Debug). No board.
+
+== The new and extended cases ==
+PASS listen_keeper_starts_the_port_when_the_link_comes_on (0.000s)
+PASS listen_keeper_clears_a_port_held_by_closed_connections_and_starts_at_once (0.000s)
+PASS listen_keeper_a_port_that_is_not_asked_stays_closed (0.000s)
+PASS listen_keeper_tries_again_until_the_port_opens_and_says_so (0.000s)
+PASS listen_keeper_a_removal_that_does_not_help_is_followed_by_tries (0.000s)
+PASS listen_keeper_stops_trying_when_the_link_goes_off (0.000s)
+PASS listen_keeper_notices_a_listener_that_went_away (0.000s)
+PASS listen_keeper_allocates_nothing (0.000s)
+8 test(s), 0 failed
+PASS sim_kiosk_phone_shows_no_address_while_the_page_does_not_answer (0.144s)
+PASS sim_full_mode_shows_no_address_while_the_page_does_not_answer (0.033s)
+2 test(s), 0 failed
+  status: 1347 characters; heap at its peak: tree 15872 bytes, text 1736 bytes
+PASS api_status_text_is_the_status_tree_byte_for_byte (0.716s)
+1 test(s), 0 failed
+
+== The whole suites, by hand, before the t2 runs ==
+sot_unit_tests:        267 test(s), 0 failed  [before the 'page server closed' line was added; the t2 run has the final count]
+sot_integration_tests: 96 test(s), 0 failed
+sot_simulator_tests:   45 test(s), 0 failed
+
+== The browser test against this change's simulator ==
+node tests/web/e2e.mjs build/req011-debug/sketch-o-tron-sim: 28 PASS, 0 FAIL; all checks passed
+
+== Do the new cases fail without the change? (sources changed for the check, rebuilt, run, restored) ==
+1. Ui::pageAnswers() made to ignore pageReady (pageShown_ = n.active):
+   sot_simulator_tests page_does_not_answer -> 2 test(s), 2 failed
+2. ListenKeeper::attempt() made not to call dropStale() (dropped = 0):
+   sot_unit_tests listen_keeper -> 8 test(s), 3 failed:
+   listen_keeper_clears_a_port_held_by_closed_connections_and_starts_at_once,
+   listen_keeper_tries_again_until_the_port_opens_and_says_so,
+   listen_keeper_a_removal_that_does_not_help_is_followed_by_tries
+
+== What these do not show ==
+The fake port and the simulator's server stand in for ESPAsyncWebServer over lwIP. That lwIP refuses the bind
+while a TIME-WAIT connection has port 80, that tcp_abort on it frees the port, and that the page then answers
+is the board's to show (board-sequence.txt).

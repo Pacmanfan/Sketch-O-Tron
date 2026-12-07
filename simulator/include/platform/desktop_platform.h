@@ -58,10 +58,14 @@ public:
     bool active() const { return active_; }
     void setClients(int n) { clients_ = n; }
     void setPort(int port) { port_ = port; }
+    // Whether the simulator's web server is listening: the address is shown
+    // only then (NetworkLinkStatus::pageReady, SOT-NET-006).
+    void setPageReady(bool ready) { pageReady_ = ready; }
 
 private:
     int port_;
     bool active_ = false;
+    bool pageReady_ = false;
     int clients_ = 0;
     std::string ssid_;
 };

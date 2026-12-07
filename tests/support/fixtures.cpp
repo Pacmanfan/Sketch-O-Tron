@@ -69,6 +69,7 @@ NetworkLinkStatus TestNetwork::status() {
     st.ssid = ssid;
     st.address = active ? "192.168.4.1" : "";
     st.clients = clients;
+    st.pageReady = pageReady;
     return st;
 }
 

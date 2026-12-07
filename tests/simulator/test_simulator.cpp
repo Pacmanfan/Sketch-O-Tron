@@ -1464,6 +1464,161 @@ TEST(sim_kiosk_phone_shows_the_join_code_until_a_phone_has_joined) {
     removeHostTree(sim.options().dataDir);
 }
 
+// SOT-NET-006 (REQ-CHAT-20261206-011): the access point being on does not
+// mean that the page answers at its address. On the board the web server's
+// start was refused without a word, and the phone screen showed an address
+// code that no browser could open. While the server is not listening the
+// phone screen shows no address and no address code, and says to a phone
+// that has joined that the page is not ready; when the server listens, the
+// address and its code are there without a touch. Joining the Wi-Fi is right
+// in both cases: the join code stays. (Here the simulator's own server stops
+// listening while its client stays connected, which is the same to the
+// screens as the board's refused start: the link reports the page as not
+// ready. That the firmware's server starts, and is started again, is the
+// keeper's: tests/unit/test_listen_keeper.cpp.)
+TEST(sim_kiosk_phone_shows_no_address_while_the_page_does_not_answer) {
+    Simulator sim(kioskOptions("kiosk_phone_page", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    sim.step(100);
+    sim.click(kKPhone.x, kKPhone.y);
+    REQUIRE(sim.ui().current() == Screen::KioskPhone);
+    REQUIRE(app.networkStatus().active);
+    REQUIRE(app.networkStatus().pageReady);
+    const int port = sim.server()->port();
+    const std::string url = "http://" + app.networkStatus().address;
+    const std::string join = "WIFI:T:nopass;S:Sketch-O-Tron;;";
+    CHECK_EQ(labelsShowing(sim, url), 1);
+    const size_t usedJoin = poolUsed();
+    // Nobody has joined and the page does not answer: the join code, and no address.
+    sim.server()->stopListening();
+    sim.step(300);
+    CHECK(app.networkStatus().active);
+    CHECK(!app.networkStatus().pageReady);
+    CHECK_EQ(labelsShowing(sim, url), 0);
+    CHECK_EQ(labelsShowing(sim, "(starting...)"), 1);
+    CHECK_EQ(qrPixelsWrong(sim, join, 3, 3, 4), 0);
+    CHECK_EQ(labelsShowing(sim, "Scan the code to join."), 1);
+    checkGeometry(sim, "phone-join-page-not-ready");
+    REQUIRE(sim.server()->listen(port));                                 // it listens: the address is back
+    sim.step(300);
+    CHECK(app.networkStatus().pageReady);
+    CHECK_EQ(labelsShowing(sim, url), 1);
+    CHECK_EQ(labelsShowing(sim, "(starting...)"), 0);
+    CHECK_EQ(poolUsed(), usedJoin);
+    // A phone has joined: the address code.
+    JoinedPhone phone(sim);
+    REQUIRE(app.networkStatus().clients == 1);
+    sim.step(300);
+    CHECK_EQ(qrPixelsWrong(sim, url, 2, 3, 4), 0);
+    CHECK_EQ(labelsShowing(sim, "Now scan to open the page."), 1);
+    const size_t usedAddress = poolUsed();
+    // The page stops answering while the phone is on the access point: what
+    // the board showed as an address that refused every connection.
+    sim.server()->stopListening();
+    sim.press(160, 100);                                                 // not under a finger
+    sim.step(300);
+    CHECK_EQ(qrPixelsWrong(sim, url, 2, 3, 4), 0);
+    sim.release(160, 100);
+    sim.step(300);
+    CHECK_EQ(app.networkStatus().clients, 1);
+    CHECK(!app.networkStatus().pageReady);
+    CHECK(qrCodes(sim).empty());                                         // no code of an address that does not answer
+    CHECK_EQ(labelsShowing(sim, url), 0);                                // and no address
+    CHECK(screenHas(sim, "Phone joined"));
+    CHECK_EQ(labelsShowing(sim, "(starting...)"), 1);
+    CHECK_EQ(labelsShowing(sim, "The page is not ready yet. One moment."), 1);
+    CHECK_EQ(labelsShowing(sim, "Now scan to open the page."), 0);
+    checkGeometry(sim, "phone-joined-page-not-ready");
+    {   // the status document says the same
+        const std::string status = sim.api().statusText();
+        CHECK(status.find("\"page\":false") != std::string::npos);
+        CHECK(status.find("\"active\":true") != std::string::npos);
+    }
+    const size_t usedWaiting = poolUsed();
+    sim.step(2000);                                                      // it stays so, and is not built again on every pass
+    CHECK_EQ(poolUsed(), usedWaiting);
+    CHECK(qrCodes(sim).empty());
+    REQUIRE(sim.server()->listen(port));                                 // the server listens again
+    sim.step(300);
+    CHECK(app.networkStatus().pageReady);
+    CHECK_EQ(app.networkStatus().clients, 1);
+    CHECK_EQ(qrPixelsWrong(sim, url, 2, 3, 4), 0);                       // the address code, without a touch
+    CHECK_EQ(labelsShowing(sim, url), 1);
+    CHECK_EQ(labelsShowing(sim, "Now scan to open the page."), 1);
+    CHECK_EQ(labelsShowing(sim, "The page is not ready yet. One moment."), 0);
+    CHECK_EQ(poolUsed(), usedAddress);
+    CHECK(sim.api().statusText().find("\"page\":true") != std::string::npos);
+    sim.click(kKLeft.x, kKLeft.y);                                       // Cancel: Wi-Fi off
+    CHECK(!app.networkStatus().active);
+    CHECK(sim.api().statusText().find("\"page\":false") != std::string::npos);   // off: no page
+    removeHostTree(sim.options().dataDir);
+}
+
+// SOT-NET-006: the full interface's screens that show the address (Import,
+// the Wi-Fi settings, the wizard's Wi-Fi step) show it only while the page
+// answers, and follow it without a touch.
+TEST(sim_full_mode_shows_no_address_while_the_page_does_not_answer) {
+    Simulator sim(headless("page_not_ready", 0));
+    REQUIRE_OK(sim.start());
+    Application& app = sim.app();
+    Ui& ui = sim.ui();
+    REQUIRE_OK(app.setNetworkEnabled(true));
+    sim.step(100);
+    REQUIRE(app.networkStatus().active);
+    REQUIRE(app.networkStatus().pageReady);
+    const int port = sim.server()->port();
+    const std::string url = "http://" + app.networkStatus().address;
+    // Some page of the Wi-Fi settings shows `text`.
+    auto settingsShow = [&](const std::string& text) {
+        ui.setSettingsCategory(4);
+        ui.goNow(Screen::SettingsPage);
+        const int pages = ui.listPageCount();
+        bool shown = false;
+        for (int p = 0; p < pages; p++) {
+            ui.setListPage(p);
+            ui.goNow(Screen::SettingsPage);
+            sim.step(60);                                                // drawn: a label has its text
+            shown = shown || screenHas(sim, text);
+        }
+        ui.setListPage(0);
+        return shown;
+    };
+    ui.goNow(Screen::Import);
+    sim.step(300);
+    CHECK(screenHas(sim, "2. Browse to: " + url));
+    sim.server()->stopListening();
+    sim.step(300);                                                       // the screen follows without a touch
+    CHECK(!app.networkStatus().pageReady);
+    CHECK(!screenHas(sim, url));
+    CHECK(screenHas(sim, "2. The page is starting. One moment."));
+    CHECK(!settingsShow(url));
+    CHECK(settingsShow("On, the page is starting"));
+    CHECK(settingsShow("(starting...)"));
+    ui.setWizardStep(3);
+    ui.goNow(Screen::Wizard);
+    sim.step(300);
+    CHECK(!screenHas(sim, url));
+    CHECK(screenHas(sim, "The page is starting. One moment."));
+    REQUIRE(sim.server()->listen(port));
+    sim.step(300);                                                       // the wizard's step follows too
+    CHECK(app.networkStatus().pageReady);
+    CHECK(screenHas(sim, "Address " + url));
+    ui.setWizardStep(0);
+    CHECK(settingsShow(url));
+    CHECK(settingsShow("Running"));
+    ui.goNow(Screen::Import);
+    sim.step(300);
+    CHECK(screenHas(sim, "2. Browse to: " + url));
+    // Off: no address anywhere, and nothing is "starting".
+    REQUIRE_OK(app.setNetworkEnabled(false));
+    sim.step(300);
+    CHECK(!screenHas(sim, url));
+    CHECK(!screenHas(sim, "starting"));
+    CHECK(screenHas(sim, "Wi-Fi is off."));
+    removeHostTree(sim.options().dataDir);
+}
+
 // The Picture screen shows the stored 160 px picture from the Style screen's
 // preview buffer (168 x 120): one block, made once and kept across rebuilds,
 // conversions and the way to Style and back (given up while the Wi-Fi is on),

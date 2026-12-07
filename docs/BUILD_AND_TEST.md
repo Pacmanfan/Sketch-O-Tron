@@ -194,6 +194,7 @@ measurement. It uses the same validated API as the browser.
 
 ```text
 status | diag | heap | heapmap [<hex address> <bytes>] | tasks | lvmem | where
+web | wifi on|off                                    the page's server and its port / the access point
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
 i2cscan | i2cdiag | mcp | mcptest <rate> <s> [...]   V3 motor bus: scan, line and wiring check, state, pulse test
@@ -223,6 +224,48 @@ it is what keeps the largest block down. `heapmap <hex address> <bytes>`
 lists every block, free or used, that starts in that range, one by one (at
 most 72), the same way: a place looked at closely, such as the 20,480 bytes
 the Picture screen's buffer leaves while the access point is on.
+
+`web` reports the browser page's server (SOT-NET-006, ADR-000228). The
+access point being on does not mean that the page answers: the server is
+started with it, and the firmware asks on every pass of the main loop
+whether port 80 is listening.
+
+```text
+web: page wanted 1, listening 1 (asked now: 1) | starts 3, tries 3, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0
+web: no failed try since start
+web: port 80 in the IP stack: listen 1, open 1, time-wait 0 (oldest 0 s), bound 0 | all ports: open 1, time-wait 0
+web: status sockets 1 connected of 1, a request waiting for the main loop: no
+```
+
+`wanted` is the access point's state as the main loop last saw it,
+`listening` what the screens and `network.page` show, `asked now` the web
+server library's own answer at this moment. `starts` counts the times the
+port opened, `tries` every attempt, `failed` the attempts that left it
+closed; `starts after dropping closed connections` are the starts that lwIP
+refused until the TIME-WAIT connections of port 80 were removed (a
+connection that the server closed first, a status socket's, is kept there
+for two minutes and outlives the access point). The third line is lwIP's
+own lists at this moment: with `listen 0` nothing answers on the port,
+whatever the first line says. The log has a line of the subsystem `web` for
+every start: `page server listening`, or
+`page server: start refused (port 80: listen 0, open 0, time-wait 1 (61 s), bound 0; heap F/B); 1 closed connection(s) dropped, listening`,
+or `page server NOT listening, try N (...); next try in S s` followed, once
+it is back, by `page server listening after N failed tries, S s`; and one
+for every end of an access point session with what it leaves on the port,
+`page server closed (port 80: listen 0, open 0, time-wait 1 (2 s), bound 0; heap F/B)`
+(`heap`: free bytes and the largest block malloc can use). A `time-wait`
+count above 0 there is what refuses the next start for two minutes.
+`wifi on` answers `access point on, the page is NOT answering (see `web`)`
+when the page is not listening as the command returns.
+
+To see on the board that a start is refused and cleared (the failure of
+REQ-CHAT-20261206-011): with the access point on, open the page in a
+browser (or hold the status socket, `ws://192.168.4.1/ws`), close it,
+`wifi off`, and `wifi on` again within two minutes. The log then has the
+`start refused ... time-wait 1 ... dropped, listening` line, `web` shows
+`starts after dropping closed connections 1`, and `GET /` answers. Without
+the line the start was not refused in that round (a client that closes its
+side first leaves nothing in TIME-WAIT).
 
 The host tests' heap model has lab switches for the same question:
 `SOT_MEMLAB_TRACE=<bytes>` prints every allocation and release of at least

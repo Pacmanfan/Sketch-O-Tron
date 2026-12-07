@@ -991,7 +991,8 @@ std::string Api::statusText(const std::string* controller) {
     w.field("processing", app_.processing()).field("percent", app_.processingPercent());
     w.endObject();
     NetworkLinkStatus n = app_.networkStatus();
-    w.key("network").beginObject().field("supported", n.supported).field("active", n.active).field("ssid", n.ssid).field("address", n.address).field("clients", n.clients).field("secured", false).endObject();
+    w.key("network").beginObject().field("supported", n.supported).field("active", n.active).field("ssid", n.ssid).field("address", n.address).field("clients", n.clients).field("secured", false)
+        .field("page", n.active && n.pageReady).endObject();   // the browser page answers at `address` (SOT-NET-006)
     StorageUsage u = app_.library().usage();
     w.key("storage").beginObject().field("total", static_cast<unsigned long long>(u.total)).field("used", static_cast<unsigned long long>(u.used))
         .field("free", static_cast<unsigned long long>(u.free)).field("artworks", static_cast<unsigned long long>(u.artworkCount))
@@ -1034,7 +1035,8 @@ Json Api::diagnosticsJson() {
                          .set("jobs", static_cast<unsigned long long>(u.jobCount)).set("kind", app_.platform().contentFs()->kind()).set("medium", app_.platform().contentOnCard() ? "card" : "internal")
                          .set("internal_kind", app_.platform().fs->kind()));
     NetworkLinkStatus n = app_.networkStatus();
-    j.set("wifi", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients));
+    j.set("wifi", Json::object().set("supported", n.supported).set("active", n.active).set("ssid", n.ssid).set("address", n.address).set("clients", n.clients)
+                       .set("page", n.active && n.pageReady));
     j.set("active_job", app_.currentJob().id).set("job_state", jobStateName(app_.jobState()));
     j.set("position_valid", app_.position().valid()).set("position_reason", app_.position().invalidReason());
     // The saved position (SOT-POS-003): its source, what the store holds and how often it was written since start.

@@ -175,6 +175,7 @@ void Ui::buildSettingsPage() {
         }
         case 4: {   // Wi-Fi and network
             NetworkLinkStatus n = app_.networkStatus();
+            const bool page = pageAnswers(n);   // the address only while the page answers at it (SOT-NET-006)
             if (!n.supported) {
                 infoRow(list, "Wi-Fi", "Not available on this device", kWarn);
                 break;
@@ -189,8 +190,8 @@ void Ui::buildSettingsPage() {
                 });
             }, 0);
             infoRow(list, "Security", "Open network - no password", kWarn);
-            infoRow(list, "Status", n.active ? "Running" : "Off", n.active ? kOk : kMuted);
-            infoRow(list, "Device address", n.active ? "http://" + n.address : std::string("-"));
+            infoRow(list, "Status", !n.active ? "Off" : page ? "Running" : "On, the page is starting", !n.active ? kMuted : page ? kOk : kWarn);
+            infoRow(list, "Device address", page ? "http://" + n.address : n.active ? std::string("(starting...)") : std::string("-"));
             infoRow(list, "Connected clients", n.active ? num(n.clients) : std::string("-"));
             break;
         }
@@ -349,6 +350,7 @@ void Ui::buildWizard() {
         }
         case 3: {
             NetworkLinkStatus n = app_.networkStatus();
+            const bool page = pageAnswers(n);   // the address only while the page answers at it (SOT-NET-006)
             if (!n.supported) {
                 setText("This device has no Wi-Fi. Nothing is missing: every function works from the touchscreen.");
             } else {
@@ -360,7 +362,8 @@ void Ui::buildWizard() {
                 }, on ? 0 : 1);
                 if (n.active) {   // two lines: one line does not fit the 320 px screen
                     label(c, "Network '" + n.ssid + "'", 10, 139, 300, &lv_font_montserrat_12, kAccent);
-                    label(c, "Address http://" + n.address, 10, 154, 300, &lv_font_montserrat_12, kAccent);
+                    label(c, page ? "Address http://" + n.address : std::string("The page is starting. One moment."), 10, 154, 300, &lv_font_montserrat_12,
+                          page ? kAccent : kWarn);
                 }
             }
             break;

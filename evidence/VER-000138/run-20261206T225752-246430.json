@@ -1,0 +1,434 @@
+{
+ "run_id": "20261206T225752-246430",
+ "runner_version": 2,
+ "started_at": "2026-12-07T03:59:13.582353+00:00",
+ "wall_seconds": 80.8,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+ "changed": [
+  "core/hal/hal.h",
+  "core/network/api.cpp",
+  "core/network/listen_keeper.cpp",
+  "core/network/listen_keeper.h",
+  "docs/API.md",
+  "docs/ARCHITECTURE.md",
+  "docs/BUILD_AND_TEST.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/decisions/ADR-000228-page-server-listen-verified-cleared-retried.md",
+  "docs/decisions/decisions.txt",
+  "docs/requirements/requirements.txt",
+  "docs/requirements/sketch_o_tron.md",
+  "firmware/src/esp_platform.cpp",
+  "firmware/src/esp_platform.h",
+  "firmware/src/main.cpp",
+  "firmware/src/web_server.cpp",
+  "firmware/src/web_server.h",
+  "requests/inbox/2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.json",
+  "requests/inbox/2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+  "requests/processing/2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.json",
+  "requests/processing/2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+  "simulator/include/platform/desktop_platform.h",
+  "simulator/include/platform/http_server.h",
+  "simulator/src/platform/desktop_platform.cpp",
+  "simulator/src/platform/http_server.cpp",
+  "simulator/src/simulator.cpp",
+  "tests/integration/test_api.cpp",
+  "tests/integration/test_status_text.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/support/fixtures.cpp",
+  "tests/support/fixtures.h",
+  "tests/unit/test_listen_keeper.cpp",
+  "ui/cyd/ui.cpp",
+  "ui/cyd/ui.h",
+  "ui/cyd/ui_kiosk.cpp",
+  "ui/cyd/ui_settings.cpp",
+  "work/active/WORK-000131-the-browser-page-answers-whenever-the-ac.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "e4a0d47ec19d5049fd8f3f736b02a8ce663deb4d",
+ "describe": "e4a0d47",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 34,
+  "diff_sha256": "bc333ff0c124ae2deeb8d671f717ce2e7e54e74dac2b865fbbfd6d7083ece61e",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "9e7f98adbf0ad993b80fec3786b5f97405693c4dd1e1ca1751db8b3b4277e9ae",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/req011-debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-06-the-browser-page-is-not-answer-req-chat-20261206-011.md",
+ "request_fingerprint": "cab7f05596ad9f07d147dd3b0c5f1f2a250d3ec689d8148f0b0759752d367c3b",
+ "request_code_paths": [
+  "core/hal/hal.h",
+  "core/network/api.cpp",
+  "core/network/listen_keeper.cpp",
+  "core/network/listen_keeper.h",
+  "firmware/src/esp_platform.cpp",
+  "firmware/src/esp_platform.h",
+  "firmware/src/main.cpp",
+  "firmware/src/web_server.cpp",
+  "firmware/src/web_server.h",
+  "simulator/include/platform/desktop_platform.h",
+  "simulator/include/platform/http_server.h",
+  "simulator/src/platform/desktop_platform.cpp",
+  "simulator/src/platform/http_server.cpp",
+  "simulator/src/simulator.cpp",
+  "tests/integration/test_api.cpp",
+  "tests/integration/test_status_text.cpp",
+  "tests/simulator/test_simulator.cpp",
+  "tests/support/fixtures.cpp",
+  "tests/support/fixtures.h",
+  "tests/unit/test_listen_keeper.cpp",
+  "ui/cyd/ui.cpp",
+  "ui/cyd/ui.h",
+  "ui/cyd/ui_kiosk.cpp",
+  "ui/cyd/ui_settings.cpp"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.121563013875857,
+   "wall": 0.121563013875857,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 6.051911154994741,
+   "wall": 6.051911154994741,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.5211959760636091,
+   "wall": 0.5211959760636091,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.573790383990854,
+   "wall": 0.573790383990854,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_unit",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+10)",
+    "requested by WORK-000131"
+   ],
+   "command": "sot_unit_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_integration",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+11)",
+    "requested by WORK-000131"
+   ],
+   "command": "sot_integration_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_simulator",
+   "group": "gui",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+15)",
+    "requested by WORK-000131"
+   ],
+   "command": "sot_simulator_tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_image_regression",
+   "group": "regression",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)"
+   ],
+   "reasons": [
+    "source core/hal/hal.h (+9)"
+   ],
+   "command": "sot_image_regression",
+   "status": "CACHED"
+  },
+  {
+   "suite": "sot_web",
+   "group": "browser",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 46.66934593603946,
+   "wall": 46.66934593603946,
+   "cases": 28,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/hal/hal.h (+14)"
+   ],
+   "command": "node tests/web/e2e.mjs build/debug/sketch-o-tron-sim",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 28.064309668028727,
+   "wall": 28.064309668028727,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source core/hal/hal.h (+12)",
+    "requested by WORK-000131"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/752-246430/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 6.05,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/752-246430/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.52,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/752-246430/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.57,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/752-246430/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_unit/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_integration/integration",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_simulator/gui",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_image_regression/regression",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261206T225248-218752 (2026-12-07T03:56:35)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "sot_web/browser",
+   "status": "PASS",
+   "seconds": 46.67,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/752-246430/005/output.log",
+   "cases": [
+    "PASS 0.000 dashboard",
+    "PASS 0.000 dashboard",
+    "PASS 0.000 uploaded",
+    "PASS 0.000 a",
+    "PASS 0.000 its",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 image",
+    "PASS 0.000 conversion",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 motion",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 manual",
+    "PASS 0.000 an",
+    "PASS 0.000 drawing",
+    "PASS 0.000 the",
+    "PASS 0.000 progress",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 diagnostics",
+    "PASS 0.000 an",
+    "PASS 0.000 the",
+    "PASS 0.000 the",
+    "PASS 0.000 after",
+    "PASS 0.000 the"
+   ]
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 28.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/752-246430/006/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

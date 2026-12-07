@@ -661,6 +661,20 @@ void Ui::tick() {
             const NetworkLinkStatus net = app_.networkStatus();
             if ((net.active && net.clients > 0) != kioskPhoneJoined_) build();
         }
+        // A screen that shows the page's address is built again when the
+        // page starts or stops answering (SOT-NET-006): the access point
+        // being on does not mean that the web server is listening, and an
+        // address that answers nobody is not shown.
+        const bool showsAddress = (current_ == Screen::KioskPhone && kioskPhoneActive_ && kioskReceived_.empty()) || current_ == Screen::Import ||
+                                  (current_ == Screen::SettingsPage && settingsCategory_ == 4) || (current_ == Screen::Wizard && wizardStep_ == 3);
+        if (showsAddress && !modal_ && !pressed) {
+            const NetworkLinkStatus net = app_.networkStatus();
+            const bool page = net.active && net.pageReady;
+            if (page != pageShown_) {
+                pageShown_ = page;   // also when the builder does not come to ask: never a rebuild on every pass
+                build();
+            }
+        }
     }
 
     // Backlight: dim after the configured idle time; drawing continues regardless.
@@ -970,10 +984,21 @@ void Ui::buildJobs() {
 
 // ---- import ------------------------------------------------------------------------------------
 
+// The access point being on does not mean that the browser page answers at
+// its address: the web server is started with it and may not be listening
+// (yet). Every screen that shows the address asks here and shows it only
+// when the page answers (SOT-NET-006, REQ-CHAT-20261206-011); what it was
+// built for is kept, and tick() builds it again when that changes.
+bool Ui::pageAnswers(const NetworkLinkStatus& n) {
+    pageShown_ = n.active && n.pageReady;
+    return pageShown_;
+}
+
 void Ui::buildImport() {
     header("New Image", true);
     lv_obj_t* c = content();
     NetworkLinkStatus n = app_.networkStatus();
+    const bool page = pageAnswers(n);
     lv_obj_t* msg = uiNew(lv_label_create, c);
     lv_obj_set_pos(msg, 10, 8);
     lv_obj_set_width(msg, 300);
@@ -986,7 +1011,9 @@ void Ui::buildImport() {
         label(box, "Wi-Fi is not available on this device.", 8, 10, 290, &lv_font_montserrat_14, kWarn);
     } else if (n.active) {
         label(box, "1. Join Wi-Fi: " + n.ssid + " (open)", 8, 6, 292, &lv_font_montserrat_14);
-        label(box, "2. Browse to: http://" + n.address, 8, 28, 292, &lv_font_montserrat_14, kAccent);
+        // The address only while the page answers at it (SOT-NET-006).
+        if (page) label(box, "2. Browse to: http://" + n.address, 8, 28, 292, &lv_font_montserrat_14, kAccent);
+        else label(box, "2. The page is starting. One moment.", 8, 28, 292, &lv_font_montserrat_14, kWarn);
         label(box, std::to_string(n.clients) + " device(s) connected. The network has no password.", 8, 54, 292, &lv_font_montserrat_12, kMuted);
     } else {
         label(box, "Wi-Fi is off.", 8, 10, 290, &lv_font_montserrat_14, kMuted);

@@ -220,7 +220,7 @@ void motionTask(void*) {
 // Serial console (115200 baud) for bring-up, measurement and automated
 // checks of the real device. It goes through the same validated API as the
 // browser; it is not a second control path.
-//   status | diag | heap | heapmap [<hex address> <bytes>] | lvmem | where | screen <n> | settings <category> | tap <x> <y>
+//   status | diag | heap | heapmap [<hex address> <bytes>] | web | lvmem | where | screen <n> | settings <category> | tap <x> <y>
 //   api <METHOD> <path> [json-body]
 bool touchLog = false;   // console "touchlog 1": print raw touch readings
 
@@ -349,7 +349,12 @@ void serialConsole() {
                 ws = makeError(ErrorCode::OutOfMemory, "not enough memory");
             }
             const NetworkLinkStatus n = app->networkStatus();
-            Serial.printf("wifi: %s%s%s\n", n.active ? "access point on" : "access point off", ws.ok() ? "" : " - ", ws.ok() ? "" : ws.message.c_str());
+            Serial.printf("wifi: %s%s%s%s\n", n.active ? "access point on" : "access point off", n.active && !n.pageReady ? ", the page is NOT answering (see `web`)" : "",
+                          ws.ok() ? "" : " - ", ws.ok() ? "" : ws.message.c_str());
+        } else if (cmd == "web") {
+            // The browser page's server: whether it listens, how its starts
+            // went, and the IP stack's connections of its port (SOT-NET-006).
+            webServerReport(Serial);
         } else if (cmd == "status") {
             Serial.println(api->statusText().c_str());
         } else if (cmd == "diag") {
@@ -371,7 +376,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }
@@ -471,11 +476,14 @@ void setup() {
         return;
     }
     api = new Api(*app);
-    webServerBegin(*api);
+    webServerBegin(*api, &app->log());
     // From the second start of the access point on, the web server's task (it
     // stays once created) is made before the radio's buffers, so that they
     // are given back in one piece when the access point is switched off.
     wifiLink.setBeforeRadio([] { webServerSetActive(true); });
+    // The access point reports whether the page answers, not only that the
+    // radio is on (SOT-NET-006): the screens show the address only then.
+    wifiLink.setPageReady([] { return webServerListening(); });
     bootHeap("api");
     ui = new Ui(*app, &panel);
     if (!cydBoard().capacitive) ui->setTouchCalibrator(&touchCalibrator);   // a capacitive panel needs none

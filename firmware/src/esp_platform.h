@@ -151,6 +151,10 @@ public:
 // cannot end stays after the first start: the IP stack's task, and the web
 // server's task (made by the beforeRadio hook before the radio, so that what
 // the radio frees joins the rest of the free heap).
+// The access point being on does not mean that the browser page answers:
+// the web server is a separate thing that is started with it, and whether it
+// is listening is asked through the pageReady hook and reported as
+// NetworkLinkStatus::pageReady (SOT-NET-006).
 class WifiApLink : public INetworkLink {
 public:
     static constexpr int kMaxStations = 2;   // the owner's phone and one more
@@ -159,6 +163,7 @@ public:
     NetworkLinkStatus status() override;
     bool active() const { return active_; }
     void setBeforeRadio(void (*fn)()) { beforeRadio_ = fn; }
+    void setPageReady(bool (*fn)()) { pageReady_ = fn; }
 
 private:
     void teardown();
@@ -168,6 +173,7 @@ private:
     bool radioUp_ = false;   // esp_wifi_init() done
     void* netif_ = nullptr;  // esp_netif_t*
     void (*beforeRadio_)() = nullptr;
+    bool (*pageReady_)() = nullptr;   // whether the web server is listening (none: taken as listening)
     std::string ssid_;
 };
 

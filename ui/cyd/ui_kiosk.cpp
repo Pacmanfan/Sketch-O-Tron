@@ -454,6 +454,7 @@ void Ui::buildKioskPhone() {
         }
     }
     kioskPhoneJoined_ = net.active && net.clients > 0;   // a station is on the access point: the address code, not the join code
+    const bool page = pageAnswers(net);                  // the web server is listening: only then is the address shown (SOT-NET-006)
     const ImportEvent& ev = app_.lastImport();
     if (ev.seq != kioskImportSeen_) {
         kioskImportSeen_ = ev.seq;
@@ -488,10 +489,16 @@ void Ui::buildKioskPhone() {
         // says what scanning does. The steps and that line take the column
         // left of the code, the line three rows (a reason why a picture
         // could not be used).
+        // The access point being on does not mean that the page answers
+        // (SOT-NET-006, REQ-CHAT-20261206-011): while the web server is not
+        // listening there is no address and no address code, and the line
+        // below says that the page is not ready. tick() builds the screen
+        // again when it is.
         const bool joined = kioskPhoneJoined_;
+        const bool hasAddress = page && !net.address.empty();
         const std::string name = net.active ? net.ssid : std::string("(starting...)");
-        const std::string address = net.active && !net.address.empty() ? "http://" + net.address : std::string("-");
-        const std::string code = !net.active ? std::string() : !joined ? wifiJoinText(net.ssid) : address != "-" ? address : std::string();
+        const std::string address = hasAddress ? "http://" + net.address : net.active && !page ? std::string("(starting...)") : std::string("-");
+        const std::string code = !net.active ? std::string() : !joined ? wifiJoinText(net.ssid) : hasAddress ? address : std::string();
         const int qrRight = 306, qrY = 28;
         const int qrX = !code.empty() ? qrCode(box, code, qrRight, qrY, 152 - qrY - 4) : -1;
         const int colEnd = qrX >= 0 ? qrX - 8 : 302;
@@ -502,12 +509,14 @@ void Ui::buildKioskPhone() {
         label(box, name, 26, 44, colEnd - 26, valueFont(name, colEnd - 26), step1);
         label(box, "2  Open in the browser", 12, 68, colEnd - 12, &lv_font_montserrat_14, step2);
         label(box, address, 26, 84, colEnd - 26, valueFont(address, colEnd - 26), step2);
+        const bool pageWait = joined && !page;   // a phone has joined and has nothing to open yet
         const std::string status = !kioskProblem_.empty() ? kioskProblem_ + " Try another picture."
                                    : !net.active         ? std::string("Wi-Fi is not on yet.")
+                                   : pageWait            ? std::string("The page is not ready yet. One moment.")
                                    : qrX < 0             ? std::string("Waiting for a picture...")
                                    : joined              ? std::string("Now scan to open the page.")
                                                          : std::string("Scan the code to join.");
-        textBlock(box, status, 12, 106, colEnd - 12, 45, &lv_font_montserrat_12, !kioskProblem_.empty() ? kWarn : qrX >= 0 ? kText : kMuted);
+        textBlock(box, status, 12, 106, colEnd - 12, 45, &lv_font_montserrat_12, !kioskProblem_.empty() || pageWait ? kWarn : qrX >= 0 ? kText : kMuted);
     }
     kioskButton(c, LV_SYMBOL_LEFT " Cancel", 4, kBarY, kPrimW, kBtnH, [this] {
         kioskLeavePhone();   // Wi-Fi off before going back

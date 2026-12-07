@@ -1,0 +1,30 @@
+Firmware sizes, env cyd-i2c100 (ESP32-2432S028R), the same toolchain and libraries for both builds.
+Before: a clean worktree of e4a0d47 built in build/req011-base-pio. After: this change built in build/req011-pio.
+Command: PLATFORMIO_BUILD_DIR=<dir> PLATFORMIO_LIBDEPS_DIR=build/pio-libdeps ~/.platformio/penv/bin/pio run -e cyd-i2c100
+
+PlatformIO's summary:
+  before  RAM:   [==        ]  25.0% (used 81884 bytes from 327680 bytes)
+  before  Flash: [========  ]  80.9% (used 2121946 bytes from 2621440 bytes)
+  before  firmware.bin: 2196448 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (83.8 %), 424992 bytes left
+  after   RAM:   [===       ]  25.0% (used 81972 bytes from 327680 bytes)
+  after   Flash: [========  ]  81.1% (used 2125826 bytes from 2621440 bytes)
+  after   firmware.bin: 2200736 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (84.0 %), 420704 bytes left
+
+xtensa-esp32-elf-size firmware.elf (before, after):
+   text	   data	    bss	    dec	    hex	filename
+1820148	 400680	  56234	2277062	 22bec6	req011-base-pio/cyd-i2c100/firmware.elf
+1823264	 401848	  56306	2281418	 22cfca	req011-pio/cyd-i2c100/firmware.elf
+
+Difference: flash used +3,880 bytes (2,121,946 -> 2,125,826), firmware.bin +4,288 (2,196,448 -> 2,200,736),
+static RAM (data + bss) +88 bytes (81,884 -> 81,972). No allocation on the heap is added.
+
+The new static objects (xtensa-esp32-elf-nm -S, bytes): the keeper g_keeper 72 (bss), the port object g_port 4 (data),
+the flag g_stackUp 1 (bss); WifiApLink gains one function pointer (4).
+
+Stack frames of the new code (the entry instruction of each function in the image; Xtensa's windowed ABI):
+  webServerSetActive 32, ListenKeeper::want 128, ::poll 32, ::attempt 144, ::say 256, Logger::logf 272 (unchanged, existing),
+  PagePort::describe 96, portUse 64, PagePort::dropStale 48, webServerReport 96.
+  Deepest new chain while a log line is written: 32 + 128 + 144 + 256 + 272 = 832 bytes on the main loop's task (16 KB;
+  the board rounds of 2026-12-06 left 10,204 bytes of it never used after the Wi-Fi steps and 11,260 before them,
+  evidence/VER-000136/audit167-w-1f7d8ff-stock.log and evidence/VER-000137/audit167-b8bb25d.log). Not measured with
+  this change: the console's `tasks` after the round gives the figure.

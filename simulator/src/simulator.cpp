@@ -152,6 +152,7 @@ Status Simulator::start() {
             app_->notify(LogLevel::Warn, "The local web server could not listen on port " + std::to_string(opt_.httpPort));
         } else {
             link_->setPort(server_->port());
+            link_->setPageReady(true);
         }
     }
     ui_.reset(new Ui(*app_, panel));
@@ -274,6 +275,9 @@ void Simulator::pump(uint32_t elapsedMs) {
         link_->setClients(server_->webSocketClients());
         server_->poll();
     }
+    // The screens show the address only while the page answers at it
+    // (SOT-NET-006): here, while the local web server is listening.
+    link_->setPageReady(server_ && server_->listening());
     updateSurface();
     lv_timer_handler();
     if (g_windowClosed) {

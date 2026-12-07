@@ -66,6 +66,7 @@ NetworkLinkStatus LoopbackNetworkLink::status() {
     s.ssid = ssid_;
     s.address = active_ ? "127.0.0.1:" + std::to_string(port_) : "";
     s.clients = active_ ? clients_ : 0;
+    s.pageReady = pageReady_;
     return s;
 }
 

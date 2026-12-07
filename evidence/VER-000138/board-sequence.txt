@@ -1,0 +1,88 @@
+Board check for REQ-CHAT-20261206-011 (SOT-NET-006, ADR-000228). NOT RUN: nothing in this record ran on the board.
+The board is the coordinator's. Expected outputs below are derived from the code; none is a measurement.
+
+Firmware: this change, env cyd-i2c100 (pio run -e cyd-i2c100; flash as usual, then devtool.py boot).
+
+
+A. The short sequence (about 2 minutes; does not depend on the long round)
+==========================================================================
+
+It leaves one connection in TIME-WAIT on purpose and then switches the access point off and on.
+
+  python3 tmp/pagefix/pagecheck.py <label>        -> tmp/memtest/audit167-page-<label>.log
+
+(The script uses only what audit167w.py and qrcheck.py use: the console, nmcli on wlo1, curl. It refuses when
+`devtool.py busy` says the board is in use. It was compiled and its "held GET" loop tried against a local
+stand-in server; it has not been run against the board.)
+
+By hand, the same thing:
+
+  1. console:  wifi on                          -> ... web page server listening
+                                                   wifi: access point on
+  2. PC joins the access point; curl -s -m 10 -o /dev/null -w '%{http_code} %{size_download}\n' http://192.168.4.1/
+                                                -> 200 1936
+  3. a GET whose socket the PC keeps open, so that the board closes first:
+       python3 -c "import socket,time; s=socket.create_connection(('192.168.4.1',80),timeout=10); s.sendall(b'GET / HTTP/1.1\r\nHost: 192.168.4.1\r\n\r\n'); time.sleep(3); print(len(s.recv(65536)),'bytes'); time.sleep(0.5); s.close()"
+     (The web server closes its side on the first poll after the answer is acknowledged, at most about 1 s later;
+      the PC's FIN comes second; lwIP keeps the board's connection in TIME-WAIT for 120 s.)
+  4. console:  web                              -> third line: port 80 in the IP stack: listen 1, open 0, time-wait 1 (N s), bound 0 | ...
+  5. PC leaves; console:  wifi off              -> wifi: access point off
+                                                   ... web page server closed (port 80: listen 0, open 0, time-wait 1 (N s), bound 0; heap F/B)
+  6. within two minutes, console:  wifi on      -> ... warn web page server: start refused (port 80: listen 0, open 0, time-wait 1 (N s), bound 0; heap F/B); 1 closed connection(s) dropped, listening
+                                                   wifi: access point on
+  7. console:  web                              -> web: page wanted 1, listening 1 (asked now: 1) | starts 2, tries 2, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0
+                                                   web: no failed try since start
+                                                   web: port 80 in the IP stack: listen 1, open 0, time-wait 0 (oldest 0 s), bound 0 | all ports: open 0, time-wait 0
+                                                   web: status sockets 0 connected of 0, a request waiting for the main loop: no
+  8. PC joins; the same curl                    -> 200 1936
+
+The counters in step 7 are those of a board on which the access point had not been on since its start; they
+are higher by the earlier starts otherwise. N is the connection's time on lwIP's timer; it is dropped at 120.
+
+On a firmware BEFORE this change (e4a0d47, f39efa7, 1f7d8ff ...), steps 1-3, 5, 6, 8 need no `web` command.
+If the cause is right, step 8 there prints `000 0` at once (connection refused), every time, without the long
+round. That run is the cheapest confirmation of the cause, independent of the fix.
+
+
+B. The full round, as it failed (audit167.py, audit167w.py, qrcheck.py in one boot; sdkround.sh)
+=================================================================================================
+
+Unchanged scripts. What to look for, besides qrcheck's "GET http://192.168.4.1/ : 200 1936":
+
+  * after audit167w.py's `wifi off`:   info web  page server closed (port 80: ... time-wait N ...)
+  * when qrcheck.py opens screen 15:   warn web  page server: start refused (... time-wait N ...); N closed connection(s) dropped, listening
+                                    or info web  page server listening
+
+The scripts keep only some console lines. The log's last 40 entries are in `api GET /diagnostics` ("log", entries
+with "tag":"web"), and `web` gives the counters at any time; run both at the end of the round (pagecheck.py prints
+them the same way).
+
+
+C. Reading the result
+=====================
+
+  Page answers, and the log has "start refused ... time-wait N ... dropped, listening" before it
+      -> the cause is confirmed on the board and the fix works.
+  Page answers, the start line is plain "page server listening", and the "closed" line before it had time-wait 0
+      -> nothing was left in TIME-WAIT in that round (the client closed its side first). Neither confirmed
+         nor refuted; sequence A decides.
+  Page answers, plain "page server listening", although the "closed" line had "time-wait 1 (N s)" or more and the
+  start came less than 120 - N s after it
+      -> lwIP did not refuse the bind: the cause as stated is wrong.
+  Page does not answer
+      -> `web`, first line: listening 0 means the start is still failing: the log has
+         "page server NOT listening, try N (port 80: ...)" with what holds the port, and the phone screen shows
+         "(starting...)" instead of the address. listening 1 with `listen 1` in the third line means the server
+         listens and the refusal comes from somewhere else (the radio, the interface): the cause is wrong and the
+         next thing to read is the station's side (ARP, ping 192.168.4.1) with `web` showing `open` counts.
+
+
+D. Figures only the board has
+=============================
+
+  * `heap` before and after sequence A or the round: no standing allocation is expected from this change; a
+    difference in "lowest" beyond the earlier rounds' spread would be this change's.
+  * `tasks`: loopTask "stack never used" (10,204 to 11,260 before this change). A `web` log line adds up to 832
+    bytes of frames at access point start and stop.
+  * The retry (a start that fails and cannot be cleared) cannot be provoked once the removal works. It is shown
+    on the host only (listen_keeper_tries_again_until_the_port_opens_and_says_so).

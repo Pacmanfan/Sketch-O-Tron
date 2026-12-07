@@ -19,7 +19,12 @@ public:
     ~HttpServer();
 
     // port 0 picks a free port. Listens on the loopback interface only.
+    // Connections that are open stay.
     bool listen(int port);
+    // Stops accepting connections and keeps the open ones: the page no
+    // longer answers although a client is still there (SOT-NET-006: the
+    // screens then show no address). listen() starts again.
+    void stopListening();
     void close();
     bool listening() const { return listenFd_ >= 0; }
     int port() const { return port_; }

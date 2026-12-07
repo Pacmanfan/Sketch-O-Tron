@@ -31,8 +31,29 @@
   by the network's name). The codes of names longer than 24 characters (a
   narrower quiet zone, or modules of 2 px for the longest) have not been
   read by a camera either. In the check on 1f7d8ff the page request after
-  the join got no answer, where 097e104 answered it (200, 1,936 bytes):
-  not explained yet (`docs/audits/memory-pipeline-audit.md` §16.10).
+  the join got no answer, where 097e104 answered it (200, 1,936 bytes): see
+  the next item.
+* **The page answering after the access point was switched off and on, on
+  the board** (SOT-NET-006, REQ-CHAT-20261206-011, ADR-000228). In the full
+  check round the address on the phone screen refused every connection,
+  three times of three. The cause was found by reading the code and fits
+  every log of those rounds, but it has not been seen on the board: the web
+  server is started with every access point, lwIP refuses to bind port 80
+  while a connection that the server closed first (a status socket's) is
+  still in TIME-WAIT, two minutes, and the web server library returns from
+  its start without a listener and without an error. One passing round is
+  explained only by the closing handshake having gone the other way. The
+  firmware now asks whether the port is listening, removes those
+  connections when a start is refused, tries again while the access point
+  is on, writes each step to the log, and shows no address while the page
+  does not answer. On the host the logic above the sockets is tested
+  (`listen_keeper_*`, `sim_*_shows_no_address_while_the_page_does_not_answer`).
+  Not yet done: the round on the board with this firmware. It confirms the
+  cause if the log has `page server: start refused (... time-wait N ...)`
+  followed by an answering page, and refutes it if the page fails without
+  that line; the console's `web` then says what the port holds
+  (`docs/BUILD_AND_TEST.md`). That lwIP refuses the bind, that the removal
+  frees the port, and what the round costs in heap can only be seen there.
 * **The Jobs screen and the paged menus on the board** (SOT-UI-017,
   REQ-CRASH-20261206-002). The board restarted on the Jobs screen with 19
   saved jobs. The cause was found and the fix checked on a 32-bit host

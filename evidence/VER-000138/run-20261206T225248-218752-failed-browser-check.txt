@@ -1,0 +1,24 @@
+Run 20261206T225248-218752 (t2, --request, --build, build/req011-debug): classification FAIL. Cited, not linked.
+
+| Suite / group | Status | Shards | Wall s | CPU s | Cases | Notes |
+| devsys/structure | PASS | 1 | 0.5 | 0.5 | 0 |  |
+| audits/drift | PASS | 1 | 6.8 | 6.8 | 0 |  |
+| audits/doc_integrity | PASS | 1 | 1.2 | 1.2 | 0 |  |
+| audits/invariants | PASS | 1 | 0.6 | 0.6 | 0 |  |
+| sot_unit/unit | PASS | 1 | 130.6 | 130.6 | 267 |  |
+| sot_integration/integration | PASS | 1 | 9.8 | 9.8 | 96 |  |
+| sot_simulator/gui | PASS | 1 | 36.8 | 36.8 | 45 |  |
+| sot_image_regression/regression | PASS | 1 | 33.2 | 33.2 | 4 |  |
+| sot_web/browser | FAIL | 1 | 44.2 | 44.2 | 28 | the |
+| sot_firmware/build | PASS | 1 | 52.2 | 52.2 | 1 |  |
+
+The one failing check, in build/req011-debug/test-results/runs/20261206T225248-218752/009-sot_web_browser.log:
+11:FAIL the connected path is rendered in the browser (0 dark pixels)
+(27 other checks of the group PASS.)
+
+The group's command is `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim`: the shared tree's simulator,
+built 2026-12-06 17:39, 17061160 bytes, before this change was written; it does not contain it.
+The machine was loaded: `uptime` 20 s after the run gave load averages 32.75, 28.83, 33.99 (1, 5, 15 min).
+The same binary passed the same check in the next run, 20261206T225752-246430 (linked), and this change's own
+simulator passed it by hand (host-checks.txt). The same check failed once and passed before and after with
+unchanged binaries on 2026-12-05 (VER-000104). Classification: FLAKY (timing of the page's canvas under load).
