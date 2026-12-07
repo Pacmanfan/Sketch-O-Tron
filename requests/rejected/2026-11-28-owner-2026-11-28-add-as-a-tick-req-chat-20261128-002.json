@@ -7,7 +7,7 @@
   "created_utc": "2026-11-29T02:14:01+00:00",
   "id_date": "2026-11-28",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "rejected",
   "original_text": "Owner, 2026-11-28: add as a ticket and process: SKETCH-O-TRON V1 ELECTRICAL WIRING DIAGRAM. Produce a complete, technically accurate, build-ready electrical wiring diagram and connection tables for the confirmed hardware: ESP32-2432S028 CYD, 2 bipolar stepper motors, 2 A4988 driver modules, MCP23017 I2C expander, LM2596 buck converter, 12 V barrel jack, push-on/push-off power switch, 12 V supply, 5 V for the CYD. Deliverables: main wiring schematic, CYD GPIO assignment table, A4988 connection tables, MCP23017 table, power distribution table, physical layout, power-up checklist; GPIOs validated against the board and firmware, nothing invented, unknowns flagged provisional. Show the diagram when complete. The full text is kept verbatim in docs/ELECTRICAL_WIRING_SPEC.md.",
   "file": "requests/inbox/2026-11-28-owner-2026-11-28-add-as-a-tick-req-chat-20261128-002.md",
   "attachments": [],
@@ -127,9 +127,16 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-12-07T04:33:48.759197+00:00",
-    "by": "agent-dev-20261206225657-dc6526",
-    "reason": "Owner decision: complete or reject (WORK-000035, Escalation 2026-12-06). The old reason is gone: the two scripts/unit cases pass since ADR-000211, and under the gate rule of ADR-000226 the linked failed run 20261128T214426-1850025 can be superseded by a new full t2 run for this request (claim, register scripts/test_manifest.json again, run_tests.py --tier t2 --request <file> --no-cache with the six groups of the failed run, link it). That run was not made, because a run does not settle the ticket: its acceptance criteria say the CYD GPIO assignments are validated, five of the seven are provisional and to be checked on the parts (hardware/electrical/README.md section 9), V1 was never built or powered (VER-000036), and on 2026-11-29 the owner rejected V1's soldered taps for V3 (ADR-000209; the README says 'Do not build from V1'), so those checks will not be made. The owner either accepts V1 as the reference document delivered (then the run above completes it through the gate, no waiver) or rejects the ticket as superseded by V3. The owner declined a gate waiver for it on 2026-12-06."
-  }
+    "to": "rejected",
+    "at": "2026-12-07T16:13:07.668824+00:00",
+    "by": "agent-dev-20261207111307-6ab95f",
+    "reason": "Rejected by the owner on 2026-12-07 as superseded by the V3 electrical design (\"superceded by v3\"): hardware/electrical/v3/, ADR-000209. WORK-000035 cancelled; the V1 wiring files remain as a labelled historical record (hardware/electrical/README.md: \"Do not build from V1\"). No gate waiver was used."
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-07T16:12:46.121548+00:00",
+      "text": "Owner, 2026-12-07, asked whether to accept the V1 wiring document as delivered documentation or reject it as superseded by V3: \"superceded by v3\". Decision: reject this request as superseded by the V3 electrical design (hardware/electrical/v3/, ADR-000209). No waiver.",
+      "attachments": []
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 # WORK-000035: Sketch-O-Tron V1 electrical wiring reference: schematic, connection tables, wire list, layout, power-up checklist
 
 **Test-Run:** 20261128T214426-1850025
-**Status:** needs-review
+**Status:** cancelled
 **Type:** FEATURE
 **Request:** requests/processing/2026-11-28-owner-2026-11-28-add-as-a-tick-req-chat-20261128-002.md
 **Requirements:** SOT-ELEC-001, SOT-ELEC-002, SOT-ELEC-003, SOT-ELEC-004, SOT-ELEC-005, SOT-ELEC-006, SOT-ELEC-007, SOT-PROD-003, SOT-MECH-004
@@ -189,3 +189,4 @@ REQ-CHAT-20261128-002 -> SOT-ELEC-001, SOT-ELEC-002, SOT-ELEC-003, SOT-ELEC-004,
 
 - 2026-11-29T02:43:52.170481+00:00 created in active by agent-dev-20261123212513-b99e01
 - 2026-11-29T02:50:26.723037+00:00 active -> needs-review by agent-dev-20261123212513-b99e01: Completion gate fails only on the linked t2 run: scripts/unit has 2 EXPECTED / PRE-EXISTING, ENVIRONMENTAL failures (test_workers.Identity scans the untracked, git-ignored auto_ci_cd/ checkout; same as VER-000002). Every other gate check passes. Human decision needed: waive the gate (--waive-gate) or move auto_ci_cd/ out of the repository so t2 can pass.
+- 2026-12-07T16:13:07.572014+00:00 needs-review -> cancelled by agent-dev-20261207111307-6ab95f: Owner, 2026-12-07: the V1 wiring document is superseded by V3 ("superceded by v3"). V1 was never built or powered (VER-000036); hardware/electrical/README.md already says "Do not build from V1" and points to hardware/electrical/v3/ (ADR-000209). The delivered V1 files stay in the repository as a labelled historical record; nothing further is to be done on this work.
