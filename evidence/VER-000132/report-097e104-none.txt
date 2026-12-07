@@ -1,0 +1,61 @@
+variant none (commit 097e1044c159f60c7c9826a778e4414b3070e0d5, env cyd-i2c100-sdk, items: none (the rebuild alone))
+
+Settings (generated sdkconfig of the library rebuild; sdkconfig.h the firmware was compiled with)
+  (fat-sector) CONFIG_WL_SECTOR_SIZE                        wanted 4096 sdkconfig 4096      sdkconfig.h 4096      ok
+  (fat-sector) CONFIG_WL_SECTOR_SIZE_512                    wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  (fat-sector) CONFIG_WL_SECTOR_SIZE_4096                   wanted y  sdkconfig y         sdkconfig.h 1         ok
+  (fat-cache)  CONFIG_FATFS_PER_FILE_CACHE                  wanted y  sdkconfig y         sdkconfig.h 1         ok
+  (bt)         CONFIG_BT_ENABLED                            wanted y  sdkconfig y         sdkconfig.h 1         ok
+  (bt)         CONFIG_BT_BLUEDROID_ENABLED                  wanted y  sdkconfig y         sdkconfig.h 1         ok
+  (bt)         CONFIG_BT_CONTROLLER_ENABLED                 wanted y  sdkconfig y         sdkconfig.h 1         ok
+  (lwip-windows) CONFIG_LWIP_TCP_SND_BUF_DEFAULT              wanted 5744 sdkconfig 5744      sdkconfig.h 5744      ok
+  (lwip-windows) CONFIG_LWIP_TCP_WND_DEFAULT                  wanted 5760 sdkconfig 5760      sdkconfig.h 5760      ok
+  (sockets)    CONFIG_LWIP_MAX_SOCKETS                      wanted 16 sdkconfig 16        sdkconfig.h 16        ok
+  (timer-stack) CONFIG_ESP_TIMER_TASK_STACK_SIZE             wanted 8192 sdkconfig 8192      sdkconfig.h 8192      ok
+  (event-stack) CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE      wanted 2048 sdkconfig 2048      sdkconfig.h 2048      ok
+  (an item in brackets was not chosen: its options must have the framework's values)
+
+Other options, against the framework's sdkconfig: 16 with another value, 275 no longer in the configuration
+  CONFIG_ESP32_DEFAULT_CPU_FREQ_160                    y -> unset
+  CONFIG_ESP32_DEFAULT_CPU_FREQ_240                    unset -> y
+  CONFIG_ESP32_DEFAULT_CPU_FREQ_MHZ                    160 -> 240
+  CONFIG_ESP32_SPIRAM_SUPPORT                          y -> unset
+  CONFIG_ESPTOOLPY_FLASHFREQ                           "80m" -> "40m"
+  CONFIG_ESPTOOLPY_FLASHFREQ_40M                       unset -> y
+  CONFIG_ESPTOOLPY_FLASHFREQ_80M                       y -> unset
+  CONFIG_ESPTOOLPY_FLASHMODE_DIO                       unset -> y
+  CONFIG_ESPTOOLPY_FLASHMODE_QIO                       y -> unset
+  CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ                      160 -> 240
+  CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160                  y -> unset
+  CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240                  unset -> y
+  CONFIG_FLASHMODE_DIO                                 unset -> y
+  CONFIG_FLASHMODE_QIO                                 y -> unset
+  CONFIG_SPIRAM                                        y -> unset
+  CONFIG_SPIRAM_SUPPORT                                y -> unset
+  (the 275 that are gone belong to components the rebuild does not contain, or depend on an option that is now off; listed in options-gone-framework.txt)
+
+Sizes in bytes: stock (cyd-i2c100) | none | difference
+  firmware.bin                                      2190464      2219696   +29232
+  code in flash (.flash.text)                       1623231      1607492   -15739
+  constants in flash (.flash.rodata)                 373564       373584   +20
+  code in RAM (.iram0.vectors + .iram0.text)          94403        78663   -15740
+  initialised data (.dram0.data)                      25700        25143   -557
+  zeroed data (.dram0.bss)                            56184        56120   -64
+  static RAM (.dram0.data + .dram0.bss)               81884        81263   -621
+  start of .dram0.data                           0x3ffbdb60   0x3ffbdb60   +0
+  end of static RAM (heap begins)                0x3ffd1b40   0x3ffd18d0   -624
+
+Symbols (bytes, or absent): stock | none
+  sockets                                               320          320
+  esp_bt_mem_release                                    123          120
+  btdm_controller_status                                  4            4
+
+Structures (bytes, from the debug information): stock | none
+  sizeof(FATFS)                                        4152         4152   a mounted FAT volume, with its sector window
+  sizeof(FIL)                                          4136         4136   an open file on it
+  sizeof(vfs_fat_ctx_t)                                6248         6248   the mount's context, before its files
+  sizeof(sockets)                                       320          320   lwIP's socket table
+  bootloader.bin                                 identical to stock's
+  partitions.bin                                 identical to stock's
+
+settings: every one as wanted

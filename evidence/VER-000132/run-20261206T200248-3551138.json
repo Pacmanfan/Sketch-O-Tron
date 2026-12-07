@@ -1,0 +1,202 @@
+{
+ "run_id": "20261206T200248-3551138",
+ "runner_version": 2,
+ "started_at": "2026-12-07T01:03:04.940220+00:00",
+ "wall_seconds": 16.6,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+ "changed": [
+  "docs/BUILD_AND_TEST.md",
+  "docs/audits/memory-pipeline-audit.md",
+  "docs/decisions/ADR-000225-project-sdkconfig-candidate-build-isolated.md",
+  "docs/decisions/decisions.txt",
+  "evidence/evidence.txt",
+  "firmware/sdk_build.py",
+  "firmware/tests/test_sdk_build.py",
+  "requests/inbox/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.json",
+  "requests/inbox/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+  "requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.json",
+  "requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+  "work/active/WORK-000128-project-sdkconfig-an-isolated-candidate.md",
+  "work/completed/WORK-000128-project-sdkconfig-an-isolated-candidate.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "b009a6652c7f46754177a0a9f623cf4a63b3e194",
+ "describe": "b009a66",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 26,
+  "diff_sha256": "488319c45dca65e65c7025d74edeac2035afe3e36ceee06506b46627544b340b",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "444761a0c68255b7bc513794d183f3dd352efc39fa5352908d1567015720bdb6",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/req018-debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+ "request_fingerprint": "4ec7c0a6e8cca89ced5a347dcd5692fc876f4bf2a35605c123c6aec75ad9ad95",
+ "request_code_paths": [
+  "firmware/sdk_build.py",
+  "firmware/tests/test_sdk_build.py"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11428862600587308,
+   "wall": 0.11428862600587308,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.9186923110391945,
+   "wall": 0.9186923110391945,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21550650103017688,
+   "wall": 0.21550650103017688,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.26517037907615304,
+   "wall": 0.26517037907615304,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_firmware",
+   "group": "build",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 15.619324342813343,
+   "wall": 15.619324342813343,
+   "cases": 1,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source firmware/sdk_build.py (+1)"
+   ],
+   "command": "python3 firmware/build_check.py cyd",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/48-3551138/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.92,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/48-3551138/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/48-3551138/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/48-3551138/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_firmware/build",
+   "status": "PASS",
+   "seconds": 15.62,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/48-3551138/005/output.log",
+   "cases": [
+    "PASS 0.000 firmware"
+   ]
+  }
+ ]
+}

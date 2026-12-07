@@ -1,0 +1,82 @@
+variant all (commit 097e1044c159f60c7c9826a778e4414b3070e0d5, env cyd-i2c100-sdk, items: fat-sector, fat-cache, bt, lwip-windows, sockets, timer-stack, event-stack)
+
+Settings (generated sdkconfig of the library rebuild; sdkconfig.h the firmware was compiled with)
+  fat-sector   CONFIG_WL_SECTOR_SIZE                        wanted 512 sdkconfig 512       sdkconfig.h 512       ok
+  fat-sector   CONFIG_WL_SECTOR_SIZE_512                    wanted y  sdkconfig y         sdkconfig.h 1         ok
+  fat-sector   CONFIG_WL_SECTOR_SIZE_4096                   wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  fat-cache    CONFIG_FATFS_PER_FILE_CACHE                  wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  bt           CONFIG_BT_ENABLED                            wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  bt           CONFIG_BT_BLUEDROID_ENABLED                  wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  bt           CONFIG_BT_CONTROLLER_ENABLED                 wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  lwip-windows CONFIG_LWIP_TCP_SND_BUF_DEFAULT              wanted 2920 sdkconfig 2920      sdkconfig.h 2920      ok
+  lwip-windows CONFIG_LWIP_TCP_WND_DEFAULT                  wanted 2920 sdkconfig 2920      sdkconfig.h 2920      ok
+  sockets      CONFIG_LWIP_MAX_SOCKETS                      wanted 4  sdkconfig 4         sdkconfig.h 4         ok
+  timer-stack  CONFIG_ESP_TIMER_TASK_STACK_SIZE             wanted 3584 sdkconfig 3584      sdkconfig.h 3584      ok
+  event-stack  CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE      wanted 1024 sdkconfig 1024      sdkconfig.h 1024      ok
+  (an item in brackets was not chosen: its options must have the framework's values)
+
+Other options, against the framework's sdkconfig: 25 with another value, 450 no longer in the configuration
+  CONFIG_ESP32_DEFAULT_CPU_FREQ_160                    y -> unset
+  CONFIG_ESP32_DEFAULT_CPU_FREQ_240                    unset -> y
+  CONFIG_ESP32_DEFAULT_CPU_FREQ_MHZ                    160 -> 240
+  CONFIG_ESP32_SPIRAM_SUPPORT                          y -> unset
+  CONFIG_ESPTOOLPY_FLASHFREQ                           "80m" -> "40m"
+  CONFIG_ESPTOOLPY_FLASHFREQ_40M                       unset -> y
+  CONFIG_ESPTOOLPY_FLASHFREQ_80M                       y -> unset
+  CONFIG_ESPTOOLPY_FLASHMODE_DIO                       unset -> y
+  CONFIG_ESPTOOLPY_FLASHMODE_QIO                       y -> unset
+  CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ                      160 -> 240
+  CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160                  y -> unset
+  CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240                  unset -> y
+  CONFIG_ESP_RMAKER_CLAIM_TYPE                         2 -> 0
+  CONFIG_ESP_RMAKER_NO_CLAIM                           unset -> y
+  CONFIG_FLASHMODE_DIO                                 unset -> y
+  CONFIG_FLASHMODE_QIO                                 y -> unset
+  CONFIG_FMB_TCP_PORT_MAX_CONN                         5 -> 4
+  CONFIG_SPIRAM                                        y -> unset
+  CONFIG_SPIRAM_SUPPORT                                y -> unset
+  CONFIG_SYSTEM_EVENT_TASK_STACK_SIZE                  2048 -> 1024
+  CONFIG_TCP_SND_BUF_DEFAULT                           5744 -> 2920
+  CONFIG_TCP_WND_DEFAULT                               5760 -> 2920
+  CONFIG_TIMER_TASK_STACK_SIZE                         8192 -> 3584
+  CONFIG_WL_SECTOR_MODE                                absent -> 1
+  CONFIG_WL_SECTOR_MODE_SAFE                           absent -> y
+  (the 450 that are gone belong to components the rebuild does not contain, or depend on an option that is now off; listed in options-gone-framework.txt)
+
+Other options, against the rebuild without items (variant none): 9 with another value, 175 no longer in the configuration
+  CONFIG_ESP_RMAKER_CLAIM_TYPE                         2 -> 0
+  CONFIG_ESP_RMAKER_NO_CLAIM                           unset -> y
+  CONFIG_FMB_TCP_PORT_MAX_CONN                         5 -> 4
+  CONFIG_SYSTEM_EVENT_TASK_STACK_SIZE                  2048 -> 1024
+  CONFIG_TCP_SND_BUF_DEFAULT                           5744 -> 2920
+  CONFIG_TCP_WND_DEFAULT                               5760 -> 2920
+  CONFIG_TIMER_TASK_STACK_SIZE                         8192 -> 3584
+  CONFIG_WL_SECTOR_MODE                                absent -> 1
+  CONFIG_WL_SECTOR_MODE_SAFE                           absent -> y
+  (the 175 that are gone belong to components the rebuild does not contain, or depend on an option that is now off; listed in options-gone-none.txt)
+
+Sizes in bytes: stock (cyd-i2c100) | all | difference
+  firmware.bin                                      2190464      2203984   +13520
+  code in flash (.flash.text)                       1623231      1600404   -22827
+  constants in flash (.flash.rodata)                 373564       371528   -2036
+  code in RAM (.iram0.vectors + .iram0.text)          94403        73763   -20640
+  initialised data (.dram0.data)                      25700        24319   -1381
+  zeroed data (.dram0.bss)                            56184        55328   -856
+  static RAM (.dram0.data + .dram0.bss)               81884        79647   -2237
+  start of .dram0.data                           0x3ffbdb60   0x3ffb0000   -56160
+  end of static RAM (heap begins)                0x3ffd1b40   0x3ffc3720   -58400
+
+Symbols (bytes, or absent): stock | all
+  sockets                                               320           80
+  esp_bt_mem_release                                    123       absent
+  btdm_controller_status                                  4       absent
+
+Structures (bytes, from the debug information): stock | all
+  sizeof(FATFS)                                        4152          564   a mounted FAT volume, with its sector window
+  sizeof(FIL)                                          4136           40   an open file on it
+  sizeof(vfs_fat_ctx_t)                                6248         2660   the mount's context, before its files
+  sizeof(sockets)                                       320           80   lwIP's socket table
+  bootloader.bin                                 identical to stock's
+  partitions.bin                                 identical to stock's
+
+settings: every one as wanted

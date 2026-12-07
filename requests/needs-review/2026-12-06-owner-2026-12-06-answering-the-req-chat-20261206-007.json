@@ -1,0 +1,137 @@
+{
+  "request_id": "REQ-CHAT-20261206-007",
+  "source": "chat",
+  "type": "REFACTOR",
+  "priority": "NORMAL",
+  "created": "2026-12-06T18:54:18-05:00",
+  "created_utc": "2026-12-06T23:54:18+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "Owner, 2026-12-06, answering the coordinator's question about the memory audit's largest open proposal (docs/audits/memory-pipeline-audit.md section 16.8, REQ-CHAT-20261205-018). Question: 'The memory audit's biggest remaining idea is rebuilding the ESP32 framework libraries with our own settings. Estimated gain: the card mount drops from 22.8 KB to about 3 KB, plus about 4.5 KB with Bluetooth off. Cost: every library is rebuilt (long first build, needs network), and a wrong setting can break Wi-Fi or the card. Memory is currently holding (0 failed allocations). Do it?' Options offered: 'Defer (Recommended)', 'Do it now' (a new ticket: an agent sets it up and the coordinator measures it on the board; expect several flash-and-test rounds and some risk to Wi-Fi and card stability), 'Drop it'. The owner chose: 'Do it now'. Add a project sdkconfig for the firmware build (pioarduino custom_sdkconfig) with the items of section 16.8: FAT with 512-byte sectors and no per-file cache, Bluetooth off, smaller lwIP windows, fewer sockets, the esp_timer and event task stacks sized to their measured use; with an ADR; each item measured on the board by the coordinator before it is kept.",
+  "file": "requests/inbox/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "112ae182f88beb9b04f77f7b356f6044e1c26a7f232d64f55acaf38bfedf4b9d",
+  "classification": {
+    "proposed_type": "REFACTOR",
+    "proposed_source": "override",
+    "normalized_type": "REFACTOR",
+    "heuristic_type": "BUG",
+    "final_type": "REFACTOR",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override REFACTOR accepted (text alone suggests BUG: request statement is framed as bug: failed, wrong)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "wrong",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Cost: every library is rebuilt (long first build, needs network), and a wrong setting can break Wi-Fi or the card."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Memory is currently holding (0 failed allocations)."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 2,
+        "body": 0
+      },
+      "BUG": {
+        "head": 2,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 3,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 8,
+    "validator": "scripts/request_classification.py",
+    "history": [
+      {
+        "at": "2026-12-06T18:54:29-05:00",
+        "from": "BUG",
+        "to": "BUG",
+        "validation": "CORRECTED",
+        "reason": "No performance/resource problem described in the request text; corrected PERFORMANCE -> BUG",
+        "proposed": "PERFORMANCE"
+      },
+      {
+        "at": "2026-12-06T18:54:32-05:00",
+        "from": "BUG",
+        "to": "BUG",
+        "validation": "CORRECTED",
+        "reason": "No performance/resource problem described in the request text; corrected PERFORMANCE -> BUG",
+        "proposed": "PERFORMANCE"
+      },
+      {
+        "at": "2026-12-06T18:54:36-05:00",
+        "from": "BUG",
+        "to": "BUG",
+        "validation": "CORRECTED",
+        "reason": "No build/compile/link failure described in the request text; corrected BUILD -> BUG",
+        "proposed": "BUILD"
+      },
+      {
+        "at": "2026-12-06T18:54:37-05:00",
+        "from": "BUG",
+        "to": "REFACTOR",
+        "validation": "PASS",
+        "reason": "override REFACTOR accepted (text alone suggests BUG: request statement is framed as bug: failed, wrong)",
+        "proposed": "REFACTOR"
+      }
+    ]
+  },
+  "links": {
+    "work": [
+      "WORK-000128"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-07T01:05:43.121174+00:00",
+    "by": "agent-dev-20261206185613-2a7eae",
+    "reason": "Waiting for the coordinator's board figures. Done: how pioarduino's custom_sdkconfig works here and why it must not run in the repository (ADR-000225); firmware/sdk_build.py builds the candidate apart from the repository and from the shared PlatformIO directory; the seven items of audit 16.8 are each verified in the build's own files (VER-000132); images for 097e104 in build/sdk/out/097e104/ (stock, none, all). Open: no candidate has been on the board. The board steps, the ordinary firmware's figures to compare with and the results table are in docs/audits/memory-pipeline-audit.md 16.10. Each item is kept only when the board shows its gain and no loss (access point, a phone's upload, the card, a drawing); the default environment cyd-i2c100 builds exactly as before until the owner's measurements accept an item, and how an accepted configuration becomes the device's build needs its own decision (ADR-000225 item 5). WORK-000128 is parked with the request."
+  }
+}

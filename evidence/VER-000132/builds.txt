@@ -1,0 +1,89 @@
+Candidate builds of REQ-CHAT-20261206-007 (WORK-000128), 2026-12-06, development PC; no board involved.
+
+Commands (each: exit 0 = built, every setting as wanted, the repository and the shared packages untouched):
+=== stock --source 097e104 (19:44:46)
+=== exit 0 (19:45:23)
+=== build --source 097e104 --items none --verbose (19:45:23)
+=== exit 0 (19:50:07)
+=== build --source b8bb25d --items none (19:50:07)
+=== exit 0 (19:51:06)
+=== build --source b8bb25d --items all (19:51:06)
+=== exit 0 (19:56:04)
+=== build --source 097e104 --items all (19:56:04)
+=== exit 0 (19:56:54)
+=== build --source 097e104 --items all --rebuild (the final tool, from an empty shadow project)
+sdk_build: pio run -e cyd-i2c100-sdk: exit 0 after 115 s (log: /home/dev/Sketch-O-Tron/build/sdk/out/097e104/all/build.log)
+exit 0
+
+sha256 of the images (build/sdk/out/<commit>/<variant>/firmware.bin):
+d66aaa8aa4d0da342a6685b29f5d833244af3f4bf4fa67a296bf40da1755d9af  097e104/all/firmware.bin
+59f2a8ab5f34f256823167452f66621add0e45dea71ff6964da28f7742ef6ad8  097e104/none/firmware.bin
+05bc947440e9fbfd39f67828cd6a2743d5f0072bfe200da998623af6e5d5aec3  097e104/stock/firmware.bin
+341dc22ab408a573b9099cb0ab074fc0cdc5c8880d8b630c854519dab441cb38  b8bb25d/all/firmware.bin
+df955302516e59273a56003c5d0fd3ff270e429c287590c557df50176623446c  b8bb25d/none/firmware.bin
+5772e78d5ffdfb2925f821d222d6f32a0e0ef66a11d1e22f7e5ac4c93e931b8e  b8bb25d/stock/firmware.bin
+
+bytes:
+2203984 097e104/all/firmware.bin
+2219696 097e104/none/firmware.bin
+2190464 097e104/stock/firmware.bin
+2203104 b8bb25d/all/firmware.bin
+2218832 b8bb25d/none/firmware.bin
+2189584 b8bb25d/stock/firmware.bin
+
+The first and the second build of 097e104/all differ in 81 bytes (cmp -l): compile time, ELF SHA256 and the image's checksum; same sdkconfig, same section sizes.
+
+Shared PlatformIO packages, fingerprint before the first run and after the last (sdk_build.py check):
+    rebuild files in the repository's root     none
+    repository CMakeLists.txt                  present
+    shared framework-arduinoespressif32        2672e8bda36230af (2212 files)
+    shared framework-arduinoespressif32-libs   192f359974e3aa6c (48798 files)
+    shared libraries are the installed ones    yes
+  sdk_build: the repository and the shared packages are untouched
+
+Unwind tables (.eh_frame) by library, from the link maps (tmp/nova/ehframe.py), bytes:
+== build/sdk/out/097e104/stock/firmware.map 73156
+   64192 (project objects)
+    4572 libFrameworkArduino.a
+    2324 libnvs_flash.a
+    1460 libstdc++.a
+     496 libgcc.a
+     112 libcxx.a
+== build/sdk/out/097e104/none/firmware.map 134404
+   64192 (project objects)
+   11808 liblwip.a
+    8376 libmbedcrypto.a
+    8112 libwpa_supplicant.a
+    4572 libFrameworkArduino.a
+    2760 libfreertos.a
+    2688 libjoltwallet__littlefs.a
+    2544 libesp_system.a
+    2324 libnvs_flash.a
+    2280 libspi_flash.a
+    2184 libesp_hw_support.a
+    2088 libesp_wifi.a
+    2040 libfatfs.a
+    1656 libesp_netif.a
+== build/sdk/out/097e104/all/firmware.map 133564
+   64192 (project objects)
+   11808 liblwip.a
+    8376 libmbedcrypto.a
+    8112 libwpa_supplicant.a
+    4548 libFrameworkArduino.a
+    2760 libfreertos.a
+    2688 libjoltwallet__littlefs.a
+    2520 libesp_system.a
+    2324 libnvs_flash.a
+    2280 libspi_flash.a
+    2184 libesp_hw_support.a
+    2040 libfatfs.a
+    1656 libesp_netif.a
+    1632 libesp_wifi.a
+
+Compiler command of lwip/src/core/tcp.c in the library pass (097e104/none, --verbose), exception flags in order:
+  argument 25:-fno-exceptions
+  argument 35:-fexceptions
+  (that build had EXTRA_CFLAGS=-fno-exceptions in its environment, which the tool no longer sets: the project's -fexceptions comes after it)
+
+Structure sizes from the debug information (xtensa-esp32-elf-gdb -batch -ex 'print sizeof(...)'): in each report.txt.
+tcp_alloc's window constant (objdump -d --disassemble=tcp_alloc): stock 0x16801680 (5,760), all 0x0b680b68 (2,920).

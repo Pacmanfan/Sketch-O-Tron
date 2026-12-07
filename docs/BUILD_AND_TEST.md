@@ -112,6 +112,81 @@ empty workspace are idle.
 Board-specific settings (panel type, rotation, colour order, touch mapping)
 are build flags described in `docs/CYD_CONFIGURATION.md`.
 
+### Candidate build with a project sdkconfig
+
+The firmware is linked against the ESP-IDF libraries that come compiled with
+the Arduino framework. `firmware/sdk_build.py` builds a **candidate**
+firmware whose libraries are compiled with the project's own settings
+(pioarduino's `custom_sdkconfig`), to be measured on the board against the
+ordinary image (ADR-000225, `docs/audits/memory-pipeline-audit.md` §16.10).
+It is not the device's build: `pio run` and the default environment are
+unchanged.
+
+**Never put `custom_sdkconfig` into the repository's `platformio.ini`.** The
+platform would copy the rebuilt libraries into the installed package
+`~/.platformio/packages/framework-arduinoespressif32-libs`, delete the
+repository's `CMakeLists.txt` (the desktop build) and make every other
+environment delete and download both Arduino packages again. The tool
+therefore builds a copy of the firmware's sources of one commit
+(`build/sdk/project`) with a private copy of the PlatformIO directory
+(`build/sdk/.platformio`, about 5 GB, made at the first build), and checks
+after each build that the shared packages and the repository's root are as
+they were. The first build needs the network (ESP-IDF's components).
+
+```bash
+python3 firmware/sdk_build.py items                              # the settings, by key
+python3 firmware/sdk_build.py stock --source 097e104             # the ordinary image of that commit, for comparison
+python3 firmware/sdk_build.py build --source 097e104             # every item (about 5 minutes: the libraries, then the firmware)
+python3 firmware/sdk_build.py build --source 097e104 --items none            # the rebuild alone, the framework's values
+python3 firmware/sdk_build.py build --source 097e104 --items fat-sector,bt   # some items
+python3 firmware/sdk_build.py report --source 097e104 --variant all          # the comparison again
+python3 firmware/sdk_build.py check                              # the repository and the shared packages untouched?
+```
+
+`--source` is a commit (default `HEAD`) or `worktree`. The private directory
+holds the libraries of one set of items at a time: another set compiles them
+again, the same set with another commit compiles the firmware only. The
+results are in `build/sdk/out/<commit>/<variant>/` (`stock`, `all`, `none`
+or the keys joined by `+`):
+
+| File | What |
+|---|---|
+| `firmware.bin` | the application image, for 0x10000 |
+| `firmware.elf`, `firmware.map` | for sizes and for decoding a backtrace of this image |
+| `sdkconfig`, `sdkconfig.h` | the configuration the libraries were compiled with, and the header the firmware was |
+| `report.txt` | each wanted setting against both files; the other options that differ from the framework's; sections, symbols and structure sizes against `stock` |
+| `build.log` | the whole build (`--verbose`: with every compiler command) |
+
+The exit code is 0 when the image is built, every setting is as wanted and
+nothing outside `build/sdk` changed; 1 when the build or one of these checks
+failed; 2 when the tool refuses to start (for example a `custom_sdkconfig`
+in the repository's `platformio.ini`); 3 when PlatformIO is not installed.
+The tool's own tests (`firmware/tests/test_sdk_build.py`) run with the
+`sot_firmware` suite; they build nothing.
+
+**On the board** (the operator's step; it restarts the board, see above).
+The boot loader and the partition table of a candidate are the same files
+as the ordinary build's, so only the application is written; settings,
+pictures and jobs stay:
+
+```bash
+E=~/.platformio/penv/bin/esptool
+~/.platformio/penv/bin/python firmware/devtool.py busy && \
+$E --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash 0x10000 build/sdk/out/097e104/all/firmware.bin
+# back to the ordinary firmware: the same command with .../stock/firmware.bin, or pio run -e cyd-i2c100 -t upload
+```
+
+Do not write `firmware.factory.bin` at 0: it also overwrites the NVS area
+(0x9000). The image has no revision in it; a candidate with `timer-stack`
+is recognised by `tasks` (esp_timer's unused stack is below 4,096 bytes;
+the ordinary firmware shows 7,856 to 8,208). What to run on the board for
+each item, and the figures of the ordinary firmware to compare
+with, are in §16.10 of the audit. Compare what `malloc` can use (the
+console's `heap`, and `free` in the `boot heap:` lines), not `internal free`
+or the `free heap` of the start-up lines: those include the region that
+holds only 32-bit words, and a candidate has 15.7 to 20.6 KB less code in
+RAM, which enlarges that region and nothing else.
+
 ### Serial console and device helper
 
 The firmware has a console on the USB serial port for bring-up and

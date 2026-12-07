@@ -1331,10 +1331,124 @@ b8bb25d and 097e104:
 | The browser always re-encodes for the device | done by REQ-CHAT-20261205-017 (3d4bf56, `fitForDevice`): a small device always gets a baseline JPEG |
 | Preview drawn in strips | moot: since 44e3399 the 168 x 120 preview buffer is also the simple mode's Picture screen, and its place is kept free beside conversions (88cbcf7, confirmed on the board); strips would redraw every picture from its file |
 | sot-process stack made once | rejected (above); unchanged |
-| Rebuild with a project sdkconfig | the owner decided on 2026-12-06 to do it now, as its own request: REQ-CHAT-20261206-007 (with an ADR; the coordinator measures each item on the board before it is kept). It is no longer an open item of this audit |
+| Rebuild with a project sdkconfig | the owner decided on 2026-12-06 to do it now, as its own request: REQ-CHAT-20261206-007 (with an ADR; the coordinator measures each item on the board before it is kept). It is no longer an open item of this audit. A candidate firmware is built and its settings verified in the build; nothing is measured or adopted yet (§16.10) |
 | LVGL pool | **contradicted by the board; not to be done.** §16.8 proposed the highest `max_used` over all screens plus 4 KB. The highest read on b8bb25d is 15,552, which would have given 19,648 B. In the same pass the Jobs screen, with 19 jobs stored, restarted the board at the present 28,672 B. REQ-CRASH-20261206-002 decodes the backtrace to LVGL copying a label's draw descriptor into memory it had asked its pool for and not received. So `max_used` does not show what a screen needs when a request fails, and the pool is too small for one screen as it is. What the Jobs screen needs is REQ-CRASH-20261206-002's to settle; no smaller pool is proposed |
 | The radio's task stack | **the figure is in; not done.** The task used at most 1,792 of its 6,656 B (b8bb25d: its first start after a restart, nobody joined) and 1,472 with the PC joined, an upload and a download (097e104; the access point is open, so the PC joins the way a phone does). A 4,608 B stack would keep 2,816 B beyond the most seen (computed) and give 2,048 B while the access point is on. The size is the field `wifi_task_stack_size` of the configuration that `firmware/src/esp_platform.cpp` gives `esp_wifi_init`: no library rebuild is needed. A stack that is too small restarts the board: to be decided with the owner, then measured |
 | async_tcp 8 → 6 KB; static receive buffers 3 → 2 | **the stack's figure is in; not done.** The web server's task used at most 2,100 of its 8,192 B with a page, a status socket, an upload and a download served (097e104): 6,144 B would keep 4,044 B beyond that (computed) and give 2,048 B from the first access point start on. `tasks` says nothing about the receive buffers: 3 → 2 needs an upload timed with each setting, which no run has done |
 | Card file slots 3 → 2 | not done, and the figure speaks against it: §16.7 step 10 made it depend on `most at once` never passing 1, and it is 2 after a start alone (read twice, before and after the restart). Two read streams beside one operation are the three slots (`firmware/include/board.h`). After a drawing, a download and a gallery copy it is not measured, and it can only be higher |
 | Library entries without their full conversion settings | not done (200 bytes a picture). The owner has not been asked |
 | The 32-bit-only IRAM region | not done; unchanged: no buffer is accessed only as 32-bit words. The owner has not been asked |
+
+### 16.10 The library rebuild as a candidate (REQ-CHAT-20261206-007, WORK-000128): built, not measured on the board
+
+§16.8's first proposal, which the owner decided to do now. The firmware's
+ESP-IDF libraries are compiled with the project's own settings by
+`firmware/sdk_build.py` (ADR-000225, `docs/BUILD_AND_TEST.md` "Candidate
+build with a project sdkconfig"), apart from the repository and from the
+shared PlatformIO directory. **Nothing here is adopted and nothing is
+measured on the board yet**: the default firmware is built as before. Every
+figure below is either read from the build's own files (`report.txt`,
+copies in `evidence/VER-000132/`) or marked as an estimate.
+
+**The images** (firmware sources of 097e104, which are master's; built
+2026-12-06):
+
+| Image | Path | Libraries |
+|---|---|---|
+| stock | `build/sdk/out/097e104/stock/firmware.bin` | the framework's, as shipped (environment `cyd-i2c100`) |
+| none | `build/sdk/out/097e104/none/firmware.bin` | compiled again with the framework's own values |
+| all | `build/sdk/out/097e104/all/firmware.bin` | compiled again with the seven items |
+
+**Static figures, bytes** (Verified (build): the toolchain's `size -A` on
+each `firmware.elf`):
+
+| | stock | none | all |
+|---|---:|---:|---:|
+| `firmware.bin` (the partition holds 2,621,440) | 2,190,464 | 2,219,696 | 2,203,984 |
+| code in flash (`.flash.text`) | 1,623,231 | 1,607,492 | 1,600,404 |
+| code in RAM (`.iram0.vectors` + `.iram0.text`) | 94,403 | 78,663 | 73,763 |
+| static RAM (`.dram0.data` + `.dram0.bss`) | 81,884 | 81,263 | 79,647 |
+| where the static data starts | 0x3FFBDB60 | 0x3FFBDB60 | 0x3FFB0000 |
+| where the heap begins | 0x3FFD1B40 | 0x3FFD18D0 | 0x3FFC3720 |
+| unwind tables (`.eh_frame`, from the link map) | 73,156 | 134,404 | 133,564 |
+
+The boot loader and the partition table are byte for byte the ordinary
+build's. Three things come from the rebuild itself, not from the items
+(image `none`): PSRAM support is compiled out (the board has none; it
+accounts for the 15,740 B less code in RAM, which enlarges only the region
+that holds 32-bit words, §16.2); the libraries' C code carries unwind tables
+because the project's `-fexceptions` reaches the library pass (61,248 B of
+flash, no RAM); the CPU starts at 240 MHz instead of being switched to it by
+Arduino's start-up. The list of every option that differs is in each
+`report.txt`.
+
+**Each item in the build** (Verified (build): the generated `sdkconfig`, the
+`sdkconfig.h` the firmware was compiled with, and the ELF):
+
+| Item | Setting | Seen in the image |
+|---|---|---|
+| `fat-sector` | `CONFIG_WL_SECTOR_SIZE_512=y` (FatFs: 512-byte sectors only) | `sizeof(FATFS)` 4,152 → 564 |
+| `fat-cache` | `CONFIG_FATFS_PER_FILE_CACHE` off | `sizeof(FIL)` 4,136 → 40 (both FAT items together) |
+| `bt` | `CONFIG_BT_ENABLED` off | `esp_bt_mem_release` and `btdm_controller_status` are gone; the static data starts at 0x3FFB0000 |
+| `lwip-windows` | `CONFIG_LWIP_TCP_SND_BUF_DEFAULT` and `CONFIG_LWIP_TCP_WND_DEFAULT` 5,744 / 5,760 → 2,920 | the constant in `tcp_alloc`: 5,760 → 2,920 |
+| `sockets` | `CONFIG_LWIP_MAX_SOCKETS` 16 → 4 | lwIP's socket table 320 → 80 B |
+| `timer-stack` | `CONFIG_ESP_TIMER_TASK_STACK_SIZE` 8,192 → 3,584 | the configuration only: the stack is allocated at start |
+| `event-stack` | `CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE` 2,048 → 1,024 | the configuration only |
+
+**What the board should show, and what could go wrong.** The gains are
+estimates until the board has said so. "Now" is the ordinary firmware's
+figure from §16.9 (b8bb25d and 097e104).
+
+| Item | Expected (Estimate) | Could break; how it would be seen | Read on the board | Now |
+|---|---|---|---|---|
+| `fat-sector`, `fat-cache` | the card's mount costs about 15.9 KB less (computed from the structure sizes with three file slots: 18,656 → 2,780 B); `fat-sector` alone about 14.3 KB, `fat-cache` alone about 12.3 KB | Open files share the volume's one sector buffer: reading two files in turn, or a file in small pieces, reads sectors again. Seen as longer conversions and store operations, or as a drawing that stutters while its job is read. The card's size and use come from a branch of Arduino's SD library chosen by a definition the tool adds (`_MAX_SS=512`): wrong figures in `sd` would show it. A card that does not mount shows as `storage:` without the card and an empty gallery | the `card` line of `boot heap:` against the line before it; `sd` (mounted, size, used, most at once); the number of pictures and jobs; conversion times; an upload and a download; a drawing | mount 20,204 B; 31 pictures, 19 jobs; `sd`: most at once 2, file slots 3; Lines of the uploaded picture 26.1 s with the access point on; the times of `looksnew-097e104.log` |
+| `bt` | free heap about as before (+2.2 KB with all items, the static RAM saved), but in fewer pieces: the 56 KB that Bluetooth reserved below the firmware's data and Arduino handed to the heap at start are part of the main region. The largest free block may be much larger; that is the figure to read | The radio library is linked without the Wi-Fi/Bluetooth coexistence code. Seen as an access point that does not start, or a phone that cannot join or drops | `heap` (free, largest) at idle and with the access point on; `heapmap`; `wifi on`, a join, `wifi off` three times | idle: free 103,424, largest 57,332; access point on, 5 s: 67,604 / 45,044; after `wifi off` + 6 s: 87,136 / 51,188 |
+| `lwip-windows` | up to about 5.7 KB less per connection that is sending and receiving at its fullest (computed: the two limits fall by 2,824 and 2,840 B); nothing at idle | Transfers in smaller steps: an upload or a page that takes longer or times out | the upload and the download of `audit167w.py` and `upload.py`: result, time, `min` free | upload of 7,557 B: free 47,936, largest 26,612, `min` 17,504; download 200, 419 B |
+| `sockets` | 240 B of static RAM (Verified (build)) | The firmware's web server uses lwIP's callback interface, not sockets (read from the code, not measured): a fifth socket would be refused. Seen as a page, a status connection or an upload failing while others are open | the status page with its connection open during an upload | step 3 and step 7 of `audit167w.py` pass |
+| `timer-stack` | 4,608 B more free heap at all times | A stack that is too small restarts the board with `stack overflow in task esp_timer` | `tasks`: esp_timer's unused stack, at idle and after the Wi-Fi steps | unused 8,208 at idle, 7,856 after an upload: at most 848 B used; with 4,096 B that leaves about 3,250 |
+| `event-stack` | 1,024 B more free heap while the access point has run | Restart with `stack overflow in task sys_evt` when stations join and leave | `tasks`: sys_evt's unused stack after joins | unused 3,456 of 4,608: 1,152 B used; with 3,584 B that leaves about 2,430 |
+
+**The board steps** (the coordinator; the board restarts when it is
+flashed). With `L` the label, for example `097e104-sdk-all`:
+
+1. On the ordinary firmware, the same day: `python3 tmp/memtest/audit167.py 097e104-stock`
+   (it restarts the board; the `boot heap:` lines, `heap`, `tasks`, `sd`,
+   `wifi on`), for figures taken the same way.
+2. Flash `all` (`docs/BUILD_AND_TEST.md`), then `firmware/devtool.py boot`:
+   `storage: LittleFS mounted` and `ready:` must be there, with the card.
+3. `python3 tmp/memtest/audit167.py L`: `boot heap:` (the `card` line),
+   `heap`, `tasks` (esp_timer), `sd`, `wifi on`, `heapmap`.
+4. `python3 tmp/memtest/audit167w.py L`: status page, upload, Lines with
+   the access point on, `tasks`, download, `sd`, `wifi off`.
+5. `python3 tmp/memtest/qrcheck.py L`: three joins and leaves (sys_evt).
+6. `python3 tmp/memtest/looksnew.py L` and `python3 tmp/memtest/quick.py L`:
+   conversion times, lowest free heap, failed allocations, restarts.
+7. `python3 tmp/memtest/apcycle.py L`: the heap maps with the access point
+   on and off (the place of the Picture screen's buffer).
+8. A phone, not the PC: join, the page, a photo, Lines.
+9. A drawing from a job on the card (the operator): no stutter, no pause.
+
+Read the figures of what `malloc` can use (`heap` on the console, `free` in
+the `boot heap:` lines). `internal free` and the start-up lines' `free heap`
+also count the region that holds only 32-bit words, which is 15,740 B larger
+in `none` and 20,640 B larger in `all` without giving `malloc` anything.
+
+An item is kept when its gain shows and none of these happens: a restart; a
+failed allocation; the access point not starting or the PC or a phone not
+joining; an upload or download failing or clearly slower; the card not
+mounted, with wrong figures or file errors; conversions clearly slower; a
+drawing disturbed. If `all` fails a step, the image `none` tells whether the
+rebuild itself is the cause, and one image per item
+(`sdk_build.py build --items <key>`) tells which item is.
+
+**Results.** Not measured: no candidate has been on the board.
+
+| Item | Board figure | Kept |
+|---|---|---|
+| `fat-sector` | not measured | undecided |
+| `fat-cache` | not measured | undecided |
+| `bt` | not measured | undecided |
+| `lwip-windows` | not measured | undecided |
+| `sockets` | not measured | undecided |
+| `timer-stack` | not measured | undecided |
+| `event-stack` | not measured | undecided |
