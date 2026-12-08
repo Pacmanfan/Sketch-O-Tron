@@ -1,0 +1,225 @@
+{
+ "run_id": "20261207T222459-41608",
+ "runner_version": 2,
+ "started_at": "2026-12-08T03:28:06.543224+00:00",
+ "wall_seconds": 187.1,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.md",
+ "changed": [
+  "docs/requirements/requirements.txt",
+  "docs/requirements/sketch_o_tron_mechanical.md",
+  "hardware/cad_v2/README.md",
+  "hardware/cad_v2/assembly_v2.scad",
+  "hardware/cad_v2/build_v2.py",
+  "hardware/cad_v2/config_v2.scad",
+  "hardware/cad_v2/documentation/assumptions_v2.md",
+  "hardware/cad_v2/documentation/concept_v2.md",
+  "hardware/cad_v2/documentation/gear_calculations.md",
+  "hardware/cad_v2/documentation/layout_options.md",
+  "hardware/cad_v2/documentation/measurements_required.md",
+  "hardware/cad_v2/exports/renders/v2_bottom.png",
+  "hardware/cad_v2/exports/renders/v2_cable_routing.png",
+  "hardware/cad_v2/exports/renders/v2_clamp_nest.png",
+  "hardware/cad_v2/exports/renders/v2_clamp_open.png",
+  "hardware/cad_v2/exports/renders/v2_exploded.png",
+  "hardware/cad_v2/exports/renders/v2_front.png",
+  "hardware/cad_v2/exports/renders/v2_kickstand_deployed.png",
+  "hardware/cad_v2/exports/renders/v2_kickstand_side.png",
+  "hardware/cad_v2/exports/renders/v2_kickstand_stowed.png",
+  "hardware/cad_v2/exports/renders/v2_left.png",
+  "hardware/cad_v2/exports/renders/v2_motor_gears.png",
+  "hardware/cad_v2/exports/renders/v2_rear.png",
+  "hardware/cad_v2/exports/renders/v2_rear_three_quarter.png",
+  "hardware/cad_v2/exports/renders/v2_right.png",
+  "hardware/cad_v2/exports/renders/v2_section_knob.png",
+  "hardware/cad_v2/exports/renders/v2_section_mid.png",
+  "hardware/cad_v2/exports/renders/v2_three_quarter.png",
+  "hardware/cad_v2/exports/renders/v2_three_quarter_right.png",
+  "hardware/cad_v2/exports/renders/v2_top.png",
+  "hardware/cad_v2/lib/parts_v2.scad",
+  "hardware/cad_v2/lib/reference_v2.scad",
+  "hardware/cad_v2/lib/report_v2.scad",
+  "hardware/cad_v2/lib/skin_v2.scad",
+  "hardware/cad_v2/main_v2.scad",
+  "requests/inbox/2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.json",
+  "requests/inbox/2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.md",
+  "requests/processing/2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.json",
+  "requests/processing/2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.md",
+  "work/active/WORK-000136-v2-mechanical-redesign-complete-concept.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "81362e470ae78ac26609de8cc622028384b30e2e",
+ "describe": "81362e4",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 10,
+  "diff_sha256": "0b842286c8f63bdc23f75b906dbe7dafef7a895a7f00d317f9c6d0c7624c6776",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "9e7f98adbf0ad993b80fec3786b5f97405693c4dd1e1ca1751db8b3b4277e9ae",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11451697815209627,
+   "wall": 0.11451697815209627,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.9159500850364566,
+   "wall": 0.9159500850364566,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21526082092896104,
+   "wall": 0.21526082092896104,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.26641192892566323,
+   "wall": 0.26641192892566323,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "sot_cad_v2",
+   "group": "cad_v2",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 187.1223116228357,
+   "wall": 187.1223116228357,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "source hardware/cad_v2/README.md (+32)",
+    "requested by WORK-000136"
+   ],
+   "command": "python3 hardware/cad_v2/build_v2.py check",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/2459-41608/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.92,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/2459-41608/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/2459-41608/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/2459-41608/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "sot_cad_v2/cad_v2",
+   "status": "PASS",
+   "seconds": 187.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/2459-41608/001/output.log",
+   "cases": []
+  }
+ ]
+}

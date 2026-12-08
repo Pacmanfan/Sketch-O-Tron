@@ -3,14 +3,18 @@
 
     python3 hardware/cad_v2/build_v2.py check    # tags, V1 mirrors, firmware values, calculations, renders, no printables, V1 frozen parts
     python3 hardware/cad_v2/build_v2.py views    # reference / layout previews -> exports/previews/v2_*.png
+    python3 hardware/cad_v2/build_v2.py renders [name ...]   # the concept model's pictures -> exports/renders/v2_*.png
     python3 hardware/cad_v2/build_v2.py all
 
-V2 is a concept skeleton beside the frozen V1 model (hardware/cad/): it holds reference geometry, a layout
-study and calculations, and NO printable part until the measurements in
-documentation/measurements_required.md exist. `check` therefore fails if any STL or 3MF appears under
+V2 is a concept beside the frozen V1 model (hardware/cad/): reference geometry, a layout study, calculations
+and, since 2026-12-07, the complete concept model (assembly_v2.scad) drawn on assumed values where the
+measurements of documentation/measurements_required.md are missing (the [A] tag, documentation/assumptions_v2.md).
+It holds NO printable part until those measurements exist. `check` therefore fails if any STL or 3MF appears under
 hardware/cad_v2/, and it exports V1's frozen parts through V1's own build script and compares them with the
 hashes of what the owner printed (hardware/cad/frozen_parts.json), so V2 work cannot move a printed part.
 
+`renders` uses Pillow when it is installed (smoothing, cropping, a soft shadow); without it the pictures are
+OpenSCAD's own. `check` needs the standard library only.
 OpenSCAD: $OPENSCAD, else the development build (OpenSCAD-dev*.AppImage on the Desktop or in ~/Applications),
 whose exports the frozen-part hashes were recorded with, else V1's lookup (the PATH, an AppImage on the Desktop).
 Standard library only.
@@ -30,12 +34,13 @@ V1 = ROOT / "hardware" / "cad"
 CONFIG = HERE / "config_v2.scad"
 CALC_MD = HERE / "documentation" / "gear_calculations.md"
 PREVIEWS = HERE / "exports" / "previews"
+RENDERS = HERE / "exports" / "renders"
 # Scratch files (temporary STLs, echo logs, V1's frozen-part exports) go to the repository's tmp/, not the system's
 SCRATCH = ROOT / "tmp" / "cad_v2"
 SCRATCH.mkdir(parents=True, exist_ok=True)
 tempfile.tempdir = str(SCRATCH)
 
-TAGS = "VRPDFC"
+TAGS = "VRPADFC"
 # [F] values: the firmware file and the pattern that holds the same value (the check compares them)
 FIRMWARE = {
     "step_division": ("core/hal/mcp23017.h", r"kStepDivision\s*=\s*([\d.]+)"),
@@ -70,10 +75,14 @@ def scad(source, out, defs=None, args=None):
     """Runs OpenSCAD on a V2 file; returns (ok, text). ok is False on any error or warning."""
     cmd = OPENSCAD + [str(HERE / source), "-o", str(out), "--backend=Manifold"] + (args or [])
     for k, v in (defs or {}).items():
-        cmd += ["-D", f'{k}="{v}"' if isinstance(v, str) else f"{k}={v}"]
+        cmd += ["-D", f"{k}={v}" if isinstance(v, RawValue) or not isinstance(v, str) else f'{k}="{v}"']
     r = subprocess.run(cmd, capture_output=True, text=True)
     text = r.stdout + r.stderr
     return r.returncode == 0 and "ERROR" not in text and "WARNING" not in text, text
+
+
+class RawValue(str):
+    """An OpenSCAD value passed as written (true, false, a number), not as a string."""
 
 
 def assignments(text):
@@ -211,6 +220,66 @@ def check_renders():
     return rows
 
 
+CONCEPT_SCENES = [("assembled", {}), ("display", {}), ("open", {}), ("nest", {}), ("exploded", {}), ("internals", {}),
+                  ("section", {"cut": "knob"}), ("section", {"cut": "mid"})]
+# scene "check": the volume two groups of parts share must be empty (assembly_v2.scad says what each compares)
+CONCEPT_CHECKS = {
+    "window": "nothing stands over the drawing window",
+    "toy": "the toy's body touches no part",
+    "knobs": "the knobs touch nothing (the sockets have their clearance)",
+    "gears": "the gears turn free of the body",
+    "mesh": "the knob gears and the pinions mesh without their teeth touching",
+    "drive": "motors, carriers and pinions clear the body and the stowed kickstand",
+    "inside": "the display board and the modules fit inside",
+    "panels": "the power button, the USB socket and the jack clear the body, the motors, the board, the modules and the kickstand",
+    "locks": "the hood's fasteners sit in their bores and counterbores",
+    "cables": "the cables' routes are free",
+    "stand": "the kickstand swings free from stowed to open",
+    "hood_off": "the hood lifts straight off",
+    "toy_out": "the toy lifts straight out with its knob gears",
+    "motor_out": "a motor cartridge leaves downward with its pinion",
+}
+
+
+def stl_box(path):
+    """Bounding box of a binary STL, as text (where an interference is)."""
+    import struct
+    data = path.read_bytes()
+    n = struct.unpack_from("<I", data, 80)[0]
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    for i in range(n):
+        v = struct.unpack_from("<9f", data, 84 + 50 * i + 12)
+        for k in range(9):
+            lo[k % 3], hi[k % 3] = min(lo[k % 3], v[k]), max(hi[k % 3], v[k])
+    return f"{n} triangles, X {lo[0]:.1f}..{hi[0]:.1f}, Y {lo[1]:.1f}..{hi[1]:.1f}, Z {lo[2]:.1f}..{hi[2]:.1f}"
+
+
+def check_concept():
+    """The concept model: every scene evaluates without an error or warning, and the interference checks
+    find no shared volume. Also returns the model's own figures (its STAND and HEIGHTS lines)."""
+    rows, figures = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        for scene, defs in CONCEPT_SCENES:
+            tag = scene + ("/" + defs["cut"] if defs else "")
+            ok, text = scad("assembly_v2.scad", Path(tmp) / "scene.stl", dict(defs, scene=scene), ["--export-format=binstl"])
+            rows.append((f"scene {tag}", ok, "evaluates" if ok else text.strip()[-300:]))
+            if scene == "assembled":
+                figures = re.findall(r'ECHO: "((?:STAND|HEIGHTS) .*)"', text)
+        for chk, what in CONCEPT_CHECKS.items():
+            out = Path(tmp) / f"chk_{chk}.stl"
+            out.unlink(missing_ok=True)
+            ok, text = scad("assembly_v2.scad", out, {"scene": "check", "chk": chk}, ["--export-format=binstl"])
+            empty = "top level object is empty" in text or not out.exists() or out.stat().st_size <= 84
+            bad = re.findall(r"(?:ERROR|WARNING):.*", text.replace("ERROR: Current top level object is empty.", ""))
+            if bad:
+                rows.append((f"check {chk}", False, bad[0][:300]))
+            elif empty:
+                rows.append((f"check {chk}", True, what))
+            else:
+                rows.append((f"check {chk}", False, f"NOT TRUE: {what}. Shared volume: {stl_box(out)}"))
+    return rows, figures
+
+
 def check_no_printables():
     found = [p for p in HERE.rglob("*") if p.suffix.lower() in (".stl", ".3mf", ".amf", ".gcode")]
     return [(str(p.relative_to(ROOT)), False, "V2 exports no printable part before the measurements exist (SOT-MECH-011)") for p in found] or \
@@ -224,13 +293,17 @@ def cmd_check():
         print("FAIL", b)
     ok = ok and not bad
     print("parameter tags:", ", ".join(f"{counts[t]} {t}" for t in TAGS))
-    groups = [("V1 mirror", check_mirrors()), ("firmware", check_firmware()), ("render", check_renders()), ("printables", check_no_printables())]
+    concept, figures = check_concept()
+    groups = [("V1 mirror", check_mirrors()), ("firmware", check_firmware()), ("render", check_renders()), ("concept model", concept),
+              ("printables", check_no_printables())]
     for title, rows in groups:
         for name, good, note in rows:
             if not good:
                 print(f"FAIL {title} {name}: {note}")
                 ok = False
         print(f"{title}: {sum(1 for r in rows if r[1])} of {len(rows)} pass")
+    for f in figures:
+        print("concept model:", f)
     rows, text = run_report()
     if rows is None:
         print("FAIL calculations did not run:", text[-600:])
@@ -267,6 +340,91 @@ def cmd_views():
     return ok_all
 
 
+# The concept model's pictures (brief, section 11). name -> (scene, definitions, camera, orthographic, caption).
+# camera: (rx, rz) lets OpenSCAD frame the whole scene from that direction (rx 0 = from above, 90 = level,
+# rz 0 = from the front, 90 = from the right); seven numbers are an explicit "tx,ty,tz,rx,ry,rz,distance".
+CONCEPT_VIEWS = {
+    "v2_three_quarter": ("assembled", {}, (60, 330), False, "Three-quarter view from the front left"),
+    "v2_three_quarter_right": ("assembled", {}, (64, 32), False, "Three-quarter view from the front right"),
+    "v2_front": ("assembled", {"ground": "true"}, (90, 0), True, "Front"),
+    "v2_rear": ("assembled", {"ground": "true"}, (90, 180), True, "Rear"),
+    "v2_left": ("assembled", {"ground": "true"}, (90, 270), True, "Left side: power button and USB"),
+    "v2_right": ("assembled", {"ground": "true"}, (90, 90), True, "Right side: barrel jack"),
+    "v2_top": ("assembled", {}, (0, 0), True, "Top"),
+    "v2_bottom": ("assembled", {}, (180, 0), True, "Bottom: motor cartridges, electronics hatch, kickstand stowed"),
+    "v2_rear_three_quarter": ("assembled", {}, (62, 155), False, "Three-quarter view from the rear"),
+    "v2_clamp_open": ("open", {}, (62, 325), False, "Clamping interface: hood lifted off, the toy on its way out"),
+    "v2_clamp_nest": ("nest", {}, (48, 160), False, "The toy's nest: bottom plate, locating ribs, side walls"),
+    "v2_section_knob": ("section", {"cut": "knob"}, (90, 90), True, "Section through a knob: clamp, gear pair, motor cartridge"),
+    "v2_section_mid": ("section", {"cut": "mid"}, (90, 90), True, "Section through the centre line: display, electronics, hood lip"),
+    "v2_motor_gears": ("internals", {}, "95,-5,20,52,0,35,330", False, "Motor and gear arrangement (dash and hood removed)"),
+    "v2_cable_routing": ("internals", {}, (0, 0), True, "Display board and cable routing (dash and hood removed)"),
+    "v2_kickstand_deployed": ("display", {"ground": "true"}, (78, 55), False, "On the kickstand"),
+    "v2_kickstand_side": ("display", {"ground": "true"}, (90, 90), True, "On the kickstand, from the right"),
+    "v2_kickstand_stowed": ("assembled", {}, (128, 205), False, "Kickstand stowed, seen from below and behind"),
+    "v2_exploded": ("exploded", {}, (66, 328), False, "Exploded view"),
+}
+RENDER_SIZE = (2000, 1400)
+BACKGROUND = (248, 248, 248)      # OpenSCAD's "Tomorrow" scheme
+
+
+def polish(path, size):
+    """Smooths (the picture was rendered at twice the size), crops to the object and lays a soft shadow under
+    it. Needs Pillow; without it the OpenSCAD picture is kept as it is."""
+    try:
+        from PIL import Image, ImageChops, ImageFilter
+    except ImportError:
+        return False
+    im = Image.open(path).convert("RGB")
+    im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+    diff = ImageChops.difference(im, Image.new("RGB", im.size, BACKGROUND)).convert("L")
+    mask = diff.point(lambda v: 255 if v > 5 else 0)
+    box = mask.getbbox()
+    if box:
+        pad = int(0.06 * max(box[2] - box[0], box[3] - box[1])) + 24
+        box = (max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, im.width), min(box[3] + pad, im.height))
+        im, mask = im.crop(box), mask.crop(box)
+    paper = (244, 241, 235)
+    out = Image.new("RGB", im.size, paper)
+    shadow = Image.new("L", im.size, 0)
+    shadow.paste(mask.filter(ImageFilter.GaussianBlur(4)), (0, 12))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * 0.30))
+    out.paste((120, 112, 100), (0, 0), shadow)
+    out.paste(im, (0, 0), mask.filter(ImageFilter.GaussianBlur(0.6)))
+    out.save(path, optimize=True)
+    return True
+
+
+def cmd_renders(names=None):
+    RENDERS.mkdir(parents=True, exist_ok=True)
+    ok_all = True
+    todo = {n: v for n, v in CONCEPT_VIEWS.items() if not names or n in names}
+    for n in names or []:
+        if n not in CONCEPT_VIEWS:
+            print("FAIL unknown picture:", n, "(known:", ", ".join(CONCEPT_VIEWS), ")")
+            ok_all = False
+    for name, (scene, defs, camera, ortho, caption) in todo.items():
+        w, h = RENDER_SIZE
+        args = ["--render=true", f"--imgsize={2 * w},{2 * h}", "--colorscheme=Tomorrow"]
+        if isinstance(camera, str):
+            args.append(f"--camera={camera}")
+        else:
+            args += [f"--camera=0,0,0,{camera[0]},0,{camera[1]},600", "--viewall", "--autocenter"]
+        if ortho:
+            args.append("--projection=o")
+        d = {"scene": scene}
+        for k, v in defs.items():
+            d[k] = RawValue(v) if v in ("true", "false") else v
+        ok, text = scad("assembly_v2.scad", RENDERS / f"{name}.png", d, args)
+        if ok:
+            polish(RENDERS / f"{name}.png", RENDER_SIZE)
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: {caption}")
+        if not ok:
+            print(text[-600:])
+            ok_all = False
+    return ok_all
+
+
 def prefer_dev_openscad():
     """The frozen-part hashes are byte hashes of STLs exported by the OpenSCAD development build
     (2025.11.27); another build exports different bytes and reports every frozen part as changed. Unless
@@ -286,12 +444,13 @@ def prefer_dev_openscad():
 def main():
     global OPENSCAD
     args = sys.argv[1:]
-    if not args or args[0] not in ("check", "views", "all"):
+    if not args or args[0] not in ("check", "views", "renders", "all"):
         sys.exit(__doc__)
     prefer_dev_openscad()
     OPENSCAD = V1B.find_openscad()
     print("OpenSCAD:", " ".join(OPENSCAD))
-    steps = {"check": [cmd_check], "views": [cmd_views], "all": [cmd_check, cmd_views]}[args[0]]
+    steps = {"check": [cmd_check], "views": [cmd_views], "renders": [lambda: cmd_renders(args[1:])],
+             "all": [cmd_check, cmd_views, cmd_renders]}[args[0]]
     ok = True
     for s in steps:
         ok = s() and ok

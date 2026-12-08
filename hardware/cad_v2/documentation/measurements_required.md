@@ -1,9 +1,14 @@
 # V2: measurements and physical tests required
 
 SOT-MECH-011. The brief says: "Do not guess missing measurements. Mark them as measurements
-required and identify how they should be obtained." V2 designs no geometry that rests on any
-of these until it is measured. The ids (M-A1 …) are used in `audit_v1_baseline.md`,
-`layout_options.md` and `motor_comparison.md`.
+required and identify how they should be obtained." V2 prints nothing that rests on any of
+these until it is measured. The ids (M-A1 …) are used in `audit_v1_baseline.md`,
+`layout_options.md`, `motor_comparison.md` and `assumptions_v2.md`.
+
+**Status, 2026-12-07.** None of these has been reported yet. By the owner's instruction the
+concept model (`concept_v2.md`) fills the missing ones with assumptions, each listed in
+`assumptions_v2.md` beside the measurement here that replaces it. That list also says which
+three to take first: the knob torque (M-B1 to M-B4), the window (M-A5), the knob axes (M-A6).
 
 **How to report a value.** Give the number, the tool, how many readings and the date. It goes
 into `hardware/cad_v2/config_v2.scad` with the tag [V]. Where V1 holds the same value

@@ -1,4 +1,4 @@
-# Sketch-O-Tron V2 — mechanical redesign (concept skeleton)
+# Sketch-O-Tron V2 — mechanical redesign (concept model)
 
 The V2 redesign the owner specified in `docs/PHYSICAL_DESIGN_SPEC_V2.md`:
 
@@ -9,17 +9,25 @@ The V2 redesign the owner specified in `docs/PHYSICAL_DESIGN_SPEC_V2.md`:
 * a recessed microSD;
 * a folding kickstand.
 
-Requirement **SOT-MECH-011**; request REQ-CHAT-20261205-023.
+Requirement **SOT-MECH-011**; requests REQ-CHAT-20261205-023 (audit, measurement list, layout
+study) and REQ-CHAT-20261207-002 (concept model and pictures).
 
-**Status: Milestone 1 (audit) done. Milestones 2 and 4 started as far as the verified values
-allow. Nothing to print.** V2 holds reference geometry, a layout study and calculations. Its
-next steps wait for the measurements in `documentation/measurements_required.md`.
+**Status: Milestone 1 (audit) done. A complete concept model exists, drawn partly on assumed
+values. Nothing to print.** On 2026-12-07 the owner asked for the whole machine with
+renderings and allowed assumptions for the missing measurements. The model is a concept to
+look at and to decide on: every assumed value is tagged `[A]` and listed in
+`documentation/assumptions_v2.md` with the measurement that replaces it. No printable part is
+exported while the model rests on an assumed or placeholder value.
+
+![V2 concept](exports/renders/v2_three_quarter.png)
 
 **V1 is not touched.** `hardware/cad/` stays the current, printed design. Its frozen parts
 (`hardware/cad/frozen_parts.json`) are exported and compared by `build_v2.py check` as well.
 
 | Document | What it holds |
 |---|---|
+| `documentation/concept_v2.md` | **The concept:** the body, the parts, the clamp, motors and gears, connectors, kickstand, service, what the check verifies, where it departs from the brief, what is not modelled |
+| `documentation/assumptions_v2.md` | Every assumed value, the measurement that replaces it and what changes if it is wrong |
 | `documentation/audit_v1_baseline.md` | **The audit** (brief section 2): inventory, layout, gear ratio, interfaces, known problems, where the CAD, docs, firmware and prototype disagree, what works, what V2 must fix |
 | `documentation/measurements_required.md` | Every measurement and physical test V2 needs: where, how, which tool, what it decides |
 | `documentation/gear_calculations.md` | Generated: the ratio, resolution, step rates, the layout limits on the ratio, the heights the motor sets, the room for side connectors |
@@ -30,9 +38,15 @@ next steps wait for the measurements in `documentation/measurements_required.md`
 
 ```bash
 python3 hardware/cad_v2/build_v2.py check   # tags, values mirrored from V1, firmware values, calculations,
-                                            # reference renders, no printable file, V1 frozen parts unchanged
-python3 hardware/cad_v2/build_v2.py views   # exports/previews/v2_*.png
+                                            # reference renders, the concept model's scenes and its
+                                            # interference checks, no printable file, V1 frozen parts unchanged
+python3 hardware/cad_v2/build_v2.py views   # exports/previews/v2_*.png (the layout study)
+python3 hardware/cad_v2/build_v2.py renders # exports/renders/v2_*.png (the concept model, 19 pictures)
+python3 hardware/cad_v2/build_v2.py renders v2_front v2_left   # only these
 ```
+
+The pictures are OpenSCAD renderings (flat shading, no reflections), drawn at twice their
+size and reduced. `renders` takes a few minutes.
 
 OpenSCAD comes from `$OPENSCAD` if it is set. Otherwise the check uses the development build
 (`OpenSCAD-dev*.AppImage`), from the Desktop or from `~/Applications`, where AppImageLauncher
@@ -45,14 +59,20 @@ build reports every frozen part as changed even though nothing changed. The test
 
 ```text
 config_v2.scad       every V2 parameter, tagged [V] verified, [R] reference, [P] placeholder,
-                     [D] design, [F] firmware (compared with the firmware), [C] computed;
-                     "= V1 name" marks a value that must equal V1's (the check compares them)
-main_v2.scad         views: "reference", "motor_options", "cyd_sides"
+                     [A] assumed for the concept, [D] design, [F] firmware (compared with the
+                     firmware), [C] computed; "= V1 name" marks a value that must equal V1's
+                     (the check compares them)
+assembly_v2.scad     the concept model: scenes "assembled", "display", "open", "nest",
+                     "exploded", "internals", "section", and "check" (the interference checks)
+lib/skin_v2.scad     the body's one surface and its split along the beltline
+lib/parts_v2.scad    every part of the concept, and the bought parts drawn for reference
+main_v2.scad         the layout study's views: "reference", "motor_options", "cyd_sides"
 lib/reference_v2.scad  reference geometry: toy, knobs, window boundary, clamping band, motor
                        envelopes, gear outlines, CYD with its USB and microSD
 lib/report_v2.scad   the calculations behind documentation/gear_calculations.md
-build_v2.py          check / views
+build_v2.py          check / views / renders
 exports/previews/    v2_reference_top.png, v2_motor_options.png, v2_reference_iso.png
+exports/renders/     the concept model's pictures (listed in documentation/concept_v2.md)
 ```
 
 ## Coordinates
@@ -67,10 +87,14 @@ The kickstand tilts the machine, and these coordinates move with it.
 
 ## Rules V2 keeps
 
-* No value is guessed. A [P] value draws magenta in the pictures and is listed for
-  measurement.
+* A missing measurement is never passed off as known. In the layout study a [P] value draws
+  magenta and is listed for measurement. In the concept model a missing value is an [A]
+  value: stated, listed in `documentation/assumptions_v2.md`, and replaced by its measurement.
 * No printable part exists before the measurements: `check` fails on any STL or 3MF here.
-* Visible printed parts will be smooth: rounded edges, no 90° corners, no windows or slots in
-  visible walls, round cap tops. They print without supports: bed-side rounds end in a 45°
-  face, domes face up.
+* The concept model's parts must not collide: `check` intersects them group by group
+  (`documentation/concept_v2.md`, section 11). That is a statement about the model, not about
+  the real toy or a printed part.
+* Visible printed parts are smooth: rounded edges, no 90° corners, no windows or slots in
+  visible walls, round cap tops. They are to print without supports; the concept has not been
+  examined for that yet.
 * Every change that alters a printed part says which parts must be reprinted.

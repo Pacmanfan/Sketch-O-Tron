@@ -1,0 +1,108 @@
+// Sketch-O-Tron V2 mechanical redesign — the concept model (SOT-MECH-011, REQ-CHAT-20261207-002).
+//
+// The complete V2 machine on the toy, drawn from config_v2.scad. It rests on ASSUMED values ([A]) where the
+// measurements of documentation/measurements_required.md are still missing: it is a concept to look at and
+// to decide on, NOT a design to print (build_v2.py check fails on any printable export here).
+// The assumptions are listed in documentation/assumptions_v2.md, the design in documentation/concept_v2.md.
+//
+// Set `scene` (python3 hardware/cad_v2/build_v2.py renders makes every picture):
+//   "assembled"   the machine on the toy, kickstand stowed
+//   "display"     standing on its kickstand, turned so that the table is level (`ground` draws the table)
+//   "open"        the hood lifted off and the toy on its way out: the clamping interface
+//   "nest"        hood and toy away: the bottom plate, its locating ribs, the side walls
+//   "exploded"    every assembly pulled apart
+//   "internals"   dash and hood away: motors, gears, display board, modules, cables
+//   "section"     with `cut` = "knob" (through a knob's axis) or "mid" (through the centre line)
+//   "check"       with `chk`: the volume two groups of parts share. It must be EMPTY (build_v2.py check)
+include <lib/parts_v2.scad>
+use <lib/skin_v2.scad>
+
+$fa = 3;      // [D] finer than the study's pictures: the round parts are seen close
+$fs = 0.35;   // [D]
+
+scene  = "assembled";   // [D]
+ground = false;         // [D] draw the table
+stand  = -1;            // [D] kickstand angle; -1: as the scene needs
+chk    = "none";        // [D] the interference check drawn by scene "check"
+
+// --- the stand's geometry: the angle the machine takes on its kickstand, and how safely it stands there
+function stand_foot(a) = [hinge_y - stand_len * cos(a), hinge_z - stand_len * sin(a)];            // [Y, Z] of the foot bar's axis
+function display_angle(a) = let(s = chin_pad(), f = stand_foot(a)) atan2(s[2] - f[1], f[0] - s[1]);
+function along(p, a) = let(s = chin_pad(), t = display_angle(a)) (p[0] - s[1]) * cos(t) - (p[1] - s[2]) * sin(t);   // distance behind the chin's feet, on the table
+com_machine = [-18, 10];                                   // [A] centre of gravity of the machine alone, [Y, Z]: estimated from the parts (A-13)
+com_toy     = [toy_d / 2, toy_t / 2];                      // [A] the toy's: its middle (A-13)
+com_all     = (com_machine * machine_mass + com_toy * toy_mass) / (machine_mass + toy_mass);
+tilt        = display_angle(stand_open);
+base_len    = along(stand_foot(stand_open), stand_open);
+com_at      = along(com_all, stand_open);
+echo(str("STAND opening ", stand_open, " deg -> display angle ", round(tilt * 10) / 10, " deg; support ", round(base_len), " mm long; centre of gravity ", round(com_at),
+         " mm behind the chin feet (", round(100 * com_at / base_len), " % of the support); flat: centre of gravity ", round(com_all[0]), " mm behind the toy's front edge, feet from -60 to 68"));
+echo(str("HEIGHTS above the toy's face: hood between the knobs ", crest_z - z_face, ", gear housings ", pont_z - z_face, ", hubcaps ", hub_top_z - z_face,
+         " mm; table to the toy's lowest point ", -table_z, " mm; overall ", 2 * body_half_w, " x ", round(collar_rear_y - nose_y), " mm in plan, nose ", round(-nose_y), " mm in front of the toy"));
+
+module machine(hood_dz = 0, toy_d_ = [0, 0, 0], with_toy = true, with_hood = true, with_dash = true, with_inside = true, stand_a = 0, ex = 0) {
+    translate([0, 0, -ex * 0]) { chassis(); feet(); chin_pads(); belt_trim(); }
+    translate([0, 0, -ex * 42]) belly_hatch();
+    translate([0, 0, -ex * 42]) modules_ref();
+    for (s = [-1, 1]) {
+        translate([s * ex * 0, 0, -ex * 62]) { motor_cartridge(s); pinion(s); }
+        translate([s * ex * 46, 0, 0]) side_panel(s);
+    }
+    translate([0, 0, -ex * 24]) { kickstand(stand_a); hinge_pins(); }
+    for (s = [-1, 1]) translate([s * ex * 30, 0, 0]) intersection() { hood_locks(); translate([s * 200, 0, 0]) cube(400, center = true); }
+    if (with_inside) { translate([0, 0, ex * 30]) { cyd_board(); screen_image(); } cables_ref(); }
+    if (with_dash) translate([0, 0, ex * 58]) { dash(); screen_bezel(); if (with_hood && ex == 0 && hood_dz == 0) seam_line(); }
+    if (with_toy) translate(toy_d_ + [0, 0, ex * 18]) { toy(); for (s = [-1, 1]) knob_gear(s); }
+    if (with_hood) translate([0, 0, hood_dz + ex * 96]) { hood(); hood_felt_strips(); bezel_rings(); badge(); }
+}
+module table(z, y0 = -105, y1 = 215) color("#ddd7cc") translate([0, 0, z - 1.5]) linear_extrude(1.5) rrect([-150, y0], [150, y1], 12);
+
+// --- groups of parts for the interference checks (scene "check")
+module structure() { chassis(); dash(); belly_hatch(); }
+module upper() { hood(); bezel_rings(); badge(); }
+module drive() for (s = [-1, 1]) { motor_cartridge(s); pinion(s); }
+module toy_gears() for (s = [-1, 1]) knob_gear(s);
+module toy_body() { translate([0, 0, ridge_h]) linear_extrude(toy_t - ridge_h) rrect([-toy_side, 0], [toy_side, toy_d], toy_corner_r);
+    linear_extrude(ridge_h) difference() { rrect([-toy_side + ridge_in, ridge_in], [toy_side - ridge_in, toy_d - ridge_in], 1);
+        rrect([-toy_side + ridge_in + ridge_w, ridge_in + ridge_w], [toy_side - ridge_in - ridge_w, toy_d - ridge_in - ridge_w], 1); } }
+module knobs() for (s = [-1, 1]) translate([s * knob_x, knob_y, z_face]) cylinder(d = knob_d, h = knob_h);
+
+if (scene == "assembled") { machine(stand_a = stand < 0 ? 0 : stand); if (ground) table(table_z); }
+else if (scene == "display") {
+    a = stand < 0 ? stand_open : stand;
+    t = display_angle(a);
+    s = chin_pad();
+    zt = s[1] * sin(t) + s[2] * cos(t) - stand_sec[1] / 2;      // the table, after the turn
+    rotate([t, 0, 0]) machine(stand_a = a);
+    if (ground) table(zt, -80, 130);
+}
+else if (scene == "open") machine(hood_dz = 46, toy_d_ = [0, 0, 24]);
+else if (scene == "nest") machine(with_toy = false, with_hood = false);
+else if (scene == "exploded") machine(ex = 1);
+else if (scene == "internals") machine(with_hood = false, with_dash = false);
+else if (scene == "section") machine();
+else if (scene == "check") {
+    // nothing stands over the drawing window
+    if (chk == "window") intersection() { translate([-window_x0, window_y0, z_face - 1]) cube([2 * window_x0, window_h, 120]);
+        union() { structure(); upper(); toy_gears(); hood_locks(); belt_trim(); } }
+    // the toy and its knobs touch nothing but the felt and the knob gears' sockets
+    else if (chk == "toy") intersection() { toy_body(); union() { structure(); upper(); drive(); kickstand(0); hood_locks(); } }
+    else if (chk == "knobs") intersection() { knobs(); union() { structure(); upper(); drive(); toy_gears(); } }
+    // the gears turn free of the body, and the pair meshes without the teeth touching
+    else if (chk == "gears") intersection() { union() { toy_gears(); for (s = [-1, 1]) pinion(s); } union() { structure(); upper(); hood_locks(); } }
+    else if (chk == "mesh") intersection() { toy_gears(); for (s = [-1, 1]) pinion(s); }
+    // motors, their carriers, the board, the modules and the cables fit inside
+    else if (chk == "drive") intersection() { drive(); union() { structure(); upper(); kickstand(0); } }
+    else if (chk == "inside") intersection() { union() { cyd_board(); modules_ref(); } union() { structure(); upper(); drive(); kickstand(0); } }
+    else if (chk == "panels") intersection() { union() { for (s = [-1, 1]) side_panel(s); } union() { structure(); upper(); drive(); kickstand(0); cyd_board(); modules_ref(); } }
+    else if (chk == "locks") intersection() { hood_locks(); union() { structure(); upper(); toy_body(); toy_gears(); } }
+    else if (chk == "cables") intersection() { cables_ref(); union() { structure(); upper(); drive(); kickstand(0); toy_body(); } }
+    // the kickstand, stowed, half open and open
+    else if (chk == "stand") intersection() { union() { kickstand(0); kickstand(stand_open / 2); kickstand(stand_open); } union() { structure(); drive(); toy_body(); } }
+    // the hood lifts straight off over the hubcaps; the toy then lifts straight out with its gears; a motor leaves downward
+    else if (chk == "hood_off") intersection() { for (dz = [4, 12, 24]) translate([0, 0, dz]) upper(); union() { toy_gears(); toy_body(); knobs(); structure(); drive(); } }
+    else if (chk == "toy_out") intersection() { for (dz = [3, 10, 20, 34]) translate([0, 0, dz]) { toy_body(); toy_gears(); } union() { structure(); drive(); hood_locks(); } }
+    else if (chk == "motor_out") intersection() { for (dz = [6, 20, 40]) translate([0, 0, -dz]) drive(); union() { structure(); upper(); toy_gears(); kickstand(0); } }
+    else assert(false, str("unknown check: ", chk));
+}
+else assert(false, str("unknown scene: ", scene));

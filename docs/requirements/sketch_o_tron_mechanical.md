@@ -338,7 +338,7 @@ remains the frozen, printed body.
 in the owner's colours (`exports/previews/r3_*.png`); `build.py check`
 passes with it in the model (the printed parts unchanged).
 
-## SOT-MECH-011 — V2 redesign: audit first, a separate revision, no guessed dimensions
+## SOT-MECH-011 — V2 redesign: audit first, a separate revision, assumptions stated and nothing printed from them
 
 The V2 redesign of `docs/PHYSICAL_DESIGN_SPEC_V2.md` (REQ-CHAT-20261205-023)
 asks for a 1950s atomic-age body with a slimmer front fascia, a perimeter
@@ -360,17 +360,40 @@ developed as follows:
   where the CAD, the documents and the firmware disagree) is recorded in
   `hardware/cad_v2/documentation/audit_v1_baseline.md` before V2 geometry is
   designed.
-* **Measurements before geometry.** A V2 decision that rests on a dimension or
-  a force not yet measured waits for it. The measurements, each with where
-  and how to take it, are listed in
-  `hardware/cad_v2/documentation/measurements_required.md`. Until they exist
-  V2 holds reference geometry, layout studies and calculations only, and
-  exports no printable part.
+* **Measurements before anything is printed.** A V2 decision that rests on a
+  dimension or a force not yet measured is not final. The measurements, each
+  with where and how to take it, are listed in
+  `hardware/cad_v2/documentation/measurements_required.md`. V2 exports no
+  printable part while a value it rests on is assumed or a placeholder.
+* **A concept on stated assumptions** (amended 2026-12-07,
+  REQ-CHAT-20261207-002: the owner asked for the complete machine with
+  renderings, "Use the measurements from before. make assumptions"). The
+  whole V2 machine may be modelled as a concept before the measurements
+  exist. Every measured or recorded value is kept. Each missing one is an
+  assumption: tagged `[A]` in `config_v2.scad` and listed in
+  `hardware/cad_v2/documentation/assumptions_v2.md` with the measurement that
+  replaces it and what changes if it is wrong. No assumed value is presented
+  as measured. The concept is described in
+  `hardware/cad_v2/documentation/concept_v2.md`, which names where it departs
+  from the brief and what it does not model; its pictures are generated
+  (`build_v2.py renders`, `hardware/cad_v2/exports/renders/`).
+* **The concept's parts do not collide.** `build_v2.py check` builds every
+  scene of the concept model (`assembly_v2.scad`) and intersects its parts
+  group by group: nothing over the drawing window; the toy, its knobs and
+  the gears free of the body; motors, display board, modules, connectors,
+  fasteners and cables in their places; the kickstand free through its
+  swing; the hood lifting straight off, the toy lifting straight out with
+  its knob gears, a motor cartridge leaving downward. Each intersection is
+  empty. These are statements about the model, not about the toy or a
+  printed part.
 * **Motors and gears from evidence.** Gear ratios, angular resolution and
   step rates are calculated from verified values; motor candidates are
   compared on published data and chosen only after the knob torques are
   measured. The existing motor stays an option: the motor mounts are
-  modular.
+  modular. The concept of 2026-12-07 draws its motor cartridges and its body
+  for a NEMA 14 motor (assumption A-06); the owned motor does not fit that
+  body as drawn. This is recorded as an open decision of the owner
+  (`concept_v2.md`, section 12), not as a choice of motor.
 * **What V2 changes in the V1 requirements.** By the owner's brief, adopting
   V2 supersedes SOT-MECH-002 (the toy lies flat: V2 adds a kickstand),
   SOT-MECH-004 (switch and jack in the front face, no outside USB access: V2
@@ -388,7 +411,8 @@ developed as follows:
 `sot_cad_v2` (status tags; V1-mirrored values equal to V1; firmware-tagged
 values equal to the firmware sources; the calculations of
 `documentation/gear_calculations.md` regenerated with no failed row; the
-reference geometry renders without a warning; no printable export; the V1
-frozen parts unchanged);
+reference geometry renders without a warning; every scene of the concept
+model builds and each of its interference checks is empty; no printable
+export; the V1 frozen parts unchanged);
 `python3 hardware/cad/build.py check`; the audit and the measurement list are
 reviewed by the owner.

@@ -1,0 +1,106 @@
+{
+  "request_id": "REQ-CHAT-20261207-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "HIGH",
+  "created": "2026-12-07T20:54:02-05:00",
+  "created_utc": "2026-12-08T01:54:02+00:00",
+  "id_date": "2026-12-07",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "where are we on the mechanical case redesign? I want to see some renderings. Use the measurements from before. make assumptions, make this happen.",
+  "file": "requests/inbox/2026-12-07-where-are-we-on-the-mechanical-req-chat-20261207-002.md",
+  "attachments": [],
+  "context": "Owner, 2026-12-07, about the V2 mechanical redesign (REQ-CHAT-20261205-023, SOT-MECH-011, WORK-000105), which stopped after the audit because the brief said not to guess missing measurements. This instruction lifts that for the concept: keep every value measured or recorded before, fill each missing one with a stated assumption, design the complete V2 body on that basis and show rendered views. Nothing is to be printed from assumed values; each assumption stays listed with the measurement that replaces it.",
+  "text_sha256": "e81d54fcc0aa4526beb38b577d256a21b86c1fb0efd3959cd754ab1dcbed7a76",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "FEATURE",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as feature: I want",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "FEATURE",
+        "where": "head",
+        "phrase": "I want",
+        "strength": "strong",
+        "note": "",
+        "sentence": "I want to see some renderings."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000136"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-08T03:33:20.719545+00:00",
+    "by": "agent-dev-20261207205406-0a18a2",
+    "gates": [
+      {
+        "work": "WORK-000136",
+        "at": "2026-12-08T03:33:20.503207+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "1cf2bc1ca24f36c4d5b23b3d0a0c30246947b130ba7e283095de5b32ae124534",
+        "test_runs": [
+          "20261207T222459-41608",
+          "20261207T222832-49479"
+        ]
+      }
+    ]
+  }
+}
