@@ -23,8 +23,9 @@ that remembers which of the two was called last.
 
 * `AsyncServer::begin()` (AsyncTCP 3.4.5, the version linked) returns `void`.
   It makes a connection block, binds it and listens; when the bind fails it
-  logs through `log_e` (compiled out in this build) and returns with no
-  listening block. Nothing tells the caller.
+  logs through `log_e` (compiled out in this build; not so on the board,
+  see the addendum) and returns with no listening block. Nothing tells the
+  caller.
 * lwIP's `tcp_bind()` (`lwip/src/core/tcp.c`) refuses a port with `ERR_USE`
   while **any** connection in any of its four lists (listening, bound,
   active, TIME-WAIT) has that local port, unless the new block has
@@ -72,6 +73,7 @@ point it explains only by a race**. The firmware now reports it: the first
 `web` line of a start that was refused names what held the port
 (`time-wait N`), and the console's `web` prints lwIP's lists at any time.
 One round on the board confirms or refutes it (`docs/BUILD_AND_TEST.md`).
+The addendum has the board's check of 2026-12-06.
 
 ## Decision
 
@@ -145,3 +147,59 @@ One round on the board confirms or refutes it (`docs/BUILD_AND_TEST.md`).
   heap and stack figures of the round. The retry cannot be provoked on the
   board once the removal works; it is shown on the host
   (`tests/unit/test_listen_keeper.cpp`).
+
+## Addendum: the board's check of 2026-12-06 (REQ-CHAT-20261206-016, WORK-000138, VER-000150)
+
+The decision is unchanged. This adds what the board showed after it was
+taken, corrects one statement of the context, and says what is still open.
+
+The coordinating session ran sequence A of
+`evidence/VER-000138/board-sequence.txt` (`pagecheck.py`: a `GET /` whose
+connection the PC holds open so that the board closes its side first, then
+the access point off and on again) once on a firmware without this change
+(f39efa7, built with the rebuilt libraries) and once on feb4f0f, which has
+it. Both logs and the script are in `evidence/VER-000150/`.
+
+* **lwIP refuses the bind.** Both firmwares printed
+  `[E][AsyncTCP.cpp:1499] begin(): bind error: -8` at the second start; -8
+  is `ERR_USE`. On feb4f0f the console's `web` showed what held the port:
+  `time-wait 1` on port 80, 2 s old after the held request, 4 s at the end
+  of the access point session and 12 s at the refused start.
+* **Without the change the page is gone.** The page request after the
+  second start got no answer at once (`000`, 0 bytes, after 7.6 ms); the
+  one before had been answered (200, 1,936 bytes).
+* **The removal frees the port.** On feb4f0f the log has
+  `page server: start refused (port 80: listen 0, open 0, time-wait 1 (12 s), bound 0; heap 81136/49140); 1 closed connection(s) dropped, listening`
+  11 ms after the library's line; `web` then says `starts 2, tries 2,
+  failed 0, starts after dropping closed connections 1 (dropped 1),
+  listener lost 0` and `listen 1, open 0, time-wait 0`, and the page
+  answered (200, 1,936 bytes).
+
+So what "What the code says" describes is seen on the board for a
+connection that the board closed first, and item 2 of the decision cleared
+it. Of "What only the board can show" (Consequences) this is the refused
+bind and the freed port, in the short sequence.
+
+**Corrected.** "What the code says" has the library's `log_e` compiled out
+in this build. It is not: the line is on the serial port in both logs.
+`AsyncServer::begin()` still returns nothing, so its caller is not told,
+and the firmware before this change went on believing that it had started;
+neither the reasoning nor the decision depends on that line being absent.
+WORK-000131 has the same statement; it is a completed record and stays as
+it was written.
+
+**Still not seen on the board.**
+
+* The full round in which the fault was found was not run again, on either
+  firmware. That the connection left behind in it was the status socket's
+  is still a hypothesis ("What the logs say"): the check made its
+  connection with a held `GET /`, not with a status socket or a browser,
+  and the one browser session on feb4f0f that evening ended with
+  `time-wait 0`. The round `qr-b` of "What is not explained" is explained
+  no better than before.
+* The retry (item 3): host only, as the Consequences foresee.
+* A screen without the address (item 5): the port listened again at once,
+  so no screen had anything to show. Host only.
+* A real phone, and the heap and stack figures of a round. `tasks` was read
+  on feb4f0f in two other sessions, neither with a refused start: 10,472
+  and 10,664 bytes of the main loop's 16,384 never used.

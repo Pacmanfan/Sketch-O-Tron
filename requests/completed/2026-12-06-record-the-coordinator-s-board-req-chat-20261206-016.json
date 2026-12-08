@@ -1,0 +1,156 @@
+{
+  "request_id": "REQ-CHAT-20261206-016",
+  "source": "chat",
+  "type": "DOCUMENTATION",
+  "priority": "LOW",
+  "created": "2026-12-06T23:41:43-05:00",
+  "created_utc": "2026-12-07T04:41:43+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Record the coordinator's board verification of REQ-CHAT-20261206-011 (SOT-NET-006, ADR-000228, WORK-000131, VER-000138), whose report says nothing had run on the board and the cause was a hypothesis. Both runs are tmp/pagefix/pagecheck.py on the real ESP32-2432S028R on 2026-12-06, this PC's wlo1 as the phone. (1) Firmware without the fix (f39efa7 with the rebuilt libraries), 23:20, tmp/pagebug/audit167-page-sdkall-f39efa7-old.log: first access point GET / 200 1936; a GET whose socket the PC held open, the board closed its side first after 0.2 s; wifi off, wifi on: the serial log has '[E][AsyncTCP.cpp:1499] begin(): bind error: -8' and GET / answers 000 0 in 0.008 s. So the cause is confirmed: after a connection the board closed first, the next start's bind is refused and nothing listens. (2) Firmware feb4f0f (stock libraries, flashed after a verified backup, devtool.py boot clean, ready: free heap 139,416 largest 57,332), 23:31, tmp/pagebug/audit167-page-feb4f0f.log: first start 'page server listening'; after the held GET  shows 'time-wait 1 (oldest 2 s)'; wifi off logs 'page server closed (port 80: listen 0, open 0, time-wait 1 (4 s), bound 0; heap 83988/47092)'; wifi on logs the library's 'bind error: -8' and then 'warn web page server: start refused (port 80: listen 0, open 0, time-wait 1 (12 s), bound 0; heap 81136/49140); 1 closed connection(s) dropped, listening';  then says 'starts 2, tries 2, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0' and 'listen 1 ... time-wait 0'; GET / answers 200 1936 in 0.05 s. So the fix works as ADR-000228 describes. Also on feb4f0f the same evening a real browser (headless Chrome over wlo1, tmp/phonemem/phoneflow-stock-feb4f0f.log) opened the page from the phone screen and the page was live within 1 s. Not checked on the board: the retry path (it cannot be provoked once clearing works), the loopTask stack with this change beyond  reading 10,472 never used after the touchscreen sequence, a real phone, and the full 12-minute round in which the fault was first seen. Wanted: the board's result written into the records that say 'not verified on the board' for this change (docs/KNOWN_LIMITATIONS.md, docs/PERFORMANCE.md if it has a row, the evidence), with the two logs kept. No code change.",
+  "file": "requests/inbox/2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.md",
+  "attachments": [
+    "tmp/pagebug/audit167-page-sdkall-f39efa7-old.log",
+    "tmp/pagebug/audit167-page-feb4f0f.log"
+  ],
+  "context": "",
+  "text_sha256": "5c7ceadd25fa6c9a5f14d032523d1805e0838395619de58bba9514e953adf1e4",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "BUG",
+    "final_type": "DOCUMENTATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override DOCUMENTATION accepted (text alone suggests BUG: request statement is framed as bug: failed, fix)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fix",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(1) Firmware without the fix (f39efa7 with the rebuilt libraries), 23:20, tmp/pagebug/audit167-page-sdkall-f39efa7-old.log: first access point GET / 200 1936; a GET whose socket the PC held open, the "
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "1 closed connection(s) dropped, listening';  then says 'starts 2, tries 2, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0' and 'listen 1 ... time-wait 0';"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fix",
+        "strength": "strong",
+        "note": "",
+        "sentence": "So the fix works as ADR-000228 describes."
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "cannot",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not checked on the board: the retry path (it cannot be provoked once clearing works), the loopTask stack with this change beyond  reading 10,472 never used after the touchscreen sequence, a real phone"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "body",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: the board's result written into the records that say 'not verified on the board' for this change (docs/KNOWN_LIMITATIONS.md, docs/PERFORMANCE.md if it has a row, the evidence), with the two lo"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "body",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: the board's result written into the records that say 'not verified on the board' for this change (docs/KNOWN_LIMITATIONS.md, docs/PERFORMANCE.md if it has a row, the evidence), with the two lo"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 3,
+        "body": 1
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 2
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 6,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-07T04:41:49.979271+00:00",
+      "text": "Correction by the coordinator: in the request text above the shell removed three words that were written in backticks. Read them as: after the held GET the console command \"web\" shows time-wait 1 (oldest 2 s); the console command \"web\" then says starts 2, tries 2, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0; and the console command \"tasks\" read loopTask stack never used 10,472 after the touchscreen sequence (tmp/phonemem/split-stock-feb4f0f.log).",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000138"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-08T04:30:43.546062+00:00",
+    "by": "agent-dev-20261207231550-1f942e",
+    "gates": [
+      {
+        "work": "WORK-000138",
+        "at": "2026-12-08T04:30:40.270463+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261207T232842-729576",
+          "20261207T233011-737950"
+        ]
+      }
+    ]
+  }
+}

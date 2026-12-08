@@ -1,0 +1,174 @@
+{
+ "run_id": "20261207T233011-737950",
+ "runner_version": 2,
+ "started_at": "2026-12-08T04:30:12.745214+00:00",
+ "wall_seconds": 0.9,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.md",
+ "changed": [
+  "docs/BUILD_AND_TEST.md",
+  "docs/KNOWN_LIMITATIONS.md",
+  "docs/audits/memory-pipeline-audit.md",
+  "docs/decisions/ADR-000228-page-server-listen-verified-cleared-retried.md",
+  "docs/decisions/decisions.txt",
+  "evidence/VER-000150-work-000138-pass.md",
+  "evidence/VER-000150/README.md",
+  "evidence/VER-000150/audit167-page-feb4f0f.log",
+  "evidence/VER-000150/audit167-page-sdkall-f39efa7-old.log",
+  "evidence/VER-000150/boot-feb4f0f.log",
+  "evidence/VER-000150/pagecheck.py",
+  "evidence/VER-000150/run-20261207T232842-729576.json",
+  "evidence/evidence.txt",
+  "evidence/gates/WORK-000138.json",
+  "requests/inbox/2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.json",
+  "requests/inbox/2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.md",
+  "requests/processing/2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.json",
+  "requests/processing/2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.md",
+  "work/active/WORK-000138-board-check-of-the-page-server-s-listen.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "3dd1b84d6d87968ae596c09c9674e1a4bc99ff8f",
+ "describe": "3dd1b84",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 9,
+  "diff_sha256": "50c730806a1438443f961c1b5af3ee4bc89935d75f67a01c063567be36fea7a7",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "7de45e39ca4fcc1f894b8cd33bcd9a5caac536d3e17869698a4b03253db42411",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/req016-debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-06-record-the-coordinator-s-board-req-chat-20261206-016.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11712715588510036,
+   "wall": 0.11712715588510036,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.9165732301771641,
+   "wall": 0.9165732301771641,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16462652711197734,
+   "wall": 0.16462652711197734,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2666434948332608,
+   "wall": 0.2666434948332608,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/011-737950/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.92,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/011-737950/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.16,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/011-737950/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/011-737950/002/output.log",
+   "cases": []
+  }
+ ]
+}

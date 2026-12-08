@@ -1621,6 +1621,12 @@ on a fresh start, or (by the board's time marks, about 150 s) more than
 two minutes after the last connection. If that is it, a phone that comes
 back to the phone screen within two minutes of its last page gets no
 answer; to be checked on the board and handled as a request of its own.
+(Since handled as REQ-CHAT-20261206-011, SOT-NET-006. Checked on the board
+on 2026-12-06 for a connection that the board closed first, on a firmware
+without that change and on feb4f0f with it: the bind refused on both, no
+answer without the change, the page answering with it
+(`evidence/VER-000150/`, `docs/KNOWN_LIMITATIONS.md`). The round of this
+section was not run again.)
 
 **Measured and not measured.**
 

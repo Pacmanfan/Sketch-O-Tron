@@ -1,0 +1,47 @@
+== pagecheck sdkall-f39efa7-old 2026-12-06 23:20:26 (no restart)
+  -- web, before
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+1 the first access point: the page
+  -- wifi on
+    wifi heap: before on  free 94680 largest 36852 | internal free 151136
+    wifi heap: on         free 59340 largest 36852 | internal free 115796
+    wifi: access point on
+  -- web, access point on
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with 'c5d057a9-e854-48f4-ab0f-f1b1aeaf8a46'.
+  GET http://192.168.4.1/ (first access point): 200 1936 in 0.023302 s
+2 a connection the board closes first
+  held GET: 2106 bytes read, the board closed its side first: yes (after 0.2 s)
+  -- web, after the held GET (time-wait 1 expected)
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+  nmcli: left the access point (Connection 'sot-audit-test' (c5d057a9-e854-48f4-ab0f-f1b1aeaf8a46) successfully deleted.)
+  -- wifi off
+    wifi heap: before off free 74604 largest 36852 | internal free 131060
+    wifi heap: off        free 111496 largest 36852 | internal free 167952
+    wifi: access point off
+    heap free 147648, largest 55284, min 71680, loop stack never used 10448
+  -- web, access point off (the log line 'page server closed' says what is left)
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+3 the access point again, inside the two minutes
+  -- wifi on
+    wifi heap: before on  free 94388 largest 36852 | internal free 150844
+    [727211][E][AsyncTCP.cpp:1499] begin(): bind error: -8
+    wifi heap: on         free 59132 largest 36852 | internal free 115548
+    wifi: access point on
+  -- web, access point on again
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '8e78af45-843f-4368-946a-021cce43530e'.
+  GET http://192.168.4.1/ (second access point): 000 0 in 0.007592 s
+  -- web, after the second page load
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+  nmcli: left the access point (Connection 'sot-audit-test' (8e78af45-843f-4368-946a-021cce43530e) successfully deleted.)
+  -- wifi off
+    wifi heap: before off free 75820 largest 36852 | internal free 132276
+    wifi heap: off        free 111612 largest 36852 | internal free 168068
+    wifi: access point off
+  -- web, at the end
+    commands: status | diag | heap | heapmap [<hex address> <bytes>] | tasks | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+  -- the log's `web` lines (GET /diagnostics, the last 26 entries):
+== first page 200 | board closed the held GET first yes | page after off/on FAILED

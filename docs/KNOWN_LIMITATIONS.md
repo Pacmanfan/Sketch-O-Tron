@@ -37,23 +37,50 @@
   the board** (SOT-NET-006, REQ-CHAT-20261206-011, ADR-000228). In the full
   check round the address on the phone screen refused every connection,
   three times of three. The cause was found by reading the code and fits
-  every log of those rounds, but it has not been seen on the board: the web
-  server is started with every access point, lwIP refuses to bind port 80
-  while a connection that the server closed first (a status socket's) is
-  still in TIME-WAIT, two minutes, and the web server library returns from
-  its start without a listener and without an error. One passing round is
-  explained only by the closing handshake having gone the other way. The
-  firmware now asks whether the port is listening, removes those
-  connections when a start is refused, tries again while the access point
-  is on, writes each step to the log, and shows no address while the page
-  does not answer. On the host the logic above the sockets is tested
+  every log of those rounds: the web server is started with every access
+  point, lwIP refuses to bind port 80 while a connection that the server
+  closed first (a status socket's) is still in TIME-WAIT, two minutes, and
+  the web server library returns from its start without a listener and
+  without telling its caller (its `bind error` line goes to the serial
+  port). One passing round is explained only by the closing handshake
+  having gone the other way. The firmware now asks whether the port is
+  listening, removes those connections when a start is refused, tries
+  again while the access point is on, writes each step to the log, and
+  shows no address while the page does not answer. On the host the logic
+  above the sockets is tested
   (`listen_keeper_*`, `sim_*_shows_no_address_while_the_page_does_not_answer`).
-  Not yet done: the round on the board with this firmware. It confirms the
-  cause if the log has `page server: start refused (... time-wait N ...)`
-  followed by an answering page, and refutes it if the page fails without
-  that line; the console's `web` then says what the port holds
-  (`docs/BUILD_AND_TEST.md`). That lwIP refuses the bind, that the removal
-  frees the port, and what the round costs in heap can only be seen there.
+  On the board (2026-12-06, the coordinator's `pagecheck.py` through the
+  serial console with the PC's Wi-Fi as the phone, one run on each of two
+  firmwares; `evidence/VER-000150/`) the refused bind and the removal that
+  frees the port were seen for a connection made on purpose: a `GET /`
+  whose socket the PC held open until the board had closed its side
+  (after 0.2 s), then the access point off and, a few seconds later, on
+  again. On a firmware
+  without the change (f39efa7, built with the rebuilt libraries) the first
+  page request was answered (200, 1,936 bytes), the second start printed
+  the library's `begin(): bind error: -8` (lwIP's "address in use"), and
+  the page request after it got no answer (`000`, 0 bytes, at once). On
+  feb4f0f, with the change, the console's `web` showed `time-wait 1` on
+  port 80 after the held request, the session ended with
+  `page server closed (port 80: listen 0, open 0, time-wait 1 (4 s), bound 0; ...)`,
+  the second start printed the same `bind error: -8` and then
+  `page server: start refused (port 80: listen 0, open 0, time-wait 1 (12 s), bound 0; ...); 1 closed connection(s) dropped, listening`,
+  `web` showed `listen 1` and `time-wait 0`, and the page answered (200,
+  1,936 bytes, 0.05 s). The same sequence gave the same result on a later
+  firmware on 2026-12-07
+  (`evidence/VER-000147/board-2026-12-07-page-fix3-stock.log`).
+  Not seen on the board: the full round in which the fault was first seen,
+  which was not run again (that the connection left behind in it was a
+  status socket's is still read from the code only: the check made its
+  connection with a held `GET /`, and the one browser session on feb4f0f
+  ended with `time-wait 0`); the retry of a start that cannot be cleared,
+  which cannot be provoked once the removal works (host only); a screen
+  without the address, the page having listened again at once (host
+  only); a real phone; the main loop's stack while a refused start is
+  logged (`tasks` in two other sessions on feb4f0f, neither with a refused
+  start: 10,472 and 10,664 bytes of 16,384 never used); and what the
+  change costs in heap over a round (the two runs differ in their
+  libraries and in how long the board had been running).
 * **The Jobs screen and the paged menus on the board** (SOT-UI-017,
   REQ-CRASH-20261206-002). The board restarted on the Jobs screen with 19
   saved jobs. The cause was found and the fix checked on a 32-bit host

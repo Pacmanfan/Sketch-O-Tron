@@ -354,7 +354,13 @@ browser (or hold the status socket, `ws://192.168.4.1/ws`), close it,
 `start refused ... time-wait 1 ... dropped, listening` line, `web` shows
 `starts after dropping closed connections 1`, and `GET /` answers. Without
 the line the start was not refused in that round (a client that closes its
-side first leaves nothing in TIME-WAIT).
+side first leaves nothing in TIME-WAIT). Just before the firmware's line
+the web server library prints its own on the serial port,
+`[E][AsyncTCP.cpp:1499] begin(): bind error: -8`. This was seen on the
+board on 2026-12-06 with a `GET /` whose socket the PC held open until the
+board had closed its side, in place of the browser (`evidence/VER-000150/`,
+with the script and the logs of a firmware without the change and of
+feb4f0f; `docs/KNOWN_LIMITATIONS.md` says what was not run).
 
 The host tests' heap model has lab switches for the same question:
 `SOT_MEMLAB_TRACE=<bytes>` prints every allocation and release of at least
