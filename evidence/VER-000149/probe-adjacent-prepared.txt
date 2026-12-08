@@ -1,0 +1,5 @@
+1. first commit of A exit 0 | HEAD has B's row: False
+1. dry run of a second commit of A: exit 6 | ['  ?? other-request      requests/processing/2026-09-14-req-b-req-chat-20261207-051.md  owners: REQ-CHAT-20261207-051/agent-b(exclusive)', '   M shared-with-others work/work.txt  owners: REQ-CHAT-20261207-050/agent-a(shared), REQ-CHAT-20261207-051/agent-b(shared)', 'nothing to commit: owned changes contain no attributable hunks']
+1. second commit of A: exit 6 | HEAD has B's row: False
+2. first commit of A exit 0 | HEAD has the foreign header: True
+2. second commit of A: exit 0 | HEAD still has the foreign header: False

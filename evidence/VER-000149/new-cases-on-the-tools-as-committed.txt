@@ -1,0 +1,150 @@
+test_a_claim_committed_before_this_rule_is_released_after_rebaseline (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_a_claim_committed_before_this_rule_is_released_after_rebaseline) ... ERROR
+test_a_later_change_of_its_own_is_committed_once_it_is_recorded (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_a_later_change_of_its_own_is_committed_once_it_is_recorded) ... FAIL
+test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder) ... FAIL
+test_an_unreadable_recorded_version_counts_as_uncommitted_work (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_an_unreadable_recorded_version_counts_as_uncommitted_work) ... ok
+test_commit_of_another_requests_path_is_refused_and_nothing_is_committed (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_commit_of_another_requests_path_is_refused_and_nothing_is_committed) ... ok
+test_commits_from_the_working_copy_still_take_each_later_change (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_commits_from_the_working_copy_still_take_each_later_change) ... ok
+test_concurrent_registration_is_refused_against_an_exclusive_holder (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_concurrent_registration_is_refused_against_an_exclusive_holder) ... ok
+test_core_filemode_false_keeps_the_recorded_mode (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_core_filemode_false_keeps_the_recorded_mode) ... ok
+test_exclusive_path_commits_only_the_delta_since_registration (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_exclusive_path_commits_only_the_delta_since_registration) ... ok
+test_exclusive_path_recorded_version_then_a_later_change_is_committed_as_before (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_exclusive_path_recorded_version_then_a_later_change_is_committed_as_before) ... ok
+test_head_moving_concurrently_commits_nothing (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_head_moving_concurrently_commits_nothing) ... ok
+test_mode_only_change_is_committed_with_the_content_unchanged (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_mode_only_change_is_committed_with_the_content_unchanged) ... ok
+test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted) ... ok
+test_new_executable_file_is_committed_executable (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_new_executable_file_is_committed_executable) ... ok
+test_new_executable_with_an_empty_delta_is_refused_then_adopted_executable (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_new_executable_with_an_empty_delta_is_refused_then_adopted_executable) ... ok
+test_overlapping_edits_are_refused_not_guessed (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_overlapping_edits_are_refused_not_guessed) ... ok
+test_owning_a_path_owned_by_another_request_is_refused (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_owning_a_path_owned_by_another_request_is_refused) ... ok
+test_recovery_sweep_leaves_a_healthy_session_alone (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_recovery_sweep_leaves_a_healthy_session_alone) ... ok
+test_release_after_committing_a_recorded_version_needs_no_abandon (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_release_after_committing_a_recorded_version_needs_no_abandon) ... FAIL
+test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version) ... FAIL
+test_release_is_refused_when_its_change_overlaps_what_was_committed_since (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_release_is_refused_when_its_change_overlaps_what_was_committed_since) ... ok
+test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted) ... ok
+test_report_and_strict_worktree_check_detect_conflicts (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_report_and_strict_worktree_check_detect_conflicts) ... ok
+test_scenario_c_commit_contains_only_the_committing_requests_changes (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_scenario_c_commit_contains_only_the_committing_requests_changes) ... ok
+test_separate_worktree_isolates_request_branch (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_separate_worktree_isolates_request_branch) ... ok
+test_shared_manifest_adjacent_foreign_edit_is_left_out (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_shared_manifest_adjacent_foreign_edit_is_left_out) ... ok
+test_shared_manifest_commits_only_own_lines (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_shared_manifest_commits_only_own_lines) ... ok
+test_shared_manifest_second_commit_leaves_the_other_requests_row (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_shared_manifest_second_commit_leaves_the_other_requests_row) ... FAIL
+test_shared_prose_baseline_survives_a_foreign_commit_in_between (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_shared_prose_baseline_survives_a_foreign_commit_in_between) ... ok
+test_shared_prose_without_ids_commits_only_the_committing_request (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_shared_prose_without_ids_commits_only_the_committing_request) ... ok
+test_snapshot_from_file_commits_a_prepared_version_only (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_snapshot_from_file_commits_a_prepared_version_only) ... ok
+test_snapshot_from_head_adopts_the_current_diff (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_snapshot_from_head_adopts_the_current_diff) ... ok
+test_unowned_dirty_path_needs_explicit_adoption (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_unowned_dirty_path_needs_explicit_adoption) ... ok
+test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either) ... FAIL
+
+======================================================================
+ERROR: test_a_claim_committed_before_this_rule_is_released_after_rebaseline (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_a_claim_committed_before_this_rule_is_released_after_rebaseline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 875, in test_a_claim_committed_before_this_rule_is_released_after_rebaseline
+    self.assertEqual(proc.uncommitted_owned_paths(r.root, self.repo.claim(self.req_a),
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: uncommitted_owned_paths() got an unexpected keyword argument 'left'
+
+======================================================================
+FAIL: test_a_later_change_of_its_own_is_committed_once_it_is_recorded (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_a_later_change_of_its_own_is_committed_once_it_is_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 751, in test_a_later_change_of_its_own_is_committed_once_it_is_recorded
+    self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
+AssertionError: 0 != 6 : WORKTREE <clone>/tmp/process-tests/process-concurrency-shzmvnaz/repo
+Active claims:
+  REQ-CHAT-20261207-050 (2026-09-14-req-a-req-chat-20261207-050.md) agent=agent-a state=processing heartbeat=0.0min owned=6
+  REQ-CHAT-20261207-051 (2026-09-14-req-b-req-chat-20261207-051.md) agent=agent-b state=processing heartbeat=0.0min owned=6
+Working-tree changes:
+   M shared-with-others docs/user/workspace-guide.md  owners: REQ-CHAT-20261207-050/agent-a(concurrent), REQ-CHAT-20261207-051/agent-b(concurrent)
+Staged for this request only:
+  docs/user/workspace-guide.md
+ docs/user/workspace-guide.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+COMMITTED f7f6083e332dd1fdf4b584d0e1e3285c3c41142c
+
+
+======================================================================
+FAIL: test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 685, in test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder
+    self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
+AssertionError: 0 != 6 : WORKTREE <clone>/tmp/process-tests/process-concurrency-x9xzgsjx/repo
+Active claims:
+  REQ-CHAT-20261207-050 (2026-09-14-req-a-req-chat-20261207-050.md) agent=agent-a state=processing heartbeat=0.0min owned=6
+  REQ-CHAT-20261207-051 (2026-09-14-req-b-req-chat-20261207-051.md) agent=agent-b state=processing heartbeat=0.0min owned=6
+Working-tree changes:
+   M shared-with-others docs/user/workspace-guide.md  owners: REQ-CHAT-20261207-050/agent-a(concurrent), REQ-CHAT-20261207-051/agent-b(concurrent)
+Staged for this request only:
+  docs/user/workspace-guide.md
+ docs/user/workspace-guide.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+DRY RUN: nothing committed
+
+
+======================================================================
+FAIL: test_release_after_committing_a_recorded_version_needs_no_abandon (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_release_after_committing_a_recorded_version_needs_no_abandon)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 703, in test_release_after_committing_a_recorded_version_needs_no_abandon
+    self.assertNotIn(self.DOC, self.committed_paths())
+AssertionError: 'docs/user/workspace-guide.md' unexpectedly found in {'docs/user/workspace-guide.md', 'requests/completed/2026-09-14-req-a-req-chat-20261207-050.md', 'requests/processing/2026-09-14-req-a-req-chat-20261207-050.json', 'requests/completed/2026-09-14-req-a-req-chat-20261207-050.json'}
+
+======================================================================
+FAIL: test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 794, in test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version
+    self.assertEqual(cp.returncode, proc.BAD_STATE, cp.stdout + cp.stderr)
+AssertionError: 0 != 4 : RELEASED 2026-09-14-req-a-req-chat-20261207-050.md
+
+
+======================================================================
+FAIL: test_shared_manifest_second_commit_leaves_the_other_requests_row (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_shared_manifest_second_commit_leaves_the_other_requests_row)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 832, in test_shared_manifest_second_commit_leaves_the_other_requests_row
+    self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
+AssertionError: 0 != 6 : WORKTREE <clone>/tmp/process-tests/process-concurrency-9kcw2_lb/repo
+Active claims:
+  REQ-CHAT-20261207-050 (2026-09-14-req-a-req-chat-20261207-050.md) agent=agent-a state=processing heartbeat=0.0min owned=6
+  REQ-CHAT-20261207-051 (2026-09-14-req-b-req-chat-20261207-051.md) agent=agent-b state=processing heartbeat=0.0min owned=6
+Working-tree changes:
+   D this-request       requests/inbox/2026-09-14-req-a-req-chat-20261207-050.json  owners: REQ-CHAT-20261207-050/agent-a(exclusive)
+   D this-request       requests/inbox/2026-09-14-req-a-req-chat-20261207-050.md  owners: REQ-CHAT-20261207-050/agent-a(exclusive)
+   D other-request      requests/inbox/2026-09-14-req-b-req-chat-20261207-051.json  owners: REQ-CHAT-20261207-051/agent-b(exclusive)
+   D other-request      requests/inbox/2026-09-14-req-b-req-chat-20261207-051.md  owners: REQ-CHAT-20261207-051/agent-b(exclusive)
+  ?? this-request       requests/processing/2026-09-14-req-a-req-chat-20261207-050.json  owners: REQ-CHAT-20261207-050/agent-a(exclusive)
+  ?? this-request       requests/processing/2026-09-14-req-a-req-chat-20261207-050.md  owners: REQ-CHAT-20261207-050/agent-a(exclusive)
+  ?? other-request      requests/processing/2026-09-14-req-b-req-chat-20261207-051.json  owners: REQ-CHAT-20261207-051/agent-b(exclusive)
+  ?? other-request      requests/processing/2026-09-14-req-b-req-chat-20261207-051.md  owners: REQ-CHAT-20261207-051/agent-b(exclusive)
+   M shared-with-others work/work.txt  owners: REQ-CHAT-20261207-050/agent-a(shared), REQ-CHAT-20261207-051/agent-b(shared)
+Staged for this request only:
+  work/work.txt
+ work/work.txt | 1 +
+ 1 file changed, 1 insertion(+)
+COMMITTED 12752dbd555272f7563fcf1addba0e4ed10ec3a1
+
+
+======================================================================
+FAIL: test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either (scripts.tests.test_process_concurrency.GitCommitBoundaries.test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<clone>/scripts/tests/test_process_concurrency.py", line 732, in test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either
+    self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
+AssertionError: 0 != 6 : WORKTREE <clone>/tmp/process-tests/process-concurrency-ot2ny0bq/repo
+Active claims:
+  REQ-CHAT-20261207-050 (2026-09-14-req-a-req-chat-20261207-050.md) agent=agent-a state=processing heartbeat=0.0min owned=6
+  REQ-CHAT-20261207-051 (2026-09-14-req-b-req-chat-20261207-051.md) agent=agent-b state=processing heartbeat=0.0min owned=6
+Working-tree changes:
+   M shared-with-others docs/user/workspace-guide.md  owners: REQ-CHAT-20261207-050/agent-a(concurrent), REQ-CHAT-20261207-051/agent-b(concurrent)
+Staged for this request only:
+  docs/user/workspace-guide.md
+ docs/user/workspace-guide.md | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+COMMITTED 778072a4f3e539e244e7457ddf377b6f133fdcac
+
+
+----------------------------------------------------------------------
+Ran 34 tests in 20.937s
+
+FAILED (failures=6, errors=1)
+exit=1

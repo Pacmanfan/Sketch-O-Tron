@@ -1,0 +1,18 @@
+[run_tests] run 20261207T225826-208248: tier t2, affected scope, 5 job(s) of 5, --jobs 8
+[run_tests]   1/5 PASS     devsys/structure                                 0.1s  0 case(s)
+[run_tests]   2/5 PASS     audits/doc_integrity                             0.2s  0 case(s)
+[run_tests]   3/5 PASS     audits/invariants                                0.3s  0 case(s)
+[run_tests]   4/5 PASS     audits/drift                                     0.8s  0 case(s)
+[run_tests]   5/5 PASS     scripts/unit                                   237.5s  0 case(s)
+
+| Suite / group | Status | Shards | Wall s | CPU s | Cases | Notes |
+|---|---|---:|---:|---:|---:|---|
+| devsys/structure | PASS | 1 | 0.1 | 0.1 | 0 |  |
+| audits/drift | PASS | 1 | 0.8 | 0.8 | 0 |  |
+| audits/doc_integrity | PASS | 1 | 0.2 | 0.2 | 0 |  |
+| audits/invariants | PASS | 1 | 0.3 | 0.3 | 0 |  |
+| scripts/unit | PASS | 1 | 237.5 | 237.5 | 0 |  |
+
+classification: PASS   wall: 237.5s   scope: affected (10 changed path(s), paths)
+record: <clone>/build/debug/test-results/runs/20261207T225826-208248.json
+exit=0

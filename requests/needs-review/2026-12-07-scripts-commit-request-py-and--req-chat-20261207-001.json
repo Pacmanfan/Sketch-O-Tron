@@ -1,0 +1,151 @@
+{
+  "request_id": "REQ-CHAT-20261207-001",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-07T01:25:44-05:00",
+  "created_utc": "2026-12-07T06:25:44+00:00",
+  "id_date": "2026-12-07",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "scripts/commit_request.py and the release check treat a document as wholly one request's, so two requests that edit different lines of the same file cannot each commit and release cleanly. Reported by the agent that processed REQ-CHAT-20261206-017 (WORK-000135, commit 52e5eb2), not yet reproduced by anyone else: (1) documents under docs/ (the work record WORK-000135 names them) were edited by that request and by REQ-CHAT-20261206-014, which is still uncommitted. It committed only its own lines with --snapshot --from-file. (2) After the commit, a dry run of commit_request.py for the same request showed it would stage the other request's remaining uncommitted lines in those documents as its own: existing behaviour is incorrect, a second commit would have taken work that is not the request's. (3) claim.py --release-request then refused because those files still differ from HEAD, although HEAD equals the request's recorded version byte for byte; the agent had to release with --abandon and a recorded reason, which misstates a completed request. Wanted: find the cause in the commit and release tools, make a completed request with shared documents commit exactly its recorded content and release without --abandon when HEAD holds that content, and add tests in scripts/tests with two requests sharing one file. This is a change to the process tools (docs/process/process-protection.md applies).",
+  "file": "requests/inbox/2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "ffeea41da9949962a01cadf5d5594f990201332c8d49f0f732d6ac1755b1d53a",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "DOCUMENTATION",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests DOCUMENTATION: request statement is framed as documentation: docs, document, documents)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "cannot",
+        "strength": "strong",
+        "note": "",
+        "sentence": "scripts/commit_request.py and the release check treat a document as wholly one request's, so two requests that edit different lines of the same file cannot each commit and release cleanly."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "document",
+        "strength": "strong",
+        "note": "",
+        "sentence": "scripts/commit_request.py and the release check treat a document as wholly one request's, so two requests that edit different lines of the same file cannot each commit and release cleanly."
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "documents",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Reported by the agent that processed REQ-CHAT-20261206-017 (WORK-000135, commit 52e5eb2), not yet reproduced by anyone else: (1) documents under docs/ (the work record WORK-000135 names them) were edi"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Reported by the agent that processed REQ-CHAT-20261206-017 (WORK-000135, commit 52e5eb2), not yet reproduced by anyone else: (1) documents under docs/ (the work record WORK-000135 names them) were edi"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "incorrect",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(2) After the commit, a dry run of commit_request.py for the same request showed it would stage the other request's remaining uncommitted lines in those documents as its own: existing behaviour is inc"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "documents",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(2) After the commit, a dry run of commit_request.py for the same request showed it would stage the other request's remaining uncommitted lines in those documents as its own: existing behaviour is inc"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "documents",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: find the cause in the commit and release tools, make a completed request with shared documents commit exactly its recorded content and release without --abandon when HEAD holds that content, a"
+      },
+      {
+        "category": "DOCUMENTATION",
+        "where": "head",
+        "phrase": "docs",
+        "strength": "strong",
+        "note": "",
+        "sentence": "This is a change to the process tools (docs/process/process-protection.md applies)."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 2,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 6,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 4,
+        "body": 0
+      }
+    },
+    "evidence_total": 14,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000137"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-08T04:12:07.742089+00:00",
+    "by": "agent-dev-20261207223818-e38829",
+    "reason": "Owner's decision needed on a process change: ADR-000230 (PROPOSED). The reported defect of scripts/commit_request.py and the release check is reproduced (VER-000149) and its cause is found in scripts/agent_process.py. The remedy changes protected requirement text (REQ-DEVOPS-016, REQ-DEVOPS-042), the operating manual and the commit and release rules every session runs on; it is prepared as two patch files with recorded hashes (evidence/VER-000149/prepared/) and is NOT applied. Options: (A) approve ADR-000230 as written, (B) approve with a change, (C) reject."
+  }
+}

@@ -1,0 +1,19 @@
+unmutated: all pass
+M01 caught   after a commit the baseline stays the committed content (the old rule)  <- test_a_later_change_of_its_own_is_committed_once_it_is_recorded, test_shared_manifest_second_commit_leaves_the_other_requests_row
+M02 caught   a recorded version is dropped by the commit (the old rule)  <- test_a_later_change_of_its_own_is_committed_once_it_is_recorded, test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version, test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either
+M03 caught   the rule is applied to exclusive paths too  <- test_exclusive_path_recorded_version_then_a_later_change_is_committed_as_before
+M04 caught   the rule is not applied to shared manifests  <- test_shared_manifest_second_commit_leaves_the_other_requests_row
+M05 caught   release: a delta that is not in HEAD does not count  <- test_a_claim_committed_before_this_rule_is_released_after_rebaseline, test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted
+M06 caught   release: an overlap does not count  <- test_release_is_refused_when_its_change_overlaps_what_was_committed_since
+M07 caught   release: an uncommitted mode change does not count  <- test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted
+M08 caught   release: a sole holder's file changed after its recorded version does not count  <- test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version
+M09 caught   release: the co-holder is ignored (a later change always counts)  <- test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either
+M10 caught   release: nobody is ever seen as a co-holder  <- test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either
+M11 caught   release: an unreadable recorded version does not count  <- test_an_unreadable_recorded_version_counts_as_uncommitted_work
+M12 caught   release: concurrent paths are not attributed at all (the old rule)  <- test_a_claim_committed_before_this_rule_is_released_after_rebaseline, test_a_later_change_of_its_own_is_committed_once_it_is_recorded, test_release_after_committing_a_recorded_version_needs_no_abandon, test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either
+M13 caught   release: every concurrent path that differs from HEAD is let through  <- test_a_claim_committed_before_this_rule_is_released_after_rebaseline, test_an_unreadable_recorded_version_counts_as_uncommitted_work, test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted, test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version, test_release_is_refused_when_its_change_overlaps_what_was_committed_since, test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted
+M14 caught   release: the paths left in place are not recorded in the claim history  <- test_release_after_committing_a_recorded_version_needs_no_abandon
+M15 caught   release: the paths left in place are not named  <- test_release_after_committing_a_recorded_version_needs_no_abandon
+M16 caught   commit: a file left out because it changed after the recorded version is not named  <- test_a_later_change_of_its_own_is_committed_once_it_is_recorded, test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either
+16 mutants, 16 caught, 0 survived
+exit=0

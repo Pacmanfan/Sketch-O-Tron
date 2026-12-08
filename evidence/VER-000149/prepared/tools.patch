@@ -1,0 +1,614 @@
+diff --git a/scripts/agent_process.py b/scripts/agent_process.py
+index dcbe15e..c5f6643 100644
+--- a/scripts/agent_process.py
++++ b/scripts/agent_process.py
+@@ -19,7 +19,9 @@ shared process state goes through the primitives in this module:
+ * ``move_request(...)`` — no-clobber state transitions (link + unlink).
+ * ``commit_request(...)`` — commits exactly the paths a request owns, built in
+   a private git index and published with a compare-and-swap on HEAD, so the
+-  shared index and other agents' changes can never be swept in.
++  shared index and other agents' changes can never be swept in. A commit
++  closes the request's delta in a file several requests may hold: what it
++  left in the working copy is not the request's afterwards either (ADR-000230).
+ 
+ Shared state lives under ``<main worktree>/.agent/state`` (resolved through
+ ``git rev-parse --git-common-dir``), so every worktree of a clone sees the same
+@@ -1189,15 +1191,65 @@ def completion_status(root: Path, claim: dict) -> tuple[bool, str, list[dict]]:
+     return True, f"{len(gates)} linked work record(s) with a current PASS gate record", gates
+ 
+ 
+-def uncommitted_owned_paths(root: Path, claim: dict, include_request_files: bool = True) -> list[str]:
++def _held_by_other_requests(root: Path, claim: dict) -> set[str]:
++    """Paths that another request's claim in the same checkout has registered."""
++    here = _worktree_key(claim, root)
++    return {p for c in all_claims(root)
++            if c.get("kind", "request") == "request" and c.get("target") != claim.get("target")
++            and _worktree_key(c, root) == here
++            for p in (c.get("files") or {})}
++
++
++def _own_work_uncommitted(root: Path, relpath: str, entry: dict, held_by_another: bool) -> bool:
++    """Does a ``concurrent`` path that differs from HEAD hold uncommitted work
++    of the request whose registration ``entry`` is (REQ-DEVOPS-042, ADR-000230)?
++
++    The answer comes from the same recorded state the commit uses, so the two
++    cannot disagree: the path holds the request's work while
++    ``commit_request()`` would stage something for it. It also does, with
++    nobody to attribute it to, when the file changed after the request
++    recorded its version and no other request holds the path. Whatever cannot
++    be decided -- an overlap, a recorded blob that is gone -- counts as the
++    request's work, so nothing is released on a guess."""
++    try:
++        content, reason = _delta_content(root, relpath, entry.get("baseline_blob") or "", entry.get("mine_blob", ""))
++        head = _blob_bytes(root, head_blob(root, relpath))
++        if content is None and not reason.startswith("unchanged"):
++            return True                 # overlaps what was committed since: the commit would refuse too
++        if content is not None and content != head:
++            return True                 # its delta is not (all) in HEAD
++        committed_mode = _head_mode(root, relpath)
++        if _worktree_mode(root, relpath, committed_mode) != committed_mode:
++            return True                 # a mode-only change (chmod) of this path is not committed
++        mine = entry.get("mine_blob", "")
++        if mine and not held_by_another:
++            try:
++                now = (checkout_root(root) / relpath).read_bytes()
++            except (FileNotFoundError, IsADirectoryError):
++                now = b""
++            if now != _blob_bytes(root, mine):
++                return True             # written after the recorded version, and nobody else holds the path
++        return False
++    except ProcessError:
++        return True
++
++
++def uncommitted_owned_paths(root: Path, claim: dict, include_request_files: bool = True,
++                            left: list | None = None) -> list[str]:
+     """Owned paths holding work of this request that is not committed.
+ 
+-    For an ordinary path that is any difference from HEAD. A ``shared``
++    For an ``exclusive`` path that is any difference from HEAD: nobody else
++    may register it, so whatever it holds is the holder's. A ``shared``
+     manifest (``work.txt``, ``evidence.txt``) is attributed line by line, so
+     only this request's own lines count: other requests' uncommitted rows in
+     the same file are theirs, and must not keep this request from releasing
+-    its claim once its own rows are committed."""
++    its claim once its own rows are committed. A ``concurrent`` path is
++    attributed by this request's recorded delta (``_own_work_uncommitted``):
++    another request's uncommitted lines in a document both hold are that
++    request's (ADR-000230). Such paths -- different from HEAD, nothing of
++    this request's uncommitted -- are appended to ``left`` when it is given."""
+     tokens = [t for t in [claim.get("request_id"), claim.get("target"), *(claim.get("tokens") or [])] if t]
++    held_elsewhere: set[str] | None = None
+     out = []
+     for p, f in sorted((claim.get("files") or {}).items()):
+         if f.get("request_file") and not include_request_files:
+@@ -1211,6 +1263,14 @@ def uncommitted_owned_paths(root: Path, claim: dict, include_request_files: bool
+                 content, _left = _attributed_content(root, p, tokens)
+                 if content is None or content == _blob_bytes(root, head_blob(root, p)):
+                     continue            # nothing of this request's is left uncommitted here
++            if (f.get("mode") == "concurrent" and f.get("baseline_blob") is not None
++                    and not (checkout_root(root) / p).is_symlink()):
++                if held_elsewhere is None:
++                    held_elsewhere = _held_by_other_requests(root, claim)
++                if not _own_work_uncommitted(root, p, f, p in held_elsewhere):
++                    if left is not None:
++                        left.append(p)
++                    continue            # what still differs from HEAD here is not this request's
+             out.append(p)
+         except ProcessError:
+             continue
+@@ -1342,23 +1402,32 @@ def release_request(root: Path, name: str, agent_id: str, requeue: bool = False,
+                     abandon: str | None = None) -> dict:
+     """Release the claim after the final commit.
+ 
+-    Refused while an owned path still differs from HEAD (it would be left
+-    uncommitted and unowned: CI_CD_ROADMAP COR-04) unless ``abandon`` gives a
+-    reason; the abandoned paths are recorded in the claim history. With
+-    ``requeue`` a processing request returns to the inbox (its own request
+-    files are then not counted)."""
++    Refused while an owned path still holds uncommitted work of this request
++    (it would be left uncommitted and unowned: CI_CD_ROADMAP COR-04) unless
++    ``abandon`` gives a reason; the abandoned paths are recorded in the claim
++    history. What ``uncommitted_owned_paths()`` attributes to this request is
++    its work: every difference from HEAD in a path it holds exclusively, its
++    own lines in a shared manifest, its recorded delta in a concurrent path.
++    Concurrent paths that still differ from HEAD by what is not this
++    request's are recorded in the claim history (``left-in-place``) and
++    returned as ``_left_in_place``. With ``requeue`` a processing request
++    returns to the inbox (its own request files are then not counted)."""
+     with exclusive(root, "claims"):
+         data = require_owner(root, name, agent_id)
+         locs = [s for s, _ in locate_request(root, name)]
+         if locs == ["processing"] and not requeue:
+             raise ProcessError(BAD_STATE, f"request {name} is still processing; complete/reject/needs-review it "
+                                "first, or pass --requeue to return it to the inbox")
+-        pending = uncommitted_owned_paths(root, data, include_request_files=not (requeue and locs == ["processing"]))
++        left: list[str] = []
++        pending = uncommitted_owned_paths(root, data, include_request_files=not (requeue and locs == ["processing"]),
++                                          left=left)
+         if pending and not (abandon and abandon.strip()):
+             raise ProcessError(BAD_STATE, f"request {name} still has {len(pending)} uncommitted owned path(s): "
+                                + ", ".join(pending[:10]) + ("…" if len(pending) > 10 else "")
+                                + ". Commit them (scripts/commit_request.py) first, or release with "
+-                               "--abandon '<reason>' to leave them uncommitted and unowned (recorded).")
++                               "--abandon '<reason>' to leave them uncommitted and unowned (recorded). "
++                               "A concurrent path that changed after this request recorded its version of it "
++                               "is committed only after that version is recorded again (scripts/claim.py --snapshot).")
+         if locs == ["processing"]:
+             dst = move_request(root, name, "processing", "inbox")
+             _set_request_status(dst, "inbox")
+@@ -1366,8 +1435,13 @@ def release_request(root: Path, name: str, agent_id: str, requeue: bool = False,
+         if pending:
+             _history(data, "abandoned", paths=pending, reason=abandon, agent_id=agent_id)
+             event += "+abandoned"
++        if left:
++            # Not abandoned: nothing of this request's is in them. Recorded so
++            # the release says which files it left differing from HEAD.
++            _history(data, "left-in-place", paths=left, agent_id=agent_id)
+         _archive_claim(root, data, event)
+         lock_path(root, name).unlink()
++        data["_left_in_place"] = left
+         return data
+ 
+ 
+@@ -1625,23 +1699,35 @@ def _index_mode(root: Path, relpath: str, env: dict) -> str:
+     return entry[0] if entry else "100644"
+ 
+ 
+-def _commit_mode(root: Path, relpath: str, env: dict) -> str:
+-    """The mode a plain `git add` would record for `relpath`: 100755 when the
+-    working-tree file has its owner-exec bit, 100644 otherwise. Where git
+-    does not trust the executable bit (core.fileMode=false) or the path is
+-    not a regular file in the working tree, the indexed mode is kept
+-    (REQ-DEVOPS-042, ADR-000193)."""
+-    indexed = _index_mode(root, relpath, env)
++def _head_mode(root: Path, relpath: str) -> str:
++    """The mode HEAD records for `relpath` ("" when HEAD does not have it)."""
++    entry = git(root, "ls-tree", "HEAD", "--", relpath, check=False).split()
++    return entry[0] if entry else ""
++
++
++def _worktree_mode(root: Path, relpath: str, recorded: str) -> str:
++    """The mode a plain `git add` would record for `relpath`, given the mode
++    recorded for it so far: 100755 when the working-tree file has its
++    owner-exec bit, 100644 otherwise. Where git does not trust the
++    executable bit (core.fileMode=false) or the path is not a regular file
++    in the working tree, the recorded mode is kept (REQ-DEVOPS-042,
++    ADR-000193)."""
+     path = checkout_root(root) / relpath
+-    if indexed not in ("100644", "100755") or path.is_symlink() or not path.is_file():
+-        return indexed
++    if recorded not in ("100644", "100755") or path.is_symlink() or not path.is_file():
++        return recorded
+     trust = subprocess.run(["git", "config", "--type=bool", "core.fileMode"], cwd=str(checkout_root(root)),
+                            capture_output=True, text=True).stdout.strip()
+     if trust == "false":
+-        return indexed
++        return recorded
+     return "100755" if path.stat().st_mode & stat.S_IXUSR else "100644"
+ 
+ 
++def _commit_mode(root: Path, relpath: str, env: dict) -> str:
++    """The mode this commit records for `relpath`: `_worktree_mode()` of the
++    mode in the commit's index."""
++    return _worktree_mode(root, relpath, _index_mode(root, relpath, env))
++
++
+ def _blob_bytes(root: Path, blob: str) -> bytes:
+     if not blob:
+         return b""
+@@ -1811,7 +1897,7 @@ def commit_request(root: Path, name: str, agent_id: str, message: str, paths: li
+                 trailers.append(f"Test-Run: {run}")
+     tokens = [t for t in [data.get("request_id"), name, *data.get("tokens", [])] if t]
+     result = {"request_id": data.get("request_id"), "agent_id": agent_id, "paths": [], "partial": [], "commit": None,
+-              "trailers": trailers}
++              "trailers": trailers, "unrecorded": []}
+     conflicts: list[str] = []
+     with exclusive(root, "git-commit"):
+         head = git(root, "rev-parse", "--verify", "HEAD").strip()
+@@ -1869,6 +1955,13 @@ def commit_request(root: Path, name: str, agent_id: str, message: str, paths: li
+                         indexed, wanted = _index_mode(root, p, env), _commit_mode(root, p, env)
+                         if blob and indexed != wanted:
+                             git(root, "update-index", "--cacheinfo", f"{wanted},{blob},{p}", env=env)
++                        recorded = data["files"][p].get("mine_blob", "")
++                        if recorded and (top / p).read_bytes() != _blob_bytes(root, recorded):
++                            # The file changed after this request recorded its
++                            # version of it, and that version holds nothing new:
++                            # said aloud, because a change of the request's own
++                            # that it did not record is left out here.
++                            result["unrecorded"].append(p)
+                     continue
+                 if entry_mode == "shared":
+                     # Claims registered before REQ-DEVOPS-042 carry no
+@@ -1892,7 +1985,12 @@ def commit_request(root: Path, name: str, agent_id: str, message: str, paths: li
+             if outside:
+                 raise ProcessError(INVALID, f"internal safety check failed, staged paths outside ownership: {outside}")
+             if not staged:
+-                raise ProcessError(INVALID, "nothing to commit: owned changes contain no attributable hunks")
++                raise ProcessError(INVALID, "nothing to commit: owned changes contain no attributable hunks"
++                                   + ("".join(f"\n  {p}: changed after this request recorded its version of it; "
++                                              "nothing of it is staged. If the change is this request's, record its "
++                                              f"version (scripts/claim.py --snapshot <request> --paths {p} "
++                                              "[--from-file <prepared>]) and commit again"
++                                              for p in result["unrecorded"])))
+             result["paths"] = staged
+             result["stat"] = git(root, "diff", "--cached", "--stat", "HEAD", env=env)
+             if dry_run:
+@@ -1944,7 +2042,26 @@ def commit_request(root: Path, name: str, agent_id: str, message: str, paths: li
+                                    capture_output=True, text=True)
+                 f["baseline_blob"] = r.stdout.strip() if r.returncode == 0 else ""
+                 f["baseline_at"] = now_iso()
+-                f.pop("mine_blob", None)
++                recorded = bool(f.pop("mine_blob", None))
++                if f.get("mode") in ("shared", "concurrent") and not (top / p).is_symlink():
++                    # A file several requests may hold (ADR-000230). The
++                    # commit took this request's delta; what the working copy
++                    # holds beyond it is someone else's, and stays so: the
++                    # starting point is the working copy as the commit left
++                    # it, not the committed content. Otherwise the next
++                    # commit of this request would take the co-holder's
++                    # uncommitted lines as "what changed since", and the
++                    # release would count them as this request's.
++                    # A request that committed a version it had recorded
++                    # (--snapshot) keeps a recorded version -- this content --
++                    # so that what is written into the file afterwards is not
++                    # its work either, until it records a new one. A request
++                    # that committed from the working copy keeps doing so.
++                    f["baseline_blob"] = baseline_blob(root, p)
++                    if recorded and f["baseline_blob"]:
++                        f["mine_blob"] = f["baseline_blob"]
++                        f["mine_at"] = now_iso()
++                        f["mine_from"] = f"commit {commit[:12]}: the working copy as that commit left it"
+         _touch(data)
+         _save_claim(root, data)
+     return result
+diff --git a/scripts/claim.py b/scripts/claim.py
+index c4ece35..35520ae 100755
+--- a/scripts/claim.py
++++ b/scripts/claim.py
+@@ -35,7 +35,10 @@ Lifecycle (agent id from --agent-id or $AGENT_ID; uid/pid defaults are refused):
+                                                           # this request's; --from-file records this request's
+                                                           # version of ONE path from another file, for a shared
+                                                           # file whose working copy also holds work that is not
+-                                                          # this request's
++                                                          # this request's. After a commit of a --shared or
++                                                          # --concurrent path a recorded version stays recorded
++                                                          # (as the commit left the file): record a new one
++                                                          # before committing later changes of that file
+   --heartbeat <file>                                      # "still working" (commit/own/claim also refresh it)
+   --run <file> [--label L] -- CMD ...                     # run a long step (build, test tier): the claim is ALIVE
+                                                           # while it runs and its heartbeat is refreshed
+@@ -46,7 +49,10 @@ Lifecycle (agent id from --agent-id or $AGENT_ID; uid/pid defaults are refused):
+                                                           # --record); reject needs --reason; --waive-gate is a
+                                                           # recorded human override
+   --release-request <file> [--requeue] [--abandon TEXT]   # owner-only; after the final commit. Refused while an
+-                                                          # owned path is uncommitted, unless --abandon <reason>
++                                                          # owned path holds uncommitted work of this request,
++                                                          # unless --abandon <reason>. Another request's
++                                                          # uncommitted lines in a --concurrent file both hold
++                                                          # are not this request's work: they stay, and are named
+   --create-worktree <file> [--worktree-dir DIR]           # optional isolated git worktree + branch for the request
+ 
+ Inspection / recovery:
+@@ -334,6 +340,8 @@ def _main():
+                 return 0
+         if a.release_request:
+             d = proc.release_request(root, name(a.release_request), a.agent_id, requeue=a.requeue, abandon=a.abandon)
++            for p in d.get("_left_in_place") or []:
++                print(f"NOTE {p}: still differs from HEAD by changes that are not this request's; left in place")
+             print(f"RELEASED {name(a.release_request)}")
+             return 0
+         if a.recover_request:
+diff --git a/scripts/commit_request.py b/scripts/commit_request.py
+index 7a374fb..1e8bb8d 100755
+--- a/scripts/commit_request.py
++++ b/scripts/commit_request.py
+@@ -15,7 +15,12 @@ they capture other agents' uncommitted work. This helper instead:
+      three-way merge of the baseline recorded when the path was registered,
+      what is committed now, and the working tree. Another request's changes to
+      the same file are left uncommitted, and an overlap is refused with the
+-     path named rather than resolved by guessing. Claims registered before
++     path named rather than resolved by guessing. In a file several requests
++     may hold (--shared, --concurrent) a commit closes this request's delta:
++     what the commit left in the working copy is not this request's in its
++     next commit either, and a request that committed a recorded version
++     (claim.py --snapshot) commits later changes of that file only after
++     recording a new one (ADR-000230). Claims registered before
+      REQ-DEVOPS-042 carry no baseline and fall back to id-token attribution
+      for --shared paths;
+   5. prints the staged file list/stat (--dry-run stops here);
+@@ -89,6 +94,10 @@ def main():
+                 print(f"NOTE {part['path']}: {part['left_uncommitted']} left uncommitted")
+             else:
+                 print(f"NOTE {part['path']}: {part['unattributed_hunks']} hunk(s) not naming this request left uncommitted")
++        for p in res.get("unrecorded", []):
++            print(f"NOTE {p}: changed after this request recorded its version of it; nothing of it is staged. "
++                  f"If the change is this request's, record its version (scripts/claim.py --snapshot <request> "
++                  f"--paths {p} [--from-file <prepared>]) and commit again")
+         for p in res.get("index_left_untouched", []):
+             print(f"NOTE shared index entry for {p} was staged by someone else and was left as is")
+         for p in res.get("index_refresh_failed", []):
+diff --git a/scripts/tests/test_process_concurrency.py b/scripts/tests/test_process_concurrency.py
+index 4507a0b..5d9a7b7 100644
+--- a/scripts/tests/test_process_concurrency.py
++++ b/scripts/tests/test_process_concurrency.py
+@@ -633,6 +633,279 @@ class GitCommitBoundaries(Base):
+         self.assertIn("B's untouchable text.", text)
+         self.assertIn("A's new text.", text)
+ 
++    # ------------------------------------------- REQ-DEVOPS-042 after a commit
++    # A file several requests hold, once one of them has committed its part
++    # (REQ-CHAT-20261207-001, ADR-000230). Reported after REQ-CHAT-20261206-017:
++    # a second commit of the same request would have taken the co-holder's
++    # uncommitted lines, and its release was refused although HEAD held its
++    # recorded version byte for byte.
++
++    DOC = "docs/user/workspace-guide.md"
++    A_TEXT = ("Text that request A is removing.", "A's new text.")
++    B_TEXT = ("Text that request B is rewriting.", "B's uncommitted text.")
++
++    def a_commits_its_recorded_version(self):
++        """Both requests hold the document --concurrent; its working copy has
++        A's change and B's. A records its own version from a prepared file and
++        commits that path."""
++        r = self.prose_requests()
++        r.write(self.DOC, self.PROSE.replace(*self.A_TEXT).replace(*self.B_TEXT))
++        prepared = r.base / "a-version.md"
++        prepared.write_text(self.PROSE.replace(*self.A_TEXT))
++        cp = r.run("claim.py", "--snapshot", self.req_a, "--paths", self.DOC, "--from-file", str(prepared),
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: prepared version",
++                   "--paths", self.DOC, agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        self.assertEqual(r.git("show", f"HEAD:{self.DOC}"), prepared.read_text())
++        return r
++
++    def finish(self, req, agent):
++        """Complete the request and commit whatever the tool attributes to it."""
++        r = self.repo
++        cp = r.run("claim.py", "--complete-request", req, agent=agent)
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        cp = r.run("commit_request.py", "--request", req, "-m", f"{agent}: completed", agent=agent)
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        return cp
++
++    def released(self, req):
++        """The archived record of the request's release."""
++        log = self.repo.root / ".agent/state/runtime/claims-history.jsonl"
++        rows = [json.loads(line) for line in log.read_text().splitlines()]
++        return [row for row in rows if row.get("target") == req and str(row.get("event", "")).startswith("released")][-1]
++
++    def test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder(self):
++        r = self.a_commits_its_recorded_version()
++        head = r.git("rev-parse", "HEAD").strip()
++        # A has changed nothing since its commit: there is nothing of A's in the document.
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: again", "--paths", self.DOC,
++                   "--dry-run", agent="agent-a")
++        self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
++        self.assertIn("nothing to commit", cp.stderr)
++        # The same without --dry-run and without --paths (everything A owns): nothing is committed.
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: again", agent="agent-a")
++        self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
++        self.assertEqual(r.git("rev-parse", "HEAD").strip(), head)
++        self.assertNotIn(self.B_TEXT[1], r.git("show", f"HEAD:{self.DOC}"))
++        self.assertIn(self.B_TEXT[1], (r.root / self.DOC).read_text())      # B's work is where B left it
++        # With something of A's own to commit, the commit takes that and not the document.
++        r.write("src/a.cpp", "int a = 2;\n")
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: its source file", agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        self.assertEqual(self.committed_paths(), {"src/a.cpp"})
++        self.assertNotIn(self.B_TEXT[1], r.git("show", f"HEAD:{self.DOC}"))
++
++    def test_release_after_committing_a_recorded_version_needs_no_abandon(self):
++        r = self.a_commits_its_recorded_version()
++        cp = self.finish(self.req_a, "agent-a")
++        self.assertNotIn(self.DOC, self.committed_paths())
++        cp = r.run("claim.py", "--release-request", self.req_a, agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        self.assertIn("left in place", cp.stdout)
++        self.assertIn(self.DOC, cp.stdout)
++        self.assertIsNone(self.repo.claim(self.req_a))
++        record = self.released(self.req_a)
++        self.assertEqual(record["event"], "released")                        # not "released+abandoned"
++        self.assertIn({"event": "left-in-place", "paths": [self.DOC]},
++                      [{k: h.get(k) for k in ("event", "paths")} for h in record["history"]])
++        # B's lines are untouched, still B's, and B commits and releases them as usual.
++        self.assertIn(self.B_TEXT[1], (r.root / self.DOC).read_text())
++        cp = r.run("commit_request.py", "--request", self.req_b, "-m", "B: its text", "--paths", self.DOC,
++                   agent="agent-b")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        head = r.git("show", f"HEAD:{self.DOC}")
++        self.assertIn(self.A_TEXT[1], head)
++        self.assertIn(self.B_TEXT[1], head)
++        self.finish(self.req_b, "agent-b")
++        cp = r.run("claim.py", "--release-request", self.req_b, agent="agent-b")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        self.assertNotIn("left in place", cp.stdout)
++
++    def test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either(self):
++        r = self.a_commits_its_recorded_version()
++        # B goes on working in the document after A's commit.
++        r.write(self.DOC, (r.root / self.DOC).read_text() + "\nA line B adds later.\n")
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: again", "--paths", self.DOC,
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
++        self.assertIn("changed after this request recorded its version", cp.stderr)
++        cp = self.finish(self.req_a, "agent-a")
++        self.assertIn("changed after this request recorded its version", cp.stdout)   # said, not silent
++        self.assertNotIn(self.DOC, self.committed_paths())
++        cp = r.run("claim.py", "--release-request", self.req_a, agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        head = r.git("show", f"HEAD:{self.DOC}")
++        self.assertNotIn(self.B_TEXT[1], head)
++        self.assertNotIn("A line B adds later.", head)
++        self.assertIn("A line B adds later.", (r.root / self.DOC).read_text())
++
++    def test_a_later_change_of_its_own_is_committed_once_it_is_recorded(self):
++        r = self.a_commits_its_recorded_version()
++        later = ("The workspace shows a project.", "A's second change.")
++        r.write(self.DOC, (r.root / self.DOC).read_text().replace(*later))
++        # Not recorded: nothing is staged, and the commit says which file and why.
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: second change", "--paths", self.DOC,
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
++        self.assertIn("--snapshot", cp.stderr)
++        # Recorded from the working copy: only what the file gained since A's commit is A's.
++        self.assertEqual(r.run("claim.py", "--snapshot", self.req_a, "--paths", self.DOC, agent="agent-a").returncode, 0)
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: second change", "--paths", self.DOC,
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        head = r.git("show", f"HEAD:{self.DOC}")
++        self.assertIn(later[1], head)
++        self.assertIn(self.A_TEXT[1], head)
++        self.assertNotIn(self.B_TEXT[1], head)                               # still B's, still uncommitted
++        self.assertIn(self.B_TEXT[1], (r.root / self.DOC).read_text())
++        self.finish(self.req_a, "agent-a")
++        self.assertEqual(r.run("claim.py", "--release-request", self.req_a, agent="agent-a").returncode, 0)
++
++    def test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted(self):
++        r = self.prose_requests()
++        r.write(self.DOC, self.PROSE.replace(*self.A_TEXT).replace(*self.B_TEXT))
++        self.assertEqual(r.run("claim.py", "--complete-request", self.req_a, agent="agent-a").returncode, 0)
++        # Only the request files are committed; A's change of the document is not.
++        own = [p for p in self.repo.claim(self.req_a)["files"] if p.startswith("requests/")]
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: request files", "--paths",
++                   *[p for p in own if "/processing/" not in p], agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        cp = r.run("claim.py", "--release-request", self.req_a, agent="agent-a")
++        self.assertEqual(cp.returncode, proc.BAD_STATE, cp.stdout + cp.stderr)
++        self.assertIn(self.DOC, cp.stderr)
++        self.assertIsNotNone(self.repo.claim(self.req_a))
++
++    def test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version(self):
++        r = self.repo
++        r.write(self.DOC, self.PROSE)
++        r.commit_all("prose")
++        self.assertEqual(r.run("claim.py", "--own", self.req_a, "--paths", self.DOC, "--concurrent",
++                               agent="agent-a").returncode, 0)
++        r.write(self.DOC, self.PROSE.replace(*self.A_TEXT))
++        self.assertEqual(r.run("claim.py", "--snapshot", self.req_a, "--paths", self.DOC, agent="agent-a").returncode, 0)
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_a, "-m", "A: text", "--paths", self.DOC,
++                               agent="agent-a").returncode, 0)
++        # The file changes afterwards. Nobody else holds it: nobody else can have written it legitimately.
++        r.write(self.DOC, (r.root / self.DOC).read_text() + "\nWritten after A's commit.\n")
++        self.finish(self.req_a, "agent-a")
++        cp = r.run("claim.py", "--release-request", self.req_a, agent="agent-a")
++        self.assertEqual(cp.returncode, proc.BAD_STATE, cp.stdout + cp.stderr)
++        self.assertIn(self.DOC, cp.stderr)
++        self.assertIn("--snapshot", cp.stderr)
++        # Recorded and committed, it is released.
++        self.assertEqual(r.run("claim.py", "--snapshot", self.req_a, "--paths", self.DOC, agent="agent-a").returncode, 0)
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: the later line", "--paths", self.DOC,
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        self.assertEqual(r.run("claim.py", "--release-request", self.req_a, agent="agent-a").returncode, 0)
++        self.assertIn("Written after A's commit.", r.git("show", f"HEAD:{self.DOC}"))
++
++    def test_commits_from_the_working_copy_still_take_each_later_change(self):
++        # No recorded version anywhere: a progress commit followed by a later
++        # commit of the same shared document works as it did.
++        r = self.prose_requests()
++        r.write(self.DOC, self.PROSE.replace(*self.A_TEXT))
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_a, "-m", "A: progress", "--paths", self.DOC,
++                               agent="agent-a").returncode, 0)
++        r.write(self.DOC, (r.root / self.DOC).read_text().replace("The workspace shows a project.", "A's second change."))
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: completion", "--paths", self.DOC,
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
++        head = r.git("show", f"HEAD:{self.DOC}")
++        self.assertIn(self.A_TEXT[1], head)
++        self.assertIn("A's second change.", head)
++
++    def test_shared_manifest_second_commit_leaves_the_other_requests_row(self):
++        r = self.repo
++        for req, agent, token in ((self.req_a, "agent-a", "WORK-000901"), (self.req_b, "agent-b", "WORK-000902")):
++            self.assertEqual(r.run("claim.py", "--own", req, "--paths", "work/work.txt", "--shared", agent=agent).returncode, 0)
++            self.assertEqual(r.run("claim.py", "--token", req, "--tokens", token, agent=agent).returncode, 0)
++        r.write("work/work.txt", "# Work manifest\nWORK-000901 | active | A's row\nWORK-000902 | active | B's row\n")
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_a, "-m", "A: row", "--paths", "work/work.txt",
++                               agent="agent-a").returncode, 0)
++        self.assertNotIn("WORK-000902", r.git("show", "HEAD:work/work.txt"))
++        # A's next commit finds no line naming A; the fallback must not take B's row as "what changed since".
++        cp = r.run("commit_request.py", "--request", self.req_a, "-m", "A: again", "--paths", "work/work.txt",
++                   agent="agent-a")
++        self.assertEqual(cp.returncode, proc.INVALID, cp.stdout + cp.stderr)
++        self.assertNotIn("WORK-000902", r.git("show", "HEAD:work/work.txt"))
++        # A row A adds later is still A's, and B's row is still B's.
++        r.write("work/work.txt", (r.root / "work/work.txt").read_text() + "WORK-000901 | completed | A's second row\n")
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_a, "-m", "A: second row", "--paths",
++                               "work/work.txt", agent="agent-a").returncode, 0)
++        head = r.git("show", "HEAD:work/work.txt")
++        self.assertIn("A's second row", head)
++        self.assertNotIn("WORK-000902", head)
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_b, "-m", "B: row", "--paths", "work/work.txt",
++                               agent="agent-b").returncode, 0)
++        self.assertIn("WORK-000902 | active | B's row", r.git("show", "HEAD:work/work.txt"))
++
++    def test_exclusive_path_recorded_version_then_a_later_change_is_committed_as_before(self):
++        # Nobody else may register an exclusive path, so what it holds is its
++        # holder's: the rule for shared files does not apply to it.
++        r = self.repo
++        r.write("src/a.cpp", "int a = 1;\nint first = 1;\n")
++        self.assertEqual(r.run("claim.py", "--snapshot", self.req_a, "--paths", "src/a.cpp", agent="agent-a").returncode, 0)
++        r.write("src/a.cpp", "int a = 1;\nint first = 1;\nint second = 2;\n")
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_a, "-m", "A: first", "--paths", "src/a.cpp",
++                               agent="agent-a").returncode, 0)
++        self.assertNotIn("int second", r.git("show", "HEAD:src/a.cpp"))
++        cp = r.run("claim.py", "--release-request", self.req_a, "--requeue", agent="agent-a")
++        self.assertEqual(cp.returncode, proc.BAD_STATE, cp.stdout + cp.stderr)   # its later line is uncommitted
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_a, "-m", "A: second", "--paths", "src/a.cpp",
++                               agent="agent-a").returncode, 0)
++        self.assertIn("int second", r.git("show", "HEAD:src/a.cpp"))
++
++    def test_a_claim_committed_before_this_rule_is_released_after_rebaseline(self):
++        r = self.a_commits_its_recorded_version()
++        # The state the old rule left behind: the baseline is the committed content, no recorded version.
++        claim = self.repo.claim(self.req_a)
++        claim["files"][self.DOC]["baseline_blob"] = r.git("rev-parse", f"HEAD:{self.DOC}").strip()
++        claim["files"][self.DOC].pop("mine_blob", None)
++        proc.lock_path(r.root, self.req_a).write_text(json.dumps(claim, indent=2) + "\n")
++        # Nothing says whose the remaining lines are: they still count as this request's (as before)...
++        self.assertIn(self.DOC, proc.uncommitted_owned_paths(r.root, self.repo.claim(self.req_a),
++                                                             include_request_files=False))
++        # ...until the request declares them someone else's.
++        self.assertEqual(r.run("claim.py", "--snapshot", self.req_a, "--paths", self.DOC, "--rebaseline",
++                               agent="agent-a").returncode, 0)
++        left = []
++        self.assertEqual(proc.uncommitted_owned_paths(r.root, self.repo.claim(self.req_a),
++                                                      include_request_files=False, left=left), [])
++        self.assertEqual(left, [self.DOC])
++
++    def test_release_is_refused_when_its_change_overlaps_what_was_committed_since(self):
++        r = self.prose_requests()
++        # B commits its version of a line; A has changed the same line in the working copy.
++        r.write(self.DOC, self.PROSE.replace(self.A_TEXT[0], "B's version of the same line."))
++        self.assertEqual(r.run("commit_request.py", "--request", self.req_b, "-m", "B: same line", "--paths", self.DOC,
++                               agent="agent-b").returncode, 0)
++        r.write(self.DOC, self.PROSE.replace(*self.A_TEXT))
++        self.assertEqual(r.run("claim.py", "--complete-request", self.req_a, agent="agent-a").returncode, 0)
++        # What is A's cannot be decided without a person: it counts as A's uncommitted work.
++        self.assertIn(self.DOC, proc.uncommitted_owned_paths(r.root, self.repo.claim(self.req_a),
++                                                             include_request_files=False))
++        cp = r.run("claim.py", "--release-request", self.req_a, agent="agent-a")
++        self.assertEqual(cp.returncode, proc.BAD_STATE, cp.stdout + cp.stderr)
++        self.assertIn(self.DOC, cp.stderr)
++
++    def test_an_unreadable_recorded_version_counts_as_uncommitted_work(self):
++        r = self.a_commits_its_recorded_version()
++        # The blob the claim names is gone (pruned): whose the remaining lines are cannot be read.
++        claim = self.repo.claim(self.req_a)
++        claim["files"][self.DOC]["baseline_blob"] = claim["files"][self.DOC]["mine_blob"] = "0" * 39 + "1"
++        proc.lock_path(r.root, self.req_a).write_text(json.dumps(claim, indent=2) + "\n")
++        self.assertIn(self.DOC, proc.uncommitted_owned_paths(r.root, self.repo.claim(self.req_a),
++                                                             include_request_files=False))
++
++    def test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted(self):
++        r = self.a_commits_its_recorded_version()
++        (r.root / self.DOC).chmod(0o755)
++        self.assertIn(self.DOC, proc.uncommitted_owned_paths(r.root, self.repo.claim(self.req_a),
++                                                             include_request_files=False))
++
+     # ------------------------------------------------ REQ-DEVOPS-042 file mode
+     # The committed mode is the one a plain `git add` would record from the
+     # working tree (REQ-AUTO-20260924-003, ADR-000193).

@@ -1,0 +1,82 @@
+=== tools: scripts/ with the prepared change (tools.patch)
+=== order: b-first
+
+--- both requests register the document --concurrent; B's lines are uncommitted in the working copy
+$ claim.py --own 2026-12-07-req-b-req-chat-20261207-902.md --paths docs/guide.md --concurrent --agent-id agent-b
+    OWNED 1 path(s) for REQ-CHAT-20261207-902
+    [exit 0]
+$ claim.py --own 2026-12-07-req-a-req-chat-20261207-901.md --paths docs/guide.md --concurrent --agent-id agent-a
+    OWNED 1 path(s) for REQ-CHAT-20261207-901
+    [exit 0]
+
+--- step 1: A records its own version from a prepared file and commits (request completed first)
+$ claim.py --snapshot 2026-12-07-req-a-req-chat-20261207-901.md --paths docs/guide.md --from-file <scratch>/a-version.md --agent-id agent-a
+    SNAPSHOT 1 path(s) for REQ-CHAT-20261207-901: this request's version is taken from <scratch>/a-version.md
+    [exit 0]
+$ claim.py --complete-request 2026-12-07-req-a-req-chat-20261207-901.md --agent-id agent-a
+    TRANSITIONED requests/completed/2026-12-07-req-a-req-chat-20261207-901.md (completed); commit it, then --release-request
+    [exit 0]
+$ commit_request.py --request 2026-12-07-req-a-req-chat-20261207-901.md -m A: the build line --agent-id agent-a
+    WORKTREE <scratch>/repo
+    Active claims:
+      REQ-CHAT-20261207-901 (2026-12-07-req-a-req-chat-20261207-901.md) agent=agent-a state=completed heartbeat=0.0min owned=7
+      REQ-CHAT-20261207-902 (2026-12-07-req-b-req-chat-20261207-902.md) agent=agent-b state=processing heartbeat=0.0min owned=5
+    Working-tree changes:
+       M shared-with-others docs/guide.md  owners: REQ-CHAT-20261207-901/agent-a(concurrent), REQ-CHAT-20261207-902/agent-b(concurrent)
+      ?? this-request       requests/completed/2026-12-07-req-a-req-chat-20261207-901.json  owners: REQ-CHAT-20261207-901/agent-a(exclusive)
+      ?? this-request       requests/completed/2026-12-07-req-a-req-chat-20261207-901.md  owners: REQ-CHAT-20261207-901/agent-a(exclusive)
+       D this-request       requests/inbox/2026-12-07-req-a-req-chat-20261207-901.json  owners: REQ-CHAT-20261207-901/agent-a(exclusive)
+       D this-request       requests/inbox/2026-12-07-req-a-req-chat-20261207-901.md  owners: REQ-CHAT-20261207-901/agent-a(exclusive)
+       D other-request      requests/inbox/2026-12-07-req-b-req-chat-20261207-902.json  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+       D other-request      requests/inbox/2026-12-07-req-b-req-chat-20261207-902.md  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+      ?? other-request      requests/processing/2026-12-07-req-b-req-chat-20261207-902.json  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+      ?? other-request      requests/processing/2026-12-07-req-b-req-chat-20261207-902.md  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+    Staged for this request only:
+      docs/guide.md
+      requests/completed/2026-12-07-req-a-req-chat-20261207-901.json
+      requests/completed/2026-12-07-req-a-req-chat-20261207-901.md
+      requests/inbox/2026-12-07-req-a-req-chat-20261207-901.json
+      requests/inbox/2026-12-07-req-a-req-chat-20261207-901.md
+     docs/guide.md                                                |  2 +-
+     .../completed/2026-12-07-req-a-req-chat-20261207-901.json    | 12 ++++++++++++
+     .../2026-12-07-req-a-req-chat-20261207-901.md                |  2 +-
+     requests/inbox/2026-12-07-req-a-req-chat-20261207-901.json   |  1 -
+     4 files changed, 14 insertions(+), 3 deletions(-)
+    NOTE docs/guide.md: changes in this file that are not this request's left uncommitted
+    COMMITTED e0b703440a892eadaf5575173a94f2095adaf7f8
+    [exit 0]
+    HEAD:docs/guide.md holds A's line: True; holds B's line: False
+    HEAD:docs/guide.md == the version A recorded with --from-file, byte for byte: True
+    git diff HEAD -- docs/guide.md (what is still uncommitted in the working copy):
+      -Phone line of the original.
+      +Phone line as request B wrote it (uncommitted).
+
+--- step 2: a dry run of a further commit for A (A has changed nothing since its commit)
+$ commit_request.py --request 2026-12-07-req-a-req-chat-20261207-901.md -m A: again --dry-run --agent-id agent-a
+    WORKTREE <scratch>/repo
+    Active claims:
+      REQ-CHAT-20261207-901 (2026-12-07-req-a-req-chat-20261207-901.md) agent=agent-a state=completed heartbeat=0.0min owned=7
+      REQ-CHAT-20261207-902 (2026-12-07-req-b-req-chat-20261207-902.md) agent=agent-b state=processing heartbeat=0.0min owned=5
+    Working-tree changes:
+       M shared-with-others docs/guide.md  owners: REQ-CHAT-20261207-901/agent-a(concurrent), REQ-CHAT-20261207-902/agent-b(concurrent)
+       D other-request      requests/inbox/2026-12-07-req-b-req-chat-20261207-902.json  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+       D other-request      requests/inbox/2026-12-07-req-b-req-chat-20261207-902.md  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+      ?? other-request      requests/processing/2026-12-07-req-b-req-chat-20261207-902.json  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+      ?? other-request      requests/processing/2026-12-07-req-b-req-chat-20261207-902.md  owners: REQ-CHAT-20261207-902/agent-b(exclusive)
+    nothing to commit: owned changes contain no attributable hunks
+    [exit 6]
+
+--- step 3: A releases its claim
+$ claim.py --release-request 2026-12-07-req-a-req-chat-20261207-901.md --agent-id agent-a
+    NOTE docs/guide.md: still differs from HEAD by changes that are not this request's; left in place
+    RELEASED 2026-12-07-req-a-req-chat-20261207-901.md
+    [exit 0]
+
+=== RESULT
+step 1 commit took only A's lines:            True (exit 0)
+step 2 dry run would stage B's lines as A's:  False (exit 6)
+step 3 release refused although HEAD == A's:  False (exit 0)
+claim of A still present:                     False
+B's line still in the working copy:           True
+NOT REPRODUCED
+exit=0

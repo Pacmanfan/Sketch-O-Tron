@@ -1,0 +1,193 @@
+{
+ "run_id": "20261207T225826-208248",
+ "runner_version": 2,
+ "started_at": "2026-12-08T04:02:24.022468+00:00",
+ "wall_seconds": 237.5,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "paths",
+ "changed": [
+  "CI_CD.md",
+  "docs/process/autonomous-operating-model.md",
+  "docs/process/recovery.md",
+  "docs/requirements/development_operations.md",
+  "docs/requirements/requirements.txt",
+  "docs/verification/tests.md",
+  "scripts/agent_process.py",
+  "scripts/claim.py",
+  "scripts/commit_request.py",
+  "scripts/tests/test_process_concurrency.py"
+ ],
+ "unmapped": [],
+ "head": "f4f35d819105363ce9ba783ac88dc409de3cdf42",
+ "describe": "f4f35d8",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 10,
+  "diff_sha256": "8e9b9c3a587ffab0ad8058d83a78c124e9eb39aa3f2b992dd6348a44c7e80882",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "7de45e39ca4fcc1f894b8cd33bcd9a5caac536d3e17869698a4b03253db42411",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/tmp/req-20261207-001/wt-verify/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": null,
+ "request_fingerprint": null,
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06592313200235367,
+   "wall": 0.06592313200235367,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.8195812506601214,
+   "wall": 0.8195812506601214,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16524349385872483,
+   "wall": 0.16524349385872483,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.26475908188149333,
+   "wall": 0.26475908188149333,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "scripts",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 237.5053997519426,
+   "wall": 237.5053997519426,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "input scripts/agent_process.py (+3)"
+   ],
+   "command": "python3 -m unittest discover -s scripts/tests",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/tmp/art-826-208248/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.82,
+   "rc": 0,
+   "detail": "",
+   "log": "/tmp/art-826-208248/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/tmp/art-826-208248/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.26,
+   "rc": 0,
+   "detail": "",
+   "log": "/tmp/art-826-208248/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "scripts/unit",
+   "status": "PASS",
+   "seconds": 237.51,
+   "rc": 0,
+   "detail": "",
+   "log": "/tmp/art-826-208248/001/output.log",
+   "cases": []
+  }
+ ]
+}

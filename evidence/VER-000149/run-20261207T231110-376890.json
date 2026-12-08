@@ -1,0 +1,187 @@
+{
+ "run_id": "20261207T231110-376890",
+ "runner_version": 2,
+ "started_at": "2026-12-08T04:11:11.484075+00:00",
+ "wall_seconds": 1.0,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.md",
+ "changed": [
+  "docs/decisions/ADR-000230-a-commit-closes-the-requests-delta-in-a-shared-file.md",
+  "docs/decisions/decisions.txt",
+  "evidence/VER-000149-work-000137-pass.md",
+  "evidence/VER-000149/history-scan.txt",
+  "evidence/VER-000149/history_scan.py",
+  "evidence/VER-000149/method.txt",
+  "evidence/VER-000149/mutate.py",
+  "evidence/VER-000149/mutation.txt",
+  "evidence/VER-000149/new-cases-on-the-tools-as-committed.txt",
+  "evidence/VER-000149/prepared/SHA256SUMS",
+  "evidence/VER-000149/prepared/docs.patch",
+  "evidence/VER-000149/prepared/tools.patch",
+  "evidence/VER-000149/probe-adjacent-as-committed.txt",
+  "evidence/VER-000149/probe-adjacent-prepared.txt",
+  "evidence/VER-000149/probe_adjacent.py",
+  "evidence/VER-000149/repro-after-a-first.txt",
+  "evidence/VER-000149/repro-after-b-first-second-commit.txt",
+  "evidence/VER-000149/repro-after-b-first.txt",
+  "evidence/VER-000149/repro-before-a-first.txt",
+  "evidence/VER-000149/repro-before-b-first-second-commit.txt",
+  "evidence/VER-000149/repro-before-b-first.txt",
+  "evidence/VER-000149/repro.py",
+  "evidence/VER-000149/scratch/t2-with-the-prepared-change.json",
+  "evidence/VER-000149/scratch/t2-with-the-prepared-change.txt",
+  "evidence/VER-000149/unit-as-committed.txt",
+  "evidence/VER-000149/unit-prepared.txt",
+  "evidence/evidence.txt",
+  "requests/inbox/2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.json",
+  "requests/inbox/2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.md",
+  "requests/processing/2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.json",
+  "requests/processing/2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.md",
+  "work/active/WORK-000137-process-change-a-commit-closes-the-reque.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "f4f35d819105363ce9ba783ac88dc409de3cdf42",
+ "describe": "f4f35d8",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 5,
+  "diff_sha256": "5eb272a7996da52f0ba3d1607002d242655ab22a0029d4021819f76cb043ab76",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "7de45e39ca4fcc1f894b8cd33bcd9a5caac536d3e17869698a4b03253db42411",
+  "config_sha256": "ffeffc70e34041bdf24317c7f353c38c6afac7e9a5b39d0b663306474288b36c",
+  "build_system": "cmake"
+ },
+ "build_dir": "/home/dev/Sketch-O-Tron/build/req1207-001-debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-07-scripts-commit-request-py-and--req-chat-20261207-001.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11508611915633082,
+   "wall": 0.11508611915633082,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.9708800539374352,
+   "wall": 0.9708800539374352,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.21687846118584275,
+   "wall": 0.21687846118584275,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.2663299338892102,
+   "wall": 0.2663299338892102,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/110-376890/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.97,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/110-376890/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.22,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/110-376890/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.27,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Sketch-O-Tron/tmp/tr/110-376890/002/output.log",
+   "cases": []
+  }
+ ]
+}

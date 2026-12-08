@@ -1,0 +1,160 @@
+diff --git a/CI_CD.md b/CI_CD.md
+index 8210bc5..5340cf8 100644
+--- a/CI_CD.md
++++ b/CI_CD.md
+@@ -425,7 +425,10 @@ have `severity: "gate"`.
+ 
+   An already-modified path needs `--adopt-existing-changes`.
+ - **`--snapshot` variants:** `--rebaseline`, `--from-head`, `--from-file` as
+-  before.
++  before. After a commit of a `shared` or `concurrent` path the baseline is
++  the working copy as the commit left it, and a recorded version stays
++  recorded: a later change of that file is committed after a new
++  `--snapshot` (ADR-000230).
+ - **Worktrees:** `--create-worktree` gives a per-request worktree. It is
+   integrated manually (§11).
+ 
+@@ -446,9 +449,11 @@ have `severity: "gate"`.
+   - It is refused for a verified-ALIVE owner, even with `--force-active`.
+   - An ACTIVE owner needs `--force-active`.
+   - DEAD, STALE and orphaned requests are recoverable.
+-- **Release:** `--release-request` refuses while an owned path is
+-  uncommitted. `--abandon <reason>` leaves the changes behind, unowned and
+-  recorded.
++- **Release:** `--release-request` refuses while an owned path holds
++  uncommitted work of the request. `--abandon <reason>` leaves the changes
++  behind, unowned and recorded. Another holder's uncommitted lines in a
++  `concurrent` file are not the request's work: the release names the file,
++  records it (`left-in-place`) and leaves it as it is (ADR-000230).
+ 
+ ### 6.4 Processing
+ 
+diff --git a/docs/process/autonomous-operating-model.md b/docs/process/autonomous-operating-model.md
+index c98de66..6604c1e 100644
+--- a/docs/process/autonomous-operating-model.md
++++ b/docs/process/autonomous-operating-model.md
+@@ -60,10 +60,10 @@ All valid states are enumerated in `docs/process/state-model.md`. That file is a
+ - Ownership record: `.agent/state/claims/request-<file>.lock` (agent, token, claim time, heartbeat, state, owned paths, id tokens, commits, worktree, history). Inspect with `--status` / `--show`.
+ - Register paths before editing: `claim.py --own <file> --paths ...` (`--shared` for manifests, together with `--token <file> --tokens WORK-… VER-… ADR-…`). Allocate ids with `scripts/allocate_id.py WORK|VER|ADR`. Registering a path also records its **baseline** — what the file looked like before this request touched it — which is what change attribution is computed from (REQ-DEVOPS-042). Register a path *before* editing it, or the edits already in the file become this request's.
+ - Three ownership modes: **exclusive** (the default — nobody else may register the path), **`--shared`** (an append-only manifest; only lines naming your id tokens are committed) and **`--concurrent`** (ordinary content several requests may change — prose, code, configuration — attributed by your delta). Use `--concurrent`, not `--shared`, for a document that carries no request ids.
+-- Record your version when an edit round is done: `claim.py --snapshot <file> [--paths ...]`. What another agent writes into the same file afterwards is then not swept into your commit. `--snapshot --rebaseline` does the opposite — it declares the file's current content someone else's, so only what you change from then on is yours; use it after another request commits into a file you also hold. `--snapshot --from-head` adopts the current diff (everything the file gained since the last commit is yours), which is what to use when you registered a path after editing it. When the working copy of a shared file also holds work that is not yours and must not be disturbed, prepare your version in the scratch area (`paths.scratch`, default `tmp/`) and record it with `--snapshot --paths <path> --from-file <prepared>`.
+-- Two requests may legitimately hold the same file (`--shared`), including prose and code that carry no request id. `commit_request.py` commits only your delta over the baseline, so another request's uncommitted work stays uncommitted and its committed work is not reverted. A genuine overlap is refused with the path named; reconcile it, `--snapshot --rebaseline` that path, and commit again.
++- Record your version when an edit round is done: `claim.py --snapshot <file> [--paths ...]`. What another agent writes into the same file afterwards is then not swept into your commit. `--snapshot --rebaseline` does the opposite — it declares the file's current content someone else's, so only what you change from then on is yours; use it after another request commits into a file you also hold. `--snapshot --from-head` adopts the current diff (everything the file gained since the last commit is yours), which is what to use when you registered a path after editing it. When the working copy of a shared file also holds work that is not yours and must not be disturbed, prepare your version in the scratch area (`paths.scratch`, default `tmp/`) and record it with `--snapshot --paths <path> --from-file <prepared>`. A recorded version of a `--shared` or `--concurrent` path stays recorded after you commit it (as the commit left the file): what is written into that file afterwards is committed by you only once you record a new version, and a commit that leaves the file out for that reason names it (ADR-000230).
++- Two requests may legitimately hold the same file (`--shared`), including prose and code that carry no request id. `commit_request.py` commits only your delta over the baseline, so another request's uncommitted work stays uncommitted and its committed work is not reverted; it stays the other request's after your commit too — your next commit does not take it. A genuine overlap is refused with the path named; reconcile it, `--snapshot --rebaseline` that path, and commit again.
+ - Commit only owned changes: `python3 scripts/commit_request.py --request <file> -m "..."`. Never `git add -A`, `git add .` or `git commit -a` in the shared worktree.
+-- Finish: `claim.py --complete-request <file>` (needs a current PASS gate record of every linked work item; or `--reject-request --reason` / `--needs-review-request --reason`), commit, `claim.py --release-request <file>` (refused while owned work is uncommitted).
++- Finish: `claim.py --complete-request <file>` (needs a current PASS gate record of every linked work item; or `--reject-request --reason` / `--needs-review-request --reason`), commit, `claim.py --release-request <file>` (refused while owned work is uncommitted; another request's uncommitted lines in a `--concurrent` file you both hold are not your work — the release names the file and leaves it in place).
+ - Liveness and recovery: ALIVE / DEAD / ACTIVE / STALE (`claims.stale_hours`, default 2 h). `--recover` and `--sweep` report; `--sweep --apply` performs only safe repairs; transfer with `--recover-request <file> --reason ...` — never from a verified-ALIVE owner.
+ - Optional isolation: `claim.py --create-worktree <file>`. See `docs/process/recovery.md` and ADR-000090.
+ 
+diff --git a/docs/process/recovery.md b/docs/process/recovery.md
+index 089ee0d..b122d03 100644
+--- a/docs/process/recovery.md
++++ b/docs/process/recovery.md
+@@ -128,12 +128,32 @@ nothing and supersedes nothing.
+ 
+ ## Release refused
+ 
+-`--release-request` refuses while an owned path still differs from HEAD —
+-releasing would leave work that nobody owns. Commit it
+-(`scripts/commit_request.py`) or, to hand the request back deliberately,
++`--release-request` refuses while an owned path still holds uncommitted work
++of the request — releasing would leave work that nobody owns. That is any
++difference from HEAD in a path held exclusively, the request's own lines in a
++`--shared` manifest, and the request's recorded delta in a `--concurrent`
++path (REQ-DEVOPS-042). Commit it (`scripts/commit_request.py`) or, to hand
++the request back deliberately,
+ `--release-request <file> --requeue --abandon "<reason>"`: the changes stay in
+ the working tree, unowned, and the reason is recorded in the claim history.
+ 
++A `--concurrent` file that differs from HEAD only by another holder's
++uncommitted lines does not block the release. The release prints
++`NOTE <path>: still differs from HEAD by changes that are not this request's;
++left in place` and records the path in the claim history (`left-in-place`);
++`--abandon` is not needed and would misstate it (ADR-000230). Two cases are
++still refused, with the file named:
++
++* **The file changed after the request recorded its version of it, and no
++  other request holds it.** Nobody else can have written the change
++  legitimately. If it is the request's, record the version again
++  (`scripts/claim.py --snapshot <file> --paths <path>`) and commit.
++* **The claim committed that file before ADR-000230.** Its baseline is the
++  committed content, so what remains in the file still counts as its own.
++  After checking that nothing left there is the request's:
++  `python3 scripts/claim.py --snapshot <file> --paths <path> --rebaseline`,
++  then release.
++
+ ## Partial Changes / Tool Failure
+ 
+ - Inspect with `git status` and `python3 scripts/commit_request.py --report`
+diff --git a/docs/requirements/development_operations.md b/docs/requirements/development_operations.md
+index 1835531..b3aa8b0 100644
+--- a/docs/requirements/development_operations.md
++++ b/docs/requirements/development_operations.md
+@@ -119,7 +119,7 @@ Requests received through chat, command-line, inbox file, crash report, or autom
+ 
+ ### REQ-DEVOPS-016 — Claim / lock protection
+ 
+-An agent SHALL claim a request or work item via `scripts/claim.py` before processing. The claim (`.agent/state/claims/request-<file>.lock`) is the ownership record: request id, session-unique agent id (uid/pid defaults are refused), claim token, claim time, heartbeat, state, owned repository paths (exclusive or shared), id tokens, commits, optional worktree and recovery history. Claiming SHALL be atomic — checking for an existing owner, creating the claim and moving `inbox|needs-review -> processing` happen in one inter-process critical section — so exactly one of any number of concurrent claimants succeeds and the others receive the owner's identity (exit 1). Release and the transitions `processing -> completed|rejected|needs-review` SHALL be owner-only and no-clobber (`--complete-request`, `--reject-request`, `--needs-review-request`, `--release-request`); a request SHALL be in exactly one state directory. A repository path owned exclusively by one active request SHALL NOT be registered by another request in the same worktree, and an already-modified path nobody owns SHALL be adopted only explicitly (`--adopt-existing-changes`). A registration SHALL name exactly one file: `--own` SHALL refuse an existing directory, the repository root and a path written as a directory (trailing `/`) with a message telling the agent to register each file, and SHALL refuse before recording anything, so a call naming several paths registers none of them; adoption SHALL stay per file (amended 2026-09-24, REQ-CHAT-20260924-013, ADR-000197: a directory registration had owned none of the files written under it). Stale ownership is handled by REQ-DEVOPS-025 (ADR-000090). Verification: `scripts/tests/test_process_concurrency.py` `ClaimOwnership`, `DirectoryRegistration`. A claim SHALL record, when the session gives it (`--owner-pid` or `$AGENT_OWNER_PID`), the identity of the session's long-lived process (host, boot id, pid, kernel start time), and every reader SHALL report a liveness verdict: ALIVE (that process, or a step started with `claim.py --run`, verified running), DEAD (verified gone — exited, pid reused, earlier boot — and the claim silent for `claims.dead_grace_minutes`), ACTIVE (no verifiable process, heartbeat within `claims.stale_hours`) or STALE (silent longer); a verified-ALIVE owner SHALL NOT be taken over by any option. A request parked in needs-review by its owner MAY be claimed by another agent (TAKEN OVER, recorded); the owner re-claiming its own request SHALL resume it, and SHALL complete a claim interrupted before the request moved. `--release-request` SHALL be refused while an owned path is uncommitted, unless `--abandon <reason>` records that the changes are left behind unowned (amended 2026-09-24, ADR-000199).
++An agent SHALL claim a request or work item via `scripts/claim.py` before processing. The claim (`.agent/state/claims/request-<file>.lock`) is the ownership record: request id, session-unique agent id (uid/pid defaults are refused), claim token, claim time, heartbeat, state, owned repository paths (exclusive or shared), id tokens, commits, optional worktree and recovery history. Claiming SHALL be atomic — checking for an existing owner, creating the claim and moving `inbox|needs-review -> processing` happen in one inter-process critical section — so exactly one of any number of concurrent claimants succeeds and the others receive the owner's identity (exit 1). Release and the transitions `processing -> completed|rejected|needs-review` SHALL be owner-only and no-clobber (`--complete-request`, `--reject-request`, `--needs-review-request`, `--release-request`); a request SHALL be in exactly one state directory. A repository path owned exclusively by one active request SHALL NOT be registered by another request in the same worktree, and an already-modified path nobody owns SHALL be adopted only explicitly (`--adopt-existing-changes`). A registration SHALL name exactly one file: `--own` SHALL refuse an existing directory, the repository root and a path written as a directory (trailing `/`) with a message telling the agent to register each file, and SHALL refuse before recording anything, so a call naming several paths registers none of them; adoption SHALL stay per file (amended 2026-09-24, REQ-CHAT-20260924-013, ADR-000197: a directory registration had owned none of the files written under it). Stale ownership is handled by REQ-DEVOPS-025 (ADR-000090). Verification: `scripts/tests/test_process_concurrency.py` `ClaimOwnership`, `DirectoryRegistration`. A claim SHALL record, when the session gives it (`--owner-pid` or `$AGENT_OWNER_PID`), the identity of the session's long-lived process (host, boot id, pid, kernel start time), and every reader SHALL report a liveness verdict: ALIVE (that process, or a step started with `claim.py --run`, verified running), DEAD (verified gone — exited, pid reused, earlier boot — and the claim silent for `claims.dead_grace_minutes`), ACTIVE (no verifiable process, heartbeat within `claims.stale_hours`) or STALE (silent longer); a verified-ALIVE owner SHALL NOT be taken over by any option. A request parked in needs-review by its owner MAY be claimed by another agent (TAKEN OVER, recorded); the owner re-claiming its own request SHALL resume it, and SHALL complete a claim interrupted before the request moved. `--release-request` SHALL be refused while an owned path holds uncommitted work of the request, unless `--abandon <reason>` records that the changes are left behind unowned (amended 2026-09-24, ADR-000199). Which uncommitted content of an owned path is the request's work is determined, per ownership mode, by REQ-DEVOPS-042 (amended, REQ-CHAT-20261207-001, ADR-000230: the release had counted every difference from HEAD in a `concurrent` path as the request's, so a request whose own part was committed could be released only with `--abandon` while another holder's lines in the same file were uncommitted).
+ 
+ ### REQ-DEVOPS-017 — Idempotency
+ 
+@@ -264,11 +264,15 @@ When a request registers a path (`scripts/claim.py --own`) the tooling SHALL rec
+ 
+ `scripts/commit_request.py` SHALL commit, for each owned path, only that request's **delta**: the three-way merge of the baseline, the content committed at HEAD, and the request's own version (its snapshot, or the working tree when it has none). A commit SHALL therefore neither publish another request's uncommitted work nor revert a commit another session landed in the same file while the request held it. Where the request's delta and what has been committed since genuinely overlap, the commit SHALL be refused with the path and the reason named — never resolved by guessing — and nothing SHALL be staged. A shared append-only manifest whose changed lines name the request's id tokens SHALL keep the exact line-level attribution, and a claim recorded before this requirement (no baseline) SHALL fall back to it.
+ 
++A commit closes the request's delta in a path that several requests may hold (`shared`, `concurrent`). After it, the request's baseline for that path SHALL be the working copy as the commit left it, so that what the commit left uncommitted there is neither taken by a later commit of the same request nor counted as its uncommitted work. A request that committed a version it had recorded (`--snapshot`) SHALL keep a recorded version — that same content — so that what is written into the file afterwards is not its work either until it records a new one; a later commit that leaves a file out for this reason SHALL say so, naming the file. A request that commits from the working copy (no recorded version) keeps doing so: what the file gains after its commit is its delta. An `exclusive` path keeps the committed content as its baseline and no recorded version: nobody else may register it, so what it holds is its holder's.
++
++Whether an owned path holds uncommitted work of a request (the release of REQ-DEVOPS-016, the recovery sweep of REQ-DEVOPS-025, the completion gate's count and the worker's attempt report) SHALL follow the same attribution as the commit: every difference from HEAD in an `exclusive` path; the request's own lines in a `shared` manifest; and in a `concurrent` path what `scripts/commit_request.py` would still commit for it, an uncommitted change of its file mode, or — when no other request holds the path — any change made after the version the request recorded. A `concurrent` path that differs from HEAD only by what is not the request's SHALL NOT block the release; the release SHALL name each such path and record it in the claim history (`left-in-place`). Whatever cannot be decided — an overlap, a recorded version that can no longer be read — SHALL count as the request's work. A claim that committed before this amendment has the committed content as its baseline, so what remains in the file still counts as its own until the request declares it someone else's (`--snapshot --rebaseline`). (Amended, REQ-CHAT-20261207-001, ADR-000230: after REQ-CHAT-20261206-017 had committed its recorded version of documents it held together with REQ-CHAT-20261206-014, a dry run of a second commit staged the other request's uncommitted lines as its own, and its release was refused although HEAD held its recorded version byte for byte.)
++
+ A registered path that is a directory in the working tree (registered before it existed, or recorded before ADR-000197) owns nothing. While changed files under it are registered by no request, `scripts/commit_request.py` SHALL refuse the commit, naming those files and the remedy (register each file this request wrote, adopting it explicitly), instead of leaving them out of the commit without a word; a file another request registered under it stays that request's and does not block the commit (amended 2026-09-24, REQ-CHAT-20260924-013, ADR-000197).
+ 
+ The mode committed for an owned regular file SHALL be the mode a plain `git add` would record from the working tree: `100755` when the file's owner-exec bit is set, `100644` otherwise. Where the repository does not trust the executable bit (`core.fileMode=false`), or the path is not a regular file in the working tree, the indexed mode SHALL be kept. A mode-only change of an owned path (content unchanged since registration) SHALL be committed with HEAD's content unchanged. (Amended 2026-09-24, REQ-AUTO-20260924-003, ADR-000193: new scripts were committed without their executable bit, and a later `chmod +x` could not be committed at all.)
+ 
+-Verification: `scripts/tests/test_process_concurrency.py` `GitCommitBoundaries` — `test_shared_prose_without_ids_commits_only_the_committing_request`, `test_shared_prose_baseline_survives_a_foreign_commit_in_between`, `test_overlapping_edits_are_refused_not_guessed`, `test_exclusive_path_commits_only_the_delta_since_registration`, `test_new_executable_file_is_committed_executable`, `test_mode_only_change_is_committed_with_the_content_unchanged`, `test_new_executable_with_an_empty_delta_is_refused_then_adopted_executable`, `test_core_filemode_false_keeps_the_recorded_mode`; `DirectoryRegistration` (11 cases: individual files, existing / trailing-slash / nested directories and the repository root refused atomically, new files under new nested directories registered before creation, files created after the claim but never registered, a path that became a directory refusing the commit then committed after explicit per-file adoption, adoption never extending to a directory, a directory entry not taking another request's file, protected artifacts not registrable through their directory, `--status` marking a directory entry); `Recovery`/`test_recovery_sweep_leaves_a_healthy_session_alone`. Audit: `docs/audits/concurrency-and-request-ownership-audit-2026-09-20.md`.
++Verification: `scripts/tests/test_process_concurrency.py` `GitCommitBoundaries` — `test_shared_prose_without_ids_commits_only_the_committing_request`, `test_shared_prose_baseline_survives_a_foreign_commit_in_between`, `test_overlapping_edits_are_refused_not_guessed`, `test_exclusive_path_commits_only_the_delta_since_registration`, `test_new_executable_file_is_committed_executable`, `test_mode_only_change_is_committed_with_the_content_unchanged`, `test_new_executable_with_an_empty_delta_is_refused_then_adopted_executable`, `test_core_filemode_false_keeps_the_recorded_mode`; after a commit of a file several requests hold (13 cases, REQ-CHAT-20261207-001): `test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder`, `test_release_after_committing_a_recorded_version_needs_no_abandon`, `test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either`, `test_a_later_change_of_its_own_is_committed_once_it_is_recorded`, `test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted`, `test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version`, `test_commits_from_the_working_copy_still_take_each_later_change`, `test_shared_manifest_second_commit_leaves_the_other_requests_row`, `test_exclusive_path_recorded_version_then_a_later_change_is_committed_as_before`, `test_a_claim_committed_before_this_rule_is_released_after_rebaseline`, `test_release_is_refused_when_its_change_overlaps_what_was_committed_since`, `test_an_unreadable_recorded_version_counts_as_uncommitted_work`, `test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted`; `DirectoryRegistration` (11 cases: individual files, existing / trailing-slash / nested directories and the repository root refused atomically, new files under new nested directories registered before creation, files created after the claim but never registered, a path that became a directory refusing the commit then committed after explicit per-file adoption, adoption never extending to a directory, a directory entry not taking another request's file, protected artifacts not registrable through their directory, `--status` marking a directory entry); `Recovery`/`test_recovery_sweep_leaves_a_healthy_session_alone`. Audit: `docs/audits/concurrency-and-request-ownership-audit-2026-09-20.md`.
+ 
+ ### REQ-DEVOPS-041 — Test isolation from canonical source data (added 2026-09-20)
+ 
+diff --git a/docs/requirements/requirements.txt b/docs/requirements/requirements.txt
+index 0879afa..e8b4bbe 100644
+--- a/docs/requirements/requirements.txt
++++ b/docs/requirements/requirements.txt
+@@ -11,6 +11,7 @@ tiered-affected-test-execution | development_operations.md | REQ-DEVOPS-046 (new
+ commit-file-mode | development_operations.md | REQ-DEVOPS-042 (amended: scripts/commit_request.py commits each owned regular file with the mode git add would record from the working tree - 100755 with the owner-exec bit, else 100644; core.fileMode=false or a non-regular path keeps the indexed mode - and commits a mode-only change with HEAD content unchanged; WORK-000314, ADR-000193, REQ-AUTO-20260924-003) | python3 -m unittest scripts.tests.test_process_concurrency (GitCommitBoundaries/test_new_executable_file_is_committed_executable, test_mode_only_change_is_committed_with_the_content_unchanged, test_new_executable_with_an_empty_delta_is_refused_then_adopted_executable, test_core_filemode_false_keeps_the_recorded_mode); VER-000314
+ architecture-audit | architecture_audit.md | ARCH-AUDIT-001..010 (new): read-only, advisory architecture / conformance audit - tools/audit quick / standard / baseline selects checks by cost class, one JSON manifest (.audit/manifest.json) of checks naming their rule and source document, PASS / DRIFT / UNKNOWN (+ SKIPPED; inability to verify never PASS, no score), per-check evidence, AUDIT-YYYYMMDD-NNN run identity and comparison with the previous audit, read-only self-check, human report + AI audit packet, --ai via $AUDIT_AI_COMMAND, git-ignored runs with retention (baselines kept) - WORK-000315, ADR-000195, REQ-CHAT-20260924-003 | python3 -m unittest discover -s tools/audit_system/tests (suite audit_py); ./tools/audit baseline; VER-000316
+ registration-owns-one-file | development_operations.md | REQ-DEVOPS-016 (amended: a registration names exactly one file - claim.py --own refuses an existing directory, the repository root and a trailing-slash path before recording anything; adoption stays per file), REQ-DEVOPS-042 (amended: commit_request.py refuses, naming the files, while a registered path that is a directory has changed files no request registered; another request's files there stay its own) (WORK-000319, ADR-000197, REQ-CHAT-20260924-013, REQ-AUTO-20260924-004) | python3 -m unittest scripts.tests.test_process_concurrency (DirectoryRegistration, 11 cases); VER-000320
++commit-closes-the-delta | development_operations.md | REQ-DEVOPS-042 (amended: a commit closes the request's delta in a path several requests may hold - the baseline becomes the working copy as the commit left it, a recorded version stays recorded, so a later commit of the same request does not take the co-holder's uncommitted lines; whether a path holds uncommitted work of a request follows the commit's attribution), REQ-DEVOPS-016 (amended: the release is refused while an owned path holds uncommitted work of the request; a concurrent path that differs from HEAD only by what is not the request's is named, recorded as left-in-place and does not block it) (ADR-000230, REQ-CHAT-20261207-001) | python3 -m unittest scripts.tests.test_process_concurrency (GitCommitBoundaries, the 13 cases named in REQ-DEVOPS-042)
+ framework-hardening | development_operations.md | REQ-DEVOPS-047..051 (new: CI entry point and commit verification - devsys.py ci / verify-commit; project configuration and bootstrap - devsys.json over devsys_config defaults, devsys.py install / init / doctor; work and evidence tooling - work.py, evidence.py; build adapters - devsys_build.py; honest test results - EMPTY / INTERRUPTED, JUnit / TAP, globs selection, kept failure logs), REQ-DEVOPS-014 / 016 / 019 / 020 / 022 / 025 / 027 (amended: duplicate intake refused and exact follow-ups; verified session liveness ALIVE / DEAD / ACTIVE / STALE, needs-review takeover, release refused while owned work is uncommitted; gate records bound to the request fingerprint and required by every completion path, recorded waiver; lifecycle and mirror drift; declarative invariants, NOT CONFIGURED never PASS; safe sweep repairs; UNKNOWN health checks and devsys.py status) (ADR-000199) | python3 -m unittest discover -s scripts/tests (test_lifecycle_hardening, test_devsys_tooling, test_end_to_end); python3 -m unittest discover -s tools/audit_system/tests (Levels)
+ worker-orchestration | worker_orchestration.md | WORKER-001..013 (new): the Worker Orchestrator merged into the development system - requests are the only unit of work and their state lives only in the request lifecycle; no second ticket system (an attempts journal counts attempts, escalation is needs-review through the framework); one active request per worker, never shared (atomic claims, serialised assignment, own claim resumed first); per-worker runtime state and a fixed agent id; shared or worktree isolation; max workers, enable / disable / start / stop / stop now; request priority and the queue by priority then arrival; gates never weakened (commit binding re-checked, exhausted attempts escalate); verified recovery; status and peek; a Qt control panel (.ui + Python) as an API client; vendor-neutral with documented agent profiles; relative to the containing project (paths.project_root). Supersedes TICKET-ENGINE-001..008 (docs/history/requirements/autonomous_ticket_engine.md) (ADR-000200) | python3 -m unittest scripts.tests.test_workers scripts.tests.test_worker_panel
+ agent-coordination | agent_coordination.md | COORD-001..009 (new): agents coordinate instead of only excluding each other - a roster with friendly unique names, profile, roles, worktree and branch and verified liveness; an append-only message bus (direct, role, operator, all; closed kinds; strictly increasing sequence under the inter-process lock; replies); peer-to-peer with roles so a lead agent is later one more participant; pull delivery (msg.py inbox / wait) plus a MESSAGES line from claim.py; messages carry no authority over claims, registrations, requests or the gate; roster and log in the main worktree's runtime state shared by every git worktree; one snapshot and one set of operator actions (workers.overview) behind every view; a standard-library web control panel (live, full control, loopback + token + Host check) and a curses terminal dashboard. WORKER-006 (amended: agent profiles per worker slot - workers.profiles / workers.assign), WORKER-012 (amended: adapters directory as the second documented exception; request records are input) (ADR-000201, REQ-CHAT-20261114-001) | python3 -m unittest scripts.tests.test_agent_coordination scripts.tests.test_workers
+diff --git a/docs/verification/tests.md b/docs/verification/tests.md
+index 7b9c9b7..e5c4a62 100644
+--- a/docs/verification/tests.md
++++ b/docs/verification/tests.md
+@@ -79,6 +79,24 @@ Every action is recorded in `<build_dir>/build-results/` with its failure class.
+   session whose helper processes have exited survives repeated recovery
+   sweeps). All five were proved to fail against the previous behaviour — see
+   VER-000252.
++* The same module, a file several requests hold after one of them has
++  committed its part (REQ-CHAT-20261207-001, ADR-000230), 13 cases in
++  `GitCommitBoundaries`:
++  `test_a_second_commit_after_a_recorded_version_takes_nothing_of_the_co_holder`,
++  `test_release_after_committing_a_recorded_version_needs_no_abandon` (the
++  release names the file and records `left-in-place`; the other request then
++  commits and releases its own lines),
++  `test_what_the_co_holder_writes_after_the_commit_is_not_the_committers_either`,
++  `test_a_later_change_of_its_own_is_committed_once_it_is_recorded`,
++  `test_release_is_refused_while_its_own_work_in_a_shared_document_is_uncommitted`,
++  `test_release_is_refused_when_a_sole_holders_document_changed_after_its_recorded_version`,
++  `test_commits_from_the_working_copy_still_take_each_later_change`,
++  `test_shared_manifest_second_commit_leaves_the_other_requests_row`,
++  `test_exclusive_path_recorded_version_then_a_later_change_is_committed_as_before`,
++  `test_a_claim_committed_before_this_rule_is_released_after_rebaseline`,
++  `test_release_is_refused_when_its_change_overlaps_what_was_committed_since`,
++  `test_an_unreadable_recorded_version_counts_as_uncommitted_work` and
++  `test_mode_only_change_of_a_shared_document_still_counts_as_uncommitted`.
+ 
+ ## PROJECT-SPECIFIC verification commands
+ 

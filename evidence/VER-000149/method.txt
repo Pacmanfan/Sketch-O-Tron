@@ -1,0 +1,85 @@
+How each file of this evidence was taken (REQ-CHAT-20261207-001, WORK-000137, ADR-000230)
+=========================================================================================
+
+What this evidence is, and is not
+---------------------------------
+It records (1) that the reported behaviour reproduces with the tools as they
+are committed, (2) what the prepared change does to it, in scratch.
+
+The prepared change is NOT applied. No file under scripts/ and no protected
+document was changed in the repository. Nothing here verifies the change as
+applied: step 2 (ADR-000230, "Process") needs its own run and its own record.
+
+Where it ran
+------------
+Scratch clones of f4f35d8 inside the repository's tmp/ directory, removed
+afterwards:
+
+  as committed   a clone of f4f35d8, nothing changed
+  prepared       the same with prepared/tools.patch and prepared/docs.patch
+                 applied from the patch files
+
+The reproduction and the probes build their own throw-away git repository
+(two requests, one document or one manifest) and drive the tools through
+their command lines with AGENT_PROCESS_ROOT pointing at it, as
+scripts/tests/test_process_concurrency.py does. The history scan and the
+linked run are the only things that read the repository itself; neither
+changes it.
+
+In the transcripts the scratch directory is written <scratch> and the tools'
+directory <scripts>. The logs of the test suite had the scratch clone's
+directory replaced by <clone> when they were copied here. Nothing else in
+them was changed.
+
+Files
+-----
+prepared/tools.patch, prepared/docs.patch, prepared/SHA256SUMS
+    The prepared change: `git diff` of the prepared clone against f4f35d8,
+    the tools and their tests in one file, the documents in the other.
+    sha256sum -c prepared/SHA256SUMS (run inside prepared/) checks them.
+
+repro.py
+    python3 repro.py <scripts dir> <scratch dir> [b-first|a-first] [second-commit]
+    Request A plays the reporter, request B the other holder of docs/guide.md.
+    b-first: B's line is in the file before A registers it. a-first: B writes
+    after A registered. second-commit: the second commit is made for real
+    instead of the release.
+repro-before-*.txt   the tools as committed          (exit 1: DEFECT REPRODUCED)
+repro-after-*.txt    the tools with tools.patch      (exit 0: NOT REPRODUCED)
+
+probe_adjacent.py
+    python3 probe_adjacent.py <tree>
+    Case 1: a --shared manifest, A commits its row, then commits again while
+    B's row is uncommitted. Case 2: an exclusive path, a commit made past the
+    working copy (--from-file onto a foreign commit), then a second commit.
+probe-adjacent-as-committed.txt, probe-adjacent-prepared.txt
+
+history_scan.py, history-scan.txt
+    python3 history_scan.py <repository>      (read-only: git log / git show)
+    Every manifest row a commit added or changed, traced to the request that
+    owns it and compared with the request the commit names.
+
+new-cases-on-the-tools-as-committed.txt
+    The 13 new cases of prepared/tools.patch, with only the test file of the
+    patch applied to the clone as committed:
+    python3 -m unittest -v scripts.tests.test_process_concurrency.GitCommitBoundaries
+
+unit-as-committed.txt, unit-prepared.txt
+    python3 -m unittest discover -s scripts/tests
+    in the clone as committed and in the prepared clone.
+
+mutate.py, mutation.txt
+    python3 mutate.py <prepared clone, tools.patch only>
+    Each mutant removes or weakens one condition of the change; the class
+    GitCommitBoundaries must then fail.
+
+scratch/t2-with-the-prepared-change.json, scratch/t2-with-the-prepared-change.txt
+    python3 scripts/run_tests.py --tier t2 --no-cache --paths <the ten files>
+    in the prepared clone: the run record and the console. A --paths run in a
+    scratch tree. It is kept under another name than run-<id>.json on purpose:
+    it is not a linked run of this work item and no gate may take it for one.
+
+run-<id>.json
+    The linked run, in the repository itself, of this request's records
+    (scripts/run_tests.py --tier t2 --request <the request>). It ran the
+    static and process checks; no code of the repository had changed.

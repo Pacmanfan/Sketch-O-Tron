@@ -1,0 +1,9 @@
+commits that touch a manifest: 150
+rows added or changed in them: 352; not traceable to a request (no Request: header, or a commit that names none): 19
+rows committed under a request that does not own them: 6
+  b01bd4f 2026-12-05 18:43:28 -0500  commit of REQ-CHAT-20261205-018  carries VER-000099, which belongs to REQ-CHAT-20261205-017
+  b01bd4f 2026-12-05 18:43:28 -0500  commit of REQ-CHAT-20261205-018  carries VER-000100, which belongs to REQ-CHAT-20261205-017
+  b01bd4f 2026-12-05 18:43:28 -0500  commit of REQ-CHAT-20261205-018  carries WORK-000094, which belongs to REQ-CHAT-20261205-017
+  b01bd4f 2026-12-05 18:43:28 -0500  commit of REQ-CHAT-20261205-018  carries WORK-000095, which belongs to REQ-CHAT-20261205-017
+  db5feed 2026-12-02 21:36:55 -0500  commit of REQ-CHAT-20261202-004  carries ADR-000209, which belongs to REQ-CHAT-20261129-002
+  30e660c 2026-11-29 12:19:02 -0500  commit of REQ-CHAT-20261129-002  carries ADR-000208, which belongs to REQ-CHAT-20261129-001

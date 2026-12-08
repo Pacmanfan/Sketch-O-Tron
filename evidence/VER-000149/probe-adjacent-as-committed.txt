@@ -1,0 +1,5 @@
+1. first commit of A exit 0 | HEAD has B's row: False
+1. dry run of a second commit of A: exit 0 | [' work/work.txt | 1 +', ' 1 file changed, 1 insertion(+)', 'DRY RUN: nothing committed']
+1. second commit of A: exit 0 | HEAD has B's row: True
+2. first commit of A exit 0 | HEAD has the foreign header: True
+2. second commit of A: exit 0 | HEAD still has the foreign header: False
