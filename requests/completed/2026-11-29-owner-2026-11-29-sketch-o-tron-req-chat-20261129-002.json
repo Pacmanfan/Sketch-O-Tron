@@ -7,7 +7,7 @@
   "created_utc": "2026-11-29T16:22:30+00:00",
   "id_date": "2026-11-29",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "completed",
   "original_text": "Owner, 2026-11-29: SKETCH-O-TRON V3 ELECTRICAL AND FIRMWARE ARCHITECTURE - supersedes the V2 work (REQ-CHAT-20261129-001). Both A4988 drivers receive STEP and DIR exclusively from the MCP23017 (no direct CYD-to-A4988 STEP/DIR wires, no CYD LED/speaker pins); the MCP23017 also drives ENABLE and MS1-MS3 and takes low-speed inputs. Deliver: V3 schematic, wiring and connection guide, CYD/MCP23017 allocation (STEP_X/STEP_Y/DIR_X/DIR_Y on one port, both STEPs in one register write, OLAT shadow, deliberate BANK/SEQOP), safe power-up/reset states by external resistors, 400 kHz I2C; firmware: inspect the motion flow, add an MCP23017 motion-output backend behind the existing motion contract (no second motion engine, planner unchanged, simulator without hardware), a dedicated high-priority motion execution task on absolute hardware-timed deadlines with bus ownership, STEP pulse generation that never shortens or loses a pulse, coordinated DIR handling, simultaneous-edge merging; timing and jitter instrumentation and measurements (labelled theoretical / simulated / measured, nothing invented), an operational step-rate limit enforced by the application, I2C fault handling into a defined motion fault with position invalidation, no I2C-only emergency stop; simulator timing model; V1/V2/V3 comparison; tests (software and hardware), regression (unit, integration, simulator, image, web, t2, pio build); requirements, ADR, evidence, docs. Full text kept verbatim in docs/ELECTRICAL_V3_SPEC.md.",
   "file": "requests/inbox/2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-002.md",
   "attachments": [],
@@ -119,10 +119,20 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-12-09T03:12:43.283447+00:00",
+    "to": "completed",
+    "at": "2026-12-09T04:14:45.724714+00:00",
     "by": "agent-dev-20261208201500-fe188f",
-    "reason": "The owner accepted checklist step 8 (ENABLE low on one driver before the firmware has initialized the expander) as a known limitation on 2026-12-08; it is in hardware/electrical/v3/README.md section 12 item 8 and docs/KNOWN_LIMITATIONS.md. Still needed before completion: the one test run that supersedes the two failed linked runs of 2026-11-29 (t2, --no-cache --build, the 33 code files registered again), which waits until REQ-CHAT-20261206-018's uncommitted code is out of the shared tree. The other bench checks (logic analyzer, steps 13, 15, 8a, VREF) are not run; the owner's statement of 2026-12-07 stands in their place."
+    "gates": [
+      {
+        "work": "WORK-000040",
+        "at": "2026-12-09T04:14:37.925313+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "a54742327e32655db308d16b1906958919225666a6067be4f209663d7e84709f",
+        "test_runs": [
+          "20261208T230857-3870894"
+        ]
+      }
+    ]
   },
   "follow_ups": [
     {

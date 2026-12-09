@@ -2,12 +2,12 @@
 
 **Test-Run:** 20261129T120548-598815
 **Test-Run:** 20261129T121315-693185
-**Status:** needs-review
+**Status:** completed
 **Type:** feature
 **Request:** requests/processing/2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-002.md
 **Requirements:** SOT-ELEC-007, SOT-ELEC-013, SOT-ELEC-014, SOT-ELEC-015, SOT-ELEC-016, SOT-ELEC-017, SOT-MOT-003, SOT-MOT-004, SOT-MOT-005, SOT-MOT-006, SOT-MOT-007, SOT-MOT-008, SOT-PROD-003, SOT-HAL-002
 **Decision:** ADR-000209
-**Evidence:** VER-000042
+**Evidence:** VER-000042, VER-000159
 **Test-Suites:** sot_unit, sot_integration, sot_simulator, sot_electrical, sot_electrical_v2, sot_electrical_v3, sot_firmware
 
 ## Scope
@@ -221,6 +221,38 @@ met by the owner's decision); `docs/KNOWN_LIMITATIONS.md` ("Deferred",
    the run would test that work too. It is to be run when that is
    committed.
 
+## Completion 2026-12-08: the superseding test run
+
+Point 2 of the escalation is done. REQ-CHAT-20261206-018, whose uncommitted code
+held it back, was committed (`7cc54f9`), and nothing of another request was
+uncommitted in the tree. The request was claimed again and its 33 code files
+were registered again, as the two failed runs list them (none had changed
+owner, all still exist).
+
+Run `20261208T230857-3870894`: `scripts/run_tests.py --tier t2 --request <file>
+--no-cache --build`, PASS, 15 groups, nothing from the cache. Every group of
+the two failed runs ran and passed: `scripts/unit` (the group that failed in
+both), `sot_unit` (299 cases), `sot_integration` (99), `sot_simulator/gui`
+(45, PASS and not FLAKY this time), `sot_image_regression`, `sot_web/browser`
+(40), the three wiring groups, `sot_firmware/build` (PlatformIO), and the t0
+checks; `sot_cad_v2` came in as a group of its own since November.
+
+Deviation from what the escalation asked: the run used the shared build tree
+`build/debug`, not one of its own. The reason for a tree of its own was
+another request's uncommitted code in the shared tree; there was none. The
+browser group runs `build/debug/sketch-o-tron-sim` whatever tree a run is given
+(REQ-AUTO-20261208-004), so the shared tree is also the one in which that
+group tests this run's build.
+
+Point 1 is closed by the owner's statements, not by measurements: step 8 is
+the accepted limitation of 2026-12-08; the logic-analyzer part of step 10,
+step 13, step 15, step 8a and step 9's VREF record were not run and are not
+planned (2026-12-07). They stay listed as not done in
+`hardware/electrical/v3/README.md` sections 10 and 12 and in
+`docs/KNOWN_LIMITATIONS.md`. The owner was told twice that this ticket would
+be completed this way unless they wanted it kept open, and did not object;
+completing it is not a gate waiver, and the gate decides.
+
 ## Traceability
 
 REQ-CHAT-20261129-002 -> SOT-ELEC-007, SOT-ELEC-013, SOT-ELEC-014, SOT-ELEC-015, SOT-ELEC-016, SOT-ELEC-017, SOT-MOT-003, SOT-MOT-004, SOT-MOT-005, SOT-MOT-006, SOT-MOT-007, SOT-MOT-008, SOT-PROD-003, SOT-HAL-002 -> ADR-000209 -> WORK-000040 -> VER-000042
@@ -231,3 +263,5 @@ REQ-CHAT-20261129-002 -> SOT-ELEC-007, SOT-ELEC-013, SOT-ELEC-014, SOT-ELEC-015,
 - 2026-11-29T17:18:42.599830+00:00 active -> needs-review by agent-dev-20261123212513-b99e01: V3 is implemented and tested on the host (firmware MCP23017 backend, executor, electrical source set, docs); the gate fails only on pre-existing items (scripts/unit's two auto_ci_cd/ failures, the kiosk rapid-tap flake that fails 4/10 on the parent commit). Definition of done still needs the hardware: the board was not connected and the V3 hardware is not built, so the device timing, logic-analyzer waveforms, safe start-up checks and motor tests (hardware/electrical/v3/README.md section 10) and a measured step-rate limit are outstanding; plus the owner's A/B decision on auto_ci_cd/.
 - 2026-12-09T03:10:57.303625+00:00 needs-review -> active by agent-dev-20261208201500-fe188f: The owner's decision of 2026-12-08 on checklist step 8: 'V3 ENABLE: accept'. Recording it in the V3 documents.
 - 2026-12-09T03:12:43.196179+00:00 active -> needs-review by agent-dev-20261208201500-fe188f: The owner accepted checklist step 8 (ENABLE low on one driver before the firmware has initialized the expander) as a known limitation on 2026-12-08; it is in hardware/electrical/v3/README.md section 12 item 8 and docs/KNOWN_LIMITATIONS.md. Still needed before completion: the one test run that supersedes the two failed linked runs of 2026-11-29 (t2, --no-cache --build, the 33 code files registered again), which waits until REQ-CHAT-20261206-018's uncommitted code is out of the shared tree. The other bench checks (logic analyzer, steps 13, 15, 8a, VREF) are not run; the owner's statement of 2026-12-07 stands in their place.
+- 2026-12-09T04:14:36.851914+00:00 needs-review -> active by agent-dev-20261208201500-fe188f
+- 2026-12-09T04:14:45.634957+00:00 active -> completed by agent-dev-20261208201500-fe188f

@@ -57,6 +57,160 @@
    ],
    "warns": [],
    "passes": 13
+  },
+  {
+   "at": "2026-12-09T04:14:33.272431+00:00",
+   "verdict": "FAIL",
+   "gate_version": 4,
+   "work": "WORK-000040",
+   "request": "2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-002.md",
+   "request_id": "REQ-CHAT-20261129-002",
+   "request_fingerprint": "a54742327e32655db308d16b1906958919225666a6067be4f209663d7e84709f",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/hal/hal.h",
+    "core/hal/mcp23017.cpp",
+    "core/hal/mcp23017.h",
+    "core/hal/mcp23017_model.cpp",
+    "core/hal/mcp23017_model.h",
+    "core/motion/mcp_stepper.cpp",
+    "core/motion/mcp_stepper.h",
+    "core/motion/motion_engine.cpp",
+    "core/motion/motion_engine.h",
+    "core/motion/step_executor.cpp",
+    "core/motion/step_executor.h",
+    "firmware/include/board.h",
+    "firmware/mcp_check.py",
+    "firmware/src/cyd_display.cpp",
+    "firmware/src/cyd_display.h",
+    "firmware/src/esp_mcp.cpp",
+    "firmware/src/esp_mcp.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "scripts/test_manifest.json",
+    "simulator/include/sim/tools.h",
+    "simulator/src/main.cpp",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_mcp_motion.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_mcp.cpp",
+    "ui/cyd/ui_settings.cpp"
+   ],
+   "test_runs": [
+    "20261208T230857-3870894"
+   ],
+   "superseded_test_runs": [
+    {
+     "run": "20261129T120548-598815",
+     "by": "20261208T230857-3870894",
+     "groups": [
+      "scripts/unit"
+     ]
+    },
+    {
+     "run": "20261129T121315-693185",
+     "by": "20261208T230857-3870894",
+     "groups": [
+      "scripts/unit"
+     ]
+    }
+   ],
+   "evidence": [
+    "VER-000042",
+    "VER-000159"
+   ],
+   "head": "98c0c9a409e1db7720ee79d9ec7779625b2608e7",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [
+    "work record is in work/needs-review/: only active, verification, completed work can complete"
+   ],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)",
+    "test run 20261129T120548-598815: FAIL (tier t2, affected scope) \u2014 superseded by later run 20261208T230857-3870894 (PASS, tier t2, on the request's current code), which ran and passed scripts/unit; the failed run stays linked (ADR-000226)",
+    "test run 20261129T121315-693185: FAIL (tier t2, affected scope) \u2014 superseded by later run 20261208T230857-3870894 (PASS, tier t2, on the request's current code), which ran and passed scripts/unit; the failed run stays linked (ADR-000226)"
+   ],
+   "passes": 15
+  },
+  {
+   "at": "2026-12-09T04:14:37.925313+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000040",
+   "request": "2026-11-29-owner-2026-11-29-sketch-o-tron-req-chat-20261129-002.md",
+   "request_id": "REQ-CHAT-20261129-002",
+   "request_fingerprint": "a54742327e32655db308d16b1906958919225666a6067be4f209663d7e84709f",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/application/app.h",
+    "core/configuration/settings.cpp",
+    "core/configuration/settings.h",
+    "core/hal/hal.h",
+    "core/hal/mcp23017.cpp",
+    "core/hal/mcp23017.h",
+    "core/hal/mcp23017_model.cpp",
+    "core/hal/mcp23017_model.h",
+    "core/motion/mcp_stepper.cpp",
+    "core/motion/mcp_stepper.h",
+    "core/motion/motion_engine.cpp",
+    "core/motion/motion_engine.h",
+    "core/motion/step_executor.cpp",
+    "core/motion/step_executor.h",
+    "firmware/include/board.h",
+    "firmware/mcp_check.py",
+    "firmware/src/cyd_display.cpp",
+    "firmware/src/cyd_display.h",
+    "firmware/src/esp_mcp.cpp",
+    "firmware/src/esp_mcp.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "scripts/test_manifest.json",
+    "simulator/include/sim/tools.h",
+    "simulator/src/main.cpp",
+    "simulator/src/tools.cpp",
+    "tests/integration/test_mcp_motion.cpp",
+    "tests/support/fixtures.cpp",
+    "tests/support/fixtures.h",
+    "tests/unit/test_mcp.cpp",
+    "ui/cyd/ui_settings.cpp"
+   ],
+   "test_runs": [
+    "20261208T230857-3870894"
+   ],
+   "superseded_test_runs": [
+    {
+     "run": "20261129T120548-598815",
+     "by": "20261208T230857-3870894",
+     "groups": [
+      "scripts/unit"
+     ]
+    },
+    {
+     "run": "20261129T121315-693185",
+     "by": "20261208T230857-3870894",
+     "groups": [
+      "scripts/unit"
+     ]
+    }
+   ],
+   "evidence": [
+    "VER-000042",
+    "VER-000159"
+   ],
+   "head": "98c0c9a409e1db7720ee79d9ec7779625b2608e7",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)",
+    "test run 20261129T120548-598815: FAIL (tier t2, affected scope) \u2014 superseded by later run 20261208T230857-3870894 (PASS, tier t2, on the request's current code), which ran and passed scripts/unit; the failed run stays linked (ADR-000226)",
+    "test run 20261129T121315-693185: FAIL (tier t2, affected scope) \u2014 superseded by later run 20261208T230857-3870894 (PASS, tier t2, on the request's current code), which ran and passed scripts/unit; the failed run stays linked (ADR-000226)"
+   ],
+   "passes": 15
   }
  ]
 }
