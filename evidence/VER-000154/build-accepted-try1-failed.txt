@@ -1,0 +1,11 @@
+sdk_build: variant all from working tree at 03dce93 with local changes; libraries kept from the last build
+  ========================== [FAILED] Took 8.52 seconds ==========================
+  ==================== 1 failed, 0 succeeded in 00:00:08.521 ====================
+sdk_build: pio run -e cyd-i2c100-sdk: exit 1 after 9 s (log: build/sdk/out/worktree/all/build.log)
+  rebuild files in the repository's root     none
+  repository CMakeLists.txt                  present
+  shared framework-arduinoespressif32        2672e8bda36230af (2212 files)
+  shared framework-arduinoespressif32-libs   192f359974e3aa6c (48798 files)
+  shared libraries are the installed ones    yes
+sdk_build: the repository and the shared packages are untouched
+exit 1

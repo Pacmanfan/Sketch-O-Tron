@@ -1,0 +1,16 @@
+firmware/device_libraries.txt names: all
+
+boot-stock.log (the board, 2026-12-08; in full in evidence/VER-000153/)
+  ready: free heap 134984, largest block 49140, min free 104816, loop stack never used 11260 of 16384, libraries stock
+  warning: True
+  WARNING: this board runs a firmware built with the libraries `stock`; the device's firmware is to have `all` (firmware/device_libraries.txt). Unless this is a measurement, write the accepted image: python3 firmware/sdk_build.py upload
+
+boot-all.log (the board, 2026-12-08; in full in evidence/VER-000153/)
+  ready: free heap 166020, largest block 73716, min free 148276, loop stack never used 11272 of 16384, libraries all
+  warning: False
+  libraries: `all`, as the device's firmware is to have (firmware/device_libraries.txt)
+
+boot-restore.log (the board, 2026-12-08; in full in evidence/VER-000153/)
+  ready: free heap 166172, largest block 73716, min free 148356, loop stack never used 11272 of 16384, libraries all
+  warning: False
+  libraries: `all`, as the device's firmware is to have (firmware/device_libraries.txt)

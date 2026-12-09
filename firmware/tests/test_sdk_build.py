@@ -341,11 +341,13 @@ class Libraries(unittest.TestCase):
             with self.assertRaises(sb.Refused):
                 sb.read_accepted(os.path.join(tmp, "missing.txt"))
 
-    def test_the_devices_libraries_are_the_shipped_ones_until_the_owner_accepts_a_set(self):
-        # ADR-000225, items 4 and 5: the candidate becomes the device's
-        # firmware only after a drawing on it with the owner. Whoever changes
+    def test_the_devices_libraries_are_the_set_the_owner_accepted(self):
+        # ADR-000225, items 4 and 5: a set becomes the device's only by the
+        # owner's decision after a drawing on it. The owner accepted all seven
+        # items on 2026-12-08 (REQ-CHAT-20261206-007). Whoever changes
         # firmware/device_libraries.txt changes this line with that record.
-        self.assertEqual(sb.read_accepted(), "stock")
+        self.assertEqual(sb.read_accepted(), "all")
+        self.assertEqual(sb.variant_keys(sb.read_accepted()), sb.KEYS)
 
     @unittest.skipUnless(shutil.which("g++"), "no host compiler")
     def test_the_firmware_names_what_the_tool_builds(self):

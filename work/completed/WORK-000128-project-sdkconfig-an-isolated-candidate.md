@@ -1,14 +1,15 @@
 # WORK-000128: Project sdkconfig: an isolated candidate build with the audit's library items, for the board to judge
 
 **Test-Run:** 20261206T200248-3551138
+**Test-Run:** 20261208T220804-3578509
 **Test-Run:** 20261207T002717-1132870
 **Test-Run:** 20261206T213042-4029370
-**Status:** needs-review
+**Status:** completed
 **Type:** REFACTOR
 **Request:** requests/processing/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md
 **Requirements:** SOT-STO-003
 **Decision:** ADR-000225
-**Evidence:** VER-000132, VER-000136, VER-000144
+**Evidence:** VER-000132, VER-000136, VER-000144, VER-000154
 
 ## Scope
 
@@ -203,9 +204,93 @@ device's firmware until one drawing on it with the owner present.
   accepted. Nothing was run on the board: the upload command was exercised
   with `--dry-run` and in its tests only.
 
+## Fourth part (2026-12-08): the owner adopts the set `all`
+
+The owner, 2026-12-08, to the coordinator's question "should the rebuilt
+libraries become the device's official firmware (REQ-CHAT-20261206-007)?
+... I recommend adopting it. Say 'adopt' and I'll record it.": **"adopt"**.
+The same day, before it: "phone tests went well." (recorded in WORK-000133).
+The three things the escalation asked of the owner are answered: a drawing
+on the candidate (the owner's own), which items (all seven, as a set), and
+how the device's firmware is built (option A, decided on 2026-12-06).
+
+**What the decision rests on** (ADR-000225, "Adoption"):
+
+- The owner's drawing of Elephant on the board with the image
+  e7822196... (REQ-CHAT-20261206-014's last code, libraries `all`):
+  job-0053, 10,741 points, completed. Read afterwards by the coordinator,
+  22.3 h after the board's start (`board-2026-12-08-after-the-owners-drawing.log`
+  in this part's evidence): motion queue never below 26 of 32, no
+  near-underrun, no failed allocation, lowest free heap since the start
+  56,248 bytes. It was not drawn beside the same drawing on the ordinary
+  firmware, as the escalation had proposed, and the owner was not asked how
+  it looked; the owner was told so before deciding.
+- The owner's phone tests: no log; that they ran on this image is the
+  coordinator's inference from what the board held.
+- Today's ten conversions in five fresh starts with `all` for
+  REQ-CHAT-20261206-013 (VER-000153), and audit 16.10's round.
+
+**Changed.**
+
+- `firmware/device_libraries.txt`: `all` (was `stock`), with the record of
+  the decision in its heading.
+- Tests that held `stock` hold `all`: `firmware/tests/test_sdk_build.py`
+  (`test_the_devices_libraries_are_the_set_the_owner_accepted`, which also
+  checks that the name means all seven items) and
+  `firmware/tests/test_devtool.py`
+  (`test_the_accepted_set_comes_from_the_repositorys_file`,
+  `test_boot_ends_with_the_line`: a board with the shipped libraries is now
+  the one warned about).
+- `firmware/sdk_build.py`: one line of its description. No behaviour of the
+  tool changed.
+- Documents: ADR-000225 (status, "Adoption"), `docs/decisions/decisions.txt`,
+  SOT-STO-003 (`docs/requirements/sketch_o_tron.md`),
+  `docs/BUILD_AND_TEST.md` (the section is now "The device's firmware:
+  libraries built with a project sdkconfig"), `README.md` (quick start),
+  `docs/audits/memory-pipeline-audit.md` 16.10, `docs/KNOWN_LIMITATIONS.md`
+  (three places that said the shipped libraries were the device's).
+- Not changed: `platformio.ini`, the default environment, any firmware
+  source. `AGENTS.md` "Deployment" still names `pio run -t upload`: it is a
+  protected artifact, and its new wording is proposed in
+  REQ-AUTO-20261208-002 for the owner's review.
+
+**Run for this part** (host only; the board was not contacted):
+
+- `python3 -m unittest discover -s firmware/tests`: 84 cases, OK.
+- `python3 firmware/sdk_build.py build --source worktree --items accepted`:
+  builds the variant `all` (2,226,336 bytes, 84.9 % of the application
+  partition; "settings: every one as wanted"; the image names `all`).
+  **The first of three tries failed**: `pio run` ended with exit 1 after
+  9 s and no error text in its log (62 compile lines, then "FAILED"); the
+  tool said so and exited 1. The second try (with `--verbose`) and the
+  third built. The cause was not found; two other builds were running on
+  the PC at the time.
+- `python3 firmware/sdk_build.py upload --source worktree --dry-run`: the
+  accepted set is chosen without `--variant`, the checks pass, the command
+  writes one file at 0x10000.
+- `firmware/devtool.py`'s comparison (`library_check`) on the three start
+  logs read from the board on 2026-12-08 for REQ-CHAT-20261206-013, with
+  the file as it is now: the two starts with `all` give "libraries: `all`,
+  as the device's firmware is to have", the start with the shipped
+  libraries gives the warning.
+- The t2 run linked above.
+
+**Seen on the way, filed apart:** after the failed build the image of
+2026-12-07 was still in `build/sdk/out/worktree/all/`, and `upload
+--source worktree --dry-run` passed its checks on it: with `--source
+worktree` a failed build leaves an older tree's image where `upload` finds
+it (REQ-AUTO-20261208-003).
+
+**Not verified.** `sdk_build.py build --items accepted` from a commit (the
+default, `HEAD`): the commit of this part did not exist yet; it was run on
+the working tree. The new image on the board: the board was not written
+to, it runs e7822196..., whose code is older than the repository's head
+(it lacks REQ-CHAT-20261206-013's diagnostics). The scripted phone
+sessions of REQ-CHAT-20261206-014's third to fifth part with `all`.
+
 ## Traceability
 
-REQ-CHAT-20261206-007 -> SOT-STO-003 (and SOT-DIAG-002 for the third part) -> WORK-000128 -> VER-000132, VER-000136
+REQ-CHAT-20261206-007 -> SOT-STO-003 (and SOT-DIAG-002 for the third part) -> WORK-000128 -> VER-000132, VER-000136, VER-000144, VER-000154
 
 ## Transitions
 
@@ -215,3 +300,5 @@ REQ-CHAT-20261206-007 -> SOT-STO-003 (and SOT-DIAG-002 for the third part) -> WO
 - 2026-12-07T02:35:28.594031+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Waiting for the owner's drawing test and decision: the image with all seven items passed one round on the board beside the ordinary firmware (audit 16.10, VER-000136); a drawing on the candidate, which items are kept and how the device's firmware is then built (ADR-000225 item 5, options A to D) are the owner's; nothing is adopted
 - 2026-12-07T05:14:08.623871+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae: The owner's decision of 2026-12-06 (option A of ADR-000225 item 5 with its three additions): the additions are built now; the candidate is still not the device's firmware
 - 2026-12-07T05:31:15.266175+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Item 5 of ADR-000225 is decided by the owner (option A) and its three additions are built and verified on the host (VER-000144). Still open, and not this session's to do: one drawing on the candidate with the owner at the machine, then the owner's choice of the items; that choice is recorded by changing firmware/device_libraries.txt from stock, with SOT-STO-003 and AGENTS.md Deployment. Not verified on a board: sdk_build.py upload (busy check, write, ready: naming the libraries) and devtool.py boot's comparison line.
+- 2026-12-09T03:01:19.127294+00:00 needs-review -> active by agent-dev-20261208201500-fe188f: The owner's decision of 2026-12-08: 'adopt' (the set all is the device's). The drawing on the candidate was the owner's own Elephant drawing on the libraries all; recording the adoption.
+- 2026-12-09T03:09:42.030837+00:00 active -> completed by agent-dev-20261208201500-fe188f

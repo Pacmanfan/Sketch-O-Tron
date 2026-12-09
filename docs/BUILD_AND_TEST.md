@@ -112,15 +112,20 @@ empty workspace are idle.
 Board-specific settings (panel type, rotation, colour order, touch mapping)
 are build flags described in `docs/CYD_CONFIGURATION.md`.
 
-### Candidate build with a project sdkconfig
+### The device's firmware: libraries built with a project sdkconfig
 
-The firmware is linked against the ESP-IDF libraries that come compiled with
-the Arduino framework. `firmware/sdk_build.py` builds a **candidate**
-firmware whose libraries are compiled with the project's own settings
-(pioarduino's `custom_sdkconfig`), to be measured on the board against the
-ordinary image (ADR-000225, `docs/audits/memory-pipeline-audit.md` §16.10).
-It is not the device's build: `pio run` and the default environment are
-unchanged.
+`pio run` links the firmware against the ESP-IDF libraries that come
+compiled with the Arduino framework (the "shipped" libraries, `stock`).
+`firmware/sdk_build.py` builds a firmware whose libraries are compiled with
+the project's own settings (pioarduino's `custom_sdkconfig`; ADR-000225,
+`docs/audits/memory-pipeline-audit.md` §16.10). **Since 2026-12-08 that is
+the device's firmware:** the owner accepted the set of all seven items
+(`all`, REQ-CHAT-20261206-007). It is built with `python3
+firmware/sdk_build.py build --items accepted` and written with `python3
+firmware/sdk_build.py upload` (below). `pio run` and the default environment
+are unchanged: they build the shipped libraries and remain the build check
+of every change (`sot_firmware`, above), and other sets are still built as
+candidates to be measured against the device's.
 
 **Never put `custom_sdkconfig` into the repository's `platformio.ini`.** The
 platform would copy the rebuilt libraries into the installed package
@@ -172,18 +177,23 @@ names the libraries it was compiled for at the end of its `ready:` line:
 keys joined by `+` (`firmware/src/library_set.h`; the console's `libs`
 shows the name with the settings it is made from). The libraries the
 device's firmware is to have are one name in
-`firmware/device_libraries.txt`: `stock` until the owner has accepted a set
-after a drawing on the candidate (ADR-000225, item 5).
+`firmware/device_libraries.txt`: `all` since 2026-12-08, the owner's
+decision after the owner's own drawing and phone tests on the board with
+that set (REQ-CHAT-20261206-007, ADR-000225 item 5); it was `stock` before.
+A set is changed there only by such a decision, through a request, and
+`firmware/tests/test_sdk_build.py` holds the name.
 `firmware/devtool.py boot` ends with one line that compares the two:
 
 ```text
-libraries: `stock`, as the device's firmware is to have (firmware/device_libraries.txt)
-WARNING: this board runs a firmware built with the libraries `all`; the device's firmware is to have `stock` ...
+libraries: `all`, as the device's firmware is to have (firmware/device_libraries.txt)
+WARNING: this board runs a firmware built with the libraries `stock`; the device's firmware is to have `all` ...
 WARNING: this firmware does not name its libraries (it was built before it could): ...
 ```
 
 `pio run -t upload` always writes the firmware with the shipped libraries:
-once a set is accepted, that warning is how it shows.
+that warning is how it shows on the board. It does no harm to the settings,
+the pictures or the jobs, and `python3 firmware/sdk_build.py upload` puts
+the device's firmware back.
 
 **On the board** (the operator's step; it restarts the board, see above).
 The boot loader and the partition table of a candidate are the same files
@@ -191,9 +201,10 @@ as the ordinary build's, so only the application is written; settings,
 pictures and jobs stay:
 
 ```bash
-python3 firmware/sdk_build.py upload --source 097e104 --variant all            # a candidate, for a measurement
-python3 firmware/sdk_build.py upload --source 097e104 --variant stock          # back to the shipped libraries
-python3 firmware/sdk_build.py upload                                           # HEAD's image of the accepted set
+python3 firmware/sdk_build.py build --items accepted                           # the device's firmware of HEAD (the accepted set)
+python3 firmware/sdk_build.py upload                                           # ... written to the board
+python3 firmware/sdk_build.py upload --source 097e104 --variant stock          # another set of one commit, for a measurement
+python3 firmware/sdk_build.py upload --source 097e104 --variant all            # the accepted set of that commit
 python3 firmware/sdk_build.py upload --source worktree --variant all --dry-run # the checks and the command, no board
 ```
 

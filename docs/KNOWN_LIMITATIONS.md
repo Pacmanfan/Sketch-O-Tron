@@ -322,8 +322,12 @@ Measured figures are in `docs/PERFORMANCE.md`.
 
 ## Software limitations
 
-* **With a phone's page open, the libraries the firmware is built with today
-  leave little memory.** On the board of 2026-12-07 five sessions of a
+* **With a phone's page open, the libraries the framework ships leave
+  little memory.** They are what `pio run -t upload` writes; the device's
+  firmware has the rebuilt libraries since 2026-12-08 (`all`, ADR-000225
+  "Adoption": about 31 KB more free at the start), for which the sessions
+  below were not repeated. With the shipped ones, on the board of
+  2026-12-07, five sessions of a
   browser opened the page and planned both test pictures' own SVG lines
   from it with no request refused: the page asks for one thing at a time
   and for its thumbnails last, the SVG is read first, the card's buffers
@@ -344,14 +348,15 @@ Measured figures are in `docs/PERFORMANCE.md`.
   drawing. The Wi-Fi takes part of it: prepare the picture at the device
   with the Wi-Fi off, or switch the device off and on.", and nothing is
   tried again (REQ-CHAT-20261206-014, ADR-000229). With the rebuilt
-  libraries (ADR-000225, not the device's firmware yet) a session had no
+  libraries (ADR-000225, the device's firmware since 2026-12-08) a session
+  of that change's second part had no
   refusal either and never less than 15.7 KB free. Copying the SVG to the
   internal store first is not an option: the gallery's line drawings are up
   to 732 KB.
 * **Right after the access point is switched off the largest free block can
   be 35 to 49 KB instead of 51 KB, until the Picture screen is made the
-  next time,** with the libraries the firmware is built with today (73.7
-  instead of 77.8 KB with the rebuilt ones): the screen's buffer is made
+  next time,** with the shipped libraries (73.7 instead of 77.8 KB with the
+  rebuilt ones, the device's since 2026-12-08): the screen's buffer is made
   at that moment above its usual place (the board of 2026-12-07). What kept
   the heap in two parts until a restart is gone: the thumbnail read last,
   the conversion's message and the notice's text have their room from the

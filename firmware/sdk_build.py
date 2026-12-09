@@ -48,7 +48,7 @@ compiles the firmware only. The image is
 build/sdk/out/<commit>/<variant>/firmware.bin.
 
 Which libraries the device's firmware is to have is one name in
-firmware/device_libraries.txt (`stock` until the owner has accepted a set):
+firmware/device_libraries.txt (`all` since the owner accepted it on 2026-12-08):
 `build --items accepted` builds that set, `upload` without --variant writes
 it, and `firmware/devtool.py boot` warns when a board's `ready:` line names
 another (the firmware says which libraries it was compiled for:

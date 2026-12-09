@@ -1339,7 +1339,7 @@ b8bb25d and 097e104:
 | Library entries without their full conversion settings | not done (200 bytes a picture). The owner has not been asked |
 | The 32-bit-only IRAM region | not done; unchanged: no buffer is accessed only as 32-bit words. The owner has not been asked |
 
-### 16.10 The library rebuild as a candidate (REQ-CHAT-20261206-007, WORK-000128): the image with all seven items measured on the board in one round; no drawing yet, nothing adopted
+### 16.10 The library rebuild as a candidate (REQ-CHAT-20261206-007, WORK-000128): the image with all seven items measured on the board in one round; adopted as a set by the owner on 2026-12-08 (the end of this section)
 
 §16.8's first proposal, which the owner decided to do now. The firmware's
 ESP-IDF libraries are compiled with the project's own settings by
@@ -1649,14 +1649,23 @@ rest is the image `all` as a whole, because no item ran alone.
 | `event-stack` | sys_evt's stack never used 2,440 of 3,584 B after the access point's start and after the PC's join, an upload and a conversion, in both runs: 1,144 B used (ordinary: 1,356 and 1,152 of 4,608). Not read after the phone screen's joins and leaves | undecided |
 | all seven and the rebuild itself | free heap +10,612 at the first line of the start, +10,652 at idle, +11,868 with the access point on, +28.5 KB with the card mounted and the access point on; lowest free heap read through the round's conversions (`min`, 16.12) 7,120 → 21,440; the phone's Lines conversion at full size instead of reduced; no restart, no failed allocation, nothing refused | undecided |
 
-"Kept" stays undecided for every item: the owner decides after a drawing on
-the candidate. How an accepted set becomes the device's build is decided
+"Kept" stayed undecided item by item: the owner decided on the set.
+**2026-12-08: the owner adopted all seven** ("adopt",
+REQ-CHAT-20261206-007; ADR-000225 "Adoption"), after the owner's own
+drawing on the board with this set (Elephant, 10,741 points, completed, on
+the image e7822196... of 2026-12-07: the motion queue never below 26 of 32,
+no near-underrun, no failed allocation in the 22.3 h since the start) and
+the owner's phone tests ("phone tests went well"; no log, and that they ran
+on this image is an inference from what the board held). The items were not
+judged one by one on the board; the owner was not asked how the drawing
+looked. `firmware/device_libraries.txt` names `all`.
+How an accepted set becomes the device's build was decided before
 (the owner, 2026-12-06: through `firmware/sdk_build.py`, ADR-000225 item 5,
 with the firmware naming its libraries in `ready:`, `devtool.py boot`
 warning when a board runs another set than `firmware/device_libraries.txt`
-names, and `sdk_build.py upload` writing the application only). Until a set
-is accepted that file says `stock`, and the default environment and the
-device's firmware are the ordinary ones.
+names, and `sdk_build.py upload` writing the application only). The default
+environment (`pio run`) still builds the shipped libraries: it is the build
+check of a change, no longer the device's firmware.
 
 ### 16.11 A phone's browser session (REQ-CHAT-20261206-014, WORK-000133, ADR-000229): what it took, what it left, what was changed
 

@@ -1,0 +1,496 @@
+2026-12-08T20:13:17-05:00
+--- cmd where
+screen kiosk_drawing modal 0
+--- cmd heap
+heap free 109172 largest 77812 min 56248 | internal free 166080 largest 77812 min 112704 | failed allocations 0 (last 0 bytes)
+--- cmd heap fails
+failed allocations: 0 in all, the last 0:
+--- cmd lvmem
+lvmem total 26740 free 19612 max_used 12032 frag 1%
+--- cmd uptime
+commands: status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | libs | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+--- cmd version
+commands: status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | libs | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]
+--- GET /diagnostics
+200 {
+ "firmware_version": "1.0.0",
+ "hardware_profile": "ESP32-2432S028R (ILI9341), 4 MB flash",
+ "uptime_ms": 80314555,
+ "memory": {
+  "available": true,
+  "free_heap": 105064,
+  "min_free_heap": 56248,
+  "largest_block": 77812
+ },
+ "storage": {
+  "total": 31941722112,
+  "used": 23363584,
+  "free": 31918358528,
+  "artworks": 32,
+  "jobs": 20,
+  "kind": "microSD (FAT)",
+  "medium": "card",
+  "internal_kind": "LittleFS"
+ },
+ "wifi": {
+  "supported": true,
+  "active": false,
+  "ssid": "",
+  "address": "",
+  "clients": 0,
+  "page": false
+ },
+ "active_job": "job-0053",
+ "job_state": "completed",
+ "position_valid": true,
+ "position_reason": "",
+ "position_source": "set",
+ "position_saved": "idle",
+ "position_writes": 8,
+ "motion": {
+  "state": "idle",
+  "driver": "A4988 via MCP23017",
+  "driver_state": "disabled",
+  "steps_executed": 436052,
+  "queue_depth": 0,
+  "queue_capacity": 32,
+  "queue_low_water": 26,
+  "queue_runs": 3,
+  "queue_near_underruns": 0,
+  "fault": ""
+ },
+ "runtime": {
+  "available": true,
+  "internal": {
+   "free_heap": 165944,
+   "min_free_heap": 112704,
+   "largest_block": 77812
+  },
+  "failed_allocations": 0,
+  "last_failed_size": 0,
+  "failed_allocations_by_size": {
+   "under_256": 0,
+   "under_1k": 0,
+   "under_4k": 0,
+   "under_16k": 0,
+   "16k_and_more": 0
+  },
+  "failed_allocation_log": [],
+  "tasks": [
+   {
+    "name": "sot-step",
+    "priority": 5,
+    "core": 1,
+    "stack_free_min": 2480
+   },
+   {
+    "name": "sot-motion",
+    "priority": 3,
+    "core": 1,
+    "stack_free_min": 3084
+   },
+   {
+    "name": "loopTask",
+    "priority": 1,
+    "core": 1,
+    "stack_free_min": 10952
+   },
+   {
+    "name": "IDLE0",
+    "priority": 0,
+    "core": 0,
+    "stack_free_min": 460
+   },
+   {
+    "name": "IDLE1",
+    "priority": 0,
+    "core": 1,
+    "stack_free_min": 612
+   },
+   {
+    "name": "Tmr Svc",
+    "priority": 1,
+    "core": null,
+    "stack_free_min": 3660
+   },
+   {
+    "name": "ipc1",
+    "priority": 24,
+    "core": 1,
+    "stack_free_min": 1492
+   },
+   {
+    "name": "ipc0",
+    "priority": 24,
+    "core": 0,
+    "stack_free_min": 1500
+   },
+   {
+    "name": "esp_timer",
+    "priority": 22,
+    "core": 0,
+    "stack_free_min": 3608
+   }
+  ],
+  "process_task": {
+   "runs": 2,
+   "stack_free_min": 5876
+  },
+  "conversion_stages": [
+   {
+    "stage": "strokes",
+    "min_free_heap": 80560,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "plan",
+    "min_free_heap": 81308,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "view",
+    "min_free_heap": 56248,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "done",
+    "min_free_heap": 84336,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "strokes",
+    "min_free_heap": 80636,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "plan",
+    "min_free_heap": 81364,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "view",
+    "min_free_heap": 56312,
+    "largest_block_at_end": 65524
+   },
+   {
+    "stage": "done",
+    "min_free_heap": 84396,
+    "largest_block_at_end": 65524
+   }
+  ]
+ },
+ "error_count": 0,
+ "warning_count": 0,
+ "settings_problem": "",
+ "storage_problems": [],
+ "log_left_out": 0,
+ "log": [
+  {
+   "seq": 1,
+   "time_ms": 837,
+   "level": "info",
+   "tag": "app",
+   "message": "Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash"
+  },
+  {
+   "seq": 2,
+   "time_ms": 4307,
+   "level": "info",
+   "tag": "app",
+   "message": "Artwork and jobs are on the memory card (microSD (FAT))"
+  },
+  {
+   "seq": 3,
+   "time_ms": 4470,
+   "level": "info",
+   "tag": "gallery",
+   "message": "Gallery: 39 pictures in 10 categories"
+  },
+  {
+   "seq": 4,
+   "time_ms": 6613,
+   "level": "info",
+   "tag": "motion",
+   "message": "Motion initialized (driver: A4988 via MCP23017)"
+  },
+  {
+   "seq": 5,
+   "time_ms": 6643,
+   "level": "info",
+   "tag": "position",
+   "message": "Position not restored: The machine was switched off or restarted while it was moving; set a new drawing origin"
+  },
+  {
+   "seq": 6,
+   "time_ms": 6655,
+   "level": "info",
+   "tag": "app",
+   "message": "Ready: 32 artwork(s), 19 job(s)"
+  },
+  {
+   "seq": 7,
+   "time_ms": 70755,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "strokes: heap free 91572, largest block 65524"
+  },
+  {
+   "seq": 8,
+   "time_ms": 77147,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "plan: heap free 95112, largest block 65524"
+  },
+  {
+   "seq": 9,
+   "time_ms": 80939,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "view: heap free 93200, largest block 65524"
+  },
+  {
+   "seq": 10,
+   "time_ms": 80941,
+   "level": "debug",
+   "tag": "app",
+   "message": "The view behind the lines is made 112 px wide (free heap 93200, largest block 65524)"
+  },
+  {
+   "seq": 11,
+   "time_ms": 81221,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "done: heap free 84492, largest block 65524"
+  },
+  {
+   "seq": 12,
+   "time_ms": 81663,
+   "level": "info",
+   "tag": "app",
+   "message": "Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 280 ms, path 10186 ms)"
+  },
+  {
+   "seq": 13,
+   "time_ms": 86031,
+   "level": "info",
+   "tag": "app",
+   "message": "Control taken by touchscreen"
+  },
+  {
+   "seq": 14,
+   "time_ms": 86032,
+   "level": "info",
+   "tag": "app",
+   "message": "Drawing origin set"
+  },
+  {
+   "seq": 15,
+   "time_ms": 90088,
+   "level": "info",
+   "tag": "storage",
+   "message": "Saved job job-0052 (11761 points, 24.1 KB)"
+  },
+  {
+   "seq": 16,
+   "time_ms": 90383,
+   "level": "info",
+   "tag": "app",
+   "message": "Job 'Cat' saved"
+  },
+  {
+   "seq": 17,
+   "time_ms": 90830,
+   "level": "info",
+   "tag": "app",
+   "message": "Drawing 'Cat' started"
+  },
+  {
+   "seq": 18,
+   "time_ms": 1448609,
+   "level": "info",
+   "tag": "app",
+   "message": "Drawing 'Cat' completed"
+  },
+  {
+   "seq": 19,
+   "time_ms": 7010863,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "strokes: heap free 91648, largest block 65524"
+  },
+  {
+   "seq": 20,
+   "time_ms": 7015382,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "plan: heap free 95168, largest block 65524"
+  },
+  {
+   "seq": 21,
+   "time_ms": 7018358,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "view: heap free 93256, largest block 65524"
+  },
+  {
+   "seq": 22,
+   "time_ms": 7018360,
+   "level": "debug",
+   "tag": "app",
+   "message": "The view behind the lines is made 112 px wide (free heap 93256, largest block 65524)"
+  },
+  {
+   "seq": 23,
+   "time_ms": 7018645,
+   "level": "debug",
+   "tag": "pipeline",
+   "message": "done: heap free 84548, largest block 65524"
+  },
+  {
+   "seq": 24,
+   "time_ms": 7019115,
+   "level": "info",
+   "tag": "app",
+   "message": "Prepared path: 10740 movements, 66750 units, est. 25m 21s (convert 285 ms, path 7496 ms)"
+  },
+  {
+   "seq": 25,
+   "time_ms": 7050532,
+   "level": "info",
+   "tag": "storage",
+   "message": "Saved job job-0053 (10741 points, 22.1 KB)"
+  },
+  {
+   "seq": 26,
+   "time_ms": 7050754,
+   "level": "info",
+   "tag": "app",
+   "message": "Job 'Elephant' saved"
+  },
+  {
+   "seq": 27,
+   "time_ms": 7051024,
+   "level": "info",
+   "tag": "app",
+   "message": "Drawing 'Elephant' started"
+  },
+  {
+   "seq": 28,
+   "time_ms": 8559029,
+   "level": "info",
+   "tag": "app",
+   "message": "Drawing 'Elephant' completed"
+  }
+ ]
+}
+--- GET /status
+200 {
+ "revision": 29,
+ "device": {
+  "name": "Sketch-O-Tron",
+  "version": "1.0.0",
+  "hardware": "ESP32-2432S028R (ILI9341), 4 MB flash"
+ },
+ "job": {
+  "state": "completed",
+  "id": "job-0053",
+  "name": "Elephant",
+  "artwork_id": "art-0011",
+  "width": 559,
+  "height": 388,
+  "movements": 10740,
+  "estimated_seconds": 1521.23,
+  "algorithm": "vector",
+  "style": "outline",
+  "quality": 1,
+  "progress": {
+   "percent": 100,
+   "done": 10740,
+   "total": 10740,
+   "elapsed_seconds": 0,
+   "remaining_seconds": 0,
+   "speed": 0
+  },
+  "can_start": false,
+  "blocker": "The job is completed; prepare it again"
+ },
+ "position": {
+  "valid": true,
+  "origin_set": true,
+  "reason": "",
+  "source": "set",
+  "physical": {
+   "x": 632,
+   "y": -1264
+  },
+  "logical": {
+   "x": 316,
+   "y": 158
+  },
+  "at_origin": false,
+  "travel": {
+   "min_x": 0,
+   "max_x": 559,
+   "min_y": 0,
+   "max_y": 388
+  }
+ },
+ "motion": {
+  "state": "idle",
+  "driver": "A4988 via MCP23017",
+  "simulated": false,
+  "available": true,
+  "fault": "",
+  "calibrated": true
+ },
+ "machine": {
+  "name": "V3 hardware (A4988 via MCP23017)",
+  "draw_width": 559,
+  "draw_height": 388
+ },
+ "workspace": {
+  "artwork_id": "art-0011",
+  "has_conversion": true,
+  "has_path": true,
+  "revision": 6,
+  "processing": false,
+  "percent": 100
+ },
+ "network": {
+  "supported": true,
+  "active": false,
+  "ssid": "",
+  "address": "",
+  "clients": 0,
+  "secured": false,
+  "page": false
+ },
+ "storage": {
+  "total": 31941722112,
+  "used": 23363584,
+  "free": 31918358528,
+  "artworks": 32,
+  "jobs": 20,
+  "medium": "card"
+ },
+ "control": {
+  "owner": "touch",
+  "yours": false
+ },
+ "power": {
+  "available": false
+ },
+ "notice": {
+  "seq": 7,
+  "level": "info",
+  "text": "Drawing 'Elephant' completed"
+ }
+}
+--- cmd libs
+libraries all | "sot-libraries: fat-sector fat-cache bt lwip-windows sockets timer-stack event-stack;" | FAT sector 512, buffer in every open file no, Bluetooth off, TCP send buffer 2920 and window 2920, sockets 4, esp_timer stack 3584, event stack 1024
+--- cmd web
+web: page wanted 0, listening 0 (asked now: 0) | starts 0, tries 0, failed 0, starts after dropping closed connections 0 (dropped 0), listener lost 0
+--- cmd tasks
+task IDLE0            prio  0 core  0 stack never used 460
+--- cmd diag
+{"firmware_version":"1.0.0","hardware_profile":"ESP32-2432S028R (ILI9341), 4 MB flash","uptime_ms":80322264,"memory":{"available":true,"free_heap":105192,"min_free_heap":56248,"largest_block":77812},"storage":{"total":31941722112,"used":23363584,"free":31918358528,"artworks":32,"jobs":20,"kind":"microSD (FAT)","medium":"card","internal_kind":"LittleFS"},"wifi":{"supported":true,"active":false,"ssid":"","address":"","clients":0,"page":false},"active_job":"job-0053","job_state":"completed","position_valid":true,"position_reason":"","position_source":"set","position_saved":"idle","position_writes":8,"motion":{"state":"idle","driver":"A4988 via MCP23017","driver_state":"disabled","steps_executed":436052,"queue_depth":0,"queue_capacity":32,"queue_low_water":26,"queue_runs":3,"queue_near_underruns":0,"fault":""},"runtime":{"available":true,"internal":{"free_heap":166080,"min_free_heap":112704,"largest_block":77812},"failed_allocations":0,"last_failed_size":0,"failed_allocations_by_size":{"under_256":0,"under_1k":0,"under_4k":0,"under_16k":0,"16k_and_more":0},"failed_allocation_log":[],"tasks":[{"name":"sot-step","priority":5,"core":1,"stack_free_min":2480},{"name":"sot-motion","priority":3,"core":1,"stack_free_min":3084},{"name":"loopTask","priority":1,"core":1,"stack_free_min":10952},{"name":"IDLE0","priority":0,"core":0,"stack_free_min":460},{"name":"IDLE1","priority":0,"core":1,"stack_free_min":612},{"name":"esp_timer","priority":22,"core":0,"stack_free_min":3608},{"name":"Tmr Svc","priority":1,"core":null,"stack_free_min":3660},{"name":"ipc1","priority":24,"core":1,"stack_free_min":1492},{"name":"ipc0","priority":24,"core":0,"stack_free_min":1500}],"process_task":{"runs":2,"stack_free_min":5876},"conversion_stages":[{"stage":"strokes","min_free_heap":80560,"largest_block_at_end":65524},{"stage":"plan","min_free_heap":81308,"largest_block_at_end":65524},{"stage":"view","min_free_heap":56248,"largest_block_at_end":65524},{"stage":"done","min_free_heap":84336,"largest_block_at_end":65524},{"stage":"strokes","min_free_heap":80636,"largest_block_at_end":65524},{"stage":"plan","min_free_heap":81364,"largest_block_at_end":65524},{"stage":"view","min_free_heap":56312,"largest_block_at_end":65524},{"stage":"done","min_free_heap":84396,"largest_block_at_end":65524}]},"error_count":0,"warning_count":0,"settings_problem":"","storage_problems":[],"log_left_out":0,"log":[{"seq":1,"time_ms":837,"level":"info","tag":"app","message":"Sketch-O-Tron 1.0.0 starting on ESP32-2432S028R (ILI9341), 4 MB flash"},{"seq":2,"time_ms":4307,"level":"info","tag":"app","message":"Artwork and jobs are on the memory card (microSD (FAT))"},{"seq":3,"time_ms":4470,"level":"info","tag":"gallery","message":"Gallery: 39 pictures in 10 categories"},{"seq":4,"time_ms":6613,"level":"info","tag":"motion","message":"Motion initialized (driver: A4988 via MCP23017)"},{"seq":5,"time_ms":6643,"level":"info","tag":"position","message":"Position not restored: The machine was switched off or restarted while it was moving; set a new drawing origin"},{"seq":6,"time_ms":6655,"level":"info","tag":"app","message":"Ready: 32 artwork(s), 19 job(s)"},{"seq":7,"time_ms":70755,"level":"debug","tag":"pipeline","message":"strokes: heap free 91572, largest block 65524"},{"seq":8,"time_ms":77147,"level":"debug","tag":"pipeline","message":"plan: heap free 95112, largest block 65524"},{"seq":9,"time_ms":80939,"level":"debug","tag":"pipeline","message":"view: heap free 93200, largest block 65524"},{"seq":10,"time_ms":80941,"level":"debug","tag":"app","message":"The view behind the lines is made 112 px wide (free heap 93200, largest block 65524)"},{"seq":11,"time_ms":81221,"level":"debug","tag":"pipeline","message":"done: heap free 84492, largest block 65524"},{"seq":12,"time_ms":81663,"level":"info","tag":"app","message":"Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 280 ms, path 10186 ms)"},{"seq":13,"time_ms":86031,"level":"info","tag":"app","message":"Control taken by touchscreen"},{"seq":14,"time_ms":86032,"level":"info","tag":"app","message":"Drawing origin set"},{"seq":15,"time_ms":90088,"level":"info","tag":"storage","message":"Saved job job-0052 (11761 points, 24.1 KB)"},{"seq":16,"time_ms":90383,"level":"info","tag":"app","message":"Job 'Cat' saved"},{"seq":17,"time_ms":90830,"level":"info","tag":"app","message":"Drawing 'Cat' started"},{"seq":18,"time_ms":1448609,"level":"info","tag":"app","message":"Drawing 'Cat' completed"},{"seq":19,"time_ms":7010863,"level":"debug","tag":"pipeline","message":"strokes: heap free 91648, largest block 65524"},{"seq":20,"time_ms":7015382,"level":"debug","tag":"pipeline","message":"plan: heap free 95168, largest block 65524"},{"seq":21,"time_ms":7018358,"level":"debug","tag":"pipeline","message":"view: heap free 93256, largest block 65524"},{"seq":22,"time_ms":7018360,"level":"debug","tag":"app","message":"The view behind the lines is made 112 px wide (free heap 93256, largest block 65524)"},{"seq":23,"time_ms":7018645,"level":"debug","tag":"pipeline","message":"done: heap free 84548, largest block 65524"},{"seq":24,"time_ms":7019115,"level":"info","tag":"app","message":"Prepared path: 10740 movements, 66750 units, est. 25m 21s (convert 285 ms, path 7496 ms)"},{"seq":25,"time_ms":7050532,"level":"info","tag":"storage","message":"Saved job job-0053 (10741 points, 22.1 KB)"},{"seq":26,"time_ms":7050754,"level":"info","tag":"app","message":"Job 'Elephant' saved"},{"seq":27,"time_ms":7051024,"level":"info","tag":"app","message":"Drawing 'Elephant' started"},{"seq":28,"time_ms":8559029,"level":"info","tag":"app","message":"Drawing 'Elephant' completed"}]}

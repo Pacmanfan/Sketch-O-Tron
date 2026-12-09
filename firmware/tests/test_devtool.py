@@ -433,7 +433,7 @@ class Libraries(DevtoolCase):
     def test_the_accepted_set_comes_from_the_repositorys_file(self):
         accepted, problem = devtool.accepted_libraries()
         self.assertIsNone(problem)
-        self.assertEqual(accepted, "stock")              # ADR-000225: until the owner has accepted a set
+        self.assertEqual(accepted, "all")                # ADR-000225: the set the owner accepted on 2026-12-08
         accepted, problem = devtool.accepted_libraries(os.path.join(HERE, "no-such-file.txt"))
         self.assertIsNone(accepted)
         self.assertIn("cannot be read", problem)
@@ -444,8 +444,11 @@ class Libraries(DevtoolCase):
         self.assertEqual(code, 0, out)
         self.assertIn("ready: Sketch-O-Tron", out)
         self.assertTrue(out.rstrip().splitlines()[-1].startswith("WARNING: this firmware does not name its libraries"), out)
-        for name, expect in (("stock", "libraries: `stock`, as the device's firmware is to have"),
-                             ("all", "WARNING: this board runs a firmware built with the libraries `all`")):
+        # the repository's file names `all` (the owner's decision of 2026-12-08): a board
+        # with the shipped libraries, as after `pio run -t upload`, is the one warned about
+        for name, expect in (("all", "libraries: `all`, as the device's firmware is to have"),
+                             ("stock", "WARNING: this board runs a firmware built with the libraries `stock`; "
+                                       "the device's firmware is to have `all`")):
             text = BOOT_TEXT.replace(b"ready: Sketch-O-Tron", (self.READY + ", libraries " + name).encode())
             with mock.patch(__name__ + ".BOOT_TEXT", text):
                 self.rig(status("completed"))

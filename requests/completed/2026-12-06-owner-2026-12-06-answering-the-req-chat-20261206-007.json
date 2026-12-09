@@ -7,7 +7,7 @@
   "created_utc": "2026-12-06T23:54:18+00:00",
   "id_date": "2026-12-06",
   "timezone": "EST (UTC-05:00)",
-  "status": "needs-review",
+  "status": "completed",
   "original_text": "Owner, 2026-12-06, answering the coordinator's question about the memory audit's largest open proposal (docs/audits/memory-pipeline-audit.md section 16.8, REQ-CHAT-20261205-018). Question: 'The memory audit's biggest remaining idea is rebuilding the ESP32 framework libraries with our own settings. Estimated gain: the card mount drops from 22.8 KB to about 3 KB, plus about 4.5 KB with Bluetooth off. Cost: every library is rebuilt (long first build, needs network), and a wrong setting can break Wi-Fi or the card. Memory is currently holding (0 failed allocations). Do it?' Options offered: 'Defer (Recommended)', 'Do it now' (a new ticket: an agent sets it up and the coordinator measures it on the board; expect several flash-and-test rounds and some risk to Wi-Fi and card stability), 'Drop it'. The owner chose: 'Do it now'. Add a project sdkconfig for the firmware build (pioarduino custom_sdkconfig) with the items of section 16.8: FAT with 512-byte sectors and no per-file cache, Bluetooth off, smaller lwIP windows, fewer sockets, the esp_timer and event task stacks sized to their measured use; with an ADR; each item measured on the board by the coordinator before it is kept.",
   "file": "requests/inbox/2026-12-06-owner-2026-12-06-answering-the-req-chat-20261206-007.md",
   "attachments": [],
@@ -129,15 +129,34 @@
   "commits": [],
   "resolution": {
     "from": "processing",
-    "to": "needs-review",
-    "at": "2026-12-07T05:31:15.377187+00:00",
-    "by": "agent-dev-20261206185613-2a7eae",
-    "reason": "Item 5 of ADR-000225 is decided by the owner (option A) and its three additions are built and verified on the host (VER-000144). Still open, and not this session's to do: one drawing on the candidate with the owner at the machine, then the owner's choice of the items; that choice is recorded by changing firmware/device_libraries.txt from stock, with SOT-STO-003 and AGENTS.md Deployment. Not verified on a board: sdk_build.py upload (busy check, write, ready: naming the libraries) and devtool.py boot's comparison line."
+    "to": "completed",
+    "at": "2026-12-09T03:09:42.126752+00:00",
+    "by": "agent-dev-20261208201500-fe188f",
+    "gates": [
+      {
+        "work": "WORK-000128",
+        "at": "2026-12-09T03:09:30.833845+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "07287dd78c042904b423fe39b4e03ef50784decf939e501f8c8560ca2346c590",
+        "test_runs": [
+          "20261206T200248-3551138",
+          "20261206T213042-4029370",
+          "20261206T213454-4043055",
+          "20261207T002717-1132870",
+          "20261208T220804-3578509"
+        ]
+      }
+    ]
   },
   "follow_ups": [
     {
       "timestamp": "2026-12-07T03:56:20.829948+00:00",
       "text": "OWNER DECISION 2026-12-06 (chat, verbatim, answering the coordinator's item '4. Library rebuild: one drawing on the candidate with you there, then your choice of how to adopt it. I recommend the separate build tool with a guard against flashing the wrong libraries'): '4 - library rebuild - go with your suggestions'. So the owner chooses ADR-000225 item 5 option A (the device's firmware is built through firmware/sdk_build.py; nothing in the repository's own build moves), with the three additions proposed there: the firmware names its library configuration in the ready: line and devtool.py boot warns on a mismatch; an upload command in the tool; the partition size check on the tool's image. Which items are kept was not decided separately: the coordinator's suggestion was all seven if the drawing is clean, the image without fat-cache if the drawing stutters. Still required before the candidate becomes the device's firmware: one drawing on it with the owner present, with /diagnostics motion queue figures read afterwards. The additions can be built before that.",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-09T02:46:13.895428+00:00",
+      "text": "OWNER DECISION 2026-12-08 (chat, verbatim: \"adopt\"), answering the coordinator's question \"should the rebuilt libraries become the device's official firmware (REQ-CHAT-20261206-007)? ... I recommend adopting it. Say 'adopt' and I'll record it.\" Before it the owner had said, the same day: \"phone tests went well.\" So the set `all` (the seven items of firmware/sdk_build.py) is the device's: firmware/device_libraries.txt names it (ADR-000225, items 4 and 5). What the coordinator told the owner with the question: the board runs the rebuilt set now, so the owner's phone tests most likely ran on it (an inference, no log); on the shipped set two of seven pictures still ended for want of memory with a browser joined; the rebuilt set starts with about 31 KB more free heap; the scripted phone sessions of the last three fixes were run on the shipped set only. The drawing on the candidate that ADR-000225 asks for: the owner's own drawing of Elephant on the board with the libraries `all` (job-0053, 10,740 movements, completed; read afterwards on 2026-12-08 20:13: motion queue lowest 26 of 32, near-underruns 0, uptime 22.3 h, failed allocations 0). The owner was not asked how that drawing looked. Not part of this request: AGENTS.md \"Deployment\" is a protected artifact and changes only through a PROCESS-CHANGE request.",
       "attachments": []
     }
   ]

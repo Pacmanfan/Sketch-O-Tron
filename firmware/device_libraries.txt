@@ -1,5 +1,5 @@
 # Sketch-O-Tron - the ESP-IDF libraries the device's firmware is built with
-# (ADR-000225, item 5: the owner's decision of 2026-12-06).
+# (ADR-000225, items 4 and 5).
 #
 # One name:
 #   stock    the libraries the Arduino framework ships (`pio run`), or
@@ -11,7 +11,9 @@
 # this file and warns when a board runs something else; `firmware/sdk_build.py
 # build --items accepted` builds this set and `sdk_build.py upload` writes it.
 #
-# It is `stock` until the owner has seen one drawing on the candidate and
-# accepted a set. Changing this line is that decision's record: it is made
-# through a request, with the board's figures (ADR-000225, items 4 and 5).
-stock
+# `all` since 2026-12-08: the owner's decision ("adopt", REQ-CHAT-20261206-007)
+# after the owner's own drawing and phone tests on the board with this set.
+# It was `stock` before. Changing this line is such a decision's record: it is
+# made through a request, with the board's figures (ADR-000225, items 4 and 5),
+# and `firmware/tests/test_sdk_build.py` holds the name.
+all

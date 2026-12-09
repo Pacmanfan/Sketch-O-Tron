@@ -1,6 +1,6 @@
 # ADR-000225: The firmware with a project sdkconfig is a candidate, built apart from the repository and from the shared PlatformIO directory; an item is adopted only on the board's figures
 
-**Status:** ACCEPTED (the way the candidate is built and judged). No item is adopted. Item 5, how an accepted configuration becomes the device's build, is DECIDED by the owner on 2026-12-06: option A (the device's firmware through `firmware/sdk_build.py`) with its three additions, which are built; the candidate becomes the device's firmware only after one drawing on it with the owner present, and until then `firmware/device_libraries.txt` says `stock`
+**Status:** ACCEPTED (the way the candidate is built and judged). **ADOPTED 2026-12-08: the set of all seven items (`all`) is the device's firmware, by the owner's decision ("Adoption", below); `firmware/device_libraries.txt` names it.** Until that day no item was adopted. Item 5, how an accepted configuration becomes the device's build, is DECIDED by the owner on 2026-12-06: option A (the device's firmware through `firmware/sdk_build.py`) with its three additions, which are built; the candidate was to become the device's firmware only after one drawing on it with the owner present, and until then `firmware/device_libraries.txt` said `stock`
 **Date:** 2026-12-06
 **Type:** architecture (firmware build, framework configuration)
 **Requirements:** `docs/requirements/sketch_o_tron.md` SOT-STO-003 (not changed: the default firmware is built as before)
@@ -103,7 +103,9 @@
    rebuild changes by itself (below) is then seen apart from the items.
 4. **An item is adopted only on the board's figures.** The coordinator
    flashes a candidate image, runs the checks of
-   `docs/BUILD_AND_TEST.md` ("Candidate build with a project sdkconfig")
+   `docs/BUILD_AND_TEST.md` ("The device's firmware: libraries built with a
+   project sdkconfig"; "Candidate build with a project sdkconfig" until
+   2026-12-08)
    and compares with the stock image of the same commit. An item is kept
    when its gain shows and nothing is lost: the access point, a phone's
    upload, the card and a drawing. Until that is recorded here, **the
@@ -233,6 +235,70 @@ SOT-STO-003 and the audit's figures change with the build, `AGENTS.md`
 request, and after every platform or framework update the candidate is
 built and measured again, because the settings rest on ESP-IDF 5.5.6's.
 
+## Adoption: all seven items are the device's firmware (the owner, 2026-12-08)
+
+**The decision.** Asked on 2026-12-08 "should the rebuilt libraries become
+the device's official firmware (REQ-CHAT-20261206-007)?", with the
+coordinator's recommendation to adopt, the owner answered: "adopt". The set
+is `all`, the seven items of item 3. `firmware/device_libraries.txt` names
+it, and the tools' tests hold the name
+(`test_the_devices_libraries_are_the_set_the_owner_accepted`,
+`test_the_accepted_set_comes_from_the_repositorys_file`,
+`test_boot_ends_with_the_line`).
+
+**What it rests on** (items 4 and 5 asked for the board's figures and one
+drawing with the owner):
+
+* *The drawing.* The owner's own drawing of Elephant on the board, with the
+  firmware of REQ-CHAT-20261206-014's last code built with `all` (2,223,360
+  bytes, sha256 e7822196..., written on 2026-12-07): job-0053, 10,741
+  points, completed. Read from the board afterwards (2026-12-08, 22.3 h
+  after its start; the evidence of WORK-000128 of 2026-12-08): the motion
+  queue never below 26 of 32, no near-underrun, no failed allocation, lowest free heap since the
+  start 56,248 bytes. The owner was not asked how the drawing looked and
+  was told so with the question; the coordinator's alternative for a
+  stuttering drawing (the set without `fat-cache`) was not called for by
+  those figures.
+* *A phone.* The owner, 2026-12-08: "phone tests went well." There is no
+  log of that session; that it ran on this image is an inference from what
+  the board held (read back byte for byte the same day).
+* *The figures.* §16.10 of `docs/audits/memory-pipeline-audit.md` (one
+  round beside the ordinary firmware); five fresh starts and ten
+  conversions with the access point on, on 2026-12-08, for
+  REQ-CHAT-20261206-013 (`docs/PERFORMANCE.md`): no restart, nothing
+  refused, about 31 KB more of the heap free at `ready:` than with the
+  shipped libraries (166 KB against 135 KB).
+
+**Not done, and said to the owner before the decision:** the scripted phone
+sessions of REQ-CHAT-20261206-014's third to fifth part were run with the
+shipped libraries only; the items were not judged one by one on the board
+(§16.10's table), they are kept as the set that was measured; no soak run.
+
+**What changes.**
+
+* `firmware/device_libraries.txt`: `all`. The device's firmware is built
+  with `python3 firmware/sdk_build.py build --items accepted` and written
+  with `python3 firmware/sdk_build.py upload` (the application at 0x10000
+  only, after `devtool.py busy`).
+* `firmware/devtool.py boot` now warns on a board with the *shipped*
+  libraries, which is what `pio run -t upload` writes.
+* `pio run`, `platformio.ini` and the default environment do not change:
+  they build the shipped libraries and stay the build check of every change
+  (`sot_firmware`). `custom_sdkconfig` still never goes into the
+  repository's `platformio.ini`, for the reasons of the Context.
+* SOT-STO-003 names the set. Figures in the documents that were measured
+  "with the shipped libraries" stay as they are: they describe a board
+  written by `pio run -t upload`, and the firmware of before 2026-12-08.
+* `AGENTS.md`, "Deployment", still describes `pio run -t upload` as the
+  deliverable. It is a protected artifact: its wording is proposed in
+  REQ-AUTO-20261208-002 for the owner's review and is not changed here.
+
+**Consequences.** The device's firmware needs `build/sdk` (the private
+PlatformIO copy, about 5 GB at first, 6.6 GB on 2026-12-08, and the network
+for its first build). A change of the set is again the owner's decision
+through a request. The board itself was not written to for this record: it
+runs the image above, whose code is older than the repository's head.
+
 ## What the rebuild changes beside the items
 
 Found by comparing the generated `sdkconfig` with the framework's, and the
@@ -336,6 +402,7 @@ One thing had to be handled for the rebuild to compile at all:
 * The definition `_MAX_SS=512` rests on Arduino core 3.3.13's source. A
   core update may make it unnecessary or wrong; the tool's report and the
   board's `sd` command (the card's size and use) show it.
-* No behaviour of the device changes with this record. When an item is
-  adopted, SOT-STO-003 and the audit's figures are updated in the same
-  change as the build.
+* No behaviour of the device changed with this record as written on
+  2026-12-06. When an item is adopted, SOT-STO-003 and the audit's figures
+  are updated in the same change as the build: done on 2026-12-08
+  ("Adoption").
