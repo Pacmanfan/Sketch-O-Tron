@@ -526,6 +526,24 @@ pixels (4-neighbours preferred) in both directions from a seed; a branch starts 
 `contour_min_length` pixels are dropped, the rest are simplified with a tolerance of `contour_simplify / 10` pixels.
 The set is unordered: the planner chooses order and direction, and joins the chains with visible lines.
 
+The minimum length and the simplification are the chain's, whatever the working memory (REQ-CHAT-20261206-018). A
+chain of at most as many points as one stroke may hold (`workBudget / 96`, 64..4096; without a limit every chain) is
+held as a stroke, filtered and simplified. A longer one is never held as points: every traced pixel of the mask's
+working copy keeps the step to the next pixel of its chain, so the chain is gone over there, from its first pixel:
+its length is summed for the minimum length, and the simplification marks the points it keeps in the same copy,
+comparing the same distances in the same order as for a chain held in memory. The line is then stored in strokes of
+at most that many points, each beginning on the point the one before ended on. Put end to end, those strokes are
+point for point the stroke stored without a limit: no piece is dropped, no point moved, none added. What depends on
+the working memory is only the number of strokes a line comes in, and through it the planner's part (section 8),
+which takes the strokes as they come: the end of a piece is the end of a stroke (a node of the route), what the
+planner draws is simplified record by record (stroke by stroke without a route), and the pieces may be drawn in
+another order and direction. The path of an outline drawing is therefore not promised to be the same at every
+working memory; the lines it follows are. Going over a long chain costs time instead of memory: on the
+host about twice the tracing of the same chain held in memory (0.8 ms against 0.4 ms for one chain of 4,600 pixels,
+where simplifying it piece by piece took 0.1 ms; on the nine regression pictures 0.6 to 1.9 times the time before,
+3.2 times in one case; not measured on the board); `generateStrokes()` passes its `Progress`, which is asked every
+4,096 steps, so the platform's other tasks run meanwhile and the conversion can be cancelled.
+
 **Crosshatch.** Up to four layers of parallel lines at `hatch_angle` plus 0, 90, 45 and 135 degrees. With
 `balance = 2 * (1 - hatch_tone/100)`, layer `k` (1-based) of `L` draws where darkness exceeds
 `clamp(k / (L + 1) * balance, 0.05, 0.95)`, so darker areas receive more layers. With adaptive hatching the line step
@@ -534,12 +552,21 @@ pixel with bilinear interpolation; each dark run becomes a two-point segment, ru
 Lines alternate direction (serpentine) and the set is ordered. Every gap between segments, lines and layers is crossed
 by a visible join.
 
-**Sketch.** When `outline_density > 0`, outlines are traced as in Outline and each stroke is repeated `sketch_passes`
+**Sketch.** When `outline_density > 0`, outlines are traced as in Outline and each line is repeated `sketch_passes`
 times with random displacement of up to `sketch_irregularity/100 * 1.6` pixels per coordinate (segments longer than 6
 pixels get intermediate points; every second pass runs backward). The outlines form an unordered set. When
-`shading_density > 0` a second, ordered set follows: one hatch layer at a fixed 50 degrees, spacing
-`clamp(14 - shading_density / 10, 3, 14)`, tone balance 35 %, roughened once. The random displacement is seeded from
-`seed`, the stroke index and the pass. With both densities at 0 there is nothing to draw and planning fails.
+`shading_density > 0` a second set follows, unordered too (the planner routes it over its own ink, section 8): one
+hatch layer at a fixed 50 degrees, spacing `clamp(14 - shading_density / 10, 3, 14)`, tone balance 35 %, roughened
+once. The random displacement is seeded from `seed`, the number of the line and the pass. A line is a stroke together
+with the strokes that continue it, each beginning on the point the one before ended on (the pieces of a long outline;
+no two chains share a point, and no two hatch lines): every pass goes on in its random sequence where the piece
+before left it, from the displaced point it had reached. An outline in pieces is so displaced exactly as it would be
+whole, and the lines after it keep their displacements (REQ-CHAT-20261206-018; before, the stroke index seeded it,
+so one outline more in pieces changed every stroke after it). A roughened line of more points than one stroke may
+hold (`workBudget / 96`, 64..4096) is stored in pieces that share their end points. The line segments Sketch draws
+are therefore the same, coordinate for coordinate, at every working memory; the strokes they are divided into are
+not (a piece of pass 2 is stored after the same piece of pass 1, not after the whole of pass 1). With both densities
+at 0 there is nothing to draw and planning fails.
 
 **Outline + shading.** When `outline_density > 0`, traced outlines (unordered set), then, when `shading_density > 0`,
 a crosshatch with the hatch parameters and a spacing of `clamp(hatch_spacing * (150 - shading_density) / 100, 2, 24)`.
@@ -815,8 +842,13 @@ Coordinates are integers in 1/8 working pixel: a point is rounded to the nearest
 bytes a point instead of eight. A record head (count, first, last) is read without its points, so the planner can
 index a set it reorders and fetch one stroke at a time. A store that is damaged or cut short is reported as
 unreadable (`IoError`), and `verify()` checks the structure and the checksum. Outline chains are filtered, simplified and stored one at a time; a
-chain longer than `workBudget / 96` points (64..4096) is stored in pieces that share their end points, so no single
-stroke outgrows the working memory. The planner reads an ordered set in sequence. For a set it may reorder (outline,
+line of more than `workBudget / 96` points (64..4096) is stored in pieces that share their end points, so no single
+stroke outgrows the working memory. The pieces put end to end are, point for point, the stroke stored without a
+limit: the minimum length and the simplification are decided for the whole chain, which, when it is too long to
+hold, is gone over in the mask's working copy instead of being copied (section 7, Outline; tracing one chain of 4,608
+pixels in strokes of 64 points takes 1.3 KB beside that copy on the host, where tracing it without a limit takes
+108 KB; test `memory_an_outline_of_any_length_is_simplified_whole_without_being_held_in_memory`). Sketch's roughened lines are
+stored in pieces the same way, and are the same line segments whatever pieces they come in. The planner reads an ordered set in sequence. For a set it may reorder (outline,
 the roughened edges of a sketch) it reads only the record heads into an index and applies the greedy nearest-end
 order to at most `workBudget / 48` strokes at a time (`PlanOptions::orderBatch`, at least 32), batch after batch in
 the order the style produced them; the points of one stroke are fetched when it is drawn. Without a working-memory
@@ -859,7 +891,13 @@ regression suite) gets the capped width without a message.
 
 No reduction is applied without a report. What the working memory changes without a note is only how the work is
 divided (bands of a connected path, batches of strokes, outline chains in pieces): the same marks and lines are
-drawn, with somewhat longer joins between the pieces.
+drawn, with somewhat longer joins between the pieces. For an outline that is exact (REQ-CHAT-20261206-018): the
+strokes of Outline, Sketch and Outline + shading at any working memory are the lines of unlimited memory, point for
+point for the outlines and segment for segment for Sketch's roughened lines; only the number of strokes a line comes
+in differs (tests `memory_long_outlines_are_split_and_lose_nothing`,
+`memory_outlines_are_the_same_lines_at_every_working_memory_in_more_or_fewer_strokes`,
+`memory_sketch_draws_the_same_segments_whether_or_not_an_outline_came_in_pieces`). The path the planner makes of
+them is not promised to be the same: it takes the strokes as they come (section 7, Outline).
 
 Measurements of this build on one ESP32-2432S028R board (full tables in `docs/PERFORMANCE.md`):
 

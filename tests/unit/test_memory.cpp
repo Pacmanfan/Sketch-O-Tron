@@ -1,5 +1,6 @@
 // Memory behaviour of the conversion pipeline with the device's limits.
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -487,27 +488,317 @@ TEST(memory_connected_path_in_bands_visits_every_mark_once) {
     }
 }
 
+namespace {
+const size_t kNoLimit = static_cast<size_t>(-1);
+
+// The strokes of a set, from its store or its vector.
+std::vector<Stroke> strokesOf(const StrokeSet& set) {
+    if (!set.store) return set.strokes;
+    std::vector<Stroke> v;
+    StrokeStore::Reader r;
+    if (!set.store->open(r).ok()) return v;
+    Stroke s;
+    while (r.next(s)) v.push_back(s);
+    return v;
+}
+
+// The lines of a set: every stroke with the strokes that continue it, each
+// beginning on the point the one before ended on, put end to end.
+std::vector<Stroke> linesOf(const std::vector<Stroke>& strokes) {
+    std::vector<Stroke> lines;
+    for (const Stroke& s : strokes) {
+        if (s.empty()) continue;
+        if (!lines.empty() && lines.back().back().x == s.front().x && lines.back().back().y == s.front().y)
+            lines.back().insert(lines.back().end(), s.begin() + 1, s.end());
+        else
+            lines.push_back(s);
+    }
+    return lines;
+}
+
+// The same strokes: as many, in the same order, every point bit for bit.
+bool samePoints(const std::vector<Stroke>& a, const std::vector<Stroke>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); i++)
+        if (a[i].size() != b[i].size() || memcmp(a[i].data(), b[i].data(), a[i].size() * sizeof(Pt)) != 0) return false;
+    return true;
+}
+
+// Every line segment of a set, the direction and the order taken out, sorted:
+// what is drawn, whatever strokes it is divided into.
+std::vector<std::array<float, 4>> segmentsOf(const std::vector<Stroke>& strokes) {
+    std::vector<std::array<float, 4>> segs;
+    for (const Stroke& s : strokes)
+        for (size_t i = 1; i < s.size(); i++) {
+            std::array<float, 4> g = {s[i - 1].x, s[i - 1].y, s[i].x, s[i].y};
+            if (g[0] == g[2] && g[1] == g[3]) continue;
+            if (g[0] > g[2] || (g[0] == g[2] && g[1] > g[3])) g = {g[2], g[3], g[0], g[1]};
+            segs.push_back(g);
+        }
+    std::sort(segs.begin(), segs.end());
+    return segs;
+}
+
+size_t longestStroke(const std::vector<Stroke>& strokes) {
+    size_t n = 0;
+    for (const Stroke& s : strokes) n = std::max(n, s.size());
+    return n;
+}
+
+// One chain over the whole image: rows joined at alternate ends.
+GrayImage serpentine(int w, int h, size_t* pixels = nullptr) {
+    GrayImage edges = filledImage(w, h, 255);
+    size_t n = 0;
+    for (int y = 2; y < h - 2; y += 4)
+        for (int x = 2; x < w - 2; x++) { edges.at(x, y) = 0; n++; }
+    for (int y = 2; y < h - 6; y += 8) { edges.at(w - 3, y + 1) = edges.at(w - 3, y + 2) = edges.at(w - 3, y + 3) = 0; n += 3; }
+    for (int y = 6; y < h - 6; y += 8) { edges.at(2, y + 1) = edges.at(2, y + 2) = edges.at(2, y + 3) = 0; n += 3; }
+    if (pixels) *pixels = n;
+    return edges;
+}
+
+// The stroke the working memory allows (generateStrokes()).
+size_t strokeCapOf(size_t work) { return work == kNoLimit ? kNoLimit : clampT<size_t>(work / 96, 64, 4096); }
+}  // namespace
+
+// An outline longer than one stroke may hold is stored in pieces. What is
+// asserted, at every minimum length, simplification and stroke length tried:
+// the pieces put end to end are the strokes traced without a limit, point
+// for point (no piece dropped, no point moved, none added); no stroke is
+// longer than the limit. What is not: how many strokes a line comes in.
 TEST(memory_long_outlines_are_split_and_lose_nothing) {
-    // One spiral-like chain of several thousand pixels.
-    GrayImage edges = filledImage(100, 100, 255);
-    size_t pixels = 0;
-    for (int y = 2; y < 98; y += 4)
-        for (int x = 2; x < 98; x++) { edges.at(x, y) = 0; pixels++; }
-    for (int y = 2; y < 94; y += 8) { edges.at(97, y + 1) = edges.at(97, y + 2) = edges.at(97, y + 3) = 0; pixels += 3; }
-    for (int y = 6; y < 94; y += 8) { edges.at(2, y + 1) = edges.at(2, y + 2) = edges.at(2, y + 3) = 0; pixels += 3; }
-    StrokeSet whole, split;
-    REQUIRE(traceOutlines(edges, true, 0, 2, whole).ok());
-    REQUIRE(traceOutlines(edges, true, 0, 2, split, 64).ok());
-    CHECK_EQ(whole.strokes.size(), static_cast<size_t>(1));
-    CHECK(split.strokes.size() > 20);
-    auto length = [](const StrokeSet& s) {
-        double l = 0;
-        for (const auto& st : s.strokes)
-            for (size_t i = 1; i < st.size(); i++) l += dist(st[i - 1], st[i]);
-        return l;
+    struct Mask {
+        const char* name;
+        GrayImage image;
+        bool edges;
     };
-    CHECK(std::fabs(length(whole) - length(split)) < 1e-3);   // the same line, in pieces
-    for (const auto& st : split.strokes) CHECK(st.size() <= 65);
+    std::vector<Mask> masks;
+    size_t pixels = 0;
+    masks.push_back({"one long chain", serpentine(100, 100, &pixels), true});
+    {
+        GrayImage em;
+        REQUIRE_OK(detectEdges(photoImage(160, 115), 14, 1, em));
+        masks.push_back({"edges of a photograph", em, true});
+        GrayImage disc;
+        REQUIRE_OK(thresholdImage(discImage(160, 120), 128, disc));
+        masks.push_back({"boundary of a disc", disc, false});
+        GrayImage noise = filledImage(120, 90, 255);   // tangled chains, long and short
+        Rng rng(5);
+        for (int y = 0; y < 90; y++)
+            for (int x = 0; x < 120; x++)
+                if (rng.uniform() < 0.33) noise.at(x, y) = 0;
+        masks.push_back({"random marks", noise, true});
+    }
+    // The one chain, as it was always tested: whole it is one stroke of every pixel.
+    {
+        StrokeSet whole, split;
+        REQUIRE(traceOutlines(masks[0].image, true, 0, 2, whole).ok());
+        REQUIRE(traceOutlines(masks[0].image, true, 0, 2, split, 64).ok());
+        CHECK_EQ(whole.strokes.size(), static_cast<size_t>(1));
+        CHECK_EQ(whole.strokes[0].size(), pixels);
+        CHECK(split.strokes.size() > 20);
+    }
+    size_t inPieces = 0, goneOver = 0, compared = 0;
+    for (const Mask& m : masks) {
+        StrokeSet chains;   // every chain as traced: a chain of more points than a stroke holds is gone over in the mask
+        REQUIRE(traceOutlines(m.image, m.edges, 0, 2, chains).ok());
+        const size_t longestChain = longestStroke(chains.strokes);
+        for (int simplify : {0, 3, 8, 20, 50})
+            for (int minLength : {2, 6, 20, 60}) {
+                StrokeSet whole;
+                REQUIRE(traceOutlines(m.image, m.edges, simplify, minLength, whole).ok());
+                CHECK(samePoints(linesOf(whole.strokes), whole.strokes));   // no two chains touch: only pieces continue one another
+                // 64, 125 and 256 points are the strokes of 6,144, 12,000 and 24,576 bytes of working memory; 8 is the least there is.
+                for (size_t cap : {static_cast<size_t>(8), static_cast<size_t>(64), static_cast<size_t>(125), static_cast<size_t>(256)}) {
+                    StrokeSet split;
+                    REQUIRE(traceOutlines(m.image, m.edges, simplify, minLength, split, cap).ok());
+                    compared++;
+                    if (longestChain > cap) goneOver++;
+                    if (split.strokes.size() != whole.strokes.size()) inPieces++;
+                    const bool same = samePoints(linesOf(split.strokes), whole.strokes);
+                    CHECK(same);
+                    if (!same) printf("  %s, simplify %d, minimum length %d, strokes of %zu points: %zu lines against %zu\n", m.name, simplify, minLength, cap,
+                                      linesOf(split.strokes).size(), whole.strokes.size());
+                    CHECK(longestStroke(split.strokes) <= cap);
+                }
+            }
+    }
+    CHECK_EQ(compared, static_cast<size_t>(320));
+    printf("  %zu comparisons: in %zu a chain was longer than a stroke, in %zu a line came in pieces\n", compared, goneOver, inPieces);
+    CHECK(goneOver >= 160);   // the comparison is of chains that really were too long to hold ...
+    CHECK(inPieces >= 80);    // ... and of lines that really came in pieces
+}
+
+// The same through the styles, under the device's limits: Outline (of a
+// Contour and of a Threshold image) and Outline + shading give the same lines
+// at every working memory; only the number of strokes they come in follows
+// it. The hatching of Outline + shading takes no limit at all.
+TEST(memory_outlines_are_the_same_lines_at_every_working_memory_in_more_or_fewer_strokes) {
+    std::vector<GrayImage> pictures;
+    pictures.push_back(photoImage(160, 115));
+    for (const auto& art : sampleArtworks()) pictures.push_back(sampleImage(art));
+    REQUIRE(pictures.size() >= 3);
+    pictures.resize(3);
+    const std::pair<Algorithm, Style> kinds[] = {{Algorithm::Contour, Style::Outline}, {Algorithm::Threshold, Style::Outline}, {Algorithm::Grayscale, Style::OutlineShade}};
+    size_t inPieces = 0;
+    for (const GrayImage& picture : pictures)
+        for (const auto& kind : kinds)
+            for (int minLength : {2, 6, 30})
+                for (int simplify : {0, 8, 25}) {
+                    ConversionSettings s;
+                    s.set(Param::Algorithm, static_cast<int>(kind.first));
+                    s.set(Param::Style, static_cast<int>(kind.second));
+                    s.set(Param::ContourMinLength, minLength);
+                    s.set(Param::ContourSimplify, simplify);
+                    s.set(Param::EdgeThreshold, 12);
+                    std::vector<std::vector<Stroke>> reference;
+                    for (size_t work : {kNoLimit, static_cast<size_t>(48000), static_cast<size_t>(24576), static_cast<size_t>(12000), static_cast<size_t>(6144)}) {
+                        ResourceLimits limits = ResourceLimits::embedded();
+                        limits.workMemoryBytes = work;
+                        GrayImage working;
+                        REQUIRE_OK(prepareWorkingImage(picture, s, 1.4, limits, working));
+                        Converted c;
+                        REQUIRE_OK(convertImage(working, s, limits, c));
+                        std::vector<StrokeSet> sets;
+                        REQUIRE_OK(generateStrokes(c, s, limits, sets));
+                        REQUIRE(!sets.empty());
+                        if (work == kNoLimit) {
+                            for (const StrokeSet& set : sets) reference.push_back(strokesOf(set));
+                            continue;
+                        }
+                        REQUIRE(sets.size() == reference.size());
+                        for (size_t i = 0; i < sets.size(); i++) {
+                            const std::vector<Stroke> strokes = strokesOf(sets[i]);
+                            const bool hatching = kind.second == Style::OutlineShade && i == 1;
+                            if (hatching) {
+                                CHECK(samePoints(strokes, reference[i]));
+                                continue;
+                            }
+                            if (strokes.size() != reference[i].size()) inPieces++;
+                            CHECK(samePoints(linesOf(strokes), reference[i]));
+                            CHECK(longestStroke(strokes) <= strokeCapOf(work));
+                        }
+                    }
+                }
+    printf("  %zu sets came in more strokes than without a limit\n", inPieces);
+    CHECK(inPieces > 10);
+}
+
+// Sketch gives a line its irregularity, not a stroke: the line segments it
+// draws are the same, coordinate for coordinate, whether or not an outline
+// came in pieces and whatever the working memory is. What is not the same is
+// the strokes those segments are divided into (and so the order the planner
+// may draw them in).
+TEST(memory_sketch_draws_the_same_segments_whether_or_not_an_outline_came_in_pieces) {
+    // The styles' own functions: outlines traced whole and in pieces, roughened whole and in pieces.
+    GrayImage em;
+    REQUIRE_OK(detectEdges(photoImage(160, 115), 14, 1, em));
+    const GrayImage masks[] = {serpentine(100, 100), em};
+    for (const GrayImage& mask : masks)
+        for (int passes : {1, 2, 3}) {
+            StrokeSet whole, rough;
+            REQUIRE_OK(traceOutlines(mask, true, 8, 6, whole));
+            REQUIRE_OK(roughenStrokes(whole, passes, 60, 7u, static_cast<float>(mask.width()), static_cast<float>(mask.height()), rough));
+            CHECK_EQ(rough.strokes.size(), whole.strokes.size() * static_cast<size_t>(passes));   // a line is one stroke a pass
+            const auto reference = segmentsOf(rough.strokes);
+            REQUIRE(!reference.empty());
+            for (size_t cap : {static_cast<size_t>(8), static_cast<size_t>(64), static_cast<size_t>(256)}) {
+                StrokeSet split;
+                REQUIRE_OK(traceOutlines(mask, true, 8, 6, split, cap));
+                for (size_t roughCap : {kNoLimit, cap}) {
+                    StrokeSet r;
+                    REQUIRE_OK(roughenStrokes(split, passes, 60, 7u, static_cast<float>(mask.width()), static_cast<float>(mask.height()), r, roughCap));
+                    CHECK(segmentsOf(r.strokes) == reference);
+                    CHECK(longestStroke(r.strokes) <= roughCap);
+                }
+            }
+        }
+    // The Sketch style under the device's limits: outlines and shading, two passes.
+    size_t inPieces = 0;
+    std::vector<GrayImage> pictures;
+    pictures.push_back(photoImage(160, 115));
+    for (const auto& art : sampleArtworks()) pictures.push_back(sampleImage(art));
+    for (const GrayImage& picture : pictures) {
+        ConversionSettings s;
+        s.set(Param::Algorithm, static_cast<int>(Algorithm::Contour));
+        s.set(Param::Style, static_cast<int>(Style::Sketch));
+        s.set(Param::SketchPasses, 2);
+        s.set(Param::ShadingDensity, 30);
+        s.set(Param::EdgeThreshold, 12);
+        std::vector<std::vector<std::array<float, 4>>> reference;
+        std::vector<size_t> referenceStrokes;
+        for (size_t work : {kNoLimit, static_cast<size_t>(24576), static_cast<size_t>(12000), static_cast<size_t>(6144)}) {
+            ResourceLimits limits = ResourceLimits::embedded();
+            limits.workMemoryBytes = work;
+            GrayImage working;
+            REQUIRE_OK(prepareWorkingImage(picture, s, 1.4, limits, working));
+            Converted c;
+            REQUIRE_OK(convertImage(working, s, limits, c));
+            std::vector<StrokeSet> sets;
+            REQUIRE_OK(generateStrokes(c, s, limits, sets));
+            REQUIRE(sets.size() == 2);   // the roughened outlines, the roughened shading
+            for (size_t i = 0; i < sets.size(); i++) {
+                const std::vector<Stroke> strokes = strokesOf(sets[i]);
+                if (work == kNoLimit) {
+                    reference.push_back(segmentsOf(strokes));
+                    referenceStrokes.push_back(strokes.size());
+                    continue;
+                }
+                if (strokes.size() != referenceStrokes[i]) inPieces++;
+                CHECK(segmentsOf(strokes) == reference[i]);
+                CHECK(longestStroke(strokes) <= strokeCapOf(work));
+            }
+        }
+    }
+    printf("  %zu sets came in more strokes than without a limit\n", inPieces);
+    CHECK(inPieces > 0);
+}
+
+// A chain longer than a stroke is filtered and simplified as a whole without
+// ever being held as points: what the tracing takes beside the working copy
+// of the mask does not grow with the chain. (Traced without a limit, the
+// same chain is held whole, several times over.)
+TEST(memory_an_outline_of_any_length_is_simplified_whole_without_being_held_in_memory) {
+    size_t pixels = 0;
+    const GrayImage edges = serpentine(160, 120, &pixels);
+    REQUIRE(pixels > 4000);
+    PosixFileSystem fs(scratchDir("outline-long"));
+    (void)fs.makeDir("/tmp");
+    auto traced = [&](size_t cap, size_t& peak, std::vector<Stroke>& strokes) {
+        StrokeSet set;
+        set.store = std::make_shared<StrokeStore>();
+        set.store->begin(&fs, "/tmp/outline.scratch", ResourceLimits::embedded().strokeMemoryBytes);
+        heapResetPeak();
+        const size_t base = heapLive();
+        const Status st = traceOutlines(edges, true, 8, 6, set, cap);
+        peak = heapPeak() - base;
+        if (!st.ok() || !set.store->finish().ok()) return false;
+        strokes = strokesOf(set);
+        return true;
+    };
+    size_t whole = 0, inPieces = 0;
+    std::vector<Stroke> a, b;
+    REQUIRE(traced(kNoLimit, whole, a));
+    REQUIRE(traced(64, inPieces, b));
+    CHECK(samePoints(linesOf(b), a));
+    CHECK(longestStroke(b) <= 64);
+    if (!heapCountsMalloc()) return;   // the mask's pixels are not counted on this linker
+    // The mask's working copy, the store's buffer (2,048 + 256 bytes) and strokes of at most 64 points.
+    CHECK(inPieces <= edges.size() + 8 * 1024);
+    CHECK(whole >= inPieces + pixels * sizeof(Pt));
+    printf("  tracing one chain of %zu points: %zu bytes beside nothing held whole, %zu bytes without a limit (mask %zu bytes)\n", pixels, inPieces, whole, edges.size());
+}
+
+// The simplification of a long chain takes time instead of memory, and can be cancelled meanwhile.
+TEST(memory_a_long_outline_can_be_cancelled_while_it_is_simplified) {
+    const GrayImage edges = serpentine(160, 120);
+    Progress progress;
+    progress.cancel = true;
+    StrokeSet set;
+    CHECK_CODE(traceOutlines(edges, true, 8, 6, set, 64, &progress), ErrorCode::Cancelled);
+    progress.cancel = false;
+    CHECK_OK(traceOutlines(edges, true, 8, 6, set, 64, &progress));
+    CHECK(!set.strokes.empty());
 }
 
 TEST(memory_stippling_is_the_same_with_the_compact_grid_and_reports_a_reduction) {

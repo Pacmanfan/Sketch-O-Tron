@@ -1,0 +1,129 @@
+{
+  "request_id": "REQ-CHAT-20261206-018",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "LOW",
+  "created": "2026-12-06T23:52:33-05:00",
+  "created_utc": "2026-12-07T04:52:33+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Two outline styles of the full interface do not draw exactly the same line when working memory is short, although docs/IMAGE_PROCESSING.md section 11 says the same marks and lines are drawn with somewhat longer joins. Found on the host under the device limits while checking SOT-IMG-004 (REQ-CHAT-20261206-015, WORK-000134, VER-000142, commit 191dbd4; evidence in evidence/VER-000142/). (1) An outline split into pieces loses its last piece when that piece is shorter than contour_min_length, because traceOutlines() applies the minimum length and the simplification per piece: in one measured case 4.9 of 758.5 pixels of line went missing (styles Outline, Sketch, Outline + shading). The existing case memory_long_outlines_are_split_and_lose_nothing only tests the one setting where nothing is lost. (2) Sketch draws a different wobble when a chain is split: roughenStrokes() seeds each stroke by its number, so one extra piece changes every stroke after it. Neither affects the three looks of the simple mode (Lines, Pattern, Crosshatch). Expected: a split outline is the same line as the unsplit one (minimum length and simplification decided for the whole chain, pieces joined exactly), and the wobble of a stroke does not depend on how many pieces came before it (seed from the strokes own geometry or from the chain). Tests at two working memories that compare the strokes. This is independent of the owners pending decision on SOT-IMG-004 (options A, B, C in WORK-000134): under B and C it is needed, under A it would be documented instead; do not start it before that decision.",
+  "file": "requests/inbox/2026-12-06-two-outline-styles-of-the-full-req-chat-20261206-018.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "844069d2f88107d0b4e53261779d14a897300678e189739d21c7ebed44dd8f31",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "REFACTOR",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests REFACTOR: request statement is framed as refactor: simplification, split into)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "REFACTOR",
+        "where": "head",
+        "phrase": "split into",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(1) An outline split into pieces loses its last piece when that piece is shorter than contour_min_length, because traceOutlines() applies the minimum length and the simplification per piece: in one me"
+      },
+      {
+        "category": "REFACTOR",
+        "where": "head",
+        "phrase": "simplification",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(1) An outline split into pieces loses its last piece when that piece is shorter than contour_min_length, because traceOutlines() applies the minimum length and the simplification per piece: in one me"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "does not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Expected: a split outline is the same line as the unsplit one (minimum length and simplification decided for the whole chain, pieces joined exactly), and the wobble of a stroke does not depend on how "
+      },
+      {
+        "category": "REFACTOR",
+        "where": "head",
+        "phrase": "simplification",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Expected: a split outline is the same line as the unsplit one (minimum length and simplification decided for the whole chain, pieces joined exactly), and the wobble of a stroke does not depend on how "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 3,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 2,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 7,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000141"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T03:41:57.497555+00:00",
+    "by": "agent-dev-20261208220228-f79888",
+    "gates": [
+      {
+        "work": "WORK-000141",
+        "at": "2026-12-09T03:41:48.234555+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "70f09c691f72e6262811f05fdd279e6c7226b82de84f0ad337d99bb14edb668c",
+        "test_runs": [
+          "20261208T223610-3722915"
+        ]
+      }
+    ]
+  }
+}

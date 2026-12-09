@@ -369,6 +369,59 @@ TEST(drawing_outline_traces_shape_boundary) {
     CHECK(filtered.strokes.empty());                            // minimum length filter
 }
 
+// Sketch's irregularity is a line's, seeded by the line's number and the
+// pass: strokes that continue one another (each begins on the point the one
+// before ended on) are roughened as the one line they are, and a line keeps
+// its irregularity whatever pieces the lines before it came in.
+TEST(drawing_sketch_wobble_belongs_to_the_line_not_to_the_strokes_it_comes_in) {
+    const Stroke first = {Pt(5, 5), Pt(30, 6), Pt(31, 40), Pt(60, 41), Pt(61, 70), Pt(90, 72)};
+    const Stroke second = {Pt(10, 80), Pt(50, 85), Pt(95, 60)};
+    StrokeSet whole, pieces;
+    whole.strokes = {first, second};
+    pieces.strokes = {Stroke(first.begin(), first.begin() + 3), Stroke(first.begin() + 2, first.begin() + 5), Stroke(first.begin() + 4, first.end()), second};
+    auto segments = [](const StrokeSet& set) {
+        std::vector<std::vector<float>> segs;
+        for (const Stroke& s : set.strokes)
+            for (size_t i = 1; i < s.size(); i++) {
+                std::vector<float> g = {s[i - 1].x, s[i - 1].y, s[i].x, s[i].y};
+                if (g[0] > g[2] || (g[0] == g[2] && g[1] > g[3])) g = {g[2], g[3], g[0], g[1]};
+                segs.push_back(g);
+            }
+        std::sort(segs.begin(), segs.end());
+        return segs;
+    };
+    for (int passes : {1, 2, 3}) {
+        StrokeSet a, again, b, capped;
+        REQUIRE_OK(roughenStrokes(whole, passes, 80, 3u, 100, 100, a));
+        REQUIRE_OK(roughenStrokes(whole, passes, 80, 3u, 100, 100, again));
+        REQUIRE_OK(roughenStrokes(pieces, passes, 80, 3u, 100, 100, b));
+        REQUIRE_OK(roughenStrokes(whole, passes, 80, 3u, 100, 100, capped, 8));
+        REQUIRE(a.strokes.size() == static_cast<size_t>(2 * passes));        // each line once a pass
+        REQUIRE(a.strokes.size() == again.strokes.size());                    // reproducible, point for point
+        for (size_t k = 0; k < a.strokes.size(); k++) {
+            REQUIRE(a.strokes[k].size() == again.strokes[k].size());
+            CHECK(memcmp(a.strokes[k].data(), again.strokes[k].data(), a.strokes[k].size() * sizeof(Pt)) == 0);
+        }
+        CHECK(a.strokes.front().size() > first.size());                       // long segments got points between
+        CHECK(segments(a) != segments(whole));                                // and it is roughened
+        CHECK(segments(b) == segments(a));                                    // the same line from three pieces
+        CHECK(b.strokes.size() == static_cast<size_t>(4 * passes));           // in as many strokes as it came in
+        CHECK(segments(capped) == segments(a));                               // and in strokes of at most 8 points
+        for (const Stroke& s : capped.strokes) CHECK(s.size() <= 8);
+        // The second line's part is the same in all three: taken alone it is seeded as line 1.
+        StrokeSet other;
+        other.strokes = {Stroke{Pt(1, 1), Pt(2, 2)}, second};
+        StrokeSet c;
+        REQUIRE_OK(roughenStrokes(other, passes, 80, 3u, 100, 100, c));
+        for (int pass = 0; pass < passes; pass++) {
+            const Stroke& mine = a.strokes[static_cast<size_t>(passes + pass)];
+            const Stroke& theirs = c.strokes[static_cast<size_t>(passes + pass)];
+            REQUIRE(mine.size() == theirs.size());
+            for (size_t i = 0; i < mine.size(); i++) CHECK(mine[i].x == theirs[i].x && mine[i].y == theirs[i].y);
+        }
+    }
+}
+
 TEST(drawing_coordinate_quantization_and_boundary_check) {
     StrokeSet set;
     set.ordered = true;

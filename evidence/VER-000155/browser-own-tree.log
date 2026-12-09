@@ -1,0 +1,41 @@
+PASS dashboard is live
+PASS dashboard states that the network is open
+PASS uploaded image is in the device library
+PASS the artwork list shows every thumbnail (5 artworks)
+PASS pictures are asked of the device one at a time (most at once: 1)
+PASS the page opens with one request to the device at a time (20 requests, most at once: 1)
+PASS what the person asked for goes first, the page's lists next, thumbnails last (command list list thumbnail thumbnail)
+PASS a list refused once for want of memory is asked for again and shown (answered true, asked 2 times, 818 ms)
+PASS refused three times, the device's message is shown (failed: Not enough memory to serve this request, asked 3 times)
+PASS a command that is refused is not sent again (asked 1 time(s))
+PASS while the device prepares a picture the page's own list waits, a command and the status do not (command status | list; sent: POST /workspace/deselect, GET /status, GET /jobs)
+PASS a new picture starts on the line drawing
+PASS its profile is Lines
+PASS the line drawing shows its framing and no detail level
+PASS the line drawing is planned on the device
+PASS image converted on the device
+PASS conversion setting changed from the browser
+PASS drawing path generated on the device
+PASS the connected path is rendered in the browser (34968 dark pixels)
+PASS a picture is not asked for again with every status (the uploaded artwork's thumbnail: 1 requests: the list twice, the dashboard once)
+PASS still one picture at a time after the conversions (most at once: 1)
+PASS still one request to the device at a time after the conversions (46 requests, most at once: 1)
+PASS the dashboard shows the current artwork
+PASS the job is stored on the device
+PASS motion without control is refused with an explanation
+PASS the refused command changed nothing
+PASS the jog arrows form a cross around stop: [[278,226],[200,304],[356,304],[278,382],[278,304]]
+PASS manual jog and origin from the browser
+PASS an origin set by hand is reported as set, not restored
+PASS drawing started from the browser
+PASS the device keeps drawing without the browser (running)
+PASS progress continues while disconnected
+PASS the job completes on its own
+PASS after reconnecting the page shows the current status
+PASS diagnostics page
+PASS an SVG upload is kept as its lines
+PASS the SVG is drawn as its lines
+PASS the position is saved at rest (idle)
+PASS after a restart the position is restored from the last stop (restored)
+PASS the browser shows a restored position as restored
+all checks passed

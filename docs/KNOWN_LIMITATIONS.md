@@ -203,6 +203,18 @@ Measured figures are in `docs/PERFORMANCE.md`.
     how many of how many (1,535 with Wi-Fi on in the measurement).
   * Batches and bands cost some extra travel between the pieces compared
     with the same conversion on a desktop.
+  * An outline (the Outline, Sketch and Outline + shading styles of the full
+    interface) of more points than one stroke may hold (the working memory /
+    96, within 64 to 4,096 points) comes in several strokes. They are the
+    same line as with unlimited memory, point for point, and Sketch's
+    roughened lines the same segments (REQ-CHAT-20261206-018, SOT-DRAW-001):
+    no piece is dropped and no point moved any more. What still follows the
+    memory is the number of strokes, and so the path: the planner takes the
+    strokes as they come, in whatever order and direction its route gives
+    them, and simplifies what it draws piece by piece. A chain that long is
+    gone over in the mask instead of being held, which takes about twice the
+    time the same chain takes on a desktop (host figure: 0.8 ms against
+    0.4 ms for 4,600 pixels); the time on the board has not been measured.
   "Not enough memory for this conversion" remains as the answer to an
   allocation that fails all the same; it does not reset the device.
 * A microSD card, when one is in the slot at start-up, holds the artwork

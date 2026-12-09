@@ -1,0 +1,34 @@
+{
+ "work": "WORK-000141",
+ "runs": [
+  {
+   "at": "2026-12-09T03:41:48.234555+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000141",
+   "request": "2026-12-06-two-outline-styles-of-the-full-req-chat-20261206-018.md",
+   "request_id": "REQ-CHAT-20261206-018",
+   "request_fingerprint": "70f09c691f72e6262811f05fdd279e6c7226b82de84f0ad337d99bb14edb668c",
+   "request_code_paths": [
+    "core/drawing/styles.cpp",
+    "core/drawing/styles.h",
+    "tests/unit/test_drawing.cpp",
+    "tests/unit/test_memory.cpp"
+   ],
+   "test_runs": [
+    "20261208T223610-3722915"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000155"
+   ],
+   "head": "3ee057464123630f2aee5ede61e1c2049031b058",
+   "agent_id": "agent-dev-20261208220228-f79888",
+   "fails": [],
+   "warns": [
+    "10 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

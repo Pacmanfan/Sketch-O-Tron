@@ -1,0 +1,47 @@
+REQ-CHAT-20261206-018: time of traceOutlines() by stroke limit, before and after the change.
+Host only (x86-64, core/drawing/styles.cpp compiled -O3 as the release build does; mean of 50 calls; microseconds).
+Not measured on the board. 160-pixel pictures (edges at threshold 28, and a threshold mask), contour_min_length 6,
+contour_simplify 8 and 2; 'serpentine' is one chain of 4,608 pixels, 'zigzag' ten chains of toothed rows.
+unl = no limit, c256 = strokes of 256 points (24,576 bytes of working memory), c64 = 64 points (6,144 bytes).
+
+mask                       simplify | before:    unl   c256    c64 | after:    unl   c256    c64 | after/before c256 c64 | strokes at c64 before -> after
+portrait/edges28           8        |             55     57     57 |            71     61     75 |                1.1  1.3 | 9 -> 5
+portrait/threshold         8        |             72     73     68 |            80     76     86 |                1.0  1.3 | 11 -> 5
+landscape/edges28          8        |             66     64     56 |            72     73     95 |                1.1  1.7 | 14 -> 8
+landscape/threshold        8        |             78     73     66 |            81    106    103 |                1.5  1.6 | 6 -> 1
+photo_detail/edges28       8        |            157    147    143 |           162    151    180 |                1.0  1.3 | 79 -> 67
+photo_detail/threshold     8        |            176    154    147 |           180    162    203 |                1.1  1.4 | 59 -> 41
+logo/edges28               8        |             75     67     65 |            87     96    103 |                1.4  1.6 | 18 -> 5
+logo/threshold             8        |             86     82     76 |            94    107    110 |                1.3  1.4 | 17 -> 5
+line_drawing/edges28       8        |             97     92     91 |           108    115    150 |                1.2  1.6 | 39 -> 22
+line_drawing/threshold     8        |             67     64     61 |           114     97     75 |                1.5  1.2 | 17 -> 15
+geometric/edges28          8        |            251    262    246 |           230    212    273 |                0.8  1.1 | 153 -> 109
+geometric/threshold        8        |            248    237    218 |           193    185    238 |                0.8  1.1 | 102 -> 66
+high_contrast/edges28      8        |             67     63     62 |            37     47     47 |                0.7  0.8 | 10 -> 3
+high_contrast/threshold    8        |             88     82     67 |            53     59     63 |                0.7  0.9 | 10 -> 2
+low_contrast/edges28       8        |             21     21     21 |            14     14     14 |                0.7  0.7 | 0 -> 0
+low_contrast/threshold     8        |             57     56     54 |            38     43     41 |                0.8  0.8 | 5 -> 2
+fine_texture/edges28       8        |             22     22     22 |            14     14     14 |                0.6  0.6 | 0 -> 0
+fine_texture/threshold     8        |            680    624    593 |           584    601    685 |                1.0  1.2 | 310 -> 264
+serpentine                 8        |            407    107     94 |           391    813    865 |                7.6  9.2 | 74 -> 1
+zigzag                     8        |            643    525    270 |           738   1335   1296 |                2.5  4.8 | 48 -> 29
+portrait/edges28           2        |             43     39     37 |            41     38     55 |                1.0  1.5 | 9 -> 7
+portrait/threshold         2        |             51     46     47 |            53     51     58 |                1.1  1.2 | 11 -> 6
+landscape/edges28          2        |             44     41     35 |            50     48     64 |                1.2  1.8 | 14 -> 10
+landscape/threshold        2        |             46     44     44 |            53     67     73 |                1.5  1.7 | 6 -> 2
+photo_detail/edges28       2        |            151    128    114 |           156    140    163 |                1.1  1.4 | 79 -> 68
+photo_detail/threshold     2        |            168    153    152 |           159    153    185 |                1.0  1.2 | 59 -> 42
+logo/edges28               2        |             53     54     50 |            57     65     95 |                1.2  1.9 | 18 -> 7
+logo/threshold             2        |             65     55     53 |            64     71     73 |                1.3  1.4 | 17 -> 5
+line_drawing/edges28       2        |             75     64     70 |            76     80    116 |                1.2  1.7 | 39 -> 25
+line_drawing/threshold     2        |             41     42     41 |            50     40     37 |                1.0  0.9 | 17 -> 15
+geometric/edges28          2        |            684    657    430 |           651    693   1384 |                1.1  3.2 | 153 -> 144
+geometric/threshold        2        |            228    235    227 |           267    270    326 |                1.1  1.4 | 102 -> 72
+high_contrast/edges28      2        |             49     42     43 |            50     62     68 |                1.5  1.6 | 10 -> 7
+high_contrast/threshold    2        |             65     64     61 |            69     80     83 |                1.2  1.4 | 10 -> 4
+low_contrast/edges28       2        |             17     16     17 |            16     16     16 |                1.0  0.9 | 0 -> 0
+low_contrast/threshold     2        |             46     44     44 |            46     44     49 |                1.0  1.1 | 5 -> 4
+fine_texture/edges28       2        |             17     17     17 |            15     16     16 |                0.9  0.9 | 0 -> 0
+fine_texture/threshold     2        |            812    738    661 |           798    795    976 |                1.1  1.5 | 310 -> 296
+serpentine                 2        |            376     96     89 |           445    909    855 |                9.5  9.6 | 74 -> 1
+zigzag                     2        |            580    451    270 |           636   1362   1450 |                3.0  5.4 | 48 -> 48

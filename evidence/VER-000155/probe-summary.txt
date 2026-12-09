@@ -1,0 +1,16 @@
+REQ-CHAT-20261206-018: scratch comparison of traceOutlines() and roughenStrokes() before and after the change.
+Host only (x86-64, g++, the debug core library of build/outline-debug before and after). Nothing ran on the board.
+tools/probe.cpp: nine regression pictures (edges at two thresholds, and a threshold mask) and three random masks,
+5 simplifications x 4 minimum lengths x 7 stroke limits (none, 4096, 256, 128, 64, 16, 8); the roughening at simplify 8, minimum length 6, 1 to 3 passes.
+Compared: the strokes at a limit, each run of strokes that continue one another put end to end, against the strokes without a limit (CRC of the points' bytes);
+for the roughening the sorted line segments (direction and order taken out).
+
+before the change (the core library of the tree before it):
+  outlines: 3600 traces at a stroke limit, 2230 in more strokes than without a limit, 2243 whose pieces put end to end are NOT the strokes traced without a limit
+  sketch:   540 roughenings at a stroke limit, 345 in more strokes, 348 whose line segments are NOT those without a limit
+after the change:
+  outlines: 3600 traces at a stroke limit, 1111 in more strokes than without a limit, 0 whose pieces put end to end are NOT the strokes traced without a limit
+  sketch:   540 roughenings at a stroke limit, 201 in more strokes, 0 whose line segments are NOT those without a limit
+
+Unlimited results (690 lines of the probe's output: 600 traces, 90 roughenings), before against after:
+  identical, byte for byte

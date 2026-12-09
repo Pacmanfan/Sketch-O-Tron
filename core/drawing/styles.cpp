@@ -75,8 +75,10 @@ Status rasterGenerated(const GrayImage& image, bool isMask, int direction, int s
     return Status::Ok();
 }
 
-// Perpendicular distance of p from segment a-b.
-float segDist(const Pt& p, const Pt& a, const Pt& b) {
+// Perpendicular distance of p from segment a-b. Never inlined: a chain held
+// in memory and one gone over in the mask (traceOutlines) are simplified by
+// the same arithmetic, whatever the compiler would make of each call.
+SOT_NOINLINE float segDist(const Pt& p, const Pt& a, const Pt& b) {
     float dx = b.x - a.x, dy = b.y - a.y;
     float l2 = dx * dx + dy * dy;
     if (l2 <= 1e-12f) return dist(p, a);
@@ -243,78 +245,82 @@ Status forEachStroke(const StrokeSet& set, F fn) {
     return Status::Ok();
 }
 
-// Follows 8-connected mark pixels into polylines and hands each to `emit`.
-// `mask` is consumed (visited pixels are cleared). A chain longer than
-// `maxPoints` is handed over in pieces that share their end points, so that
-// no single stroke outgrows the working memory; the drawn line is the same.
-template <typename F>
-void traceChains(GrayImage& mask, size_t maxPoints, F emit) {
+// ---- Chains of mark pixels ----------------------------------------------------
+// A traced pixel is no longer a mark (0): it holds the step to the pixel
+// after it in its chain. A chain of any length can so be gone over again from
+// its first pixel without a copy of its points: the mask being traced is
+// where a chain too long for one stroke is kept (ChainCursor).
+const int kStepX[8] = {1, 0, -1, 0, 1, -1, -1, 1}, kStepY[8] = {0, 1, 0, -1, 1, 1, -1, -1};   // 4-neighbours first
+const uint8_t kStepBack[8] = {2, 3, 0, 1, 6, 7, 4, 5};   // the step that undoes a step
+const uint8_t kChainStep = 0x0F;   // 1 + the step to the next pixel of the chain ...
+const uint8_t kChainLast = 9;      // ... or this: the chain ends here
+const uint8_t kChainKept = 0x10;   // a point the simplification keeps
+
+inline Pt pixelCentre(int x, int y) { return Pt(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f); }
+
+// A place on a traced chain. next() must not be called on the chain's last pixel.
+struct ChainCursor {
+    const GrayImage* mask;
+    int x, y;
+    Pt point() const { return pixelCentre(x, y); }
+    bool at(const ChainCursor& o) const { return x == o.x && y == o.y; }
+    bool kept() const { return (mask->at(x, y) & kChainKept) != 0; }
+    void next() {
+        const int k = (mask->at(x, y) & kChainStep) - 1;
+        x += kStepX[k];
+        y += kStepY[k];
+    }
+};
+
+// Follows 8-connected mark pixels into chains: from a seed as far as the
+// marks go, then from the seed the other way, so a chain runs from the end
+// of the second walk through the seed to the end of the first. `mask` is
+// consumed. A chain of at most `maxPoints` points is handed to `whole` as a
+// stroke. A longer one is never held as points: `longer` gets its first and
+// its last pixel and goes over it in the mask. The chains, and the order
+// they are found in, do not depend on `maxPoints`.
+template <typename Whole, typename Longer>
+void traceChains(GrayImage& mask, size_t maxPoints, Whole whole, Longer longer) {
     const int w = mask.width(), h = mask.height();
-    static const int nx[8] = {1, 0, -1, 0, 1, -1, -1, 1}, ny[8] = {0, 1, 0, -1, 1, 1, -1, -1};   // 4-neighbours first
     const size_t cap = std::max<size_t>(maxPoints, 8);
-    // Walks on from (x, y) until the chain ends (false) or `s` is full (true).
-    auto walk = [&](int& x, int& y, Stroke& s, size_t limit) {
-        for (;;) {
-            if (s.size() >= limit) return true;
-            bool moved = false;
-            for (int k = 0; k < 8; k++) {
-                int xx = x + nx[k], yy = y + ny[k];
-                if (xx < 0 || yy < 0 || xx >= w || yy >= h || mask.at(xx, yy) != 0) continue;
-                mask.at(xx, yy) = 255;
-                s.push_back(Pt(static_cast<float>(xx) + 0.5f, static_cast<float>(yy) + 0.5f));
-                x = xx;
-                y = yy;
-                moved = true;
-                break;
-            }
-            if (!moved) return false;
+    // The step to the first mark beside (x, y); -1 when there is none.
+    auto markBeside = [&](int x, int y) {
+        for (int k = 0; k < 8; k++) {
+            const int xx = x + kStepX[k], yy = y + kStepY[k];
+            if (xx >= 0 && yy >= 0 && xx < w && yy < h && mask.at(xx, yy) == 0) return k;
         }
-    };
-    // Hands over the rest of a chain in pieces, each starting where the last ended.
-    auto pieces = [&](int x, int y, Stroke& s) {
-        while (walk(x, y, s, cap)) {
-            const Pt last = s.back();
-            emit(s);
-            s.clear();
-            s.push_back(last);
-        }
-        if (s.size() > 1) emit(s);
+        return -1;
     };
     Stroke fwd, back, s;
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             if (mask.at(x, y) != 0) continue;
-            mask.at(x, y) = 255;
-            const Pt seed(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f);
+            mask.at(x, y) = kChainLast;
             fwd.clear();
             back.clear();
-            fwd.push_back(seed);
-            int fx = x, fy = y, bx = x, by = y;
-            if (walk(fx, fy, fwd, cap)) {            // long: forward in pieces, then the other direction
-                const Pt last = fwd.back();
-                emit(fwd);
-                fwd.clear();
-                fwd.push_back(last);
-                pieces(fx, fy, fwd);
-                back.push_back(seed);
-                pieces(bx, by, back);
-                continue;
+            fwd.push_back(pixelCentre(x, y));
+            size_t n = 1;   // points of the chain; they are held only while they fit one stroke
+            int fx = x, fy = y, bx = x, by = y, k;
+            while ((k = markBeside(fx, fy)) >= 0) {
+                mask.at(fx, fy) = static_cast<uint8_t>(1 + k);
+                fx += kStepX[k];
+                fy += kStepY[k];
+                mask.at(fx, fy) = kChainLast;
+                if (++n <= cap) fwd.push_back(pixelCentre(fx, fy));
             }
-            if (walk(bx, by, back, cap - std::min(cap - 1, fwd.size()))) {   // the other direction is the long one
-                emit(fwd);
-                s.clear();
-                s.push_back(seed);
-                s.insert(s.end(), back.begin(), back.end());
-                const Pt last = s.back();
-                emit(s);
-                s.clear();
-                s.push_back(last);
-                pieces(bx, by, s);
-                continue;
+            while ((k = markBeside(bx, by)) >= 0) {   // these come before the seed: each steps back to the one it was reached from
+                bx += kStepX[k];
+                by += kStepY[k];
+                mask.at(bx, by) = static_cast<uint8_t>(1 + kStepBack[k]);
+                if (++n <= cap) back.push_back(pixelCentre(bx, by));
             }
-            s.assign(back.rbegin(), back.rend());
-            s.insert(s.end(), fwd.begin(), fwd.end());
-            emit(s);
+            if (n <= cap) {
+                s.assign(back.rbegin(), back.rend());
+                s.insert(s.end(), fwd.begin(), fwd.end());
+                whole(s);
+            } else {
+                longer(ChainCursor{&mask, bx, by}, ChainCursor{&mask, fx, fy});
+            }
         }
 }
 
@@ -491,7 +497,97 @@ Status connectedPath(const Converted& c, int quality, uint32_t seed, size_t band
     return Status::Ok();
 }
 
-Status traceOutlines(const GrayImage& mask, bool maskIsEdges, int simplifyTenths, int minLength, StrokeSet& out, size_t maxStrokePoints) {
+namespace {
+// What traceOutlines() does with a chain held as a stroke (minimum length,
+// simplifyStroke(), one stroke stored), done for a chain kept in the mask:
+// the same test of the same length, the same points kept (the same
+// distances compared in the same order, a point marked in the mask where
+// simplifyStroke() marks it in an array), and the line stored in strokes of at
+// most `cap` points, each beginning on the point the one before ended on.
+// Put end to end those strokes are, point for point, the stroke the chain
+// would have been. Nothing is allocated but the stroke being filled.
+// False when the store failed or the work was cancelled (`cancelled`).
+// A frame of its own (SOT_NOINLINE): a chain that fits a stroke is stored
+// from traceOutlines()'s frame as it always was.
+SOT_NOINLINE bool storeLongChain(GrayImage& work, const ChainCursor& first, const ChainCursor& last, float minLength, float tolerance, size_t cap,
+                    StrokeSet& out, Stroke& piece, Progress* progress, bool& cancelled) {
+    // strokeLength() of the chain, as far as the test needs it: the sum only grows.
+    {
+        float l = 0;
+        ChainCursor c = first;
+        Pt before = c.point();
+        while (l < minLength && !c.at(last)) {
+            c.next();
+            const Pt p = c.point();
+            l += dist(before, p);
+            before = p;
+        }
+        if (l < minLength) return true;
+    }
+    bool ok = true;
+    piece.clear();
+    auto add = [&](const Pt& p) {
+        if (piece.size() >= cap) {
+            const Pt joint = piece.back();
+            ok = ok && putStroke(out, piece);
+            piece.clear();
+            piece.push_back(joint);
+        }
+        piece.push_back(p);
+    };
+    ChainCursor a = first;
+    add(a.point());
+    if (tolerance <= 0) {   // every point is kept
+        while (ok && !a.at(last)) {
+            a.next();
+            add(a.point());
+        }
+    } else {
+        // Ramer-Douglas-Peucker from the first point on: b is the next point
+        // known to be kept; the farthest point between a and b, the first of
+        // equals, is kept when it is farther than the tolerance, and is then
+        // b; when none is, the line goes straight from a to b.
+        work.at(last.x, last.y) |= kChainKept;
+        size_t steps = 0;   // since the platform was last let breathe
+        while (ok && !a.at(last)) {
+            ChainCursor b = a;
+            do {
+                b.next();
+                steps++;
+            } while (!b.kept());
+            for (;;) {
+                const Pt pa = a.point(), pb = b.point();
+                float worst = 0;
+                ChainCursor farthest = a, c = a;
+                for (c.next(); !c.at(b); c.next(), steps++) {
+                    const float d = segDist(c.point(), pa, pb);
+                    if (d > worst) {
+                        worst = d;
+                        farthest = c;
+                    }
+                }
+                if (progress && steps >= 4096) {
+                    steps = 0;
+                    if (progress->cancelled()) {
+                        cancelled = true;
+                        return false;
+                    }
+                }
+                if (!(worst > tolerance)) break;
+                work.at(farthest.x, farthest.y) |= kChainKept;
+                b = farthest;
+            }
+            add(b.point());
+            a = b;
+        }
+    }
+    if (ok && piece.size() >= 2) ok = putStroke(out, piece);
+    return ok;
+}
+}  // namespace
+
+Status traceOutlines(const GrayImage& mask, bool maskIsEdges, int simplifyTenths, int minLength, StrokeSet& out, size_t maxStrokePoints,
+                     Progress* progress) {
     if (mask.empty()) return makeError(ErrorCode::InvalidArgument, "Outline drawing needs a converted image");
     out.strokes.clear();
     out.ordered = false;
@@ -508,14 +604,25 @@ Status traceOutlines(const GrayImage& mask, bool maskIsEdges, int simplifyTenths
             }
     }
     if (work.empty()) return makeError(ErrorCode::OutOfMemory, "Not enough memory to trace outlines");
-    // Each chain is filtered, simplified and stored as soon as it is traced.
+    // Each chain is filtered, simplified and stored as soon as it is traced:
+    // the minimum length and the simplification are the chain's, whether it
+    // is held as one stroke or, being longer than `maxStrokePoints`, gone
+    // over in `work` and stored in pieces.
+    const float shortest = static_cast<float>(minLength), tolerance = static_cast<float>(simplifyTenths) / 10.0f;
+    const size_t cap = std::max<size_t>(maxStrokePoints, 8);
     Stroke s;
-    bool ok = true;
-    traceChains(work, maxStrokePoints, [&](Stroke& ch) {
-        if (!ok || strokeLength(ch) < static_cast<float>(minLength)) return;
-        simplifyStroke(ch, static_cast<float>(simplifyTenths) / 10.0f, s);
-        if (s.size() >= 2) ok = putStroke(out, s);
-    });
+    bool ok = true, cancelled = false;
+    traceChains(
+        work, maxStrokePoints,
+        [&](Stroke& ch) {
+            if (!ok || strokeLength(ch) < shortest) return;
+            simplifyStroke(ch, tolerance, s);
+            if (s.size() >= 2) ok = putStroke(out, s);
+        },
+        [&](const ChainCursor& first, const ChainCursor& last) {
+            if (ok) ok = storeLongChain(work, first, last, shortest, tolerance, cap, out, s, progress, cancelled);
+        });
+    if (cancelled) return kCancelled;
     if (!ok && out.store) return out.store->failure();
     return Status::Ok();
 }
@@ -572,17 +679,57 @@ Status crosshatch(const GrayImage& tone, int layers, int baseAngleDeg, int spaci
     return Status::Ok();
 }
 
-Status roughenStrokes(const StrokeSet& in, int passes, int irregularityPercent, uint32_t seed, float maxX, float maxY, StrokeSet& out) {
+Status roughenStrokes(const StrokeSet& in, int passes, int irregularityPercent, uint32_t seed, float maxX, float maxY, StrokeSet& out,
+                      size_t maxStrokePoints) {
     out.strokes.clear();
     out.ordered = in.ordered;
     const float amp = static_cast<float>(irregularityPercent) / 100.0f * 1.6f;
     const int P = clampT(passes, 1, 6);
-    size_t si = 0;
+    const size_t cap = std::max<size_t>(maxStrokePoints, 8);
+    // The irregularity belongs to a line, not to a stroke: a stroke that
+    // begins on the point the stroke before it ended on continues that
+    // stroke's line (the pieces of a long outline, traceOutlines()), and each
+    // pass goes on in its random sequence from the displaced point it had
+    // reached. A line is so given the same displacements whatever pieces it
+    // comes in, and the lines are numbered, not the strokes.
+    struct PassState {
+        Rng rng;
+        Pt end;   // the last point of the line so far, displaced, before clamping
+    };
+    PassState state[6];
+    size_t lines = 0;      // lines begun
+    bool open = false;     // a stroke has been read, and ended on `srcEnd`
+    Pt srcEnd;
     bool ok = true;
     Stroke s;
     Status st = forEachStroke(in, [&](const Stroke& src) {
+        const bool continues = open && !src.empty() && src.front().x == srcEnd.x && src.front().y == srcEnd.y;
+        if (!continues) {
+            for (int pass = 0; pass < P; pass++)
+                state[pass].rng = Rng((static_cast<uint64_t>(seed) << 32) ^ (static_cast<uint64_t>(lines) * 7919u + static_cast<uint64_t>(pass) + 1u));
+            lines++;
+        }
+        open = !src.empty();
+        if (open) srcEnd = src.back();
         for (int pass = 0; pass < P && ok; pass++) {
-            Rng rng((static_cast<uint64_t>(seed) << 32) ^ (static_cast<uint64_t>(si) * 7919u + static_cast<uint64_t>(pass) + 1u));
+            Rng& rng = state[pass].rng;
+            // Stores what `s` holds as one stroke: clamped, every second pass backward, like a hand.
+            auto put = [&]() {
+                for (auto& p : s) {
+                    p.x = clampT(p.x, 0.0f, maxX);
+                    p.y = clampT(p.y, 0.0f, maxY);
+                }
+                if (pass & 1) std::reverse(s.begin(), s.end());
+                ok = ok && putStroke(out, s);
+            };
+            // Makes room for one more point: a stroke that is full is stored, and the next begins on its last point.
+            auto room = [&]() {
+                if (s.size() < cap) return;
+                const Pt joint = s.back();
+                put();
+                s.clear();
+                s.push_back(joint);
+            };
             s.clear();
             for (size_t i = 0; i < src.size(); i++) {
                 // Long segments get intermediate points so the wobble shows.
@@ -591,20 +738,20 @@ Status roughenStrokes(const StrokeSet& in, int passes, int irregularityPercent, 
                     int extra = static_cast<int>(d / 6.0f);
                     for (int e = 1; e <= extra; e++) {
                         float t = static_cast<float>(e) / static_cast<float>(extra + 1);
+                        room();
                         s.push_back(Pt(src[i - 1].x + (src[i].x - src[i - 1].x) * t + static_cast<float>(rng.range(-amp, amp)),
                                        src[i - 1].y + (src[i].y - src[i - 1].y) * t + static_cast<float>(rng.range(-amp, amp))));
                     }
+                } else if (continues) {
+                    s.push_back(state[pass].end);   // the line has this point already
+                    continue;
                 }
+                room();
                 s.push_back(Pt(src[i].x + static_cast<float>(rng.range(-amp, amp)), src[i].y + static_cast<float>(rng.range(-amp, amp))));
             }
-            for (auto& p : s) {
-                p.x = clampT(p.x, 0.0f, maxX);
-                p.y = clampT(p.y, 0.0f, maxY);
-            }
-            if (pass & 1) std::reverse(s.begin(), s.end());   // back and forth, like a hand
-            ok = putStroke(out, s);
+            if (!s.empty()) state[pass].end = s.back();
+            put();
         }
-        si++;
     });
     if (!st.ok()) return st;
     if (!ok && out.store) return out.store->failure();
@@ -620,8 +767,9 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
     const float maxX = static_cast<float>(c.tone.width()), maxY = static_cast<float>(c.tone.height());
     Status st;
     const size_t unlimited = static_cast<size_t>(-1);
-    // What the working memory allows: the longest single stroke and the
-    // marks a connected path orders at a time (about 8 bytes each).
+    // What the working memory allows: the longest single stroke (a longer
+    // outline, and a longer roughened line, is the same line in pieces) and
+    // the marks a connected path orders at a time (about 8 bytes each).
     const size_t work = limits.workBudget();
     const size_t strokeCap = work == unlimited ? unlimited : clampT<size_t>(work / 96, 64, 4096);
     const size_t bandPoints = work == unlimited ? unlimited : std::max<size_t>(work / 2 / 8, 256);
@@ -649,7 +797,7 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
             Status e = detectEdges(c.tone, thr, s.get(Param::EdgeBlur), em, progress);
             if (!e.ok()) return e;
         }
-        Status e = traceOutlines(em, true, s.get(Param::ContourSimplify), s.get(Param::ContourMinLength), edges, strokeCap);
+        Status e = traceOutlines(em, true, s.get(Param::ContourSimplify), s.get(Param::ContourMinLength), edges, strokeCap, progress);
         return e.ok() && edges.store ? edges.store->finish() : e;
     };
 
@@ -666,7 +814,7 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
             break;
         case Style::Outline:
             newSet(set);
-            st = traceOutlines(c.mask, c.algorithm == Algorithm::Contour, s.get(Param::ContourSimplify), s.get(Param::ContourMinLength), set, strokeCap);
+            st = traceOutlines(c.mask, c.algorithm == Algorithm::Contour, s.get(Param::ContourSimplify), s.get(Param::ContourMinLength), set, strokeCap, progress);
             if (st.ok()) st = keep(set);
             break;
         case Style::Crosshatch:
@@ -683,7 +831,7 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
                 st = edgeSet(160 - s.get(Param::OutlineDensity), edges);
                 if (!st.ok()) break;
                 newSet(rough);
-                st = roughenStrokes(edges, s.get(Param::SketchPasses), s.get(Param::SketchIrregularity), static_cast<uint32_t>(s.get(Param::Seed)), maxX, maxY, rough);
+                st = roughenStrokes(edges, s.get(Param::SketchPasses), s.get(Param::SketchIrregularity), static_cast<uint32_t>(s.get(Param::Seed)), maxX, maxY, rough, strokeCap);
                 if (!st.ok()) break;
                 rough.ordered = false;
                 edges = StrokeSet();   // the plain edges are no longer needed: their store is released
@@ -698,7 +846,7 @@ Status generateStrokes(const Converted& c, const ConversionSettings& s, const Re
                 if (st.ok()) st = hatch.store->finish();
                 if (!st.ok()) break;
                 newSet(roughHatch);
-                st = roughenStrokes(hatch, 1, s.get(Param::SketchIrregularity), static_cast<uint32_t>(s.get(Param::Seed)) + 17u, maxX, maxY, roughHatch);
+                st = roughenStrokes(hatch, 1, s.get(Param::SketchIrregularity), static_cast<uint32_t>(s.get(Param::Seed)) + 17u, maxX, maxY, roughHatch, strokeCap);
                 if (!st.ok()) break;
                 roughHatch.ordered = false;   // routed over its own ink like the outlines (SOT-DRAW-002)
                 hatch = StrokeSet();

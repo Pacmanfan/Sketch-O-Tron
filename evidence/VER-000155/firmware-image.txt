@@ -1,0 +1,22 @@
+REQ-CHAT-20261206-018: the firmware image, read on the host (xtensa-esp32-elf-nm / objdump). Nothing ran on the board.
+
+Before: build/pio/cyd/firmware.elf, built 2026-12-08 22:08 by the coordinator from the tree before core/drawing/styles.cpp was changed (firmware.bin 2,212,800 bytes).
+After:  build/outline-pio/cyd/firmware.elf, this request's own tree (PLATFORMIO_BUILD_DIR), python3 firmware/build_check.py cyd: PASS; firmware.bin 2,214,048 bytes, 1,248 more (the application partition holds 2,621,440).
+
+Stack frames (the 'entry a1, N' of each function, bytes):
+  function                         before  after
+  sot::traceOutlines                  272    272
+  storeLongChain (new)                  -    208   (only while a chain longer than a stroke is stored; its own frame, SOT_NOINLINE)
+  sot::roughenStrokes                 400    512   (six passes' random sequences and end points are kept for the line)
+  roughenStrokes, per-stroke lambda   112    144
+  segDist (now never inlined)           -     64
+  sot::simplifyStroke                 128    112
+  sot::generateStrokes                336    336
+With storeLongChain inlined (the first build of this change) traceOutlines' frame was 416 bytes; it was given a frame of its own for that.
+None of the three looks of the simple mode (Lines, Pattern, Crosshatch) calls traceOutlines or roughenStrokes.
+The stack a conversion leaves unused on the board ('sot-process: stack never used') was NOT read: no board access.
+
+One compiled copy of the distance both simplifications compare:
+  nm: 000000b3 t sot::(anonymous namespace)::segDist(sot::Pt const&, sot::Pt const&, sot::Pt const&)
+      1   called from: 4013a648 <sot::(anonymous namespace)::storeLongChain(...)>:
+      1   called from: 4013cf20 <sot::simplifyStroke(...)>:
