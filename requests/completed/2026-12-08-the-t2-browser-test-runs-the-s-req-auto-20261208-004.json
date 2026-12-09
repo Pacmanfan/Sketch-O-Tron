@@ -1,0 +1,144 @@
+{
+  "request_id": "REQ-AUTO-20261208-004",
+  "source": "automation",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-08T22:07:58-05:00",
+  "created_utc": "2026-12-09T03:07:58+00:00",
+  "id_date": "2026-12-08",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The t2 browser test runs the shared simulator whatever build tree the run was given: scripts/test_manifest.json, suite sot_web, has the fixed command `node tests/web/e2e.mjs build/debug/sketch-o-tron-sim`, so `scripts/run_tests.py --tier t2 --request <file> --build --build-dir build/<name>-debug` builds the request's code in its own tree and then tests build/debug/sketch-o-tron-sim, which may be older code or another request's. Observed 2026-12-08: the run 20261208T214809-3465100 of REQ-CHAT-20261206-013 (build tree build/heapmin-debug) passed sot_web against the shared simulator of 2026-12-07, which did not contain the change; the agent ran the browser test by hand on its own build (40 checks passed, no run id) and recorded that in VER-000153. AGENTS.md recommends a per-request build tree, so a passing t2 run does not show that the request's own simulator passes the browser test. Expected: the suite's command uses the run's build directory (as the CMake-built suites do), and a test in scripts/tests holds it.",
+  "file": "requests/inbox/2026-12-08-the-t2-browser-test-runs-the-s-req-auto-20261208-004.md",
+  "attachments": [],
+  "context": "Reported by the agent of REQ-CHAT-20261206-013 in its hand-back of 2026-12-08 and checked by the coordinator in scripts/test_manifest.json (suite sot_web: the command is node tests/web/e2e.mjs build/debug/sketch-o-tron-sim).",
+  "text_sha256": "e9aa2efdd0b7c3fb0a71c12f671d504082c9b02e2b614ca98d0cf13f3d5f8d7b",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUILD",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests BUILD: build/compile/link failure in the request statement)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUILD",
+        "where": "head",
+        "phrase": "build tree",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "The t2 browser test runs the shared simulator whatever build tree the run was given: scripts/test_manifest.json, suite sot_web, has the fixed command `node tests/web/e2e.mjs build/debug/sketch-o-tron-"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fixed",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "The t2 browser test runs the shared simulator whatever build tree the run was given: scripts/test_manifest.json, suite sot_web, has the fixed command `node tests/web/e2e.mjs build/debug/sketch-o-tron-"
+      },
+      {
+        "category": "BUILD",
+        "where": "head",
+        "phrase": "build tree",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Observed 2026-12-08: the run 20261208T214809-3465100 of REQ-CHAT-20261206-013 (build tree build/heapmin-debug) passed sot_web against the shared simulator of 2026-12-07, which did not contain the chan"
+      },
+      {
+        "category": "BUILD",
+        "where": "head",
+        "phrase": "build tree",
+        "strength": "strong",
+        "note": "",
+        "sentence": "AGENTS.md recommends a per-request build tree, so a passing t2 run does not show that the request's own simulator passes the browser test."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "does not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "AGENTS.md recommends a per-request build tree, so a passing t2 run does not show that the request's own simulator passes the browser test."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 2,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 3,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 1,
+        "body": 0
+      }
+    },
+    "evidence_total": 6,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-09T04:23:19.393409+00:00",
+      "text": "Second observation in the same manifest (2026-12-08, REQ-AUTO-20261208-001): the suite sot_simulator lists \"ui/**\" among its sources, so a change of ui/web/ alone makes its binary sot_simulator_tests STALE (\"ui/web/app.js is newer than the binary\"), and `--build` cannot clear it: the binary compiles ui/cyd/ only, and its tests serve a web root of their own (tests/simulator/test_simulator.cpp, net_static_files_cannot_escape_the_web_root), never ui/web/. Run 20261208T231827-3951506 was BLOCKED by it; the binary was deleted so that --build relinked it (run 20261208T232142-80748, PASS). Expected: the suite names ui/cyd/** (or what it really compiles), so that a page change selects the browser group and not a stale simulator binary.",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000145"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T04:32:56.257133+00:00",
+    "by": "agent-dev-20261208201500-fe188f",
+    "gates": [
+      {
+        "work": "WORK-000145",
+        "at": "2026-12-09T04:32:47.888168+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "7343f740a28272637da1f37481154fa54124354bd13a08080a24ff29b73b95af",
+        "test_runs": [
+          "20261208T232615-173204"
+        ]
+      }
+    ]
+  }
+}

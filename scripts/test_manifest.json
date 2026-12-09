@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "description": "Test suite registry for scripts/run_tests.py (REQ-DEVOPS-046, ADR-000186). A suite is one runner; a group is one invocation of it. Tiers are cumulative: t1 runs t0 plus the affected unit groups, t2 adds the affected integration / GUI groups, t3 runs every suite and group whatever changed. perf, stress, soak, live and package are explicit lanes, never implied by a tier. 'project' is the qmake project that builds the binary, 'uses' the projects whose binaries the suite executes, 'inputs' the non-code files it reads (globs, repository-relative). expected_seconds are measured single-process wall times; shards split a group across processes (balanced by recorded per-case duration through PROJECT_TEST_CASES, else PROJECT_TEST_SHARD). 'load_sensitive' lists timing-sensitive functional cases: they still run and must pass, in an exclusive job after the parallel phase. 'wrapper' runs a group under another program (e.g. xvfb-run for a GUI group that needs a display; '{display}' is replaced per shard). 'cases' / 'exclude_cases' (globs) give a group part of its runner's cases, e.g. hardware cases to the live lane with requirement 'hardware'. 'requires' entries: 'file:<path>', 'exe:<name>', 'python:<module>', 'testdata' ($PROJECT_TEST_DATA), 'hardware' ($PROJECT_LIVE_HW_ARGS). PROJECT-SPECIFIC: register the project's own suites here; '_example_binary_suite' shows the shape of a binary suite and is not loaded.",
+ "description": "Test suite registry for scripts/run_tests.py (REQ-DEVOPS-046, ADR-000186). A suite is one runner; a group is one invocation of it. Tiers are cumulative: t1 runs t0 plus the affected unit groups, t2 adds the affected integration / GUI groups, t3 runs every suite and group whatever changed. perf, stress, soak, live and package are explicit lanes, never implied by a tier. 'project' is the qmake project that builds the binary, 'uses' the projects whose binaries the suite executes, 'inputs' the non-code files it reads (globs, repository-relative). expected_seconds are measured single-process wall times; shards split a group across processes (balanced by recorded per-case duration through PROJECT_TEST_CASES, else PROJECT_TEST_SHARD). 'load_sensitive' lists timing-sensitive functional cases: they still run and must pass, in an exclusive job after the parallel phase. 'wrapper' runs a group under another program (e.g. xvfb-run for a GUI group that needs a display; '{display}' is replaced per shard). 'cases' / 'exclude_cases' (globs) give a group part of its runner's cases, e.g. hardware cases to the live lane with requirement 'hardware'. 'env_from_build' gives a command suite a file of the run's build directory (--build-dir) as an environment variable: a suite that runs a build product names it there, never as a path under build/debug/, which would test the shared tree whatever tree the run was given. 'requires' entries: 'file:<path>', 'exe:<name>', 'python:<module>', 'testdata' ($PROJECT_TEST_DATA), 'hardware' ($PROJECT_LIVE_HW_ARGS). PROJECT-SPECIFIC: register the project's own suites here; '_example_binary_suite' shows the shape of a binary suite and is not loaded.",
  "tiers": {
   "t0": {
    "includes": [],
@@ -280,7 +280,7 @@
     "tests/simulator/**",
     "tests/support/**",
     "third_party/**",
-    "ui/**"
+    "ui/cyd/**"
    ],
    "groups": {
     "gui": {
@@ -349,9 +349,11 @@
    "results": "exit",
    "command": [
     "node",
-    "tests/web/e2e.mjs",
-    "build/debug/sketch-o-tron-sim"
+    "tests/web/e2e.mjs"
    ],
+   "env_from_build": {
+    "SOT_SIM": "sketch-o-tron-sim"
+   },
    "sources": [
     "core/**",
     "third_party/**",

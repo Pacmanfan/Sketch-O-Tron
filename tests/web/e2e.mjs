@@ -4,12 +4,18 @@
 // browser workflow of the V1 acceptance criteria.
 //
 //   node tests/web/e2e.mjs <simulator-binary> [screenshot-dir]
+//
+// Without a simulator argument it takes $SOT_SIM: scripts/run_tests.py sets
+// that to the simulator of the run's build directory (--build-dir), so a run
+// tests the tree it built (REQ-AUTO-20261208-004); failing both, the shared
+// build/debug/sketch-o-tron-sim.
 import {spawn} from 'node:child_process';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 
-const simBin = resolve(process.argv[2] || 'build/debug/sketch-o-tron-sim');
+const simBin = resolve(process.argv[2] || process.env.SOT_SIM || 'build/debug/sketch-o-tron-sim');
+console.log('INFO simulator ' + simBin);
 const shotDir = process.argv[3] ? resolve(process.argv[3]) : null;
 const chrome = ['google-chrome', 'chromium', 'chromium-browser'].map((c) => '/usr/bin/' + c).find(existsSync);
 if (!chrome) { console.log('SKIP no Chrome/Chromium found'); process.exit(0); }

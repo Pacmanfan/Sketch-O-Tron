@@ -8,6 +8,8 @@ PROJECT_TEST_RESULTS exactly like the C++ runners, so no build is needed.
 
 Run: python3 -m unittest scripts.tests.test_run_tests -v
 """
+import argparse
+import fnmatch
 import importlib.util
 import json
 import os
@@ -624,6 +626,36 @@ class ManifestTest(unittest.TestCase):
         test_projects = {p for p in graph.leaf if "test" in Path(p).stem.lower()}
         registered = {s.get("project") for s in manifest["suites"]}
         self.assertEqual(test_projects - registered, set())
+
+    def test_a_command_suite_takes_build_products_from_the_runs_build_directory(self):
+        # REQ-AUTO-20261208-004: the browser suite named build/debug/sketch-o-tron-sim, so a run
+        # given --build-dir built its own tree and tested the shared one.
+        manifest = run_tests.load_manifest()
+        shared = Path(run_tests.CFG["paths"]["build_dir"]).as_posix().strip("/") + "/"
+        for suite in manifest["suites"]:
+            for group_name, group in suite["groups"].items():
+                for part in list(suite.get("command") or []) + list(group.get("command") or []):
+                    self.assertFalse(str(part).startswith(shared) or ("/" + shared) in str(part),
+                                     f"{suite['id']}/{group_name} names the shared build tree: {part} (use env_from_build)")
+        web = next(s for s in manifest["suites"] if s["id"] == "sot_web")
+        self.assertEqual(web["env_from_build"], {"SOT_SIM": "sketch-o-tron-sim"})
+        self.assertIn("process.env.SOT_SIM", (REPO / "tests" / "web" / "e2e.mjs").read_text(encoding="utf-8"))
+        args = argparse.Namespace(no_cache=True, max_shards=0, allow_stale=False)
+        for tree in (Path("/x/build/other-debug"), run_tests.DEFAULT_BUILD_DIR):
+            jobs = run_tests.make_jobs(web, "browser", web["groups"]["browser"], tree, None, set(), None, args, [])
+            self.assertEqual(jobs[0].env["SOT_SIM"], str(tree / "sketch-o-tron-sim"))
+            self.assertEqual(jobs[0].command, ["node", "tests/web/e2e.mjs"])
+
+    def test_the_simulator_binary_is_not_stale_after_a_change_of_the_page_alone(self):
+        # REQ-AUTO-20261208-004: sot_simulator_tests compiles ui/cyd/ and serves a web root of
+        # its own; with "ui/**" a change of ui/web/ called it stale and --build could not relink it.
+        manifest = run_tests.load_manifest()
+        sources = {s["id"]: s.get("sources", []) for s in manifest["suites"]}
+        hits = lambda suite, path: any(fnmatch.fnmatchcase(path, g) for g in sources[suite])  # noqa: E731
+        self.assertFalse(hits("sot_simulator", "ui/web/app.js"))
+        self.assertTrue(hits("sot_simulator", "ui/cyd/ui_kiosk.cpp"))
+        self.assertTrue(hits("sot_web", "ui/web/app.js"))
+        self.assertTrue(hits("sot_firmware", "ui/web/app.js"))      # the firmware embeds the page
 
     def test_tiers_are_cumulative(self):
         manifest = run_tests.load_manifest()

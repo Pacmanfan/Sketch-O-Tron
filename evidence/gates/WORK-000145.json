@@ -1,0 +1,33 @@
+{
+ "work": "WORK-000145",
+ "runs": [
+  {
+   "at": "2026-12-09T04:32:47.888168+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000145",
+   "request": "2026-12-08-the-t2-browser-test-runs-the-s-req-auto-20261208-004.md",
+   "request_id": "REQ-AUTO-20261208-004",
+   "request_fingerprint": "7343f740a28272637da1f37481154fa54124354bd13a08080a24ff29b73b95af",
+   "request_code_paths": [
+    "scripts/test_manifest.json",
+    "scripts/tests/test_run_tests.py",
+    "tests/web/e2e.mjs"
+   ],
+   "test_runs": [
+    "20261208T232615-173204"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000161"
+   ],
+   "head": "04126bd70befab878ce701a8734cae48dd7d4114",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

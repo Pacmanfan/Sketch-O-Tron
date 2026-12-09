@@ -1,0 +1,3 @@
+The two conditions the new tests hold, checked on the registry of HEAD (04126bd):
+  FAILS: sot_simulator's sources match ui/web/app.js: True
+  FAILS: suite sot_web names the shared build tree: build/debug/sketch-o-tron-sim
