@@ -55,7 +55,11 @@ struct ResourceLimits {
     // "frame", "convert", "strokes", "plan", "estimate", "done") and with
     // nullptr when the conversion ends, however it ends, so a platform can
     // record the heap's lowest point per stage for diagnostics. Unset:
-    // nothing is called.
+    // nothing is called. The application's conversion task adds its own
+    // steps around the pipeline's ("start", "arena", "read" before, "store"
+    // after; "again" when the conversion is made once more) and gives the
+    // platform nullptr only when an attempt is over
+    // (Application::runProcessing), so no moment of the task is unmarked.
     void (*stageMark)(void* ctx, const char* stage) = nullptr;
     void* stageMarkCtx = nullptr;
     // The scratch arena a conversion's images are placed in (common/arena.h,

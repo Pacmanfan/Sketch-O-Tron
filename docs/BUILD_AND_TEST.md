@@ -226,6 +226,7 @@ measurement. It uses the same validated API as the browser.
 
 ```text
 status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | libs | lvmem | where
+heap regions | heap watch on|off                     the heap region by region / each period of a conversion so
 web | wifi on|off                                    the page's server and its port / the access point
 screen <n> | settings <category> | tap <x> <y>      switch screens / press the screen
 api <METHOD> <path> [json]                           e.g. api GET /status
@@ -239,11 +240,37 @@ at 0x... 0x...` names the task that asked and its first return addresses,
 to decode with the toolchain's `addr2line -e build/pio/cyd/firmware.elf`
 of the same build: `sot-process` is the conversion trying a tier or a
 picture size, the Wi-Fi and IP tasks are the radio) and the last
-conversion's lowest free heap per stage; `tasks` prints every task's stack
+conversion's lowest free heap per period; `tasks` prints every task's stack
 high-water mark (bytes never used), lowest first, and the conversion task's
 lowest over its runs. After each conversion the console prints
 `sot-process: stack never used N of 12288 bytes` and
-`conversion heap (lowest free / largest block at the end): frame A/B ...`.
+`conversion heap (lowest free / largest block at the end): before A/B start
+A/B arena A/B read A/B frame A/B ... store A/B`.
+
+What `min` is (REQ-CHAT-20261206-013): the lowest of the readings of named
+periods since start, and a reading is ESP-IDF's figure for its period,
+which adds up every heap region's own lowest point in it, whenever each
+region had its own. It is never above the least that was free at one
+moment, and below it whenever two regions were low at different moments of
+one period; it is that least only in a period in which one region was
+used. So the periods are short, and every moment has one: `before` (from
+the end of the last conversion, or of start-up, to the next conversion's
+task), the task's `start`, `arena` (the scratch arena is taken: for a
+moment the heap's largest block is in use whole) and `read` (the picture),
+the pipeline's stages, and `store` (the path's end, the images stored, the
+arena given back); a conversion made once more is listed as one of its own
+(`before`, `again`, ...). `heap` says where the lowest reading was made
+(`min read in plan of conversion 2`, `before conversion 2`, `since
+conversion 2 ended`, `during start-up`). `heap regions` lists every region
+with what is free in it now and its lowest point in the running period,
+between `heap regions: ...` and `heap regions end`. `heap watch on` makes
+every period print itself region by region as it ends (`heap period arena:
+read 34012, lowest <one per region> | free <one per region>`; `heap watch
+off` ends it): when all regions but one show what they had free at the
+period's start, the reading is what was free at one moment. The watch
+keeps nothing in memory; while it is on, each mark of a conversion costs
+its task one serial line. It answers `off (the regions do not add up ...)`
+and stays off if the regions cannot be read on this build.
 `heapmap` lists, per heap region, every free block of 2 KB or more and the
 used blocks that keep two of them apart (at most six, 2 KB together; longer
 runs are counted), each with its address, size and first 32 bytes (the

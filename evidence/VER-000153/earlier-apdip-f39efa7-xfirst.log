@@ -1,0 +1,61 @@
+== start 1 of 6  22:21:26
+  idle, Wi-Fi off        heap free 103352 largest 57332 min 72132 | stages: 
+  access point on        heap free 67584 largest 45044 min 42040 | stages: 
+  Crosshatch: look set   heap free 67568 largest 45044 min 42040 | stages: 
+  Crosshatch: converted (ok 239 mov) heap free 67500 largest 45044 min 16784 | stages: frame 24336  convert 26612  strokes 23852  plan 16784  done 24432
+  Pattern: look set      heap free 67476 largest 45044 min 16784 | stages: frame 24336  convert 26612  strokes 23852  plan 16784  done 24432
+  Pattern: converted (ok 1043 mov) heap free 67476 largest 45044 min 14776 | stages: frame 24308  convert 26584  strokes 26584  plan 14776  done 24412
+  Crosshatch: look set   heap free 67476 largest 45044 min 14776 | stages: frame 24308  convert 26584  strokes 26584  plan 14776  done 24412
+  Crosshatch: converted (ok 239 mov) heap free 67476 largest 45044 min 14776 | stages: frame 24296  convert 26600  strokes 23848  plan 18232  done 24416
+  access point off       heap free 87156 largest 57332 min 14776 | stages: frame 24296  convert 26600  strokes 23848  plan 18232  done 24416
+== start 2 of 6  22:22:16
+  idle, Wi-Fi off        heap free 103352 largest 57332 min 72132 | stages: 
+  access point on        heap free 67584 largest 45044 min 42036 | stages: 
+  Crosshatch: look set   heap free 67576 largest 45044 min 42036 | stages: 
+  Crosshatch: converted (ok 239 mov) heap free 67504 largest 45044 min 16796 | stages: frame 24324  convert 26616  strokes 23836  plan 16796  done 24424
+  Pattern: look set      heap free 66856 largest 45044 min 16796 | stages: frame 24324  convert 26616  strokes 23836  plan 16796  done 24424
+  Pattern: converted (ok 1043 mov) heap free 67504 largest 45044 min 14808 | stages: frame 24324  convert 26616  strokes 26556  plan 14808  done 24424
+  Crosshatch: look set   heap free 67504 largest 45044 min 14808 | stages: frame 24324  convert 26616  strokes 26556  plan 14808  done 24424
+  Crosshatch: converted (ok 239 mov) heap free 67508 largest 45044 min 14808 | stages: frame 24324  convert 26616  strokes 23836  plan 16796  done 24424
+  access point off       heap free 87180 largest 57332 min 14808 | stages: frame 24324  convert 26616  strokes 23836  plan 16796  done 24424
+== start 3 of 6  22:23:07
+  idle, Wi-Fi off        heap free 103352 largest 57332 min 72132 | stages: 
+  access point on        heap free 67584 largest 45044 min 42040 | stages: 
+  Crosshatch: look set   heap free 67568 largest 45044 min 42040 | stages: 
+  Crosshatch: converted (ok 239 mov) heap free 67516 largest 45044 min 16812 | stages: frame 24360  convert 26616  strokes 23848  plan 16812  done 24444
+  Pattern: look set      heap free 67480 largest 45044 min 16812 | stages: frame 24360  convert 26616  strokes 23848  plan 16812  done 24444
+  Pattern: converted (ok 1043 mov) heap free 67504 largest 45044 min 14792 | stages: frame 24304  convert 26600  strokes 26540  plan 14792  done 24352
+  Crosshatch: look set   heap free 67504 largest 45044 min 14792 | stages: frame 24304  convert 26600  strokes 26540  plan 14792  done 24352
+  Crosshatch: converted (ok 239 mov) heap free 67504 largest 45044 min 14792 | stages: frame 24320  convert 26600  strokes 23828  plan 17660  done 24424
+  access point off       heap free 87180 largest 57332 min 14792 | stages: frame 24320  convert 26600  strokes 23828  plan 17660  done 24424
+== start 4 of 6  22:23:58
+  idle, Wi-Fi off        heap free 103352 largest 57332 min 72132 | stages: 
+  access point on        heap free 67584 largest 45044 min 42040 | stages: 
+  Crosshatch: look set   heap free 67584 largest 45044 min 42040 | stages: 
+  Crosshatch: converted (ok 239 mov) heap free 67504 largest 45044 min 16708 | stages: frame 24312  convert 26592  strokes 23820  plan 16708  done 24416
+  Pattern: look set      heap free 67476 largest 45044 min 16708 | stages: frame 24312  convert 26592  strokes 23820  plan 16708  done 24416
+  Pattern: converted (ok 1043 mov) heap free 67492 largest 45044 min 14744 | stages: frame 24296  convert 26600  strokes 26600  plan 14744  done 24412
+  Crosshatch: look set   heap free 67492 largest 45044 min 14744 | stages: frame 24296  convert 26600  strokes 26600  plan 14744  done 24412
+  Crosshatch: converted (ok 239 mov) heap free 67504 largest 45044 min 14744 | stages: frame 24344  convert 26588  strokes 23832  plan 16784  done 24416
+  access point off       heap free 87156 largest 57332 min 14744 | stages: frame 24344  convert 26588  strokes 23832  plan 16784  done 24416
+== start 5 of 6  22:24:48
+  idle, Wi-Fi off        heap free 103352 largest 57332 min 72132 | stages: 
+  access point on        heap free 67584 largest 45044 min 42040 | stages: 
+  Crosshatch: look set   heap free 67576 largest 45044 min 42040 | stages: 
+  Crosshatch: converted (ok 239 mov) heap free 67496 largest 45044 min 16788 | stages: frame 24316  convert 26608  strokes 23832  plan 16788  done 24420
+  Pattern: look set      heap free 67496 largest 45044 min 16788 | stages: frame 24316  convert 26608  strokes 23832  plan 16788  done 24420
+  Pattern: converted (ok 1043 mov) heap free 67496 largest 45044 min 14744 | stages: frame 24296  convert 26608  strokes 26608  plan 14744  done 24420
+  Crosshatch: look set   heap free 67504 largest 45044 min 14744 | stages: frame 24296  convert 26608  strokes 26608  plan 14744  done 24420
+  Crosshatch: converted (ok 239 mov) heap free 67484 largest 45044 min 14744 | stages: frame 24308  convert 26620  strokes 23868  plan 18260  done 24432
+  access point off       heap free 87156 largest 57332 min 14744 | stages: frame 24308  convert 26620  strokes 23868  plan 18260  done 24432
+== start 6 of 6  22:25:39
+  idle, Wi-Fi off        heap free 103352 largest 57332 min 72132 | stages: 
+  access point on        heap free 67584 largest 45044 min 42040 | stages: 
+  Crosshatch: look set   heap free 67568 largest 45044 min 42040 | stages: 
+  Crosshatch: converted (ok 239 mov) heap free 67516 largest 45044 min 16784 | stages: frame 24336  convert 26612  strokes 23852  plan 16784  done 24444
+  Pattern: look set      heap free 67480 largest 45044 min 16784 | stages: frame 24336  convert 26612  strokes 23852  plan 16784  done 24444
+  Pattern: converted (ok 1043 mov) heap free 67504 largest 45044 min 14792 | stages: frame 24308  convert 26604  strokes 26544  plan 14792  done 24416
+  Crosshatch: look set   heap free 67504 largest 45044 min 14792 | stages: frame 24308  convert 26604  strokes 26544  plan 14792  done 24416
+  Crosshatch: converted (ok 239 mov) heap free 67504 largest 45044 min 14792 | stages: frame 23700  convert 26616  strokes 23840  plan 16728  done 24428
+  access point off       heap free 87180 largest 57332 min 14792 | stages: frame 23700  convert 26616  strokes 23840  plan 16728  done 24428
+== done

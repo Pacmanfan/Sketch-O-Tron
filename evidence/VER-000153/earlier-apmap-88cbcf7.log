@@ -1,0 +1,53 @@
+  -- idle, Wi-Fi off
+    heap free 106428 largest 61428 min 72364 | internal free 142584 largest 61428 min 108132 | failed allocations 0 (last 0 bytes)
+    heapmap: free 106768 largest 61428 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 2 blocks, 10496 bytes, from 3ffe05e4
+      free   4144 at 3ffe2eec
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 26 blocks, 36000 bytes, from 3ffd1e68
+      free  15100 at 3ffdab70
+      ... 3 blocks, 3136 bytes, from 3ffde670
+      free   3392 at 3ffdf2bc
+    region 3ffe4350-40000000 113840 bytes
+      free  11780 at 3ffe46bc
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 2 blocks, 23680 bytes, from 3ffeb1f8
+      free  61820 at 3fff0e80
+    heapmap end: 21 entries
+  on True {'free': 70620, 'largest': 47092, 'min': 45188}
+  off False {'free': 90344, 'largest': 61428, 'min': 45188}
+  -- after one access point cycle
+    heap free 90344 largest 61428 min 45188 | internal free 126580 largest 61428 min 81004 | failed allocations 0 (last 0 bytes)
+    heapmap: free 90764 largest 61428 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 4 blocks, 12528 bytes, from 3ffe05e4
+      free   2104 at 3ffe36e4
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 37 blocks, 40824 bytes, from 3ffd1e68
+      free   9996 at 3ffdbe74
+      ... 7 blocks, 3356 bytes, from 3ffde584
+      free   3392 at 3ffdf2bc
+    region 3ffe4350-40000000 113840 bytes
+      ... 1 blocks, 8704 bytes, from 3ffe46bc
+      free   3072 at 3ffe68c0
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 2 blocks, 23680 bytes, from 3ffeb1f8
+      free  61820 at 3fff0e80
+    heapmap end: 22 entries

@@ -6,6 +6,7 @@
 #include <esp_debug_helpers.h>
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
+#include <multi_heap.h>
 
 #include <algorithm>
 #include <atomic>
@@ -22,6 +23,7 @@
 #include <time.h>
 
 #include "board.h"
+#include "diagnostics/heap_periods.h"
 #include "cyd_display.h"
 
 namespace sot {
@@ -325,18 +327,51 @@ int64_t EspClock::unixTime() {
 namespace {
 std::atomic<uint32_t> gAllocFailures{0}, gLastFailedSize{0};
 std::atomic<uint32_t> gProcessRuns{0}, gProcessStackMin{UINT32_MAX};
-// The heap's lowest point is measured per stage with IDF's local minimum
+// The heap's lowest point is measured per period with IDF's local minimum
 // monitor. Its first start allocates (and asserts when it cannot), so it is
-// started once after start-up and only restarted at each stage, which
-// resets the local minimum without allocating. The minimum since start is
-// then the lowest of the local minima read before each restart.
+// started once after start-up and only restarted at each mark, which resets
+// the local minimum without allocating. The minimum since start is then the
+// lowest of the local minima read before each restart.
+//
+// What is read is IDF's figure (heap_caps_get_minimum_free_size): every heap
+// region keeps a lowest point of its own, and the figure is their sum,
+// whenever each region had its own. It is never above the least that was
+// free at one moment, and equal to it only in a period that used a single
+// region (core/diagnostics/heap_periods.h, REQ-CHAT-20261206-013). So the
+// periods are kept short and every one has a name: gPeriods.
 std::atomic<bool> gMonitoring{false};
 std::atomic<uint32_t> gMin8{UINT32_MAX}, gMinInternal{UINT32_MAX};
-constexpr size_t kMaxStages = 8;
 std::mutex gStageMu;
-StageHeapInfo gStages[kMaxStages];
-size_t gStageCount = 0;
-const char* gOpenStage = nullptr;
+HeapPeriods gPeriods;   // under gStageMu
+// `heap watch on`: every period's reading is also printed region by region.
+std::atomic<bool> gWatchRegions{false};
+
+// The regions malloc can use, as the heap walk names them, each with what
+// is free in it now and its own lowest point in the running period. A
+// region's handle is its first address (multi_heap_register_impl returns
+// the start it was given); readRegions() is trusted only once its sums have
+// been compared with heap_caps' own (EspSystem::watchRegions).
+constexpr int kMaxRegions = 12;
+struct RegionFigures {
+    int count = 0;
+    bool more = false;
+    uint32_t start[kMaxRegions], end[kMaxRegions], freeNow[kMaxRegions], lowest[kMaxRegions];
+};
+bool oneRegion(walker_heap_into_t heap, walker_block_info_t, void* user) {
+    RegionFigures& f = *static_cast<RegionFigures*>(user);
+    if (f.count < kMaxRegions) {
+        const multi_heap_handle_t handle = reinterpret_cast<multi_heap_handle_t>(heap.start);
+        f.start[f.count] = static_cast<uint32_t>(heap.start);
+        f.end[f.count] = static_cast<uint32_t>(heap.end);
+        f.freeNow[f.count] = static_cast<uint32_t>(multi_heap_free_size(handle));
+        f.lowest[f.count] = static_cast<uint32_t>(multi_heap_minimum_free_size(handle));
+        f.count++;
+    } else {
+        f.more = true;
+    }
+    return false;   // the region's first block was enough: on to the next region
+}
+void readRegions(RegionFigures& f) { heap_caps_walk(MALLOC_CAP_8BIT, oneRegion, &f); }
 
 // Who asked for the last allocation that failed (EspSystem::lastFailedAllocWhere()).
 // Written by the failing task; nothing here may allocate.
@@ -405,11 +440,46 @@ void lowerTo(std::atomic<uint32_t>& v, uint32_t x) {
     uint32_t cur = v.load();
     while (x < cur && !v.compare_exchange_weak(cur, x)) {}
 }
-// Folds the current local minima into the minima since start and starts a new local period.
-void restartLocalMinimum() {
-    lowerTo(gMin8, static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT)));
+// Ends the running period: its reading (returned: the 8-bit heap's) goes
+// into the minima since start and a new period begins. One reading serves
+// the table and the minimum since start, and the restart follows it
+// directly: what another task allocates between the two lines is in neither
+// period, which is a few instructions' worth.
+uint32_t restartLocalMinimum() {
+    const uint32_t lowest = static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
     lowerTo(gMinInternal, static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)));
     heap_caps_monitor_local_minimum_free_size_start();
+    lowerTo(gMin8, lowest);
+    return lowest;
+}
+// A mark: the running period ends with its reading (`read`) and `stage`
+// begins. Returns the name of the period that ended.
+const char* endPeriod(const char* stage, uint32_t largest, uint32_t& read) {
+    std::lock_guard<std::mutex> lock(gStageMu);
+    read = restartLocalMinimum();
+    return gPeriods.mark(stage, read, largest);
+}
+// The same with `heap watch on`: the period that ends is also printed
+// region by region, on one line. The regions are read directly before the
+// period's own reading; another task's allocation between the two shows as
+// a sum of the regions that differs from `read`. In a function of its own,
+// so that its frame is on the conversion's stack only while the watch is on.
+__attribute__((noinline)) void endPeriodWatched(const char* stage, uint32_t largest) {
+    RegionFigures f;
+    readRegions(f);
+    uint32_t read = 0;
+    const char* ended = endPeriod(stage, largest, read);
+    char line[256];
+    size_t used = static_cast<size_t>(snprintf(line, sizeof(line), "heap period %s: read %u, lowest", ended, static_cast<unsigned>(read)));
+    for (int i = 0; i < f.count && used < sizeof(line); i++)
+        used += static_cast<size_t>(snprintf(line + used, sizeof(line) - used, " %u", static_cast<unsigned>(f.lowest[i])));
+    if (used < sizeof(line)) used += static_cast<size_t>(snprintf(line + used, sizeof(line) - used, " | free"));
+    for (int i = 0; i < f.count && used < sizeof(line); i++)
+        used += static_cast<size_t>(snprintf(line + used, sizeof(line) - used, " %u", static_cast<unsigned>(f.freeNow[i])));
+    // The line and its end in one write: another task's line cannot come between them.
+    used = std::min(used, sizeof(line) - 2);
+    line[used++] = '\n';
+    Serial.write(reinterpret_cast<const uint8_t*>(line), used);
 }
 }  // namespace
 
@@ -449,7 +519,11 @@ bool EspSystem::failuresAfter(uint32_t afterSeq, FailureBurst& out) {
 
 void EspSystem::startHeapMonitor() {
     if (gMonitoring.load()) return;
-    restartLocalMinimum();
+    const uint32_t lowest = restartLocalMinimum();
+    {
+        std::lock_guard<std::mutex> lock(gStageMu);
+        gPeriods.begin(lowest);
+    }
     gMonitoring.store(true);
 }
 
@@ -460,31 +534,112 @@ uint32_t EspSystem::minFreeSinceStart(bool internal) {
     return local < before ? local : before;
 }
 
-void EspSystem::stageMark(void*, const char* stage) {
-    if (!gMonitoring.load()) return;
-    const uint32_t minFree = static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
-    const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
-    restartLocalMinimum();
-    char line[200];
-    size_t used = 0;
+namespace {
+// A conversion's periods on the console, when it (or one attempt of it) is
+// over. In a function of its own: its frame is not on the stack at the
+// pipeline's marks.
+__attribute__((noinline)) void printPeriods() {
+    StageHeapInfo stages[HeapPeriods::kMaxStages];
+    size_t count;
+    uint32_t dropped;
     {
         std::lock_guard<std::mutex> lock(gStageMu);
-        if (stage && strcmp(stage, "frame") == 0) gStageCount = 0;   // a new conversion
-        if (gOpenStage && gStageCount < kMaxStages) {
-            StageHeapInfo& s = gStages[gStageCount++];
-            s.stage = gOpenStage;
-            s.minFreeHeap = minFree;
-            s.largestBlockAtEnd = largest;
+        count = gPeriods.stageCount();
+        dropped = gPeriods.dropped();
+        std::copy(gPeriods.stages(), gPeriods.stages() + count, stages);
+    }
+    char line[200];
+    size_t used = static_cast<size_t>(snprintf(line, sizeof(line), "conversion heap (lowest free / largest block at the end):"));
+    for (size_t i = 0; i < count; i++) {
+        char part[48];
+        const size_t n = static_cast<size_t>(snprintf(part, sizeof(part), " %s %u/%u", stages[i].stage, static_cast<unsigned>(stages[i].minFreeHeap),
+                                                      static_cast<unsigned>(stages[i].largestBlockAtEnd)));
+        if (used + n >= sizeof(line)) {
+            Serial.println(line);
+            used = static_cast<size_t>(snprintf(line, sizeof(line), "conversion heap, continued:"));
         }
-        gOpenStage = stage;
-        if (!stage) {
-            used = static_cast<size_t>(snprintf(line, sizeof(line), "conversion heap (lowest free / largest block at the end):"));
-            for (size_t i = 0; i < gStageCount && used < sizeof(line); i++)
-                used += static_cast<size_t>(snprintf(line + used, sizeof(line) - used, " %s %u/%u", gStages[i].stage,
-                                                     static_cast<unsigned>(gStages[i].minFreeHeap), static_cast<unsigned>(gStages[i].largestBlockAtEnd)));
+        used += static_cast<size_t>(snprintf(line + used, sizeof(line) - used, "%s", part));
+    }
+    Serial.println(line);
+    if (dropped) Serial.printf("conversion heap: %u more periods not kept\n", static_cast<unsigned>(dropped));
+}
+}  // namespace
+
+void EspSystem::stageMark(void*, const char* stage) {
+    if (!gMonitoring.load()) return;
+    // The walk for the largest block first, so that the period's reading and
+    // the restart are next to each other.
+    const uint32_t largest = static_cast<uint32_t>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    uint32_t read = 0;
+    if (gWatchRegions.load()) endPeriodWatched(stage, largest);
+    else endPeriod(stage, largest, read);
+    if (!stage) printPeriods();
+}
+
+void EspSystem::lowestWhere(char* out, size_t size) {
+    const uint32_t running = static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+    HeapPeriods::Where w;
+    {
+        std::lock_guard<std::mutex> lock(gStageMu);
+        w = gPeriods.where(running);
+    }
+    if (w.stage == HeapPeriods::kStartUp) snprintf(out, size, "during start-up");
+    else if (w.stage != HeapPeriods::kBefore) snprintf(out, size, "in %s of conversion %u%s", w.stage, static_cast<unsigned>(w.conversion), w.running ? " (running)" : "");
+    else if (!w.running) snprintf(out, size, "before conversion %u", static_cast<unsigned>(w.conversion));
+    else if (w.conversion > 1) snprintf(out, size, "since conversion %u ended", static_cast<unsigned>(w.conversion - 1));
+    else snprintf(out, size, "since start-up, before any conversion");
+}
+
+bool EspSystem::watchRegions(bool on) {
+    if (!on) {
+        gWatchRegions.store(false);
+        return true;
+    }
+    // The regions are read past heap_caps (a region's handle taken for its
+    // first address): believed only when they add up to heap_caps' own
+    // figures. Another task may allocate between the readings: three tries.
+    for (int attempt = 0; attempt < 3; attempt++) {
+        RegionFigures f;
+        const uint32_t freeBefore = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+        const uint32_t lowBefore = static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+        readRegions(f);
+        uint32_t freeSum = 0, lowSum = 0;
+        for (int i = 0; i < f.count; i++) {
+            freeSum += f.freeNow[i];
+            lowSum += f.lowest[i];
+        }
+        if (!f.more && f.count > 0 && freeSum == freeBefore && lowSum == lowBefore
+            && freeBefore == static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT))) {
+            gWatchRegions.store(true);
+            return true;
         }
     }
-    if (used) Serial.println(line);
+    return false;
+}
+
+bool EspSystem::watchingRegions() { return gWatchRegions.load(); }
+
+void EspSystem::printRegions(Print& out) {
+    RegionFigures f;
+    const uint32_t freeAll = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_8BIT));
+    const uint32_t lowAll = static_cast<uint32_t>(heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT));
+    readRegions(f);
+    uint32_t freeSum = 0, lowSum = 0;
+    for (int i = 0; i < f.count; i++) {
+        freeSum += f.freeNow[i];
+        lowSum += f.lowest[i];
+    }
+    char line[160];
+    snprintf(line, sizeof(line), "heap regions: %d%s, free %u (heap_caps %u), lowest in the running period %u (heap_caps %u), watch %s", f.count,
+             f.more ? " and more" : "", static_cast<unsigned>(freeSum), static_cast<unsigned>(freeAll), static_cast<unsigned>(lowSum),
+             static_cast<unsigned>(lowAll), gWatchRegions.load() ? "on" : "off");
+    out.println(line);
+    for (int i = 0; i < f.count; i++) {
+        snprintf(line, sizeof(line), "  region %d %08x-%08x free %u lowest %u", i, static_cast<unsigned>(f.start[i]), static_cast<unsigned>(f.end[i]),
+                 static_cast<unsigned>(f.freeNow[i]), static_cast<unsigned>(f.lowest[i]));
+        out.println(line);
+    }
+    out.println("heap regions end");
 }
 
 MemoryInfo EspSystem::memory() {
@@ -546,7 +701,7 @@ RuntimeDiagnostics EspSystem::runtime() {
         }
     }
     std::lock_guard<std::mutex> lock(gStageMu);
-    d.stages.assign(gStages, gStages + gStageCount);
+    d.stages.assign(gPeriods.stages(), gPeriods.stages() + gPeriods.stageCount());
     return d;
 }
 

@@ -1,0 +1,41 @@
+{
+ "work": "WORK-000140",
+ "runs": [
+  {
+   "at": "2026-12-09T02:55:21.562106+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000140",
+   "request": "2026-12-06-the-board-s-lowest-free-heap-s-req-chat-20261206-013.md",
+   "request_id": "REQ-CHAT-20261206-013",
+   "request_fingerprint": "0446c9d3a420bb16e706ed03e78ec9fc1bad4b7a2d26e3fea3bcdb52e0a477c7",
+   "request_code_paths": [
+    "core/application/app.cpp",
+    "core/diagnostics/heap_periods.cpp",
+    "core/diagnostics/heap_periods.h",
+    "core/image/image.h",
+    "firmware/src/esp_platform.cpp",
+    "firmware/src/esp_platform.h",
+    "firmware/src/main.cpp",
+    "tests/support/alloc_track.h",
+    "tests/support/test_main.cpp",
+    "tests/unit/test_heap_periods.cpp",
+    "tests/unit/test_memory.cpp"
+   ],
+   "test_runs": [
+    "20261208T214809-3465100"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000153"
+   ],
+   "head": "44ecbabd16ac7ae2b9fe7e84982dcc1aa8bbcf01",
+   "agent_id": "agent-dev-20261208201716-bb667b",
+   "fails": [],
+   "warns": [
+    "8 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

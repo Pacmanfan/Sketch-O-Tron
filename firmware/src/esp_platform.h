@@ -120,15 +120,36 @@ class EspSystem : public ISystem {
 public:
     // Counts failed allocations from now on (call first thing at start).
     void begin();
-    // Starts measuring the heap's lowest point per conversion stage (call
-    // once start-up is done; REQ-CHAT-20261205-018 step 2.1).
+    // Starts measuring the heap's lowest point per period (call once
+    // start-up is done; REQ-CHAT-20261205-018 step 2.1).
     void startHeapMonitor();
-    // ResourceLimits::stageMark: closes the previous stage with the lowest
-    // free heap since it began and opens the next (nullptr: the conversion
-    // ended); prints the stages on the console at the end.
+    // ResourceLimits::stageMark: closes the running period with the lowest
+    // free heap since it began and opens the next (nullptr: the conversion,
+    // or one attempt of it, ended, and the time before the next one begins);
+    // prints the conversion's periods on the console at the end.
     static void stageMark(void* ctx, const char* stage);
-    // The lowest free heap since start; internal RAM when `internal`.
+    // The lowest free heap since start; internal RAM when `internal`. It is
+    // the lowest of the periods' readings, and a period's reading adds up
+    // every heap region's own lowest point in it: never above the least
+    // that was free at one moment, and below it whenever two regions were
+    // low at different moments of one period (REQ-CHAT-20261206-013).
     static uint32_t minFreeSinceStart(bool internal);
+    // In which period that lowest reading (not internal) was made, as a
+    // short text: "during start-up", "before conversion 2", "since
+    // conversion 2 ended", "in plan of conversion 2".
+    static void lowestWhere(char* out, size_t size);
+    // `heap watch on|off`: every period's reading also printed region by
+    // region on the console as the period ends ("heap period <name>: read
+    // <its figure>, lowest <one per region> | free <one per region>"), which shows whether the
+    // regions were low together. Keeps nothing: no heap, and a frame on the
+    // conversion's stack only while it is on; a line takes the conversion's
+    // task about 15 ms at each mark. False: the regions do not add up to
+    // heap_caps' figures, and nothing is watched.
+    static bool watchRegions(bool on);
+    static bool watchingRegions();
+    // `heap regions`: every region with what is free in it now and its own
+    // lowest point in the running period.
+    static void printRegions(Print& out);
     // Where the last failed allocation was asked for: the task's name and
     // the first return addresses ("sot-process at 0x400d1234 0x400e5678 ...";
     // decode them with the toolchain's addr2line against firmware.elf of the

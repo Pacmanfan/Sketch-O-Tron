@@ -1,0 +1,7 @@
+Wrote 2226464 bytes (1388323 compressed) at 0x00010000 in 32.4 seconds (550.4 kbit/s).
+Hash of data verified.
+firmware.bin: 2226464 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (84.9 %), 394976 bytes left
+libraries: the image names them as its variant does ("sot-libraries: fat-sector fat-cache bt lwip-windows sockets timer-stack event-stack;"; `ready:` will say `libraries all`)
+NOTE: the device's firmware is to have the libraries `stock` (firmware/device_libraries.txt); this image has `all`. Flash it for a measurement only:
+sdk_build: written at 0x10000: /home/dev/Sketch-O-Tron/tmp/heapmin/sdk/out/worktree/all/firmware.bin (2226464 bytes). The board has restarted.
+its `ready:` line must end with `libraries all`.

@@ -1,0 +1,314 @@
+== apcycle 88cbcf7 06:35:08 flash 4 MB, free heap 229892, largest block 110580 | storage: LittleFS mounted, 151552 of 1507328 bytes used | ready: free heap 142556, largest block 61428, min free 114024, loop stack never used 11452 of 16384
+  F-1 Jet        Lines                ok                                               14.7s free 106336 largest  61428 min  21536 mov  3082  
+    serial: [  11.215] debug app      Scratch arena: 49376 bytes in 1 block(s)
+  -- idle after a Lines, Wi-Fi off
+    heap free 106336 largest 61428 min 21536 | internal free 142580 largest 61428 min 57352 | failed allocations 0 (last 0 bytes)
+    heapmap: free 106764 largest 61428 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 2 blocks, 10496 bytes, from 3ffe05e4
+      free   4144 at 3ffe2eec
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 28 blocks, 35992 bytes, from 3ffd1e68
+      free  21644 at 3ffdab70
+    region 3ffe4350-40000000 113840 bytes
+      free  11780 at 3ffe46bc
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 2 blocks, 23680 bytes, from 3ffeb1f8
+      free  61820 at 3fff0e80
+    heapmap end: 19 entries
+  AP on: PUT 200
+  -- AP on, 5 s
+    heap free 70448 largest 49140 min 21536 | internal free 106824 largest 49140 min 57352 | failed allocations 0 (last 0 bytes)
+    heapmap: free 71008 largest 49140 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+    region 3ffe4350-40000000 113840 bytes
+      ... 19 blocks, 30580 bytes, from 3ffe46bc
+      free  20480 at 3ffebe7c
+      ... 15 blocks, 11812 bytes, from 3fff0e80
+      free  49948 at 3fff3ce0
+    heapmap end: 14 entries
+  the Picture place: 3ffebe7c, 20480 bytes
+  -- AP on, the place listed before the upload
+    heap free 70448 largest 49140 min 21536 | internal free 106824 largest 49140 min 57352 | failed allocations 0 (last 0 bytes)
+    heapmap: free 71008 largest 49140 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+    region 3ffe4350-40000000 113840 bytes
+      ... 19 blocks, 30580 bytes, from 3ffe46bc
+      free  20480 at 3ffebe7c
+      ... 15 blocks, 11812 bytes, from 3fff0e80
+      free  49948 at 3fff3ce0
+    heapmap end: 14 entries
+    the Picture place, block by block:
+      heapmap: free 70960 largest 49140 (every block from 3ffebe7c for 20480 bytes)
+        free  20480 at 3ffebe7c
+      heapmap end: 1 entries
+  nmcli connect Sketch-O-Tron: [2K
+Device 'wlo1' successfully activated with 'f405c414-a1de-473b-8d5b-3c4ccee2a931'.
+  upload phone-160x114.jpg (7557 B): {"id":"art-0035","name":"phone-160x114","created":0,"favorite":false,"has_original":true,"original_format":"jpeg","vector":false,"width":160,"height":114,"processed":true,"algorithm":"line_drawing","s
+  -- after the upload of phone-160x114.jpg
+    heap free 72304 largest 51188 min 21536 | internal free 108680 largest 51188 min 57352 | failed allocations 0 (last 0 bytes)
+    last conversion, frame    lowest free 38744, largest block at its end 11764
+    last conversion, lines    lowest free 33536, largest block at its end 11764
+    last conversion, route    lowest free 31788, largest block at its end 11764
+    last conversion, plan     lowest free 32480, largest block at its end 11764
+    last conversion, done     lowest free 38868, largest block at its end 11764
+    heapmap: free 72864 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+    region 3ffe4350-40000000 113840 bytes
+      ... 22 blocks, 33156 bytes, from 3ffe46bc
+      free  17892 at 3ffec898
+      ... 14 blocks, 8612 bytes, from 3fff0e80
+      free  53152 at 3fff305c
+    heapmap end: 14 entries
+  nmcli: left the access point (Connection 'sot-frag-test' (f405c414-a1de-473b-8d5b-3c4ccee2a931) successfully deleted.)
+  -- after the upload, AP still on
+    heap free 73388 largest 51188 min 21536 | internal free 109764 largest 51188 min 57352 | failed allocations 0 (last 0 bytes)
+    heapmap: free 73948 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+    region 3ffe4350-40000000 113840 bytes
+      ... 19 blocks, 30580 bytes, from 3ffe46bc
+      free   2540 at 3ffebe7c
+      used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+      free  17892 at 3ffec898
+      ... 14 blocks, 8612 bytes, from 3fff0e80
+      free  53152 at 3fff305c
+    heapmap end: 16 entries
+    the Picture place, block by block:
+      heapmap: free 73896 largest 51188 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        free  17892 at 3ffec898
+      heapmap end: 3 entries
+  phone upload   Lines (AP on)        ok                                               29.1s free  73384 largest  51188 min  13300 mov  9814  Memory is low: the picture was read at 151 x 107 px. Less detail: the free memory (22 KB) allowed line drawing
+    serial: [  68.995] debug app      Scratch arena: 33568 bytes in 1 block(s)
+    serial: [  69.121] info  app      Picture read at 151x107 (room 16448, free heap 24784, largest block 17396)
+    serial: conversion heap (lowest free / largest block at the end): frame 22252/17396 lines 182200 {"artwork_id":"art-0035","settings":{"name":"Lines","builtin":false,"algorithm":8,"style":2,"connect":0,"quality":1,"brightness":0,
+  -- after the upload's Lines, AP still on
+    heap free 73384 largest 51188 min 13300 | internal free 109760 largest 51188 min 49116 | failed allocations 0 (last 0 bytes)
+    heapmap: free 73944 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+    region 3ffe4350-40000000 113840 bytes
+      ... 19 blocks, 30580 bytes, from 3ffe46bc
+      free   2540 at 3ffebe7c
+      used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+      free  17892 at 3ffec898
+      ... 14 blocks, 8612 bytes, from 3fff0e80
+      free  53152 at 3fff305c
+    heapmap end: 16 entries
+    the Picture place, block by block:
+      heapmap: free 73888 largest 51188 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        free  17892 at 3ffec898
+      heapmap end: 3 entries
+  F-1 Jet        Lines (AP on)        ok                                               12.0s free  73384 largest  51188 min  13300 mov  2485  Memory is low: the picture was read at 156 x 104 px. Less detail: the free memory (22 KB) allowed line drawing
+    serial: [ 106.681] debug app      Scratch arena: 33552 bytes in 1 block(s)
+    serial: [ 106.811] info  app      Picture read at 156x104 (room 16432, free heap 24776, largest block 17396)
+  F-1 Jet        Pattern (AP on)      ok                                                1.8s free  73384 largest  51188 min  13300 mov  1027  Memory is low while Wi-Fi is on: converted at reduced size (112 px wide).
+    serial: [ 119.773] debug app      Scratch arena: 25776 bytes in 1 block(s)
+  F-1 Jet        Lines (AP on)        ok                                               11.9s free  73384 largest  51188 min  13300 mov  2485  Memory is low: the picture was read at 156 x 104 px. Less detail: the free memory (22 KB) allowed line drawing
+  -- after the conversions, AP still on
+    heap free 73384 largest 51188 min 13300 | internal free 109760 largest 51188 min 49116 | failed allocations 0 (last 0 bytes)
+    heapmap: free 73944 largest 51188 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+    region 3ffe4350-40000000 113840 bytes
+      ... 19 blocks, 30580 bytes, from 3ffe46bc
+      free   2540 at 3ffebe7c
+      used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+      free  17892 at 3ffec898
+      ... 14 blocks, 8612 bytes, from 3fff0e80
+      free  53152 at 3fff305c
+    heapmap end: 16 entries
+    the Picture place, block by block:
+      heapmap: free 73888 largest 51188 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        free  17892 at 3ffec898
+      heapmap end: 3 entries
+  AP off: PUT 200
+  -- AP off, +1 s
+    heap free 90140 largest 55284 min 13300 | internal free 126452 largest 55284 min 49116 | failed allocations 0 (last 0 bytes)
+    heapmap: free 90644 largest 55284 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 2 blocks, 10496 bytes, from 3ffe05e4
+      free   4144 at 3ffe2eec
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 30 blocks, 40852 bytes, from 3ffd1e68
+      free   5508 at 3ffdbe74
+    region 3ffe4350-40000000 113840 bytes
+      free  11780 at 3ffe46bc
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 1 blocks, 3200 bytes, from 3ffeb1f8
+      free   2540 at 3ffebe7c
+      ... 5 blocks, 22752 bytes, from 3ffec86c
+      free  56988 at 3fff2160
+    heapmap end: 21 entries
+    the Picture place, block by block:
+      heapmap: free 90596 largest 55284 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        used  20480 at 3ffec898  abba1234 00004ec0 c9c9c9c9 c9c9c9c9 c9c9c9c9 c9c9c9c9  "4....N.........................."
+      heapmap end: 3 entries
+  -- AP off, +6 s
+    heap free 90148 largest 55284 min 13300 | internal free 126460 largest 55284 min 49116 | failed allocations 0 (last 0 bytes)
+    heapmap: free 90644 largest 55284 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 2 blocks, 10496 bytes, from 3ffe05e4
+      free   4144 at 3ffe2eec
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 30 blocks, 40852 bytes, from 3ffd1e68
+      free   5508 at 3ffdbe74
+    region 3ffe4350-40000000 113840 bytes
+      free  11780 at 3ffe46bc
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 1 blocks, 3200 bytes, from 3ffeb1f8
+      free   2540 at 3ffebe7c
+      ... 5 blocks, 22752 bytes, from 3ffec86c
+      free  56988 at 3fff2160
+    heapmap end: 21 entries
+    the Picture place, block by block:
+      heapmap: free 90596 largest 55284 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        used  20480 at 3ffec898  abba1234 00004ec0 c9c9c9c9 c9c9c9c9 c9c9c9c9 c9c9c9c9  "4....N.........................."
+      heapmap end: 3 entries
+  -- AP off, +12 s
+    heap free 90148 largest 55284 min 13300 | internal free 126460 largest 55284 min 49116 | failed allocations 0 (last 0 bytes)
+    heapmap: free 90644 largest 55284 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 2 blocks, 10496 bytes, from 3ffe05e4
+      free   4144 at 3ffe2eec
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 30 blocks, 40852 bytes, from 3ffd1e68
+      free   5508 at 3ffdbe74
+    region 3ffe4350-40000000 113840 bytes
+      free  11780 at 3ffe46bc
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 1 blocks, 3200 bytes, from 3ffeb1f8
+      free   2540 at 3ffebe7c
+      ... 5 blocks, 22752 bytes, from 3ffec86c
+      free  56988 at 3fff2160
+    heapmap end: 21 entries
+    the Picture place, block by block:
+      heapmap: free 90596 largest 55284 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        used  20480 at 3ffec898  abba1234 00004ec0 c9c9c9c9 c9c9c9c9 c9c9c9c9 c9c9c9c9  "4....N.........................."
+      heapmap end: 3 entries
+  F-1 Jet        Lines (AP off)       ok                                               15.2s free  90148 largest  55284 min  13300 mov  3082  
+  -- after the Lines with the AP off
+    heap free 90148 largest 55284 min 13300 | internal free 126460 largest 55284 min 49116 | failed allocations 0 (last 0 bytes)
+    heapmap: free 90644 largest 55284 (free blocks of 2048 bytes and more, and the used blocks between them)
+    region 3ffb8000-3ffb9a20 6688 bytes
+    region 3ffb0000-3ffb2730 10032 bytes
+    region 3ffae6e0-3ffaff10 6192 bytes
+    region 3ffb2730-3ffb6bf8 17608 bytes
+    region 3ffaff10-3ffb0000 240 bytes
+    region 3ffb6bf8-3ffb8000 5128 bytes
+    region 3ffe0440-3ffe3f20 15072 bytes
+      ... 2 blocks, 10496 bytes, from 3ffe05e4
+      free   4144 at 3ffe2eec
+    region 3ffb9a20-3ffbdb28 16648 bytes
+    region 3ffd1b40-3ffe0000 58560 bytes
+      ... 30 blocks, 40852 bytes, from 3ffd1e68
+      free   5508 at 3ffdbe74
+    region 3ffe4350-40000000 113840 bytes
+      free  11780 at 3ffe46bc
+      ... 1 blocks, 11776 bytes, from 3ffe74c4
+      free   3884 at 3ffea2c8
+      ... 1 blocks, 3200 bytes, from 3ffeb1f8
+      free   2540 at 3ffebe7c
+      ... 5 blocks, 22752 bytes, from 3ffec86c
+      free  56988 at 3fff2160
+    heapmap end: 21 entries
+    the Picture place, block by block:
+      heapmap: free 90596 largest 55284 (every block from 3ffebe7c for 20480 bytes)
+        free   2540 at 3ffebe7c
+        used     40 at 3ffec86c  abba1234 00000018 abcd330e e66d1234 0005deec 0200000b  "4........3..4.m............L-.QX"
+        used  20480 at 3ffec898  abba1234 00004ec0 c9c9c9c9 c9c9c9c9 c9c9c9c9 c9c9c9c9  "4....N.........................."
+      heapmap end: 3 entries
+  F-1 Jet        Lines (AP off, again ok                                               15.2s free  90148 largest  55284 min  13300 mov  3082  
+  phone upload   Lines (AP off)       ok                                               32.7s free  90148 largest  55284 min  13300 mov  8582  
+  delete the uploaded picture art-0035 200
+  failed_allocations 0 last 0
+== done

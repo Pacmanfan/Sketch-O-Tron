@@ -1489,12 +1489,12 @@ Bytes; "free / largest" is what `malloc` can use and its largest free block.
 | Status page open 60 s (first run; second run) | 62,540 / 47,092; 58,716 / 40,948 | 74,416 / 57,332; 70,760 / 51,188 | +11,876 / +10,240; +12,044 / +10,240 |
 | After the upload of a photo of 7,557 B, the card mounted (first; second) | 47,660 / 27,636; 43,844 / 15,348 | 76,172 / 61,428; 72,492 / 59,380 | +28,512 / +33,792; +28,648 / +44,032 |
 | Lines from that photo, access point on (first; second) | 24.1 s, picture read at 128×91 ("free memory (18 KB)"), 8,205 movements; 42.7 s, read at 106×75 (14 KB), 8,305 | 25.8 s, picture at its full 160×114 (28 KB), 8,222; 26.1 s, full size (24 KB), 8,222; line detail tier 3 of 5 both times | the same drawing twice instead of two from smaller pictures |
-| Lowest free heap in those two runs | 13,580; 10,452 | 14,568; 14,568 | +988; +4,116 |
+| Lowest free heap read in those two runs (`min`: the regions' lowest points added up, at or below the lowest free memory there was, 16.12) | 13,580; 10,452 | 14,568; 14,568 | +988; +4,116 |
 | Access point off, 6 s later | 86,820 / 49,140 | 97,500 / 53,236 | +10,680 / +4,096 |
 | After three more access-point cycles | 86,820 / 53,236 | 97,500 / 53,236 | +10,680 / 0 |
 | Phone screen, nobody joined | 66,912 / 63,476 | 79,008 / 73,716 | +12,096 / +10,240 |
 | LVGL pool on the phone screen (nobody; one station) | 17,292; 17,488 | 17,292; 17,488 | 0 |
-| Lowest free heap after eight Pattern and Crosshatch conversions with Wi-Fi off; after two more with the access point on | 15,996; 7,120 | 21,440; 21,440 | +5,444; +14,320 |
+| Lowest free heap read (`min`, 16.12) after eight Pattern and Crosshatch conversions with Wi-Fi off; after two more with the access point on | 15,996; 7,120 | 21,440; 21,440 | +5,444; +14,320 |
 | esp_timer stack never used (idle; access point on; after upload and Lines) | 8,208; 7,892; 7,856 | 3,600; 3,284; 3,248 | used 496, 812, 848 on both (stacks of 8,704 and 4,096 B by the configuration) |
 | sys_evt stack never used (access point on; after the PC's join, an upload and Lines, second run) | 3,252; 3,456 | 2,440; 2,440 | used 1,356 and 1,152 of 4,608, against 1,144 of 3,584 |
 | Other task stacks never used (tiT, wifi, async_tcp, loopTask, Tmr Svc, sot-step, sot-motion) | | | within 160 B of each other |
@@ -1647,7 +1647,7 @@ rest is the image `all` as a whole, because no item ran alone.
 | `sockets` | no figure of its own; 240 B of static RAM (build). The status connection stayed open for 60 s beside the page; nothing was refused | undecided |
 | `timer-stack` | esp_timer's stack never used 3,600 at idle, 3,284 with the access point on, 3,248 after an upload and a conversion, of 4,096 B: at most 848 B used, as on the ordinary firmware (8,208, 7,892, 7,856 of 8,704). 4,608 B of the 10.6 KB | undecided |
 | `event-stack` | sys_evt's stack never used 2,440 of 3,584 B after the access point's start and after the PC's join, an upload and a conversion, in both runs: 1,144 B used (ordinary: 1,356 and 1,152 of 4,608). Not read after the phone screen's joins and leaves | undecided |
-| all seven and the rebuild itself | free heap +10,612 at the first line of the start, +10,652 at idle, +11,868 with the access point on, +28.5 KB with the card mounted and the access point on; lowest free heap through the round's conversions 7,120 → 21,440; the phone's Lines conversion at full size instead of reduced; no restart, no failed allocation, nothing refused | undecided |
+| all seven and the rebuild itself | free heap +10,612 at the first line of the start, +10,652 at idle, +11,868 with the access point on, +28.5 KB with the card mounted and the access point on; lowest free heap read through the round's conversions (`min`, 16.12) 7,120 → 21,440; the phone's Lines conversion at full size instead of reduced; no restart, no failed allocation, nothing refused | undecided |
 
 "Kept" stays undecided for every item: the owner decides after a drawing on
 the candidate. How an accepted set becomes the device's build is decided
@@ -1847,8 +1847,8 @@ four of the browser's part alone, beside the second part's one:
 | --- | --- | --- |
 | requests that failed | `GET /history` once (507) | none, and none asked again by the page |
 | Generate drawing path, Cat and Pinecone | 11,760 and 8,195 movements, 15.1 s and 10.9 s | the same movements, 15.1 to 16.8 s and 10.6 to 11.5 s |
-| lowest free heap while the page opened | 3,244 B | 7,120, 10,224, 7,256, 10,100 and 7,104 B |
-| lowest free heap while an SVG was read (stage "strokes", the lower of the two pictures) | 4,504 B | 10,336, 4,568, 4,312, 4,316 and 4,752 B |
+| lowest free heap read while the page opened (the regions' lowest points of that time added up, 16.12) | 3,244 B | 7,120, 10,224, 7,256, 10,100 and 7,104 B |
+| lowest free heap read while an SVG was read (stage "strokes", the lower of the two pictures; 16.12) | 4,504 B | 10,336, 4,568, 4,312, 4,316 and 4,752 B |
 | failed allocations | 15: the history's text, twelve received frames, three for the diagnostics | 0, 3, 7, 2 and 9, each a received frame of 2,308 B in the radio's driver, while an SVG was read |
 | an SVG conversion's stages, first session (free / largest block) | strokes 20,268 / 9,716; plan 47,332 / 20,468; view 45,436 / 20,468; done 36,728 / 19,444 | strokes 11,792 / 8,180; plan 47,156 / 19,444; view 45,244 / 19,444; done 32,080 / 18,420 |
 | largest block afterwards, access point just off (start 51,188) | 36,852, and still at the end | 42,996, 38,900, 51,188, 34,804 and 38,900; in the full session 51,188 after the Gallery steps |
@@ -1927,3 +1927,67 @@ loaded, the factory reset); the page loads nothing for itself while the
 device prepares a picture, from the accepted conversion to the status that
 ends it, commands and `GET /status` excepted. **Not run on the board.**
 
+
+### 16.12 What the lowest free heap is: the regions' lowest points added up, per period (REQ-CHAT-20261206-013, WORK-000140)
+
+Every "lowest free heap" of a board in this audit (`heap`: `min`,
+`ready:`: `min free`, `min_free_heap`, the figures of `conversion heap`) is
+ESP-IDF's `heap_caps_get_minimum_free_size`: each heap region's own lowest
+free amount, added up. The firmware starts the regions' lowest points
+again at every mark of a conversion and keeps the lowest of the readings.
+What such a figure can and cannot say:
+
+| It can say | It cannot say |
+| --- | --- |
+| free memory was never below it in the period it was read over | that free memory ever was that low: the regions reach their lowest points at different moments |
+| the lowest free memory itself, when only one region moved in the period, or to within what the other regions had free | when in the period it was, or what was allocated then |
+| which period it was read in (`heap` names it since this change; `heap watch on` prints the regions of every period) | more than that about the builds before this change, where the time outside the pipeline's own marks was one period from the last mark of one conversion to the first of the next |
+
+Measured on 2026-12-08 on this change's code with the shipped libraries
+(10 starts) and the rebuilt ones (5 starts), the access point on, F-1 Jet,
+Pattern and Crosshatch (`docs/PERFORMANCE.md`, "What the lowest free heap
+is"; the logs are in the evidence of WORK-000140):
+
+| | shipped libraries | `all` |
+| --- | --- | --- |
+| heap regions | 10 | 4 |
+| free memory outside the last region (3ffe4350 to 40000000) at the end of every period (200 and 100 of them), access point on | 116 to 812 B | 112 to 788 B |
+| lowest period of a conversion | `read`, 21,096 to 21,240 B | `plan`, 24,172 to 24,200 B (Pattern), 26,096 to 26,168 B (Crosshatch) |
+| the time that had no mark before, read as one period as before | 21,016 to 21,164 B, at most 112 B below the lowest of its parts | 29,980 to 31,472 B, at most 44 B |
+| `heap` before and after `heap watch on` | the same | the same |
+| a reading near 7 KB | none in 20 conversions | none in 10 |
+
+So with the access point on, on this board, the figures quoted in this
+audit are the lowest free memory to within 1 KB, on the assumption that
+the regions beside the last were as full on the builds they were read on
+(they were on 88cbcf7: at most 580 and 360 B outside the last region in
+its two heap maps with the access point on). With Wi-Fi off that has not
+been measured, and the heap map of 88cbcf7 at idle has 22.6 KB of free
+blocks outside the last region: a figure read with Wi-Fi off (15,996 in
+16.10; `min` at idle) is a lower bound and may be well below what free
+memory ever was. Differences between two such figures carry both
+uncertainties.
+
+The statements this corrects: the rows "Lowest free heap" of 16.10 (13,580;
+10,452; 14,568; 7,120; 15,996; 21,440), the 7,120 → 21,440 of its summary
+row and the rows "lowest free heap" of 16.11 now say what was read. None
+of the numbers changes.
+
+The 7,120 itself (1f7d8ff; 7,152 and 7,156 on f39efa7; 3 of 14 starts of
+that sequence, always after the Crosshatch that followed a Pattern with
+the access point on, shipped libraries) was read in the time without a
+mark and is not explained by the adding-up, which accounts for less than
+1 KB of it: free memory was between 7.1 and about 8 KB at one moment of
+those conversions. What took the 19.4 KB beside the arena is **not
+established**. It was **not reproduced** on today's code, and today's runs
+do not pass through the old situation (with the shipped libraries the
+conversion now has 62.9 KB with the access point on instead of 67.6 KB
+and is made without the arena; with the rebuilt ones the arena is placed
+without its spacer). The candidate found by reading f39efa7 is the arena's
+placement with its spacer (`ScratchArena::addLocked`, `kSpacerKeep` 8 KB):
+18,180 B for the moment of the arena's allocation, on a condition that was
+near its limit then; by its rule 9.3 KB or more stay free, 2.1 KB more
+than was read. Nothing was changed in the conversion. Left for the owner:
+whether to look for it on the board with the marks (the period `arena`
+shows it if it is the placement), or to make the placement keep the
+network's share as well while the Wi-Fi is on.

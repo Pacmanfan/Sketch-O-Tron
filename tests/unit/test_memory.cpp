@@ -888,6 +888,32 @@ struct CardFs : IFileSystem {
 // the conversion goes on (calibrated to the board, 44e3399: a line drawing
 // with the access point on went down to 3,628 bytes free where the model
 // without this left 11,936, tmp/memtest/quick-44e3399.log).
+// The stage marks of the model's conversion task, when a case asks for them
+// (REQ-CHAT-20261206-013): the names in order, and whether the task asked
+// the heap for anything outside its marked periods. Before its first mark
+// the model's history (heapModelHistory) must be what it was when the task
+// began; after its last one the task may give memory back (its own locals)
+// but take none, so the least free from that mark to the task's return is
+// what was free at the mark. Fixed arrays: recording takes nothing from the
+// model's heap.
+struct TaskMarks {
+    static constexpr int kMax = 64;
+    const char* names[kMax];
+    int count = 0;
+    uint64_t taskEntered = 0, atFirstMark = 0;   // the history when the task began, and at its first mark
+    size_t freeAtEnd = 0, leastAfterEnd = 0;     // free at the last end mark, and the least free from there to the task's return
+    static void mark(void* ctx, const char* stage) {
+        TaskMarks& m = *static_cast<TaskMarks*>(ctx);
+        if (m.count == 0) m.atFirstMark = heapModelHistory();
+        if (!stage) {
+            m.freeAtEnd = heapModelFree();
+            heapModelResetLowest();
+        }
+        if (m.count < kMax) m.names[m.count++] = stage ? stage : "<end>";
+    }
+};
+TaskMarks* gTaskMarks = nullptr;
+
 struct StackRunner : ITaskRunner {
     std::vector<void*> others = std::vector<void*>(24, nullptr);
     std::vector<void*> frames = std::vector<void*>(5, nullptr);
@@ -910,7 +936,9 @@ struct StackRunner : ITaskRunner {
         static uint32_t tags = 0;
         lastTag = ++tags;
         const uint32_t before = heapModelSetTag(lastTag);
+        if (gTaskMarks) gTaskMarks->taskEntered = heapModelHistory();
         fn(ctx);
+        if (gTaskMarks) gTaskMarks->leastAfterEnd = heapModelLowest();
         heapModelSetTag(before);   // the main loop's tag (the conversion's, boardSequence)
         std::free(stack);
         return true;
@@ -1122,6 +1150,10 @@ void boardSequence(const std::vector<std::string>& order, size_t idleFree, size_
         p.system = &sys;
         p.tasks = &runner;
         p.limits = ResourceLimits::embedded();
+        if (gTaskMarks) {
+            p.limits.stageMark = &TaskMarks::mark;
+            p.limits.stageMarkCtx = gTaskMarks;
+        }
         std::unique_ptr<uint8_t[]> display(new uint8_t[9600]);   // the display's draw buffer
         std::unique_ptr<uint8_t[]> motionStacks(new uint8_t[2 * 4096]);
         std::unique_ptr<Application> app(new Application(p));
@@ -1571,6 +1603,38 @@ TEST(memory_with_the_access_point_on_a_conversion_leaves_the_network_its_reserve
         for (size_t i : {size_t(0), size_t(2)})
             if (!on[i].networkRetry) CHECK(on[i].tier >= off[i].tier);
     }
+}
+
+// REQ-CHAT-20261206-013: the board's lowest free heap is measured between
+// stage marks, and the conversion's task had none for what it does before
+// the pipeline (the arena, the picture) and after it (the path's end, the
+// images stored, the arena given back): those times could only be counted
+// with the time between two conversions. The task now marks them itself.
+// On the model: the marks in order, nothing asked of the heap before the
+// first, and nothing taken from it after the last.
+TEST(memory_the_conversion_task_marks_everything_it_does_around_the_pipeline) {
+    if (!heapCountsMalloc()) return;
+    TaskMarks marks;
+    struct Asked {
+        explicit Asked(TaskMarks* m) { gTaskMarks = m; }
+        ~Asked() { gTaskMarks = nullptr; }
+    } asked(&marks);
+    size_t idleLargest = 0;
+    std::vector<ModelRun> runs;
+    boardSequence({"look:crosshatch"}, 96u * 1024u, &idleLargest, runs);
+    REQUIRE(runs.size() == 1u);
+    CHECK_OK(runs[0].status);
+    std::string lab;
+    for (int i = 0; i < marks.count; i++) lab += std::string(" ") + marks.names[i];
+    if (getenv("SOT_MEMLAB")) printf("LAB conversion task marks:%s\n", lab.c_str());
+    REQUIRE(marks.count >= 8);
+    const std::vector<std::string> head(marks.names, marks.names + 4);
+    CHECK(head == std::vector<std::string>({"start", "arena", "read", "frame"}));
+    const std::vector<std::string> tail(marks.names + marks.count - 3, marks.names + marks.count);
+    CHECK(tail == std::vector<std::string>({"done", "store", "<end>"}));
+    for (int i = 0; i + 1 < marks.count; i++) CHECK(std::string(marks.names[i]) != "<end>");   // one end, and it is the last
+    CHECK_EQ(marks.atFirstMark, marks.taskEntered);    // "start" is the first thing the task does
+    CHECK_EQ(marks.leastAfterEnd, marks.freeAtEnd);    // after the end mark it takes nothing
 }
 
 // The access point switched on and off between conversions, with what it

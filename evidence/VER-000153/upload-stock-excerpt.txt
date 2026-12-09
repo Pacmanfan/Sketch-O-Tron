@@ -1,0 +1,6 @@
+Wrote 2212816 bytes (1391366 compressed) at 0x00010000 in 32.6 seconds (542.7 kbit/s).
+Hash of data verified.
+firmware.bin: 2212816 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (84.4 %), 408624 bytes left
+libraries: the image names them as its variant does ("sot-libraries:;"; `ready:` will say `libraries stock`)
+sdk_build: written at 0x10000: /home/dev/Sketch-O-Tron/tmp/heapmin/sdk/out/worktree/stock/firmware.bin (2212816 bytes). The board has restarted.
+its `ready:` line must end with `libraries stock`.

@@ -1,0 +1,466 @@
+== start 1 of 5  21:11:29
+  flash 4 MB, free heap 229132, largest block 110580
+  storage: LittleFS mounted, 151552 of 1507328 bytes used
+  ready: free heap 134984, largest block 49140, min free 104816, loop stack never used 11260 of 16384, libraries stock
+  idle, Wi-Fi off            heap free 98684 largest 49140 min 68904 | min read during start-up (each heap region's own lowest point of that period, added up)
+  heap watch: on
+  watch on                   heap free 98684 largest 49140 min 68904 | min read during start-up (each heap region's own lowest point of that period, added up)
+  access point on            heap free 62900 largest 40948 min 37360 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  Pattern: look set          heap free 62904 largest 40948 min 37360 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  before Pattern             heap regions: 10, free 63384 (heap_caps 63384), lowest in the running period 37360 (heap_caps 37360), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 364 lowest 24
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 88 lowest 0
+                             region 9 3ffe4350-40000000 free 62908 lowest 37312
+  Pattern: converted (ok 1067 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 37360/40948 start 47580/40948 arena 46288/40948 read 21096/15348 frame 22408/32756 convert 31248/23540 strokes 31144/23540
+    serial: conversion heap, continued: plan 21700/23540 done 28972/23540 store 27536/40948
+    serial: sot-process: stack never used 6816 of 12288 bytes
+    before     37360                     lowest     8     8     0    24     8     0     0     0     0 37312 | free at its end     8     8     0   104     8     0     0     0    24 47428
+    start      47580  no region dipped   lowest     8     8     0   104     8     0     0     0    24 47428 | free at its end     8     8     0   104     8     0     0     0    24 47428
+    arena      46288  3 regions dipped   lowest     8     8     0    40     8     0     0     0     0 46224 | free at its end     8     8     0    40     8     0     0     0    88 46328
+    read       21096  2 regions dipped   lowest     8     8     0    40     8     0     0     0    64 20968 | free at its end   204    88     0   420     8     0     0     0    88 31196
+    frame      22408  4 regions dipped   lowest    24    24     0    72     8     0     0     0    88 22192 | free at its end    24    24     0   124     8     0     0     0    88 39752
+    convert    31248  2 regions dipped   lowest    24    24     0   124     8     0     0     0    24 31044 | free at its end    24    24     0   124     8     0     0     0    88 31044
+    strokes    31144  2 regions dipped   lowest    24    24     0   124     8     0     0     0    24 30940 | free at its end    24    24     0   124     8     0     0     0    28 30984
+    plan       21700  3 regions dipped   lowest    24    24     0    72     8     0     0     0     0 21572 | free at its end    24    24     0   124     8     0     0     0    88 28852
+    done       28972  2 regions dipped   lowest    24    24     0   124     8     0     0     0    28 28764 | free at its end    24    24     0   124     8     0     0     0    88 28912
+    store      27536  3 regions dipped   lowest    24    24     0    88     8     0     0     0     0 27392 | free at its end    24    24     0   124     8     0     0     0     0 48508
+    as before this change, the time without a mark (before + start + arena + read) read as one period: 21016
+    => Pattern: lowest period 21096 (read, 2 regions dipped); the same time as one period 21016
+  Pattern: after it          heap free 62760 largest 40948 min 21096 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37360  start 47580  arena 46288  read 21096  frame 22408  convert 31248  strokes 31144  plan 21700  done 28972  store 27536
+  after Pattern              heap regions: 10, free 63384 (heap_caps 63384), lowest in the running period 48528 (heap_caps 48528), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 364 lowest 68
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 88 lowest 0
+                             region 9 3ffe4350-40000000 free 62908 lowest 48436
+  Crosshatch: look set       heap free 62760 largest 40948 min 21096 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37360  start 47580  arena 46288  read 21096  frame 22408  convert 31248  strokes 31144  plan 21700  done 28972  store 27536
+  before Crosshatch          heap regions: 10, free 63384 (heap_caps 63384), lowest in the running period 48528 (heap_caps 48528), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 364 lowest 68
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 88 lowest 0
+                             region 9 3ffe4350-40000000 free 62908 lowest 48436
+  Crosshatch: converted (ok 263 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 47520/40948 start 47580/40948 arena 46288/40948 read 21204/15348 frame 22408/32756 convert 39828/32756 strokes 37096/32756
+    serial: conversion heap, continued: plan 26136/30708 done 37656/30708 store 36244/40948
+    serial: sot-process: stack never used 4216 of 12288 bytes
+    before     47520  4 regions dipped   lowest     8     8     0    68     8     0     0     0     0 47428 | free at its end     8     8     0   104     8     0     0     0    24 47428
+    start      47580  no region dipped   lowest     8     8     0   104     8     0     0     0    24 47428 | free at its end     8     8     0   104     8     0     0     0    24 47428
+    arena      46288  3 regions dipped   lowest     8     8     0    40     8     0     0     0     0 46224 | free at its end     8     8     0    40     8     0     0     0    88 46328
+    read       21204  2 regions dipped   lowest     8     8     0    40     8     0     0     0    64 21076 | free at its end   204    88     0   420     8     0     0     0    88 31196
+    frame      22408  4 regions dipped   lowest    24    24     0    72     8     0     0     0    88 22192 | free at its end    24    24     0   124     8     0     0     0    88 39752
+    convert    39828  3 regions dipped   lowest    24    24     0   100     8     0     0     0    24 39648 | free at its end    24    24     0   124     8     0     0     0    88 39752
+    strokes    37096  3 regions dipped   lowest    24    24     0    72     8     0     0     0     0 36968 | free at its end    24    24     0   124     8     0     0     0    40 37084
+    plan       26136  3 regions dipped   lowest    24    24     0    72     8     0     0     0     0 26008 | free at its end    24    24     0   124     8     0     0     0    88 37560
+    done       37656  3 regions dipped   lowest    24    24     0   100     8     0     0     0    28 37472 | free at its end    24    24     0   124     8     0     0     0    88 37620
+    store      36244  3 regions dipped   lowest    24    24     0    88     8     0     0     0     0 36100 | free at its end    24    24     0   124     8     0     0     0     0 48508
+    as before this change, the time without a mark (store + before + start + arena + read) read as one period: 21140
+    => Crosshatch: lowest period 21204 (read, 2 regions dipped); the same time as one period 21140
+  Crosshatch: after it       heap free 62760 largest 40948 min 21096 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 47520  start 47580  arena 46288  read 21204  frame 22408  convert 39828  strokes 37096  plan 26136  done 37656  store 36244
+  after Crosshatch           heap regions: 10, free 63384 (heap_caps 63384), lowest in the running period 48532 (heap_caps 48532), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 364 lowest 68
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 88 lowest 0
+                             region 9 3ffe4350-40000000 free 62908 lowest 48440
+  access point off           heap free 82468 largest 49140 min 21096 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 47520  start 47580  arena 46288  read 21204  frame 22408  convert 39828  strokes 37096  plan 26136  done 37656  store 36244
+== start 2 of 5  21:12:17
+  flash 4 MB, free heap 229132, largest block 110580
+  storage: LittleFS mounted, 188416 of 1507328 bytes used
+  ready: free heap 134972, largest block 49140, min free 104764, loop stack never used 11260 of 16384, libraries stock
+  idle, Wi-Fi off            heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  heap watch: on
+  watch on                   heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  access point on            heap free 62896 largest 40948 min 37336 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  Pattern: look set          heap free 62896 largest 40948 min 37336 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  before Pattern             heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 37336 (heap_caps 37336), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 8
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 0
+                             region 9 3ffe4350-40000000 free 62900 lowest 37304
+  Pattern: converted (ok 1067 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 37336/40948 start 47584/40948 arena 46296/40948 read 21232/15348 frame 22428/32756 convert 31308/23540 strokes 31144/23540
+    serial: conversion heap, continued: plan 21732/23540 done 28968/23540 store 27552/40948
+    serial: sot-process: stack never used 6680 of 12288 bytes
+    before     37336                     lowest     8     8     0     8     8     0     0     0     0 37304 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    start      47584  no region dipped   lowest     8     8     0    80     8     0     0     0    60 47420 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    arena      46296  3 regions dipped   lowest     8     8     0    32     8     0     0     0    24 46216 | free at its end     8     8     0    68     8     0     0     0    88 46320
+    read       21232  3 regions dipped   lowest     8     8     0     8     8     0     0     0    84 21116 | free at its end   204    88     0   388     8     0     0     0   124 31188
+    frame      22428  5 regions dipped   lowest    24    24     0    24     8     0     0     0    16 22332 | free at its end    24    24     0    52     8     0     0     0    16 39892
+    convert    31308  one region moved   lowest    24    24     0    52     8     0     0     0    16 31184 | free at its end    24    24     0    52     8     0     0     0    16 31184
+    strokes    31144  one region moved   lowest    24    24     0    52     8     0     0     0    16 31020 | free at its end    24    24     0    52     8     0     0     0    16 31064
+    plan       21732  3 regions dipped   lowest    24    24     0    24     8     0     0     0     0 21652 | free at its end    24    24     0    52     8     0     0     0    16 28992
+    done       28968  one region moved   lowest    24    24     0    52     8     0     0     0    16 28844 | free at its end    24    24     0    52     8     0     0     0    16 29052
+    store      27552  2 regions dipped   lowest    24    24     0    24     8     0     0     0    16 27456 | free at its end    24    24     0    52     8     0     0     0    16 48556
+    as before this change, the time without a mark (before + start + arena + read) read as one period: 21148
+    => Pattern: lowest period 21232 (read, 3 regions dipped); the same time as one period 21148
+  Pattern: after it          heap free 62756 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37336  start 47584  arena 46296  read 21232  frame 22428  convert 31308  strokes 31144  plan 21732  done 28968  store 27552
+  after Pattern              heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 48576 (heap_caps 48576), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 52
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48484
+  Crosshatch: look set       heap free 62756 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37336  start 47584  arena 46296  read 21232  frame 22428  convert 31308  strokes 31144  plan 21732  done 28968  store 27552
+  before Crosshatch          heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 48576 (heap_caps 48576), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 52
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48484
+  Crosshatch: converted (ok 263 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 47512/40948 start 47584/40948 arena 46296/40948 read 21232/15348 frame 22432/32756 convert 39852/32756 strokes 37100/32756
+    serial: conversion heap, continued: plan 26360/30708 done 37668/30708 store 36224/40948
+    serial: sot-process: stack never used 4200 of 12288 bytes
+    before     47512  3 regions dipped   lowest     8     8     0    52     8     0     0     0    16 47420 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    start      47584  no region dipped   lowest     8     8     0    80     8     0     0     0    60 47420 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    arena      46296  3 regions dipped   lowest     8     8     0    32     8     0     0     0    24 46216 | free at its end     8     8     0    68     8     0     0     0    88 46320
+    read       21232  3 regions dipped   lowest     8     8     0     8     8     0     0     0    84 21116 | free at its end   204    88     0   388     8     0     0     0   124 31188
+    frame      22432  5 regions dipped   lowest    24    24     0    44     8     0     0     0     0 22332 | free at its end    24    24     0    44     8     0     0     0    16 39892
+    convert    39852  one region moved   lowest    24    24     0    44     8     0     0     0    16 39736 | free at its end    24    24     0    44     8     0     0     0    16 39892
+    strokes    37100  2 regions dipped   lowest    24    24     0    44     8     0     0     0     0 37000 | free at its end    24    24     0    44     8     0     0     0    16 37176
+    plan       26360  3 regions dipped   lowest    24    24     0    24     8     0     0     0     0 26280 | free at its end    24    24     0    44     8     0     0     0    16 37700
+    done       37668  one region moved   lowest    24    24     0    44     8     0     0     0    16 37552 | free at its end    24    24     0    44     8     0     0     0    16 37760
+    store      36224  2 regions dipped   lowest    24    24     0    44     8     0     0     0     0 36124 | free at its end    24    24     0    44     8     0     0     0    16 48556
+    as before this change, the time without a mark (store + before + start + arena + read) read as one period: 21164
+    => Crosshatch: lowest period 21232 (read, 3 regions dipped); the same time as one period 21164
+  Crosshatch: after it       heap free 62736 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 47512  start 47584  arena 46296  read 21232  frame 22432  convert 39852  strokes 37100  plan 26360  done 37668  store 36224
+  after Crosshatch           heap regions: 10, free 63376 (heap_caps 63376), lowest in the running period 48576 (heap_caps 48576), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 328 lowest 44
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48492
+  access point off           heap free 82416 largest 49140 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 47512  start 47584  arena 46296  read 21232  frame 22432  convert 39852  strokes 37100  plan 26360  done 37668  store 36224
+== start 3 of 5  21:13:05
+  flash 4 MB, free heap 229132, largest block 110580
+  storage: LittleFS mounted, 188416 of 1507328 bytes used
+  ready: free heap 134972, largest block 49140, min free 104764, loop stack never used 11260 of 16384, libraries stock
+  idle, Wi-Fi off            heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  heap watch: on
+  watch on                   heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  access point on            heap free 62896 largest 40948 min 37336 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  Pattern: look set          heap free 62896 largest 40948 min 37336 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  before Pattern             heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 37336 (heap_caps 37336), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 8
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 0
+                             region 9 3ffe4350-40000000 free 62900 lowest 37304
+  Pattern: converted (ok 1067 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 37336/40948 start 47584/40948 arena 46296/40948 read 21232/15348 frame 22396/32756 convert 31308/23540 strokes 31116/23540
+    serial: conversion heap, continued: plan 21732/23540 done 28968/23540 store 27552/40948
+    serial: sot-process: stack never used 6816 of 12288 bytes
+    before     37336                     lowest     8     8     0     8     8     0     0     0     0 37304 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    start      47584  no region dipped   lowest     8     8     0    80     8     0     0     0    60 47420 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    arena      46296  3 regions dipped   lowest     8     8     0    32     8     0     0     0    24 46216 | free at its end     8     8     0    68     8     0     0     0    88 46320
+    read       21232  3 regions dipped   lowest     8     8     0     8     8     0     0     0    84 21116 | free at its end     8     8     0   232     8     0     0     0   124 31188
+    frame      22396  3 regions dipped   lowest     8     8     0    24     8     0     0     0    16 22332 | free at its end    24    24     0    52     8     0     0     0    16 39892
+    convert    31308  one region moved   lowest    24    24     0    52     8     0     0     0    16 31184 | free at its end    24    24     0    52     8     0     0     0    16 31184
+    strokes    31116  2 regions dipped   lowest    24    24     0    24     8     0     0     0    16 31020 | free at its end    24    24     0    52     8     0     0     0    16 31064
+    plan       21732  3 regions dipped   lowest    24    24     0    24     8     0     0     0     0 21652 | free at its end    24    24     0    52     8     0     0     0    16 28992
+    done       28968  one region moved   lowest    24    24     0    52     8     0     0     0    16 28844 | free at its end    24    24     0    52     8     0     0     0    16 29052
+    store      27552  2 regions dipped   lowest    24    24     0    24     8     0     0     0    16 27456 | free at its end    24    24     0    52     8     0     0     0    16 48556
+    as before this change, the time without a mark (before + start + arena + read) read as one period: 21148
+    => Pattern: lowest period 21232 (read, 3 regions dipped); the same time as one period 21148
+  Pattern: after it          heap free 62756 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37336  start 47584  arena 46296  read 21232  frame 22396  convert 31308  strokes 31116  plan 21732  done 28968  store 27552
+  after Pattern              heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 48548 (heap_caps 48548), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 24
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48484
+  Crosshatch: look set       heap free 62760 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37336  start 47584  arena 46296  read 21232  frame 22396  convert 31308  strokes 31116  plan 21732  done 28968  store 27552
+  before Crosshatch          heap regions: 10, free 63384 (heap_caps 63384), lowest in the running period 48548 (heap_caps 48548), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 24 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 320 lowest 24
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48484
+  Crosshatch: converted (ok 263 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 47484/40948 start 47588/40948 arena 46340/40948 read 21136/15348 frame 22368/32756 convert 39788/32756 strokes 36780/32756
+    serial: conversion heap, continued: plan 26352/30708 done 37648/30708 store 36184/40948
+    serial: sot-process: stack never used 4184 of 12288 bytes
+    before     47484  4 regions dipped   lowest     8     8     0    24     8     0     0     0    16 47420 | free at its end     8    24     0    68     8     0     0     0    60 47420
+    start      47588  no region dipped   lowest     8    24     0    68     8     0     0     0    60 47420 | free at its end     8    24     0    68     8     0     0     0    60 47420
+    arena      46340  3 regions dipped   lowest     8    24     0    48     8     0     0     0    24 46228 | free at its end     8    24     0    48     8     0     0     0    88 46320
+    read       21136  one region dipped  lowest     8    24     0    48     8     0     0     0    88 20960 | free at its end   172    88     0   412     8     0     0     0   124 31188
+    frame      22368  5 regions dipped   lowest     8     8     0    76     8     0     0     0    84 22184 | free at its end    28     8     0    76     8     0     0     0   124 39744
+    convert    39788  2 regions dipped   lowest    28     8     0    76     8     0     0     0    28 39640 | free at its end    28     8     0    76     8     0     0     0   124 39744
+    strokes    36780  2 regions dipped   lowest    28     8     0    76     8     0     0     0     0 36660 | free at its end    28     8     0    76     8     0     0     0    64 37088
+    plan       26352  3 regions dipped   lowest     8     8     0    76     8     0     0     0     0 26252 | free at its end    28     8     0    76     8     0     0     0    64 37612
+    done       37648  one region dipped  lowest    28     8     0    76     8     0     0     0    64 37464 | free at its end    28     8     0    76     8     0     0     0   124 37612
+    store      36184  2 regions dipped   lowest    28     8     0    76     8     0     0     0     8 36056 | free at its end    28     8     0    76     8     0     0     0    24 48500
+    as before this change, the time without a mark (store + before + start + arena + read) read as one period: 21024
+    => Crosshatch: lowest period 21136 (read, one region dipped); the same time as one period 21024
+  Crosshatch: after it       heap free 62748 largest 40948 min 21136 | min read in read of conversion 2 (each heap region's own lowest point of that period, added up)
+                             periods: before 47484  start 47588  arena 46340  read 21136  frame 22368  convert 39788  strokes 36780  plan 26352  done 37648  store 36184
+  after Crosshatch           heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 48560 (heap_caps 48560), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 24 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 316 lowest 76
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 24
+                             region 9 3ffe4350-40000000 free 62900 lowest 48436
+  access point off           heap free 82440 largest 49140 min 21136 | min read in read of conversion 2 (each heap region's own lowest point of that period, added up)
+                             periods: before 47484  start 47588  arena 46340  read 21136  frame 22368  convert 39788  strokes 36780  plan 26352  done 37648  store 36184
+== start 4 of 5  21:13:53
+  flash 4 MB, free heap 229132, largest block 110580
+  storage: LittleFS mounted, 188416 of 1507328 bytes used
+  ready: free heap 134972, largest block 49140, min free 104764, loop stack never used 11260 of 16384, libraries stock
+  idle, Wi-Fi off            heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  heap watch: on
+  watch on                   heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  access point on            heap free 62896 largest 40948 min 37336 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  Pattern: look set          heap free 62896 largest 40948 min 37336 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  before Pattern             heap regions: 10, free 63380 (heap_caps 63380), lowest in the running period 37336 (heap_caps 37336), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 8
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 0
+                             region 9 3ffe4350-40000000 free 62900 lowest 37304
+  Pattern: converted (ok 1067 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 37336/40948 start 47584/40948 arena 46296/40948 read 21232/15348 frame 22428/32756 convert 31280/23540 strokes 31152/23540
+    serial: conversion heap, continued: plan 21732/23540 done 28928/23540 store 27552/40948
+    serial: sot-process: stack never used 6816 of 12288 bytes
+    before     37336                     lowest     8     8     0     8     8     0     0     0     0 37304 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    start      47584  no region dipped   lowest     8     8     0    80     8     0     0     0    60 47420 | free at its end     8     8     0    80     8     0     0     0    60 47420
+    arena      46296  3 regions dipped   lowest     8     8     0    32     8     0     0     0    24 46216 | free at its end     8     8     0    68     8     0     0     0    88 46320
+    read       21232  3 regions dipped   lowest     8     8     0     8     8     0     0     0    84 21116 | free at its end   204    88     0   388     8     0     0     0   124 31188
+    frame      22428  5 regions dipped   lowest    24    24     0    24     8     0     0     0    16 22332 | free at its end    24    24     0    52     8     0     0     0    16 39892
+    convert    31280  2 regions dipped   lowest    24    24     0    24     8     0     0     0    16 31184 | free at its end    24    24     0    52     8     0     0     0    16 31184
+    strokes    31152  one region moved   lowest    24    24     0    52     8     0     0     0    16 31028 | free at its end    24    24     0    52     8     0     0     0    16 31064
+    plan       21732  3 regions dipped   lowest    24    24     0    24     8     0     0     0     0 21652 | free at its end    24    24     0    52     8     0     0     0    16 28992
+    done       28928  one region moved   lowest    24    24     0    52     8     0     0     0    16 28804 | free at its end    24    24     0    52     8     0     0     0    16 29052
+    store      27552  2 regions dipped   lowest    24    24     0    24     8     0     0     0    16 27456 | free at its end    24    24     0    52     8     0     0     0    16 48556
+    as before this change, the time without a mark (before + start + arena + read) read as one period: 21148
+    => Pattern: lowest period 21232 (read, 3 regions dipped); the same time as one period 21148
+  Pattern: after it          heap free 62744 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37336  start 47584  arena 46296  read 21232  frame 22428  convert 31280  strokes 31152  plan 21732  done 28928  store 27552
+  after Pattern              heap regions: 10, free 63368 (heap_caps 63368), lowest in the running period 48576 (heap_caps 48576), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 320 lowest 52
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48484
+  Crosshatch: look set       heap free 62744 largest 40948 min 21232 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37336  start 47584  arena 46296  read 21232  frame 22428  convert 31280  strokes 31152  plan 21732  done 28928  store 27552
+  before Crosshatch          heap regions: 10, free 63376 (heap_caps 63376), lowest in the running period 48576 (heap_caps 48576), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 328 lowest 52
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62900 lowest 48484
+  Crosshatch: converted (ok 263 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 47188/40948 start 47248/40948 arena 46324/40948 read 21112/15348 frame 22404/32756 convert 39848/32756 strokes 37116/32756
+    serial: conversion heap, continued: plan 26384/32756 done 37624/32756 store 36192/40948
+    serial: sot-process: stack never used 4200 of 12288 bytes
+    before     47188  3 regions dipped   lowest     8     8     0    52     8     0     0     0    16 47096 | free at its end     8     8     0    68     8     0     0     0    60 47096
+    start      47248  no region dipped   lowest     8     8     0    68     8     0     0     0    60 47096 | free at its end     8     8     0    68     8     0     0     0    60 47096
+    arena      46324  3 regions dipped   lowest     8     8     0    48     8     0     0     0    24 46228 | free at its end     8     8     0    48     8     0     0     0    88 46320
+    read       21112  one region dipped  lowest     8     8     0    48     8     0     0     0    88 20952 | free at its end   204    88     0   376     8     0     0     0   124 31188
+    frame      22404  5 regions dipped   lowest    24    24     0    80     8     0     0     0    84 22184 | free at its end    24    24     0    80     8     0     0     0   124 39744
+    convert    39848  2 regions dipped   lowest    24    24     0    80     8     0     0     0    60 39652 | free at its end    24    24     0    80     8     0     0     0   124 39744
+    strokes    37116  2 regions dipped   lowest    24    24     0    80     8     0     0     0     0 36980 | free at its end    24    24     0    80     8     0     0     0    64 37088
+    plan       26384  3 regions dipped   lowest    24    24     0    60     8     0     0     0     0 26268 | free at its end    24    24     0    80     8     0     0     0    64 37612
+    done       37624  2 regions dipped   lowest    24    24     0    80     8     0     0     0    24 37464 | free at its end    24    24     0    80     8     0     0     0   124 37612
+    store      36192  2 regions dipped   lowest    24    24     0    80     8     0     0     0     8 36048 | free at its end    24    24     0    80     8     0     0     0    24 48500
+    as before this change, the time without a mark (store + before + start + arena + read) read as one period: 21016
+    => Crosshatch: lowest period 21112 (read, one region dipped); the same time as one period 21016
+  Crosshatch: after it       heap free 62752 largest 40948 min 21112 | min read in read of conversion 2 (each heap region's own lowest point of that period, added up)
+                             periods: before 47188  start 47248  arena 46324  read 21112  frame 22404  convert 39848  strokes 37116  plan 26384  done 37624  store 36192
+  after Crosshatch           heap regions: 10, free 63384 (heap_caps 63384), lowest in the running period 48556 (heap_caps 48556), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 24 lowest 24
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 320 lowest 80
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 0 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 0
+                             region 9 3ffe4350-40000000 free 62900 lowest 48436
+  access point off           heap free 82440 largest 49140 min 21112 | min read in read of conversion 2 (each heap region's own lowest point of that period, added up)
+                             periods: before 47188  start 47248  arena 46324  read 21112  frame 22404  convert 39848  strokes 37116  plan 26384  done 37624  store 36192
+== start 5 of 5  21:14:42
+  flash 4 MB, free heap 229132, largest block 110580
+  storage: LittleFS mounted, 188416 of 1507328 bytes used
+  ready: free heap 134972, largest block 49140, min free 104764, loop stack never used 11260 of 16384, libraries stock
+  idle, Wi-Fi off            heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  heap watch: on
+  watch on                   heap free 98672 largest 49140 min 68852 | min read during start-up (each heap region's own lowest point of that period, added up)
+  access point on            heap free 62892 largest 40948 min 37324 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  Pattern: look set          heap free 62892 largest 40948 min 37324 | min read since start-up, before any conversion (each heap region's own lowest point of that period, added up)
+  before Pattern             heap regions: 10, free 63376 (heap_caps 63376), lowest in the running period 37324 (heap_caps 37324), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 8
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 48 lowest 0
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 0
+                             region 9 3ffe4350-40000000 free 62848 lowest 37292
+  Pattern: converted (ok 1067 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 37324/40948 start 47576/40948 arena 46300/40948 read 21224/15348 frame 22420/32756 convert 31300/23540 strokes 31132/23540
+    serial: conversion heap, continued: plan 21676/23540 done 28948/23540 store 27544/40948
+    serial: sot-process: stack never used 6492 of 12288 bytes
+    before     37324                     lowest     8     8     0     8     8     0     0     0     0 37292 | free at its end     8     8     0    80     8     0     0     0    60 47412
+    start      47576  no region dipped   lowest     8     8     0    80     8     0     0     0    60 47412 | free at its end     8     8     0    80     8     0     0     0    60 47412
+    arena      46300  3 regions dipped   lowest     8     8     0    32     8     0     0     0    24 46220 | free at its end     8     8     0    68     8     0     0     0    88 46312
+    read       21224  3 regions dipped   lowest     8     8     0     8     8     0     0     0    84 21108 | free at its end   204    88     0   388     8     0     0     0   124 31180
+    frame      22420  5 regions dipped   lowest    24    24     0    24     8     0     0     0    16 22324 | free at its end    24    24     0    52     8     0     0     0    16 39884
+    convert    31300  one region moved   lowest    24    24     0    52     8     0     0     0    16 31176 | free at its end    24    24     0    52     8     0     0     0    16 31176
+    strokes    31132  one region moved   lowest    24    24     0    52     8     0     0     0    16 31008 | free at its end    24    24     0    52     8     0     0     0    16 31056
+    plan       21676  3 regions dipped   lowest    24    24     0    24     8     0     0     0     0 21596 | free at its end    24    24     0    52     8     0    48     0    16 28936
+    done       28948  one region moved   lowest    24    24     0    52     8     0    48     0    16 28776 | free at its end    24    24     0    52     8     0    48     0    16 28996
+    store      27544  3 regions dipped   lowest    24    24     0    24     8     0    12     0    16 27436 | free at its end    24    24     0    52     8     0    48     0    16 48500
+    as before this change, the time without a mark (before + start + arena + read) read as one period: 21140
+    => Pattern: lowest period 21224 (read, 3 regions dipped); the same time as one period 21140
+  Pattern: after it          heap free 62744 largest 40948 min 21224 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37324  start 47576  arena 46300  read 21224  frame 22420  convert 31300  strokes 31132  plan 21676  done 28948  store 27544
+  after Pattern              heap regions: 10, free 63376 (heap_caps 63376), lowest in the running period 48540 (heap_caps 48540), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 8 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 332 lowest 24
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 48 lowest 48
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62848 lowest 48428
+  Crosshatch: look set       heap free 62736 largest 40948 min 21224 | min read in read of conversion 1 (each heap region's own lowest point of that period, added up)
+                             periods: before 37324  start 47576  arena 46300  read 21224  frame 22420  convert 31300  strokes 31132  plan 21676  done 28948  store 27544
+  before Crosshatch          heap regions: 10, free 63044 (heap_caps 63044), lowest in the running period 48504 (heap_caps 48504), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 24 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 308 lowest 24
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 48 lowest 12
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 16
+                             region 9 3ffe4350-40000000 free 62524 lowest 48428
+  Crosshatch: converted (ok 263 mov) in the lines read: 21
+    serial: conversion heap (lowest free / largest block at the end): before 47412/40948 start 47572/40948 arena 46344/40948 read 21192/15348 frame 22380/32756 convert 39824/32756 strokes 37044/32756
+    serial: conversion heap, continued: plan 26332/30708 done 37640/30708 store 36112/40948
+    serial: sot-process: stack never used 4200 of 12288 bytes
+    before     47412  5 regions dipped   lowest     8     8     0    24     8     0     0     0    16 47348 | free at its end     8    24     0   108     8     0     0     0    76 47348
+    start      47572  no region dipped   lowest     8    24     0   108     8     0     0     0    76 47348 | free at its end     8    24     0   108     8     0     0     0    76 47348
+    arena      46344  3 regions dipped   lowest     8    24     0    56     8     0     0     0    40 46208 | free at its end     8    24     0    92     8     0     0     0    40 46312
+    read       21192  2 regions dipped   lowest     8    24     0    52     8     0     0     0    40 21060 | free at its end    76    88     0   564     8     0     0     0    76 31180
+    frame      22380  4 regions dipped   lowest     8     8     0   104     8     0     0     0    76 22176 | free at its end     8     8     0   144     8     0     0     0    76 39736
+    convert    39824  2 regions dipped   lowest     8     8     0    80     8     0     0     0    76 39644 | free at its end     8     8     0   144     8     0     0     0    76 39736
+    strokes    37044  3 regions dipped   lowest     8     8     0    28     8     0     0     0     0 36992 | free at its end     8     8     0    84     8     0     0     0    24 37128
+    plan       26332  3 regions dipped   lowest     8     8     0     8     8     0     0     0     0 26300 | free at its end     8     8     0    84     8     0    48     0    76 37556
+    done       37640  one region dipped  lowest     8     8     0    84     8     0    48     0    76 37408 | free at its end     8     8     0   144     8     0    48     0    76 37556
+    store      36112  4 regions dipped   lowest     8     8     0    28     8     0     0     0    24 36036 | free at its end     8     8     0    52     8     0    48     0    76 48444
+    as before this change, the time without a mark (store + before + start + arena + read) read as one period: 21124
+    => Crosshatch: lowest period 21192 (read, 2 regions dipped); the same time as one period 21124
+  Crosshatch: after it       heap free 62736 largest 40948 min 21192 | min read in read of conversion 2 (each heap region's own lowest point of that period, added up)
+                             periods: before 47412  start 47572  arena 46344  read 21192  frame 22380  convert 39824  strokes 37044  plan 26332  done 37640  store 36112
+  after Crosshatch           heap regions: 10, free 63368 (heap_caps 63368), lowest in the running period 48516 (heap_caps 48516), watch on
+                             region 0 3ffb8000-3ffb9a20 free 8 lowest 8
+                             region 1 3ffb0000-3ffb2730 free 24 lowest 8
+                             region 2 3ffae6e0-3ffaff10 free 0 lowest 0
+                             region 3 3ffb2730-3ffb6bf8 free 308 lowest 44
+                             region 4 3ffaff10-3ffb0000 free 8 lowest 8
+                             region 5 3ffb6bf8-3ffb8000 free 0 lowest 0
+                             region 6 3ffe0440-3ffe3f20 free 48 lowest 48
+                             region 7 3ffb9a20-3ffbdb28 free 0 lowest 0
+                             region 8 3ffd1e80-3ffe0000 free 124 lowest 24
+                             region 9 3ffe4350-40000000 free 62848 lowest 48376
+  access point off           heap free 82420 largest 49140 min 21192 | min read in read of conversion 2 (each heap region's own lowest point of that period, added up)
+                             periods: before 47412  start 47572  arena 46344  read 21192  frame 22380  convert 39824  strokes 37044  plan 26332  done 37640  store 36112
+== done

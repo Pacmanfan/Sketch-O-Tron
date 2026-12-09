@@ -221,7 +221,7 @@ void motionTask(void*) {
 // Serial console (115200 baud) for bring-up, measurement and automated
 // checks of the real device. It goes through the same validated API as the
 // browser; it is not a second control path.
-//   status | diag | heap | heapmap [<hex address> <bytes>] | libs | web | lvmem | where | screen <n> | settings <category> | tap <x> <y>
+//   status | diag | heap | heap regions | heap watch on|off | heapmap [<hex address> <bytes>] | libs | web | lvmem | where | screen <n> | settings <category> | tap <x> <y>
 //   api <METHOD> <path> [json-body]
 bool touchLog = false;   // console "touchlog 1": print raw touch readings
 
@@ -351,7 +351,9 @@ void serialConsole() {
                 Serial.printf("sd: no card was found at start-up; internal storage in use (%u of %u bytes used)\n",
                               static_cast<unsigned>(fileSystem.usedBytes()), static_cast<unsigned>(fileSystem.totalBytes()));
         } else if (cmd == "heap") {
-            // 8-bit: what malloc/new can use; internal: internal RAM only. min = lowest since start.
+            // 8-bit: what malloc/new can use; internal: internal RAM only. min = lowest since start:
+            // the lowest of the periods' readings, each the sum of every heap region's own lowest
+            // point in that period (REQ-CHAT-20261206-013: not the least that was free at one moment).
             const RuntimeDiagnostics d = espSystem.runtime();
             const MemoryInfo m = espSystem.memory();
             Serial.printf("heap free %u largest %u min %u | internal free %u largest %u min %u | failed allocations %u (last %u bytes)\n",
@@ -363,10 +365,26 @@ void serialConsole() {
                 Serial.printf("  failed allocations by size: under 256 B %u, under 1 KB %u, under 4 KB %u, under 16 KB %u, 16 KB and more %u (`heap fails`: the last %u)\n",
                               static_cast<unsigned>(d.failedBySize[0]), static_cast<unsigned>(d.failedBySize[1]), static_cast<unsigned>(d.failedBySize[2]),
                               static_cast<unsigned>(d.failedBySize[3]), static_cast<unsigned>(d.failedBySize[4]), static_cast<unsigned>(d.failed.size()));
+            {
+                char where[48];
+                EspSystem::lowestWhere(where, sizeof(where));
+                Serial.printf("  min read %s (each heap region's own lowest point of that period, added up)\n", where);
+            }
             for (const StageHeapInfo& st : d.stages)
                 Serial.printf("  last conversion, %-8s lowest free %u, largest block at its end %u\n", st.stage, static_cast<unsigned>(st.minFreeHeap),
                               static_cast<unsigned>(st.largestBlockAtEnd));
             printLoopCutShort();
+        } else if (cmd == "heap regions") {
+            // Every heap region with what is free in it now and its own lowest
+            // point in the running period: what `min` adds up.
+            EspSystem::printRegions(Serial);
+        } else if (cmd == "heap watch on" || cmd == "heap watch off") {
+            // On: each period of a conversion is also printed region by region
+            // as it ends ("heap period <name>: read ..., lowest ... | free ..."), so that
+            // one can see whether the regions were low together. Nothing is kept.
+            const bool on = cmd == "heap watch on";
+            if (EspSystem::watchRegions(on)) Serial.printf("heap watch: %s\n", on ? "on" : "off");
+            else Serial.println("heap watch: off (the regions do not add up to the heap's own figures)");
         } else if (cmd == "heap fails") {
             // The last failed allocations, oldest first (REQ-CHAT-20261206-014):
             // when, how large, who asked (the task and the return addresses
@@ -461,7 +479,7 @@ void serialConsole() {
             if (r.contentType == "application/json") Serial.printf("%d %s\n", r.status, r.body.c_str());
             else Serial.printf("%d <%s, %u bytes>\n", r.status, r.contentType.c_str(), static_cast<unsigned>(r.body.size()));
         } else {
-            Serial.println("commands: status | diag | heap | heap fails | heapmap [<hex address> <bytes>] | tasks | libs | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
+            Serial.println("commands: status | diag | heap | heap fails | heap regions | heap watch on|off | heapmap [<hex address> <bytes>] | tasks | libs | web | wifi on|off | panel | invert <0|1> | bl <percent> | touchcal [reset] | touchlog <0|1> | i2cscan | i2cdiag | mcp | mcptest <rate> <s> [x|y|xy|alt] [model] | api <METHOD> <path> [json]");
         }
     }
 }

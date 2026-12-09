@@ -883,6 +883,32 @@ std::string Application::lowerWorkingWidth(ProcessResult& job, const MemoryInfo&
 
 void Application::processEntry(void* ctx) { static_cast<Application*>(ctx)->runProcessing(); }
 
+namespace {
+// The stage marks of the conversion's task (ResourceLimits::stageMark) for
+// what it does around the pipeline (REQ-CHAT-20261206-013). The pipeline
+// marks its own stages and its end; before its first mark the task takes
+// the scratch arena and reads the picture, and after its last it finishes
+// the path, stores the images and gives the arena back. Those times had no
+// mark, so a platform that measures the heap between marks could count them
+// only with the time between two conversions. Now every moment of the task
+// lies in a named period: "start", "arena" (the arena is taken: for a
+// moment the heap's largest block is in use whole, common/arena.cpp),
+// "read" (the picture), the pipeline's stages, "store", and nullptr when
+// the task has nothing left to do. A conversion made again is one of its
+// own for the platform: the attempt that failed ends (nullptr) and the next
+// begins with "again", so the periods kept are those of the attempt that
+// gave the result.
+struct TaskStages {
+    void (*mark)(void* ctx, const char* stage) = nullptr;
+    void* ctx = nullptr;
+    void operator()(const char* stage) const {
+        if (mark) mark(ctx, stage);
+    }
+    // For the pipeline: its stages as they are; its end is not the task's.
+    static void fromPipeline(void* self, const char* stage) { (*static_cast<const TaskStages*>(self))(stage ? stage : "store"); }
+};
+}  // namespace
+
 // The picture behind a picture's own SVG lines, on the device: it gives the
 // "before" view only. The canvas it is framed into has a fixed size and is
 // held with it for a moment, so the canvas's room is held first (when a
@@ -925,6 +951,10 @@ Status Application::readViewPicture(ProcessResult& r, GrayImage& picture, int& m
 
 void Application::runProcessing() {
     ProcessResult& r = *pending_;
+    TaskStages stages;
+    stages.mark = r.limits.stageMark;
+    stages.ctx = r.limits.stageMarkCtx;
+    stages("start");
     std::string memoryNote;
     PipelineOutput out;
     // With an arena: a first attempt with the images in it; should that run
@@ -945,6 +975,10 @@ void Application::runProcessing() {
         if (attempt == 1 && !keptNetwork) continue;
         if (attempt == 3 && (!r.useArena || !lines || !canReduce)) break;
         const bool withArena = r.useArena && attempt < 2;
+        if (attempt > 0) {
+            stages(nullptr);
+            stages("again");
+        }
         if (attempt == 1) {
             out = PipelineOutput();
             r.source.clear();
@@ -972,7 +1006,11 @@ void Application::runProcessing() {
             // Taken now, once this task's stack exists, from what is left:
             // the picture at its top (freed after framing), what is kept (the
             // canvas, the mask) from its bottom.
-            if (withArena) memoryNote = reserveScratchFor(r);
+            if (withArena) {
+                stages("arena");
+                memoryNote = reserveScratchFor(r);
+            }
+            stages("read");
             {
                 const bool inArena = withArena && scratch_.reserved();
                 // The picture and the canvas it is framed into are held
@@ -1027,6 +1065,7 @@ void Application::runProcessing() {
         } else if (r.source.empty() && !r.sourceFile.empty() && !r.withPath) {
             // A picture's own SVG lines on the device, the view alone (no
             // path): the picture is the "before" view and is read now.
+            stages("read");
             r.status = readViewPicture(r, r.source, r.limits.maxWorkingWidth);
             if (!r.status.ok()) break;
         }
@@ -1066,6 +1105,10 @@ void Application::runProcessing() {
         in.drawHeight = r.drawHeight;
         in.margin = r.margin;
         in.limits = r.limits;
+        if (stages.mark) {
+            in.limits.stageMark = &TaskStages::fromPipeline;
+            in.limits.stageMarkCtx = &stages;
+        }
         in.kinematics = r.kinematics;
         in.clock = r.clock;
         in.progress = r.progress;
@@ -1120,6 +1163,7 @@ void Application::runProcessing() {
         r.pathMs = out.pathMs;
     }
     if (r.status.ok() && r.progress->cancelled()) r.status = makeError(ErrorCode::Cancelled, "Processing was cancelled");
+    stages(nullptr);
     processingDone_.store(true);
 }
 

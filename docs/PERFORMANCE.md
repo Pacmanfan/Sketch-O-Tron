@@ -439,6 +439,15 @@ are per event and do not change.
 
 ## Memory on the device
 
+How to read a board figure called "lowest free heap", `min` or `min free`
+in this section and the ones after it: it is not free memory read at one
+moment. The device's heap is several regions, each keeps its own lowest
+point, and the figure is those added up over a period
+(REQ-CHAT-20261206-013; measured below under "What the lowest free heap
+is"). Free memory was never below such a figure in its period; it was not
+necessarily ever that low. The figures of the host's model are those of one
+heap and are what they say.
+
 ### The scratch arena on a model of the device heap (REQ-CHAT-20261205-017)
 
 Host figures, not board figures: `SOT_MEMLAB=1 build/req017-debug/sot_unit_tests
@@ -811,6 +820,140 @@ made again right after it, at 3ffec898, reaching 2,588 bytes past the
 place's end. It is not the application's part of the upload (the model's
 upload keeps no block on the main loop); its contents do not name its
 owner. It does not stop the buffer from being made again.
+
+### What the lowest free heap is, and a conversion's periods on the board (board, 2026-12-08, REQ-CHAT-20261206-013)
+
+The board's "lowest free heap since start" (`heap`: `min`; `ready:`:
+`min free`; `GET /diagnostics`: `min_free_heap`) and each figure of
+`conversion heap` / `conversion_stages` come from ESP-IDF's
+`heap_caps_get_minimum_free_size`. The heap malloc uses is 10 regions with
+the shipped libraries and 4 with the rebuilt ones (`heap regions`); each
+region keeps the lowest amount it has had free, and the call adds those
+up. The regions reach their lowest points at different moments, so:
+
+- free memory was never below the figure in the period it was read over,
+  and may never have been that low;
+- the two are the same when only one region's lowest point moved in the
+  period (`heap watch on` prints every region for every period), and
+  differ by no more than what the other regions had free at the moment
+  free memory was lowest;
+- the shorter the period, the closer the figure. The firmware starts the
+  regions' lowest points again at every mark of a conversion and keeps the
+  lowest of the readings as `min`. Before this change the marks were the
+  pipeline's own (frame, convert, strokes, plan and done for the looks
+  measured here) and everything else was one period: the end of the conversion before, the time until the
+  next one, the task's start, the arena and the picture's read. Now that
+  time is the periods `store`, `before`, `start`, `arena` and `read`, and
+  `heap` says in which period `min` was read.
+
+Measured by the coordinator on 2026-12-08 with the script
+`heapmin.py` (kept with the logs in the evidence of WORK-000140): a fresh
+start, `heap watch on`, the access point on with nobody joined, F-1 Jet,
+Pattern and then Crosshatch with a path, the serial port read until each
+conversion's task had ended. The memory card was in. Two images of this
+change's code (5224683 and the patch), each checked against the board's
+partition table before it was written: the shipped libraries
+(`firmware.bin` 2,212,816 B, sha256 7ea94806...5f23), 10 starts in two
+runs, and the rebuilt libraries `all` (2,226,464 B, sha256
+01ff71cd...2059), 5 starts. All 30 conversions were made (1,067 movements;
+263 with the shipped libraries and 239 with the rebuilt ones for
+Crosshatch), and `heap watch: on` was answered in every start. The
+count of failed allocations is not in the logs.
+
+Lowest free heap of each period, the smallest and largest reading over the
+starts (bytes):
+
+| Period | shipped, Pattern | shipped, Crosshatch | `all`, Pattern | `all`, Crosshatch |
+|---|---:|---:|---:|---:|
+| `before` (since the start-up, with the access point's start; or since the conversion before) | 37,324 to 37,360 | 47,188 to 47,520 | 49,068 to 49,088 | 59,212 to 59,224 |
+| `start` (the task has its stack) | 47,576 to 47,592 | 47,248 to 47,588 | 59,288 to 59,304 | 59,292 to 59,304 |
+| `arena` (the scratch arena is decided and placed) | 46,288 to 46,304 | 46,288 to 46,360 | 31,452 to 31,488 | 31,152 to 31,488 |
+| `read` (the canvas's room, the picture read) | 21,096 to 21,240 | 21,104 to 21,232 | 32,268 to 32,428 | 32,156 to 32,552 |
+| `frame` | 21,928 to 22,436 | 22,340 to 22,432 | 33,416 to 33,632 | 33,500 to 33,652 |
+| `convert` | 31,248 to 31,316 | 39,788 to 39,852 | 33,632 to 33,648 | 33,636 to 33,660 |
+| `strokes` | 31,116 to 31,160 | 36,780 to 37,116 | 33,584 to 33,648 | 30,876 to 30,912 |
+| `plan` | 21,676 to 21,740 | 26,136 to 26,384 | 24,172 to 24,200 | 26,096 to 26,168 |
+| `done` | 28,908 to 28,976 | 37,600 to 37,672 | 31,444 to 31,452 | 31,444 to 31,476 |
+| `store` (after the pipeline, to the task's end) | 27,536 to 27,560 | 36,112 to 36,244 | 29,984 to 30,024 | 29,984 to 30,080 |
+| the time that had no mark before, read as one period | 21,016 to 21,156 | 21,016 to 21,164 | 31,424 to 31,472 | 29,980 to 29,992 |
+| the same, less than the lowest of its parts by | 80 to 84 | 36 to 112 | 0 to 28 | 0 to 44 |
+
+The `heap` lines, free / largest block: at idle with Wi-Fi off 98,672 to
+98,684 / 49,140 (shipped) and 109,252 / 73,716 (`all`), `min` 68,852 to
+68,904, read "during start-up", and 87,016 to 87,024, read "since
+start-up, before any conversion"; with the access point on 62,892 to
+62,904 / 40,948 and 74,624 to 74,632 / 53,236; after a conversion 62,736
+to 62,760 and 74,468 to 74,484, `min` 21,096 to 21,240 "in read of
+conversion 1" or "2" (shipped) and 24,172 to 24,200 "in plan of
+conversion 1" (`all`); with the access point off again 82,416 to 82,468 /
+49,140 and 93,048 to 93,084 / 59,380. The task's stack had 6,492
+to 6,816 (Pattern) and 4,184 to 4,232 (Crosshatch) of 12,288 bytes never
+used.
+
+What the runs show:
+
+- With the access point on, one region (3ffe4350 to 40000000, 113,840 B)
+  held all the free memory but 116 to 812 B (shipped) and 112 to 788 B
+  (`all`) at the end of every one of the 300 periods. The adding-up
+  therefore cannot have lowered any figure above by more than that, and
+  reading the unmarked time as one period, as before, lowered it by 112 B
+  at most. On this board, with the access point on, the figure is the
+  lowest free memory to within 1 KB. With Wi-Fi off this was not measured;
+  the heap map of 88cbcf7 at idle (`tmp/memtest/apmap-88cbcf7.log`) has
+  free blocks of 15,100, 4,144 and 3,392 B outside that region, so a figure
+  read with Wi-Fi off can be further below the truth.
+- Nothing happens outside the pipeline's marks that goes lower than the
+  marks do, with one exception that is by design: with the shipped
+  libraries the lowest period is `read`. In this sequence the heap has
+  47.6 KB when the task starts, the arena's rule finds less than the
+  25,776 B it needs beside its reserve of 24 KB and makes none, and the
+  canvas's room (8,400 B at 112 px) and the whole picture (160 x 107,
+  17,120 B) are on the heap together until the picture is framed. The rule for that read keeps 16 KB
+  free (`kFrameHeapKeep` and the network's share); 21.1 KB were.
+- The watch costs no heap: the `heap` line before and after `heap watch
+  on` is the same in all 15 starts. The marks cost 128 B of static memory
+  (`ready:` of the image `all`: 166,020 against 166,172 of the image the
+  board had before) and no allocation.
+
+The 7.1 KB of the request was not read in any of these starts. It is on
+record three times, each after a Crosshatch that followed a Pattern with
+the access point on and the shipped libraries: 7,120 (1f7d8ff), 7,152 and
+7,156 (f39efa7), in 3 of the 14 starts of this kind of sequence on those
+two builds (`tmp/memtest/looksnew-*.log`, `apdip-f39efa7*.log`), never with
+the rebuilt libraries. No stage of those conversions read below 14.7 KB,
+so it was read in the time that had no mark then. What can be said of it:
+
+- It was not made by the adding-up. With the access point on the regions
+  beside the last one hold under 1 KB (above; and at most 580 and 360 B in
+  the two heap maps of 88cbcf7 with the access point on,
+  `tmp/memtest/apcycle-88cbcf7.log`), on the assumption that they did on
+  those two builds as well: free memory was between 7.1 and about 8 KB at
+  one moment.
+- It is the same amount each time: about 19.4 KB below the 26.6 KB that
+  were free while the arena was held. What took it is not known. The one
+  step found in that time, reading the code of f39efa7, that takes an
+  amount of this size is the arena's placement: when the heap has 8 KB
+  (`kSpacerKeep`) more than its largest block, the arena is put at the
+  top of that block by taking the block's bottom first, for the moment of
+  the arena's own allocation (45,044 - 25,776 - 1,024 - 64 = 18,180 B
+  here). The condition was near its limit: the heap had between 52.4 KB
+  (what the stages show free, with the arena) and 54.9 KB (what was free
+  before the task, less its stack) at that point and needed 53,236 B, so
+  it may have been met in some starts and not in others. It is a
+  candidate and not a finding: by its rule 9.3 KB or more are free at that
+  moment, the three readings are 2.1 KB lower, and no run has shown it.
+  The picture's read is not it: the picture goes into the arena (the
+  periods `read` of the image `all` above).
+- That it was not read today does not show it is gone. In today's
+  sequence the firmware with the shipped libraries has 62.9 KB free with
+  the access point on, where f39efa7 had 67.6 KB, and converts without the
+  arena (above), so the moment these runs passed through is not the old
+  one; the rebuilt libraries keep the arena (25,776 B, as then) but
+  placed it without the spacer in every start (59.3 KB free, largest
+  block 53,236 B: less than 8 KB apart), and in the three starts on
+  record of the old builds with them the reading was not made either; and
+  at 3 in 14, ten starts without it are too few to tell. When it happens again `heap` names the period (`arena`, if
+  it is the placement), and `heap watch on` the regions.
 
 ### The model without the host's directory and tables (host, 2026-12-06, REQ-CHAT-20261206-012)
 

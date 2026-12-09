@@ -1,0 +1,178 @@
+{
+  "request_id": "REQ-CHAT-20261206-013",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "LOW",
+  "created": "2026-12-06T22:26:56-05:00",
+  "created_utc": "2026-12-07T03:26:56+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "needs-review",
+  "original_text": "The board's 'lowest free heap since start' figure (console heap: min; /diagnostics runtime min_free_heap) sometimes reads about 7.1 KB after a Crosshatch conversion with the access point on, although no stage of that conversion went below 16 KB. Measured by the coordinator on the real ESP32-2432S028R with firmware f39efa7 on 2026-12-06, F-1 Jet, nobody joined, converts only. (1) tmp/memtest/apdip.py, five fresh starts, access point on, Pattern then Crosshatch (tmp/apdip/apdip-f39efa7.log): in start 1 the figure went from 14,752 after Pattern to 7,156 after Crosshatch while that conversion's own stage figures were frame 24,304, convert 26,588, strokes 23,864, plan 16,040, done 24,416; in starts 2 to 5 it stayed at the Pattern conversion's plan-stage low (14,712 to 14,792). (2) The same with Crosshatch, Pattern, Crosshatch, six fresh starts (tmp/apdip/apdip-f39efa7-xfirst.log): in all 18 conversions the figure equals the lowest stage figure so far (16,708 to 16,812 after the first Crosshatch, 14,744 to 14,808 after Pattern) and never 7 KB. (3) Earlier the same value was read in tmp/memtest/looksnew-1f7d8ff-stock.log (7,120) and looksnew-f39efa7.log (7,152), both at Crosshatch with the access point on right after Pattern with the access point on, and not in looksnew-097e104.log (14,736) or looksnew-f39efa7-round.log (14,732): so it is not a difference between firmware versions, as VER-000137 and docs/audits/memory-pipeline-audit.md record it as open. In every case free heap after the conversion was 67.5 KB, 0 failed allocations, nothing refused. What is not known: whether free memory really is 7 KB for a moment outside the conversion's stages (before the first stage mark 'frame' or after the last, when one conversion follows another), or whether the figure only looks that low. Two readings of the code that would explain it, neither verified: firmware/src/esp_platform.cpp takes the figure from heap_caps_get_minimum_free_size, which Espressif documents as the sum of each heap region's own low-water mark, reached at different times, so it can be lower than free memory ever was at one moment; and restartLocalMinimum() folds whatever accumulated between the end of one conversion and the 'frame' mark of the next into the since-start figure. Wanted: find out which it is; make the time from the start of the conversion task to the first stage mark and from the last mark to the task's end visible in the stage figures (or show by measurement that nothing happens there); say in docs/PERFORMANCE.md and the memory audit what the 'min' figure can and cannot claim, and correct any statement in them that relies on it as a simultaneous low (the audit quotes 7,120, 10,452, 13,580, 14,568 this way); a board run with tmp/memtest/apdip.py by the coordinator confirms. No new standing allocation; diagnostics only unless a real 7 KB moment is found, in which case report it before changing behaviour.",
+  "file": "requests/inbox/2026-12-06-the-board-s-lowest-free-heap-s-req-chat-20261206-013.md",
+  "attachments": [
+    "tmp/apdip/apdip-f39efa7.log",
+    "tmp/apdip/apdip-f39efa7-xfirst.log"
+  ],
+  "context": "",
+  "text_sha256": "cd2c3a76425da6e9e317081b2fb451e0c95085be102052c63c8ec18d0a16e3c9",
+  "classification": {
+    "proposed_type": "INVESTIGATION",
+    "proposed_source": "override",
+    "normalized_type": "INVESTIGATION",
+    "heuristic_type": "BUG",
+    "final_type": "INVESTIGATION",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "override INVESTIGATION accepted (text alone suggests BUG: request statement is framed as bug: failed, is not)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "is not",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "(3) Earlier the same value was read in tmp/memtest/looksnew-1f7d8ff-stock.log (7,120) and looksnew-f39efa7.log (7,152), both at Crosshatch with the access point on right after Pattern with the access "
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "audits",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(3) Earlier the same value was read in tmp/memtest/looksnew-1f7d8ff-stock.log (7,120) and looksnew-f39efa7.log (7,152), both at Crosshatch with the access point on right after Pattern with the access "
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "(3) Earlier the same value was read in tmp/memtest/looksnew-1f7d8ff-stock.log (7,120) and looksnew-f39efa7.log (7,152), both at Crosshatch with the access point on right after Pattern with the access "
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "In every case free heap after the conversion was 67.5 KB, 0 failed allocations, nothing refused."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "is not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "What is not known: whether free memory really is 7 KB for a moment outside the conversion's stages (before the first stage mark 'frame' or after the last, when one conversion follows another), or whet"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "What is",
+        "strength": "strong",
+        "note": "",
+        "sentence": "What is not known: whether free memory really is 7 KB for a moment outside the conversion's stages (before the first stage mark 'frame' or after the last, when one conversion follows another), or whet"
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "body",
+        "phrase": "explain",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Two readings of the code that would explain it, neither verified: firmware/src/esp_platform.cpp takes the figure from heap_caps_get_minimum_free_size, which Espressif documents as the sum of each heap"
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "cannot",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "Wanted: find out which it is; make the time from the start of the conversion task to the first stage mark and from the last mark to the task's end visible in the stage figures (or show by measurement "
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "body",
+        "phrase": "find out",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: find out which it is; make the time from the start of the conversion task to the first stage mark and from the last mark to the task's end visible in the stage figures (or show by measurement "
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "body",
+        "phrase": "audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: find out which it is; make the time from the start of the conversion task to the first stage mark and from the last mark to the task's end visible in the stage figures (or show by measurement "
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "body",
+        "phrase": "audit",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Wanted: find out which it is; make the time from the start of the conversion task to the first stage mark and from the last mark to the task's end visible in the stage figures (or show by measurement "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 3,
+        "body": 1
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 1,
+        "body": 2
+      },
+      "INVESTIGATION": {
+        "head": 3,
+        "body": 4
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 14,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000140"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "needs-review",
+    "at": "2026-12-09T02:55:32.014542+00:00",
+    "by": "agent-dev-20261208201716-bb667b",
+    "reason": "The 7.1 KB was not reproduced on today's code (30 conversions in 15 starts) and was real on the builds it was read on (the regions' adding-up accounts for less than 1 KB of it); what took the memory is not established (candidate: the arena's placement with its spacer). The diagnostics and documents the request asked for are done, verified on host and board, and pass the completion gate. Owner to decide: (A) close as it is, (B) look for it on the board on f39efa7 with the marks ported, (C) make the placement keep the network's share while the Wi-Fi is on. See WORK-000140, Escalation 2026-12-08."
+  }
+}
