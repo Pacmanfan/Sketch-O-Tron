@@ -1,0 +1,9 @@
+image /home/dev/Sketch-O-Tron/tmp/req014/images-fix5/stock/firmware.bin, 2209872 bytes, sha256 0c5a786af781cc4a
+idle | job empty '' 0% | motion idle | processing no | first call 0.15 s | no restart seen on open
+backup ok: /home/dev/Sketch-O-Tron/hardware/backup/cyd-board-2026-12-07-before-fix5-stock-4MB.bin (4194304 bytes)
+Wrote 2209872 bytes (1389476 compressed) at 0x00010000 in 32.4 seconds (546.3 kbit/s).
+Hash of data verified.
+boot exit 0
+storage: LittleFS mounted, 151552 of 1507328 bytes used
+card: SDHC found, 30462 MB, 22 MB used -> artwork and jobs on the card
+ready: free heap 135112, largest block 51188, min free 106980, loop stack never used 11260 of 16384, libraries stock

@@ -1,0 +1,76 @@
+== pagecheck fix5-stock 2026-12-07 11:11:05 (no restart)
+  -- web, before
+    web: page wanted 0, listening 0 (asked now: 0) | starts 1, tries 1, failed 0, starts after dropping closed connections 0 (dropped 0), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 0, open 0, time-wait 0 (oldest 0 s), bound 0 | all ports: open 0, time-wait 0
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+1 the first access point: the page
+  -- wifi on
+    wifi heap: before on  free 83016 largest 51188 | internal free 118976
+    [ 396.878] info  web      page server listening
+    wifi heap: on         free 46472 largest 42996 | internal free 82432
+    wifi: access point on
+  -- web, access point on
+    web: page wanted 1, listening 1 (asked now: 1) | starts 2, tries 2, failed 0, starts after dropping closed connections 0 (dropped 0), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 1, open 0, time-wait 0 (oldest 0 s), bound 0 | all ports: open 0, time-wait 0
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+  nmcli connect Sketch-O-Tron (scan 2): [2K
+Device 'wlo1' successfully activated with '7ad25acb-67b9-4865-bd22-5eee7c3cbbf6'.
+  GET http://192.168.4.1/ (first access point): 200 1936 in 0.046129 s
+2 a connection the board closes first
+  held GET: 2106 bytes read, the board closed its side first: yes (after 0.4 s)
+  -- web, after the held GET (time-wait 1 expected)
+    web: page wanted 1, listening 1 (asked now: 1) | starts 2, tries 2, failed 0, starts after dropping closed connections 0 (dropped 0), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 1, open 0, time-wait 1 (oldest 2 s), bound 0 | all ports: open 0, time-wait 1
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+  nmcli: left the access point (Connection 'sot-audit-test' (7ad25acb-67b9-4865-bd22-5eee7c3cbbf6) successfully deleted.)
+  -- wifi off
+    wifi heap: before off free 61560 largest 40948 | internal free 97520
+    wifi heap: off        free 99864 largest 40948 | internal free 135824
+    wifi: access point off
+    [ 413.882] info  web      page server closed (port 80: listen 0, open 0, time-wait 1 (4 s), bound 0; heap 79528/40948)
+  -- web, access point off (the log line 'page server closed' says what is left)
+    web: page wanted 0, listening 0 (asked now: 0) | starts 2, tries 2, failed 0, starts after dropping closed connections 0 (dropped 0), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 0, open 0, time-wait 1 (oldest 6 s), bound 0 | all ports: open 0, time-wait 1
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+3 the access point again, inside the two minutes
+  -- wifi on
+    wifi heap: before on  free 82724 largest 51188 | internal free 118684
+    [422143][E][AsyncTCP.cpp:1499] begin(): bind error: -8
+    [ 422.153] warn  web      page server: start refused (port 80: listen 0, open 0, time-wait 1 (12 s), bound 0; heap 76676/51188); 1 closed connection(s) dropped, listening
+    wifi heap: on         free 46444 largest 42996 | internal free 82364
+    wifi: access point on
+  -- web, access point on again
+    web: page wanted 1, listening 1 (asked now: 1) | starts 3, tries 3, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 1, open 0, time-wait 0 (oldest 0 s), bound 0 | all ports: open 0, time-wait 0
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+  nmcli connect Sketch-O-Tron (scan 1): [2K
+Device 'wlo1' successfully activated with '002460f5-63b8-4649-a4d9-20d5d1542e05'.
+  GET http://192.168.4.1/ (second access point): 200 1936 in 0.043316 s
+  -- web, after the second page load
+    web: page wanted 1, listening 1 (asked now: 1) | starts 3, tries 3, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 1, open 1, time-wait 0 (oldest 0 s), bound 0 | all ports: open 1, time-wait 0
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+  nmcli: left the access point (Connection 'sot-audit-test' (002460f5-63b8-4649-a4d9-20d5d1542e05) successfully deleted.)
+  -- wifi off
+    wifi heap: before off free 63148 largest 40948 | internal free 99108
+    wifi heap: off        free 100136 largest 40948 | internal free 136096
+    wifi: access point off
+    [ 435.310] info  web      page server closed (port 80: listen 0, open 0, time-wait 0 (0 s), bound 0; heap 79824/40948)
+  -- web, at the end
+    web: page wanted 0, listening 0 (asked now: 0) | starts 3, tries 3, failed 0, starts after dropping closed connections 1 (dropped 1), listener lost 0
+    web: no failed try since start
+    web: port 80 in the IP stack: listen 0, open 0, time-wait 0 (oldest 0 s), bound 0 | all ports: open 0, time-wait 0
+    web: status sockets 0 connected of 0, a request waiting for the main loop: no
+  -- the log's `web` lines (GET /diagnostics, the last 40 entries):
+    [  178.397] info  page server closed (port 80: listen 0, open 0, time-wait 0 (0 s), bound 0; heap 83144/38900)
+    [  396.878] info  page server listening
+    [  413.882] info  page server closed (port 80: listen 0, open 0, time-wait 1 (4 s), bound 0; heap 79528/40948)
+    [  422.153] warn  page server: start refused (port 80: listen 0, open 0, time-wait 1 (12 s), bound 0; heap 76676/51188); 1 closed connection(s) dropped, listening
+    [  435.310] info  page server closed (port 80: listen 0, open 0, time-wait 0 (0 s), bound 0; heap 79824/40948)
+== first page 200 | board closed the held GET first yes | page after off/on 200

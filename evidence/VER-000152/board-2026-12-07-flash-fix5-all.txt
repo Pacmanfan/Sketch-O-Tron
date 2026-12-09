@@ -1,0 +1,10 @@
+image /home/dev/Sketch-O-Tron/tmp/req014/images-fix5/all/firmware.bin, 2223360 bytes, sha256 e7822196abc1fb01
+idle | job empty '' 0% | motion idle | processing no | first call 0.15 s | no restart seen on open
+backup try 1 failed: ERROR: A fatal error occurred: Corrupt data, expected 0x1000 bytes but received 0xfc4 byte
+backup ok: /home/dev/Sketch-O-Tron/hardware/backup/cyd-board-2026-12-07-before-fix5-all-4MB.bin (4194304 bytes)
+Wrote 2223360 bytes (1386432 compressed) at 0x00010000 in 32.5 seconds (546.5 kbit/s).
+Hash of data verified.
+boot exit 0
+storage: LittleFS mounted, 151552 of 1507328 bytes used
+card: SDHC found, 30462 MB, 22 MB used -> artwork and jobs on the card
+ready: free heap 166144, largest block 77812, min free 148204, loop stack never used 11272 of 16384, libraries all

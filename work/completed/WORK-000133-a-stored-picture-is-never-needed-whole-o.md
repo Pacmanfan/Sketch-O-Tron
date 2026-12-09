@@ -3,12 +3,12 @@
 **Test-Run:** 20261207T000332-944209
 **Test-Run:** 20261207T020919-1488734
 **Test-Run:** 20261207T013134-1374061
-**Status:** needs-review
+**Status:** completed
 **Type:** BUG
 **Request:** requests/processing/2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.md
 **Requirements:** SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001
 **Decision:** ADR-000229
-**Evidence:** VER-000143, VER-000146, VER-000147
+**Evidence:** VER-000143, VER-000146, VER-000147, VER-000152
 
 ## Scope
 
@@ -290,9 +290,56 @@ in `GET /workspace`, the kept text's room unchanged); `tests/web/e2e.mjs`
 (a list waits while the status says "preparing", a command and the status
 do not, the list goes when it says done).
 
+## The fifth part on the board (2026-12-07) and the owner's phone (2026-12-08)
+
+Recorded on 2026-12-08 from the coordinator's logs of 2026-12-07 (copied into the
+evidence) and from the owner's statement. Nothing here was run again.
+
+**Shipped libraries, the fifth part's image** (2,209,872 bytes, sha256 0c5a786a...; "ready:
+free heap 135112, largest block 51188, ... libraries stock"):
+
+- A session of two pictures with a browser joined (Cat, Pinecone): both planned from the
+  page, no notice, no step failed; 64 requests, 63 answered, the one refusal the
+  favicon's 404. Lowest free heap 4,496 bytes; 23 received frames refused in the radio's
+  driver (2,308 bytes each). As in the fourth part.
+- A session of seven pictures: four planned (one with the low-memory note); Elephant and
+  Stone Bridge ended with "Not enough memory to plan this drawing. The Wi-Fi takes part of
+  it: ...", the shipped libraries' limit. The picture chosen after each failure did not
+  show that failure under its own name (the fifth part's first change). Lowest free heap
+  2,172 bytes, 24 refused allocations.
+- **One defect seen in it:** the artwork list was answered 507 once, outside a
+  conversion; the page asked again and then showed "Cannot read properties of null
+  (reading 'artworks')". The page treats an answer with a success status and no readable
+  body as a result. Not fixed here: REQ-AUTO-20261208-001. (The same text stands in this
+  request's file as a follow-up, appended there by mistake with `--follow-up`; the new
+  ticket is where it is tracked.)
+- The page server's starts and stops: no failed try; one start refused for a closed
+  connection still on the port, dropped, then listening (REQ-CHAT-20261206-016).
+- Pattern and Crosshatch on four pictures, access point off and on: all converted.
+
+**Rebuilt libraries (`all`), the fifth part's image** (2,223,360 bytes, sha256
+e7822196...): written and started ("ready: free heap 166144, largest block 77812, ...
+libraries all"). No scripted session was run on it. It is the image the board has held
+since 2026-12-07 11:24; on 2026-12-08 the board's application was read back and is
+byte-identical to it.
+
+**The owner's own phone** (open point 3 of the last transition). The owner, 2026-12-08:
+"phone tests went well." There is no log of that session, and when it was held is not
+known to the coordinator. It ran on what the board held at the time; on 2026-12-08 that
+was the rebuilt-libraries image above (the coordinator's inference, not a record).
+
+**What stays open, outside this work:**
+
+- With the shipped libraries a larger drawing can still end for want of memory with a
+  phone joined, and received frames are refused. The remedy is the rebuilt libraries: the
+  owner's decision (REQ-CHAT-20261206-007, ADR-000225). `firmware/device_libraries.txt`
+  still names `stock`; the board runs `all`.
+- REQ-AUTO-20261208-001, above.
+- The third to fifth part's scripted sessions were not run with the rebuilt libraries.
+
 ## Traceability
 
-REQ-CHAT-20261206-014 -> SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001 -> WORK-000133 -> evidence (pending)
+REQ-CHAT-20261206-014 -> SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001 -> WORK-000133 -> VER-000143, VER-000146, VER-000147, VER-000152
 
 ## Transitions
 
@@ -300,3 +347,5 @@ REQ-CHAT-20261206-014 -> SOT-STO-003, SOT-GAL-003, SOT-GAL-004, SOT-DIAG-001 -> 
 - 2026-12-07T05:13:33.314809+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Verified on the host only (t2 run 20261207T000932-960375 PASS, VER-000143, gate PASS). To decide, by the coordinator on the board with the two images of this code (shipped and rebuilt libraries): (1) a browser session now leaves the heap whole (largest block after it near the start's, no lone 3,200 / 24 / 28 / 36-byte blocks above 3ffe8a3c); (2) no 507 on the page's pictures, one picture request at a time; (3) whose the two rand() blocks and the exception record were, if any remain. Owner's decision wanted: a picture's own SVG lines with a phone joined on the shipped libraries still end for want of memory about every second time (the card's 18.7 KB mount is held for the whole conversion), now with a message that says what to do: adopt the rebuilt libraries (ADR-000225), or fall back to the on-device line drawing with a note (it draws something else), or leave it.
 - 2026-12-07T05:31:34.389391+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae: The coordinator's board run of the first image on the shipped libraries does not pass (507 on the job list, the picture's lines refused for the view's sake, lowest free 1,816, one restart); second fix
 - 2026-12-07T07:14:24.763838+00:00 active -> needs-review by agent-dev-20261206185613-2a7eae: Fixed on the host and, up to the fourth part, shown on the board with the shipped libraries: the two test pictures are planned from the page with a browser joined in 5 sessions of 5, nothing shown as an error, and the main loop's exception record is made at the start. Open for the owner and the board: (1) the fifth part (the last failure cleared with the workspace; the page's own requests held while a picture is prepared) is not run on the board, nor the third to fifth part with the rebuilt libraries; (2) with the shipped libraries 4 KB stay free while an SVG is read, the radio's driver is refused received frames in most sessions and a larger drawing can still end for want of memory after several pictures: the remedy is the rebuilt libraries, the owner's decision (REQ-CHAT-20261206-007, ADR-000225); (3) the owner's own phone has not been tried.
+- 2026-12-09T02:39:49.482993+00:00 needs-review -> active by agent-dev-20261206185613-2a7eae: The owner's phone was the last open point: 'phone tests went well' (the owner, 2026-12-08). The fifth part's board run of 2026-12-07 is recorded with it; closing.
+- 2026-12-09T02:40:23.004500+00:00 active -> completed by agent-dev-20261206185613-2a7eae

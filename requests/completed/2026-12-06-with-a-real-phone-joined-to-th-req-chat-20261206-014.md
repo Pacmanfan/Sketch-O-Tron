@@ -5,7 +5,7 @@
 **Type:** BUG
 **Priority:** HIGH
 **Created:** 2026-12-06T22:56:02-05:00
-**Status:** needs-review
+**Status:** completed
 **Attachments:** - `tmp/phonemem/board-state-2026-12-06-2254.txt`
 
 ## Original User Statement
@@ -35,9 +35,14 @@ Intent: investigate bug, identify root cause, implement correct behavior per req
 - Unknown: exact scope — agent to derive
 - Follow-ups will be appended under ## Follow-up Context
 
+
+### Follow-up 2026-12-09T02:38:06.109351+00:00
+
+> The browser page shows "Cannot read properties of null (reading 'artworks')" when the device's answer to a request it makes for itself is cut short. Seen once on the board on 2026-12-07 (fifth image of REQ-CHAT-20261206-014, shipped libraries, a session of seven pictures with a browser joined to the access point): GET /api/v1/artworks?filter=all was answered 507 at 92.7 s; the page asked again as designed, and 2.8 s later the notice appeared when Fern was chosen (log: tmp/memtest/phoneflow-fix5-stock-wide-browser.log, lines 22 to 24; to be copied into the evidence of WORK-000133). Reading of ui/web/app.js: api() returns null when an answer has a success status but a body that is not JSON (r.json() throws and is swallowed, r.ok is true), and loadArtwork() then reads .artworks of null. Expected: an answer the page cannot read is a failure like any other: for a GET the page asks again as it does after 507, and what the person sees, if anything, is a sentence about the device, never a script error. Not verified: that the second answer really was a 200 with a cut body (the browser log shows only the 507 and the notice), and what the device sent. Scope: ui/web/app.js (every place that reads a field of api()'s result), tests/web/e2e.mjs; find out on the device side whether a response can be sent with a success status and no complete body when memory runs out, and say so in docs/KNOWN_LIMITATIONS.md if it can.
+
+
 ## Follow-up Context
 
-_No follow-up yet._
 
 ## Processing Notes
 

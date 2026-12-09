@@ -1,0 +1,79 @@
+   1.3 open http://192.168.4.1/
+   1.9   websocket opened ws://192.168.4.1/ws
+   2.2 page is live (status connected)
+   2.2   HTTP 404 GET /favicon.ico | Not found
+   7.2 dashboard for 5 s: requests 44 thumbnail requests 32
+   7.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+   9.2 Convert on 1000004186 after 1.9 s -> converter shows it | 1000004186 | 
+  31.2 Generate drawing path on 1000004186 after 22.0 s -> planned | 4166 movements, 100257 units of line (181 joining strokes), about 27m 52s Memory is low: the picture was read at 66 x 66 px. Less detail: the free memory (10 KB) allowed line drawing tier 5 of 5 (0.31
+  34.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  36.3 Convert on Gothic Cathedral after 2.1 s -> converter shows it | Gothic Cathedral | 
+  44.2   websocket closed
+  46.2   websocket opened ws://192.168.4.1/ws
+  50.9 Generate drawing path on Gothic Cathedral after 14.6 s -> planned | 10619 movements, 50905 units of line (746 joining strokes), about 20m 45s
+  54.0 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  56.3 Convert on Elephant after 2.3 s -> converter shows it | Elephant | 
+  61.5   NOTICE on the page: warn: Processing failed: Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+  61.5 Generate drawing path on Elephant after 5.2 s -> A WARNING OR ERROR NOTICE CAME | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+  64.5 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  66.6 Convert on Celtic Knot after 2.1 s -> converter shows it | Celtic Knot | 
+  89.1 Generate drawing path on Celtic Knot after 22.5 s -> planned | 22809 movements, 88773 units of line (173 joining strokes), about 37m 22s
+  92.1 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  92.7   HTTP 507 GET /api/v1/artworks?filter=all | {"error":{"code":"out_of_memory","message":"Not enough memory to serve this request"}}
+  95.5   NOTICE on the page: error: Cannot read properties of null (reading 'artworks')
+  95.5 Convert on Fern after 3.3 s -> A NOTICE CAME | Fern | 
+  95.5 Artwork list: 32 pictures, thumbnails shown 32 of 32
+  97.4 Convert on Stone Bridge after 1.9 s -> converter shows it | Stone Bridge | 
+ 102.2   NOTICE on the page: warn: Processing failed: Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+ 102.2 Generate drawing path on Stone Bridge after 4.8 s -> A WARNING OR ERROR NOTICE CAME | Not enough memory to plan this drawing. The Wi-Fi takes part of it: prepare the picture at the device with the Wi-Fi off, or switch the device off and on.
+ 105.2 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 107.1 Convert on 1000004173 after 1.9 s -> converter shows it | 1000004173 | 
+ 143.5 Generate drawing path on 1000004173 after 36.4 s -> planned | 
+ 146.5 Artwork list: 32 pictures, thumbnails shown 32 of 32
+ 150.5 end: requests 166 | thumbnail requests 92 | answered 164 | HTTP errors 2 | load failures 0 | websockets 2 | notices 3 | steps not ok 3
+ 150.5 requests per path (method path: count), most first:
+ 150.5       29 GET /api/v1/workspace
+ 150.5       10 GET /api/v1/artworks
+ 150.5        7 POST /api/v1/workspace/select
+ 150.5        6 POST /api/v1/workspace/convert
+ 150.5        4 GET /api/v1/workspace/preview/path.bin
+ 150.5        3 GET /api/v1/artworks/art-0038/thumb
+ 150.5        3 GET /api/v1/artworks/art-0036/thumb
+ 150.5        3 GET /api/v1/artworks/art-0028/thumb
+ 150.5        3 GET /api/v1/artworks/art-0027/thumb
+ 150.5        3 GET /api/v1/artworks/art-0026/thumb
+ 150.5        3 GET /api/v1/artworks/art-0025/thumb
+ 150.5        3 GET /api/v1/artworks/art-0024/thumb
+ 150.5        3 GET /api/v1/artworks/art-0023/thumb
+ 150.5        3 GET /api/v1/artworks/art-0022/thumb
+ 150.5        3 GET /api/v1/artworks/art-0021/thumb
+ 150.5        3 GET /api/v1/artworks/art-0020/thumb
+ 150.5        3 GET /api/v1/artworks/art-0019/thumb
+ 150.5        3 GET /api/v1/artworks/art-0018/thumb
+ 150.5        3 GET /api/v1/artworks/art-0017/thumb
+ 150.5        3 GET /api/v1/artworks/art-0016/thumb
+ 150.5        3 GET /api/v1/artworks/art-0014/thumb
+ 150.5        3 GET /api/v1/artworks/art-0013/thumb
+ 150.5        3 GET /api/v1/artworks/art-0012/thumb
+ 150.5        3 GET /api/v1/artworks/art-0010/thumb
+ 150.5        3 GET /api/v1/artworks/art-0009/thumb
+ 150.5        3 GET /api/v1/artworks/art-0008/thumb
+ 150.5        3 GET /api/v1/artworks/art-0007/thumb
+ 150.5        3 GET /api/v1/artworks/art-0006/thumb
+ 150.5        3 GET /api/v1/artworks/art-0005/thumb
+ 150.5        3 GET /api/v1/artworks/art-0004/thumb
+ 150.5        3 GET /api/v1/artworks/art-0003/thumb
+ 150.5        3 GET /api/v1/artworks/art-0002/thumb
+ 150.5        3 GET /api/v1/artworks/art-0001/thumb
+ 150.5        2 GET /api/v1/status
+ 150.5        2 GET /api/v1/artworks/art-0047/thumb
+ 150.5        2 GET /api/v1/artworks/art-0030/thumb
+ 150.5        2 GET /api/v1/artworks/art-0015/thumb
+ 150.5        2 GET /api/v1/artworks/art-0011/thumb
+ 150.5        2 GET /api/v1/artworks/art-0024/image
+ 150.5        1 GET /
+ 150.5        1 GET /app.css
+ 150.5        1 GET /app.js
+ 150.5        1 GET /api/v1/device
+ 150.5        1 GET /favicon.ico
+ 150.5        1 GET /api/v1/conversion/params

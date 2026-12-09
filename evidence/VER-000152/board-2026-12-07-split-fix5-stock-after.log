@@ -1,0 +1,112 @@
+== split fix5-stock-after 2026-12-07 11:08:46 | no restart: the state the board is in
+  task esp_timer        prio 22 core  0 stack never used 7856   (never used below 4,096 = the rebuilt libraries)
+C  Gallery: the first subject's pictures, large picture each
+  before the Gallery                       kiosk_picture  heap free 81544 largest 38900 min 4496 | internal free 119104 largest 38900 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+  Gallery, subjects                        kiosk_gallery  heap free 101872 largest 69620 min 4496 | internal free 139432 largest 69620 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+  first subject's pictures                 kiosk_gallery  heap free 70588 largest 53236 min 4496 | internal free 108136 largest 53236 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 8, last for: openRead /gallery/index.tsv
+  large picture 1                          kiosk_gallery  heap free 55532 largest 26612 min 4496 | internal free 93092 largest 34804 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 9, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 23
+  large picture 2                          kiosk_gallery  heap free 55544 largest 26612 min 4496 | internal free 93092 largest 34804 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 11, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 23
+  large picture 3                          kiosk_gallery  heap free 61688 largest 32756 min 4496 | internal free 99236 largest 34804 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 13, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 23
+  large picture 4                          kiosk_gallery  heap free 63712 largest 34804 min 4496 | internal free 101272 largest 34804 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 15, last for: openRead /gallery/index.tsv
+      picture: index.tsv, copy in the library: no, failed allocations so far 23
+D  'Next: Style' once, on a picture with a library copy and on one without
+    no picture with a library copy among the four
+  large picture of index.tsv               kiosk_gallery  heap free 55532 largest 26612 min 4496 | internal free 93092 largest 34804 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 17, last for: openRead /gallery/index.tsv
+    after 'Next: Style' on index.tsv (has NOT a copy): screen kiosk_style
+  Style screen, preview done               kiosk_style    heap free 81516 largest 31732 min 4496 | internal free 119112 largest 34804 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+      sd: mounted now 0, mounts 18, last for: openRead /art/art-0012.gray
+      /workspace: artwork art-0012 error null note 
+      /diagnostics: errors 0 warnings 1, log entries 40 (saved split-fix5-stock-after-diag-no-copy.json)
+        log {"seq": 37, "time_ms": 226295, "level": "debug", "tag": "pipeline", "message": "plan: heap free 29360, largest block 10228"}
+        log {"seq": 38, "time_ms": 227628, "level": "debug", "tag": "pipeline", "message": "done: heap free 27448, largest block 10228"}
+        log {"seq": 39, "time_ms": 228065, "level": "info", "tag": "app", "message": "Prepared path: 4528 movements, 34293 units, est. 13m 06s (convert 334 ms, path 11406 ms)"}
+        log {"seq": 40, "time_ms": 333446, "level": "debug", "tag": "pipeline", "message": "strokes: heap free 68856, largest block 38900"}
+        log {"seq": 41, "time_ms": 339312, "level": "debug", "tag": "pipeline", "message": "plan: heap free 68516, largest block 19444"}
+        log {"seq": 42, "time_ms": 342920, "level": "debug", "tag": "pipeline", "message": "view: heap free 66604, largest block 19444"}
+        log {"seq": 43, "time_ms": 342923, "level": "debug", "tag": "app", "message": "The view behind the lines is made 112 px wide (free heap 66604, largest block 19444)"}
+        log {"seq": 44, "time_ms": 342984, "level": "info", "tag": "app", "message": "Picture read at 135x135 for the view behind the lines (room 18420, free heap 57896, largest block 19444)"}
+        log {"seq": 45, "time_ms": 343176, "level": "debug", "tag": "pipeline", "message": "done: heap free 57896, largest block 19444"}
+        log {"seq": 46, "time_ms": 343582, "level": "info", "tag": "app", "message": "Prepared path: 11760 movements, 54190 units, est. 22m 54s (convert 254 ms, path 9475 ms)"}
+E  the main region block by block again (blocks still there are the long-lived ones)
+    > heapmap
+      heapmap: free 103412 largest 69620 (free blocks of 2048 bytes and more, and the used blocks between them)
+      region 3ffb8000-3ffb9a20 6688 bytes
+      region 3ffb0000-3ffb2730 10032 bytes
+      region 3ffae6e0-3ffaff10 6192 bytes
+      region 3ffb2730-3ffb6bf8 17608 bytes
+      region 3ffaff10-3ffb0000 240 bytes
+      region 3ffb6bf8-3ffb8000 5128 bytes
+      region 3ffe0440-3ffe3f20 15072 bytes
+        ... 1 blocks, 7680 bytes, from 3ffe05e4
+        free   5760 at 3ffe23e8
+      region 3ffb9a20-3ffbdb28 16648 bytes
+      region 3ffd1e00-3ffe0000 57856 bytes
+        ... 43 blocks, 40800 bytes, from 3ffd2128
+        free   6968 at 3ffdc134
+        used     24 at 3ffddc70  abba1234 0000000c 00000003 3ffdfcf8 00000000 baad5678  "4..............?....xV.."
+        used     28 at 3ffddc8c  abba1234 00000010 3ffbda50 3ffd3418 3ffd2380 3ffdfc04  "4.......P..?.4.?.#.?...?xV.."
+        free   3200 at 3ffddcac
+      region 3ffe4350-40000000 113840 bytes
+        ... 4 blocks, 26496 bytes, from 3ffe46bc
+        free  10504 at 3ffeae4c
+        ... 1 blocks, 3200 bytes, from 3ffed758
+        free  72736 at 3ffee3dc
+      heapmap end: 21 entries
+      heap free 139372, largest 69620, min 40456, loop stack never used 8876
+    > heapmap 3ffe4350 40000
+      heapmap: free 103364 largest 69620 (every block from 3ffe4350 for 40000 bytes)
+        used   5632 at 3ffe46bc  abba1234 00001500 3ffe46cc 00000007 6c74756f 00656e69  "4........F.?....outline..rsion.."
+        used   8704 at 3ffe5cc0  abba1234 00002000 a5a5a5a5 a5a5a5a5 a5a5a5a5 a5a5a5a5  "4.... .........................."
+        free    384 at 3ffe7ec4
+        used  11776 at 3ffe8048  abba1234 00002d00 3ffe8058 00000008 2d747261 31303030  "4....-..X..?....art-0001.......W"
+        free  10504 at 3ffeae4c
+        used   3200 at 3ffed758  abba1234 00000c00 3ffed768 00000008 2d626f6a 30353030  "4.......h..?....job-0050...]L.)d"
+      heapmap end: 6 entries
+    > heapmap 3ffedf90 40000
+      heapmap: free 103364 largest 69620 (every block from 3ffedf90 for 40000 bytes)
+        free  72736 at 3ffee3dc
+      heapmap end: 1 entries
+    > heapmap 3fff7bd0 33840
+      heapmap: free 103364 largest 69620 (every block from 3fff7bd0 for 33840 bytes)
+      heapmap end: 0 entries
+    task async_tcp        prio 10 core  0 stack never used 6004
+    task loopTask         prio  1 core  1 stack never used 8844
+    sot-process (ends with each conversion): 5 run(s), stack never used 4140 of 12288 bytes at the lowest
+    task loopTask         thread-local values: list at 0x3ffb8324, first entry at 0x3ffb8338
+  end, Picture screen                      kiosk_picture  heap free 81420 largest 51188 min 4496 | internal free 119028 largest 51188 min 40456 | failed allocations 23 (last 2308 bytes)
+      last failed allocation in wifi at 0x4008275d 0x4008277f 0x40082799 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+    > heap fails
+      failed allocations: 23 in all, the last 12:
+        #12 at 56297 ms: 2308 bytes in wifi, free 10092, largest -, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #13 at 56426 ms: 2308 bytes in wifi, free 8520, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #14 at 56861 ms: 2308 bytes in wifi, free 10092, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #15 at 57002 ms: 2308 bytes in wifi, free 10092, largest -, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #16 at 57256 ms: 2308 bytes in wifi, free 10092, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #17 at 57314 ms: 2308 bytes in wifi, free 10092, largest -, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #18 at 58043 ms: 2308 bytes in wifi, free 10092, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #19 at 58278 ms: 2308 bytes in wifi, free 10092, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #20 at 58348 ms: 2308 bytes in wifi, free 8520, largest -, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #21 at 58348 ms: 2308 bytes in wifi, free 8520, largest -, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #22 at 58918 ms: 2308 bytes in wifi, free 10092, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+        #23 at 59370 ms: 2308 bytes in wifi, free 10092, largest 2164, from 0x400941f1 0x400838c5 0x402542f1 0x402578a5 0x40257b03
+== done
+  nmcli: left the access point (Error: unknown connection 'sot-audit-test'.
+Error: cannot delete unknown connection(s): 'sot-audit-test'.)

@@ -1,0 +1,298 @@
+{
+  "request_id": "REQ-CHAT-20261206-014",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "HIGH",
+  "created": "2026-12-06T22:56:02-05:00",
+  "created_utc": "2026-12-07T03:56:02+00:00",
+  "id_date": "2026-12-06",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "With a real phone joined to the board's access point and the page open, loading a gallery picture from the page fails with a memory error. Owner at the board, 2026-12-06, firmware f39efa7 (stock libraries), verbatim: 'I connected with the qr code. I keep getting errors on the web page about memory. I'm loading the cat and getting a memory error.' The coordinator's read-only readings a few minutes later (attached, tmp/phonemem/board-state-2026-12-06-2254.txt): failed allocations 314, the last one 25,600 bytes in loopTask, decoded as Gallery::loadGray -> readGrayFile -> GrayImage::create -> scratchAllocate -> malloc (core/storage/library.cpp:44, 'Not enough memory to load the image'); the last conversion's stage lines all show 'largest block at its end 15348' (a Lines conversion that did finish: frame, lines, route, plan, done; route's lowest free 11,384); lowest free since start reads 1,896; with Wi-Fi off again the heap is free 104,204 / largest 51,188 and nothing fails. So the measured fact is: a 25,600-byte picture buffer (160 x 160 grey) was asked for when no free block of that size existed, at least once and probably many of the 314 times. Not known: the sizes of the other 313 failed allocations and what repeated them (the page retrying, the touchscreen's screen, thumbnails), the exact text the page showed, how small the largest block was at the moment of each failure, and how many connections the phone's browser held. The coordinator's own tests did not show this because they used curl as the phone and selected the picture over the serial port: with the access point on and nobody joined the largest block was 45,044 and a gallery picture loaded. Related measurements: on the stock libraries the state 'access point on, card mounted, after an upload' had a largest block of 27,636 and 15,348 in two runs, and the firmware with the rebuilt libraries (REQ-CHAT-20261206-007, ADR-000225) had 61,428 and 59,380 in the same state, so that candidate may remove the cause; that is an inference, not tested with a phone. Expected: with a phone joined and the page open, picking any gallery picture from the page works, at a reduced size with a note if memory is short, as a photo's conversion already does; an allocation that cannot succeed is not retried hundreds of times; and the message on the page says what the person can do. Find the cause in the code (what holds the memory while a phone's browser is connected; why the picture needs one block of 25,600 bytes at that moment; what retries), reproduce it without the owner's phone if possible (a real browser on the PC joined to the access point, not curl), fix it for the stock libraries as well as the candidate, and give the coordinator the board sequence that confirms it.",
+  "file": "requests/inbox/2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.md",
+  "attachments": [
+    "tmp/phonemem/board-state-2026-12-06-2254.txt"
+  ],
+  "context": "",
+  "text_sha256": "4a72bcf5b6b2a085d76b1b09997ca4900a26208cbca27451142ed389fa639621",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "high",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: failed, fails, failure",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "strong",
+        "note": "",
+        "sentence": "With a real phone joined to the board's access point and the page open, loading a gallery picture from the page fails with a memory error."
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "I'm loading the cat and getting a memory error.' The coordinator's read-only readings a few minutes later (attached, tmp/phonemem/board-state-2026-12-06-2254.txt): failed allocations 314, the last one"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "fails",
+        "strength": "weak",
+        "note": "enumeration",
+        "sentence": "I'm loading the cat and getting a memory error.' The coordinator's read-only readings a few minutes later (attached, tmp/phonemem/board-state-2026-12-06-2254.txt): failed allocations 314, the last one"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failed",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not known: the sizes of the other 313 failed allocations and what repeated them (the page retrying, the touchscreen's screen, thumbnails), the exact text the page showed, how small the largest block w"
+      },
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "failure",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Not known: the sizes of the other 313 failed allocations and what repeated them (the page retrying, the touchscreen's screen, thumbnails), the exact text the page showed, how small the largest block w"
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "cannot",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Expected: with a phone joined and the page open, picking any gallery picture from the page works, at a reduced size with a note if memory is short, as a photo's conversion already does; an allocation "
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "is not",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Expected: with a phone joined and the page open, picking any gallery picture from the page works, at a reduced size with a note if memory is short, as a photo's conversion already does; an allocation "
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "reproduce",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Find the cause in the code (what holds the memory while a phone's browser is connected; why the picture needs one block of 25,600 bytes at that moment; what retries), reproduce it without the owner's "
+      },
+      {
+        "category": "BUG",
+        "where": "body",
+        "phrase": "fix",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Find the cause in the code (what holds the memory while a phone's browser is connected; why the picture needs one block of 25,600 bytes at that moment; what retries), reproduce it without the owner's "
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 1,
+        "body": 0
+      },
+      "BUG": {
+        "head": 5,
+        "body": 4
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 10,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000133"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "10edc942c81cc32fb7b6d235dc28e649c91b45b2",
+      "at": "2026-12-07T07:14:38.077753+00:00",
+      "paths": [
+        "core/application/app.cpp",
+        "core/application/app.h",
+        "core/application/pipeline.cpp",
+        "core/application/pipeline.h",
+        "core/drawing/stroke_store.cpp",
+        "core/drawing/stroke_store.h",
+        "core/drawing/svg.cpp",
+        "core/drawing/svg.h",
+        "core/network/api.cpp",
+        "core/network/api.h",
+        "docs/API.md",
+        "docs/BUILD_AND_TEST.md",
+        "docs/IMAGE_PROCESSING.md",
+        "docs/KNOWN_LIMITATIONS.md",
+        "docs/PERFORMANCE.md",
+        "docs/audits/memory-pipeline-audit.md",
+        "docs/decisions/ADR-000219-baseline-jpeg-decoder-and-the-networks-heap-share.md",
+        "docs/decisions/ADR-000229-stored-picture-never-whole-on-the-main-loop.md",
+        "docs/decisions/decisions.txt",
+        "docs/requirements/sketch_o_tron.md",
+        "evidence/VER-000146-work-000133-pass.md",
+        "evidence/VER-000146/README.md",
+        "evidence/VER-000146/board-2026-12-07-boot-fix2-all.log",
+        "evidence/VER-000146/board-2026-12-07-boot-fix2-stock.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1-all-b.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1-all.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1-stock-b.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1-stock.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1b-stock-1.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1b-stock-2.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1b-stock-3.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1b-stock-4.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1b-stock-5.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix1b-stock-6.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-all-browser.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-all-serial-browser.txt",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-all-wide.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-all.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-stock-browser.log",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-stock-serial-browser.txt",
+        "evidence/VER-000146/board-2026-12-07-phoneflow-fix2-stock.log",
+        "evidence/VER-000146/board-2026-12-07-split-fix1-all-after.log",
+        "evidence/VER-000146/board-2026-12-07-split-fix1-stock-after.log",
+        "evidence/VER-000146/board-2026-12-07-split-fix2-all-after.log",
+        "evidence/VER-000146/board-2026-12-07-split-fix2-stock-after.log",
+        "evidence/VER-000146/browser-test.txt",
+        "evidence/VER-000146/host-model-cases.txt",
+        "evidence/VER-000146/host-model-svg-whole-heap.txt",
+        "evidence/VER-000146/images-fix1-sha256.txt",
+        "evidence/VER-000146/images-fix2-sha256.txt",
+        "evidence/VER-000146/images-fix3-sha256.txt",
+        "evidence/VER-000146/run-20261207T013134-1374061.json",
+        "evidence/VER-000147-work-000133-pass.md",
+        "evidence/VER-000147/README.md",
+        "evidence/VER-000147/board-2026-12-07-boot-fix3-stock.log",
+        "evidence/VER-000147/board-2026-12-07-boot-fix4-stock.log",
+        "evidence/VER-000147/board-2026-12-07-looks-fix3-stock.log",
+        "evidence/VER-000147/board-2026-12-07-page-fix3-stock.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-2-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-2.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-3-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-3.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-4-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-4.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-5-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-5.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-browser.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-wide-browser.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-wide-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock-wide.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix3-stock.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix4-stock-browser.log",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix4-stock-serial-browser.txt",
+        "evidence/VER-000147/board-2026-12-07-phoneflow-fix4-stock.log",
+        "evidence/VER-000147/board-2026-12-07-split-fix3-stock-after.log",
+        "evidence/VER-000147/board-2026-12-07-split-fix4-stock-after.log",
+        "evidence/VER-000147/browser-test.txt",
+        "evidence/VER-000147/earlier-run-20261207T020538-1477555.json",
+        "evidence/VER-000147/image-exception-record-call.txt",
+        "evidence/VER-000147/images-fix4-sha256.txt",
+        "evidence/VER-000147/images-fix5-sha256.txt",
+        "evidence/VER-000147/run-20261207T020919-1488734.json",
+        "evidence/evidence.txt",
+        "evidence/gates/WORK-000133.json",
+        "firmware/src/esp_platform.cpp",
+        "firmware/src/esp_platform.h",
+        "firmware/src/main.cpp",
+        "firmware/src/task_state.cpp",
+        "firmware/src/web_server.cpp",
+        "firmware/src/web_server.h",
+        "firmware/tests/test_task_state.py",
+        "requests/needs-review/2026-12-06-with-a-real-phone-joined-to-th-req-chat-20261206-014.json",
+        "tests/integration/test_api.cpp",
+        "tests/integration/test_app.cpp",
+        "tests/unit/test_memory.cpp",
+        "tests/unit/test_stroke_ir.cpp",
+        "tests/unit/test_svg.cpp",
+        "tests/web/e2e.mjs",
+        "tests/web/phone_session.mjs",
+        "ui/web/app.js",
+        "work/needs-review/WORK-000133-a-stored-picture-is-never-needed-whole-o.md",
+        "work/work.txt"
+      ]
+    },
+    {
+      "sha": "febf2b929015bb70bb7f85501d35e766ccdf5db2",
+      "at": "2026-12-07T07:14:50.920539+00:00",
+      "paths": [
+        "evidence/gates/WORK-000133.json"
+      ]
+    }
+  ],
+  "resolution": {
+    "from": "needs-review",
+    "to": "completed",
+    "at": "2026-12-09T02:40:23.108459+00:00",
+    "by": "agent-dev-20261206185613-2a7eae",
+    "gates": [
+      {
+        "work": "WORK-000133",
+        "at": "2026-12-09T02:40:14.459368+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "7862f42b5596032c173da2631afc1c1e3f081b10e9feeb6ce47425eb3100bada",
+        "test_runs": [
+          "20261207T000332-944209",
+          "20261207T000932-960375",
+          "20261207T013134-1374061",
+          "20261207T020919-1488734"
+        ]
+      }
+    ]
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-09T02:38:06.109351+00:00",
+      "text": "The browser page shows \"Cannot read properties of null (reading 'artworks')\" when the device's answer to a request it makes for itself is cut short. Seen once on the board on 2026-12-07 (fifth image of REQ-CHAT-20261206-014, shipped libraries, a session of seven pictures with a browser joined to the access point): GET /api/v1/artworks?filter=all was answered 507 at 92.7 s; the page asked again as designed, and 2.8 s later the notice appeared when Fern was chosen (log: tmp/memtest/phoneflow-fix5-stock-wide-browser.log, lines 22 to 24; to be copied into the evidence of WORK-000133). Reading of ui/web/app.js: api() returns null when an answer has a success status but a body that is not JSON (r.json() throws and is swallowed, r.ok is true), and loadArtwork() then reads .artworks of null. Expected: an answer the page cannot read is a failure like any other: for a GET the page asks again as it does after 507, and what the person sees, if anything, is a sentence about the device, never a script error. Not verified: that the second answer really was a 200 with a cut body (the browser log shows only the 507 and the notice), and what the device sent. Scope: ui/web/app.js (every place that reads a field of api()'s result), tests/web/e2e.mjs; find out on the device side whether a response can be sent with a success status and no complete body when memory runs out, and say so in docs/KNOWN_LIMITATIONS.md if it can.",
+      "attachments": []
+    }
+  ]
+}
