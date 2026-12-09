@@ -1,0 +1,13 @@
+PASS dashboard is live
+PASS dashboard states that the network is open
+PASS uploaded image is in the device library
+PASS the artwork list shows every thumbnail (5 artworks)
+PASS pictures are asked of the device one at a time (most at once: 1)
+PASS the page opens with one request to the device at a time (20 requests, most at once: 1)
+PASS what the person asked for goes first, the page's lists next, thumbnails last (command list list thumbnail thumbnail)
+PASS a list refused once for want of memory is asked for again and shown (answered true, asked 2 times, 815 ms)
+PASS refused three times, the device's message is shown (failed: Not enough memory to serve this request, asked 3 times)
+PASS a command that is refused is not sent again (asked 1 time(s))
+FAIL page error: {"type":"object","subtype":"error","className":"TypeError","description":"TypeError: Cannot read properties of null (reading 'history')\n    at <anonymous>:1:66","objectId":"-120887422073862301.2.1"}
+1 check(s) failed
+exit 1

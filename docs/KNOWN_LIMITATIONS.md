@@ -415,7 +415,20 @@ Measured figures are in `docs/PERFORMANCE.md`.
   other than the device's own page that asks for many things at once can
   still use the heap up for that moment; requests are then refused with
   `507`, one by one, not retried by the device, and a request that cannot
-  even be refused has its connection closed.
+  even be refused has its connection closed. An answer can also stop short
+  after its head: the web server's library (ESPAsyncWebServer 3.7.10,
+  `AsyncAbstractResponse::_ack`) sends the head, success status included,
+  with the first piece of the body, takes a new buffer for every further
+  piece, and closes the connection when one cannot be had. The client then
+  has a success status and a body that ends early. The console's count of
+  answers cut short (`memory:` and `heap`) does not include these: they
+  happen inside the library, on its own task. This is the likely cause of
+  the page's "Cannot read properties of null (reading 'artworks')" of
+  2026-12-07; it was read in the library's code, not seen on the board. The
+  device's page takes such an answer, and a connection closed with no
+  answer, as a failure: it asks a list again as after a `507`, and says
+  "The device could not finish its answer" or "The connection to the device
+  was lost" if that fails too (REQ-AUTO-20261208-001).
 * **A failed allocation inside the web server's library, on its own task and
   outside the firmware's handlers, still ends the firmware.** The library
   allocates with plain `new` and catches nothing. The firmware's own steps

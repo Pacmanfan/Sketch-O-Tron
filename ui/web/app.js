@@ -58,7 +58,19 @@ async function turn() {
 // gone a moment later. The page waits, with the line standing still, and
 // asks again, twice at most; only then is the device's message shown. A
 // command (anything that is not a GET) is never sent twice.
+// The device can also run out of memory after it has begun to answer: the
+// status says success and the body stops short, or the connection is closed
+// with no answer at all (docs/KNOWN_LIMITATIONS.md). For the page that is the same as a 507: a GET is
+// asked again, and what is shown in the end is a sentence about the device.
+// An answer is never handed on half read: whoever asked gets what was asked
+// for, or an error (the artwork list read `.artworks` of nothing and the
+// page showed the script's own error, REQ-AUTO-20261208-001). The status is
+// not asked again when the connection fails: it is asked for all the time,
+// and its failing is how the page learns that the device is gone.
 const kAgainMs = [800, 1600];
+const kNoAnswer = 'The device did not answer';
+const kCutShort = 'The device could not finish its answer';
+const kClosed = 'The connection to the device was lost';   // closed by the device with no answer, or not made at all
 const pause = (ms) => new Promise((res) => setTimeout(res, ms));
 function api(method, path, body, raw) {
   return inTurn(async () => {
@@ -68,21 +80,33 @@ function api(method, path, body, raw) {
       try {
         const opt = {method, headers: {'X-SOT-Session': session}, signal: stop.signal};
         if (body !== undefined) opt.body = (body instanceof Blob || body instanceof ArrayBuffer) ? body : JSON.stringify(body);
-        let r;
-        try { r = await fetch(API + path, opt); } catch (e) { throw new Error(stop.signal.aborted ? 'The device did not answer' : e.message); }
-        if (raw && r.ok) {
-          // Read to its end before the next request is sent.
-          const type = r.headers.get('Content-Type') || '', buf = await r.arrayBuffer();
-          return {arrayBuffer: async () => buf, blob: async () => new Blob([buf], {type})};
+        let r = null, lost = kCutShort;   // lost: why there is no answer to hand on, if there is none
+        try { r = await fetch(API + path, opt); } catch (e) {
+          if (stop.signal.aborted) throw new Error(kNoAnswer);
+          lost = kClosed;
         }
-        let j = null;
-        try { j = await r.json(); } catch (e) { /* not JSON */ }
-        if (r.status === 507 && method === 'GET' && again < kAgainMs.length) {
+        if (r && raw && r.ok) {
+          // Read to its end before the next request is sent.
+          const type = r.headers.get('Content-Type') || '';
+          let buf = null;
+          try { buf = await r.arrayBuffer(); } catch (e) { if (stop.signal.aborted) throw new Error(kNoAnswer); }
+          if (buf) return {arrayBuffer: async () => buf, blob: async () => new Blob([buf], {type})};
+        } else if (r) {
+          let j = null;
+          try { j = JSON.parse(await r.text()); } catch (e) { if (stop.signal.aborted) throw new Error(kNoAnswer); /* cut short, or not JSON */ }
+          if (r.status === 507 && method === 'GET' && again < kAgainMs.length) {
+            await pause(kAgainMs[again]);
+            continue;
+          }
+          if (!r.ok) throw new Error(j && j.error ? j.error.message : 'Request failed (' + r.status + ')');
+          if (j !== null) return j;
+        }
+        // Success was announced and the answer is not there, or nothing came at all.
+        if (method === 'GET' && again < kAgainMs.length && !(lost === kClosed && path === '/status')) {
           await pause(kAgainMs[again]);
           continue;
         }
-        if (!r.ok) throw new Error(j && j.error ? j.error.message : 'Request failed (' + r.status + ')');
-        return j;
+        throw new Error(lost + (method === 'GET' ? '. Try again.' : '. Look whether it was done before asking again.'));
       } finally { clearTimeout(timer); }
     }
   }, method !== 'GET' || path === '/status' ? 'first' : 'rest');

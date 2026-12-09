@@ -1,0 +1,32 @@
+{
+ "work": "WORK-000144",
+ "runs": [
+  {
+   "at": "2026-12-09T04:23:35.377717+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000144",
+   "request": "2026-12-08-the-browser-page-shows-cannot--req-auto-20261208-001.md",
+   "request_id": "REQ-AUTO-20261208-001",
+   "request_fingerprint": "feac6fb571f830b85f46627da08a71e9abc901c8fcaca40653738a54edb991ee",
+   "request_code_paths": [
+    "tests/web/e2e.mjs",
+    "ui/web/app.js"
+   ],
+   "test_runs": [
+    "20261208T232142-80748"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000160"
+   ],
+   "head": "61754c60e5c09dc3bbee2546a04841505961ed3d",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

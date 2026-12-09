@@ -153,6 +153,44 @@ async function main() {
   asked = 0;
   got = await js("api('POST', '/workspace/deselect').then(() => 'answered', (e) => 'failed: ' + e.message)");
   check(got === 'failed: Not enough memory to serve this request' && asked === 1, 'a command that is refused is not sent again (asked ' + asked + ' time(s))');
+  // The device can also run out of memory after it has begun to answer: a
+  // success status and a body that stops short (REQ-AUTO-20261208-001: the
+  // artwork list was then read as nothing, and the page showed "Cannot read
+  // properties of null (reading 'artworks')"), or the connection closed with
+  // no answer. A GET is asked again as after a 507, nothing half read is
+  // handed on, and what is shown in the end is a sentence about the device.
+  await cdp('Fetch.enable', {patterns: [{urlPattern: '*/api/v1/history'}, {urlPattern: '*/api/v1/workspace/deselect'}, {urlPattern: '*/api/v1/artworks?filter=*'}]});
+  const half = (p) => cdp('Fetch.fulfillRequest', {requestId: p.requestId, responseCode: 200, responseHeaders: [{name: 'Content-Type', value: 'application/json'}],
+    body: Buffer.from('{"artworks":[{"id":"a1","name":"Fe').toString('base64')});
+  const drop = (p) => cdp('Fetch.failRequest', {requestId: p.requestId, errorReason: 'ConnectionClosed'});
+  for (const [how, fault, says] of [['cut short', half, 'The device could not finish its answer'], ['lost', drop, 'The connection to the device was lost']]) {
+    asked = 0;
+    paused = (p) => (++asked === 1 ? fault(p) : cdp('Fetch.continueRequest', {requestId: p.requestId}));
+    t0 = Date.now();
+    got = await js("api('GET', '/history').then((j) => 'answered ' + Array.isArray(j.history), (e) => 'failed: ' + e.message)");
+    check(got === 'answered true' && asked === 2 && Date.now() - t0 >= 700,
+      'a list whose answer was ' + how + ' once is asked for again and shown (' + got + ', asked ' + asked + ' times, ' + (Date.now() - t0) + ' ms)');
+    asked = 0;
+    paused = (p) => { asked++; return fault(p); };
+    got = await js("api('GET', '/history').then((j) => 'answered ' + JSON.stringify(j), (e) => 'failed: ' + e.message)");
+    check(got === 'failed: ' + says + '. Try again.' && asked === 3, 'an answer ' + how + ' three times is said to be the device\'s, nothing is handed on (' + got + ', asked ' + asked + ' times)');
+    asked = 0;
+    got = await js("api('POST', '/workspace/deselect').then((j) => 'answered ' + JSON.stringify(j), (e) => 'failed: ' + e.message)");
+    check(got === 'failed: ' + says + '. Look whether it was done before asking again.' && asked === 1,
+      'a command whose answer was ' + how + ' is not sent again (' + got + ', asked ' + asked + ' time(s))');
+  }
+  // The artwork list as the page loads it, the case of 2026-12-07.
+  const list = (p) => p.request.url.includes('/artworks?');
+  asked = 0;
+  paused = (p) => (list(p) && ++asked === 1 ? half(p) : cdp('Fetch.continueRequest', {requestId: p.requestId}));
+  got = await js("(async () => { $('notice').textContent = ''; await loadArtwork(); return document.querySelectorAll('#artGrid .art').length + ' shown, notice \"' + $('notice').textContent + '\"'; })()");
+  check(/^[1-9][0-9]* shown, notice ""$/.test(got) && asked === 2, 'the artwork list cut short once is shown, and nothing is said (' + got + ', asked ' + asked + ' times)');
+  asked = 0;
+  paused = (p) => { if (list(p)) { asked++; return half(p); } return cdp('Fetch.continueRequest', {requestId: p.requestId}); };
+  got = await js("(async () => { $('notice').textContent = ''; await loadArtwork(); return $('notice').textContent; })()");
+  check(got === 'The device could not finish its answer. Try again.' && asked === 3,
+    'the artwork list cut short every time: the notice speaks of the device, not of the script (' + got + ', asked ' + asked + ' times)');
+  paused = null;
   // While the device prepares a picture the page loads nothing for itself:
   // on the board the artwork list, asked for during a line drawing, was
   // refused three times and shown as an error. What the person asks for

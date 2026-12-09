@@ -56,7 +56,16 @@ Content types:
   first, its own lists next, the thumbnails last (they are read from the
   memory card, whose buffers are then held for seconds). A `507` to a `GET`
   means "not at this moment": the page waits 0.8 s, then 1.6 s, and asks
-  again before it shows the message; a command is never sent twice. While
+  again before it shows the message; a command is never sent twice. The
+  device can also run out of memory after it has begun to answer: the head,
+  with a success status and the body's length, goes out with the first piece
+  of the body, and when the buffer for a later piece cannot be had the web
+  server closes the connection; when not even the first piece has one, the
+  connection is closed with nothing sent. A client must take a body that
+  ends before its announced length, or that is not JSON where JSON is
+  promised, as a failed answer, not as an empty one. The device's page asks
+  a `GET` again then as after a `507`, and shows a sentence about the
+  device if that fails too (REQ-AUTO-20261208-001). While
   the workspace is `processing` the page loads nothing for itself, lists
   included (on the board the artwork list was refused then, and what a
   list takes before it is refused is taken from the picture being
