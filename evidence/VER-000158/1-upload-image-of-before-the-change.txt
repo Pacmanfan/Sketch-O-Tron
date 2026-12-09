@@ -1,0 +1,3 @@
+built from: working tree at 03dce93 with local changes, env cyd-i2c100-sdk, items: fat-sector, fat-cache, bt, lwip-windows, sockets, timer-stack, event-stack
+REFUSED: the image in build/sdk/out/worktree/all does not say which state of the working tree it was built from: build it again (python3 firmware/sdk_build.py build --items fat-sector,fat-cache,bt,lwip-windows,sockets,timer-stack,event-stack --source worktree)
+exit 2

@@ -1,0 +1,59 @@
+sdk_build: variant all from working tree at 6d70eb8 with local changes; libraries kept from the last build
+  RAM:   [==        ]  24.6% (used 80584 bytes from 327680 bytes)
+  Flash: [========  ]  79.8% (used 2091006 bytes from 2621440 bytes)
+  firmware.bin: 2227584 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (85.0 %), 393856 bytes left
+  ========================= [SUCCESS] Took 20.43 seconds =========================
+  ========================= 1 succeeded in 00:00:20.434 =========================
+sdk_build: pio run -e cyd-i2c100-sdk: exit 0 after 20 s (log: build/sdk/out/worktree/all/build.log)
+  rebuild files in the repository's root     none
+  repository CMakeLists.txt                  present
+  shared framework-arduinoespressif32        2672e8bda36230af (2212 files)
+  shared framework-arduinoespressif32-libs   192f359974e3aa6c (48798 files)
+  shared libraries are the installed ones    yes
+sdk_build: the repository and the shared packages are untouched
+variant all (working tree at 6d70eb8 with local changes, env cyd-i2c100-sdk, items: fat-sector, fat-cache, bt, lwip-windows, sockets, timer-stack, event-stack)
+Settings (generated sdkconfig of the library rebuild; sdkconfig.h the firmware was compiled with)
+  fat-sector   CONFIG_WL_SECTOR_SIZE                        wanted 512 sdkconfig 512       sdkconfig.h 512       ok
+  fat-sector   CONFIG_WL_SECTOR_SIZE_512                    wanted y  sdkconfig y         sdkconfig.h 1         ok
+  fat-sector   CONFIG_WL_SECTOR_SIZE_4096                   wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  fat-cache    CONFIG_FATFS_PER_FILE_CACHE                  wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  bt           CONFIG_BT_ENABLED                            wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  bt           CONFIG_BT_BLUEDROID_ENABLED                  wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  bt           CONFIG_BT_CONTROLLER_ENABLED                 wanted unset sdkconfig unset     sdkconfig.h unset     ok
+  lwip-windows CONFIG_LWIP_TCP_SND_BUF_DEFAULT              wanted 2920 sdkconfig 2920      sdkconfig.h 2920      ok
+  lwip-windows CONFIG_LWIP_TCP_WND_DEFAULT                  wanted 2920 sdkconfig 2920      sdkconfig.h 2920      ok
+  sockets      CONFIG_LWIP_MAX_SOCKETS                      wanted 4  sdkconfig 4         sdkconfig.h 4         ok
+  timer-stack  CONFIG_ESP_TIMER_TASK_STACK_SIZE             wanted 3584 sdkconfig 3584      sdkconfig.h 3584      ok
+  event-stack  CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE      wanted 1024 sdkconfig 1024      sdkconfig.h 1024      ok
+  (an item in brackets was not chosen: its options must have the framework's values)
+Other options, against the framework's sdkconfig: 25 with another value, 450 no longer in the configuration
+  (the 450 that are gone belong to components the rebuild does not contain, or depend on an option that is now off; listed in options-gone-framework.txt)
+Sizes in bytes: stock (cyd-i2c100) | all | difference
+  firmware.bin                                      2209872      2227584   +17712
+  code in flash (.flash.text)                       1633171      1613468   -19703
+  constants in flash (.flash.rodata)                 380936       379520   -1416
+  code in RAM (.iram0.vectors + .iram0.text)          94259        73763   -20496
+  initialised data (.dram0.data)                      25625        24255   -1370
+  zeroed data (.dram0.bss)                            56960        56328   -632
+  static RAM (.dram0.data + .dram0.bss)               82585        80583   -2002
+  start of .dram0.data                           0x3ffbdb60   0x3ffb0000   -56160
+  end of static RAM (heap begins)                0x3ffd1e00   0x3ffc3ac8   -58168
+Symbols (bytes, or absent): stock | all
+  sockets                                               320           80
+  esp_bt_mem_release                                    123       absent
+  btdm_controller_status                                  4       absent
+Structures (bytes, from the debug information): stock | all
+  sizeof(FATFS)                                        4152          564   a mounted FAT volume, with its sector window
+  sizeof(FIL)                                          4136           40   an open file on it
+  sizeof(vfs_fat_ctx_t)                                6248         2660   the mount's context, before its files
+  sizeof(sockets)                                       320           80   lwIP's socket table
+  bootloader.bin                                 identical to stock's
+  partitions.bin                                 identical to stock's
+firmware.bin: 2227584 of 2621440 bytes of the application partition 'factory' (0x280000 bytes at 0x10000) (85.0 %), 393856 bytes left
+libraries: the image names them as its variant does ("sot-libraries: fat-sector fat-cache bt lwip-windows sockets timer-stack event-stack;"; `ready:` will say `libraries all`)
+settings: every one as wanted
+sdk_build: image to flash: build/sdk/out/worktree/all/firmware.bin
+real	0m27.751s
+user	0m23.627s
+sys	0m3.080s
+exit 0

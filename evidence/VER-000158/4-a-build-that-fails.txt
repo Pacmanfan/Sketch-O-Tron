@@ -1,0 +1,27 @@
+### the folder before: an image of other sources, put there by hand (copied from out/worktree/all)
+bootloader.bin firmware.bin firmware.elf firmware.factory.bin partitions.bin report.txt sdkconfig sdkconfig.h source.txt 
+
+### python3 firmware/sdk_build.py build --source 3f3eecc740ca35ba8d36c9a601a318014398f469 --items accepted
+sdk_build: variant all from commit 3f3eecc740ca35ba8d36c9a601a318014398f469; libraries kept from the last build
+  firmware/src/zz_probe_broken.cpp:2:10: fatal error: a_header_that_does_not_exist.h: No such file or directory
+  **************************************************************************************
+  **************************************************************************************
+  *** [build/pio/cyd-i2c100-sdk/src/zz_probe_broken.cpp.o] Error 1
+  ========================== [FAILED] Took 4.99 seconds ==========================
+  ==================== 1 failed, 0 succeeded in 00:00:04.992 ====================
+sdk_build: pio run -e cyd-i2c100-sdk: exit 1 after 5 s (log: build/sdk/out/3f3eecc/all/build.log)
+  rebuild files in the repository's root     none
+  repository CMakeLists.txt                  present
+  shared framework-arduinoespressif32        2672e8bda36230af (2212 files)
+  shared framework-arduinoespressif32-libs   192f359974e3aa6c (48798 files)
+  shared libraries are the installed ones    yes
+sdk_build: the repository and the shared packages are untouched
+sdk_build: NO IMAGE: the build failed (its log: build/sdk/out/3f3eecc/all/build-failed.log). build/sdk/out/3f3eecc/all holds no firmware.bin; `upload` will ask for a build.
+exit 1
+
+### the folder after
+2819 build-failed.log
+
+### python3 firmware/sdk_build.py upload --source 3f3eecc740ca35ba8d36c9a601a318014398f469 --dry-run
+REFUSED: no image build/sdk/out/3f3eecc/all/firmware.bin: build it first (python3 firmware/sdk_build.py build --items fat-sector,fat-cache,bt,lwip-windows,sockets,timer-stack,event-stack --source 3f3eecc740ca35ba8d36c9a601a318014398f469)
+exit 2

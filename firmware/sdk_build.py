@@ -45,7 +45,16 @@ copies the PlatformIO directory (about 5 GB) and compiles every ESP-IDF
 library; it needs the network (ESP-IDF's managed components). Each change of
 the items compiles the libraries again; another source with the same items
 compiles the firmware only. The image is
-build/sdk/out/<commit>/<variant>/firmware.bin.
+build/sdk/out/<commit>/<variant>/firmware.bin (for --source worktree:
+build/sdk/out/worktree/<variant>/).
+
+An image lies in that folder only when the build that made it ended with
+exit code 0. A build that begins removes what an earlier build left there;
+one that fails, or whose checks fail, leaves no firmware.bin, so `upload`
+cannot find an image of other sources or of an earlier try. The log of a
+failed build is kept there as build-failed.log; when PlatformIO named no
+error, its last lines are printed. Beside every image source.txt records
+what it was built from, with a digest of those sources.
 
 Which libraries the device's firmware is to have is one name in
 firmware/device_libraries.txt (`all` since the owner accepted it on 2026-12-08):
@@ -61,13 +70,17 @@ settings (NVS) or the internal store. It asks the board first
 (`devtool.py busy`) and writes nothing while the board is in use; a board
 that does not answer counts as in use unless --no-answer says it is known
 not to run. Flashing restarts the board. --dry-run checks the image and
-prints the command.
+prints the command. An image of the working tree (--source worktree) is
+written only while the tree's sources are what the image was built from:
+after any change to them, build again.
 
 Exit codes: 0 done, 1 the build, a check or the write failed, 2 refused (not
 isolated, a wrong argument, the board in use, an image that does not pass
 its checks), 3 PlatformIO is not installed.
 """
 import argparse
+import collections
+import fnmatch
 import hashlib
 import os
 import re
@@ -83,6 +96,7 @@ ENV = "cyd-i2c100-sdk"      # the candidate; only ever in the shadow project's p
 BASE_ENV = "cyd-i2c100"     # the environment it extends, and the one it is compared with
 MCU = "esp32"
 SOURCES = ("firmware", "core", "ui", "third_party")   # what the firmware is built from, beside platformio.ini
+NOT_SOURCES = ("__pycache__", "web_assets.h", "*.pyc")  # in those directories, but made by a build or by Python: never copied, never counted
 ARDUINO_PACKAGES = ("framework-arduinoespressif32", "framework-arduinoespressif32-libs")
 # What the rebuild leaves in its project directory (and sdkconfig.* files). It
 # also deletes that directory's CMakeLists.txt.
@@ -95,6 +109,11 @@ STOCK = "stock"              # the shipped libraries: as a variant, in device_li
 ACCEPTED = "accepted"        # for --items and --variant: the set named in ACCEPTED_FILE
 ACCEPTED_FILE = os.path.join(ROOT, "firmware", "device_libraries.txt")
 APP_IMAGE = "firmware.bin"
+FLASHABLE = ("firmware.bin", "firmware.factory.bin")   # what a build that did not pass must not leave behind
+RECORD = "source.txt"            # beside an image: what it was built from, and the digest of those sources
+BUILD_LOG = "build.log"
+FAILED_LOG = "build-failed.log"  # the log of the last build that failed in a folder; later builds leave it
+LOG_TAIL = 20                    # lines of a failed build's output that are printed
 APP_OFFSET = 0x10000         # the application's place in the flash: the only one `upload` writes
 UPLOAD_BAUD = 460800
 MARKER = b"sot-libraries:"   # firmware/src/library_set.h, libraryMarker()
@@ -525,7 +544,7 @@ def sync_project(layout, project, revision, ini_text, reset=False):
         if os.path.isdir(target):
             shutil.rmtree(target)
     if revision is None:
-        skip = shutil.ignore_patterns("__pycache__", "web_assets.h", "*.pyc")
+        skip = shutil.ignore_patterns(*NOT_SOURCES)
         for name in SOURCES:
             shutil.copytree(os.path.join(layout.root, name), os.path.join(project, name), ignore=skip)
     else:
@@ -549,6 +568,47 @@ def root_ini(layout, revision):
     return git(layout.root, "show", "%s:platformio.ini" % revision) + "\n"
 
 
+def sources_digest(base, ini_text):
+    """One digest of what a firmware is built from: every file of SOURCES
+    below `base`, by name and content, and the text of platformio.ini. The
+    shadow project straight after `sync_project` and the working tree it was
+    copied from give the same digest for as long as the tree is not changed;
+    what a build or Python adds there (NOT_SOURCES) does not count."""
+    def skipped(name):
+        return any(fnmatch.fnmatch(name, pattern) for pattern in NOT_SOURCES)
+    digest = hashlib.sha256()
+    digest.update(hashlib.sha256(ini_text.encode()).hexdigest().encode() + b"\n")
+    for top in SOURCES:
+        # followlinks: the copy of a working tree holds a linked directory's files, not the link
+        for folder, dirs, files in os.walk(os.path.join(base, top), followlinks=True):
+            dirs[:] = sorted(name for name in dirs if not skipped(name))
+            for name in sorted(files):
+                if skipped(name):
+                    continue
+                path = os.path.join(folder, name)
+                with open(path, "rb") as f:
+                    mark = hashlib.sha256(f.read()).hexdigest()
+                digest.update(("%s\0%s\n" % (os.path.relpath(path, base).replace(os.sep, "/"), mark)).encode())
+    return digest.hexdigest()[:32]
+
+
+def write_record(out_dir, label, digest):
+    with open(os.path.join(out_dir, RECORD), "w") as f:
+        f.write("%s\nsources %s\n" % (label, digest))
+
+
+def read_record(out_dir):
+    """(what the build in `out_dir` was made from, the digest of those
+    sources): each None when the folder does not say."""
+    try:
+        with open(os.path.join(out_dir, RECORD)) as f:
+            lines = [line.strip() for line in f.read().splitlines() if line.strip()]
+    except OSError:
+        return None, None
+    digests = [line.split()[1] for line in lines[1:] if line.startswith("sources ") and len(line.split()) == 2]
+    return (lines[0] if lines else None), (digests[0] if digests else None)
+
+
 def seed_libdeps(layout, project, env):
     """The pinned libraries (lvgl, the web server) are taken from the
     repository's own download when there is one, instead of the registry."""
@@ -558,24 +618,94 @@ def seed_libdeps(layout, project, env):
         shutil.copytree(source, target, symlinks=True)
 
 
+def names_a_cause(line):
+    """Does this line of PlatformIO's output say why a build failed? A
+    compiler or linker error ("error:", also "fatal error:"), SCons's own
+    ("*** [target] Error 1", "scons: *** ..."), or PlatformIO's ("Error: ...").
+    The rebuild's banners ("*** Compile Arduino IDF libs ... ***") do not."""
+    text = line.strip()
+    if "error:" in text or "undefined reference" in text or text.startswith("Error"):
+        return True
+    return "***" in text and not (text.startswith("***") and text.endswith("***") and len(text) > 6)
+
+
 def run_pio(pio, project, env_name, env, log_path, say=print, verbose=False):
     """pio run -e <env> in `project`; the output goes to the log and, in short,
-    to the terminal. `verbose` puts every compiler command in the log."""
+    to the terminal. `verbose` puts every compiler command in the log. The
+    lines that name a cause are printed as they come. When the build fails
+    and no line named one, that is said and the end of the output is
+    printed: it is all there is to go by."""
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
     started = time.time()
-    with open(log_path, "w") as log:
-        proc = subprocess.Popen([pio, "run", "-d", project, "-e", env_name] + (["-v"] if verbose else []), cwd=project, env=env,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    tail = collections.deque(maxlen=LOG_TAIL)
+    lines = causes = 0
+    command = [pio, "run", "-d", project, "-e", env_name] + (["-v"] if verbose else [])
+    with open(log_path, "w") as log, subprocess.Popen(command, cwd=project, env=env, stdout=subprocess.PIPE,
+                                                      stderr=subprocess.STDOUT, text=True, errors="replace") as proc:
         for line in proc.stdout:
             log.write(line)
-            if line.startswith(("***", "Error", "RAM:", "Flash:", "firmware.bin", "=====")) or ": error:" in line or "[FAILED]" in line:
+            lines += 1
+            tail.append(line.rstrip())
+            cause = names_a_cause(line)
+            causes += cause
+            if cause or line.startswith(("***", "RAM:", "Flash:", "firmware.bin", "=====")) or "[FAILED]" in line:
                 say("  " + line.rstrip())
         code = proc.wait()
     say("sdk_build: pio run -e %s: exit %d after %d s (log: %s)" % (env_name, code, time.time() - started, log_path))
+    if code != 0 and not causes:
+        say("sdk_build: none of the %d lines PlatformIO printed names an error. The last %d:" % (lines, len(tail)))
+        for line in tail:
+            say("  | " + line)
     return code
 
 
 OUTPUTS = ("firmware.bin", "firmware.factory.bin", "firmware.elf", "firmware.map", "bootloader.bin", "partitions.bin")
+SETTINGS = ("sdkconfig", "sdkconfig.h", "sdkconfig.defaults")   # of the library rebuild, kept beside its image
+
+
+def clear_outputs(out_dir):
+    """A build that begins takes its folder over: what an earlier build left
+    there is of other sources (the working tree's folder has one name for
+    every state of the tree) or of an earlier try, and neither `report` nor
+    `upload` may find it if this build fails. Returns the names removed. The
+    log of the last failed build stays, and so does a file this tool did not
+    write."""
+    removed = []
+    if os.path.isdir(out_dir):
+        for name in sorted(os.listdir(out_dir)):
+            if name in OUTPUTS + SETTINGS + (RECORD, BUILD_LOG, "report.txt") or (name.startswith("options-gone-") and name.endswith(".txt")):
+                os.remove(os.path.join(out_dir, name))
+                removed.append(name)
+    return removed
+
+
+def withdraw_image(out_dir):
+    """After a build that did not pass: nothing that could be flashed stays.
+    The ELF, the map and the settings stay for whoever looks into it."""
+    removed = []
+    for name in FLASHABLE:
+        path = os.path.join(out_dir, name)
+        if os.path.isfile(path):
+            os.remove(path)
+            removed.append(name)
+    return removed
+
+
+def keep_failed_log(out_dir):
+    """The log of a build that failed gets a name the next build does not
+    take: the cause can still be read after a second try has passed."""
+    log, kept = os.path.join(out_dir, BUILD_LOG), os.path.join(out_dir, FAILED_LOG)
+    if os.path.isfile(log):
+        os.replace(log, kept)
+    return kept
+
+
+def build_failed(out_dir, why, say=print):
+    """What every failed build says at its end; returns the exit code."""
+    removed = withdraw_image(out_dir)
+    say("sdk_build: NO IMAGE: %s. %s holds no firmware.bin%s; `upload` will ask for a build."
+        % (why, out_dir, " (removed: %s)" % ", ".join(removed) if removed else ""))
+    return 1
 
 
 def collect(build_dir, out_dir, extra=()):
@@ -816,8 +946,7 @@ def report(layout, source_dir, variant, say=print):
     lines = []
     emit = lines.append
     ok = True
-    record = os.path.join(out_dir, "source.txt")
-    emit("variant %s (%s)" % (variant, open(record).read().strip() if os.path.isfile(record) else "source not recorded"))
+    emit("variant %s (%s)" % (variant, read_record(out_dir)[0] or "source not recorded"))
     emit("")
     emit("Settings (generated sdkconfig of the library rebuild; sdkconfig.h the firmware was compiled with)")
     built = parse_sdkconfig(open(os.path.join(out_dir, "sdkconfig")).read())
@@ -918,22 +1047,27 @@ def cmd_stock(args, layout):
         return 3
     label, revision, source_dir = resolve_source(layout.root, args.source)
     before = shared_state(layout)
-    sync_project(layout, layout.stock_project, revision, root_ini(layout, revision), reset=args.rebuild)
+    ini = root_ini(layout, revision)
+    sync_project(layout, layout.stock_project, revision, ini, reset=args.rebuild)
+    digest = sources_digest(layout.stock_project, ini)
     seed_libdeps(layout, layout.stock_project, BASE_ENV)
     out_dir = os.path.join(layout.out, source_dir, "stock")
-    code = run_pio(pio, layout.stock_project, BASE_ENV, scrubbed_env(layout.source_core), os.path.join(out_dir, "build.log"))
+    clear_outputs(out_dir)
+    code = run_pio(pio, layout.stock_project, BASE_ENV, scrubbed_env(layout.source_core), os.path.join(out_dir, BUILD_LOG))
     if code != 0:
-        return 1
+        return build_failed(out_dir, "the build failed (its log: %s)" % keep_failed_log(out_dir))
     missing = collect(os.path.join(layout.stock_project, "build", "pio", BASE_ENV), out_dir)
-    with open(os.path.join(out_dir, "source.txt"), "w") as f:
-        f.write("%s, env %s, the installed framework libraries\n" % (label, BASE_ENV))
+    write_record(out_dir, "%s, env %s, the installed framework libraries" % (label, BASE_ENV), digest)
     if missing:
-        print("sdk_build: missing after the build: %s" % ", ".join(missing))
-        return 1
+        return build_failed(out_dir, "missing after the build: %s" % ", ".join(missing))
     good, lines = check_image(out_dir, STOCK)
     print("\n".join(lines))
+    untouched = check_untouched(layout, before)
+    if not (good and untouched):
+        return build_failed(out_dir, "the image does not pass its checks" if not good
+                            else "the build changed the repository or the shared packages (above)")
     print("sdk_build: stock image: %s" % os.path.join(out_dir, "firmware.bin"))
-    return 0 if check_untouched(layout, before) and good else 1
+    return 0
 
 
 def cmd_build(args, layout):
@@ -956,36 +1090,43 @@ def cmd_build(args, layout):
     # empty project: an sdkconfig left by another variant would win over the
     # new settings.
     stamp_path = os.path.join(layout.core, ".sot-sdk-variant")
-    current = open(stamp_path).read().strip() if os.path.isfile(stamp_path) else None
+    current = None
+    if os.path.isfile(stamp_path):
+        with open(stamp_path) as f:
+            current = f.read().strip()
     fresh = args.rebuild or current != variant or not os.path.isdir(layout.project)
     if fresh:
         if os.path.isfile(stamp_path):
             os.remove(stamp_path)
         if not stock_libraries(layout.libs()):
             restore_arduino_packages(layout)
-    sync_project(layout, layout.project, revision, shadow_ini(root_ini(layout, revision), keys), reset=fresh)
+    ini = root_ini(layout, revision)
+    sync_project(layout, layout.project, revision, shadow_ini(ini, keys), reset=fresh)
+    digest = sources_digest(layout.project, ini)     # before the build adds its own files to the copy
     seed_libdeps(layout, layout.project, ENV)
     out_dir = os.path.join(layout.out, source_dir, variant)
     print("sdk_build: variant %s from %s; libraries %s" % (variant, label, "compiled now" if fresh else "kept from the last build"))
+    clear_outputs(out_dir)
     code = run_pio(pio, layout.project, ENV, scrubbed_env(layout.core, layout.cache, define=definitions(keys)),
-                   os.path.join(out_dir, "build.log"), verbose=args.verbose)
+                   os.path.join(out_dir, BUILD_LOG), verbose=args.verbose)
     untouched = check_untouched(layout, before)
     if code != 0:
-        return 1
+        return build_failed(out_dir, "the build failed (its log: %s)" % keep_failed_log(out_dir))
     with open(stamp_path, "w") as f:
         f.write(variant + "\n")
     missing = collect(os.path.join(layout.project, "build", "pio", ENV), out_dir, extra=(
         (os.path.join(layout.libs(), "sdkconfig"), "sdkconfig"),
         (os.path.join(memory_type_dir(layout.libs()), "include", "sdkconfig.h"), "sdkconfig.h"),
         (os.path.join(layout.project, "sdkconfig.defaults"), "sdkconfig.defaults")))
-    with open(os.path.join(out_dir, "source.txt"), "w") as f:
-        f.write("%s, env %s, items: %s\n" % (label, ENV, ", ".join(keys) or "none (the rebuild alone)"))
+    write_record(out_dir, "%s, env %s, items: %s" % (label, ENV, ", ".join(keys) or "none (the rebuild alone)"), digest)
     if missing:
-        print("sdk_build: missing after the build: %s" % ", ".join(missing))
-        return 1
+        return build_failed(out_dir, "missing after the build: %s" % ", ".join(missing))
     good = report(layout, source_dir, variant)
+    if not (good and untouched):
+        return build_failed(out_dir, "the settings or the image do not pass their checks (the report above)" if not good
+                            else "the build changed the repository or the shared packages (above)")
     print("sdk_build: image to flash: %s" % os.path.join(out_dir, "firmware.bin"))
-    return 0 if good and untouched else 1
+    return 0
 
 
 def cmd_report(args, layout):
@@ -1007,6 +1148,21 @@ def cmd_upload(args, layout, call=subprocess.call, say=print):
     if not os.path.isfile(image):
         raise Refused("no image %s: build it first (python3 firmware/sdk_build.py %s --source %s)" % (
             image, "stock" if variant == STOCK else "build --items " + ",".join(keys or ["none"]), args.source))
+    built_from, digest = read_record(out_dir)
+    say("built from: %s" % (built_from or "not recorded beside the image"))
+    if args.source == "worktree":
+        # One folder for every state of the working tree: the image is the
+        # tree's only if the sources have not changed since it was built.
+        again = "build it again (python3 firmware/sdk_build.py %s --source worktree)" % (
+            "stock" if variant == STOCK else "build --items " + ",".join(keys or ["none"]))
+        if digest is None:
+            raise Refused("the image in %s does not say which state of the working tree it was built from: %s" % (out_dir, again))
+        with open(os.path.join(layout.root, "platformio.ini")) as f:
+            now = sources_digest(layout.root, f.read())
+        if now != digest:
+            raise Refused("the working tree's sources have changed since the image in %s was built; it is not the firmware "
+                          "of the tree as it is: %s" % (out_dir, again))
+        say("sources: the working tree is as it was when the image was built")
     good, lines = check_image(out_dir, variant, board_csv=os.path.join(layout.root, "firmware", "partitions.csv"))
     say("\n".join(lines))
     if not good:

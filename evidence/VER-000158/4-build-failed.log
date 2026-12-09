@@ -1,0 +1,61 @@
+Processing cyd-i2c100-sdk (platform: https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip; framework: arduino; board: esp32dev)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+embed_web: wrote firmware/src/web_assets.h (3 assets)
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (55.3.313) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, esp-prog-2, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - contrib-piohome @ 3.4.4 
+ - framework-arduinoespressif32 @ 3.3.13 
+ - framework-arduinoespressif32-libs @ 5.5.0+sha.a45de8ccca1 
+ - framework-espidf @ 3.50506.0 (5.5.6) 
+ - tool-cmake @ 4.0.3 
+ - tool-esp-rom-elfs @ 2026.5.28 
+ - tool-esptoolpy @ 5.6.0 
+ - tool-ninja @ 1.13.1 
+ - tool-scons @ 4.41101.0 (4.11.1) 
+ - tool-xtensa-esp-elf-gdb @ 17.1.0+20260402 
+ - toolchain-xtensa-esp-elf @ 14.4.0+20261030
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 48 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- lvgl @ 9.2.2
+|-- ESPAsyncWebServer @ 3.7.10
+|-- AsyncTCP @ 3.4.5
+|-- SPI @ 3.3.13
+|-- Wire @ 3.3.13
+|-- LittleFS @ 3.3.13
+|-- SD @ 3.3.13
+|-- FS @ 3.3.13
+Building in release mode
+Compiling build/pio/cyd-i2c100-sdk/src/zz_probe_broken.cpp.o
+Building build/pio/cyd-i2c100-sdk/bootloader.bin
+firmware/src/zz_probe_broken.cpp:2:10: fatal error: a_header_that_does_not_exist.h: No such file or directory
+
+**************************************************************************************
+* Looking for a_header_that_does_not_exist.h dependency? Check our library registry!
+*
+* CLI  > platformio lib search "header:a_header_that_does_not_exist.h"
+* Web  > https://registry.platformio.org/search?q=header:a_header_that_does_not_exist.h
+*
+**************************************************************************************
+
+    2 | #include "a_header_that_does_not_exist.h"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+compilation terminated.
+Generating partitions build/pio/cyd-i2c100-sdk/partitions.bin
+*** [build/pio/cyd-i2c100-sdk/src/zz_probe_broken.cpp.o] Error 1
+esptool v5.6.0
+Creating ESP32 image...
+Merged 2 ELF sections.
+Successfully created ESP32 image.
+========================== [FAILED] Took 4.99 seconds ==========================
+
+Environment     Status    Duration
+--------------  --------  ------------
+cyd-i2c100-sdk  FAILED    00:00:04.992
+==================== 1 failed, 0 succeeded in 00:00:04.992 ====================

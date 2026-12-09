@@ -1,0 +1,32 @@
+{
+ "work": "WORK-000143",
+ "runs": [
+  {
+   "at": "2026-12-09T04:07:38.087584+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000143",
+   "request": "2026-12-08-firmware-sdk-build-py-with-sou-req-auto-20261208-003.md",
+   "request_id": "REQ-AUTO-20261208-003",
+   "request_fingerprint": "6c0b45aa70c2717e8373a756e441ef578d6950f556369b779082a8c657da359c",
+   "request_code_paths": [
+    "firmware/sdk_build.py",
+    "firmware/tests/test_sdk_build.py"
+   ],
+   "test_runs": [
+    "20261208T230641-3857295"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000158"
+   ],
+   "head": "1003d16f18fa079164cdc45b1793ba6f3d4719b4",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

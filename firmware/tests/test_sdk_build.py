@@ -11,6 +11,8 @@ sdkconfig").
 """
 import argparse
 import configparser
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -497,21 +499,31 @@ class Upload(unittest.TestCase):
         self.calls = []
         self.said = []
 
-    def built(self, variant, keys, size=2000000):
-        out = os.path.join(self.layout.out, "worktree", variant)
+    def tree_now(self):
+        return sb.sources_digest(ROOT, read(os.path.join(ROOT, "platformio.ini")))
+
+    def built(self, variant, keys, size=2000000, source_dir="worktree", digest="the tree as it is"):
+        """An image as a build leaves it. `digest`: of the sources it says it
+        was built from (default: the working tree as it is; None: a build of
+        before the record had one)."""
+        out = os.path.join(self.layout.out, source_dir, variant)
         os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, "firmware.bin"), "wb") as f:
             f.write((b"\xe9" + sb.library_marker(keys) + b"\0").ljust(size, b"\xff"))
         shutil.copy(os.path.join(out, "firmware.bin"), os.path.join(out, "firmware.factory.bin"))
         with open(os.path.join(out, "partitions.bin"), "wb") as f:
             f.write(flash_layout.build_binary(flash_layout.read_csv(os.path.join(ROOT, "firmware", "partitions.csv"))))
+        if digest is None:
+            write(os.path.join(out, sb.RECORD), "working tree at 0000000, env x, items: none\n")
+        else:
+            sb.write_record(out, "working tree at 0000000, env x", self.tree_now() if digest == "the tree as it is" else digest)
         return os.path.join(out, "firmware.bin")
 
-    def upload(self, variant="accepted", busy=0, esptool=0, **options):
+    def upload(self, variant="accepted", busy=0, esptool=0, source="worktree", **options):
         def call(command):
             self.calls.append(list(command))
             return busy if command[-1] == "busy" else esptool
-        args = argparse.Namespace(source="worktree", variant=variant, no_answer=options.get("no_answer", False), dry_run=options.get("dry_run", False))
+        args = argparse.Namespace(source=source, variant=variant, no_answer=options.get("no_answer", False), dry_run=options.get("dry_run", False))
         return sb.cmd_upload(args, self.layout, call=call, say=self.said.append)
 
     def text(self):
@@ -614,6 +626,32 @@ class Upload(unittest.TestCase):
         self.assertEqual(self.upload(esptool=2), 1)
         self.assertIn("FAIL: esptool ended with 2", self.text())
 
+    def test_an_image_of_the_working_tree_is_written_only_while_the_tree_is_as_built(self):
+        # REQ-AUTO-20261208-003: out/worktree/<variant> is one folder for every state of the tree
+        image = self.built("stock", [], digest="0" * 32)                 # built from other sources than the tree holds now
+        for options in ({}, {"dry_run": True}):
+            with self.assertRaises(sb.Refused) as refusal:
+                self.upload(**options)
+            self.assertIn("have changed since the image", str(refusal.exception))
+            self.assertIn("stock --source worktree", str(refusal.exception))
+        self.built("stock", [], digest=None)                             # a build of before the record said
+        with self.assertRaises(sb.Refused) as refusal:
+            self.upload()
+        self.assertIn("does not say which state", str(refusal.exception))
+        self.assertEqual(self.calls, [])                                 # the board was not even asked
+        self.assertTrue(os.path.isfile(image))                           # refusing removes nothing
+        self.built("stock", [])
+        self.assertEqual(self.upload(), 0, self.text())
+        self.assertIn("the working tree is as it was when the image was built", self.text())
+        self.assertIn("built from: working tree at 0000000, env x", self.text())
+
+    def test_an_image_of_a_commit_is_in_that_commits_folder(self):
+        # a commit's folder has the commit's name: its image needs no comparison with the tree
+        head = sb.git(ROOT, "rev-parse", "HEAD")[:7]
+        image = self.built("stock", [], source_dir=head, digest=None)
+        self.assertEqual(self.upload(source="HEAD"), 0, self.text())
+        self.assertEqual(self.calls[1][-1], image)
+
     def test_building_the_accepted_set(self):
         # `stock` is not a set the rebuild makes: said before anything is prepared
         args = argparse.Namespace(items="accepted", source="worktree", rebuild=False, verbose=False)
@@ -622,6 +660,295 @@ class Upload(unittest.TestCase):
                 sb.cmd_build(args, self.layout)
             self.assertIn("`stock`", str(refusal.exception))
             prepare.assert_not_called()
+
+
+class Sources(unittest.TestCase):
+    """What an image was built from, as one digest (REQ-AUTO-20261208-003)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.tree = os.path.join(os.path.realpath(self.tmp.name), "tree")
+        for name in sb.SOURCES:
+            write(os.path.join(self.tree, name, "src", "file.cpp"), "int %s;\n" % name)
+        self.ini = "[env:cyd-i2c100]\nboard = esp32dev\n"
+
+    def digest(self, base=None, ini=None):
+        return sb.sources_digest(base or self.tree, self.ini if ini is None else ini)
+
+    def test_a_copy_has_the_digest_of_what_it_was_copied_from(self):
+        copy = os.path.join(os.path.dirname(self.tree), "copy")
+        shutil.copytree(self.tree, copy)
+        self.assertEqual(self.digest(copy), self.digest())
+        self.assertRegex(self.digest(), r"^[0-9a-f]{32}$")
+
+    def test_every_change_of_the_sources_changes_it(self):
+        before = self.digest()
+        self.assertNotEqual(self.digest(ini=self.ini + "build_flags = -DX\n"), before)      # platformio.ini
+        path = os.path.join(self.tree, "core", "src", "file.cpp")
+        write(path, "int Core;\n")                                                          # same length, other content
+        self.assertNotEqual(self.digest(), before)
+        write(path, "int core;\n")
+        self.assertEqual(self.digest(), before)
+        write(os.path.join(self.tree, "ui", "new.h"))                                        # a new file, even an empty one
+        self.assertNotEqual(self.digest(), before)
+        os.remove(os.path.join(self.tree, "ui", "new.h"))
+        os.rename(path, path + ".bak")                                                       # a file under another name
+        self.assertNotEqual(self.digest(), before)
+
+    def test_what_a_build_or_python_leaves_there_does_not_count(self):
+        before = self.digest()
+        write(os.path.join(self.tree, "firmware", "src", "web_assets.h"), "// generated\n")
+        write(os.path.join(self.tree, "firmware", "__pycache__", "devtool.cpython-312.pyc"), "x")
+        write(os.path.join(self.tree, "firmware", "tests", "old.pyc"), "x")
+        self.assertEqual(self.digest(), before)
+        # the same names are the ones the working tree is copied without
+        self.assertEqual(shutil.ignore_patterns(*sb.NOT_SOURCES)("x", ["web_assets.h", "__pycache__", "a.pyc", "a.py"]),
+                         {"web_assets.h", "__pycache__", "a.pyc"})
+
+    def test_the_record_beside_an_image(self):
+        out = os.path.join(os.path.dirname(self.tree), "out")
+        os.makedirs(out)
+        self.assertEqual(sb.read_record(out), (None, None))
+        sb.write_record(out, "commit abc, env e, items: bt", "0123456789abcdef0123456789abcdef")
+        self.assertEqual(sb.read_record(out), ("commit abc, env e, items: bt", "0123456789abcdef0123456789abcdef"))
+        write(os.path.join(out, sb.RECORD), "working tree at 03dce93 with local changes, env e, items: bt\n")   # as written before
+        self.assertEqual(sb.read_record(out), ("working tree at 03dce93 with local changes, env e, items: bt", None))
+
+
+class FailedBuild(unittest.TestCase):
+    """A build that does not end with 0 leaves nothing to flash, and says what
+    PlatformIO said last (REQ-AUTO-20261208-003: on 2026-12-08 a build of the
+    working tree failed after 9 s without an error line, and the image of
+    2026-12-07 stayed where `upload` took it for the tree's)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = os.path.realpath(self.tmp.name)
+        self.repo = os.path.join(self.base, "repo")
+        write(os.path.join(self.repo, "platformio.ini"), "[env:cyd-i2c100]\nboard = esp32dev\n")
+        write(os.path.join(self.repo, ".gitignore"), "/build/\n")
+        write(os.path.join(self.repo, "firmware", "partitions.csv"), read(os.path.join(ROOT, "firmware", "partitions.csv")))
+        for name in sb.SOURCES:
+            write(os.path.join(self.repo, name, "file.txt"), "committed\n")
+        run("git", "init", "-q", cwd=self.repo)
+        run("git", "add", "-A", cwd=self.repo)
+        run("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "one", cwd=self.repo)
+        self.shared = os.path.join(self.base, "home", ".platformio")
+        write(os.path.join(self.shared, "penv", "bin", "esptool"), "")
+        write(os.path.join(self.shared, "penv", "bin", "pio"), "")
+        self.layout = sb.Layout(root=self.repo, sdk_dir=os.path.join(self.repo, "build", "sdk"), source_core=self.shared)
+        os.makedirs(self.layout.core)
+        self.accepted = os.path.join(self.base, "device_libraries.txt")
+        write(self.accepted, "all\n")
+        for patch in (mock.patch.object(sb, "ACCEPTED_FILE", self.accepted),
+                      mock.patch.object(sb, "prepare_core"),                       # would copy the PlatformIO directory
+                      mock.patch.object(sb, "stock_libraries", return_value=True),
+                      mock.patch.object(sb, "shared_state", return_value={}),
+                      mock.patch.object(sb, "check_untouched", side_effect=lambda *a, **k: self.untouched)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.untouched = True
+        self.out = os.path.join(self.layout.out, "worktree", "all")
+        self.printed = ""
+
+    def old_image(self, out=None):
+        """What a build of 2026-12-07 left in the working tree's folder."""
+        out = out or self.out
+        for name in sb.OUTPUTS + sb.SETTINGS + (sb.RECORD, sb.BUILD_LOG, "report.txt", "options-gone-framework.txt"):
+            write(os.path.join(out, name), "of other sources\n")
+        with open(os.path.join(out, "firmware.bin"), "wb") as f:
+            f.write((b"\xe9" + sb.library_marker(sb.KEYS) + b"\0").ljust(2000000, b"\xff"))
+        with open(os.path.join(out, "partitions.bin"), "wb") as f:
+            f.write(flash_layout.build_binary(flash_layout.read_csv(os.path.join(ROOT, "firmware", "partitions.csv"))))
+
+    def pio(self, code, lines=(), outputs=True):
+        """Stands for run_pio: writes the log, and after a build that passed
+        the files PlatformIO leaves in the project's build directory."""
+        def fake(pio, project, env_name, env, log_path, say=print, verbose=False):
+            write(log_path, "".join(line + "\n" for line in lines))
+            if code == 0 and outputs:
+                built = os.path.join(project, "build", "pio", env_name)
+                for name in sb.OUTPUTS:
+                    write(os.path.join(built, name), "new\n")
+                with open(os.path.join(built, "firmware.bin"), "wb") as f:
+                    f.write((b"\xe9" + sb.library_marker(sb.KEYS) + b"\0").ljust(1000, b"\xff"))
+                shutil.copy(os.path.join(built, "firmware.bin"), os.path.join(built, "firmware.factory.bin"))
+                with open(os.path.join(built, "partitions.bin"), "wb") as f:
+                    f.write(flash_layout.build_binary(flash_layout.read_csv(os.path.join(ROOT, "firmware", "partitions.csv"))))
+                write(os.path.join(self.layout.libs(), "sdkconfig"), "")
+                write(os.path.join(sb.memory_type_dir(self.layout.libs()), "include", "sdkconfig.h"), "")
+                write(os.path.join(project, "sdkconfig.defaults"), "")
+            return code
+        return mock.patch.object(sb, "run_pio", side_effect=fake)
+
+    def build(self, command=None, report=True, **options):
+        args = argparse.Namespace(items="accepted", source=options.get("source", "worktree"), rebuild=False, verbose=False)
+        out = io.StringIO()
+        with mock.patch.object(sb, "report", return_value=report), contextlib.redirect_stdout(out):
+            code = (command or sb.cmd_build)(args, self.layout)
+        self.printed = out.getvalue()
+        return code
+
+    def upload(self, variant="accepted", source="worktree"):
+        said = []
+        args = argparse.Namespace(source=source, variant=variant, no_answer=False, dry_run=True)
+        return sb.cmd_upload(args, self.layout, call=lambda command: self.fail("the board was asked"), say=said.append), "\n".join(said)
+
+    def test_a_build_that_begins_takes_its_folder_over(self):
+        self.old_image()
+        write(os.path.join(self.out, sb.FAILED_LOG), "an earlier failure\n")
+        write(os.path.join(self.out, "notes.txt"), "not this tool's\n")
+        removed = sb.clear_outputs(self.out)
+        self.assertEqual(sorted(os.listdir(self.out)), [sb.FAILED_LOG, "notes.txt"])
+        self.assertEqual(len(removed), len(sb.OUTPUTS) + len(sb.SETTINGS) + 4)
+        self.assertEqual(sb.clear_outputs(self.out), [])
+        self.assertEqual(sb.clear_outputs(os.path.join(self.out, "no such folder")), [])
+
+    def test_a_failed_build_leaves_no_image_of_an_earlier_one(self):
+        self.old_image()
+        with self.pio(1, ["Compiling build/pio/x.o", "==== [FAILED] Took 8.52 seconds ===="]):
+            self.assertEqual(self.build(), 1)
+        self.assertEqual(os.listdir(self.out), [sb.FAILED_LOG])                    # the log, under the name the next build leaves
+        self.assertIn("[FAILED]", read(os.path.join(self.out, sb.FAILED_LOG)))
+        self.assertIn("NO IMAGE: the build failed", self.printed)
+        self.assertIn(os.path.join(self.out, sb.FAILED_LOG), self.printed)
+        with self.assertRaises(sb.Refused) as refusal:                             # the case of 2026-12-08
+            self.upload()
+        self.assertIn("build it first", str(refusal.exception))
+        self.assertIn("build --items " + ",".join(sb.KEYS), str(refusal.exception))
+
+    def test_the_build_after_a_failure_passes_and_the_failed_log_stays(self):
+        with self.pio(1, ["no cause given"]):
+            self.assertEqual(self.build(), 1)
+        with self.pio(0, ["fine"]):
+            self.assertEqual(self.build(), 0, self.printed)
+        self.assertIn("image to flash: " + os.path.join(self.out, "firmware.bin"), self.printed)
+        self.assertEqual(read(os.path.join(self.out, sb.FAILED_LOG)), "no cause given\n")
+        self.assertEqual(read(os.path.join(self.out, sb.BUILD_LOG)), "fine\n")
+        # the record names the working tree and has the digest of the tree as it was copied
+        label, digest = sb.read_record(self.out)
+        self.assertTrue(label.startswith("working tree at "), label)
+        self.assertEqual(digest, sb.sources_digest(self.repo, read(os.path.join(self.repo, "platformio.ini"))))
+        code, said = self.upload()
+        self.assertEqual(code, 0, said)
+        self.assertIn("the working tree is as it was when the image was built", said)
+        # ... and after a change of the tree that image is no longer the tree's
+        write(os.path.join(self.repo, "core", "file.txt"), "changed after the build\n")
+        with self.assertRaises(sb.Refused) as refusal:
+            self.upload()
+        self.assertIn("have changed since the image", str(refusal.exception))
+        # what the build itself and Python put into the copy or the tree changes nothing
+        write(os.path.join(self.repo, "core", "file.txt"), "committed\n")
+        write(os.path.join(self.repo, "firmware", "src", "web_assets.h"), "// generated\n")
+        self.assertEqual(self.upload()[0], 0)
+
+    def test_a_build_whose_checks_fail_leaves_nothing_to_flash(self):
+        for name, options, why in (("the report", {"report": False}, "do not pass their checks"),
+                                   ("the isolation", {"untouched": False}, "changed the repository or the shared packages")):
+            with self.subTest(name):
+                self.untouched = options.pop("untouched", True)
+                with self.pio(0):
+                    self.assertEqual(self.build(**options), 1)
+                left = os.listdir(self.out)
+                for flashable in sb.FLASHABLE:
+                    self.assertNotIn(flashable, left)
+                self.assertIn("firmware.elf", left)                                # kept for whoever looks into it
+                self.assertIn("NO IMAGE: ", self.printed)
+                self.assertIn(why, self.printed)
+                self.assertNotIn("image to flash", self.printed)
+                with self.assertRaises(sb.Refused):
+                    self.upload()
+        self.untouched = True
+        shutil.rmtree(os.path.join(self.layout.project, "build"))
+        with self.pio(0, outputs=False):                                           # PlatformIO said 0 and left no image
+            self.assertEqual(self.build(), 1)
+        self.assertIn("NO IMAGE: missing after the build: firmware.bin", self.printed)
+
+    def test_the_stock_build_follows_the_same_rule(self):
+        out = os.path.join(self.layout.out, "worktree", "stock")
+        self.old_image(out)
+        with self.pio(1, ["x"]):
+            self.assertEqual(self.build(sb.cmd_stock), 1)
+        self.assertEqual(os.listdir(out), [sb.FAILED_LOG])
+        with self.assertRaises(sb.Refused):
+            self.upload("stock")
+        with self.pio(0), mock.patch.object(sb, "check_image", return_value=(False, ["ERROR: too large"])):
+            self.assertEqual(self.build(sb.cmd_stock), 1)
+        self.assertNotIn("firmware.bin", os.listdir(out))
+        self.assertNotIn("stock image:", self.printed)
+
+    def test_a_commits_folder_is_cleared_as_well(self):
+        head = sb.git(self.repo, "rev-parse", "HEAD")[:7]
+        out = os.path.join(self.layout.out, head, "all")
+        self.old_image(out)
+        with self.pio(1, ["x"]):
+            self.assertEqual(self.build(source="HEAD"), 1)
+        self.assertEqual(os.listdir(out), [sb.FAILED_LOG])
+
+
+class BuildOutput(unittest.TestCase):
+    """What of PlatformIO's output reaches the terminal (the real run_pio,
+    with a script in PlatformIO's place)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = os.path.realpath(self.tmp.name)
+        self.said = []
+
+    def run_pio(self, script):
+        pio = os.path.join(self.base, "pio")
+        write(pio, "#!/bin/sh\n" + script)
+        os.chmod(pio, 0o755)
+        self.said.clear()
+        code = sb.run_pio(pio, self.base, "env", dict(os.environ), os.path.join(self.base, "out", sb.BUILD_LOG), say=self.said.append)
+        return code, "\n".join(self.said)
+
+    def test_a_failure_without_an_error_line_shows_the_end_of_the_output_and_says_so(self):
+        # the failure of 2026-12-08: compile lines, then FAILED, no line with an error
+        code, text = self.run_pio('i=1; while [ $i -le 62 ]; do echo "Compiling build/pio/src/file$i.cpp.o"; i=$((i+1)); done\n'
+                                  'echo "========================== [FAILED] Took 8.52 seconds =========================="\nexit 1\n')
+        self.assertEqual(code, 1)
+        self.assertIn("none of the 63 lines PlatformIO printed names an error. The last %d:" % sb.LOG_TAIL, text)
+        self.assertIn("  | Compiling build/pio/src/file62.cpp.o", text)
+        self.assertNotIn("file%d.cpp.o" % (62 - sb.LOG_TAIL), text)
+        self.assertEqual(len(read(os.path.join(self.base, "out", sb.BUILD_LOG)).splitlines()), 63)     # the log has every line
+
+    def test_the_lines_that_name_a_cause_are_printed_as_they_come(self):
+        code, text = self.run_pio('echo "Compiling a.o"\n'
+                                  'echo "core/x.cpp:3:10: fatal error: missing.h: No such file or directory"\n'
+                                  'echo "*** [build/pio/x.o] Error 1"\nexit 1\n')
+        self.assertEqual(code, 1)
+        self.assertIn("  core/x.cpp:3:10: fatal error: missing.h: No such file or directory", text)
+        self.assertIn("  *** [build/pio/x.o] Error 1", text)
+        self.assertNotIn("names an error", text)                # the cause was printed: no tail on top of it
+        self.assertNotIn("  | ", text)
+
+    def test_which_lines_name_a_cause(self):
+        for line in ("core/x.cpp:3:10: fatal error: missing.h: No such file or directory",
+                     "core/x.cpp:7:1: error: expected ';'",
+                     "collect2: error: ld returned 1 exit status",
+                     "x.o: undefined reference to `f()'",
+                     "*** [build/pio/x.o] Error 1",
+                     "scons: *** [build/pio/x.o] Source `core/gone.cpp' not found, needed by target `build/pio/x.o'.",
+                     "Error: Unknown environment names 'x'"):
+            self.assertTrue(sb.names_a_cause(line + "\n"), line)
+        for line in ("Compiling build/pio/src/main.cpp.o",
+                     "*** Compile Arduino IDF libs for cyd-i2c100-sdk ***",
+                     "*** Copied compiled esp32 IDF libraries to Arduino framework ***",
+                     "========================== [FAILED] Took 8.52 seconds ==========================",
+                     "RAM:   [==        ]  24.6% (used 80584 bytes from 327680 bytes)", ""):
+            self.assertFalse(sb.names_a_cause(line + "\n"), line)
+
+    def test_a_build_that_passes_prints_no_tail(self):
+        code, text = self.run_pio('echo "Compiling a.o"\necho "RAM:   [==   ]"\n'
+                                  'echo "========================= [SUCCESS] Took 6.13 seconds ========================="\nexit 0\n')
+        self.assertEqual(code, 0)
+        self.assertIn("RAM:", text)
+        self.assertNotIn("  | ", text)
+        self.assertNotIn("Compiling", text)
 
 
 if __name__ == "__main__":

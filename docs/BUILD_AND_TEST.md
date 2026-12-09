@@ -152,7 +152,8 @@ python3 firmware/sdk_build.py check                              # the repositor
 holds the libraries of one set of items at a time: another set compiles them
 again, the same set with another commit compiles the firmware only. The
 results are in `build/sdk/out/<commit>/<variant>/` (`stock`, `all`, `none`
-or the keys joined by `+`):
+or the keys joined by `+`; for the working tree the folder is
+`build/sdk/out/worktree/<variant>/`, whatever state the tree is in):
 
 | File | What |
 |---|---|
@@ -161,6 +162,22 @@ or the keys joined by `+`):
 | `sdkconfig`, `sdkconfig.h` | the configuration the libraries were compiled with, and the header the firmware was |
 | `report.txt` | each wanted setting against both files; the other options that differ from the framework's; sections, symbols and structure sizes against `stock` |
 | `build.log` | the whole build (`--verbose`: with every compiler command) |
+| `source.txt` | what the image was built from (the commit, or the working tree and the commit it stood at), and a digest of those sources: every file of `firmware/`, `core/`, `ui/` and `third_party/` and `platformio.ini` |
+| `build-failed.log` | the log of the last build that failed in this folder; later builds leave it |
+
+**An image lies in that folder only when the build that made it ended with
+exit code 0.** A build that begins removes what an earlier build left there.
+One that fails, or whose checks fail, ends with `NO IMAGE:` and leaves no
+`firmware.bin` (the ELF and the settings stay when there are any), so that
+`upload` asks for a build instead of finding the image of an earlier try or
+of other code. The lines of PlatformIO's output that name an error are
+printed as they come; when the build fails and none did, that is said and
+the last 20 lines are printed. (Before 2026-12-08 a failed build of the
+working tree left the previous image in place: on that day one failed after
+9 seconds with no error line, and `upload --dry-run` then passed its checks
+on an image built the day before from other code, REQ-AUTO-20261208-003.
+That failure did not come again in the builds since, and its cause is not
+known.)
 
 The exit code is 0 when the image is built, every setting is as wanted and
 nothing outside `build/sdk` changed; 1 when the build or one of these checks
@@ -215,6 +232,12 @@ filed under; the same checks end every `build` and `stock`), then asks the
 board (`devtool.py busy`): a board in use is never written to (exit code
 2), one that does not answer only with `--no-answer` (a firmware that does
 not start). A variant other than the accepted one is written with a note.
+It prints what the image was built from. An image of the working tree
+(`--source worktree`) is written only while the tree's sources are what it
+was built from: after any change to them, and for an image built before
+2026-12-08 (its `source.txt` has no digest), `upload` refuses and names the
+build command. A commit's image needs no such comparison: its folder has
+the commit's name.
 Afterwards run `devtool.py boot`: its `ready:` line must end with the
 variant's name. By hand the same is `esptool --chip esp32 --port
 /dev/ttyUSB0 --baud 460800 write-flash 0x10000 <image>` after `devtool.py
