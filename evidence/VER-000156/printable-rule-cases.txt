@@ -1,0 +1,12 @@
+as exported: PASS
+    hardware/cad_v2/: no STL, 3MF, AMF or G-code but 31 of the concept's 31 bodies in exports/concept-stl/
+a stray STL elsewhere under hardware/cad_v2: FAIL
+    hardware/cad_v2/exports/stray_part.stl: V2 exports no printable part before the measurements exist (SOT-MECH-011); the concept's bodies are exports/concept-stl/CONCEPT_V2_<part>.stl, written by `build_v2.py stl`
+a file in the directory that the model does not list: FAIL
+    hardware/cad_v2/exports/concept-stl/CONCEPT_V2_not_in_the_list.stl: V2 exports no printable part before the measurements exist (SOT-MECH-011); the concept's bodies are exports/concept-stl/CONCEPT_V2_<part>.stl, written by `build_v2.py stl`
+G-code: FAIL
+    hardware/cad_v2/exports/part.gcode: V2 exports no printable part before the measurements exist (SOT-MECH-011); the concept's bodies are exports/concept-stl/CONCEPT_V2_<part>.stl, written by `build_v2.py stl`
+concept files without their README.txt: FAIL
+    hardware/cad_v2/exports/concept-stl: 31 concept STL files without the README.txt that says what they are: run `build_v2.py stl`
+restored: PASS
+    hardware/cad_v2/: no STL, 3MF, AMF or G-code but 31 of the concept's 31 bodies in exports/concept-stl/

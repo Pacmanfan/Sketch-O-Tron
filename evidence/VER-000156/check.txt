@@ -1,0 +1,14 @@
+OpenSCAD: ~/Applications/OpenSCAD-dev_c51a6e2ff9797feba3c1df7de0820dcb.AppImage
+parameter tags: 19 V, 28 R, 3 P, 24 A, 138 D, 6 F, 40 C
+V1 mirror: 62 of 62 pass
+firmware: 6 of 6 pass
+render: 3 of 3 pass
+concept model: 25 of 25 pass
+printables: 1 of 1 pass
+concept model: STAND opening 55 deg -> display angle 56 deg; panel 127 x 132 x 11 mm leaning 21 deg back; support 146 mm long; centre of gravity 40 mm behind the chin feet (28 % of the support); load on the foot edge about 4.5 N; the stop holds about 0.21 N m on a contact band 7.9 mm deep and 114 mm wide, about 29 N
+concept model: HEIGHTS above the toy's face: hood between the knobs 9, gear housings 13.5, hubcaps 17 mm; table to the toy's lowest point 24.45 mm; overall height 70.45 mm; console underside 10.7 and motor pods 22.95 mm below the toy's lowest point; overall 250 x 128 mm in plan, nose 84.9 mm in front of the toy
+concept model: DRIVE 37 : 49 at 43 mm; motor face at Z 17.5, motor bottom -20.25; motor, boss and shaft 59.75 mm
+calculations: 54 rows, 0 failed -> hardware/cad_v2/documentation/gear_calculations.md
+V1 frozen parts: 3 of 3 unchanged
+RESULT: PASS
+exit 0

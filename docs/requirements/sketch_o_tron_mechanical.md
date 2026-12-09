@@ -363,8 +363,9 @@ developed as follows:
 * **Measurements before anything is printed.** A V2 decision that rests on a
   dimension or a force not yet measured is not final. The measurements, each
   with where and how to take it, are listed in
-  `hardware/cad_v2/documentation/measurements_required.md`. V2 exports no
-  printable part while a value it rests on is assumed or a placeholder.
+  `hardware/cad_v2/documentation/measurements_required.md`. V2 releases no
+  part for printing while a value it rests on is assumed or a placeholder.
+  The concept STL files of the next bullet but one are not such a release.
 * **A concept on stated assumptions** (amended 2026-12-07,
   REQ-CHAT-20261207-002: the owner asked for the complete machine with
   renderings, "Use the measurements from before. make assumptions"). The
@@ -377,6 +378,24 @@ developed as follows:
   `hardware/cad_v2/documentation/concept_v2.md`, which names where it departs
   from the brief and what it does not model; its pictures are generated
   (`build_v2.py renders`, `hardware/cad_v2/exports/renders/`).
+* **The concept as STL files, by the owner's request** (amended 2026-12-08,
+  REQ-CHAT-20261208-002: "export all the models as stl into a new
+  directory"). `build_v2.py stl` exports every body of the concept, as
+  `assembly_v2.scad` lists them, into `hardware/cad_v2/exports/concept-stl/`
+  under the name `CONCEPT_V2_<part>.stl`: the shapes a print would be made
+  from, the trim, the felt and rubber, the bought parts drawn for
+  reference, and the whole machine in one file. Each is drawn where it sits
+  in the machine, so the files load together into the assembled machine.
+  They are the concept's shapes and are named and described as that: drawn
+  on assumed values, with no print orientation, split, support or tolerance
+  worked out and nothing test-printed; the `README.txt` written with them
+  says so and lists each file with its size. The directory is generated
+  and is not in git. Whether one of them is printed is the owner's
+  decision; a print from them is a model of the concept and is not
+  expected to fit the toy or the motors. Everything else stays forbidden:
+  `check` fails on any other STL, 3MF, AMF or G-code under
+  `hardware/cad_v2/`, on a file in that directory that the model does not
+  list, and on concept files without their `README.txt`.
 * **The concept's parts do not collide.** `build_v2.py check` builds every
   scene of the concept model (`assembly_v2.scad`) and intersects its parts
   group by group: nothing over the drawing window; the toy, its knobs and
@@ -427,7 +446,10 @@ developed as follows:
 values equal to the firmware sources; the calculations of
 `documentation/gear_calculations.md` regenerated with no failed row; the
 reference geometry renders without a warning; every scene of the concept
-model builds and each of its interference checks is empty; no printable
-export; the V1 frozen parts unchanged);
+model builds and each of its interference checks is empty; the list of
+the concept's bodies is readable and no printable export exists but the
+concept STL files it names; the V1 frozen parts unchanged);
+`python3 hardware/cad_v2/build_v2.py stl` (every listed body exports as a
+solid without a warning);
 `python3 hardware/cad/build.py check`; the audit and the measurement list are
 reviewed by the owner.

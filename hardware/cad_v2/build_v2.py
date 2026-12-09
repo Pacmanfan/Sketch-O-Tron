@@ -4,14 +4,19 @@
     python3 hardware/cad_v2/build_v2.py check    # tags, V1 mirrors, firmware values, calculations, renders, no printables, V1 frozen parts
     python3 hardware/cad_v2/build_v2.py views    # reference / layout previews -> exports/previews/v2_*.png
     python3 hardware/cad_v2/build_v2.py renders [name ...]   # the concept model's pictures -> exports/renders/v2_*.png
-    python3 hardware/cad_v2/build_v2.py all
+    python3 hardware/cad_v2/build_v2.py stl [part ...]       # every body of the concept -> exports/concept-stl/CONCEPT_V2_*.stl
+    python3 hardware/cad_v2/build_v2.py all                  # check, views, renders (not stl)
 
 V2 is a concept beside the frozen V1 model (hardware/cad/): reference geometry, a layout study, calculations
 and, since 2026-12-07, the complete concept model (assembly_v2.scad) drawn on assumed values where the
 measurements of documentation/measurements_required.md are missing (the [A] tag, documentation/assumptions_v2.md).
-It holds NO printable part until those measurements exist. `check` therefore fails if any STL or 3MF appears under
-hardware/cad_v2/, and it exports V1's frozen parts through V1's own build script and compares them with the
-hashes of what the owner printed (hardware/cad/frozen_parts.json), so V2 work cannot move a printed part.
+It holds NO released printable part until those measurements exist. The owner asked for the models as STL files
+(2026-12-08, REQ-CHAT-20261208-002): `stl` exports every body of the concept, where it sits in the machine, into
+exports/concept-stl/ (not in git; its README.txt is written with them) under the name CONCEPT_V2_<part>.stl.
+They are the concept's shapes, on assumed values, with no print orientation, split or tolerance worked out.
+`check` fails on any other STL, 3MF, AMF or G-code under hardware/cad_v2/, and it exports V1's frozen parts through
+V1's own build script and compares them with the hashes of what the owner printed
+(hardware/cad/frozen_parts.json), so V2 work cannot move a printed part.
 
 `renders` uses Pillow when it is installed (smoothing, cropping, a soft shadow); without it the pictures are
 OpenSCAD's own. `check` needs the standard library only.
@@ -35,6 +40,9 @@ CONFIG = HERE / "config_v2.scad"
 CALC_MD = HERE / "documentation" / "gear_calculations.md"
 PREVIEWS = HERE / "exports" / "previews"
 RENDERS = HERE / "exports" / "renders"
+CONCEPT_STL = HERE / "exports" / "concept-stl"   # the concept's bodies as STL files (`stl`); git ignores the directory
+STL_PREFIX = "CONCEPT_V2_"
+STL_README = "README.txt"
 # Scratch files (temporary STLs, echo logs, V1's frozen-part exports) go to the repository's tmp/, not the system's
 SCRATCH = ROOT / "tmp" / "cad_v2"
 SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -243,16 +251,41 @@ CONCEPT_CHECKS = {
 }
 
 
-def stl_box(path):
-    """Bounding box of a binary STL, as text (where an interference is)."""
+def stl_facts(path):
+    """(triangles, lowest corner, highest corner) of a binary STL; None when the file is not one."""
     import struct
     data = path.read_bytes()
+    if len(data) < 84:
+        return None
     n = struct.unpack_from("<I", data, 80)[0]
+    if n == 0 or len(data) != 84 + 50 * n:
+        return None
     lo, hi = [1e9] * 3, [-1e9] * 3
     for i in range(n):
         v = struct.unpack_from("<9f", data, 84 + 50 * i + 12)
         for k in range(9):
             lo[k % 3], hi[k % 3] = min(lo[k % 3], v[k]), max(hi[k % 3], v[k])
+    return n, lo, hi
+
+
+def stl_edges(path):
+    """(open, touching) edges of a binary STL: an edge of one triangle or of an odd number is a hole in the
+    surface; an edge of four or more is a line along which surfaces of the body touch."""
+    import struct
+    from collections import Counter
+    data = path.read_bytes()
+    edges = Counter()
+    for i in range(struct.unpack_from("<I", data, 80)[0]):
+        v = struct.unpack_from("<9f", data, 84 + 50 * i + 12)
+        a, b, c = v[0:3], v[3:6], v[6:9]
+        for p, q in ((a, b), (b, c), (c, a)):
+            edges[(p, q) if p < q else (q, p)] += 1
+    return sum(1 for k in edges.values() if k % 2), sum(1 for k in edges.values() if k > 2 and k % 2 == 0)
+
+
+def stl_box(path):
+    """Bounding box of a binary STL, as text (where an interference is)."""
+    n, lo, hi = stl_facts(path) or (0, [0] * 3, [0] * 3)
     return f"{n} triangles, X {lo[0]:.1f}..{hi[0]:.1f}, Y {lo[1]:.1f}..{hi[1]:.1f}, Z {lo[2]:.1f}..{hi[2]:.1f}"
 
 
@@ -282,10 +315,46 @@ def check_concept():
     return rows, figures
 
 
+def concept_parts():
+    """The bodies of the concept, as assembly_v2.scad lists them: ([name, group, what], ...), or (None, why)."""
+    import json
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "parts.echo"
+        ok, text = scad("assembly_v2.scad", out, {"scene": "parts"})
+        found = re.search(r"^ECHO: PARTS = (\[.*\])$", out.read_text() if out.exists() else "", re.M)
+    if not ok or not found:
+        return None, text.strip()[-300:]
+    try:
+        parts = json.loads(found.group(1))
+    except ValueError as error:
+        return None, f"the list of parts is not readable: {error}"
+    names = [p[0] for p in parts]
+    bad = [n for n in names if not re.fullmatch(r"[a-z0-9_]+", n)] + sorted({n for n in names if names.count(n) > 1})
+    if bad or any(len(p) != 3 or p[1] not in STL_GROUPS for p in parts):
+        return None, "the list of parts has a name twice, a name that is no file name, or an unknown group: " + ", ".join(bad)
+    return parts, ""
+
+
 def check_no_printables():
-    found = [p for p in HERE.rglob("*") if p.suffix.lower() in (".stl", ".3mf", ".amf", ".gcode")]
-    return [(str(p.relative_to(ROOT)), False, "V2 exports no printable part before the measurements exist (SOT-MECH-011)") for p in found] or \
-        [("hardware/cad_v2/", True, "no STL, 3MF, AMF or G-code")]
+    """No printable file under hardware/cad_v2/ but the concept's bodies (`stl`): each named as the model's
+    list names it, in exports/concept-stl/, beside the README.txt that says what they are."""
+    parts, why = concept_parts()
+    if parts is None:
+        return [("the concept's list of parts", False, why)]
+    allowed = {STL_PREFIX + p[0] + ".stl" for p in parts}
+    rows, concept = [], 0
+    for p in sorted(HERE.rglob("*")):
+        if p.suffix.lower() not in (".stl", ".3mf", ".amf", ".gcode"):
+            continue
+        if p.parent == CONCEPT_STL and p.name in allowed:
+            concept += 1
+            continue
+        rows.append((str(p.relative_to(ROOT)), False, "V2 exports no printable part before the measurements exist (SOT-MECH-011); "
+                     "the concept's bodies are exports/concept-stl/CONCEPT_V2_<part>.stl, written by `build_v2.py stl`"))
+    if concept and not (CONCEPT_STL / STL_README).is_file():
+        rows.append((str(CONCEPT_STL.relative_to(ROOT)), False, f"{concept} concept STL files without the {STL_README} that says what they are: run `build_v2.py stl`"))
+    return rows or [("hardware/cad_v2/", True, f"no STL, 3MF, AMF or G-code but {concept} of the concept's {len(parts)} bodies in exports/concept-stl/"
+                     if concept else f"no STL, 3MF, AMF or G-code (the concept lists {len(parts)} bodies for `build_v2.py stl`)")]
 
 
 def cmd_check():
@@ -429,6 +498,97 @@ def cmd_renders(names=None):
     return ok_all
 
 
+STL_GROUPS = {"body": "Shapes a print would be made from", "trim": "Bright trim", "soft": "Felt and rubber",
+              "bought": "Bought parts, drawn for reference", "whole": "The whole machine in one file"}
+STL_INTRO = """Sketch-O-Tron V2: the concept model's bodies as STL files
+=========================================================
+
+Written by `python3 hardware/cad_v2/build_v2.py stl` (the owner's request of 2026-12-08, REQ-CHAT-20261208-002).
+Do not edit these files: change the model (hardware/cad_v2/) and run the command again. The directory is not in git.
+
+WHAT THESE ARE. The shapes of the V2 concept (hardware/cad_v2/documentation/concept_v2.md), one file for each
+body, in millimetres. Every file is drawn where the body sits in the machine: load them together and they make
+the assembled machine (X across, Y from the front edge toward the drawing window, Z up from the toy's face).
+
+WHAT THESE ARE NOT. Parts released for printing. The model rests on assumed values wherever a measurement is
+missing (hardware/cad_v2/documentation/assumptions_v2.md; the first to take are the drawing window, the knob
+positions and the motor's mounting holes). No print orientation, split, support or tolerance has been worked
+out, nothing has been test-printed, and a body of the group "body" may be more than one printed piece. A print
+from these files is a look-and-feel model of the concept; it is not expected to fit the toy or the motors.
+The current, printed design is V1 (hardware/cad/).
+
+Every file is a closed surface: the command refuses one with a hole. Where two surfaces of a body touch along
+a line the file says so below; OpenSCAD does not export the same triangles on every run, so the counts move a
+little from run to run while the shape stays the same.
+"""
+
+
+def cmd_stl(names=None):
+    """Every body of the concept (or the named ones) as a binary STL in exports/concept-stl/, and the README.txt
+    that lists them. A body that does not export, or exports with a warning, fails the command."""
+    parts, why = concept_parts()
+    if parts is None:
+        print("FAIL the concept's list of parts:", why)
+        return False
+    known = [p[0] for p in parts]
+    ok_all = True
+    for n in names or []:
+        if n not in known:
+            print("FAIL unknown part:", n, "(known:", ", ".join(known), ")")
+            ok_all = False
+    CONCEPT_STL.mkdir(parents=True, exist_ok=True)
+    if not names:        # a file of a part the model no longer lists does not stay
+        for old in CONCEPT_STL.glob(STL_PREFIX + "*.stl"):
+            if old.name[len(STL_PREFIX):-4] not in known:
+                old.unlink()
+    for name, group, what in parts:
+        if names and name not in names:
+            continue
+        out = CONCEPT_STL / f"{STL_PREFIX}{name}.stl"
+        out.unlink(missing_ok=True)
+        ok, text = scad("assembly_v2.scad", out, {"scene": "part", "part": name}, ["--export-format=binstl"])
+        facts = stl_facts(out) if out.exists() else None
+        if not ok or facts is None:
+            out.unlink(missing_ok=True)
+            print(f"FAIL {name}: {(re.findall(r'(?:ERROR|WARNING):.*', text) or ['no solid was exported'])[0][:300]}")
+            ok_all = False
+            continue
+        n, lo, hi = facts
+        holes, touching = stl_edges(out)
+        if holes:
+            out.unlink()
+            print(f"FAIL {name}: the surface is not closed ({holes} edges with a hole beside them)")
+            ok_all = False
+            continue
+        print(f"ok   {out.name}: {n} triangles, {hi[0] - lo[0]:.1f} x {hi[1] - lo[1]:.1f} x {hi[2] - lo[2]:.1f} mm, closed"
+              + (f", surfaces touch along {touching} edges" if touching else ""))
+    lines = [STL_INTRO]
+    for group, title in STL_GROUPS.items():
+        rows = []
+        for name, g, what in parts:
+            path = CONCEPT_STL / f"{STL_PREFIX}{name}.stl"
+            facts = stl_facts(path) if g == group and path.exists() else None
+            if facts:
+                n, lo, hi = facts
+                touching = stl_edges(path)[1]
+                rows.append(f"  {path.name}\n      {what}\n      {hi[0] - lo[0]:.1f} x {hi[1] - lo[1]:.1f} x {hi[2] - lo[2]:.1f} mm, "
+                            f"{n} triangles, {path.stat().st_size / 1e6:.2f} MB; "
+                            f"X {lo[0]:.1f} to {hi[0]:.1f}, Y {lo[1]:.1f} to {hi[1]:.1f}, Z {lo[2]:.1f} to {hi[2]:.1f}\n      "
+                            + ("closed surface" if not touching else
+                               f"closed surface; its surfaces touch along {touching} edges (a slicer may call them non-manifold)"))
+        if rows:
+            lines += [f"{title} ({len(rows)})", "-" * (len(title) + len(str(len(rows))) + 3), *rows, ""]
+    missing = [p[0] for p in parts if not (CONCEPT_STL / f"{STL_PREFIX}{p[0]}.stl").exists()]
+    if missing:
+        lines += ["NOT EXPORTED (the last run did not write them): " + ", ".join(missing), ""]
+    lines += ["Not exported at all: the seam line between hood and dash and the picture on the screen, which are drawn",
+              "for the renders only."]
+    (CONCEPT_STL / STL_README).write_text("\n".join(lines) + "\n")
+    have = len(parts) - len(missing)
+    print(f"concept STL files: {have} of {len(parts)} bodies in {CONCEPT_STL.relative_to(ROOT)}/ ({STL_README} lists them)")
+    return ok_all and not (missing and not names)
+
+
 def prefer_dev_openscad():
     """The frozen-part hashes are byte hashes of STLs exported by the OpenSCAD development build
     (2025.11.27); another build exports different bytes and reports every frozen part as changed. Unless
@@ -448,13 +608,13 @@ def prefer_dev_openscad():
 def main():
     global OPENSCAD
     args = sys.argv[1:]
-    if not args or args[0] not in ("check", "views", "renders", "all"):
+    if not args or args[0] not in ("check", "views", "renders", "stl", "all"):
         sys.exit(__doc__)
     prefer_dev_openscad()
     OPENSCAD = V1B.find_openscad()
     print("OpenSCAD:", " ".join(OPENSCAD))
     steps = {"check": [cmd_check], "views": [cmd_views], "renders": [lambda: cmd_renders(args[1:])],
-             "all": [cmd_check, cmd_views, cmd_renders]}[args[0]]
+             "stl": [lambda: cmd_stl(args[1:])], "all": [cmd_check, cmd_views, cmd_renders]}[args[0]]
     ok = True
     for s in steps:
         ok = s() and ok

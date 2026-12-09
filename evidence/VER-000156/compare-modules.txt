@@ -1,0 +1,30 @@
+SAME SIZE chassis               52598 triangles, volume   258.887 /   258.887 cm3, same box; triangles differing: 3 committed-to-changed, 66 between two runs of the committed files
+IDENTICAL belly_hatch             492 triangles,     8.668 cm3
+IDENTICAL dash                  34366 triangles,    51.215 cm3
+DIFFERENT hood                 committed 16650 tri 49996.325 mm3 (-125.0, -7.8, 14.0, 125.0, 47.06, 42.5) | changed 16650 tri 49996.325 mm3 (-125.0, -7.8, 14.0, 125.0, 47.06, 42.5) | steady: True
+IDENTICAL kickstand_0            3590 triangles,   192.907 cm3
+IDENTICAL kickstand_55           3590 triangles,   192.907 cm3
+IDENTICAL knob_gear_r           13512 triangles,    13.622 cm3
+IDENTICAL knob_gear_l           13512 triangles,    13.622 cm3
+IDENTICAL pinion_r               3468 triangles,     9.302 cm3
+IDENTICAL motor_cartridge_r      4280 triangles,    84.722 cm3
+IDENTICAL motor_cartridge_l      4280 triangles,    84.722 cm3
+IDENTICAL side_panel_l           4778 triangles,     5.901 cm3
+IDENTICAL side_panel_r            668 triangles,     2.583 cm3
+IDENTICAL hinge_pins              588 triangles,     2.399 cm3
+IDENTICAL cyd_board               108 triangles,    35.202 cm3
+IDENTICAL modules_ref             404 triangles,    10.412 cm3
+IDENTICAL cables_ref             4848 triangles,     4.878 cm3
+IDENTICAL toy                    7540 triangles,  1127.450 cm3
+IDENTICAL bezel_rings           11520 triangles,     2.858 cm3
+IDENTICAL badge                 18420 triangles,     0.657 cm3
+IDENTICAL hood_locks             4480 triangles,     0.694 cm3
+IDENTICAL screen_bezel           1112 triangles,     1.773 cm3
+IDENTICAL belt_trim              5736 triangles,     1.020 cm3
+IDENTICAL feet                    856 triangles,     0.341 cm3
+IDENTICAL chin_pads              2040 triangles,     0.528 cm3
+IDENTICAL hood_felt_strips         12 triangles,     0.868 cm3
+IDENTICAL seam_line               984 triangles,     1.519 cm3
+IDENTICAL screen_image          15120 triangles,     0.337 cm3
+28 modules: 26 identical triangle for triangle, 1 the same count, volume and box but not steady from run to run, 1 different or failed
+exit 0

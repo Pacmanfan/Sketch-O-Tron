@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261208-002",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-08T22:27:40-05:00",
+  "created_utc": "2026-12-09T03:27:40+00:00",
+  "id_date": "2026-12-08",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "export all the models as stl into a new directory",
+  "file": "requests/inbox/2026-12-08-export-all-the-models-as-stl-i-req-chat-20261208-002.md",
+  "attachments": [],
+  "context": "The owner, 2026-12-08, in the chat, after asking \"where are we with the new models?\" and being shown the state of the V2 case concept (hardware/cad_v2, SOT-MECH-011: complete concept model on the owned motors, nothing exported as a printable part because the model rests on assumed values). Coordinator's reading: \"the models\" are the V2 concept's parts; V1's concept STLs already exist in hardware/cad/exports/concept-stl. hardware/cad_v2/build_v2.py check fails today on any STL under hardware/cad_v2/, so the rule is changed by this request.",
+  "text_sha256": "2db4795c90de957fd3a9b64ff0302d58d70517af157e5c075386591c836ca6d4",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000142"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T03:53:39.108433+00:00",
+    "by": "agent-dev-20261208201500-fe188f",
+    "gates": [
+      {
+        "work": "WORK-000142",
+        "at": "2026-12-09T03:53:35.013955+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261208T224521-3754366"
+        ]
+      }
+    ]
+  }
+}

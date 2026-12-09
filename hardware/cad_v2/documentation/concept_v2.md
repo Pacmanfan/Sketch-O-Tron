@@ -9,8 +9,12 @@ V2 machine drawn as one model (`assembly_v2.scad`), with pictures (`exports/rend
 `config_v2.scad` and listed in `assumptions_v2.md`. The owner asked for this on 2026-12-07
 ("Use the measurements from before. make assumptions, make this happen").
 
-**What this is not.** A design to print. No printable file is exported, and
-`build_v2.py check` fails if one appears. Nothing here is physically verified. Parts of the
+**What this is not.** A design to print. Since 2026-12-08 the concept's bodies exist as STL
+files, because the owner asked for them (`build_v2.py stl`, `exports/concept-stl/`, each
+named `CONCEPT_V2_*`): they are these shapes on these assumed values, with no print
+orientation, split or tolerance worked out, and a print from them is a model of the concept,
+not a part that is expected to fit. `build_v2.py check` fails if any other printable file
+appears. Nothing here is physically verified. Parts of the
 brief that this concept does not meet, and details not modelled, are listed in sections 12
 and 13.
 

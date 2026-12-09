@@ -277,6 +277,7 @@ c_screen  = "#101820";   // [D]
 c_motor   = "#3a3f46";   // [D]
 c_gear    = "#f2a33a";   // [D]
 c_pinion  = "#ffd166";   // [D]
+c_carrier = "#8792a0";   // [D] motor carriers and the pans that close the pods
 c_felt    = "#6d6a75";   // [D]
 
 /* [Preview colours: preview only, no part] */

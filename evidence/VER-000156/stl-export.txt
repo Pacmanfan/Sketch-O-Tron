@@ -1,0 +1,38 @@
+OpenSCAD: ~/Applications/OpenSCAD-dev_c51a6e2ff9797feba3c1df7de0820dcb.AppImage
+ok   CONCEPT_V2_chassis.stl: 52598 triangles, 250.0 x 179.9 x 52.5 mm, closed, surfaces touch along 72 edges
+ok   CONCEPT_V2_belly_hatch.stl: 492 triangles, 109.4 x 33.4 x 2.4 mm, closed
+ok   CONCEPT_V2_dash.stl: 34366 triangles, 250.0 x 80.4 x 31.0 mm, closed, surfaces touch along 84 edges
+ok   CONCEPT_V2_hood.stl: 16650 triangles, 250.0 x 54.9 x 28.5 mm, closed
+ok   CONCEPT_V2_kickstand_panel.stl: 2238 triangles, 127.0 x 149.0 x 11.0 mm, closed
+ok   CONCEPT_V2_knob_gear_left.stl: 13512 triangles, 51.0 x 51.0 x 15.5 mm, closed, surfaces touch along 98 edges
+ok   CONCEPT_V2_knob_gear_right.stl: 13512 triangles, 51.0 x 51.0 x 15.5 mm, closed, surfaces touch along 98 edges
+ok   CONCEPT_V2_pinion_left.stl: 3468 triangles, 39.0 x 39.0 x 17.5 mm, closed
+ok   CONCEPT_V2_pinion_right.stl: 3468 triangles, 39.0 x 39.0 x 17.5 mm, closed
+ok   CONCEPT_V2_motor_carrier_left.stl: 1524 triangles, 44.8 x 55.5 x 43.0 mm, closed, surfaces touch along 2 edges
+ok   CONCEPT_V2_motor_carrier_right.stl: 1524 triangles, 44.8 x 55.5 x 43.0 mm, closed, surfaces touch along 2 edges
+ok   CONCEPT_V2_bezel_rings.stl: 11520 triangles, 236.7 x 47.2 x 2.9 mm, closed
+ok   CONCEPT_V2_badge.stl: 18420 triangles, 100.0 x 19.2 x 1.1 mm, closed, surfaces touch along 1 edges
+ok   CONCEPT_V2_hood_locks.stl: 4480 triangles, 252.0 x 11.0 x 11.0 mm, closed
+ok   CONCEPT_V2_screen_bezel.stl: 1112 triangles, 70.5 x 53.3 x 18.3 mm, closed
+ok   CONCEPT_V2_belt_trim.stl: 5736 triangles, 251.6 x 130.0 x 20.6 mm, closed
+ok   CONCEPT_V2_hood_felt_strips.stl: 12 triangles, 124.0 x 7.0 x 1.0 mm, closed
+ok   CONCEPT_V2_feet.stl: 1808 triangles, 205.5 x 118.9 x 1.5 mm, closed
+ok   CONCEPT_V2_chin_pads.stl: 2040 triangles, 128.0 x 8.0 x 8.0 mm, closed
+ok   CONCEPT_V2_kickstand_foot_sleeve.stl: 1388 triangles, 106.6 x 8.0 x 11.6 mm, closed
+ok   CONCEPT_V2_motor_left.stl: 2240 triangles, 41.8 x 56.0 x 62.9 mm, closed
+ok   CONCEPT_V2_motor_right.stl: 2240 triangles, 41.8 x 56.0 x 62.9 mm, closed
+ok   CONCEPT_V2_hinge_pin_and_magnets.stl: 1084 triangles, 168.0 x 140.9 x 14.9 mm, closed
+ok   CONCEPT_V2_side_panel_left.stl: 4778 triangles, 30.2 x 25.7 x 19.4 mm, closed, surfaces touch along 10 edges
+ok   CONCEPT_V2_side_panel_right.stl: 668 triangles, 27.7 x 14.0 x 16.2 mm, closed
+ok   CONCEPT_V2_display_board.stl: 108 triangles, 96.6 x 49.7 x 24.7 mm, closed
+ok   CONCEPT_V2_electronics_modules.stl: 404 triangles, 99.3 x 32.0 x 13.0 mm, closed
+ok   CONCEPT_V2_cables.stl: 4848 triangles, 197.4 x 66.4 x 24.7 mm, closed
+ok   CONCEPT_V2_toy.stl: 7540 triangles, 227.5 x 186.0 x 39.9 mm, closed
+ok   CONCEPT_V2_machine.stl: 214790 triangles, 252.0 x 180.7 x 70.5 mm, closed, surfaces touch along 648 edges
+ok   CONCEPT_V2_machine_on_the_toy.stl: 222342 triangles, 252.0 x 271.7 x 70.5 mm, closed, surfaces touch along 648 edges
+concept STL files: 31 of 31 bodies in hardware/cad_v2/exports/concept-stl/ (README.txt lists them)
+RESULT: PASS
+
+real	1m25.776s
+user	1m4.622s
+sys	0m5.019s

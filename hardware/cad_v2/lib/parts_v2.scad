@@ -27,9 +27,14 @@ module cutter() {
     translate([x, -300, -200]) cube([400, 700, 500]);
     translate([x - slab - 400, -300, -200]) cube([400, 700, 500]);
 }
-// a part in its colour; with a section active the cut face keeps that colour
+// a part in its colour; with a section active the cut face keeps that colour.
+// $only: "" draws every body. Set to a colour (for one call: kickstand(0, $only = c_stand)) it draws only the
+// bodies of that colour, which is how assembly_v2.scad's scene "part" takes one material out of a module that
+// holds several (a printed carrier, the motor in it, its screws).
+$only = "";
 module P(col) {
-    color(col) if (cut == "none") children(); else difference() { union() children(); cutter(); }
+    if ($only == "" || $only == col)
+        color(col) if (cut == "none") children(); else difference() { union() children(); cutter(); }
 }
 
 // ------------------------------------------------------------------------------------------- helpers
@@ -318,7 +323,7 @@ module motor_cartridge(s) {
     xo = pan_xo() - 0.2;          // ... and outboard: the motor's side and its clearance
     y0 = pan_y0() - motor_y;      // the cartridge in the motor's frame
     y1 = pan_y1() - motor_y;
-    P("#8792a0") at_motor(s) mside(s) {
+    P(c_carrier) at_motor(s) mside(s) {
         difference() {
             translate([0, 0, motor_face_z]) linear_extrude(2.5) rrect([-xi, y0 + 0.2], [xo, y1 - 0.1], 3);
             translate([0, 0, motor_face_z - 1]) cylinder(d = mot_boss_d + 0.6, h = 5);

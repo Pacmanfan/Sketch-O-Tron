@@ -15,6 +15,8 @@
 //   "section"     with `cut` = "knob" (through a knob's axis), "mid" (through the centre line) or "stand"
 //                 (through the kickstand; `stand` sets its angle)
 //   "check"       with `chk`: the volume two groups of parts share. It must be EMPTY (build_v2.py check)
+//   "part"        with `part`: one body of the concept where it sits in the machine (build_v2.py stl exports
+//                 each as a concept STL file; "parts" echoes the list)
 include <lib/parts_v2.scad>
 use <lib/skin_v2.scad>
 
@@ -25,6 +27,7 @@ scene  = "assembled";   // [D]
 ground = false;         // [D] draw the table
 stand  = -1;            // [D] kickstand angle; -1: as the scene needs
 chk    = "none";        // [D] the interference check drawn by scene "check"
+part   = "none";        // [D] the body drawn by scene "part"
 
 // --- the stand's geometry: the angle the machine takes on its kickstand, and how safely it stands there.
 // It stands on the two dome feet of the chin (radius chin_r) and on the sleeve of the panel's foot edge.
@@ -122,4 +125,81 @@ else if (scene == "check") {
     else if (chk == "motor_out") intersection() { for (dz = [6, 20, 40]) translate([0, 0, -dz]) drive(); union() { structure(); upper(); toy_gears(); kickstand(0); } }
     else assert(false, str("unknown check: ", chk));
 }
+else if (scene == "part") one_part(part);
+else if (scene == "parts") echo(PARTS = PARTS);
 else assert(false, str("unknown scene: ", scene));
+
+// ------------------------------------------------------------------------------------------- concept STL files
+// Every body of the concept, for build_v2.py stl (REQ-CHAT-20261208-002: the owner asked for the models as STL
+// files). [name, group, what it is]. Groups: "body" the shapes a print would be made from, "trim" the bright
+// trim, "soft" felt and rubber, "bought" what is bought and only drawn here, "whole" the machine in one file.
+// Each is drawn where it sits in the machine, so the files load together into the assembled machine. They are
+// the concept's shapes: drawn on assumed values, with no print orientation, split or tolerance worked out.
+// Not exported: the seam line and the picture on the screen, which are drawn for the renders only.
+PARTS = [
+    ["chassis", "body", "the lower body: bottom plate, side walls, console, kickstand cheeks and stop rib"],
+    ["belly_hatch", "body", "the cover of the electronics bay, underneath"],
+    ["dash", "body", "the sloped console top with the display opening"],
+    ["hood", "body", "the lift-off cover over the knobs and gears"],
+    ["kickstand_panel", "body", "the kickstand, stowed"],
+    ["knob_gear_left", "body", "the left knob's gear with its hubcap (gear ring, cap and dot as one body)"],
+    ["knob_gear_right", "body", "the right knob's gear with its hubcap"],
+    ["pinion_left", "body", "the left motor's pinion"],
+    ["pinion_right", "body", "the right motor's pinion"],
+    ["motor_carrier_left", "body", "the left motor's carrier and the pan that closes its pod (two pieces in one file)"],
+    ["motor_carrier_right", "body", "the right motor's carrier and pan"],
+    ["bezel_rings", "trim", "the two rings round the hubcaps"],
+    ["badge", "trim", "the badge on the hood"],
+    ["hood_locks", "trim", "the two quarter-turn locks of the hood"],
+    ["screen_bezel", "trim", "the frame round the display"],
+    ["belt_trim", "trim", "the trim line round the body"],
+    ["hood_felt_strips", "soft", "the felt under the hood that rests on the toy"],
+    ["feet", "soft", "the four feet: two under the body, two on the motor pans"],
+    ["chin_pads", "soft", "the two dome feet the machine stands on with the kickstand open"],
+    ["kickstand_foot_sleeve", "soft", "the rubber sleeve on the kickstand's foot edge"],
+    ["motor_left", "bought", "the left motor as measured, with its boss, shaft and screw heads"],
+    ["motor_right", "bought", "the right motor"],
+    ["hinge_pin_and_magnets", "bought", "the kickstand's steel pin and the eight magnets"],
+    ["side_panel_left", "bought", "the power button and the USB panel socket"],
+    ["side_panel_right", "bought", "the barrel jack"],
+    ["display_board", "bought", "the display board with its connectors, the card and the USB plug"],
+    ["electronics_modules", "bought", "the regulator, the expander and the two motor drivers as blocks"],
+    ["cables", "bought", "the cable runs, with their two clips"],
+    ["toy", "bought", "the Etch A Sketch as measured and assumed"],
+    ["machine", "whole", "everything but the toy, in one file"],
+    ["machine_on_the_toy", "whole", "everything with the toy, in one file"],
+];
+module one_part(p) {
+    if (p == "chassis") chassis();
+    else if (p == "belly_hatch") belly_hatch();
+    else if (p == "dash") dash();
+    else if (p == "hood") hood();
+    else if (p == "kickstand_panel") kickstand(0, $only = c_stand);
+    else if (p == "knob_gear_left") knob_gear(-1);
+    else if (p == "knob_gear_right") knob_gear(1);
+    else if (p == "pinion_left") pinion(-1);
+    else if (p == "pinion_right") pinion(1);
+    else if (p == "motor_carrier_left") motor_cartridge(-1, $only = c_carrier);
+    else if (p == "motor_carrier_right") motor_cartridge(1, $only = c_carrier);
+    else if (p == "bezel_rings") bezel_rings();
+    else if (p == "badge") badge();
+    else if (p == "hood_locks") hood_locks();
+    else if (p == "screen_bezel") screen_bezel();
+    else if (p == "belt_trim") belt_trim();
+    else if (p == "hood_felt_strips") hood_felt_strips();
+    else if (p == "feet") { feet(); for (s = [-1, 1]) motor_cartridge(s, $only = c_dark); }
+    else if (p == "chin_pads") chin_pads();
+    else if (p == "kickstand_foot_sleeve") kickstand(0, $only = c_dark);
+    else if (p == "motor_left") { motor_cartridge(-1, $only = c_motor); motor_cartridge(-1, $only = c_steel); }
+    else if (p == "motor_right") { motor_cartridge(1, $only = c_motor); motor_cartridge(1, $only = c_steel); }
+    else if (p == "hinge_pin_and_magnets") { hinge_pins(); kickstand(0, $only = c_steel); }
+    else if (p == "side_panel_left") side_panel(-1);
+    else if (p == "side_panel_right") side_panel(1);
+    else if (p == "display_board") cyd_board();
+    else if (p == "electronics_modules") modules_ref();
+    else if (p == "cables") cables_ref();
+    else if (p == "toy") toy();
+    else if (p == "machine") { machine(with_toy = false); for (s = [-1, 1]) knob_gear(s); }
+    else if (p == "machine_on_the_toy") machine();
+    else assert(false, str("unknown part: ", p));
+}

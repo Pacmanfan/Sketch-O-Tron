@@ -1,0 +1,21 @@
+DIFFERENT assembled          committed 6a48e1b42e90f2bf 11117184 | changed 4d0253fd66ee81f7 11117184
+DIFFERENT exploded           committed 9764bbbaa8cb46f4 11051984 | changed faea1e14e81f1984 11051984
+DIFFERENT display            committed 9a4330dbaf775656 11117184 | changed 1dfd56123c1e5f95 11117184
+DIFFERENT internals          committed fe0a562a292e8815 7244984 | changed 87a42b3c424e01c9 7244984
+DIFFERENT open               committed 7d631b2b175e2d98 11063384 | changed b659cbf93b453c2e 11063384
+DIFFERENT nest               committed e4e0a8eebed104c4 7305184 | changed 257546345aefffbc 7305184
+DIFFERENT section-knob       committed 328423a35a330071 1940984 | changed 7e71274e4244e49b 1940984
+DIFFERENT section-mid        committed 60f48ef8d84d6be2 1956784 | changed 8a28800108b95169 1956784
+DIFFERENT section-stand-55   committed 7afdbee2f0564430 922984 | changed 676b552e90fe1ed4 922984
+0 of 9 scenes byte-identical
+
+DIFFERENT       assembled.stl             222342 triangles; only in committed 613, only in changed 613; volume 1973.404 / 1973.404 cm3; headers equal: True
+DIFFERENT       display.stl               222342 triangles; only in committed 235, only in changed 235; volume 1973.404 / 1973.404 cm3; headers equal: True
+DIFFERENT       exploded.stl              221038 triangles; only in committed 178, only in changed 178; volume 1972.349 / 1972.349 cm3; headers equal: True
+DIFFERENT       internals.stl             144898 triangles; only in committed 219, only in changed 219; volume 1867.217 / 1867.217 cm3; headers equal: True
+DIFFERENT       nest.stl                  146102 triangles; only in committed 317, only in changed 317; volume 765.151 / 765.151 cm3; headers equal: True
+DIFFERENT       open.stl                  221266 triangles; only in committed 299, only in changed 299; volume 1972.267 / 1972.267 cm3; headers equal: True
+DIFFERENT       section-knob.stl           38818 triangles; only in committed 114, only in changed 114; volume 373.609 / 373.609 cm3; headers equal: True
+DIFFERENT       section-mid.stl            39134 triangles; only in committed 138, only in changed 138; volume 371.491 / 371.491 cm3; headers equal: True
+DIFFERENT       section-stand-55.stl       18458 triangles; only in committed 83, only in changed 83; volume 182.191 / 182.191 cm3; headers equal: True
+0 of 9 scenes have exactly the same triangles

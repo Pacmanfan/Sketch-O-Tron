@@ -1,0 +1,5 @@
+head triangle sets: 4d398544 fd4c2ee2 4d398544 4d398544 09353711 fd4c2ee2 | vertex sets: 2015120d 2015120d 2015120d 2015120d 2015120d 2015120d
+work triangle sets: fd4c2ee2 09353711 4d398544 4d398544 4d398544 09353711 | vertex sets: 2015120d 2015120d 2015120d 2015120d 2015120d 2015120d
+4d398544 against fd4c2ee2: 2 triangles only in one; vertices only in one: 0 / 0; the farthest of them is 0.000000 mm from a vertex of the other
+4d398544 against 09353711: 4 triangles only in one; vertices only in one: 0 / 0; the farthest of them is 0.000000 mm from a vertex of the other
+fd4c2ee2 against 09353711: 2 triangles only in one; vertices only in one: 0 / 0; the farthest of them is 0.000000 mm from a vertex of the other

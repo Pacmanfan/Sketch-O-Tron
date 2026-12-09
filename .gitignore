@@ -23,3 +23,6 @@ __pycache__/
 /hardware/cad/exports/concept-stl/
 # Editor / tool state
 compile_commands.json
+
+# Concept STL exports of the V2 concept model (regenerate: python3 hardware/cad_v2/build_v2.py stl)
+/hardware/cad_v2/exports/concept-stl/

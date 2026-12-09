@@ -10,15 +10,23 @@ The V2 redesign the owner specified in `docs/PHYSICAL_DESIGN_SPEC_V2.md`:
 * a folding kickstand.
 
 Requirement **SOT-MECH-011**; requests REQ-CHAT-20261205-023 (audit, measurement list, layout
-study), REQ-CHAT-20261207-002 (concept model and pictures) and REQ-CHAT-20261208-001 (the
-concept redrawn on the owned motors, with a heavier kickstand).
+study), REQ-CHAT-20261207-002 (concept model and pictures), REQ-CHAT-20261208-001 (the
+concept redrawn on the owned motors, with a heavier kickstand) and REQ-CHAT-20261208-002 (the
+concept's bodies as STL files).
 
 **Status: Milestone 1 (audit) done. A complete concept model exists, drawn partly on assumed
-values. Nothing to print.** On 2026-12-07 the owner asked for the whole machine with
+values. Nothing is released for printing.** On 2026-12-07 the owner asked for the whole machine with
 renderings and allowed assumptions for the missing measurements. The model is a concept to
 look at and to decide on: every assumed value is tagged `[A]` and listed in
-`documentation/assumptions_v2.md` with the measurement that replaces it. No printable part is
-exported while the model rests on an assumed or placeholder value.
+`documentation/assumptions_v2.md` with the measurement that replaces it. No part is released
+for printing while the model rests on an assumed or placeholder value.
+
+**2026-12-08: the concept's bodies as STL files**, by the owner's request ("export all the
+models as stl into a new directory"). `python3 hardware/cad_v2/build_v2.py stl` writes 31
+files into `exports/concept-stl/` (generated, not in git), each named `CONCEPT_V2_<part>.stl`
+and drawn where it sits in the machine, with a `README.txt` that lists them. They are the
+concept's shapes to look at, turn and measure: on assumed values, with no print orientation,
+split or tolerance worked out. See "Concept STL files" below.
 
 **2026-12-08: the owner chose the owned motors** (NEMA 17 size) over NEMA 14, and asked for a
 thicker kickstand that cannot open too far. The concept is redrawn: 37 : 49 gears, the motors
@@ -45,10 +53,13 @@ chassis. `documentation/concept_v2.md`, section 0, lists what changed.
 ```bash
 python3 hardware/cad_v2/build_v2.py check   # tags, values mirrored from V1, firmware values, calculations,
                                             # reference renders, the concept model's scenes and its
-                                            # interference checks, no printable file, V1 frozen parts unchanged
+                                            # interference checks, no printable file but the concept's
+                                            # STL files, V1 frozen parts unchanged
 python3 hardware/cad_v2/build_v2.py views   # exports/previews/v2_*.png (the layout study)
 python3 hardware/cad_v2/build_v2.py renders # exports/renders/v2_*.png (the concept model, 21 pictures)
 python3 hardware/cad_v2/build_v2.py renders v2_front v2_left   # only these
+python3 hardware/cad_v2/build_v2.py stl     # exports/concept-stl/CONCEPT_V2_*.stl and README.txt (31 bodies, under a minute)
+python3 hardware/cad_v2/build_v2.py stl chassis hood           # only these
 ```
 
 The pictures are OpenSCAD renderings (flat shading, no reflections), drawn at twice their
@@ -60,6 +71,41 @@ moves an AppImage it integrates. Failing both, it uses V1's lookup. The developm
 preferred because the frozen-part hashes are byte hashes of its STL output: another OpenSCAD
 build reports every frozen part as changed even though nothing changed. The test suite
 `sot_cad_v2` (`scripts/test_manifest.json`) runs `check`.
+
+## Concept STL files
+
+`python3 hardware/cad_v2/build_v2.py stl` writes `exports/concept-stl/` (the owner's request
+of 2026-12-08). The directory is generated, about 32 MB, and git ignores it, like V1's
+`hardware/cad/exports/concept-stl/`.
+
+| Group | Files, each `CONCEPT_V2_<name>.stl` |
+|---|---|
+| Shapes a print would be made from (11) | `chassis`, `belly_hatch`, `dash`, `hood`, `kickstand_panel`, `knob_gear_left`, `knob_gear_right`, `pinion_left`, `pinion_right`, `motor_carrier_left`, `motor_carrier_right` |
+| Bright trim (5) | `bezel_rings`, `badge`, `hood_locks`, `screen_bezel`, `belt_trim` |
+| Felt and rubber (4) | `hood_felt_strips`, `feet`, `chin_pads`, `kickstand_foot_sleeve` |
+| Bought parts, drawn for reference (9) | `motor_left`, `motor_right`, `hinge_pin_and_magnets`, `side_panel_left`, `side_panel_right`, `display_board`, `electronics_modules`, `cables`, `toy` |
+| The whole machine in one file (2) | `machine` (without the toy), `machine_on_the_toy` |
+
+* Millimetres. Every file is drawn where the body sits in the machine (the coordinates
+  below), so the files load together into the assembled machine; nothing is laid flat for a
+  print bed.
+* The list is `PARTS` in `assembly_v2.scad`, and `one_part()` there draws each body
+  (`scene="part"`). A module that holds several materials gives one of them through `$only`
+  (`lib/parts_v2.scad`, `P()`): the printed carrier apart from the motor in it.
+* `README.txt` in the directory is written by the same command: what the files are and are
+  not, and each file's size, triangle count and place.
+* Every file is a closed surface; the command refuses one with a hole. In some bodies (the
+  chassis, the dash, the knob gears, the whole machine) surfaces touch along a line, which a
+  slicer may report as non-manifold edges.
+* A body is not always one printed piece: a motor carrier's file holds the carrier and the
+  pan that closes its pod; a knob gear's file holds gear ring, hubcap and dot.
+* Not exported: the seam line between hood and dash and the picture on the screen, which
+  exist for the renders only.
+
+**These are not parts released for printing.** They rest on the assumed values of
+`documentation/assumptions_v2.md`; no print orientation, split, support or tolerance has
+been worked out and nothing has been test-printed. A print from them shows the concept's
+shape and size; it is not expected to fit the toy or the motors.
 
 ## Layout
 
@@ -96,7 +142,10 @@ The kickstand tilts the machine, and these coordinates move with it.
 * A missing measurement is never passed off as known. In the layout study a [P] value draws
   magenta and is listed for measurement. In the concept model a missing value is an [A]
   value: stated, listed in `documentation/assumptions_v2.md`, and replaced by its measurement.
-* No printable part exists before the measurements: `check` fails on any STL or 3MF here.
+* No part is released for printing before the measurements. The only printable files here are
+  the concept's bodies in `exports/concept-stl/`, named `CONCEPT_V2_*` and described in the
+  `README.txt` beside them; `check` fails on any other STL, 3MF, AMF or G-code, on a file there
+  that the model does not list, and on concept files without that `README.txt`.
 * The concept model's parts must not collide: `check` intersects them group by group
   (`documentation/concept_v2.md`, section 11). That is a statement about the model, not about
   the real toy or a printed part.
