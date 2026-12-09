@@ -1,0 +1,29 @@
+{
+ "work": "WORK-000146",
+ "runs": [
+  {
+   "at": "2026-12-09T07:05:29.788074+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000146",
+   "request": "2026-12-08-let-s-focus-on-getting-the-mod-req-chat-20261208-003.md",
+   "request_id": "REQ-CHAT-20261208-003",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261209T015949-1063191"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000162"
+   ],
+   "head": "528dc2ffee4343adbe68e536ee0747821a2a672a",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

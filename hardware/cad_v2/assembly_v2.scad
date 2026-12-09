@@ -1,8 +1,9 @@
 // Sketch-O-Tron V2 mechanical redesign — the concept model (SOT-MECH-011, REQ-CHAT-20261207-002).
 //
 // The complete V2 machine on the toy, drawn from config_v2.scad. It rests on ASSUMED values ([A]) where the
-// measurements of documentation/measurements_required.md are still missing: it is a concept to look at and
-// to decide on, NOT a design to print (build_v2.py check fails on any printable export here).
+// measurements of documentation/measurements_required.md are still missing. Scene "print" draws the print set
+// (PRINT, below; build_v2.py print), each part from the same modules, turned for the bed: gauges first
+// (documentation/print_guide_v2.md).
 // The assumptions are listed in documentation/assumptions_v2.md, the design in documentation/concept_v2.md.
 //
 // Set `scene` (python3 hardware/cad_v2/build_v2.py renders makes every picture):
@@ -17,8 +18,11 @@
 //   "check"       with `chk`: the volume two groups of parts share. It must be EMPTY (build_v2.py check)
 //   "part"        with `part`: one body of the concept where it sits in the machine (build_v2.py stl exports
 //                 each as a concept STL file; "parts" echoes the list)
+//   "print"       with `part`: one file of the print set turned into its print orientation (build_v2.py print
+//                 moves it onto the bed and exports it; "prints" echoes the list)
 include <lib/parts_v2.scad>
 use <lib/skin_v2.scad>
+use <lib/gauges_v2.scad>
 
 $fa = 3;      // [D] finer than the study's pictures: the round parts are seen close
 $fs = 0.35;   // [D]
@@ -127,6 +131,8 @@ else if (scene == "check") {
 }
 else if (scene == "part") one_part(part);
 else if (scene == "parts") echo(PARTS = PARTS);
+else if (scene == "print") print_part(part);
+else if (scene == "prints") echo(PRINT = PRINT);
 else assert(false, str("unknown scene: ", scene));
 
 // ------------------------------------------------------------------------------------------- concept STL files
@@ -134,7 +140,7 @@ else assert(false, str("unknown scene: ", scene));
 // files). [name, group, what it is]. Groups: "body" the shapes a print would be made from, "trim" the bright
 // trim, "soft" felt and rubber, "bought" what is bought and only drawn here, "whole" the machine in one file.
 // Each is drawn where it sits in the machine, so the files load together into the assembled machine. They are
-// the concept's shapes: drawn on assumed values, with no print orientation, split or tolerance worked out.
+// the concept's shapes, not turned for printing (the print set is PRINT, below).
 // Not exported: the seam line and the picture on the screen, which are drawn for the renders only.
 PARTS = [
     ["chassis", "body", "the lower body: bottom plate, side walls, console, kickstand cheeks and stop rib"],
@@ -146,11 +152,11 @@ PARTS = [
     ["knob_gear_right", "body", "the right knob's gear with its hubcap"],
     ["pinion_left", "body", "the left motor's pinion"],
     ["pinion_right", "body", "the right motor's pinion"],
-    ["motor_carrier_left", "body", "the left motor's carrier and the pan that closes its pod (two pieces in one file)"],
-    ["motor_carrier_right", "body", "the right motor's carrier and pan"],
+    ["motor_carrier_left", "body", "the left motor's cartridge: the carrier and the pan that closes its pod, one piece"],
+    ["motor_carrier_right", "body", "the right motor's cartridge"],
     ["bezel_rings", "trim", "the two rings round the hubcaps"],
     ["badge", "trim", "the badge on the hood"],
-    ["hood_locks", "trim", "the two quarter-turn locks of the hood"],
+    ["hood_locks", "bought", "the hood's two M3 knurled thumb screws"],
     ["screen_bezel", "trim", "the frame round the display"],
     ["belt_trim", "trim", "the trim line round the body"],
     ["hood_felt_strips", "soft", "the felt under the hood that rests on the toy"],
@@ -202,4 +208,67 @@ module one_part(p) {
     else if (p == "machine") { machine(with_toy = false); for (s = [-1, 1]) knob_gear(s); }
     else if (p == "machine_on_the_toy") machine();
     else assert(false, str("unknown part: ", p));
+}
+
+// ------------------------------------------------------------------------------------------- the print set
+// What is printed, for build_v2.py print (REQ-CHAT-20261208-003: "let's focus on getting the models into a
+// printable state"; a Bambu X1C, PLA, one colour per print). [name, group, how many, how it lies on the bed,
+// supports, what it is]. Groups: "gauge" printed and used first, "part", "trim" (silver). supports: "none",
+// or the hidden faces tree supports from the build plate may touch (the owner's decision for the large shells:
+// never an outer surface or a fit). print_part() only turns a part: the command moves it onto the bed.
+PRINT = [
+    ["gauge_toy", "gauge", 1, "flat, the engraved face up", "none",
+     "the toy gauge: drops over both knobs; ten slots read the toy's front edge, the window's near and side edges and the toy's sides"],
+    ["gauge_motor", "gauge", 1, "flat, the walls and the collar standing up", "none",
+     "the motor gauge: the carrier's screw plate and corner walls, and the pinion with its teeth trimmed off"],
+    ["gauge_display", "gauge", 1, "flat, the dash's face on the bed, the posts up", "none",
+     "the display gauge: the dash round the display, cut out of it; the board screwed to its posts shows the opening over the screen"],
+    ["chassis", "part", 1, "upright, as in the machine", "tree, from the build plate only: under the bottom plate, the console's belly and the kickstand's bay, the pods' rebates and the hatch's ear pockets, and inside under the nose pads",
+     "the lower body: console, motor pods, side walls, bottom plate with the locating ribs, the kickstand's sill"],
+    ["dash", "part", 1, "tilted back 18 degrees: the screen's face level and up, the front of its seam on the bed", "tree, from the build plate only: inside, under the roof, the hood ledge and the display board's posts",
+     "the console's top with the display opening and the front halves of the gear housings"],
+    ["hood", "part", 1, "upright, standing on its four lugs", "tree, from the build plate only: under its underside (the face over the toy and the felt beam) and inside the gear housings",
+     "the lift-off cover over the knobs and gears, held by two thumb screws"],
+    ["knob_gear", "part", 2, "the teeth on the bed, the cap's dome up", "none",
+     "a knob gear with its hubcap: presses onto a knob (the same part both sides)"],
+    ["pinion", "part", 2, "the top face of the teeth on the bed, the hub up", "none",
+     "a motor pinion, keyed to the shaft's flat, with an M3 set screw (the same part both sides)"],
+    ["motor_cartridge_right", "part", 1, "on the outer face of its wall toward the middle", "none",
+     "the right motor's cartridge: the plate the motor is screwed to, its two walls and the pan that closes the pod"],
+    ["motor_cartridge_left", "part", 1, "on the outer face of its wall toward the middle", "none",
+     "the left motor's cartridge (the mirror image of the right one)"],
+    ["kickstand", "part", 1, "upside down: the face toward the console on the bed", "none",
+     "the kickstand's panel"],
+    ["belly_hatch", "part", 1, "its outer face on the bed", "none",
+     "the electronics hatch under the console, with its two screw ears"],
+    ["screen_bezel", "trim", 1, "flat, the face that sits in its seat on the bed", "none",
+     "the frame round the display, glued into its seat in the dash"],
+    ["bezel_ring", "trim", 2, "flat", "none",
+     "a ring round a hubcap, glued onto the gear housing's top"],
+    ["badge", "trim", 1, "flat, the letters up", "none",
+     "the name badge, glued into its seat in the hood (two pieces: the name and 3000)"],
+    ["belt_trim_right", "trim", 1, "flat on its back, unrolled", "none",
+     "the right half of the beltline bead: warmed, bent round the body from the middle of the nose back to the side wall's rear corner and glued into its seat in the chassis"],
+    ["belt_trim_left", "trim", 1, "flat on its back, unrolled", "none",
+     "the left half of the beltline bead (the mirror image of the right one)"],
+];
+module print_part(p) {
+    if (p == "gauge_toy") gauge_toy();
+    else if (p == "gauge_motor") gauge_motor();
+    else if (p == "gauge_display") gauge_display();
+    else if (p == "chassis") chassis();
+    else if (p == "dash") rotate([-dash_angle, 0, 0]) dash();
+    else if (p == "hood") hood();
+    else if (p == "knob_gear") knob_gear(1);
+    else if (p == "pinion") rotate([180, 0, 0]) pinion(1);
+    else if (p == "motor_cartridge_right") rotate([0, -90, 0]) motor_cartridge(1, $only = c_carrier);
+    else if (p == "motor_cartridge_left") rotate([0, 90, 0]) motor_cartridge(-1, $only = c_carrier);
+    else if (p == "kickstand") rotate([180, 0, 0]) kickstand(0, $only = c_stand);
+    else if (p == "belly_hatch") belly_hatch();
+    else if (p == "screen_bezel") screen_bezel_shape();
+    else if (p == "bezel_ring") bezel_ring();
+    else if (p == "badge") badge_shape();
+    else if (p == "belt_trim_right") trim_sweep(flat = true);
+    else if (p == "belt_trim_left") mirror([1, 0, 0]) trim_sweep(flat = true);
+    else assert(false, str("unknown print part: ", p));
 }

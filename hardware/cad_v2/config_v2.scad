@@ -1,14 +1,18 @@
 // Sketch-O-Tron V2 mechanical redesign — central configuration. CONCEPT MODEL ON ASSUMED VALUES.
 // Specification: docs/PHYSICAL_DESIGN_SPEC_V2.md (the owner's brief, verbatim). Requirement: SOT-MECH-011.
 // Requests: REQ-CHAT-20261205-023 (audit, skeleton), REQ-CHAT-20261207-002 (the concept model),
-// REQ-CHAT-20261208-001 (the concept redrawn on the owned motors, with a heavier kickstand).
+// REQ-CHAT-20261208-001 (the concept redrawn on the owned motors, with a heavier kickstand),
+// REQ-CHAT-20261208-003 (the parts made printable on the owner's X1C in PLA, gauges first).
 //
 // What this file is: the shared parameters of V2: its reference geometry, its layout study and, since
 // 2026-12-07, the complete concept model (assembly_v2.scad). The owner then asked for the whole design and
 // rendered views, with every value recorded before kept and every missing one filled by a stated assumption
 // ("Use the measurements from before. make assumptions"). Those values carry the tag [A] and are listed in
 // documentation/assumptions_v2.md with the measurement that replaces each.
-// What it is not: a design to print. V2 exports NO printable part while it rests on [A] or [P] values.
+// Printing (since 2026-12-09, the owner's decision): every part is printable (build_v2.py print), but the
+// parts rest on [A] values: the gauges (lib/gauges_v2.scad) check them on the real toy, motor and display
+// board first, and their readings come here before the large parts are printed
+// (documentation/print_guide_v2.md).
 // V1 (hardware/cad/) is the current, printed design. Nothing here changes it.
 //
 // STATUS TAGS (every parameter line carries one; build_v2.py check enforces it)
@@ -153,6 +157,7 @@ z_knob_v2        = 49;      // [D] knob gear teeth: as V1, so the knob gear keep
 gear_helix_v2    = 0;       // [D] SPUR teeth (V1: 25 degree herringbone). The knob gear now sits on the knob alone and the pinion on the motor: two height datums. A herringbone pair would force them to one height and lift the gear off the knob; spur teeth let the toy with its gears drop in from above and a motor leave from below
 gear_w_knob      = 7.0;     // [D] face width of the knob gear (= V1's gear_w)
 gear_w_pinion    = 8.0;     // [D] face width of the pinion: 1 mm wider, so 0.5 mm of height error either way keeps the full face in mesh
+pinion_hub_d     = 18.0;    // [D] = V1 pinion_hub_d  the pinion's hub under its teeth: it takes the M3 set screw's insert, bearing on the shaft's flat
 gear_face_gap    = 1.5;     // [D] underside of the knob gear above the toy's face
 knob_clr_v2      = 0.25;    // [D] radial clearance of the socket on the knob: V1's knob_clr, the fit the owner reports as good
 hub_r            = 18.0;    // [D] radius of the knob gear's hub and cap ("hubcap") that shows through the hood
@@ -176,9 +181,9 @@ belt_knee        = 3.0;     // [D] rounding of the beltline's knee where it leav
 belly_step       = [-1.5, 7.5]; // [D] the underside steps up from the console's belly to the bottom plate between these lines (behind the motors)
 belly_z          = -10.7;   // [D] underside of the console between the motor pods (the depth the electronics need; as the first concept)
 pan_t            = 2.4;     // [D] the motor cartridge's pan under the motor: it closes the pod, flush with the pod's underside
-pan_tab          = 5.6;     // [D] the pan's front and rear tabs: two screws each into the pod's end walls
+pan_tab          = 8.0;     // [D] how far the pan's four ears reach out front and rear: a countersunk M3 screw in each, into a heat-set insert in the pod's end wall
 pod_wall         = 6.0;     // [D] side walls of the pods the motors hang in, under the console
-pod_end          = [14.0, 9.0]; // [D] their front and rear walls (they take the pan's screws): thickness at the front, at the rear
+pod_end          = [14.0, 12.0]; // [D] their front and rear walls (they take the pan's screws and their inserts): thickness at the front, at the rear
 pod_r            = 8.0;     // [D] their corner radius in plan; at the front also the radius of the bottom edge (a rounded prow)
 pod_edge_r       = 3.0;     // [D] radius of their bottom edge at the sides and the rear
 plate_t          = 3.5;     // [D] bottom plate under the toy
@@ -206,8 +211,8 @@ nest_rib_w       = 2.0;     // [D]
 nest_rib_clr     = 0.4;     // [A] rib to the ridge's inner face (A-03: the ridge runs all the way round, M-A10)
 lock_y           = 37.0;    // [D] quarter-turn hood fasteners, one in each side wall beside the toy, in line with the rear felt strip: Y ...
 lock_z           = 21.0;    // [D] ... and Z (under the beltline)
-lock_head_d      = 11.0;    // [D] their slotted head
-lock_lug         = [3.0, 8.0, 15.5]; // [D] the hood's rear lug that drops into the side wall: thickness, width along Y, depth below the beltline
+lock_head_d      = 11.0;    // [D] the head of the M3 knurled thumb screw that holds the hood at each side (bought)
+lock_lug         = [5.0, 8.0, 15.5]; // [D] the hood's rear lug that drops into the side wall: thickness (it takes a short M3 insert for the thumb screw), width along Y, depth below the beltline
 front_lug_y      = 1.5;     // [D] the hood's front lugs (they only locate it, in front of the knob gears' teeth): Y ...
 front_lug        = [3.0, 5.0, 10.0]; // [D] ... thickness, width along Y, depth below the beltline
 hood_felt_y      = 34.0;    // [D] front edge of the felt strip under the hood: one strip, in line with the fasteners, so that the clamping force tips nothing
@@ -215,6 +220,12 @@ hood_felt        = [124.0, 7.0]; // [D] its length across the toy and its width
 hood_beam_y      = 8.0;     // [D] the hood is a shell from its front beam (to here) back to the beam that carries the felt
 hatch_half_w     = 55.0;    // [D] electronics hatch in the belly: half width ...
 hatch_y          = [-41, -7]; // [D] ... and its extent
+hatch_ear        = [7.0, 16.0, 1.4]; // [D] the hatch's two screw ears at its ends, in pockets in the belly: length beyond the opening, width, thickness
+dash_screw_x     = 62.0;    // [D] the dash's two screws through the hood ledge into posts on the console floor, hidden under the hood: X ...
+dash_screw_y     = -6.0;    // [D] ... and Y
+nose_magnet_x    = 62.0;    // [D] the two magnets that hold the dash's nose on the chassis (stand_magnet size): X
+trim_seat        = 0.4;     // [D] the screen frame, the badge and the beltline bead sit this deep in seats in the body
+belt_trim_t      = [2.6, 1.2]; // [D] the beltline bead: its height, and how far it stands proud of the body
 
 /* [V2 concept model: electronics, connectors] */
 cyd_yc           = -46.8;   // [D] centre of the CYD on the dash plane (moved forward with the nose, so that the card's recess stays as short)
@@ -290,6 +301,38 @@ c_m14     = "#8e6bbf";   // [D]
 c_ph      = "#ff00ff";   // [D] placeholder-derived geometry is drawn magenta
 c_usb     = "#d9534f";   // [D]
 c_sd      = "#2b6cb0";   // [D]
+
+/* [Printing: the owner's printer, material and fits (REQ-CHAT-20261208-003)] */
+// The owner, 2026-12-08: a Bambu Lab X1C without AMS, PLA for every part. The large shells (chassis, dash,
+// hood) are printed the right way up with tree supports from the build plate on their hidden faces only.
+bed_size         = [256, 256, 256]; // [R] Bambu Lab X1C build volume (manufacturer's data; the owner's printer)
+bed_margin       = 2.0;     // [D] a part keeps this far inside the build volume on each side
+print_layer      = 0.2;     // [D] layer height the parts are designed for
+overhang_max     = 45;      // [D] steepest overhang from the vertical that prints without support
+bridge_max       = 30;      // [D] longest flat span the X1C bridges in PLA with its part cooling (hidden faces only: the knob gear's socket roof, under the knob, is the longest)
+fit_clr          = 0.25;    // [D] = V1 fit_clr  sliding fit between printed parts, per side
+press_clr        = 0.10;    // [D] = V1 press_clr  press fit, per side
+screw_pilot_d    = 2.7;     // [D] = V1 screw_pilot_d  M3 self-tapping hole in PLA
+insert_hole_d    = 4.0;     // [P] = V1 insert_hole_d  hole for an M3 heat-set insert (typical 4.6 mm insert; M-H2)
+insert_len       = 5.7;     // [P] = V1 r3_insert_len  M3 heat-set insert length (M-H2)
+m3_clear_d       = 3.4;     // [D] M3 clearance hole
+m3_head_d        = 6.0;     // [D] M3 cap or pan head, with clearance
+motor_shaft_flat = 0.5;     // [D] = V1 motor_shaft_flat  the flat ground on each motor shaft (the printed V1 pinions are keyed to it)
+shaft_flat_len   = 12.0;    // [D] = V1 shaft_flat_len  its length from the shaft's end: the pinion's bore is keyed only there
+cyd_insert_len   = 3.0;     // [P] = V1 cyd_insert_len  SHORT M3 heat-set insert (display board mounts, hood locks; M-H2)
+felt_t           = 1.2;     // [D] the felt strip under the hood, as bought (pressed to hood_gap)
+
+/* [Printing: the gauges printed before the parts] */
+// The owner chose "gauges first": quick prints that check the assumed values on the real toy and motor
+// before the large parts are printed (documentation/print_guide_v2.md).
+gauge_t          = 2.4;     // [D] the toy gauge's plate
+gauge_y          = [-9, 60]; // [D] its extent from the toy's front edge (as assumed)
+gauge_half_w     = 124.0;   // [D] half its width: past both sides of the toy
+gauge_slot_w     = 4.0;     // [D] width of a reading slot
+gauge_tick       = [0.45, 0.6]; // [D] engraved tick: width, depth (1 mm apart)
+gauge_text       = 2.4;     // [D] height of the engraved numbers
+gauge_font       = "Liberation Sans:style=Bold";   // [D]
+gauge_wall_h     = 6.0;     // [D] the motor gauge's corner walls round the motor's body
 
 /* [View] */
 view             = "reference";  // [D] main_v2.scad: "reference", "motor_options" or "cyd_sides"

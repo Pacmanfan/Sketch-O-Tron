@@ -5,15 +5,22 @@
     python3 hardware/cad_v2/build_v2.py views    # reference / layout previews -> exports/previews/v2_*.png
     python3 hardware/cad_v2/build_v2.py renders [name ...]   # the concept model's pictures -> exports/renders/v2_*.png
     python3 hardware/cad_v2/build_v2.py stl [part ...]       # every body of the concept -> exports/concept-stl/CONCEPT_V2_*.stl
+    python3 hardware/cad_v2/build_v2.py print [part ...]     # the print set, each part lying on the bed -> exports/print/V2_*.stl
     python3 hardware/cad_v2/build_v2.py all                  # check, views, renders (not stl)
 
 V2 is a concept beside the frozen V1 model (hardware/cad/): reference geometry, a layout study, calculations
 and, since 2026-12-07, the complete concept model (assembly_v2.scad) drawn on assumed values where the
 measurements of documentation/measurements_required.md are missing (the [A] tag, documentation/assumptions_v2.md).
-It holds NO released printable part until those measurements exist. The owner asked for the models as STL files
+The owner asked for the models as STL files
 (2026-12-08, REQ-CHAT-20261208-002): `stl` exports every body of the concept, where it sits in the machine, into
 exports/concept-stl/ (not in git; its README.txt is written with them) under the name CONCEPT_V2_<part>.stl.
 They are the concept's shapes, on assumed values, with no print orientation, split or tolerance worked out.
+The owner then asked for the models in a printable state (2026-12-08, REQ-CHAT-20261208-003: a Bambu X1C,
+PLA, no AMS; gauges first). `print` exports the print set into exports/print/ (not in git; its README.txt is
+written with them) as V2_<part>.stl, each part turned into its print orientation and lying on the bed, and checks
+each: a closed surface, inside the X1C's build volume, and no overhang that needs support unless the part's entry
+names the hidden faces its supports may touch. The gauges come first: they check on the real toy and motor the
+values the parts rest on.
 `check` fails on any other STL, 3MF, AMF or G-code under hardware/cad_v2/, and it exports V1's frozen parts through
 V1's own build script and compares them with the hashes of what the owner printed
 (hardware/cad/frozen_parts.json), so V2 work cannot move a printed part.
@@ -43,6 +50,8 @@ RENDERS = HERE / "exports" / "renders"
 CONCEPT_STL = HERE / "exports" / "concept-stl"   # the concept's bodies as STL files (`stl`); git ignores the directory
 STL_PREFIX = "CONCEPT_V2_"
 STL_README = "README.txt"
+PRINT_DIR = HERE / "exports" / "print"           # the print set (`print`); git ignores the directory
+PRINT_PREFIX = "V2_"
 # Scratch files (temporary STLs, echo logs, V1's frozen-part exports) go to the repository's tmp/, not the system's
 SCRATCH = ROOT / "tmp" / "cad_v2"
 SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -335,26 +344,158 @@ def concept_parts():
     return parts, ""
 
 
+def print_list():
+    """The print set, as assembly_v2.scad lists it (scene "prints"): ([name, group, count, orientation, supports,
+    what], ...), or (None, why)."""
+    import json
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "prints.echo"
+        ok, text = scad("assembly_v2.scad", out, {"scene": "prints"})
+        found = re.search(r"^ECHO: PRINT = (\[.*\])$", out.read_text() if out.exists() else "", re.M)
+    if not ok or not found:
+        return None, text.strip()[-300:]
+    try:
+        parts = json.loads(found.group(1))
+    except ValueError as error:
+        return None, f"the print list is not readable: {error}"
+    names = [p[0] for p in parts]
+    bad = [n for n in names if not re.fullmatch(r"[a-z0-9_]+", n)] + sorted({n for n in names if names.count(n) > 1})
+    if bad or any(len(p) != 6 or p[1] not in PRINT_GROUPS or not isinstance(p[2], int) or p[2] < 1 for p in parts):
+        return None, "the print list has a name twice, a name that is no file name, an unknown group or a bad count: " + ", ".join(bad)
+    return parts, ""
+
+
+def config_value(name):
+    """A number or a list of numbers assigned in config_v2.scad."""
+    found = re.search(rf"^{name}\s*=\s*([^;]+);", CONFIG.read_text(), re.M)
+    return eval(found.group(1).replace("[", "(").replace("]", ")"), {}) if found else None
+
+
+def stl_read(path):
+    """The triangles of a binary STL: [(a, b, c), ...] with a, b, c (x, y, z) tuples."""
+    import struct
+    data = path.read_bytes()
+    n = struct.unpack_from("<I", data, 80)[0]
+    return [(v[0:3], v[3:6], v[6:9]) for v in (struct.unpack_from("<9f", data, 84 + 50 * i + 12) for i in range(n))]
+
+
+def stl_write(path, tris):
+    import struct
+    out = bytearray(b"Sketch-O-Tron V2 print set".ljust(80, b" ")) + struct.pack("<I", len(tris))
+    for a, b, c in tris:
+        u = [b[k] - a[k] for k in range(3)]
+        w = [c[k] - a[k] for k in range(3)]
+        n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]
+        ln = sum(x * x for x in n) ** 0.5 or 1.0
+        out += struct.pack("<12fH", *(x / ln for x in n), *a, *b, *c, 0)
+    path.write_bytes(bytes(out))
+
+
+def place_on_bed(path):
+    """Moves a part onto the bed: its lowest point to Z = 0, its footprint centred on X = Y = 0. Returns its size."""
+    tris = stl_read(path)
+    lo = [min(p[k] for t in tris for p in t) for k in range(3)]
+    hi = [max(p[k] for t in tris for p in t) for k in range(3)]
+    d = [-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]]
+    stl_write(path, [tuple(tuple(p[k] + d[k] for k in range(3)) for p in t) for t in tris])
+    return [hi[k] - lo[k] for k in range(3)]
+
+
+def overhangs(path, limit, bridge, bed_tol=0.25):
+    """Downward faces of a part lying on the bed (Z = 0) that are steeper than `limit` degrees from the vertical,
+    grouped into connected regions: [(area mm2, flat, span, lo, hi), ...], largest first. `flat`: the region is
+    level (a ceiling); `span` is about how far it reaches from its edge to its edge (4 A / L, A its area and L its
+    boundary), what a bridge over it would have to cross."""
+    import math
+    from collections import defaultdict
+    tris = stl_read(path)
+    # a face at the limit itself prints (a 45 degree chamfer or a teardrop's point); one degree is allowed for
+    # the facets of round shapes
+    cz = -math.sin(math.radians(limit + 1.0))
+    over = []
+    for i, (a, b, c) in enumerate(tris):
+        u = [b[k] - a[k] for k in range(3)]
+        w = [c[k] - a[k] for k in range(3)]
+        n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]
+        ln = math.sqrt(sum(x * x for x in n))
+        if ln < 1e-12 or n[2] / ln >= cz:
+            continue
+        if max(a[2], b[2], c[2]) < bed_tol:       # lies on the bed
+            continue
+        over.append((i, ln / 2, n[2] / ln))
+    key = lambda p: (round(p[0], 3), round(p[1], 3), round(p[2], 3))   # noqa: E731
+    parent = list(range(len(over)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    seen = {}
+    for j, (i, _, _) in enumerate(over):
+        for p in tris[i]:
+            k = key(p)
+            if k in seen:
+                parent[find(j)] = find(seen[k])
+            else:
+                seen[k] = j
+    groups = defaultdict(list)
+    for j in range(len(over)):
+        groups[find(j)].append(j)
+    regions = []
+    for members in groups.values():
+        area = sum(over[j][1] for j in members)
+        level = sum(over[j][1] for j in members if over[j][2] < -0.995)
+        edges = defaultdict(int)
+        for j in members:
+            a, b, c = (key(p) for p in tris[over[j][0]])
+            for e in ((a, b), (b, c), (c, a)):
+                edges[tuple(sorted(e))] += 1
+        boundary = sum(math.dist(e[0], e[1]) for e, k in edges.items() if k == 1)
+        pts = [p for j in members for p in tris[over[j][0]]]
+        lo = [min(p[k] for p in pts) for k in range(3)]
+        hi = [max(p[k] for p in pts) for k in range(3)]
+        regions.append((area, level >= 0.95 * area, 4 * area / boundary if boundary else 0.0, lo, hi))
+    regions.sort(key=lambda r: -r[0])
+    return regions
+
+
+def unsupported(regions, bridge, small=25.0):
+    """The regions a part that is printed without support cannot have: a sloped overhang larger than `small`
+    mm2, or a level one wider than a bridge."""
+    return [r for r in regions if (r[0] > small and not r[1]) or (r[1] and r[2] > bridge)]
+
+
 def check_no_printables():
     """No printable file under hardware/cad_v2/ but the concept's bodies (`stl`): each named as the model's
     list names it, in exports/concept-stl/, beside the README.txt that says what they are."""
     parts, why = concept_parts()
     if parts is None:
         return [("the concept's list of parts", False, why)]
+    prints, why = print_list()
+    if prints is None:
+        return [("the print list", False, why)]
     allowed = {STL_PREFIX + p[0] + ".stl" for p in parts}
-    rows, concept = [], 0
+    printable = {PRINT_PREFIX + p[0] + ".stl" for p in prints}
+    rows, concept, released = [], 0, 0
     for p in sorted(HERE.rglob("*")):
         if p.suffix.lower() not in (".stl", ".3mf", ".amf", ".gcode"):
             continue
         if p.parent == CONCEPT_STL and p.name in allowed:
             concept += 1
             continue
-        rows.append((str(p.relative_to(ROOT)), False, "V2 exports no printable part before the measurements exist (SOT-MECH-011); "
-                     "the concept's bodies are exports/concept-stl/CONCEPT_V2_<part>.stl, written by `build_v2.py stl`"))
+        if p.parent == PRINT_DIR and p.name in printable:
+            released += 1
+            continue
+        rows.append((str(p.relative_to(ROOT)), False, "V2's printable files are the print set exports/print/V2_<part>.stl, written by "
+                     "`build_v2.py print` from the model's print list, and the concept's bodies exports/concept-stl/CONCEPT_V2_<part>.stl "
+                     "(`build_v2.py stl`); no other (SOT-MECH-011)"))
     if concept and not (CONCEPT_STL / STL_README).is_file():
         rows.append((str(CONCEPT_STL.relative_to(ROOT)), False, f"{concept} concept STL files without the {STL_README} that says what they are: run `build_v2.py stl`"))
-    return rows or [("hardware/cad_v2/", True, f"no STL, 3MF, AMF or G-code but {concept} of the concept's {len(parts)} bodies in exports/concept-stl/"
-                     if concept else f"no STL, 3MF, AMF or G-code (the concept lists {len(parts)} bodies for `build_v2.py stl`)")]
+    if released and not (PRINT_DIR / STL_README).is_file():
+        rows.append((str(PRINT_DIR.relative_to(ROOT)), False, f"{released} print files without the {STL_README} that says how to print them: run `build_v2.py print`"))
+    return rows or [("hardware/cad_v2/", True, f"no STL, 3MF, AMF or G-code but {concept} of the concept's {len(parts)} bodies and "
+                     f"{released} of the {len(prints)} files of the print set")]
 
 
 def cmd_check():
@@ -510,12 +651,10 @@ WHAT THESE ARE. The shapes of the V2 concept (hardware/cad_v2/documentation/conc
 body, in millimetres. Every file is drawn where the body sits in the machine: load them together and they make
 the assembled machine (X across, Y from the front edge toward the drawing window, Z up from the toy's face).
 
-WHAT THESE ARE NOT. Parts released for printing. The model rests on assumed values wherever a measurement is
-missing (hardware/cad_v2/documentation/assumptions_v2.md; the first to take are the drawing window, the knob
-positions and the motor's mounting holes). No print orientation, split, support or tolerance has been worked
-out, nothing has been test-printed, and a body of the group "body" may be more than one printed piece. A print
-from these files is a look-and-feel model of the concept; it is not expected to fit the toy or the motors.
-The current, printed design is V1 (hardware/cad/).
+WHAT THESE ARE NOT. The files to print. They are the bodies as they sit in the machine, not turned for the
+bed. The print set is hardware/cad_v2/exports/print/ (`build_v2.py print`, with its own README.txt), gauges
+first: the model rests on assumed values wherever a measurement is missing
+(hardware/cad_v2/documentation/assumptions_v2.md). The current, printed design is V1 (hardware/cad/).
 
 Every file is a closed surface: the command refuses one with a hole. Where two surfaces of a body touch along
 a line the file says so below; OpenSCAD does not export the same triangles on every run, so the counts move a
@@ -589,6 +728,124 @@ def cmd_stl(names=None):
     return ok_all and not (missing and not names)
 
 
+PRINT_GROUPS = {"gauge": "1. Gauges: print and use these first", "part": "2. Parts", "trim": "3. Trim, in silver filament"}
+PRINT_INTRO = """Sketch-O-Tron V2: the print set
+===============================
+
+Written by `python3 hardware/cad_v2/build_v2.py print` (the owner's request of 2026-12-08, REQ-CHAT-20261208-003:
+"let's focus on getting the models into a printable state"). Do not edit these files: change the model
+(hardware/cad_v2/) and run the command again. The directory is not in git. How to print and assemble, the
+settings and the bought parts: hardware/cad_v2/documentation/print_guide_v2.md. Nothing in this set has been
+printed yet: the first print of each part is the test of its file.
+
+PRINTER AND MATERIAL. Bambu Lab X1C, PLA, one colour per print (no AMS): the trim in silver. Every file lies on
+the bed in the orientation it is meant to be printed in: import it as it is (Bambu Studio: do not let it
+re-orient the part). SUPPORTS: "none" means none at all; otherwise tree supports, from the build plate only,
+on the faces named (all of them hidden), and blocked where the entry says so.
+
+GAUGES FIRST. The parts rest on values nobody has measured yet: where the drawing window is, where the knob
+axes are, how far apart the motor's screw holes are, where the screen's lit area is
+(hardware/cad_v2/documentation/assumptions_v2.md). The gauges check them on the real toy, motor and display
+board in about an hour of printing. Report what they show before printing the large parts: a value that is
+off changes the parts, and the command writes them again.
+
+  V2_gauge_toy.stl: lay it on the toy's face so that both knobs come up through its two holes. In each of the
+  ten slots read the number where the edge shows (whole millimetres; say "between 18 and 19" if it is
+  between). EDGE (3): the toy's front edge; WINDOW (3): the drawing window's near edge; W-SIDE (2): the
+  window's side edges; SIDE (2): the toy's sides. Also say whether it dropped over both knobs freely, and
+  whether it lies flat (a collar at a knob's base would hold it up).
+  V2_gauge_motor.stl: put one motor face down on the plate, its boss in the large hole and its body in the
+  corner of the two walls. Do four M3 x 6 screws go into the motor through the four holes? Does the boss go
+  into the large hole? Does the body fit between the walls without forcing? Then push the trimmed pinion onto
+  the motor's shaft, the flat in its bore to the shaft's flat: does it go on by hand and sit without play?
+  An M3 x 4 set screw in its side hole must bear on the flat.
+  V2_gauge_display.stl: press four short M3 inserts (3 mm) into its posts, lay the display board's screen in
+  the pocket and screw the board on with four M3 x 6. With the board running, is the whole lit area of the
+  screen inside the opening, with no dark border showing and no lit edge hidden?
+"""
+
+
+def cmd_print(names=None):
+    """The print set (or the named parts of it) as binary STLs in exports/print/, each turned into its print
+    orientation by the model (scene "print") and moved onto the bed, with the README.txt that lists them.
+    Fails on a part that does not export, is not a closed surface, does not fit the build volume, or has an
+    overhang that needs support when its entry says it is printed without."""
+    prints, why = print_list()
+    if prints is None:
+        print("FAIL the print list:", why)
+        return False
+    bed = config_value("bed_size")
+    margin = config_value("bed_margin")
+    limit = config_value("overhang_max")
+    bridge = config_value("bridge_max")
+    known = [p[0] for p in prints]
+    ok_all = True
+    for n in names or []:
+        if n not in known:
+            print("FAIL unknown print part:", n, "(known:", ", ".join(known), ")")
+            ok_all = False
+    PRINT_DIR.mkdir(parents=True, exist_ok=True)
+    if not names:
+        for old in PRINT_DIR.glob(PRINT_PREFIX + "*.stl"):
+            if old.name[len(PRINT_PREFIX):-4] not in known:
+                old.unlink()
+    notes = {}
+    for name, group, count, orientation, supports, what in prints:
+        if names and name not in names:
+            continue
+        out = PRINT_DIR / f"{PRINT_PREFIX}{name}.stl"
+        out.unlink(missing_ok=True)
+        ok, text = scad("assembly_v2.scad", out, {"scene": "print", "part": name}, ["--export-format=binstl"])
+        if not ok or stl_facts(out) is None:
+            out.unlink(missing_ok=True)
+            print(f"FAIL {name}: {(re.findall(r'(?:ERROR|WARNING):.*', text) or ['no solid was exported'])[0][:300]}")
+            ok_all = False
+            continue
+        size = place_on_bed(out)
+        holes, touching = stl_edges(out)
+        problems = []
+        if holes or touching:
+            problems.append(f"the surface is not a clean closed solid ({holes} open, {touching} touching edges)")
+        room = [bed[k] - 2 * margin for k in range(3)]
+        if any(size[k] > room[k] for k in range(3)):
+            problems.append(f"{size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f} mm does not fit the build volume less its margin "
+                            f"({room[0]:.0f} x {room[1]:.0f} x {room[2]:.0f})")
+        regions = overhangs(out, limit, bridge)
+        bad = unsupported(regions, bridge)
+        if supports == "none" and bad:
+            problems += [f"an overhang that needs support: {r[0]:.0f} mm2 {'level, about ' + format(r[2], '.0f') + ' mm across' if r[1] else 'sloped'} "
+                         f"at Z {r[3][2]:.1f} to {r[4][2]:.1f}, X {r[3][0]:.0f} to {r[4][0]:.0f}, Y {r[3][1]:.0f} to {r[4][1]:.0f}" for r in bad[:4]]
+        supported = sum(r[0] for r in bad)
+        notes[name] = (size, supported)
+        if problems:
+            out.unlink()
+            for pr in problems:
+                print(f"FAIL {name}: {pr}")
+            ok_all = False
+            continue
+        print(f"ok   {out.name}: {size[0]:.1f} x {size[1]:.1f} x {size[2]:.1f} mm, closed, "
+              + ("no support" if not bad else f"supports under {supported / 100:.0f} cm2 of hidden faces"))
+    lines = [PRINT_INTRO]
+    for group, title in PRINT_GROUPS.items():
+        rows = []
+        for name, g, count, orientation, supports, what in prints:
+            path = PRINT_DIR / f"{PRINT_PREFIX}{name}.stl"
+            if g != group or not path.exists():
+                continue
+            facts = stl_facts(path)
+            lo, hi = facts[1], facts[2]
+            rows.append(f"  {path.name}  (print {count})\n      {what}\n      {hi[0] - lo[0]:.1f} x {hi[1] - lo[1]:.1f} x {hi[2] - lo[2]:.1f} mm; "
+                        f"lies {orientation}\n      supports: " + ("none" if supports == "none" else supports))
+        if rows:
+            lines += [title, "-" * len(title), *rows, ""]
+    missing = [p[0] for p in prints if not (PRINT_DIR / f"{PRINT_PREFIX}{p[0]}.stl").exists()]
+    if missing:
+        lines += ["NOT WRITTEN (the last run did not export them or refused them): " + ", ".join(missing), ""]
+    (PRINT_DIR / STL_README).write_text("\n".join(lines) + "\n")
+    print(f"print set: {len(prints) - len(missing)} of {len(prints)} files in {PRINT_DIR.relative_to(ROOT)}/ ({STL_README} lists them)")
+    return ok_all and not (missing and not names)
+
+
 def prefer_dev_openscad():
     """The frozen-part hashes are byte hashes of STLs exported by the OpenSCAD development build
     (2025.11.27); another build exports different bytes and reports every frozen part as changed. Unless
@@ -608,13 +865,13 @@ def prefer_dev_openscad():
 def main():
     global OPENSCAD
     args = sys.argv[1:]
-    if not args or args[0] not in ("check", "views", "renders", "stl", "all"):
+    if not args or args[0] not in ("check", "views", "renders", "stl", "print", "all"):
         sys.exit(__doc__)
     prefer_dev_openscad()
     OPENSCAD = V1B.find_openscad()
     print("OpenSCAD:", " ".join(OPENSCAD))
     steps = {"check": [cmd_check], "views": [cmd_views], "renders": [lambda: cmd_renders(args[1:])],
-             "stl": [lambda: cmd_stl(args[1:])], "all": [cmd_check, cmd_views, cmd_renders]}[args[0]]
+             "stl": [lambda: cmd_stl(args[1:])], "print": [lambda: cmd_print(args[1:])], "all": [cmd_check, cmd_views, cmd_renders]}[args[0]]
     ok = True
     for s in steps:
         ok = s() and ok

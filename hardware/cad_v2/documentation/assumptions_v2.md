@@ -9,9 +9,13 @@ measurement of `measurements_required.md` that replaces it.
 assumes a motor: the motor drawn is the one the owner measured, unmodified. What A-06 still
 assumes is listed there. A-13's masses are raised for the heavier motors.
 
-**Rule.** An assumed value carries the tag `[A]` in `config_v2.scad`. Nothing is printed to fit
-an `[A]` value. When the measurement arrives, the value changes, the tag becomes `[V]`, and
-`python3 hardware/cad_v2/build_v2.py check` shows what no longer fits.
+**Rule.** An assumed value carries the tag `[A]` in `config_v2.scad`. Since 2026-12-09 the
+parts are printable (the owner's decision, REQ-CHAT-20261208-003: gauges first): the gauges of
+`print_guide_v2.md` check the window, the knob axes, the toy's sides, the motor's holes and
+boss and the display opening on the real parts before the large parts are printed. When a
+measurement or a gauge's reading arrives, the value changes, the tag becomes `[V]`, and
+`python3 hardware/cad_v2/build_v2.py check` shows what no longer fits; `print` writes the
+parts again.
 
 ## Assumptions
 
@@ -27,7 +31,7 @@ an `[A]` value. When the measurement arrives, the value changes, the tag becomes
 | A-09 | A card stands 2.5 mm past the board's edge | M-E3 | The card's recess and the slot in its end wall | The card cannot be gripped, or stands too far into the recess |
 | A-10 | The switch's collar is 16 mm, its button stands 3 mm out; the jack's nut is 14 mm across flats; the adapter's plug is 10 mm thick | M-F1, M-F2 | The coves' height and depth | A larger collar does not fit a cove 18 mm high |
 | A-11 | Typical module sizes: A4988 20.3 × 15.3 × 15, MCP23017 26 × 17 × 9, LM2596 43.2 × 21 × 14 mm | M-F3 | The belly hatch's layout | A larger module: the layout changes; the hatch is 110 × 34 mm |
-| A-12 | The printer's bed is at least 256 mm wide | M-H1 | The 250 mm body in one piece | A smaller bed: the chassis, dash and hood are split |
+| A-12 | The printer's bed is at least 256 mm wide. **Confirmed by the owner, 2026-12-08: a Bambu X1C, 256 × 256 × 256 mm** (REQ-CHAT-20261208-003; `bed_size`) | M-H1 | The 250 mm body in one piece | A smaller bed: the chassis, dash and hood are split |
 | A-13 | The toy weighs 0.5 kg, the machine 1.15 kg (with two motors of 0.28 kg each, a usual weight for their size; not weighed); centres of gravity estimated; the kickstand opens 55° | M-A11, M-G1, M-G2 | The kickstand's angle, the balance and the loads on the foot and on the stop | Another angle wanted: the panel's length or the stop rib's slope changes. A heavier toy moves the balance rearward and raises the load on the stop |
 
 A-05 is not used.

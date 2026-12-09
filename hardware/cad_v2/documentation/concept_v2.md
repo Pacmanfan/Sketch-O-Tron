@@ -9,14 +9,14 @@ V2 machine drawn as one model (`assembly_v2.scad`), with pictures (`exports/rend
 `config_v2.scad` and listed in `assumptions_v2.md`. The owner asked for this on 2026-12-07
 ("Use the measurements from before. make assumptions, make this happen").
 
-**What this is not.** A design to print. Since 2026-12-08 the concept's bodies exist as STL
-files, because the owner asked for them (`build_v2.py stl`, `exports/concept-stl/`, each
-named `CONCEPT_V2_*`): they are these shapes on these assumed values, with no print
-orientation, split or tolerance worked out, and a print from them is a model of the concept,
-not a part that is expected to fit. `build_v2.py check` fails if any other printable file
-appears. Nothing here is physically verified. Parts of the
-brief that this concept does not meet, and details not modelled, are listed in sections 12
-and 13.
+**The print set (2026-12-09).** The owner asked to get the models "into a printable state"
+and chose gauges first (REQ-CHAT-20261208-003). The parts now carry their fastenings and print
+features, and `build_v2.py print` writes them turned for the bed into `exports/print/`, with
+three gauges to print first that check the assumed values on the real toy, motor and display
+board: `print_guide_v2.md`. The concept STL files of 2026-12-08 (`build_v2.py stl`,
+`exports/concept-stl/CONCEPT_V2_*`) remain the shapes as they sit in the machine. Nothing here
+is physically verified; nothing has been printed. Parts of the brief that this concept does
+not meet, and details not modelled, are listed in sections 12 and 13.
 
 **V1 is untouched.** No printed part is changed or invalidated by this work.
 
@@ -96,17 +96,21 @@ the bottom plate (section 7). Both end at Z = −22.95, and the machine stands o
 |---|---|---|
 | Chassis | ivory | Everything below the beltline: console tub with the two motor pods under it, the wall the toy stands against, bottom plate with locating ribs, side walls beside the toy, the plate's tongue to Y = 95 with the sill (two cheeks, a rear wall, the centre knuckle and the stop rib), the side coves, the card's recess |
 | Dash | turquoise | Fixed top of the console, forward of Y = −8: display opening, front halves of the gear housings, the ledge the hood's front edge lies on |
-| Hood | turquoise | The removable upper clamp section, Y = −8 to 43.5: rear halves of the gear housings with the hubcap openings, four lugs, the felt's beam and the rear lip |
-| Knob gear, 2 | orange gear, cream cap | 49 teeth, module 1, spur, 7 mm wide; V1's press-fit socket (six fingers, 0.25 mm clearance) under a domed cap with a dot |
-| Pinion, 2 | yellow | 37 teeth, 8 mm wide, on the motor shaft, with a hub down to the motor |
-| Motor cartridge, 2 | grey | Plate on the motor's face, a front wall and a wall toward the middle, the pan that closes the pod |
-| Belly hatch | ivory | Carries the electronics |
-| Kickstand | turquoise, dark foot | A solid panel with a rubber sleeve on its foot edge |
-| Trim | chrome | Beltline bead, hubcap rings, display frame, name badge |
+| Hood | turquoise | The removable upper clamp section, Y = −8 to 43.5: rear halves of the gear housings with the hubcap openings, four lugs (the rear two take a thumb screw's insert), the felt's beam, the badge's seat and the rear lip |
+| Knob gear, 2 | orange gear, cream cap | 49 teeth, module 1, spur, 7 mm wide; V1's press-fit socket (six fingers, 0.25 mm clearance) under a domed cap with a dot; one printed piece |
+| Pinion, 2 | yellow | 37 teeth, 8 mm wide, with a Ø 18 hub down to the motor; the bore is a press fit, keyed to the shaft's flat where the flat is, with an M3 set screw on the flat just under the teeth |
+| Motor cartridge, 2 | grey | One printed piece: the plate on the motor's face, a front wall and a wall toward the middle, the pan that closes the pod with four ears, a countersunk screw in each into an insert in the pod |
+| Belly hatch | ivory | Carries the electronics (on foam tape); two ears at its ends, a countersunk screw in each into an insert in a boss on the console's floor |
+| Kickstand | turquoise, dark foot | A solid panel with a rubber sleeve on its foot edge; the edges of its top face are a 45° bevel (it is printed on that face) |
+| Trim | chrome | Beltline bead (two strips in a seat along the seam), hubcap rings, display frame and name badge (in seats) |
+
+The dash is held by two countersunk screws through the hood ledge into posts on the console's
+floor (under the hood, so hidden) and by two pairs of magnets at the nose; the display board
+is screwed to four posts under the dash (short inserts).
 
 Bought parts drawn for reference: the toy, the display board, the two owned motors, the power
 button, a USB panel socket with its internal cable, the barrel jack, two A4988, the MCP23017,
-the LM2596, two quarter-turn fasteners, one Ø 4 steel pin, eight magnets, a felt strip.
+the LM2596, two M3 knurled thumb screws, one Ø 4 steel pin, twelve magnets, a felt strip.
 
 ## 4. Clamping the toy
 
@@ -251,33 +255,37 @@ open.
 
 | To reach | Do |
 |---|---|
-| The toy | Two quarter turns, lift the hood, lift the toy |
+| The toy | Two thumb screws, lift the hood, lift the toy |
 | A motor or pinion | Four screws under its pod, pull the cartridge down, unplug its lead |
-| The electronics | Swing the kickstand open, then the belly hatch |
-| The display board, the cables | The dash (after the hood) |
+| The electronics | Swing the kickstand open, then two screws and the belly hatch |
+| The display board, the cables | The dash (after the hood): two screws under the hood's front edge, lift it off its nose magnets |
 | The card | The recess in the chin |
 
 ## 9. Assembly order (concept)
 
-1. Chassis: press the four body magnets in; hold the kickstand panel between the cheeks and
-   push the pin through; fit the jack, the button and the USB socket in the coves.
-2. Hatch with the modules, wired; lay the USB and 12 V cables in their clips.
-3. Dash: fit the display board, plug in the right-angle USB plug and the bus; close the dash on
-   the chassis.
+0. Heat-set inserts into the chassis (pods, hatch bosses, dash posts), the dash (display posts)
+   and the hood (rear lugs); glue the beltline strips into the chassis's seat, the badge into
+   the hood's, the display frame into the dash's, the rings onto the housings
+   (`print_guide_v2.md`).
+1. Chassis: press the magnets in (kickstand, nose); hold the kickstand panel between the
+   cheeks and push the pin through; fit the jack, the button and the USB socket in the coves.
+2. Hatch with the modules, wired, screwed on; lay the USB and 12 V cables in their clips.
+3. Dash: screw the display board to its posts, plug in the right-angle USB plug and the bus;
+   set the dash on the chassis (the nose magnets hold it) and drive its two screws.
 4. Motor cartridges from below, with their pinions; plug in their leads.
 5. Press the knob gears on the toy's knobs; lower the toy into the nest.
-6. Hood on, two quarter turns.
+6. Hood on, two thumb screws.
 
 Disassembly is the reverse; steps 5 and 6 alone free the toy.
 
 ## 10. Hardware (concept, not a bill of materials)
 
-The 2 owned motors; 8 M3 screws for them; 8 screws for the two pans; 2 quarter-turn fasteners
-with their receptacles; 1 steel pin Ø 4 × 168 and what holds it in (not modelled); 4 magnets
-Ø 8 × 2 and 4 magnets Ø 6 × 2; a rubber sleeve or strip for the foot edge; screws for the
-dash, the hatch and the modules (positions not modelled); one felt strip; 4 stick-on feet and
-2 dome feet; a right-angle micro-USB plug with a panel-socket extension; the existing switch,
-jack and modules.
+The bought parts of the print set, with counts, are listed in `print_guide_v2.md`, section 5:
+the 2 owned motors; M3 heat-set inserts (12 long, 6 short); M3 screws (8 cap, 12 countersunk,
+4 pan head), 2 set screws and 2 knurled thumb screws; 1 steel pin Ø 4 × 168 and what holds it
+in (not modelled); 8 magnets Ø 8 × 2 and 4 magnets Ø 6 × 2; a rubber sleeve or strip for the
+foot edge; one felt strip; 4 stick-on feet and 2 dome feet; a right-angle micro-USB plug with
+a panel-socket extension; the existing switch, jack and modules (on foam tape).
 
 ## 11. What the check verifies
 
@@ -323,8 +331,9 @@ nothing about the real toy, the real motors or a printed part.
    beltline, or a card extension.
 6. **The internal USB cable** is reached through the hatch only in part; changing it means
    taking the dash off. The outside cable plugs in from the left without opening anything.
-7. **One exposed fastener head on each side** (the quarter-turn locks). The brief asks for
-   locks "visually integrated into the side styling"; they are drawn as chrome discs.
+7. **One exposed fastener head on each side** (the hood's knurled thumb screws, which
+   replaced the quarter-turn locks so that the hood is held by bought parts). The brief asks
+   for locks "visually integrated into the side styling"; they are drawn as chrome discs.
 8. **The stowed kickstand covers the electronics hatch.** The brief asks that the stand
    obstruct no service panel. Open, it does not; stowed, it has to be swung open first.
 9. **Only the owned motor's carrier is drawn.** The brief asks for mounts that take either
@@ -335,13 +344,12 @@ owner's decision; so is its assumed shortened shaft.
 
 ## 13. Not modelled yet
 
-Screws and bosses that join dash and chassis; how the display board is held in the dash; the
-modules' standoffs and the hatch's screws; the quarter-turn receptacles; the slotted holes in
-the pans' tabs; what keeps the hinge pin from sliding out; how the rubber sleeve and the
-magnets are fixed; a NEMA 14 carrier; ribs inside the shells; the hollowing of the solid side
-walls beside the toy; strain relief at the jack. Print orientation, supports and shrinkage are
-not examined: whether each part prints without supports is not known. No strength
-calculation beyond the estimate in section 7.
+The modules' standoffs (they go on foam tape); what keeps the hinge pin from sliding out; how
+the rubber sleeve and the magnets are fixed (glue); a NEMA 14 carrier; ribs inside the shells;
+the hollowing of the solid side walls beside the toy; strain relief at the jack; the cable
+clips. Print orientations and supports are worked out and checked by `build_v2.py print`
+(`print_guide_v2.md`); shrinkage and the fits on the X1C are not known until the gauges and
+the first parts are printed. No strength calculation beyond the estimate in section 7.
 
 ## 14. Pictures
 

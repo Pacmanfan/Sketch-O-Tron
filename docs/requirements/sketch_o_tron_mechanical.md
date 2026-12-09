@@ -338,7 +338,7 @@ remains the frozen, printed body.
 in the owner's colours (`exports/previews/r3_*.png`); `build.py check`
 passes with it in the model (the printed parts unchanged).
 
-## SOT-MECH-011 — V2 redesign: audit first, a separate revision, assumptions stated and nothing printed from them
+## SOT-MECH-011 — V2 redesign: audit first, a separate revision, assumptions stated, gauges before the parts
 
 The V2 redesign of `docs/PHYSICAL_DESIGN_SPEC_V2.md` (REQ-CHAT-20261205-023)
 asks for a 1950s atomic-age body with a slimmer front fascia, a perimeter
@@ -363,9 +363,11 @@ developed as follows:
 * **Measurements before anything is printed.** A V2 decision that rests on a
   dimension or a force not yet measured is not final. The measurements, each
   with where and how to take it, are listed in
-  `hardware/cad_v2/documentation/measurements_required.md`. V2 releases no
-  part for printing while a value it rests on is assumed or a placeholder.
-  The concept STL files of the next bullet but one are not such a release.
+  `hardware/cad_v2/documentation/measurements_required.md`. Until 2026-12-09
+  V2 released no part for printing while a value it rests on was assumed or
+  a placeholder; the owner's decision recorded under "The print set" below
+  replaces that rule with gauges that check those values before the parts
+  are printed.
 * **A concept on stated assumptions** (amended 2026-12-07,
   REQ-CHAT-20261207-002: the owner asked for the complete machine with
   renderings, "Use the measurements from before. make assumptions"). The
@@ -392,10 +394,33 @@ developed as follows:
   says so and lists each file with its size. The directory is generated
   and is not in git. Whether one of them is printed is the owner's
   decision; a print from them is a model of the concept and is not
-  expected to fit the toy or the motors. Everything else stays forbidden:
-  `check` fails on any other STL, 3MF, AMF or G-code under
-  `hardware/cad_v2/`, on a file in that directory that the model does not
-  list, and on concept files without their `README.txt`.
+  expected to fit the toy or the motors. `check` fails on any other STL,
+  3MF, AMF or G-code under `hardware/cad_v2/` but the print set of the next
+  bullet, on a file in either directory that the model does not list, and on
+  either set without its `README.txt`.
+* **The print set, gauges first** (amended 2026-12-09, REQ-CHAT-20261208-003:
+  "let's focus on getting the models into a printable state"; the owner's
+  answers of 2026-12-08: a Bambu X1C, 256 × 256 × 256 mm; PLA; "gauges
+  first"; the large shells keep their styling and are printed the right way
+  up with tree supports from the build plate on hidden faces only; no AMS, so
+  the silver trim is printed separately and glued on). `build_v2.py print`
+  writes every printable part into `hardware/cad_v2/exports/print/`
+  (generated, not in git) as `V2_<part>.stl`, already turned the way it goes
+  on the bed and standing on Z = 0, with a `README.txt` that gives each
+  file's size, count, orientation and supports and says to print and use the
+  gauges first. The list is `PRINT` in `assembly_v2.scad`; each file is the
+  concept model's own part, so what is printed is what the interference
+  checks examined. For every file the command checks a clean closed surface,
+  the bed less a 2 mm margin, and no overhang steeper than 45° from the
+  vertical or flat span wider than 30 mm except on the faces its list entry
+  gives supports to. Small gauges come first: one that drops over the
+  toy's knobs and reads the toy's edges and the drawing window from the knob
+  axes, one that checks the motor's hole square and boss and the pinion's
+  fit on the shaft, and one cut out of the dash round the display that
+  checks the opening over the screen. Their readings replace the assumed
+  values in `config_v2.scad` before the large parts are printed. Nothing in
+  the set has been printed yet; `documentation/print_guide_v2.md` describes
+  the set, the settings, the bought parts and what touches supports.
 * **The concept's parts do not collide.** `build_v2.py check` builds every
   scene of the concept model (`assembly_v2.scad`) and intersects its parts
   group by group: nothing over the drawing window; the toy, its knobs and

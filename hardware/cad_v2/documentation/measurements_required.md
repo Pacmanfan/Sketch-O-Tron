@@ -1,8 +1,9 @@
 # V2: measurements and physical tests required
 
 SOT-MECH-011. The brief says: "Do not guess missing measurements. Mark them as measurements
-required and identify how they should be obtained." V2 prints nothing that rests on any of
-these until it is measured. The ids (M-A1 …) are used in `audit_v1_baseline.md`,
+required and identify how they should be obtained." Until 2026-12-09 V2 printed nothing that
+rests on any of these; since then the owner's decision is gauges first (status of 2026-12-09
+below): the gauges check the first of them before the parts are printed. The ids (M-A1 …) are used in `audit_v1_baseline.md`,
 `layout_options.md`, `motor_comparison.md` and `assumptions_v2.md`.
 
 **Status, 2026-12-07.** None of these has been reported yet. By the owner's instruction the
@@ -14,6 +15,17 @@ three to take first: the knob torque (M-B1 to M-B4), the window (M-A5), the knob
 The knob torque (M-B) therefore no longer decides which motor: it gives the margin of a motor
 that already draws. The first to take are now the window (M-A5), the knob axes (M-A6) and the
 owned motor's mounting holes (M-C5: the model uses the NEMA 17 pitch, never measured).
+
+**Status, 2026-12-09.** The owner chose to make the parts printable now and to check the
+assumed values with gauges first (REQ-CHAT-20261208-003). Three gauges in the print set
+(`print_guide_v2.md`, section 1) take the first measurements without a caliper:
+`V2_gauge_toy.stl` reads M-A6 (EDGE: the front edge from the knob axes), M-A5 (WINDOW and
+W-SIDE: the window's near and side edges), M-A1 (SIDE: the toy's sides) and shows M-A7 (does it
+drop over the knobs and lie flat); `V2_gauge_motor.stl` checks M-C5 (the hole square: four M3
+screws start) and M-C6 (the boss) and the pinion's fit on the shaft's flat;
+`V2_gauge_display.stl` checks the opening over the screen (A-08, part of M-E4). A gauge's
+reading is reported like any other value (below); where it says only "fits" or "does not
+fit", that is reported as such and the value stays [A] until measured.
 
 **How to report a value.** Give the number, the tool, how many readings and the date. It goes
 into `hardware/cad_v2/config_v2.scad` with the tag [V]. Where V1 holds the same value

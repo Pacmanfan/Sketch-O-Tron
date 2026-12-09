@@ -1,4 +1,4 @@
-# Sketch-O-Tron V2 — mechanical redesign (concept model)
+# Sketch-O-Tron V2 — mechanical redesign (concept model and print set)
 
 The V2 redesign the owner specified in `docs/PHYSICAL_DESIGN_SPEC_V2.md`:
 
@@ -11,15 +11,18 @@ The V2 redesign the owner specified in `docs/PHYSICAL_DESIGN_SPEC_V2.md`:
 
 Requirement **SOT-MECH-011**; requests REQ-CHAT-20261205-023 (audit, measurement list, layout
 study), REQ-CHAT-20261207-002 (concept model and pictures), REQ-CHAT-20261208-001 (the
-concept redrawn on the owned motors, with a heavier kickstand) and REQ-CHAT-20261208-002 (the
-concept's bodies as STL files).
+concept redrawn on the owned motors, with a heavier kickstand), REQ-CHAT-20261208-002 (the
+concept's bodies as STL files) and REQ-CHAT-20261208-003 (the parts made printable, gauges
+first).
 
 **Status: Milestone 1 (audit) done. A complete concept model exists, drawn partly on assumed
-values. Nothing is released for printing.** On 2026-12-07 the owner asked for the whole machine with
-renderings and allowed assumptions for the missing measurements. The model is a concept to
-look at and to decide on: every assumed value is tagged `[A]` and listed in
-`documentation/assumptions_v2.md` with the measurement that replaces it. No part is released
-for printing while the model rests on an assumed or placeholder value.
+values, and every part of it is printable: gauges first.** On 2026-12-07 the owner asked for
+the whole machine with renderings and allowed assumptions for the missing measurements: every
+assumed value is tagged `[A]` and listed in `documentation/assumptions_v2.md` with the
+measurement that replaces it. On 2026-12-08 the owner asked to get the models "into a
+printable state" and chose gauges first: three small gauges check the assumed values on the
+real toy, motor and display board, and their readings go into `config_v2.scad` before the
+large parts are printed. See "Print set" below. Nothing has been printed yet.
 
 **2026-12-08: the concept's bodies as STL files**, by the owner's request ("export all the
 models as stl into a new directory"). `python3 hardware/cad_v2/build_v2.py stl` writes 31
@@ -40,6 +43,7 @@ chassis. `documentation/concept_v2.md`, section 0, lists what changed.
 
 | Document | What it holds |
 |---|---|
+| `documentation/print_guide_v2.md` | **Printing:** the gauges and how to read them, settings, every part's orientation and supports, the trim, the bought parts |
 | `documentation/concept_v2.md` | **The concept:** the body, the parts, the clamp, motors and gears, connectors, kickstand, service, what the check verifies, where it departs from the brief, what is not modelled |
 | `documentation/assumptions_v2.md` | Every assumed value, the measurement that replaces it and what changes if it is wrong |
 | `documentation/audit_v1_baseline.md` | **The audit** (brief section 2): inventory, layout, gear ratio, interfaces, known problems, where the CAD, docs, firmware and prototype disagree, what works, what V2 must fix |
@@ -54,7 +58,10 @@ chassis. `documentation/concept_v2.md`, section 0, lists what changed.
 python3 hardware/cad_v2/build_v2.py check   # tags, values mirrored from V1, firmware values, calculations,
                                             # reference renders, the concept model's scenes and its
                                             # interference checks, no printable file but the concept's
-                                            # STL files, V1 frozen parts unchanged
+                                            # STL files and the print set, V1 frozen parts unchanged
+python3 hardware/cad_v2/build_v2.py print   # exports/print/V2_*.stl and README.txt: the print set, turned for
+                                            # the bed and checked (closed, fits the X1C, overhangs)
+python3 hardware/cad_v2/build_v2.py print gauge_toy pinion     # only these
 python3 hardware/cad_v2/build_v2.py views   # exports/previews/v2_*.png (the layout study)
 python3 hardware/cad_v2/build_v2.py renders # exports/renders/v2_*.png (the concept model, 21 pictures)
 python3 hardware/cad_v2/build_v2.py renders v2_front v2_left   # only these
@@ -94,18 +101,38 @@ of 2026-12-08). The directory is generated, about 32 MB, and git ignores it, lik
   (`lib/parts_v2.scad`, `P()`): the printed carrier apart from the motor in it.
 * `README.txt` in the directory is written by the same command: what the files are and are
   not, and each file's size, triangle count and place.
-* Every file is a closed surface; the command refuses one with a hole. In some bodies (the
-  chassis, the dash, the knob gears, the whole machine) surfaces touch along a line, which a
-  slicer may report as non-manifold edges.
-* A body is not always one printed piece: a motor carrier's file holds the carrier and the
-  pan that closes its pod; a knob gear's file holds gear ring, hubcap and dot.
+* Every file is a closed surface; the command refuses one with a hole. It does not look for
+  surfaces that touch along a line; the print set's command does (below).
+* A body is not always one printed piece: a knob gear's file holds gear ring, hubcap and dot
+  in their colours.
 * Not exported: the seam line between hood and dash and the picture on the screen, which
   exist for the renders only.
 
-**These are not parts released for printing.** They rest on the assumed values of
-`documentation/assumptions_v2.md`; no print orientation, split, support or tolerance has
-been worked out and nothing has been test-printed. A print from them shows the concept's
-shape and size; it is not expected to fit the toy or the motors.
+**These are not the files to print.** They are the bodies as they sit in the machine. To
+print, use the print set.
+
+## Print set
+
+`python3 hardware/cad_v2/build_v2.py print` writes `exports/print/` (the owner's request of
+2026-12-08, REQ-CHAT-20261208-003; generated, git ignores it): one `V2_<part>.stl` per part,
+turned the way it goes on the bed of the owner's Bambu X1C and standing on Z = 0, and a
+`README.txt` with each file's size, count, orientation and supports. The list is `PRINT` in
+`assembly_v2.scad`; scene `"print"` draws each part from the same modules as the concept
+model, so the interference checks examine what is printed.
+
+| Group | Files, each `V2_<name>.stl` |
+|---|---|
+| Gauges, print and use first (3) | `gauge_toy`, `gauge_motor`, `gauge_display` |
+| Parts (9 files, 11 prints) | `chassis`, `dash`, `hood`, `knob_gear` (×2), `pinion` (×2), `motor_cartridge_right`, `motor_cartridge_left`, `kickstand`, `belly_hatch` |
+| Trim, in silver (5 files, 6 prints) | `screen_bezel`, `bezel_ring` (×2), `badge`, `belt_trim_right`, `belt_trim_left` |
+
+For every file the command checks that the surface is closed with no edges where surfaces
+touch, that it fits the bed (256 mm less a 2 mm margin), and that it has no overhang steeper
+than 45° from the vertical and no flat span wider than 30 mm, unless its entry gives that face
+supports. The three shells (chassis, dash, hood) print the right way up on tree supports from
+the build plate under hidden faces only; every other part prints without supports.
+`documentation/print_guide_v2.md` describes the gauges, settings, orientations, the trim and
+the bought parts. Nothing has been printed yet.
 
 ## Layout
 
@@ -117,14 +144,18 @@ config_v2.scad       every V2 parameter, tagged [V] verified, [R] reference, [P]
 assembly_v2.scad     the concept model: scenes "assembled", "display", "open", "nest",
                      "exploded", "internals", "section", and "check" (the interference checks)
 lib/skin_v2.scad     the body's one surface and its split along the beltline
-lib/parts_v2.scad    every part of the concept, and the bought parts drawn for reference
+lib/parts_v2.scad    every part of the concept with its fastenings and print features, and the bought
+                     parts drawn for reference
+lib/gauges_v2.scad   the gauges printed before the parts (toy, motor, display)
 main_v2.scad         the layout study's views: "reference", "motor_options", "cyd_sides"
 lib/reference_v2.scad  reference geometry: toy, knobs, window boundary, clamping band, motor
                        envelopes, gear outlines, CYD with its USB and microSD
 lib/report_v2.scad   the calculations behind documentation/gear_calculations.md
-build_v2.py          check / views / renders
+build_v2.py          check / views / renders / stl / print
 exports/previews/    v2_reference_top.png, v2_motor_options.png, v2_reference_iso.png
 exports/renders/     the concept model's pictures (listed in documentation/concept_v2.md)
+exports/concept-stl/ the concept's bodies as they sit in the machine (generated, not in git)
+exports/print/       the print set (generated, not in git)
 ```
 
 ## Coordinates
@@ -142,14 +173,16 @@ The kickstand tilts the machine, and these coordinates move with it.
 * A missing measurement is never passed off as known. In the layout study a [P] value draws
   magenta and is listed for measurement. In the concept model a missing value is an [A]
   value: stated, listed in `documentation/assumptions_v2.md`, and replaced by its measurement.
-* No part is released for printing before the measurements. The only printable files here are
-  the concept's bodies in `exports/concept-stl/`, named `CONCEPT_V2_*` and described in the
-  `README.txt` beside them; `check` fails on any other STL, 3MF, AMF or G-code, on a file there
-  that the model does not list, and on concept files without that `README.txt`.
+* Gauges before parts. The parts are printable, but they rest on assumed values; the gauges
+  check those on the real toy, motor and display board first. The only printable files here
+  are the concept's bodies (`exports/concept-stl/CONCEPT_V2_*`) and the print set
+  (`exports/print/V2_*`), each beside its `README.txt`; `check` fails on any other STL, 3MF,
+  AMF or G-code, on a file in either directory that the model does not list, and on either set
+  without its `README.txt`.
 * The concept model's parts must not collide: `check` intersects them group by group
   (`documentation/concept_v2.md`, section 11). That is a statement about the model, not about
   the real toy or a printed part.
 * Visible printed parts are smooth: rounded edges, no 90° corners, no windows or slots in
-  visible walls, round cap tops. They are to print without supports; the concept has not been
-  examined for that yet.
+  visible walls, round cap tops. Supports touch hidden faces only (`build_v2.py print` checks
+  every overhang); the side coves' ceilings print without them.
 * Every change that alters a printed part says which parts must be reprinted.

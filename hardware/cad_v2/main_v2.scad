@@ -1,7 +1,7 @@
 // Sketch-O-Tron V2 mechanical redesign — entry point. CONCEPT SKELETON (SOT-MECH-011).
 //
-// Views of the reference geometry and the layout study. There are NO printable parts in V2 yet:
-// build_v2.py check fails if an STL appears under hardware/cad_v2/. Set `view`:
+// Views of the reference geometry and the layout study; nothing here is printed (the print set comes from
+// assembly_v2.scad, scene "print": build_v2.py print). Set `view`:
 //   "reference"      the toy, its knobs, the drawing window (PLACEHOLDER, magenta), the clamping band the
 //                    brief allows (green) and the largest knob gear the placeholder window leaves (magenta rings)
 //   "motor_options"  left knob: a NEMA 14 frame at its smallest centre distance with the 30 : 49 pair that

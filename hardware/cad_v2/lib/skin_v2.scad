@@ -1,4 +1,4 @@
-// Sketch-O-Tron V2 — the body's outer surface (SOT-MECH-011, concept model). NOTHING HERE IS A PRINTABLE PART.
+// Sketch-O-Tron V2 — the body's outer surface (SOT-MECH-011, concept model): the shells are cut from it.
 //
 // The body is one smooth closed surface, "the pebble": a plan outline (straight sides, round front corners,
 // a bowed front), a top surface and a bottom surface that both roll over to the outline. The outline is the
@@ -7,8 +7,9 @@
 // they always meet. Every dimension comes from config_v2.scad.
 //
 //   pebble(g)   the solid inside the surface moved inward by g (g < 0: outward). pebble(0) is the outside,
-//               pebble(wall) the cavity, pebble(-0.7) what the beltline trim is cut from
-//   above_belt(), below_belt()   the two sides of the beltline surface Z = belt(Y)
+//               pebble(wall) the cavity
+//   above_belt(), below_belt()   the two sides of the seam: the beltline surface Z = belt(Y), raised by
+//               seam_dz (the beltline bead is swept along the contour in lib/parts_v2.scad)
 include <../config_v2.scad>
 
 function lerp(a, b, t) = a + (b - a) * t;
@@ -93,6 +94,9 @@ module pebble(g = 0) {
 // 2D shapes in the (Y, Z) plane become solids along X
 module yz_extrude(h = 320) rotate([90, 0, 90]) linear_extrude(height = h, center = true, convexity = 6) children();
 function _belt_pts(dz) = [for (i = [0 : 80]) let(y = -110 + i * 2.5) [y, belt(y) + dz]];
-module above_belt() yz_extrude() polygon(concat(_belt_pts(0), [[90, 120], [-110, 120]]));
-module below_belt() yz_extrude() polygon(concat(_belt_pts(0), [[90, -60], [-110, -60]]));
-module belt_band(half) yz_extrude() polygon(concat(_belt_pts(-half), [for (i = [80 : -1 : 0]) let(y = -110 + i * 2.5) [y, belt(y) + half]]));
+// The seam between the upper and the lower parts lies seam_dz above the pebble's equator: the equator's ring of
+// vertices is the beltline itself, and where the beltline is straight its edges lie in a cut made exactly
+// there, which leaves the parts without a clean closed surface (REQ-CHAT-20261208-003).
+seam_dz = 0.05;     // [C]
+module above_belt() yz_extrude() polygon(concat(_belt_pts(seam_dz), [[90, 120], [-110, 120]]));
+module below_belt() yz_extrude() polygon(concat(_belt_pts(seam_dz), [[90, -60], [-110, -60]]));
