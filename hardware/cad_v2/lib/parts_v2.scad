@@ -72,6 +72,8 @@ module gear2d_v2(m, z) union() { gear2d(m, z, gear_pressure, gear_backlash); cir
 // a hole whose axis lies level when printed: round, with a 45 degree point toward `up` (2D, degrees) so that
 // its top prints without support
 module teardrop_2d(d, up = 90) hull() { circle(d = d); rotate(up) polygon([[0, -d / 2 * 0.7071], [d / 2 * 1.4142, 0], [0, d / 2 * 0.7071]]); }
+// children drawn along +Z, turned so that +Z points along the unit vector v and moved to p
+module along(p, v) translate(p) rotate([0, acos(v[2]), atan2(v[1], v[0])]) children();
 // the hole of an M3 countersunk (flat head) screw entering from z = 0 upward: head cone and shank
 module m3_countersunk(len = 20) { translate([0, 0, -0.01]) cylinder(d1 = 6.4, d2 = m3_clear_d, h = 1.5, $fn = 32); cylinder(d = m3_clear_d, h = len, $fn = 24); }
 // a ball whose upper half ends in a 45 degree cone: hulled, it rounds the edges of a panel that is printed
@@ -109,9 +111,9 @@ module gear_pockets() for (s = [-1, 1]) {
 }
 
 // ------------------------------------------------------------------------------------------- hood
-// Lifts straight off. Two lugs at the rear drop into the side walls and are held by the quarter-turn
-// fasteners, in line with the felt strip; two lugs at the front only locate it; its front edge lies on a
-// ledge of the dash.
+// Lifts straight off. Two lugs at the rear drop into the side walls and are held by the two thumb screws,
+// in line with the felt strip; two lugs at the front only locate it; its front edge lies on a ledge of the
+// dash.
 function lug_x() = toy_side + nest_clr_side + 2.4;      // inner face of the lugs in the side walls
 module lug(s, y, d, grow = 0) translate([s * (lug_x() + d[0] / 2), y, belt_z - d[2] / 2 - grow / 2 + 0.5])
     cube([d[0] + 2 * grow, d[1] + 2.5 * grow, d[2] + 1 + grow], center = true);
@@ -153,11 +155,40 @@ module badge_back_2d(grow = 0) offset(r = 1.4 + grow, $fn = 24) badge_text_2d();
 module badge_shape() { linear_extrude(0.8) badge_back_2d(); translate([0, 0, 0.8 - 0.01]) linear_extrude(0.81) offset(delta = 0.02) badge_text_2d(); }
 module badge() P(c_chrome) translate([0, 0, crest_z - trim_seat]) badge_shape();
 module badge_seat() translate([0, 0, crest_z - trim_seat]) linear_extrude(5) badge_back_2d(0.15);
-// the hood's two M3 knurled thumb screws (bought), one in each side wall: head in its spot face, shank into
-// the insert in the lug
-module hood_locks() P(c_chrome) for (s = [-1, 1]) translate([s * body_half_w, lock_y, lock_z]) rotate([0, s * 90, 0]) {
-    translate([0, 0, -0.6]) rdisc(lock_head_d / 2, 0, 3.2, 1.2);
-    translate([0, 0, -(body_half_w - lug_x() - lock_lug[0]) - 4]) cylinder(d = 3, h = body_half_w - lug_x() - lock_lug[0] + 4, $fn = 24);
+// The hood's two thumb screws (the owner, 2026-12-09: printed): a printed knob, silver, on an M3 x 8 cap screw.
+// The screw's head is pressed into the knob from above (with the soldering iron and the insert tip, as an
+// insert, or glued); the head bears on the knob's floor, so that tightening pulls on the knob, not on the
+// press fit. The knob stands in a counterbore in the side wall; the screw goes through the wall into the
+// short insert in the hood's rear lug. Drawn with the knob's underside at z = 0, its axis along Z.
+knob_floor = 1.6;            // [C] the knob's floor under the screw's head
+knob_head  = [5.3, 3.0];     // [C] the head's pocket: 0.2 under an M3 cap head's 5.5, so that it is pressed in; its depth
+function lock_floor() = body_half_w - lock_sink;             // the counterbore's floor, right side
+// ten lobes for the fingers, a round outline without an edge
+module lock_knob_2d() polygon([for (a = [0 : 2 : 358]) let(r = lock_knob[0] / 2 - 0.45 + 0.45 * cos(10 * a)) [r * cos(a), r * sin(a)]]);
+module lock_knob() difference() {
+    intersection() {
+        linear_extrude(lock_knob[1]) lock_knob_2d();
+        // a 2 mm round over the top, a 45 degree chamfer at the bed (0.6 on the lobes). The profile is 0.3
+        // wider than the lobes, so that no face of it lies on theirs, and its 4 degree facets (from 1) fall
+        // between the outline's points (every 2 degrees): faces or edges on each other leave no clean solid
+        let(r = lock_knob[0] / 2 + 0.3) rotate(1) rotate_extrude($fn = 90) hull() {
+            square([r - 0.9, 0.01]);
+            translate([0, 0.9]) square([r, 0.01]);
+            translate([r - 2, lock_knob[1] - 2]) circle(r = 2, $fn = 32);
+            translate([0, lock_knob[1] - 0.01]) square([0.01, 0.01]);
+        }
+    }
+    translate([0, 0, -1]) cylinder(d = m3_clear_d, h = 10, $fn = 24);
+    translate([0, 0, knob_floor]) cylinder(d = knob_head[0], h = 10, $fn = 40);
+    // the pocket's rim chamfered: no sharp edge on top
+    translate([0, 0, lock_knob[1] - 0.6]) cylinder(d1 = knob_head[0], d2 = knob_head[0] + 1.4, h = 0.61, $fn = 40);
+}
+module hood_locks() for (s = [-1, 1]) translate([s * lock_floor(), lock_y, lock_z]) rotate([0, s * 90, 0]) {
+    P(c_chrome) lock_knob();
+    P(c_steel) {
+        translate([0, 0, knob_floor]) cylinder(d = 5.0, h = knob_head[1], $fn = 24);
+        translate([0, 0, knob_floor - 8]) cylinder(d = 2.9, h = 8, $fn = 16);
+    }
 }
 
 // ------------------------------------------------------------------------------------------- dash
@@ -168,19 +199,24 @@ module cyd_opening() on_dash() {
 // the ledge the hood's front edge lies on: it closes the seam from below. It also carries the dash's two
 // screws into the posts on the console floor (countersunk; under the hood, so they are hidden), each on a pad
 function ledge_top() = top_raw(0, hood_seam_y) - wall - 0.25;
+function dash_post_top() = ledge_top() - 3 - 0.2;            // the posts stop 0.2 under the ledge
 module hood_ledge() {
     translate([-dash_screw_x - 6, hood_seam_y - 6, ledge_top() - 2]) cube([2 * dash_screw_x + 12, 9.5, 2]);
     for (s = [-1, 1]) translate([s * dash_screw_x, dash_screw_y, ledge_top() - 3]) cylinder(d = 10, h = 1.01, $fn = 40);
 }
 module dash_screws() for (s = [-1, 1]) translate([s * dash_screw_x, dash_screw_y, ledge_top() + 0.01]) rotate([180, 0, 0]) m3_countersunk(10);
-// the display board's four posts: short M3 inserts, the board screwed on from below. They end 0.05 short of
-// the board: the screws pull the panel against its pocket, and the posts stop the board
-module cyd_posts() on_dash() for (a = [-1, 1], b = [-1, 1]) translate([a * cyd_hole_dx / 2, b * cyd_hole_dy / 2, -cyd_recess - cyd_lcd_h + 0.05]) cylinder(d = 7, h = cyd_recess + cyd_lcd_h - 0.65, $fn = 32);
-module cyd_inserts() on_dash() for (a = [-1, 1], b = [-1, 1]) translate([a * cyd_hole_dx / 2, b * cyd_hole_dy / 2, -cyd_recess - cyd_lcd_h + 0.04]) cylinder(d = insert_hole_d, h = cyd_insert_len + 0.1, $fn = 24);
+// the display board's four posts: short M3 inserts, the board screwed on from below (M3 x 4: a longer screw
+// would reach the end of the insert's hole). They end 0.05 short of the board: the screws pull the panel
+// against its pocket, and the posts stop the board. The panel's pocket trims their inner sides.
+function cyd_post_z0() = -cyd_recess - cyd_lcd_h + 0.05;
+module cyd_posts() on_dash() for (a = [-1, 1], b = [-1, 1]) translate([a * cyd_hole_dx / 2, b * cyd_hole_dy / 2, cyd_post_z0()]) cylinder(d = insert_hole_d + 2 * insert_wall, h = cyd_recess + cyd_lcd_h - 0.65, $fn = 40);
+module cyd_inserts() on_dash() for (a = [-1, 1], b = [-1, 1]) translate([a * cyd_hole_dx / 2, b * cyd_hole_dy / 2, cyd_post_z0() - 0.01]) cylinder(d = insert_hole_d, h = cyd_insert_len + 0.1, $fn = 24);
 // the seat of the screen's frame
 module bezel_seat() on_dash() translate([0, 0, -trim_seat]) linear_extrude(5) offset(r = 0.15) screen_bezel_outline();
 // the nose: a magnet in a pad on each side, in the dash above the seam and in the chassis below it
 function nose_wall_y(x) = plan_bow_cy - sqrt(plan_bow_r * plan_bow_r - x * x) + wall;    // the front wall's inside, at the seam
+// The seam climbs about 14 degrees here: the lower pad's top follows it (a slab 4 mm deep under the seam), and the
+// magnets lie square to it (nose_magnet_n()), so that both pockets have their full depth.
 module nose_pad(s, upper) let(y = nose_wall_y(nose_magnet_x), z = belt(y))
     intersection() {
         pebble(0.01);
@@ -188,10 +224,14 @@ module nose_pad(s, upper) let(y = nose_wall_y(nose_magnet_x), z = belt(y))
         if (upper) translate([s * nose_magnet_x - 7, y - 3, z - 1]) cube([14, 16, 10]);
         else hull() {
             translate([s * nose_magnet_x - 7, y - 3, z - 13]) cube([14, 4, 14]);
-            translate([s * nose_magnet_x - 7, y - 3, z - 2]) cube([14, 16, 3]);
+            translate([s * nose_magnet_x - 7, 0, 0]) yz_slab(14, [for (yy = [y - 3 : 1 : y + 13]) [yy, seam_z(yy) + 1]], 5);
         }
     }
-module nose_magnet(s) let(y = nose_wall_y(nose_magnet_x) + 6, z = belt(y)) translate([s * nose_magnet_x, y, z - stand_magnet[1] - 0.1]) cylinder(d = stand_magnet[0] + 0.2, h = 2 * stand_magnet[1] + 0.2, $fn = 32);
+// a solid along X (x from 0 to w) under a line in (Y, Z) given by points, `depth` deep
+module yz_slab(w, pts, depth) rotate([90, 0, 90]) linear_extrude(w) polygon(concat(pts, [for (i = [len(pts) - 1 : -1 : 0]) pts[i] - [0, depth]]));
+function nose_magnet_y() = nose_wall_y(nose_magnet_x) + 6;
+// the seam's normal there, upward
+function nose_magnet_n() = let(y = nose_magnet_y(), k = (seam_z(y + 0.5) - seam_z(y - 0.5))) [0, -k, 1] / norm([0, -k, 1]);
 module dash() P(c_upper) difference() {
     union() {
         difference() {
@@ -206,7 +246,7 @@ module dash() P(c_upper) difference() {
     cyd_inserts();
     bezel_seat();
     dash_screws();
-    for (s = [-1, 1]) nose_magnet(s);
+    magnet_pocket(magnet("nose, dash"));
     belt_trim_seat();
 }
 // the shadow line of the seam between the dash and the hood
@@ -301,17 +341,19 @@ function hatch_mid() = (hatch_y[0] + hatch_y[1]) / 2;
 function hatch_screw_x() = hatch_half_w + hatch_ear[0] / 2;
 module hatch_ears_2d(grow = 0) for (s = [-1, 1]) translate([s * (hatch_half_w + hatch_ear[0] / 2 - 2), hatch_mid()])
     rrect([-hatch_ear[0] / 2 - 2 - grow, -hatch_ear[1] / 2 - grow], [hatch_ear[0] / 2 + 2 + grow, hatch_ear[1] / 2 + grow], 3 + grow);
-module hatch_bosses() for (s = [-1, 1]) translate([s * hatch_screw_x(), hatch_mid(), belly_z + wall - 0.01]) cylinder(d = 8, h = insert_len + 1.5, $fn = 32);
+module hatch_bosses() for (s = [-1, 1]) translate([s * hatch_screw_x(), hatch_mid(), belly_z + wall - 0.01]) cylinder(d = insert_hole_d + 2 * insert_wall, h = insert_len + 1.5, $fn = 40);
+// (the insert is pressed in from above, inside the console; the screw pulls it onto the boss's floor)
+function hatch_insert_z() = belly_z + wall + 1.2;             // the insert's lower face
 module hatch_holes() for (s = [-1, 1]) translate([s * hatch_screw_x(), hatch_mid(), 0]) {
-    translate([0, 0, belly_z + hatch_ear[2] - 0.5]) cylinder(d = m3_clear_d, h = wall, $fn = 24);
-    translate([0, 0, belly_z + wall + insert_len + 1.5 - insert_len - 0.3]) cylinder(d = insert_hole_d, h = insert_len + 0.5, $fn = 24);
+    translate([0, 0, belly_z + hatch_ear[2] - 0.5]) cylinder(d = m3_clear_d, h = hatch_insert_z() - belly_z - hatch_ear[2] + 0.6, $fn = 24);
+    translate([0, 0, hatch_insert_z()]) cylinder(d = insert_hole_d, h = insert_len + 0.5, $fn = 24);
 }
 // the inserts for the motor cartridges' pan screws, in the pods' end walls above the tabs
 function pan_screws(s) = [for (x = [-12, 12], y = [pan_y0() - pan_tab / 2 + 0.15, pan_y1() + pan_tab / 2 - 0.15]) [s * knob_x + x, y]];
 module pan_inserts() for (s = [-1, 1], p = pan_screws(s)) translate([p[0], p[1], pod_z + pan_t + 0.04]) cylinder(d = insert_hole_d, h = insert_len + 0.5, $fn = 24);
 // the dash's two posts on the console floor, each with an insert at its top
-module dash_posts() for (s = [-1, 1]) translate([s * dash_screw_x, dash_screw_y, belly_z + 1]) cylinder(d = 8, h = ledge_top() - 3 - 0.2 - belly_z - 1, $fn = 32);
-module dash_post_inserts() for (s = [-1, 1]) translate([s * dash_screw_x, dash_screw_y, ledge_top() - 3 - 0.2 - insert_len - 0.3]) cylinder(d = insert_hole_d, h = insert_len + 1, $fn = 24);
+module dash_posts() for (s = [-1, 1]) translate([s * dash_screw_x, dash_screw_y, belly_z + 1]) cylinder(d = insert_hole_d + 2 * insert_wall, h = dash_post_top() - belly_z - 1, $fn = 40);
+module dash_post_inserts() for (s = [-1, 1]) translate([s * dash_screw_x, dash_screw_y, dash_post_top() - insert_len - 0.3]) cylinder(d = insert_hole_d, h = insert_len + 1, $fn = 24);
 // The sill under the rear of the bottom plate carries the kickstand: two cheeks beside the panel (the feet
 // are under them), a wall behind the tail, a centre knuckle, and the STOP RIB. The rib's sloped face is where
 // the top face of the panel's tail arrives when the panel has opened stand_open: the panel cannot open further.
@@ -337,12 +379,12 @@ module sill() {
     }
 }
 module hinge_bore() translate([0, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(d = stand_pin_d + 0.1, h = 2 * cheek_x[1] - 3, center = true, $fn = 24);
-// pockets of the magnets: in the console's floor (from inside; a skin of 0.4 stays) and in the stop rib's face
-module at_stop_face(x) translate([x, hinge_y, hinge_z]) rotate([stand_open, 0, 0]) translate([0, 7.4, stand_t / 2 + stand_stop_clr]) children();
-module magnet_pockets() {
-    for (s = [-1, 1]) translate([s * stand_magnet_at[0], hinge_y - stand_magnet_at[1], belly_z + 0.4]) cylinder(d = stand_magnet[0] + 0.2, h = stand_magnet[1] + 3, $fn = 32);
-    for (s = [-1, 1]) at_stop_face(s * 35) translate([0, 0, -0.01]) cylinder(d = stop_magnet[0] + 0.2, h = stop_magnet[1] + 0.1, $fn = 32);
-}
+// the stop magnets lie this far behind the hinge, in the tail and in the rib's face opposite it
+stop_magnet_y = 7.0;         // [C]
+// the point of the stop rib's face opposite the point of the tail at (x, stop_magnet_y), and the face's normal into the rib
+function stop_face_pt(x) = let(a = stand_open, h = stand_t / 2 + stand_stop_clr)
+    [x, hinge_y + stop_magnet_y * cos(a) - h * sin(a), hinge_z + stop_magnet_y * sin(a) + h * cos(a)];
+function stop_face_n() = [0, -sin(stand_open), cos(stand_open)];
 // the side coves: a recess on each side under the beltline, running forward parallel to it, with a flat
 // floor and its own walls. Left: the power button and, immediately in front of it, the USB socket; right:
 // the barrel jack. cove_pt(a): the point of the centre line a forward of the rear centre, in (Y, Z)
@@ -395,19 +437,18 @@ module chassis() P(c_lower) difference() {
     hatch_holes();
     translate([0, 0, belly_z - 1]) linear_extrude(1 + hatch_ear[2] + 0.05) hatch_ears_2d(0.25);
     dash_post_inserts();
-    for (s = [-1, 1]) nose_magnet(s);
+    for (m = ["nose, chassis", "stowed, console", "open, stop rib"]) magnet_pocket(magnet(m));
     belt_trim_seat();
     cove_at(-1) translate([0, 0, -10]) cylinder(d = switch_hole_d, h = 20);
     cove_at(-1, usb_at) translate([0, 0, -10]) linear_extrude(20) usb_2d(0.2);
     cove_at(1) translate([0, 0, -10]) cylinder(d = jack_thread_d + 0.3, h = 20);
     translate([0, 0, belly_z - 1]) linear_extrude(wall + 2) hatch_shape();
     sd_mouth_cut();
-    // slots for the hood's lugs, the bores of the fasteners and the counterbores their heads sit in
+    // slots for the hood's lugs, the bores of the thumb screws and the counterbores their knobs stand in
     for (s = [-1, 1]) { lug(s, lock_y, lock_lug, 0.4); lug(s, front_lug_y, front_lug, 0.4); }
     lock_bore();
-    for (s = [-1, 1]) translate([s * (body_half_w - 0.6), lock_y, lock_z]) rotate([0, s * 90, 0]) cylinder(d = lock_head_d + 0.6, h = 10);
+    for (s = [-1, 1]) translate([s * lock_floor(), lock_y, lock_z]) rotate([0, s * 90, 0]) cylinder(d = lock_knob[0] + 0.6, h = 10, $fn = 64);
     hinge_bore();
-    magnet_pockets();
 }
 module belly_hatch() P(c_lower) difference() {
     union() {
@@ -448,7 +489,8 @@ module knob_gear(s) {
     P(c_accent) at_knob(s) translate([11, 0, zr + 1.2 + (hub_top_z - zr - 1.2) * sqrt(1 - pow(11 / hub_r, 2)) - 0.9]) sphere(r = 1.9, $fn = 24);
 }
 // The bore is a press fit on the shaft and keyed to the shaft's flat where the flat is (shaft_flat_len from the
-// shaft's end), as V1's printed pinions; an M3 set screw, self-tapping into the hub, bears on the flat.
+// shaft's end), as V1's printed pinions; an M3 set screw in a short insert in the hub bears on the flat (V1's
+// pinions have an insert there too: SOT-MECH-002).
 function pinion_key_z0() = shaft_top - shaft_flat_len + 0.5;
 module pinion(s) P(c_pinion) at_motor(s) difference() {
     union() {
@@ -460,11 +502,19 @@ module pinion(s) P(c_pinion) at_motor(s) difference() {
         translate([0, 0, motor_face_z]) cylinder(d = mot_shaft_d + 2 * press_clr, h = 40, $fn = 48);
         translate([mot_shaft_d / 2 - motor_shaft_flat + press_clr, -5, pinion_key_z0()]) cube([mot_shaft_d, 10, 40]);
     }
-    // the set screw: just under the gear's disc, so that a hex key reaches it under the teeth; on the flat
-    translate([0, 0, pinion_screw_z()]) rotate([0, 90, 0]) cylinder(d = screw_pilot_d, h = pinion_hub_d, $fn = 24);
+    // the set screw: under the gear's disc, so that a hex key reaches it under the teeth; on the flat. Its
+    // insert is pressed into the hub from outside; the screw's hole goes on to the bore
+    translate([0, 0, pinion_screw_z()]) rotate([0, 90, 0]) {
+        cylinder(d = m3_clear_d, h = pinion_hub_d, $fn = 24);
+        translate([0, 0, pinion_hub_d / 2 - cyd_insert_len - 0.2]) cylinder(d = insert_hole_d, h = 10, $fn = 24);
+    }
 }
-function pinion_screw_z() = pinion_z0 - screw_pilot_d / 2 - 0.05;
-assert(pinion_screw_z() - 1 >= shaft_top - shaft_flat_len, "the pinion's set screw must bear on the shaft's flat");
+// as high as the flat allows (the screw's lower edge 1 mm above the flat's end): under the disc, the insert's
+// hole reaches into it, which is solid there
+function pinion_screw_z() = shaft_top - shaft_flat_len + 1 + m3_clear_d / 2 - 0.2;
+function pinion_flat_r() = mot_shaft_d / 2 - motor_shaft_flat;     // the shaft's flat, from its axis
+assert(pinion_screw_z() - 1.5 >= shaft_top - shaft_flat_len, "the pinion's set screw must bear on the shaft's flat");
+assert(pinion_screw_z() + insert_hole_d / 2 <= pinion_z0 + gear_w_pinion - 2, "the set screw's insert must stay under the pinion's top");
 
 // ------------------------------------------------------------------------------------------- motor cartridge
 // carrier (plate on the motor's face, a front wall and a wall toward the middle down to the pan), the pan
@@ -533,24 +583,110 @@ module kickstand(angle = 0) at_hinge(angle) {
         translate([-stand_knuckle_w / 2 - 0.5, -14, -30]) cube([stand_knuckle_w + 1, 14 + stand_tail + 1, 60]);
         // the pin's bore: printed upside down, its top is the side away from the console
         yz(stand_w + 2) teardrop_2d(stand_pin_d + 0.3, -90);
-        for (s = [-1, 1]) translate([s * stand_magnet_at[0], -stand_magnet_at[1], stand_t / 2 - stand_magnet[1]]) cylinder(d = stand_magnet[0] + 0.2, h = stand_magnet[1] + 1, $fn = 32);
-        for (s = [-1, 1]) translate([s * 35, 7.4, stand_t / 2 - stop_magnet[1]]) cylinder(d = stop_magnet[0] + 0.2, h = stop_magnet[1] + 1, $fn = 32);
+        // (the table gives them in place, stowed: here they are in the panel's frame)
+        translate([0, -hinge_y, -hinge_z]) for (m = ["stowed, kickstand", "open, kickstand"]) magnet_pocket(magnet(m));
     }
     // the rubber sleeve on the foot edge
     P(c_dark) difference() {
         hull() for (x = [-1, 1]) translate([x * (hw - 16), -stand_len, 0]) sphere(d = stand_t + 2 * stand_grip, $fn = 40);
         translate([-hw, -stand_len + 2.2, -20]) cube([2 * hw, 40, 40]);
     }
-    P(c_steel) {
-        for (s = [-1, 1]) translate([s * stand_magnet_at[0], -stand_magnet_at[1], stand_t / 2 - stand_magnet[1]]) cylinder(d = stand_magnet[0], h = stand_magnet[1] - 0.05, $fn = 32);
-        for (s = [-1, 1]) translate([s * 35, 7.4, stand_t / 2 - stop_magnet[1]]) cylinder(d = stop_magnet[0], h = stop_magnet[1] - 0.05, $fn = 32);
-    }
+    P(c_steel) translate([0, -hinge_y, -hinge_z]) for (m = ["stowed, kickstand", "open, kickstand"]) magnet_body(magnet(m));
 }
-// the pin, and the magnets that stay in the body
+// the pin, and the magnets that stay in the body (the stop rib, the console's floor, the dash's nose)
 module hinge_pins() P(c_steel) {
     translate([0, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(d = stand_pin_d, h = 2 * cheek_x[1] - 4, center = true, $fn = 24);
-    for (s = [-1, 1]) translate([s * stand_magnet_at[0], hinge_y - stand_magnet_at[1], belly_z + 0.4]) cylinder(d = stand_magnet[0], h = stand_magnet[1], $fn = 32);
-    for (s = [-1, 1]) at_stop_face(s * 35) cylinder(d = stop_magnet[0], h = stop_magnet[1], $fn = 32);
+    for (m = ["stowed, console", "open, stop rib", "nose, chassis", "nose, dash"]) magnet_body(magnet(m));
+}
+
+// ------------------------------------------------------------------------------------------- screws, inserts, magnets
+// Every M3 screw of the machine, one line for each kind. Each screw into a printed part goes into a heat-set
+// insert (the owner, 2026-12-09: "ensure that all posts requireing a m3 screw have a matching threaded insert
+// area"); the motors' screws go into the motor's own thread.
+//   [name, what it holds, part, insert length (0: the motor's thread), screw, screw length, start, wall from, places]
+//   part        the printed part the insert is in (fastener_part())
+//   places      [[point, direction], ...]: the centre of the insert's face toward the screw, and the unit vector
+//               the screw points along, into the insert
+//   start       where the screw begins along that vector, from the point (negative: before the face): the
+//               head's bearing face, a countersunk head's top, or a set screw's outer end
+//   wall from   from this depth the insert's hole lies wholly under the part's surface (a hole in a round
+//               face starts under it)
+// build_v2.py check proves for every line: the insert's hole is clear ("inserts"), insert_wall of material
+// stands round it ("insert_walls"), no screw meets printed material outside its holes, so that none cuts its
+// own thread or bottoms ("screws"), and the screw reaches insert_engage of its insert (report_v2.scad, 8).
+function fasteners() = [
+    ["dash", "the dash: two screws through the hood ledge into the posts on the console floor", "chassis",
+        insert_len, "M3 x 8 countersunk", 8, -(ledge_top() - dash_post_top()), 0.3,
+        [for (s = [-1, 1]) [[s * dash_screw_x, dash_screw_y, dash_post_top()], [0, 0, -1]]]],
+    ["hatch", "the belly hatch: a screw in each ear, from below into the boss above it", "chassis",
+        insert_len, "M3 x 8 countersunk", 8, -(hatch_insert_z() - belly_z), 0.3,
+        [for (s = [-1, 1]) [[s * hatch_screw_x(), hatch_mid(), hatch_insert_z()], [0, 0, 1]]]],
+    ["pan", "the motor cartridges' pans: four screws each, from below into the pods' end walls", "chassis",
+        insert_len, "M3 x 8 countersunk", 8, -(pan_t + 0.04), 0.3,
+        [for (s = [-1, 1]) for (p = pan_screws(s)) [[p[0], p[1], pod_z + pan_t + 0.04], [0, 0, 1]]]],
+    ["display", "the display board: four screws from below, through the board into the dash's posts", "dash",
+        cyd_insert_len, "M3 x 4 pan head", 4, -(cyd_pcb_t + 0.05), 0.3,
+        [for (a = [-1, 1], b = [-1, 1]) [dash_pt([a * cyd_hole_dx / 2, b * cyd_hole_dy / 2, cyd_post_z0()]),
+                                         [0, -sin(dash_angle), cos(dash_angle)]]]],
+    ["hood", "the hood: each knob's screw, through the side wall into the rear lug", "hood",
+        cyd_insert_len, "M3 x 8 cap, its head pressed into the printed knob", 8, -(lock_floor() + knob_floor - lug_x() - lock_lug[0]), 0.3,
+        [for (s = [-1, 1]) [[s * (lug_x() + lock_lug[0]), lock_y, lock_z], [-s, 0, 0]]]],
+    ["pinion", "the pinions: a set screw on the motor shaft's flat", "pinion",
+        cyd_insert_len, "M3 x 6 set screw", 6, pinion_hub_d / 2 - pinion_flat_r() - 6, 1.0,
+        [for (s = [-1, 1]) [[s * knob_x + pinion_hub_d / 2, motor_y, pinion_screw_z()], [-1, 0, 0]]]],
+    ["motor", "the motors: four screws each, through the carrier's plate into the motor's thread", "cartridge",
+        0, "M3 x 6 cap", 6, -2.5, 0,
+        [for (s = [-1, 1], a = [-1, 1], b = [-1, 1]) [[s * knob_x + a * mot_hole_pitch / 2, motor_y + b * mot_hole_pitch / 2, motor_face_z], [0, 0, -1]]]],
+];
+module fastener_part(p) {
+    if (p == "chassis") chassis();
+    else if (p == "dash") dash();
+    else if (p == "hood") hood();
+    else if (p == "pinion") for (s = [-1, 1]) pinion(s);
+    else if (p == "cartridge") for (s = [-1, 1]) motor_cartridge(s, $only = c_carrier);
+    else if (p == "kickstand") kickstand(0, $only = c_stand);
+    else assert(false, str("unknown part: ", p));
+}
+// every printed part that a screw passes through or into
+module printed_parts() { chassis(); belly_hatch(); dash(); hood(); for (s = [-1, 1]) { pinion(s); motor_cartridge(s, $only = c_carrier); } hood_locks($only = c_chrome); }
+// what an insert takes (its hole less 0.1 all round), the wall it needs round it, a screw's shank (0.05 under M3)
+module insert_core(f) if (f[3] > 0) for (q = f[8]) along(q[0], q[1]) translate([0, 0, 0.05]) cylinder(d = insert_hole_d - 0.2, h = f[3] - 0.05, $fn = 24);
+module insert_wall(f) if (f[3] > 0) for (q = f[8]) along(q[0], q[1]) difference() {
+    translate([0, 0, f[7]]) cylinder(r = insert_hole_d / 2 + insert_wall - 0.05, h = f[3] - f[7], $fn = 48);
+    translate([0, 0, f[7] - 1]) cylinder(r = insert_hole_d / 2 + 0.05, h = f[3] + 2, $fn = 48);
+}
+module screw_shank(f) for (q = f[8]) along(q[0], q[1]) translate([0, 0, f[6] + 0.3]) cylinder(d = 2.9, h = f[5] - 0.35, $fn = 16);
+
+// Every magnet: [name, what it does, part, [diameter, thickness], floor, places]. places as above: the centre of the
+// pocket's face (the magnet lies magnet_gap under it) and the unit vector into the pocket. floor: the printed
+// material the pocket leaves behind the magnet (under the console's floor, a 0.4 skin the pull goes through).
+// The pockets are cut from these lines; build_v2.py check proves 0.8 of material round each, and its floor
+// behind it ("magnets").
+magnet_gap = 0.1;            // [C] a magnet lies this far under its pocket's face
+function magnets() = [
+    ["nose, dash", "hold the dash's nose down on the chassis: in the dash, above the seam", "dash", stand_magnet, 1.0,
+        [for (s = [-1, 1]) [[s * nose_magnet_x, nose_magnet_y(), seam_z(nose_magnet_y())], nose_magnet_n()]]],
+    ["nose, chassis", "... and in the chassis, below it", "chassis", stand_magnet, 1.0,
+        [for (s = [-1, 1]) [[s * nose_magnet_x, nose_magnet_y(), seam_z(nose_magnet_y())], -nose_magnet_n()]]],
+    ["stowed, kickstand", "hold the kickstand stowed: in its panel", "kickstand", stand_magnet, 1.0,
+        [for (s = [-1, 1]) [[s * stand_magnet_at[0], hinge_y - stand_magnet_at[1], hinge_z + stand_t / 2], [0, 0, -1]]]],
+    ["stowed, console", "... and in the console's floor, from inside, under a skin", "chassis", stand_magnet, 0.4,
+        [for (s = [-1, 1]) [[s * stand_magnet_at[0], hinge_y - stand_magnet_at[1], belly_z + 0.4 + stand_magnet[1] + magnet_gap], [0, 0, -1]]]],
+    ["open, kickstand", "hold it open: in the tail", "kickstand", stop_magnet, 0.8,
+        [for (s = [-1, 1]) [[s * 35, hinge_y + stop_magnet_y, hinge_z + stand_t / 2], [0, 0, -1]]]],
+    ["open, stop rib", "... and in the stop rib's face", "chassis", stop_magnet, 0.8,
+        [for (s = [-1, 1]) [stop_face_pt(s * 35), stop_face_n()]]],
+];
+function magnet(name) = let(i = search([name], magnets(), 1, 0)[0]) assert(i != [], str("no magnet ", name)) magnets()[i];
+// the pocket reaches 3 mm out of its face (into the cavity, the other half or the air before it)
+module magnet_pocket(m) for (q = m[5]) along(q[0], q[1]) translate([0, 0, -3]) cylinder(d = m[3][0] + 2 * magnet_clr, h = 3 + m[3][1] + magnet_gap, $fn = 48);
+module magnet_body(m) for (q = m[5]) along(q[0], q[1]) translate([0, 0, magnet_gap]) cylinder(d = m[3][0], h = m[3][1] - 0.02, $fn = 48);
+module magnet_wall(m) for (q = m[5]) along(q[0], q[1]) let(r = m[3][0] / 2 + magnet_clr, d = m[3][1] + magnet_gap) {
+    difference() {
+        translate([0, 0, 0.3]) cylinder(r = r + 0.8, h = d - 0.3, $fn = 48);
+        translate([0, 0, -1]) cylinder(r = r + 0.05, h = d + 2, $fn = 48);
+    }
+    translate([0, 0, d + 0.05]) cylinder(r = r, h = m[4] - 0.1, $fn = 48);
 }
 
 // ------------------------------------------------------------------------------------------- side panels

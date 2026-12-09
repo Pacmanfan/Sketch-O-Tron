@@ -50,7 +50,7 @@ turquoise above, a chrome bead on the seam. The two knob gears sit on the toy's 
 round "hubcaps" that show through chrome rings; each gear housing runs forward over its motor
 and tapers to a point on the dash, like a fender. Under each fender the motor hangs in a
 rounded pod below the console. The toy lies on a bottom plate between two side walls and is
-held by a hood that lifts off after two quarter turns. A turquoise panel folds flat between
+held by a hood that lifts off after two thumb knobs are undone. A turquoise panel folds flat between
 the two pods and opens to stand the machine up.
 
 | | V2 concept | V1 as printed |
@@ -96,21 +96,23 @@ the bottom plate (section 7). Both end at Z = −22.95, and the machine stands o
 |---|---|---|
 | Chassis | ivory | Everything below the beltline: console tub with the two motor pods under it, the wall the toy stands against, bottom plate with locating ribs, side walls beside the toy, the plate's tongue to Y = 95 with the sill (two cheeks, a rear wall, the centre knuckle and the stop rib), the side coves, the card's recess |
 | Dash | turquoise | Fixed top of the console, forward of Y = −8: display opening, front halves of the gear housings, the ledge the hood's front edge lies on |
-| Hood | turquoise | The removable upper clamp section, Y = −8 to 43.5: rear halves of the gear housings with the hubcap openings, four lugs (the rear two take a thumb screw's insert), the felt's beam, the badge's seat and the rear lip |
+| Hood | turquoise | The removable upper clamp section, Y = −8 to 43.5: rear halves of the gear housings with the hubcap openings, four lugs (the rear two take the insert of a thumb knob's screw), the felt's beam, the badge's seat and the rear lip |
 | Knob gear, 2 | orange gear, cream cap | 49 teeth, module 1, spur, 7 mm wide; V1's press-fit socket (six fingers, 0.25 mm clearance) under a domed cap with a dot; one printed piece |
-| Pinion, 2 | yellow | 37 teeth, 8 mm wide, with a Ø 18 hub down to the motor; the bore is a press fit, keyed to the shaft's flat where the flat is, with an M3 set screw on the flat just under the teeth |
+| Pinion, 2 | yellow | 37 teeth, 8 mm wide, with a Ø 18 hub down to the motor; the bore is a press fit, keyed to the shaft's flat where the flat is, with an M3 set screw in a short insert on the flat just under the teeth |
 | Motor cartridge, 2 | grey | One printed piece: the plate on the motor's face, a front wall and a wall toward the middle, the pan that closes the pod with four ears, a countersunk screw in each into an insert in the pod |
 | Belly hatch | ivory | Carries the electronics (on foam tape); two ears at its ends, a countersunk screw in each into an insert in a boss on the console's floor |
 | Kickstand | turquoise, dark foot | A solid panel with a rubber sleeve on its foot edge; the edges of its top face are a 45° bevel (it is printed on that face) |
-| Trim | chrome | Beltline bead (two strips in a seat along the seam), hubcap rings, display frame and name badge (in seats) |
+| Trim | chrome | Beltline bead (two strips in a seat along the seam), hubcap rings, display frame and name badge (in seats), the hood's two thumb knobs |
 
 The dash is held by two countersunk screws through the hood ledge into posts on the console's
 floor (under the hood, so hidden) and by two pairs of magnets at the nose; the display board
-is screwed to four posts under the dash (short inserts).
+is screwed to four posts under the dash (short inserts). Every M3 screw into a printed part
+goes into a heat-set insert, and the check proves each insert's hole, its 2 mm wall and the
+screw's reach (the owner, 2026-12-09; `print_guide_v2.md`, section 5).
 
 Bought parts drawn for reference: the toy, the display board, the two owned motors, the power
 button, a USB panel socket with its internal cable, the barrel jack, two A4988, the MCP23017,
-the LM2596, two M3 knurled thumb screws, one Ø 4 steel pin, twelve magnets, a felt strip.
+the LM2596, the M3 screws, one Ø 4 steel pin, twelve magnets (the owner's), a felt strip.
 
 ## 4. Clamping the toy
 
@@ -125,16 +127,18 @@ Unchanged from the first concept.
 * **Hood.** Its underside is 1.0 mm above the toy's face. One felt strip, 124 × 7 mm and
   1.2 mm thick, pressed to 1.0 mm, is the only thing that touches the face. It lies at
   Y = 34 to 41, just in front of the window.
-* **Locks.** Two quarter-turn fasteners in the side walls at Y = 37, in line with the felt, so
-  the clamping force tips nothing. Each passes through a lug of the hood that drops 15.5 mm
-  into the side wall. Two shorter lugs at the front only locate the hood.
+* **Locks.** Two thumb screws in the side walls at Y = 36, in line with the felt, so the
+  clamping force tips nothing: a printed silver knob, Ø 12 with ten rounded lobes, on an
+  M3 × 8 cap screw pressed into it, standing in a counterbore. Each screw passes through the
+  side wall into a short insert in a lug of the hood that drops 15.5 mm into the side wall.
+  Two shorter lugs at the front only locate the hood.
 * **Positive stops.** The hood rests on the side walls' tops and on a ledge of the dash. How far
   the felt is pressed is set by those surfaces, not by how hard the fasteners are turned.
 * **Rear boundary.** Hood and side walls end at Y = 43.5; the window is assumed to begin at
   Y = 45 (A-01). The knob gear housings reach Y = 47.1 beside the window, outside its corner.
 * **Nothing loads the knobs.** The hood has a 0.8 mm gap round each hubcap.
 
-**Taking the toy out:** two quarter turns, lift the hood straight up, lift the toy straight up
+**Taking the toy out:** undo the two thumb knobs, lift the hood straight up, lift the toy straight up
 with its knob gears on. Electronics and motors stay. The spur teeth slide out of mesh axially,
 which herringbone teeth cannot do; that is why V2's gears are spur.
 
@@ -229,8 +233,9 @@ open.
   1° later.) Picture: `v2_kickstand_stop.png`.
 * **It cannot fold by itself.** The foot is behind the hinge, so the machine's weight pushes
   the tail against the rib, not away from it.
-* **Held in both positions.** Two magnet pairs (Ø 8 × 2) in the panel and in the console's
-  floor hold it stowed; two more (Ø 6 × 2) in the tail and in the stop rib hold it open when
+* **Held in both positions.** Two magnet pairs (Ø 7.93 × 1.7, the owner's) in the panel and
+  in the console's floor hold it stowed; two more (Ø 5.9 × 3) in the tail and in the stop rib
+  hold it open when
   the machine is lifted. The magnets only hold; the rib is the limit. Their strength is not
   calculated or tested.
 * **Open.** The machine stands on two dome feet on its chin and on the panel's foot edge, at
@@ -263,8 +268,9 @@ open.
 
 ## 9. Assembly order (concept)
 
-0. Heat-set inserts into the chassis (pods, hatch bosses, dash posts), the dash (display posts)
-   and the hood (rear lugs); glue the beltline strips into the chassis's seat, the badge into
+0. Heat-set inserts into the chassis (pods, hatch bosses, dash posts), the dash (display posts),
+   the hood (rear lugs) and the pinions (hubs); the cap screws' heads into the two knobs;
+   glue the beltline strips into the chassis's seat, the badge into
    the hood's, the display frame into the dash's, the rings onto the housings
    (`print_guide_v2.md`).
 1. Chassis: press the magnets in (kickstand, nose); hold the kickstand panel between the
@@ -274,16 +280,17 @@ open.
    set the dash on the chassis (the nose magnets hold it) and drive its two screws.
 4. Motor cartridges from below, with their pinions; plug in their leads.
 5. Press the knob gears on the toy's knobs; lower the toy into the nest.
-6. Hood on, two thumb screws.
+6. Hood on, two thumb knobs.
 
 Disassembly is the reverse; steps 5 and 6 alone free the toy.
 
 ## 10. Hardware (concept, not a bill of materials)
 
-The bought parts of the print set, with counts, are listed in `print_guide_v2.md`, section 5:
-the 2 owned motors; M3 heat-set inserts (12 long, 6 short); M3 screws (8 cap, 12 countersunk,
-4 pan head), 2 set screws and 2 knurled thumb screws; 1 steel pin Ø 4 × 168 and what holds it
-in (not modelled); 8 magnets Ø 8 × 2 and 4 magnets Ø 6 × 2; a rubber sleeve or strip for the
+The bought parts of the print set, with counts, are listed in `print_guide_v2.md`, sections
+5 and 6: the 2 owned motors; M3 heat-set inserts (12 long, 8 short); M3 screws (8 cap M3 × 6,
+2 cap M3 × 8 in the knobs, 12 countersunk, 4 pan head M3 × 4), 2 set screws M3 × 6; 1 steel
+pin Ø 4 × 168 and what holds it in (not modelled); the owner's magnets, 8 of Ø 7.93 × 1.7 and
+4 of Ø 5.9 × 3; a rubber sleeve or strip for the
 foot edge; one felt strip; 4 stick-on feet and 2 dome feet; a right-angle micro-USB plug with
 a panel-socket extension; the existing switch, jack and modules (on foam tape).
 
@@ -302,12 +309,15 @@ toy.
 | drive | motors, carriers and pinions clear the body and the stowed kickstand |
 | inside | the display board and the modules fit |
 | panels | button, USB socket and jack clear the body, the motors, the board, the modules and the kickstand |
-| locks, cables | the fasteners sit in their bores; the cable routes are free |
+| locks, cables | the hood's knobs and screws sit in their counterbores and bores; the cable routes are free |
 | stand | the kickstand swings free at five positions from stowed to open, round its pin and its magnets |
 | table | on its kickstand, only the chin's dome feet and the foot edge reach the table |
 | flat | lying flat, only the feet reach the table |
 | hood_off | the hood lifts straight off |
 | toy_out | the toy lifts straight out with its knob gears |
+| inserts, insert_walls | every insert's hole is clear and has 2 mm of printed material round it (`fasteners()` in `lib/parts_v2.scad`) |
+| screws | no screw meets printed material outside its clearance and insert holes: none cuts its own thread, none bottoms |
+| magnets | every magnet's pocket keeps 0.8 mm of material round it and behind it (`magnets()`) |
 | motor_out | a motor cartridge leaves downward with its pinion |
 
 These are statements about the model. They found and removed collisions in it. They say
@@ -331,9 +341,10 @@ nothing about the real toy, the real motors or a printed part.
    beltline, or a card extension.
 6. **The internal USB cable** is reached through the hatch only in part; changing it means
    taking the dash off. The outside cable plugs in from the left without opening anything.
-7. **One exposed fastener head on each side** (the hood's knurled thumb screws, which
-   replaced the quarter-turn locks so that the hood is held by bought parts). The brief asks
-   for locks "visually integrated into the side styling"; they are drawn as chrome discs.
+7. **One exposed knob on each side** (the hood's thumb screws: printed silver knobs on M3
+   cap screws, the owner's choice of 2026-12-09, in place of the quarter-turn locks). The
+   brief asks for locks "visually integrated into the side styling"; the knobs stand in
+   counterbores and match the other silver trim.
 8. **The stowed kickstand covers the electronics hatch.** The brief asks that the stand
    obstruct no service panel. Open, it does not; stowed, it has to be swung open first.
 9. **Only the owned motor's carrier is drawn.** The brief asks for mounts that take either

@@ -127,6 +127,13 @@ else if (scene == "check") {
     else if (chk == "hood_off") intersection() { for (dz = [4, 12, 24]) translate([0, 0, dz]) upper(); union() { toy_gears(); toy_body(); knobs(); structure(); drive(); } }
     else if (chk == "toy_out") intersection() { for (dz = [3, 10, 20, 34]) translate([0, 0, dz]) { toy_body(); toy_gears(); } union() { structure(); drive(); hood_locks(); } }
     else if (chk == "motor_out") intersection() { for (dz = [6, 20, 40]) translate([0, 0, -dz]) drive(); union() { structure(); upper(); toy_gears(); kickstand(0); } }
+    // every M3 screw (lib: fasteners()): each insert's hole is clear and has its wall, and no screw meets
+    // printed material outside its holes (none cuts its own thread, none bottoms)
+    else if (chk == "inserts") for (f = fasteners()) intersection() { fastener_part(f[2]); insert_core(f); }
+    else if (chk == "insert_walls") for (f = fasteners()) difference() { insert_wall(f); fastener_part(f[2]); }
+    else if (chk == "screws") intersection() { union() for (f = fasteners()) screw_shank(f); printed_parts(); }
+    // every magnet (lib: magnets()) has material round its pocket and behind it
+    else if (chk == "magnets") for (m = magnets()) difference() { magnet_wall(m); fastener_part(m[2]); }
     else assert(false, str("unknown check: ", chk));
 }
 else if (scene == "part") one_part(part);
@@ -156,7 +163,7 @@ PARTS = [
     ["motor_carrier_right", "body", "the right motor's cartridge"],
     ["bezel_rings", "trim", "the two rings round the hubcaps"],
     ["badge", "trim", "the badge on the hood"],
-    ["hood_locks", "bought", "the hood's two M3 knurled thumb screws"],
+    ["hood_knobs", "trim", "the hood's two printed thumb knobs (each on an M3 x 8 cap screw)"],
     ["screen_bezel", "trim", "the frame round the display"],
     ["belt_trim", "trim", "the trim line round the body"],
     ["hood_felt_strips", "soft", "the felt under the hood that rests on the toy"],
@@ -165,7 +172,7 @@ PARTS = [
     ["kickstand_foot_sleeve", "soft", "the rubber sleeve on the kickstand's foot edge"],
     ["motor_left", "bought", "the left motor as measured, with its boss, shaft and screw heads"],
     ["motor_right", "bought", "the right motor"],
-    ["hinge_pin_and_magnets", "bought", "the kickstand's steel pin and the eight magnets"],
+    ["hinge_pin_and_magnets", "bought", "the kickstand's steel pin and the twelve magnets (kickstand and the dash's nose)"],
     ["side_panel_left", "bought", "the power button and the USB panel socket"],
     ["side_panel_right", "bought", "the barrel jack"],
     ["display_board", "bought", "the display board with its connectors, the card and the USB plug"],
@@ -189,7 +196,7 @@ module one_part(p) {
     else if (p == "motor_carrier_right") motor_cartridge(1, $only = c_carrier);
     else if (p == "bezel_rings") bezel_rings();
     else if (p == "badge") badge();
-    else if (p == "hood_locks") hood_locks();
+    else if (p == "hood_knobs") hood_locks($only = c_chrome);
     else if (p == "screen_bezel") screen_bezel();
     else if (p == "belt_trim") belt_trim();
     else if (p == "hood_felt_strips") hood_felt_strips();
@@ -232,7 +239,7 @@ PRINT = [
     ["knob_gear", "part", 2, "the teeth on the bed, the cap's dome up", "none",
      "a knob gear with its hubcap: presses onto a knob (the same part both sides)"],
     ["pinion", "part", 2, "the top face of the teeth on the bed, the hub up", "none",
-     "a motor pinion, keyed to the shaft's flat, with an M3 set screw (the same part both sides)"],
+     "a motor pinion, keyed to the shaft's flat, with an M3 set screw in a short insert (the same part both sides)"],
     ["motor_cartridge_right", "part", 1, "on the outer face of its wall toward the middle", "none",
      "the right motor's cartridge: the plate the motor is screwed to, its two walls and the pan that closes the pod"],
     ["motor_cartridge_left", "part", 1, "on the outer face of its wall toward the middle", "none",
@@ -245,6 +252,8 @@ PRINT = [
      "the frame round the display, glued into its seat in the dash"],
     ["bezel_ring", "trim", 2, "flat", "none",
      "a ring round a hubcap, glued onto the gear housing's top"],
+    ["hood_knob", "trim", 2, "standing on its underside, the screw's pocket up", "none",
+     "a thumb knob for the hood: an M3 x 8 cap screw's head is pressed into its pocket"],
     ["badge", "trim", 1, "flat, the letters up", "none",
      "the name badge, glued into its seat in the hood (two pieces: the name and 3000)"],
     ["belt_trim_right", "trim", 1, "flat on its back, unrolled", "none",
@@ -268,6 +277,7 @@ module print_part(p) {
     else if (p == "screen_bezel") screen_bezel_shape();
     else if (p == "bezel_ring") bezel_ring();
     else if (p == "badge") badge_shape();
+    else if (p == "hood_knob") lock_knob();
     else if (p == "belt_trim_right") trim_sweep(flat = true);
     else if (p == "belt_trim_left") mirror([1, 0, 0]) trim_sweep(flat = true);
     else assert(false, str("unknown print part: ", p));

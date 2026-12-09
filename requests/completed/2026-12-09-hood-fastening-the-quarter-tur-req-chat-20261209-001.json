@@ -1,0 +1,103 @@
+{
+  "request_id": "REQ-CHAT-20261209-001",
+  "source": "chat",
+  "type": "INVESTIGATION",
+  "priority": "NORMAL",
+  "created": "2026-12-09T10:46:06-05:00",
+  "created_utc": "2026-12-09T15:46:06+00:00",
+  "id_date": "2026-12-09",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "Hood fastening: the quarter-turn locks are replaced by two bought M3 knurled thumb screws. - make these 3d printed. Dash fastening: two screws hidden under the hood's front edge, plus magnets at the nose. - what size magnets are required. I have some already and my wish to redesign to the size I have. Also - ensure that all posts requireing a m3 screw have a matching threaded insert area - this was an issue with almost all posts on the previous design",
+  "file": "requests/inbox/2026-12-09-hood-fastening-the-quarter-tur-req-chat-20261209-001.md",
+  "attachments": [],
+  "context": "",
+  "text_sha256": "fb11c059db968486d9489f55477ffda70e0863899f64d981a14e73df5247ab0f",
+  "classification": {
+    "proposed_type": null,
+    "proposed_source": "heuristic",
+    "normalized_type": null,
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "INVESTIGATION",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "no classifiable statement; recorded for investigation",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-09T16:51:09.829422+00:00",
+      "text": "Owner's answers (2026-12-09): magnets on hand, measured: 7.93 x 1.7 mm, 5.9 x 3 mm and 9.95 x 1.75 mm - \"choose a size that fits\". Redraw all twelve magnets (dash nose and kickstand). Hood thumb screws: a printed knob on an ordinary M3 screw, into the brass insert in the hood's lug.",
+      "attachments": []
+    }
+  ],
+  "links": {
+    "work": [
+      "WORK-000147"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T17:21:32.644312+00:00",
+    "by": "agent-dev-20261208201500-fe188f",
+    "gates": [
+      {
+        "work": "WORK-000147",
+        "at": "2026-12-09T17:21:22.809309+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261209T121545-2500518"
+        ]
+      }
+    ]
+  }
+}

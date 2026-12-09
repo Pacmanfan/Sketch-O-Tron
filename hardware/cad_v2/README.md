@@ -88,7 +88,7 @@ of 2026-12-08). The directory is generated, about 32 MB, and git ignores it, lik
 | Group | Files, each `CONCEPT_V2_<name>.stl` |
 |---|---|
 | Shapes a print would be made from (11) | `chassis`, `belly_hatch`, `dash`, `hood`, `kickstand_panel`, `knob_gear_left`, `knob_gear_right`, `pinion_left`, `pinion_right`, `motor_carrier_left`, `motor_carrier_right` |
-| Bright trim (5) | `bezel_rings`, `badge`, `hood_locks`, `screen_bezel`, `belt_trim` |
+| Bright trim (5) | `bezel_rings`, `badge`, `hood_knobs`, `screen_bezel`, `belt_trim` |
 | Felt and rubber (4) | `hood_felt_strips`, `feet`, `chin_pads`, `kickstand_foot_sleeve` |
 | Bought parts, drawn for reference (9) | `motor_left`, `motor_right`, `hinge_pin_and_magnets`, `side_panel_left`, `side_panel_right`, `display_board`, `electronics_modules`, `cables`, `toy` |
 | The whole machine in one file (2) | `machine` (without the toy), `machine_on_the_toy` |

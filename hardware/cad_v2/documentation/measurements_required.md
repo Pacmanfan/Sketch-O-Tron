@@ -22,10 +22,13 @@ assumed values with gauges first (REQ-CHAT-20261208-003). Three gauges in the pr
 `V2_gauge_toy.stl` reads M-A6 (EDGE: the front edge from the knob axes), M-A5 (WINDOW and
 W-SIDE: the window's near and side edges), M-A1 (SIDE: the toy's sides) and shows M-A7 (does it
 drop over the knobs and lie flat); `V2_gauge_motor.stl` checks M-C5 (the hole square: four M3
-screws start) and M-C6 (the boss) and the pinion's fit on the shaft's flat;
+screws start) and M-C6 (the boss) and the pinion's fit on the shaft's flat, and tries the
+owner's inserts in their holes, one long and one short (part of M-H2);
 `V2_gauge_display.stl` checks the opening over the screen (A-08, part of M-E4). A gauge's
 reading is reported like any other value (below); where it says only "fits" or "does not
-fit", that is reported as such and the value stays [A] until measured.
+fit", that is reported as such and the value stays [A] until measured. The owner measured
+the magnets on hand on 2026-12-09 (Ø 7.93 × 1.7, Ø 5.9 × 3, Ø 9.95 × 1.75, REQ-CHAT-20261209-001);
+the model uses the first two ([V] in `config_v2.scad`).
 
 **How to report a value.** Give the number, the tool, how many readings and the date. It goes
 into `hardware/cad_v2/config_v2.scad` with the tag [V]. Where V1 holds the same value

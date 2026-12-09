@@ -1,0 +1,29 @@
+{
+ "work": "WORK-000147",
+ "runs": [
+  {
+   "at": "2026-12-09T17:21:22.809309+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000147",
+   "request": "2026-12-09-hood-fastening-the-quarter-tur-req-chat-20261209-001.md",
+   "request_id": "REQ-CHAT-20261209-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261209T121545-2500518"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000163"
+   ],
+   "head": "29aaa230667be4530f39fb77c83d0f2ffbebb740",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "2 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 14
+  }
+ ]
+}

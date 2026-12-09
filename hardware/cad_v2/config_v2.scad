@@ -2,7 +2,8 @@
 // Specification: docs/PHYSICAL_DESIGN_SPEC_V2.md (the owner's brief, verbatim). Requirement: SOT-MECH-011.
 // Requests: REQ-CHAT-20261205-023 (audit, skeleton), REQ-CHAT-20261207-002 (the concept model),
 // REQ-CHAT-20261208-001 (the concept redrawn on the owned motors, with a heavier kickstand),
-// REQ-CHAT-20261208-003 (the parts made printable on the owner's X1C in PLA, gauges first).
+// REQ-CHAT-20261208-003 (the parts made printable on the owner's X1C in PLA, gauges first),
+// REQ-CHAT-20261209-001 (printed thumb knobs on the hood, the owner's magnets, an insert for every M3 screw).
 //
 // What this file is: the shared parameters of V2: its reference geometry, its layout study and, since
 // 2026-12-07, the complete concept model (assembly_v2.scad). The owner then asked for the whole design and
@@ -157,7 +158,7 @@ z_knob_v2        = 49;      // [D] knob gear teeth: as V1, so the knob gear keep
 gear_helix_v2    = 0;       // [D] SPUR teeth (V1: 25 degree herringbone). The knob gear now sits on the knob alone and the pinion on the motor: two height datums. A herringbone pair would force them to one height and lift the gear off the knob; spur teeth let the toy with its gears drop in from above and a motor leave from below
 gear_w_knob      = 7.0;     // [D] face width of the knob gear (= V1's gear_w)
 gear_w_pinion    = 8.0;     // [D] face width of the pinion: 1 mm wider, so 0.5 mm of height error either way keeps the full face in mesh
-pinion_hub_d     = 18.0;    // [D] = V1 pinion_hub_d  the pinion's hub under its teeth: it takes the M3 set screw's insert, bearing on the shaft's flat
+pinion_hub_d     = 18.0;    // [D] = V1 pinion_hub_d  the pinion's hub under its teeth: it takes the short insert of the M3 set screw that bears on the shaft's flat
 gear_face_gap    = 1.5;     // [D] underside of the knob gear above the toy's face
 knob_clr_v2      = 0.25;    // [D] radial clearance of the socket on the knob: V1's knob_clr, the fit the owner reports as good
 hub_r            = 18.0;    // [D] radius of the knob gear's hub and cap ("hubcap") that shows through the hood
@@ -181,7 +182,7 @@ belt_knee        = 3.0;     // [D] rounding of the beltline's knee where it leav
 belly_step       = [-1.5, 7.5]; // [D] the underside steps up from the console's belly to the bottom plate between these lines (behind the motors)
 belly_z          = -10.7;   // [D] underside of the console between the motor pods (the depth the electronics need; as the first concept)
 pan_t            = 2.4;     // [D] the motor cartridge's pan under the motor: it closes the pod, flush with the pod's underside
-pan_tab          = 8.0;     // [D] how far the pan's four ears reach out front and rear: a countersunk M3 screw in each, into a heat-set insert in the pod's end wall
+pan_tab          = 8.4;     // [D] how far the pan's four ears reach out front and rear: a countersunk M3 screw in each, into a heat-set insert in the pod's end wall
 pod_wall         = 6.0;     // [D] side walls of the pods the motors hang in, under the console
 pod_end          = [14.0, 12.0]; // [D] their front and rear walls (they take the pan's screws and their inserts): thickness at the front, at the rear
 pod_r            = 8.0;     // [D] their corner radius in plan; at the front also the radius of the bottom edge (a rounded prow)
@@ -209,10 +210,11 @@ nest_clr_side    = 0.5;     // [A] side wall to the toy's side (A-02: sides vert
 nest_rib_h       = 2.2;     // [D] locating ribs inside the toy's ridge: lower than the ridge (2.5 [V])
 nest_rib_w       = 2.0;     // [D]
 nest_rib_clr     = 0.4;     // [A] rib to the ridge's inner face (A-03: the ridge runs all the way round, M-A10)
-lock_y           = 37.0;    // [D] quarter-turn hood fasteners, one in each side wall beside the toy, in line with the rear felt strip: Y ...
+lock_y           = 36.0;    // [D] the hood's two thumb screws, one in each side wall beside the toy, in line with the rear felt strip (1.5 in front of its middle, so that the knob's counterbore keeps 1.2 mm to the side wall's rear end): Y ...
 lock_z           = 21.0;    // [D] ... and Z (under the beltline)
-lock_head_d      = 11.0;    // [D] the head of the M3 knurled thumb screw that holds the hood at each side (bought)
-lock_lug         = [5.0, 8.0, 15.5]; // [D] the hood's rear lug that drops into the side wall: thickness (it takes a short M3 insert for the thumb screw), width along Y, depth below the beltline
+lock_knob        = [12.0, 5.4]; // [D] the printed thumb knob on each of them (the owner, 2026-12-09: printed, on an M3 cap screw): diameter over its ten lobes, height
+lock_sink        = 1.3;     // [D] the knob stands this far down in its counterbore in the side wall (the side curves: at the knob's lowest point the counterbore is 0.4 deep)
+lock_lug         = [5.0, 8.0, 15.5]; // [D] the hood's rear lug that drops into the side wall: thickness (it takes the short insert the knob's screw goes into), width along Y, depth below the beltline
 front_lug_y      = 1.5;     // [D] the hood's front lugs (they only locate it, in front of the knob gears' teeth): Y ...
 front_lug        = [3.0, 5.0, 10.0]; // [D] ... thickness, width along Y, depth below the beltline
 hood_felt_y      = 34.0;    // [D] front edge of the felt strip under the hood: one strip, in line with the fasteners, so that the clamping force tips nothing
@@ -223,7 +225,7 @@ hatch_y          = [-41, -7]; // [D] ... and its extent
 hatch_ear        = [7.0, 16.0, 1.4]; // [D] the hatch's two screw ears at its ends, in pockets in the belly: length beyond the opening, width, thickness
 dash_screw_x     = 62.0;    // [D] the dash's two screws through the hood ledge into posts on the console floor, hidden under the hood: X ...
 dash_screw_y     = -6.0;    // [D] ... and Y
-nose_magnet_x    = 62.0;    // [D] the two magnets that hold the dash's nose on the chassis (stand_magnet size): X
+nose_magnet_x    = 62.0;    // [D] the two pairs of magnets that hold the dash's nose on the chassis (stand_magnet size): X
 trim_seat        = 0.4;     // [D] the screen frame, the badge and the beltline bead sit this deep in seats in the body
 belt_trim_t      = [2.6, 1.2]; // [D] the beltline bead: its height, and how far it stands proud of the body
 
@@ -265,8 +267,11 @@ stand_rib_len    = 16.0;    // [D] the stop rib under the bottom plate reaches t
 stand_stop_clr   = 0.15;    // [D] in the model the tail stays this far off the rib at stand_open; the stop closes about 1 degree later
 stand_open       = 55.0;    // [A] opening angle at the hard stop: gives the display angle the model reports (A-13: the angle wanted is the owner's, M-G1)
 stand_grip       = 0.3;     // [D] the rubber sleeve on the foot edge stands this far out of the panel
-stand_magnet     = [8.0, 2.0]; // [D] magnets that hold the panel stowed (in the panel and in the console's floor): diameter, thickness
-stop_magnet      = [6.0, 2.0]; // [D] magnets that hold it open (in the tail and in the stop rib)
+// The magnets are the owner's (2026-12-09: "I have some already", measured 7.93 x 1.7, 5.9 x 3 and 9.95 x 1.75;
+// "choose a size that fits"). The 7.93 one is the size drawn before; the stop's tail is too short for it.
+stand_magnet     = [7.93, 1.7]; // [V] magnets that hold the panel stowed (in the panel and in the console's floor) and the dash's nose: diameter, thickness
+stop_magnet      = [5.9, 3.0]; // [V] magnets that hold it open (in the tail and in the stop rib)
+magnet_clr       = 0.1;     // [D] a magnet's pocket is this much larger than the magnet, per side (glued in)
 stand_magnet_at  = [40.0, 126.5]; // [D] the stowed pair: X either side, distance from the hinge
 cheek_x          = [64.5, 86.0];  // [D] the sill's two cheeks beside the panel: from, to (X)
 cheek_y0         = 66.0;    // [D] ... and their front
@@ -312,14 +317,18 @@ overhang_max     = 45;      // [D] steepest overhang from the vertical that prin
 bridge_max       = 30;      // [D] longest flat span the X1C bridges in PLA with its part cooling (hidden faces only: the knob gear's socket roof, under the knob, is the longest)
 fit_clr          = 0.25;    // [D] = V1 fit_clr  sliding fit between printed parts, per side
 press_clr        = 0.10;    // [D] = V1 press_clr  press fit, per side
-screw_pilot_d    = 2.7;     // [D] = V1 screw_pilot_d  M3 self-tapping hole in PLA
 insert_hole_d    = 4.0;     // [P] = V1 insert_hole_d  hole for an M3 heat-set insert (typical 4.6 mm insert; M-H2)
 insert_len       = 5.7;     // [P] = V1 r3_insert_len  M3 heat-set insert length (M-H2)
 m3_clear_d       = 3.4;     // [D] M3 clearance hole
 m3_head_d        = 6.0;     // [D] M3 cap or pan head, with clearance
 motor_shaft_flat = 0.5;     // [D] = V1 motor_shaft_flat  the flat ground on each motor shaft (the printed V1 pinions are keyed to it)
 shaft_flat_len   = 12.0;    // [D] = V1 shaft_flat_len  its length from the shaft's end: the pinion's bore is keyed only there
-cyd_insert_len   = 3.0;     // [P] = V1 cyd_insert_len  SHORT M3 heat-set insert (display board mounts, hood locks; M-H2)
+cyd_insert_len   = 3.0;     // [P] = V1 cyd_insert_len  SHORT M3 heat-set insert (display board posts, the hood's lugs, the pinions' set screws; M-H2)
+// Every M3 screw into a printed part goes into a heat-set insert (the owner, 2026-12-09: "ensure that all posts
+// requireing a m3 screw have a matching threaded insert area"); none cuts its own thread. lib/parts_v2.scad
+// lists them (fasteners()); build_v2.py check proves each hole, its wall and the screw's reach.
+insert_wall      = 2.0;     // [D] least printed material round an insert's hole
+insert_engage    = 0.66;    // [D] a screw reaches at least this share of its insert's length
 felt_t           = 1.2;     // [D] the felt strip under the hood, as bought (pressed to hood_gap)
 
 /* [Printing: the gauges printed before the parts] */

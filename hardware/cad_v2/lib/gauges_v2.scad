@@ -18,7 +18,8 @@
 //                   it the pinion with its teeth trimmed off. Four M3 screws through the plate into the motor
 //                   check the hole square (mot_hole_pitch, M-C5), the bore takes the boss (M-C6), the walls
 //                   the body; the trimmed pinion checks the keyed bore's fit on the shaft's flat and the set
-//                   screw that bears on it.
+//                   screw in its short insert that bears on it. A post beside it, as the chassis has them,
+//                   takes one long insert (insert_hole_d, insert_len: M-H2): the chassis holds twelve.
 //   gauge_display() the dash round the display, cut out of the dash itself and lying on its face: the board
 //                   screwed to its four posts (short M3 inserts) shows whether the opening lies over the
 //                   screen's active area (cyd_window, A-08, M-E4) and the panel's pocket takes the panel.
@@ -105,6 +106,11 @@ module gauge_motor() {
         translate([0, 0, -1]) cylinder(d = mot_boss_d + 0.6, h = plate + 2, $fn = 120);
         for (a = [-1, 1], b = [-1, 1]) translate([a * mot_hole_pitch / 2, b * mot_hole_pitch / 2, -1]) cylinder(d = m3_clear_d, h = plate + 2, $fn = 32);
         translate([4, mg_y1() - 4.5, plate - 0.5]) linear_extrude(1) text(str(mot_hole_pitch), size = 3.5, font = gauge_font, halign = "center", valign = "center");
+    }
+    // a post with a long insert's hole, as the dash's posts on the console floor
+    translate([mg_xo() + 14, mg_y0() + insert_hole_d / 2 + insert_wall, 0]) difference() {
+        cylinder(d = insert_hole_d + 2 * insert_wall, h = insert_len + 2.5, $fn = 40);
+        translate([0, 0, 2.5 - 0.3]) cylinder(d = insert_hole_d, h = insert_len + 1, $fn = 24);
     }
     // the pinion with its teeth trimmed off, as it is printed (the gear's face on the bed)
     translate([mg_xo() + 14, 0, pinion_z1]) rotate([180, 0, 0]) intersection() {

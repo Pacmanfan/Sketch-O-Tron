@@ -421,6 +421,26 @@ developed as follows:
   values in `config_v2.scad` before the large parts are printed. Nothing in
   the set has been printed yet; `documentation/print_guide_v2.md` describes
   the set, the settings, the bought parts and what touches supports.
+* **Screws, inserts and magnets** (amended 2026-12-09, REQ-CHAT-20261209-001:
+  "ensure that all posts requireing a m3 screw have a matching threaded
+  insert area - this was an issue with almost all posts on the previous
+  design"). Every M3 screw that goes into a printed part of V2 goes into a
+  heat-set insert; none cuts its own thread in the plastic (the motors'
+  screws go into the motor's thread). One table in
+  `hardware/cad_v2/lib/parts_v2.scad` (`fasteners()`) lists every screw with
+  its insert, screw length and position, and `build_v2.py check` fails unless,
+  for every entry, the insert's hole is clear, at least `insert_wall` (2 mm) of
+  printed material stands round it, the screw meets printed material only in
+  its clearance and insert holes (it neither cuts a thread nor bottoms), and
+  it reaches at least `insert_engage` (two thirds) of its insert. The motor
+  gauge carries a long insert's post and the pinion's short insert, so the
+  holes are tried on the owner's inserts before the large parts. The hood's
+  thumb screws are printed: a silver knob on an M3 cap screw whose head is
+  pressed into it, into a short insert in the hood's lug. The magnets are the
+  owner's (Ø 7.93 × 1.7 for the dash's nose and the stowed kickstand, Ø 5.9 ×
+  3 for the open stop: "choose a size that fits"); a second table
+  (`magnets()`) cuts every pocket, and the check fails unless each keeps
+  0.8 mm of material round it and its floor behind it.
 * **The concept's parts do not collide.** `build_v2.py check` builds every
   scene of the concept model (`assembly_v2.scad`) and intersects its parts
   group by group: nothing over the drawing window; the toy, its knobs and

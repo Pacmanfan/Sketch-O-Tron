@@ -1,9 +1,11 @@
-// Sketch-O-Tron V2 — motor and gear calculations from config_v2.scad (SOT-MECH-011).
+// Sketch-O-Tron V2 — motor and gear calculations from config_v2.scad (SOT-MECH-011), and how far each screw
+// reaches into its insert (section 8, from lib/parts_v2.scad's fasteners() and magnets()).
 //
 // report_v2() echoes one line per row; build_v2.py writes them into documentation/gear_calculations.md and
 // fails on a FAIL row. Every row rests on the values and tags of config_v2.scad: a row built on a [P]
 // placeholder or an unverified [R] value says so. Nothing here is a measurement.
 include <../config_v2.scad>
+use <parts_v2.scad>
 
 function _st(ok) = ok ? "PASS" : "FAIL";
 function r2(x) = round(x * 100) / 100;
@@ -119,6 +121,14 @@ module report_v2() {
     row(s7, "motor, boss and shaft as measured", r2(mot_len + mot_shaft_len), "mm", str("from the gear housing's roof down: face at Z ", r2(motor_face_z), ", bottom at Z ", r2(motor_bot_z), " (Z = 0 is the toy's lowest point); the shaft is not shortened"));
     row(s7, "motor pods below the console's underside", r2(belly_z - pod_z), "mm", str("pods at Z ", r2(pod_z), ", console at Z ", belly_z, "; table to the toy's lowest point ", r2(-table_z), " mm"));
     row(s7, "body in front of the motor's front face", r2(motor_front_y - nose_y), "mm", "the side coves (power button and USB on the left, jack on the right) and the front corners need this room");
+
+    // ---------------------------------------------------------------- 8. screws, inserts and magnets
+    s8 = "8. Screws, inserts and magnets";
+    for (f = fasteners()) let(L = f[3], a = f[6], b = f[6] + f[5], n = len(f[8]), e = max(0, min(b, L) - max(a, 0)))
+        if (L > 0) chk(s8, str(f[0], ": ", n, " x ", f[4], ", reach into the ", L == insert_len ? "long" : "short", " insert"), str(r2(e), " of ", L), "mm",
+            e >= insert_engage * L - 1e-6, str(f[1], "; at least ", round(insert_engage * 100), " percent of the insert. The hole, its wall (", insert_wall, " mm) and the screw's path are checked in the model (inserts, insert_walls, screws)"));
+        else row(s8, str(f[0], ": ", n, " x ", f[4], ", reach into the motor's thread"), r2(b), "mm", str(f[1], "; the thread's depth is not known (M-C5)"));
+    for (m = magnets()) row(s8, str("magnet, ", m[0], ": ", len(m[5]), " pieces"), str(m[3][0], " x ", m[3][1]), "mm", str(m[1], "; the owner's magnets (pocket ", r2(m[3][0] + 2 * magnet_clr), " wide; its wall and floor are checked in the model: magnets)"));
 }
 
 report_v2();

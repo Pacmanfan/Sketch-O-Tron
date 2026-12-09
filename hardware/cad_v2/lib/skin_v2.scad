@@ -98,5 +98,6 @@ function _belt_pts(dz) = [for (i = [0 : 80]) let(y = -110 + i * 2.5) [y, belt(y)
 // vertices is the beltline itself, and where the beltline is straight its edges lie in a cut made exactly
 // there, which leaves the parts without a clean closed surface (REQ-CHAT-20261208-003).
 seam_dz = 0.05;     // [C]
+function seam_z(y) = belt(y) + seam_dz;                  // the seam's height (the parts' faces there)
 module above_belt() yz_extrude() polygon(concat(_belt_pts(seam_dz), [[90, 120], [-110, 120]]));
 module below_belt() yz_extrude() polygon(concat(_belt_pts(seam_dz), [[90, -60], [-110, -60]]));
