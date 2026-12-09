@@ -524,7 +524,8 @@ line.
 traced: marks with at least one empty 4-neighbour (outside the image counts as empty). Tracing follows 8-connected
 pixels (4-neighbours preferred) in both directions from a seed; a branch starts a new chain. Chains shorter than
 `contour_min_length` pixels are dropped, the rest are simplified with a tolerance of `contour_simplify / 10` pixels.
-The set is unordered: the planner chooses order and direction, and joins the chains with visible lines.
+The set is unordered: the planner chooses order and direction and joins the chains (section 8: with Shortest joins one
+route over the set's own lines).
 
 The minimum length and the simplification are the chain's, whatever the working memory (REQ-CHAT-20261206-018). A
 chain of at most as many points as one stroke may hold (`workBudget / 96`, 64..4096; without a limit every chain) is
@@ -549,8 +550,11 @@ where simplifying it piece by piece took 0.1 ms; on the nine regression pictures
 `clamp(k / (L + 1) * balance, 0.05, 0.95)`, so darker areas receive more layers. With adaptive hatching the line step
 is halved and every second line only draws where darkness exceeds `limit + 0.5 * (1 - limit)`. Lines are sampled every
 pixel with bilinear interpolation; each dark run becomes a two-point segment, runs shorter than 2 pixels are dropped.
-Lines alternate direction (serpentine) and the set is ordered. Every gap between segments, lines and layers is crossed
-by a visible join.
+Lines alternate direction (serpentine). The set is unordered: with Shortest joins the planner draws it as one route
+over its own segments (section 8), so the order and direction the segments are drawn in and the joins between them are
+the route's, and follow the working memory (section 11). The segments themselves do not: `crosshatch()` takes no
+limit, and the set handed to the planner is the same at every working memory, segment for segment (test
+`memory_crosshatch_hands_the_planner_the_same_strokes_at_every_working_memory`).
 
 **Sketch.** When `outline_density > 0`, outlines are traced as in Outline and each line is repeated `sketch_passes`
 times with random displacement of up to `sketch_irregularity/100 * 1.6` pixels per coordinate (segments longer than 6
@@ -848,12 +852,15 @@ limit: the minimum length and the simplification are decided for the whole chain
 hold, is gone over in the mask's working copy instead of being copied (section 7, Outline; tracing one chain of 4,608
 pixels in strokes of 64 points takes 1.3 KB beside that copy on the host, where tracing it without a limit takes
 108 KB; test `memory_an_outline_of_any_length_is_simplified_whole_without_being_held_in_memory`). Sketch's roughened lines are
-stored in pieces the same way, and are the same line segments whatever pieces they come in. The planner reads an ordered set in sequence. For a set it may reorder (outline,
-the roughened edges of a sketch) it reads only the record heads into an index and applies the greedy nearest-end
-order to at most `workBudget / 48` strokes at a time (`PlanOptions::orderBatch`, at least 32), batch after batch in
-the order the style produced them; the points of one stroke are fetched when it is drawn. Without a working-memory
-limit there is one batch, the plain greedy order, and the path is identical point for point to planning from
-vectors. The densest conversion of the built-in artwork needs 65 KB of scratch storage for strokes and path
+stored in pieces the same way, and are the same line segments whatever pieces they come in. The planner reads an ordered set in sequence. An unordered set (outlines,
+the roughened lines of a sketch, hatching, the shapes of an SVG) is, with Shortest joins, drawn as one route (section
+8): the route reads the store itself, tile by tile, in the work memory free then (`PlanOptions::routeMemoryBytes`, the
+`workBudget`). Only where a set is ordered greedily (Artistic joins; routing off, which tests and comparisons use) does
+the planner read the record heads into an index and apply the greedy nearest-end order to at most `workBudget / 48`
+strokes at a time (`PlanOptions::orderBatch`, at least 32), batch after batch in the order the style produced them;
+the points of one stroke are fetched when it is drawn. Without a working-memory limit there is then one batch, the
+plain greedy order, and the path is identical point for point to planning from vectors (test
+`memory_stored_strokes_are_ordered_like_in_memory_and_in_batches`). The densest conversion of the built-in artwork needs 65 KB of scratch storage for strokes and path
 together (Rings, grayscale raster; test `memory_scratch_storage_of_the_densest_conversions_fits_the_internal_flash`
 with `SOT_MEMLAB=1`, measured with the stroke IR v1).
 
@@ -883,21 +890,79 @@ Reductions that are applied and reported. `Application::startProcessing` sets a 
   when Wi-Fi is on. The length of the path is not reduced.
 - **Stipple points.** When the working memory holds fewer stipple points than the density asks for, the note says
   how many of how many were placed.
+- **The line drawing's tier.** Below Tier 1 the note says which tier the free memory allowed (section 6); another
+  tier is another drawing.
+- **A picture read smaller.** When no free block holds the stored picture whole it is read smaller, and the note
+  gives the size (the scratch arena, above). The picture behind a picture's own SVG lines is only a view: it may be
+  made at the reduced width (logged) or left out (noted); the lines do not depend on it.
 - **Detail cap.** When the detail level asks for a wider working image than `maxWorkingWidth` (on the ESP32, detail
   levels 6..10 all give 160 pixels), the note says the detail level was limited.
 
 The note exists only in the application. Code that calls `runConversionPipeline()` directly (command-line tool,
 regression suite) gets the capped width without a message.
 
-No reduction is applied without a report. What the working memory changes without a note is only how the work is
-divided (bands of a connected path, batches of strokes, outline chains in pieces): the same marks and lines are
-drawn, with somewhat longer joins between the pieces. For an outline that is exact (REQ-CHAT-20261206-018): the
+**What follows the working memory (SOT-IMG-004, REQ-CHAT-20261206-015).** The same picture, settings, limits and
+working memory give the same result: the converted image, the strokes, the path point for point, its statistics and
+the estimate (tests `regression_identical_settings_give_identical_results` without a limit,
+`memory_the_same_working_memory_gives_the_same_result_twice_on_the_device_limits` for the three looks and the ten
+built-in profiles at 24,576, 12,000 and 6,144 bytes). On the device the working memory is the free heap of the moment
+(the table above), so it is not the same at every start, and the same picture and settings can give another result
+from one conversion to the next. Not every part of a result follows it:
+
+| Part of the result | Follows the working memory? |
+|---|---|
+| The converted image | No, for every algorithm but stippling (`memory_the_converted_image_is_the_same_at_every_working_memory_except_for_stippling`). Stipple points: their number, with a note. |
+| Raster (Pattern, Photograph, High Contrast, Fine Detail) | No: the image, the path and the statistics are the same (`memory_pattern_and_the_raster_profiles_are_the_same_drawing_at_every_working_memory`). The set is generated and drawn as it comes; nothing of it is routed. |
+| Crosshatch | The strokes no (`memory_crosshatch_hands_the_planner_the_same_strokes_at_every_working_memory`); their route yes (below). |
+| Outline, Sketch, Outline + shading | The lines no (section 7; `memory_outlines_are_the_same_lines_at_every_working_memory_in_more_or_fewer_strokes`, `memory_sketch_draws_the_same_segments_whether_or_not_an_outline_came_in_pieces`); the number of strokes a long line comes in (`workBudget / 96` points a stroke, 64..4096) and the route yes. |
+| Connected path | The marks no: every one is visited once (`memory_connected_path_in_bands_visits_every_mark_once`). The tour yes, when the marks do not fit one band (`workBudget / 16`, at least 256): other lines between the same marks. |
+| Lines (the line drawing) | The tier yes, with a note; inside a tier nothing: the route has the tier's memory, not the moment's (`memory_a_line_drawing_is_the_same_at_any_working_memory_inside_its_tier`). |
+| SVG lines | The strokes no (by the code: reading an SVG takes no working memory figure; not measured at several memories); the route of shapes the planner orders yes, and the joins of shapes drawn as written where they do not continue one another. |
+
+**The route follows the working memory, without a note.** For an unordered set with Shortest joins (section 8) the
+planner sizes the route's working structures from the work memory free when the plan stage starts: among them the
+tiles (`memory / 64` stroke ends, within 32..1,024), the parts a tile that does not fit is routed in, the ink map's
+cell (the map within `min(8 KB, memory / 4)`) and the window in which a way over ink is searched (`memory / 24` cells,
+within 256..4,096). Joins outside a route (between two sets, as in Sketch and Outline + shading, and inside an ordered
+set whose strokes do not continue one another) go over an ink map and a search sized the same way. With them the
+order and direction the strokes are drawn in, the joins between them, the blank paper the joins cross, the number of
+movements, the path's length and the estimated time change. No bound is given for any of these. The count of blank
+paper (`PathStats::blankLength`, `bridges`) is taken on the ink map, so one and the same path is counted differently
+on other cells (Line Art on one picture: the same path counted as 430 units on 1-pixel cells and 422 on the 2-pixel
+cells of 6,144 bytes).
+
+Measured on the host under the device's limits, the working memory fixed (the Crosshatch look on six pictures of 160
+pixels, the owner's machine of 559 x 388 units with a margin of 20; WORK-000134, `evidence/VER-000142/`, taken again
+with the same figures on the code of REQ-CHAT-20261206-018). The strokes are the same in every row of a picture:
+
+| Picture (strokes) | Blank paper crossed, drawing units, at unlimited / 96,000 / 48,000 / 32,000 / 24,576 / 20,000 / 12,000 / 6,144 bytes | Bridges | Different paths of 8 | Movements | Length | Estimated time |
+|---|---|---|---:|---|---|---|
+| photo (275) | 133 / 133 / 144 / 220 / 220 / 240 / 401 / 434 | 14 to 34 | 7 | 0.0 % to +11.0 % | -0.7 % to +3.8 % | 0.0 % to +4.4 % |
+| Sphere (125) | 20 / 20 / 20 / 20 / 20 / 20 / 29 / 43 | 2 to 7 | 5 | -0.4 % to +15.4 % | -3.0 % to 0.0 % | -1.8 % to +1.7 % |
+| Mountains (188) | 92 / 92 / 92 / 107 / 107 / 195 / 391 / 228 | 6 to 22 | 6 | 0.0 % to +20.6 % | -1.8 % to +2.2 % | -0.4 % to +3.2 % |
+| portrait (184) | 180 / 180 / 180 / 275 / 366 / 523 / 307 / 359 | 20 to 30 | 6 | 0.0 % to +5.9 % | -0.9 % to +1.3 % | -0.3 % to +1.7 % |
+| line_drawing (7) | 455 / 455 / 455 / 455 / 455 / 455 / 455 / 441 | 6 | 2 | 0.0 % | 0.0 % to +2.1 % | 0.0 % to +3.1 % |
+| photo_detail (543) | 120 / 120 / 241 / 239 / 343 / 467 / 809 / 491 | 15 to 50 | 7 | -1.1 % to +1.5 % | -1.2 % to +1.7 % | -0.7 % to +1.5 % |
+
+Movements, length and time are against unlimited memory. The blank paper crossed is 2.2 to 6.7 times as much at the
+most as at the least on five of the six pictures; more memory is not always less of it. The cause, seen with the same
+strokes given to the route alone (the first picture): one tile makes 14 crossings (143 units); tiles of 96 stroke
+ends make 21 (244 units) and tiles of 32 make 25 (361 units); one tile routed in the 22 parts that 12,000 bytes give
+makes 29 (470 units). A crossing beyond what joining the strokes needs lies between pieces that the rest of the
+drawing connects, through strokes of another tile or part. The join rule itself (SOT-DRAW-002: one route over the set's own strokes; a refusal
+for want of memory, never a straight join) is applied in the same way at every working memory; it is applied tile by
+tile and part by part, so the blank paper crossed is the least the route finds in each, not the least for the drawing.
+
+**With Artistic joins** (the full interface) an unordered set is not routed but ordered greedily, in batches of
+`workBudget / 48` strokes (above): the order then follows the working memory through the batch.
+
+No reduction of the picture is applied without a report: the working width, a picture read smaller, the stipple
+points and the line drawing's tier are in the note. For an outline the lines are exact (REQ-CHAT-20261206-018): the
 strokes of Outline, Sketch and Outline + shading at any working memory are the lines of unlimited memory, point for
 point for the outlines and segment for segment for Sketch's roughened lines; only the number of strokes a line comes
 in differs (tests `memory_long_outlines_are_split_and_lose_nothing`,
 `memory_outlines_are_the_same_lines_at_every_working_memory_in_more_or_fewer_strokes`,
-`memory_sketch_draws_the_same_segments_whether_or_not_an_outline_came_in_pieces`). The path the planner makes of
-them is not promised to be the same: it takes the strokes as they come (section 7, Outline).
+`memory_sketch_draws_the_same_segments_whether_or_not_an_outline_came_in_pieces`).
 
 Measurements of this build on one ESP32-2432S028R board (full tables in `docs/PERFORMANCE.md`):
 

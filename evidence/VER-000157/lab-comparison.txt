@@ -1,0 +1,16 @@
+REQ-CHAT-20261206-015: the scratch runs of VER-000142 taken again on the current code. Host only; no board.
+
+Rows of the conversions (R15 P, the pipeline made twice; R15 S, the strokes; R15 L, Lines by tier): 1242 then, 1242 now.
+Rows that are not, character for character, the row of VER-000142/lab.log: 148, of these looks and profiles:
+    profile:Crosshatched Sketch  38
+    profile:Landscape            38
+    profile:Line Art             34
+    profile:Logo                 38
+Every other row is identical: the looks Lines, Pattern and Crosshatch and the profiles Lines, Photograph, Portrait,
+High Contrast, Fine Detail and Halftone Portrait give the figures of 2026-12-06.
+Pipeline rows made twice at one working memory: 612 "twice same", 0 "twice DIFFERENT" (the other 12 are the line drawing refused at 6,144 bytes).
+
+Rows of the route alone (R15 R): 60 then, 60 now, identical: yes.
+
+Rows of the outline whole and in pieces (R15 O, the Line Art profile by contour_simplify, contour_min_length and working memory): 96 then, 96 now.
+Rows whose length or covered cells are not those of the whole line: 27 then, 0 now (REQ-CHAT-20261206-018).

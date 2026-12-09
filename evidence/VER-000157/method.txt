@@ -1,0 +1,22 @@
+How the files of this directory were taken (REQ-CHAT-20261206-015, resumed 2026-12-08). Host only; no board.
+
+Code: HEAD 7cc54f9 (REQ-CHAT-20261206-018) with this request's own changes, which touch no file under core/
+(tests/unit/test_memory.cpp and documents). The later commit 6d70eb8 changes hardware/ only.
+
+lab.log             The scratch test of VER-000142, evidence/VER-000142/tools/test_req015_lab.cpp, unchanged, built
+                    as a program of its own (not part of the sources, never in tests/unit/): the file with
+                    tests/support/test_main.cpp and fixtures.cpp against libsot_desktop.a and libsot_core.a of a
+                    Release tree of this code (cmake -DCMAKE_BUILD_TYPE=Release, -O3 -DNDEBUG), run as
+                    SOT_REQ015=1 ./lab req015_lab. All four cases in one file: "R15 P", "R15 S", "R15 L" (lab.log of
+                    VER-000142), "R15 R" (its lab-route.log) and "R15 O" (its lab-outline.log). What each row is:
+                    evidence/VER-000142/method.txt.
+lab-summary.txt     evidence/VER-000142/tools/analyse.py lab.log.
+lab-comparison.txt  lab.log against the three logs of VER-000142, row by row.
+browser-own-tree.log  node tests/web/e2e.mjs build/outline-debug/sketch-o-tron-sim, by hand. It has no run id. The
+                    browser group was not in the scope of this request's t2 run (no source of the simulator
+                    changed); the simulator is the one built for REQ-CHAT-20261206-018.
+run-20261208T225656-3790325.json  the t2 run's record (scripts/run_tests.py), copied by scripts/evidence.py.
+
+Pictures, machine and working memories as in VER-000142: six pictures of 160 pixels, the owner's machine (559 x 388
+units, margin 20), ResourceLimits::embedded() with workMemoryBytes set to unlimited, 96000, 48000, 32000, 24576,
+20000, 12000 and 6144 bytes.

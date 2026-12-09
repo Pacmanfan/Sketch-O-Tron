@@ -1200,9 +1200,12 @@ styles held every stroke as a vector of its own, and the connected path and
 the stippling held their points several times over. A sweep of the densest
 settings then failed in 23 of 42 runs on one artwork with Wi-Fi on, with
 the free heap down to 1 KB. Since then strokes are kept in scratch files,
-a connected path is ordered in bands, stroke ends are ordered in batches,
-and each stage sizes its working structures from the heap that is free at
-that moment minus a 20 KB reserve (`docs/IMAGE_PROCESSING.md`). The low
+a connected path is ordered in bands, stroke ends were ordered in batches
+(since REQ-CHAT-20261206-001 a set the planner may reorder is routed over
+its own lines instead, tile by tile; batches remain for the "artistic"
+joins), and each stage sizes its working structures from the heap that is
+free at that moment minus a 20 KB reserve (`docs/IMAGE_PROCESSING.md`
+section 11, "What follows the working memory"). The low
 point of the dense sweep is the stippling, which keeps its points in
 memory by design.
 
@@ -1218,7 +1221,7 @@ These numbers are the reason for the device limits
 | Stored artwork | 160 pixels on the long side | same |
 | Working image width | 160 pixels | 112 pixels |
 | Stipple points (kept in memory, about 20 bytes each) | what the free heap holds: drawings of 2,500 to 3,500 movements measured | 1,535 points measured |
-| Strokes and connected-path marks | no limit: scratch files, batches and bands | same |
+| Strokes and connected-path marks | no limit: scratch files, the route's tiles and parts, bands | same |
 | Movements per drawing | no fixed limit: bounded by free storage (below) | same |
 | Imported job file | 48 KB | same |
 

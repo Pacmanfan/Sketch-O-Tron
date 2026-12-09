@@ -1,10 +1,12 @@
 # WORK-000134: SOT-IMG-004 and the working memory: what the code and the tests show; stopped before the wording, a decision is needed
 
+**Test-Run:** 20261208T225656-3790325
 **Status:** needs-review
 **Type:** documentation
 **Request:** requests/processing/2026-12-06-requirement-sot-img-004-says-i-req-chat-20261206-015.md
 **Requirements:** SOT-IMG-004
-**Evidence:** VER-000142
+**Evidence:** VER-000142, VER-000157
+**Test-Suites:** sot_unit
 
 ## Scope
 
@@ -14,12 +16,13 @@ when the working memory differs, each claim checked against the code and an
 existing test, and `docs/IMAGE_PROCESSING.md` and
 `docs/KNOWN_LIMITATIONS.md` in agreement with it. Documents only.
 
-**Stopped before any document was changed.** The check found places where
+**Stopped before any document was changed (2026-12-06; resumed on
+2026-12-08 after the owner's decision, see "Resumed" below).** The check found places where
 the code does not do what the documents already promise (below, "Where the
 code and the documents disagree"). The coordinator's condition for this
-request is to stop and report in that case and not to word around it. No
-requirement, no document, no code and no test is changed by this work; it
-holds the findings and the decision that is needed.
+request is to stop and report in that case and not to word around it. Until
+the decision no requirement, no document, no code and no test was changed by
+this work; it held the findings and the decision that was needed.
 
 ## What was checked, and how
 
@@ -244,20 +247,191 @@ of them asserts that two different working memories give the same result,
 for any look; none asserts that the same memory gives the same result under
 the device's limits.
 
+## Resumed 2026-12-08: the owner chose (C)
+
+The owner's decision, verbatim: "SOT-IMG-004: C" (the request's follow-up of
+2026-12-08). So: (A) for the requirement, the exception worded as the code
+is, and the defects A and B fixed with tests under a request of their own.
+That request is REQ-CHAT-20261206-018 (WORK-000141, VER-000155, commit
+7cc54f9): an outline in pieces is now the line of unlimited memory point for
+point, and Sketch's irregularity belongs to the line. This work words the
+requirement on the code after it. (The title above is the record's of
+2026-12-06; the record is no longer stopped.)
+
+### Every claim checked again, on the code as it is now
+
+The scratch test of VER-000142 (`tools/test_req015_lab.cpp`, unchanged) was
+built against the current tree (HEAD 7cc54f9 and this request's changes,
+which touch no code under `core/`) and run again: 612 conversions made twice
+at a fixed working memory, 0 differ; every row of the looks (Lines, Pattern,
+Crosshatch) and of the profiles Lines, Photograph, Portrait, High Contrast,
+Fine Detail and Halftone Portrait is the row of 2026-12-06, digit for digit,
+and so are the 60 rows of the route alone. Only the four outline profiles
+(Landscape, Line Art, Logo, Crosshatched Sketch) differ from that record, as
+REQ-CHAT-20261206-018 intended: their strokes are now the same points at
+every working memory ("points-crc 1 distinct", no ink beside the reference)
+where the record had 2 to 6 different sets. The run and its comparison are in
+`evidence/VER-000157/` (`lab.log`, `lab-summary.txt`, `lab-comparison.txt`).
+
+Read in the code for the wording (not taken from this record):
+
+* `ResourceLimits::workBudget()` is asked in four places and nowhere else
+  under `core/`: `convert.cpp` (stipple), `styles.cpp` `generateStrokes()`
+  (`strokeCap`, `bandPoints`), `pipeline.cpp` `lineDrawingSet()` (the tier)
+  and `planStage()` (`routeMemoryBytes`, `orderBatch`).
+* The route sizes more from its memory than the table above lists: beside
+  the tiles, the ink map's cell and the way's window also its counting grids,
+  its regions and its gathering buffer (`line_route.cpp`). The requirement
+  therefore says "among them".
+* `crosshatch()` sets `ordered = false`: the set is routed.
+  `docs/IMAGE_PROCESSING.md` section 7 said "the set is ordered. Every gap
+  ... is crossed by a visible join", which was the planner before
+  REQ-CHAT-20261206-001. Corrected.
+* A raster set is generated (`rasterGenerated`): the planner skips generated
+  sets when it decides on an ink map and draws them as they come.
+* `PathStats::blankLength` is counted on the ink map, whose cell follows the
+  memory: Line Art on one picture has the same path at every memory and is
+  counted as 430.0 units, and as 422.0 at 6,144 bytes (2-pixel cells).
+* The application's notes: the reduced working width, a picture read
+  smaller, the stipple points, the line drawing's tier, a view left out. A
+  narrower view behind an SVG's own lines is logged, not noted; the lines do
+  not depend on it.
+* `memory_stored_strokes_are_ordered_like_in_memory_and_in_batches` set
+  `PlanOptions::orderBatch` but left `routeJoins` on, so since
+  REQ-CHAT-20261206-001 its "batched" plan was a route and the batch was
+  never used: the greedy order in batches had no test. The case now plans
+  with routing on (memory against store) and with routing off (one batch,
+  batches of 16, the batch shown to be in effect).
+
+### What was changed
+
+* `docs/requirements/sketch_o_tron.md`: **SOT-IMG-004** reworded (what is
+  the same for the same working memory; what never follows it; what follows
+  it with a note; what follows it without a note and without a bound, with
+  the figures of point 4; how it stands to SOT-DRAW-002). SOT-DRAW-002 is
+  not changed. SOT-DRAW-001: its interim sentence about this request now
+  names SOT-IMG-004. SOT-STO-003: "ordered in batches" corrected (point D).
+* `docs/IMAGE_PROCESSING.md`: section 7 (Crosshatch is unordered and routed;
+  Outline's joins are the route's), section 11 ("Where the strokes go":
+  point D; the reported reductions completed; "What follows the working
+  memory", with a table by part of the result and the Crosshatch figures by
+  memory, in place of "only how the work is divided ... somewhat longer
+  joins").
+* `docs/KNOWN_LIMITATIONS.md`: "ordered in batches" and "Batches and bands
+  cost some extra travel" replaced by what follows the working memory and
+  its figures; under the join rule, that it is applied tile by tile and part
+  by part.
+* `docs/PERFORMANCE.md`: two mentions of batches (text, no figure changed).
+* `tests/unit/test_memory.cpp`: five new cases and the batch case corrected
+  (below). No code under `core/` is changed.
+
+### Tests added (all in `sot_unit_tests`, about 3 s together in a debug build)
+
+* `memory_the_same_working_memory_gives_the_same_result_twice_on_the_device_limits`:
+  the three looks and the ten built-in profiles at 24,576, 12,000 and 6,144
+  bytes, each made twice: image, path, statistics, estimate, note, tier and
+  refusal (the line drawing at 6,144 bytes) the same.
+* `memory_the_converted_image_is_the_same_at_every_working_memory_except_for_stippling`.
+* `memory_pattern_and_the_raster_profiles_are_the_same_drawing_at_every_working_memory`:
+  Pattern, the three raster profiles and the raster style with each of its
+  five algorithms, two pictures, 6,144 to 48,000 bytes against unlimited.
+* `memory_crosshatch_hands_the_planner_the_same_strokes_at_every_working_memory`:
+  the look and the Portrait profile, two pictures; the path is not compared
+  (it is not promised).
+* `memory_a_line_drawing_is_the_same_at_any_working_memory_inside_its_tier`:
+  two memories inside Tier 5 and two inside Tier 3.
+* `memory_stored_strokes_are_ordered_like_in_memory_and_in_batches`
+  (corrected, above).
+
+No test asserts what follows the working memory without a note: it is not
+promised either way. Its figures are measurements (VER-000142 and the run
+of this work).
+
+### SOT-IMG-004 and SOT-DRAW-002: for the owner
+
+SOT-DRAW-002 is not reworded (the coordinator's instruction; the owner was
+shown the Crosshatch figures and told "Crosshatch's extra joins at low
+memory remain" before choosing C). SOT-IMG-004 states how the two stand:
+the rule is applied the same way at every memory, tile by tile and part by
+part. OBSERVED FACT: the same strokes routed alone make 14 crossings in one
+tile and 29 in the 22 parts that 12,000 bytes give. INFERENCE (arithmetic,
+not traced bridge by bridge): the 15 crossings more lie between pieces that
+the rest of the drawing connects, since 14 crossings join it. Read to the
+letter, SOT-DRAW-002's "Blank paper is crossed only between parts no ink
+connects, as little as possible ... No shortage of memory relaxes the rule"
+is then true of each tile and part, and of the method (never a straight
+join for want of memory), but not of the drawing as a whole at little
+memory. ADR-000220 (decision 6) and ADR-000221 ("every extra part is
+another bridge") decided exactly that; the requirement's sentence does not
+say it. Whether SOT-DRAW-002 should say it is the owner's to decide; this
+work does not decide it.
+
+## Escalation 2026-12-08: the completion gate cannot pass on this record
+
+Reason: the work is done and verified (VER-000157, PASS; test run
+20261208T225656-3790325), but `scripts/completion_gate.py --work WORK-000134`
+fails on two checks, both about the record of the stop of 2026-12-06:
+
+```
+x evidence VER-000142-work-000134-blocked.md status is 'BLOCKED', not one of pass, pre-existing
+x evidence.txt row VER-000142 status is 'blocked', not one of pass, pre-existing
+```
+
+The other 13 checks pass (requirement, evidence VER-000157, the linked run
+on the request's current code, drift, document integrity). VER-000142 is
+what it says: on 2026-12-06 this work was blocked on the owner's decision.
+The gate counts every evidence record linked to a work item and knows no
+later record that supersedes a blocked one (it knows that for failed test
+runs, ADR-000226). The record is not changed to make the gate pass, and the
+gate is not waived by an agent.
+
+Evidence: `evidence/gates/WORK-000134.json` (FAIL, 2026-12-09T04:01Z, 13
+passes, the two fails above); the same case before: WORK-000106 (blocked
+VER-000111 beside pass VER-000116, completed with the owner's recorded
+waiver) and WORK-000037 (cancelled as superseded by WORK-000038).
+
+Options:
+
+* (A) **The owner waives the gate for this request**, as for
+  REQ-CHAT-20261205-017: `scripts/work.py` cannot complete the record
+  without a PASS gate, so
+  `scripts/claim.py --complete-request <file> --waive-gate "<reason>"` after
+  claiming it; the waiver is recorded. Nothing else is outstanding.
+* (B) **A new work record that supersedes this one** (as WORK-000038 did
+  WORK-000037), linked to VER-000157 only; this record is then moved to
+  `cancelled`, which the state model defines as "intentionally abandoned"
+  and which this work is not.
+* (C) **The gate learns that a later PASS record of the same work item
+  supersedes an earlier BLOCKED one** (a process change, a request of its
+  own); this request then completes without a waiver.
+
+Everything of the work itself is committed with this escalation: the
+requirement, the documents, the tests, the evidence.
+
 ## Open
 
-- The decision above.
+- The completion (above).
+- For the owner: the sentence of SOT-DRAW-002 above.
+- Option (B) of the escalation (a route whose sizes do not follow the free
+  memory) stays possible as a request of its own.
 - Not measured: an SVG picture's route by memory; stipple by memory beyond
   the existing test; anything on the board (the audit's figures are the
   coordinator's).
-- No t2 run belongs to this work: nothing in the tree changed but its own
-  records.
+- Not compared: a computer's result with the device's at the same working
+  memory.
+- The t2 run of this work is linked as **Test-Run:** (t0 audits and the unit
+  suite: the affected scope of a change to one test file and documents);
+  host only. The browser test was also run by hand against the request's own
+  simulator (40 PASS; it has no run id). The firmware was not built: nothing
+  it is built from changed.
 
 ## Traceability
 
-REQ-CHAT-20261206-015 -> SOT-IMG-004 (not changed) -> WORK-000134 -> VER-000142 (blocked: a decision is needed)
+REQ-CHAT-20261206-015 -> SOT-IMG-004 (reworded 2026-12-08, the owner's option C) -> WORK-000134 -> VER-000142 (2026-12-06, blocked: a decision was needed), VER-000157 (PASS; test run 20261208T225656-3790325)
 
 ## Transitions
 
 - 2026-12-07T04:47:58.826251+00:00 created in active by agent-dev-20261206221508-00d719
 - 2026-12-07T04:51:00.233992+00:00 active -> needs-review by agent-dev-20261206221508-00d719: Owner's decision needed before SOT-IMG-004 is worded: the code does not do what the documents already promise (an outline in pieces can lose a last piece shorter than contour_min_length; Sketch's irregularity changes; with Shortest joins it is the route's tiles and parts, not batches, that follow the memory), and for the Crosshatch look the same strokes are joined across 2 to 7 times more blank paper with less working memory, which is more than the 'order and joins differ slightly' the owner was asked about. Options in WORK-000134 (Escalation): (A) the exception worded as the code is, (B) the same result at any memory for the looks (code), (C) the exception plus the two small defects fixed (code). Nothing but the request's records was changed.
+- 2026-12-09T03:42:41.235942+00:00 needs-review -> active by agent-dev-20261208220228-f79888
+- 2026-12-09T04:02:38.619525+00:00 active -> needs-review by agent-dev-20261208220228-f79888: The work is done, verified and committed (SOT-IMG-004 reworded as the code is, documents, tests; VER-000157 PASS, test run 20261208T225656-3790325), but the completion gate cannot pass on WORK-000134: it fails on the BLOCKED evidence record of the stop of 2026-12-06 (VER-000142), which is linked to the same work item and is not changed. An agent does not waive the gate. Needed: the owner's waiver (as for REQ-CHAT-20261205-017), or a superseding work record, or a gate that lets a later PASS record supersede an earlier BLOCKED one. Options in WORK-000134, Escalation 2026-12-08. Also for the owner: whether SOT-DRAW-002's sentence about blank paper should say that it holds tile by tile and part by part.

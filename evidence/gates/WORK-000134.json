@@ -1,0 +1,35 @@
+{
+ "work": "WORK-000134",
+ "runs": [
+  {
+   "at": "2026-12-09T04:01:03.871853+00:00",
+   "verdict": "FAIL",
+   "gate_version": 4,
+   "work": "WORK-000134",
+   "request": "2026-12-06-requirement-sot-img-004-says-i-req-chat-20261206-015.md",
+   "request_id": "REQ-CHAT-20261206-015",
+   "request_fingerprint": "829baebf3ea11483c16d4b462eba8700a674b00e1dc98e8092d3ac90e453abc6",
+   "request_code_paths": [
+    "tests/unit/test_memory.cpp"
+   ],
+   "test_runs": [
+    "20261208T225656-3790325"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000142",
+    "VER-000157"
+   ],
+   "head": "6d70eb8d8b168ed412b9e5f37005abe47d9b4a4f",
+   "agent_id": "agent-dev-20261208220228-f79888",
+   "fails": [
+    "evidence VER-000142-work-000134-blocked.md status is 'BLOCKED', not one of pass, pre-existing",
+    "evidence.txt row VER-000142 status is 'blocked', not one of pass, pre-existing"
+   ],
+   "warns": [
+    "6 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

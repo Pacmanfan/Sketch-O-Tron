@@ -190,9 +190,12 @@ Measured figures are in `docs/PERFORMANCE.md`.
   below what the internal flash holds.
 * A conversion no longer depends on the strokes or the tour fitting in
   memory. Strokes are kept in scratch files (`/tmp/strokes-<n>.scratch`,
-  145 KB for the densest built-in case) and ordered in batches; a connected
-  path is ordered in bands of rows; both are sized from the memory that is
-  free when they are needed (free heap minus a 20 KB reserve). Every
+  145 KB for the densest built-in case); a set the planner may reorder is
+  drawn as one route over its own lines, tile by tile (ordered in batches
+  only with the "artistic" joins of the full interface, which are not
+  routed); a connected path is ordered in bands of rows; all of these are
+  sized from the memory that is free when they are needed (free heap minus
+  a 20 KB reserve). Every
   algorithm and style at its densest settings converts on the board with
   the access point running (68 of 68, `docs/PERFORMANCE.md`). What memory
   still decides:
@@ -201,8 +204,37 @@ Measured figures are in `docs/PERFORMANCE.md`.
   * Stipple points stay in memory, about 20 bytes each: with little memory
     fewer points are placed than the density asks for, and the note says
     how many of how many (1,535 with Wi-Fi on in the measurement).
-  * Batches and bands cost some extra travel between the pieces compared
-    with the same conversion on a desktop.
+  * **The same picture and settings do not always give the same drawing on
+    the device** (SOT-IMG-004, REQ-CHAT-20261206-015): the result is the
+    same for the same working memory, and the working memory is the free
+    heap of the moment. What never follows it: the converted picture (but
+    for stipple points, above), Pattern and the other raster drawings
+    entirely, the hatching lines of Crosshatch, the lines of an outline, the
+    marks of a connected path, and Lines inside its tier (the tier is in
+    the note). What follows it, without a note and without a bound: the
+    route of Crosshatch's hatching, of outlines and of an SVG's shapes, that
+    is the order and direction the lines are drawn in and the joins between
+    them, and with it how much blank paper the joins cross. On the host,
+    under the device's limits (Crosshatch, six pictures of 160 pixels,
+    working memories from 6,144 bytes to unlimited): the same strokes in
+    every case, the blank paper crossed 2.2 to 6.7 times as much at the
+    most as at the least on five of the six (one picture: 120 units with
+    unlimited memory and with 96,000 bytes, 241 with 48,000, 343 with
+    24,576, 809 with 12,000, 491 with 6,144, in 15 to 50 bridges),
+    movements -1 % to +21 %, length -3 % to +4 %, estimated time -2 % to
+    +4 % against unlimited memory; more memory is not always less blank
+    paper. The route joins the strokes tile by tile, and a tile that does
+    not fit part by part: with smaller tiles and more parts it makes more
+    crossings (the same strokes routed alone: 14 in one tile, 29 in the 22
+    parts that 12,000 bytes give), between pieces that the rest of the
+    drawing connects (below, "every extra part is another bridge"). Not
+    measured on the board, where the working memory cannot be set; the
+    board's two firmware images of `docs/audits/memory-pipeline-audit.md`
+    16.10 differed in Crosshatch by -5 % to +4 % in movements and -1 % to
+    +3 % in length with the same strokes. A
+    connected path whose marks do not fit one band is another tour over
+    the same marks (seen at 6,144 bytes only: 0.7 % shorter to 0.1 %
+    longer). `docs/IMAGE_PROCESSING.md` section 11 has the table.
   * An outline (the Outline, Sketch and Outline + shading styles of the full
     interface) of more points than one stroke may hold (the working memory /
     96, within 64 to 4,096 points) comes in several strokes. They are the
@@ -213,8 +245,9 @@ Measured figures are in `docs/PERFORMANCE.md`.
     strokes as they come, in whatever order and direction its route gives
     them, and simplifies what it draws piece by piece. A chain that long is
     gone over in the mask instead of being held, which takes about twice the
-    time the same chain takes on a desktop (host figure: 0.8 ms against
-    0.4 ms for 4,600 pixels); the time on the board has not been measured.
+    time of tracing the same chain held in memory (host figure: 0.8 ms
+    against 0.4 ms for 4,600 pixels); the time on the board has not been
+    measured.
   "Not enough memory for this conversion" remains as the answer to an
   allocation that fails all the same; it does not reset the device.
 * A microSD card, when one is in the slot at start-up, holds the artwork
@@ -496,6 +529,18 @@ Measured figures are in `docs/PERFORMANCE.md`.
     Celtic Knot in Crosshatch and rebooted in Crosshatch on Pagoda and Cat
     (the route's recursion overflowed the conversion task's stack). Both are
     fixed on the host, but the board has not confirmed the fix yet;
+  * the rule is applied tile by tile, and part by part in a tile that does
+    not fit its memory, not to the drawing as a whole: with less work
+    memory the route makes more crossings than joining the same strokes
+    needs, between pieces that the rest of the drawing connects through
+    strokes of another tile or part. For Crosshatch the blank paper crossed
+    was 2.2 to 6.7 times as much at the most as at the least over working
+    memories from 6,144 bytes to unlimited, on five of six pictures (host;
+    "Limits of the ESP32-2432S028R" above, SOT-IMG-004). The owner was
+    shown these figures and on 2026-12-08 chose to have the requirement
+    worded as the code is (REQ-CHAT-20261206-015); a route whose sizes do
+    not follow the free memory (the same drawing at any memory, at the cost
+    of more refusals) can follow as a request of its own;
   * every extra part is another bridge: to save failed attempts, which on
     the board are reads from the memory card, a part one and a half times
     as large as one that did not fit is halved without being tried, which

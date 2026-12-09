@@ -120,8 +120,15 @@
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-12-07T04:51:00.327720+00:00",
-    "by": "agent-dev-20261206221508-00d719",
-    "reason": "Owner's decision needed before SOT-IMG-004 is worded: the code does not do what the documents already promise (an outline in pieces can lose a last piece shorter than contour_min_length; Sketch's irregularity changes; with Shortest joins it is the route's tiles and parts, not batches, that follow the memory), and for the Crosshatch look the same strokes are joined across 2 to 7 times more blank paper with less working memory, which is more than the 'order and joins differ slightly' the owner was asked about. Options in WORK-000134 (Escalation): (A) the exception worded as the code is, (B) the same result at any memory for the looks (code), (C) the exception plus the two small defects fixed (code). Nothing but the request's records was changed."
-  }
+    "at": "2026-12-09T04:02:38.768094+00:00",
+    "by": "agent-dev-20261208220228-f79888",
+    "reason": "The work is done, verified and committed (SOT-IMG-004 reworded as the code is, documents, tests; VER-000157 PASS, test run 20261208T225656-3790325), but the completion gate cannot pass on WORK-000134: it fails on the BLOCKED evidence record of the stop of 2026-12-06 (VER-000142), which is linked to the same work item and is not changed. An agent does not waive the gate. Needed: the owner's waiver (as for REQ-CHAT-20261205-017), or a superseding work record, or a gate that lets a later PASS record supersede an earlier BLOCKED one. Options in WORK-000134, Escalation 2026-12-08. Also for the owner: whether SOT-DRAW-002's sentence about blank paper should say that it holds tile by tile and part by part."
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-09T02:59:06.123358+00:00",
+      "text": "OWNER DECISION 2026-12-08 (chat, verbatim: \"SOT-IMG-004: C\"), answering WORK-000134's escalation of 2026-12-06 (options A, B, C). So: option (A) for the requirement, the exception worded as the code is (evidence/VER-000142/proposed-wording.txt as the starting point; the documents brought to it; D corrected), and the two defects A (an outline in pieces: minimum length and simplification by the piece, not the chain) and B (Sketch's irregularity seeded by the stroke's number) fixed with tests under a request of their own. What the coordinator showed the owner before the choice: Pattern is always identical; Crosshatch draws the same hatching lines but with little memory its joins cross 2 to 7 times more blank paper (photo_detail: 120 units at unlimited and 96,000 bytes, 241 at 48,000, 343 at 24,576, 809 at 12,000); Lines draws less detail with a note; under C \"Crosshatch's extra joins at low memory remain\"; B (the same drawing at any memory, more refusals) can follow as its own ticket if the joins bother the owner on real drawings. REQ-CHAT-20261206-018 waited for this choice.",
+      "attachments": []
+    }
+  ]
 }

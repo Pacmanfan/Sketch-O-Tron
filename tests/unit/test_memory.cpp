@@ -420,8 +420,14 @@ TEST(memory_stroke_store_reports_full_storage) {
     CHECK(!store.finish().ok());
 }
 
-// Ordering from a store gives the plain greedy order when everything fits in
-// one batch, and still draws every stroke exactly once when it does not.
+// Planning from a store gives the path of planning from memory. With
+// Shortest joins (the default, and every look) an unordered set is routed
+// (REQ-CHAT-20261206-001) and PlanOptions::orderBatch is not used: what
+// follows the working memory there is the route (SOT-IMG-004). The batch
+// belongs to the greedy order, which is what the Artistic connect of the full
+// interface and routing off (tests and comparisons) use: over an index of
+// stroke ends, the plain greedy order when everything fits in one batch, and
+// every stroke still drawn exactly once when it does not.
 TEST(memory_stored_strokes_are_ordered_like_in_memory_and_in_batches) {
     std::vector<Stroke> strokes;
     Rng rng(7);
@@ -436,7 +442,7 @@ TEST(memory_stored_strokes_are_ordered_like_in_memory_and_in_batches) {
     opt.drawWidth = 500;
     opt.drawHeight = 500;
     opt.simplifyTenths = 0;
-    auto plan = [&](bool stored, size_t batch, std::vector<IPt>& path, PathStats& stats) {
+    auto plan = [&](bool stored, bool routed, size_t batch, std::vector<IPt>& path, PathStats& stats) {
         std::vector<StrokeSet> sets(1);
         if (stored) {
             sets[0].store = std::make_shared<StrokeStore>();
@@ -446,16 +452,27 @@ TEST(memory_stored_strokes_are_ordered_like_in_memory_and_in_batches) {
             sets[0].strokes = strokes;
         }
         PlanOptions o = opt;
+        o.routeJoins = routed;
         o.orderBatch = batch;
         return planPath(sets, 100, 100, o, path, stats);
     };
+    // Routed: the same line from memory and from a store, whatever the batch.
+    std::vector<IPt> routedInMemory, routedStored;
+    PathStats r0, r1;
+    REQUIRE(plan(false, true, static_cast<size_t>(-1), routedInMemory, r0).ok());
+    REQUIRE(plan(true, true, 16, routedStored, r1).ok());
+    REQUIRE(routedInMemory.size() > 180);
+    CHECK(routedInMemory == routedStored);
+    // The greedy order: from memory, from a store in one batch, and in batches of 16.
     std::vector<IPt> inMemory, oneBatch, batched;
     PathStats s0, s1, s2;
-    REQUIRE(plan(false, static_cast<size_t>(-1), inMemory, s0).ok());
-    REQUIRE(plan(true, static_cast<size_t>(-1), oneBatch, s1).ok());
-    REQUIRE(plan(true, 16, batched, s2).ok());
+    REQUIRE(plan(false, false, static_cast<size_t>(-1), inMemory, s0).ok());
+    REQUIRE(plan(true, false, static_cast<size_t>(-1), oneBatch, s1).ok());
+    REQUIRE(plan(true, false, 16, batched, s2).ok());
     REQUIRE(inMemory.size() == oneBatch.size());
     CHECK(memcmp(inMemory.data(), oneBatch.data(), inMemory.size() * sizeof(IPt)) == 0);
+    CHECK(!(inMemory == routedInMemory));   // the greedy order is not the route
+    CHECK(!(batched == oneBatch));          // the batch is in effect
     CHECK_EQ(s2.strokes, 180u);
     // every stroke's middle point is on the batched path
     std::set<std::pair<int, int>> seen;
@@ -463,6 +480,7 @@ TEST(memory_stored_strokes_are_ordered_like_in_memory_and_in_batches) {
     for (const auto& s : strokes)
         CHECK(seen.count({static_cast<int>(std::lround(s[1].x * 5.0)), static_cast<int>(std::lround(s[1].y * 5.0))}) == 1);
     CHECK(s2.length < s0.length * 2.0);                      // batches cost some travel, not an order of magnitude
+    printf("  greedy: %.0f units in one batch, %.0f in batches of 16; routed: %.0f\n", s0.length, s2.length, r0.length);
 }
 
 TEST(memory_connected_path_in_bands_visits_every_mark_once) {
@@ -825,6 +843,260 @@ TEST(memory_stippling_is_the_same_with_the_compact_grid_and_reports_a_reduction)
     Converted d;
     REQUIRE(convertImage(tone, s, limits, d).ok());
     CHECK(d.note.empty());
+}
+
+// ---- What of a result follows the working memory (SOT-IMG-004, REQ-CHAT-20261206-015) ----
+namespace {
+// A conversion as the device makes it (its limits, its strokes in scratch
+// storage), on the owner's machine (559 x 388 units, margin 20), with the
+// working memory given instead of asked of the heap.
+struct Made {
+    Status status;
+    std::vector<IPt> path;
+    PathStats stats;
+    double seconds = 0;
+    GrayImage tone, mask;
+    std::string note;
+    int tier = 0;
+};
+
+Made madeAt(const GrayImage& picture, const ConversionSettings& s, size_t work, IFileSystem& fs) {
+    PipelineInput in;
+    in.source = &picture;
+    in.settings = s;
+    in.drawWidth = 559;
+    in.drawHeight = 388;
+    in.margin = 20;
+    in.limits = ResourceLimits::embedded();
+    in.limits.workMemoryBytes = work;
+    Settings machine;
+    in.kinematics = machine.motion.kinematics(qualitySpeedFactor(s.quality()));
+    in.scratchFs = &fs;
+    in.scratchPrefix = "/tmp/strokes-";
+    PipelineOutput out;
+    Made m;
+    m.status = runConversionPipeline(in, out);
+    m.path.swap(out.path);
+    m.stats = out.stats;
+    m.seconds = out.estimatedSeconds;
+    m.tone = out.converted.tone;
+    m.mask = out.converted.mask;
+    m.note = out.converted.note;
+    m.tier = out.lineTier;
+    return m;
+}
+
+bool sameImage(const GrayImage& a, const GrayImage& b) {
+    return a.width() == b.width() && a.height() == b.height() && (a.size() == 0 || memcmp(a.data(), b.data(), a.size()) == 0);
+}
+
+bool sameStats(const PathStats& a, const PathStats& b) {
+    return a.points == b.points && a.movements == b.movements && a.length == b.length && a.connectorLength == b.connectorLength &&
+           a.blankLength == b.blankLength && a.bridges == b.bridges && a.directionChanges == b.directionChanges && a.strokes == b.strokes &&
+           a.minX == b.minX && a.minY == b.minY && a.maxX == b.maxX && a.maxY == b.maxY;
+}
+
+// The path, point for point, and everything counted of it.
+bool samePath(const Made& a, const Made& b) { return a.path == b.path && sameStats(a.stats, b.stats) && a.seconds == b.seconds; }
+
+// Everything a conversion gives, a refusal included.
+bool sameResult(const Made& a, const Made& b) {
+    return a.status.code == b.status.code && a.status.message == b.status.message && samePath(a, b) && sameImage(a.tone, b.tone) &&
+           sameImage(a.mask, b.mask) && a.note == b.note && a.tier == b.tier;
+}
+
+ConversionSettings lookSettings(const char* key) {
+    for (const Look& look : looks()) {
+        if (std::string(look.key) != key) continue;
+        int start[kLookControls];
+        lookStartChoices(look, start);
+        return applyLook(look, ConversionSettings(), start, false);
+    }
+    fail(__FILE__, __LINE__, std::string("no look named ") + key);
+    return ConversionSettings();
+}
+
+// The working memories the cases below compare: without a limit, more than
+// the device's limits give, their own figure (24 KiB), half of it, and the
+// least a conversion is given (6 KiB).
+const size_t kWorkMemories[] = {kNoLimit, 48000, 24576, 12000, 6144};
+}  // namespace
+
+// The base of SOT-IMG-004 where the working memory is limited: the same
+// picture, settings, limits and working memory give the same result, made
+// twice: the converted image, the path point for point, its statistics, the
+// estimate, the note, the line drawing's tier; a refusal is the same refusal
+// (the line drawing at 6 KiB). The three looks and the ten built-in profiles,
+// at the device limits' own working memory, at half of it and at the least.
+TEST(memory_the_same_working_memory_gives_the_same_result_twice_on_the_device_limits) {
+    PosixFileSystem fs(scratchDir("img004-twice"));
+    (void)fs.makeDir("/tmp");
+    const GrayImage picture = photoImage(120, 86);
+    std::vector<std::pair<std::string, ConversionSettings>> kinds;
+    for (const char* key : {"lines", "pattern", "crosshatch"}) kinds.push_back({std::string("the look ") + key, lookSettings(key)});
+    for (const ConversionSettings& profile : builtinProfiles()) kinds.push_back({profile.name, profile});
+    CHECK_EQ(kinds.size(), static_cast<size_t>(13));
+    int made = 0, refused = 0;
+    for (const auto& kind : kinds)
+        for (size_t work : {static_cast<size_t>(24576), static_cast<size_t>(12000), static_cast<size_t>(6144)}) {
+            const Made first = madeAt(picture, kind.second, work, fs);
+            const Made second = madeAt(picture, kind.second, work, fs);
+            if (!sameResult(first, second)) fail(__FILE__, __LINE__, kind.first + " at " + std::to_string(work) + " bytes: made twice, not the same result");
+            if (first.status.ok()) {
+                CHECK(first.path.size() >= 2);
+                made++;
+            } else {
+                // Only the line drawing has a least memory above 6 KiB (Tier 5 needs 7 KB).
+                CHECK(kind.second.algorithm() == Algorithm::LineDrawing && work == 6144);
+                CHECK_CODE(first.status, ErrorCode::OutOfMemory);
+                refused++;
+            }
+        }
+    CHECK_EQ(made, 37);
+    CHECK_EQ(refused, 2);   // the Lines look and the Lines profile at 6 KiB
+}
+
+// The converted image does not follow the working memory, for any algorithm
+// but stippling (whose number of points does, with a note:
+// memory_stippling_is_the_same_with_the_compact_grid_and_reports_a_reduction).
+TEST(memory_the_converted_image_is_the_same_at_every_working_memory_except_for_stippling) {
+    const GrayImage picture = photoImage(120, 86);
+    int compared = 0;
+    for (int a = 0; a < static_cast<int>(Algorithm::Count); a++) {
+        const Algorithm algorithm = static_cast<Algorithm>(a);
+        if (algorithm == Algorithm::Stipple || algorithm == Algorithm::Vector || algorithm == Algorithm::LineDrawing) continue;   // the last two convert no image here
+        ConversionSettings s;
+        s.set(Param::Algorithm, a);
+        Converted reference;
+        for (size_t work : kWorkMemories) {
+            ResourceLimits limits = ResourceLimits::embedded();
+            limits.workMemoryBytes = work;
+            GrayImage working;
+            REQUIRE_OK(prepareWorkingImage(picture, s, 1.4, limits, working));
+            Converted c;
+            REQUIRE_OK(convertImage(working, s, limits, c));
+            if (work == kNoLimit) {
+                reference = std::move(c);
+                continue;
+            }
+            if (!sameImage(c.tone, reference.tone) || !sameImage(c.mask, reference.mask) || c.dots.size() != reference.dots.size() ||
+                (!c.dots.empty() && memcmp(c.dots.data(), reference.dots.data(), c.dots.size() * sizeof(Dot)) != 0) || c.note != reference.note)
+                fail(__FILE__, __LINE__, std::string(algorithmKey(algorithm)) + " at " + std::to_string(work) + " bytes: not the image of unlimited memory");
+            compared++;
+        }
+    }
+    CHECK_EQ(compared, 6 * 4);   // threshold, Floyd-Steinberg, Bayer, halftone, contour, grayscale
+}
+
+// Pattern, the built-in raster profiles and the raster style with each
+// algorithm it can draw are the same drawing at every working memory: the
+// converted image, the path point for point, its statistics and the
+// estimate. (A raster set is generated and drawn as it comes: nothing of it
+// is routed and no ink map is kept for it.)
+TEST(memory_pattern_and_the_raster_profiles_are_the_same_drawing_at_every_working_memory) {
+    PosixFileSystem fs(scratchDir("img004-raster"));
+    (void)fs.makeDir("/tmp");
+    std::vector<std::pair<std::string, ConversionSettings>> kinds;
+    kinds.push_back({"pattern", lookSettings("pattern")});
+    for (const ConversionSettings& profile : builtinProfiles())
+        if (profile.style() == Style::Raster) kinds.push_back({profile.name, profile});
+    CHECK_EQ(kinds.size(), static_cast<size_t>(4));   // Pattern; Photograph, High Contrast, Fine Detail
+    for (int a = 0; a < static_cast<int>(Algorithm::Count); a++) {
+        if (!isCompatible(static_cast<Algorithm>(a), Style::Raster)) continue;
+        ConversionSettings s;
+        s.set(Param::Algorithm, a);
+        s.set(Param::Style, static_cast<int>(Style::Raster));
+        kinds.push_back({std::string("raster of ") + algorithmKey(static_cast<Algorithm>(a)), s});
+    }
+    CHECK_EQ(kinds.size(), static_cast<size_t>(4 + 5));   // threshold, Floyd-Steinberg, Bayer, halftone, grayscale
+    std::vector<GrayImage> pictures;
+    pictures.push_back(photoImage(120, 86));
+    pictures.push_back(sampleImage(sampleArtworks().front()));
+    for (const GrayImage& picture : pictures)
+        for (const auto& kind : kinds) {
+            Made reference;
+            for (size_t work : kWorkMemories) {
+                Made m = madeAt(picture, kind.second, work, fs);
+                REQUIRE_OK(m.status);
+                REQUIRE(m.path.size() > 100);
+                CHECK(m.note.empty());
+                if (work == kNoLimit) {
+                    reference = std::move(m);
+                    continue;
+                }
+                if (!samePath(m, reference) || !sameImage(m.tone, reference.tone) || !sameImage(m.mask, reference.mask))
+                    fail(__FILE__, __LINE__, kind.first + " at " + std::to_string(work) + " bytes: not the drawing of unlimited memory");
+            }
+        }
+}
+
+// Crosshatch hands the planner the same strokes at every working memory: the
+// same number, in the same order, point for point (the look, and the Portrait
+// profile). What the planner makes of them is NOT promised to be the same:
+// the order and direction they are drawn in and the joins between them
+// follow the working memory (SOT-IMG-004), which this case therefore does
+// not compare.
+TEST(memory_crosshatch_hands_the_planner_the_same_strokes_at_every_working_memory) {
+    std::vector<std::pair<std::string, ConversionSettings>> kinds;
+    kinds.push_back({"crosshatch", lookSettings("crosshatch")});
+    const ConversionSettings* portrait = findBuiltinProfile("Portrait");
+    REQUIRE(portrait != nullptr);
+    kinds.push_back({"Portrait", *portrait});
+    std::vector<GrayImage> pictures;
+    pictures.push_back(photoImage(160, 115));
+    pictures.push_back(sampleImage(sampleArtworks().front()));
+    for (const GrayImage& picture : pictures)
+        for (const auto& kind : kinds) {
+            REQUIRE(kind.second.style() == Style::Crosshatch);
+            std::vector<Stroke> reference;
+            for (size_t work : kWorkMemories) {
+                ResourceLimits limits = ResourceLimits::embedded();
+                limits.workMemoryBytes = work;
+                GrayImage working;
+                REQUIRE_OK(prepareWorkingImage(picture, kind.second, 1.4, limits, working));
+                Converted c;
+                REQUIRE_OK(convertImage(working, kind.second, limits, c));
+                std::vector<StrokeSet> sets;
+                REQUIRE_OK(generateStrokes(c, kind.second, limits, sets));
+                REQUIRE(sets.size() == 1);
+                CHECK(!sets[0].ordered);   // the planner routes it
+                const std::vector<Stroke> strokes = strokesOf(sets[0]);
+                if (work == kNoLimit) {
+                    REQUIRE(strokes.size() > 20);
+                    reference = strokes;
+                    continue;
+                }
+                if (!samePoints(strokes, reference)) fail(__FILE__, __LINE__, kind.first + " at " + std::to_string(work) + " bytes: not the strokes of unlimited memory");
+            }
+        }
+}
+
+// Lines: the tier follows the working memory (with a note below Tier 1), and
+// inside a tier the drawing is the same at any working memory: the route has
+// the tier's memory, not the moment's. Two memories inside Tier 5 and two
+// inside Tier 3; the two tiers are different drawings.
+TEST(memory_a_line_drawing_is_the_same_at_any_working_memory_inside_its_tier) {
+    PosixFileSystem fs(scratchDir("img004-lines"));
+    (void)fs.makeDir("/tmp");
+    const GrayImage picture = sampleImage(sampleArtworks().front());
+    const ConversionSettings lines = lookSettings("lines");
+    const Made low5 = madeAt(picture, lines, 7168, fs), high5 = madeAt(picture, lines, 10239, fs);
+    const Made low3 = madeAt(picture, lines, 19456, fs), high3 = madeAt(picture, lines, 31743, fs);
+    for (const Made* m : {&low5, &high5, &low3, &high3}) {
+        REQUIRE_OK(m->status);
+        REQUIRE(m->path.size() > 50);
+        CHECK(m->note.find("Less detail") != std::string::npos);
+    }
+    CHECK_EQ(low5.tier, 5);
+    CHECK_EQ(high5.tier, 5);
+    CHECK_EQ(low3.tier, 3);
+    CHECK_EQ(high3.tier, 3);
+    CHECK(samePath(low5, high5));
+    CHECK(samePath(low3, high3));
+    CHECK(!(low5.path == low3.path));   // another tier is another drawing
+    // The picture shown as converted is the same at every tier; the note names the memory of the moment.
+    CHECK(sameImage(low5.tone, high3.tone));
+    CHECK(low5.note != high5.note);
 }
 
 namespace {
