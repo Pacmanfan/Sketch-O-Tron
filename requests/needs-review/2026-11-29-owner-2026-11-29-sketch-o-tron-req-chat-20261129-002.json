@@ -120,8 +120,25 @@
   "resolution": {
     "from": "processing",
     "to": "needs-review",
-    "at": "2026-12-07T04:35:07.870407+00:00",
-    "by": "agent-dev-20261206225657-dc6526",
-    "reason": "Needs the owner with the built V3 hardware and instruments, then a new test run (WORK-000040, Escalation 2026-12-06). (1) Open against the definition of done (docs/ELECTRICAL_V3_SPEC.md section 28; status in hardware/electrical/v3/README.md section 10): step 8 FAILS, the owner measured ENABLE low on one driver before the firmware starts (safe start-up state), not measured again; the logic-analyzer waveforms of step 10; step 13 (sustained motion at each validated rate) and a measured step-rate limit in place of the provisional 1,000 events/s; step 15 (I2C failure and recovery) on the hardware; whether VREF was set (step 9). Done since and recorded by other tickets: the bus at 100 kHz, the timing from the CYD side (firmware/mcp_check.py), motor motion with exact counts, first drawings. (2) The two linked failed runs (20261129T120548-598815, 20261129T121315-693185; scripts/unit) can be superseded by one new run under the gate rule of ADR-000226: the request claimed, its 33 code files registered again (six hold another request's uncommitted work today), run_tests.py --tier t2 --request <file> --no-cache --build with all 14 groups, linked. The old question about auto_ci_cd/ is settled (ADR-000211)."
-  }
+    "at": "2026-12-09T03:12:43.283447+00:00",
+    "by": "agent-dev-20261208201500-fe188f",
+    "reason": "The owner accepted checklist step 8 (ENABLE low on one driver before the firmware has initialized the expander) as a known limitation on 2026-12-08; it is in hardware/electrical/v3/README.md section 12 item 8 and docs/KNOWN_LIMITATIONS.md. Still needed before completion: the one test run that supersedes the two failed linked runs of 2026-11-29 (t2, --no-cache --build, the 33 code files registered again), which waits until REQ-CHAT-20261206-018's uncommitted code is out of the shared tree. The other bench checks (logic analyzer, steps 13, 15, 8a, VREF) are not run; the owner's statement of 2026-12-07 stands in their place."
+  },
+  "follow_ups": [
+    {
+      "timestamp": "2026-12-07T16:12:46.222475+00:00",
+      "text": "Owner, 2026-12-07, on the V3 motor wiring ticket that was parked for the owner's hardware checks: \"V3 motor wiring is fine. We hav a working system .\" Coordinator's reading, told to the owner in the same exchange: the owner accepts the V3 wiring as verified by the working machine, and the bench checks that were still open (step 8 ENABLE, the logic analyzer capture, steps 13 and 15, VREF) are not going to be run; they are recorded as not run, with the owner's statement in their place. This is the owner's acceptance of those items, not a gate waiver.",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-07T16:13:43.196909+00:00",
+      "text": "Correction by the coordinator to the follow-up before this one, 2026-12-07: the open hardware items are not all \"not run\". WORK-000040 (Escalation 2026-12-06) records step 8, \"Startup and shutdown states are safe\", as FAILED when the owner measured it: with the CYD powered and nothing written to the expander, ENABLE was low (driver on) on one driver; it has not been measured again and step 8a is not recorded. The owner's statement of 2026-12-07 (\"V3 motor wiring is fine. We hav a working system .\") does not mention that item. The owner is asked specifically whether that measured failure is accepted as a known limitation or stays open; until the answer, this request stays in needs-review and nothing is completed on that statement alone. Not run, as before: the logic analyzer part of step 10, step 13, step 15 on the hardware, and whether VREF was set (step 9).",
+      "attachments": []
+    },
+    {
+      "timestamp": "2026-12-09T02:59:06.000595+00:00",
+      "text": "OWNER DECISION 2026-12-08 (chat, verbatim: \"V3 ENABLE: accept\"), answering the coordinator's question \"V3 ENABLE: accept or keep open\" on checklist step 8 (\"Startup and shutdown states are safe\"), which FAILED when the owner measured it (WORK-000040, Escalation 2026-12-06: with the CYD powered and nothing written to the expander, ENABLE was low, driver on, on one driver; not measured again; step 8a not recorded). What the coordinator told the owner with the question: accepting means it is recorded as a known limitation the owner accepted; nothing more is measured; what the owner carries is that if the board hangs or is unplugged while 12 V stays on, one motor may stay powered and get warm until 12 V is switched off; once the firmware runs it switches both drivers off correctly and drawing is not affected; the coordinator recommended keeping it open until a two-minute resistance check (ENABLE to 3.3 V, about 4.7 kOhm on each driver), and said that accepting is reasonable, the worst case being a warm motor. The owner chose to accept. The cause is not established (a pull-up not making contact is the coordinator's guess, not a finding). This is the owner's acceptance of a measured failure as a known limitation, not a gate waiver.",
+      "attachments": []
+    }
+  ]
 }

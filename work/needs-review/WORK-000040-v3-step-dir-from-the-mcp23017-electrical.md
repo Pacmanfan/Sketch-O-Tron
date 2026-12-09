@@ -169,6 +169,58 @@ What changed since 2026-11-29:
 Evidence: VER-000042; `hardware/electrical/v3/README.md` sections 10 and 12;
 `docs/KNOWN_LIMITATIONS.md` ("Information needed next", item 5); `docs/PERFORMANCE.md`.
 
+## The owner's decisions of 2026-12-07 and 2026-12-08
+
+**2026-12-07**, on this ticket, parked for the owner's hardware checks:
+"V3 motor wiring is fine. We hav a working system ." The coordinator's
+reading, told to the owner in the same exchange: the owner accepts the V3
+wiring as verified by the working machine, and the bench checks still open
+are not going to be run; they are recorded as not run, with the owner's
+statement in their place. That statement did not mention step 8, which was
+not "not run" but had failed, so the owner was asked about it by itself.
+
+**2026-12-08**, on step 8 ("Startup and shutdown states are safe"): **"V3
+ENABLE: accept"**. The measured failure is a known limitation the owner
+accepted; it is not measured again. It is not a gate waiver.
+
+What the owner was told with the question, and a correction to it. The
+coordinator said: "If the board hangs or is unplugged while 12 V stays on,
+one motor may stay powered and get warm until you switch 12 V off", and
+recommended keeping the point open until a resistance check (ENABLE to
+3.3 V, about 4.7 kOhm). Read against the power design afterwards
+(`hardware/electrical/v3/README.md` sections 4 and 8), that description was
+too wide: the expander keeps its outputs through a restart or a hang of the
+CYD, so the driver is on only from switching on until the firmware has
+initialized the expander, and stays on when the firmware does not get that
+far (it does not start, or a machine profile other than V3 is chosen) or
+when the expander is reset later. The documents say it that way; the owner
+is told of the correction in the session's report. It makes the limitation
+narrower than what was accepted, not wider.
+
+**Changed for it:** `hardware/electrical/v3/README.md` (step 8's status,
+section 8's power-interruption row, section 12 item 8: the limitation, what
+it means in use, the cause not established, the specification's point not
+met by the owner's decision); `docs/KNOWN_LIMITATIONS.md` ("Deferred",
+"Information needed next" item 5). No code, no source-set file.
+
+**Where the escalation's two points stand.**
+
+1. On the hardware: step 8 is accepted as a limitation. Not run, and by the
+   owner's statement of 2026-12-07 not planned: the logic-analyzer part of
+   step 10, step 13 (sustained motion at each validated rate; the limit of
+   1,000 events/s stays provisional and the lag above about 720 events/s
+   undiagnosed), step 15 (a bus fault during a move, on the hardware), step
+   8a, and whether VREF was set (step 9). The coordinator also told the
+   owner on 2026-12-08 that these keep the ticket open; that is put to the
+   owner again in the session's report, with the intention to complete on
+   the statement of 2026-12-07 once point 2 is done.
+2. The two failed linked runs still need the one superseding run (the 33
+   code files registered again, t2 with `--no-cache --build` in a build
+   tree of its own). Not done on 2026-12-08: another request
+   (REQ-CHAT-20261206-018) holds uncommitted code in the shared tree, and
+   the run would test that work too. It is to be run when that is
+   committed.
+
 ## Traceability
 
 REQ-CHAT-20261129-002 -> SOT-ELEC-007, SOT-ELEC-013, SOT-ELEC-014, SOT-ELEC-015, SOT-ELEC-016, SOT-ELEC-017, SOT-MOT-003, SOT-MOT-004, SOT-MOT-005, SOT-MOT-006, SOT-MOT-007, SOT-MOT-008, SOT-PROD-003, SOT-HAL-002 -> ADR-000209 -> WORK-000040 -> VER-000042
@@ -177,3 +229,5 @@ REQ-CHAT-20261129-002 -> SOT-ELEC-007, SOT-ELEC-013, SOT-ELEC-014, SOT-ELEC-015,
 
 - 2026-11-29T17:00:32.773702+00:00 created in active by agent-dev-20261123212513-b99e01
 - 2026-11-29T17:18:42.599830+00:00 active -> needs-review by agent-dev-20261123212513-b99e01: V3 is implemented and tested on the host (firmware MCP23017 backend, executor, electrical source set, docs); the gate fails only on pre-existing items (scripts/unit's two auto_ci_cd/ failures, the kiosk rapid-tap flake that fails 4/10 on the parent commit). Definition of done still needs the hardware: the board was not connected and the V3 hardware is not built, so the device timing, logic-analyzer waveforms, safe start-up checks and motor tests (hardware/electrical/v3/README.md section 10) and a measured step-rate limit are outstanding; plus the owner's A/B decision on auto_ci_cd/.
+- 2026-12-09T03:10:57.303625+00:00 needs-review -> active by agent-dev-20261208201500-fe188f: The owner's decision of 2026-12-08 on checklist step 8: 'V3 ENABLE: accept'. Recording it in the V3 documents.
+- 2026-12-09T03:12:43.196179+00:00 active -> needs-review by agent-dev-20261208201500-fe188f: The owner accepted checklist step 8 (ENABLE low on one driver before the firmware has initialized the expander) as a known limitation on 2026-12-08; it is in hardware/electrical/v3/README.md section 12 item 8 and docs/KNOWN_LIMITATIONS.md. Still needed before completion: the one test run that supersedes the two failed linked runs of 2026-11-29 (t2, --no-cache --build, the 33 code files registered again), which waits until REQ-CHAT-20261206-018's uncommitted code is out of the shared tree. The other bench checks (logic analyzer, steps 13, 15, 8a, VREF) are not run; the owner's statement of 2026-12-07 stands in their place.

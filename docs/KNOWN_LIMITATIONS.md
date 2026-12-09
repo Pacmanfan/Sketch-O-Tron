@@ -565,8 +565,10 @@ Measured figures are in `docs/PERFORMANCE.md`.
 ## Deferred (not part of V1, interfaces are in place)
 
 The rest of the V3 bring-up: the motor output runs and draws on the built
-hardware (`hardware/electrical/v3/` section 10); the safe start-up state of
-ENABLE, the logic-analyzer checks and the remaining checklist steps are open.
+hardware (`hardware/electrical/v3/` section 10); the logic-analyzer checks
+and the remaining checklist steps are not done. The start-up state of
+ENABLE failed its check and is a limitation the owner accepted (below,
+"Information needed next", item 5).
 Backlash measurement and compensation; battery and charging hardware; accelerometer and shake
 detection; homing and limit switches; OTA updates; cloud services;
 a mobile app; automatic recovery of an interrupted drawing.
@@ -591,9 +593,14 @@ a mobile app; automatic recovery of an interrupted drawing.
    connectors. Done on the hardware (README section 10): the bus on IO21 /
    IO22 at 100 kHz, the motor tests and rectangle traces with exact counts,
    the step rate at 100 kHz (on time up to 1,000 writes/s,
-   `firmware/mcp_check.py`). **Still to do:**
-   * the safe start-up state (step 8: one driver's ENABLE measured low
-     before the firmware starts);
+   `firmware/mcp_check.py`). **Known limitation, accepted by the owner on 2026-12-08:** from
+   switching on until the firmware has initialized the expander, one
+   driver is on (step 8: its ENABLE measured low) and its motor holds. It
+   stays on, and the motor warms until the power is switched off, when the
+   firmware does not get that far (it does not start, or another machine
+   profile than V3 is chosen), and it may come back after a reset of the
+   expander. Drawing is not affected. The cause is not established
+   (`hardware/electrical/v3/` section 12, item 8). **Not done:**
    * capture the STEP/DIR waveforms with a logic analyzer;
    * the faster bus once SDA's pull-up is fixed (the board runs
      `cyd-i2c100`).

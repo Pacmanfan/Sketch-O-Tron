@@ -364,7 +364,7 @@ measurement gives.
 | Write NACK, timeout (`Wire` 5 ms) or stuck bus | the executor stops, tries to switch both drivers off, and discards and counts the pending steps. The motion engine stops, invalidates the position and refuses new motion until the output is initialized again. Bus recovery: at start-up, 9 clocks and a STOP when SDA is held low |
 | MCP23017 reset during motion (power dip, RESET) | its pins become inputs, so the resistors switch the drivers off and hold STEP low. The executor notices it: an IODIRA check every 20 ms during motion, a full read-back when idle. The result is a motion fault with the position invalidated |
 | CYD reset during motion | the expander keeps its last outputs. No new edge can occur without an I2C write, so the motors stop and hold. At start-up the firmware writes the safe latches first, switching the drivers off. The interrupted drawing is marked interrupted and never resumed (SOT-PROD-004) |
-| Power interruption | the 12 V and logic power go together through S1; at power-up the resistors keep the drivers off until the firmware has initialized the expander |
+| Power interruption | the 12 V and logic power go together through S1; at power-up the resistors keep the drivers off until the firmware has initialized the expander (on the owner's build one driver is on in that interval: section 12, item 8) |
 | Unexpected ENABLE state | the periodic read-back compares OLATA with the shadow; a difference is a fault |
 | A failed write's edge | treated as unknown: it counts as lost, and the position is invalidated. A successful write is not taken as proof that an edge reached the motor |
 | Queue overflow | a driver fault, with the same handling |
@@ -456,10 +456,13 @@ Stop at the first step that fails. Leave the motors unplugged until step 9.
     of ADR-000209 (the A/B pointer toggle). With the corrected write it
     initializes: "Motion initialized (driver: A4988 via MCP23017)", ENABLE
     driven high.
-* Step 8 **fails**. With the CYD powered and nothing written to the
-  expander, the owner measured ENABLE low (driver on) on one driver, so the
-  motors held. Expected: high, through R3 / R5. Not re-measured since; the
-  firmware now drives ENABLE high once it has initialized, but not before.
+* Step 8 **fails**, and **the owner accepted that as a known limitation on
+  2026-12-08** ("V3 ENABLE: accept"; section 12, item 8). With the CYD
+  powered and nothing written to the expander, the owner measured ENABLE
+  low (driver on) on one driver, so the motors held. Expected: high,
+  through R3 / R5. Not re-measured since, and not planned; step 8a is not
+  recorded. The firmware drives ENABLE high once it has initialized, but
+  not before.
 * Step 10, CYD side only: `firmware/mcp_check.py` at 100 kHz with the drivers
   disabled. No lost steps; on time up to 1,000 writes/s; the bus saturates
   at about 1,470 writes/s (`docs/PERFORMANCE.md`). The logic-analyzer part
@@ -602,6 +605,28 @@ limit only with a measured one.
 6. **Supply parts:** J1 polarity and S1's DC rating, as in V1.
 7. **Limit inputs** are reserved; their polling is specified, not
    implemented.
+8. **Known limitation, accepted by the owner (2026-12-08): one driver is on
+   before the firmware is in charge.** Checklist step 8 failed on the
+   owner's build: with the CYD powered and nothing yet written to the
+   expander, ENABLE was low on one driver. Once the firmware has started it
+   drives both ENABLE lines high and enables a driver only for a move, so
+   drawing is not affected, and the expander keeps that state through a
+   restart of the CYD (its RESET is not driven by the CYD). What it means
+   in use: from switching the power on until the firmware has initialized
+   the expander, that motor is energized and holds. It stays so, and warms
+   until S1 is switched off, when the firmware does not get that far (it
+   does not start, or a machine profile other than V3 is chosen: the
+   expander is written only with V3), and it may come back when the
+   expander is reset later (a dip of its supply; step 8a is not recorded).
+   Section 8's rows "Initialization ... failure", "MCP23017 reset during
+   motion" and "Power interruption" rely on the resistors holding the
+   drivers off: on this build that holds for one driver only. The cause is
+   not established: R3 / R5 (4.7 kΩ to 3.3 V) should hold ENABLE high, and
+   whether the pull-up of that driver makes contact was not checked (power
+   off, ENABLE to 3.3 V should read about 4.7 kΩ). The specification's
+   "Startup and shutdown states are safe" (`docs/ELECTRICAL_V3_SPEC.md`,
+   section 28) is therefore not met on this build, by the owner's
+   decision.
 
 ## Sources
 
