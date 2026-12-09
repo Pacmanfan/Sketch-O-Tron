@@ -10,6 +10,11 @@ concept model (`concept_v2.md`) fills the missing ones with assumptions, each li
 `assumptions_v2.md` beside the measurement here that replaces it. That list also says which
 three to take first: the knob torque (M-B1 to M-B4), the window (M-A5), the knob axes (M-A6).
 
+**Status, 2026-12-08.** The owner decided that V2 uses the owned motors (REQ-CHAT-20261208-001).
+The knob torque (M-B) therefore no longer decides which motor: it gives the margin of a motor
+that already draws. The first to take are now the window (M-A5), the knob axes (M-A6) and the
+owned motor's mounting holes (M-C5: the model uses the NEMA 17 pitch, never measured).
+
 **How to report a value.** Give the number, the tool, how many readings and the date. It goes
 into `hardware/cad_v2/config_v2.scad` with the tag [V]. Where V1 holds the same value
 (`= V1 …`), it goes into `hardware/cad/config.scad` too: the V2 check fails while the two

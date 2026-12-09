@@ -99,3 +99,19 @@ Formulas used:
 |---|---|---|---|---|
 | owned motor at V1's 44 mm | 12.69 | mm | INFO | motor body front face to the inside of V1's front wall (V1 reports 12.69 for its motor). A side-wall switch needs its 12.5 mm hole and its nut or collar (PLACEHOLDER 16 mm) in this room: it does not fit without moving the front face |
 | NEMA 14 frame at its smallest centre distance | 20.46 | mm | INFO | motor body front face to the inside of V1's front wall (V1 reports 12.69 for its motor). A side-wall switch needs its 12.5 mm hole and its nut or collar (PLACEHOLDER 16 mm) in this room: it fits without moving the front face |
+
+## 7. The concept model's gear pair, with the owned motor (owner's decision, 2026-12-08)
+
+| Quantity | Value | Unit | Result | Note |
+|---|---|---|---|---|
+| teeth, motor pinion : knob gear | 37 : 49 |  | INFO | module 1, 20 degree pressure angle, SPUR teeth (the toy lifts out with its knob gears; a motor leaves downward) |
+| reduction (motor turns per knob turn) | 1.324 |  | INFO | V1: 1.256; knob torque x 1.054 with the same motor, before gear losses |
+| centre distance against the smallest that keeps the motor in front of the toy | 43 >= 42.735 | mm | PASS | the motor's rear face is 3.565 mm in front of the toy's front edge; rests on the REFERENCE knob position knob_y |
+| knob gear inside the covered limit of section 3 | 49 <= 49 |  | PASS | rests on the ASSUMED window position (A-01) |
+| pinion teeth against the fewest without undercut (spur) | 37 >= 18 |  | PASS | 2 / sin^2(20 deg) |
+| step events per knob turn | 529.73 |  | INFO | V1: 502.56 (1.8 deg ASSUMED step angle, half step) |
+| steps per drawing unit that keep a unit the same length | 4.216 |  | INFO | now 4; or keep 4 and calibrate the area again (it comes out 589 x 409 units) |
+| step rate at 120 units/s with the unit kept the same length | 506 | ev/s | PASS | the executor ran without lag up to 720 ev/s (2026-12-02) |
+| motor, boss and shaft as measured | 59.75 | mm | INFO | from the gear housing's roof down: face at Z 17.5, bottom at Z -20.25 (Z = 0 is the toy's lowest point); the shaft is not shortened |
+| motor pods below the console's underside | 12.25 | mm | INFO | pods at Z -22.95, console at Z -10.7; table to the toy's lowest point 24.45 mm |
+| body in front of the motor's front face | 39.58 | mm | INFO | the side coves (power button and USB on the left, jack on the right) and the front corners need this room |

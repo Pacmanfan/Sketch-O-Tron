@@ -3,8 +3,9 @@
 //
 // Each module draws one part in place, in the toy's coordinates (X = 0 centre line, Y = 0 the toy's front
 // edge, Z = 0 its lowest point). Printed parts are cut out of the one body surface of lib/skin_v2.scad:
-//   chassis()      lower body: console tub, the wall the toy stands against, bottom plate with its locating
-//                  ribs, side walls, the plate's tongue under the toy with the kickstand hinge, the card's recess
+//   chassis()      lower body: console tub with the two motor pods under it, the wall the toy stands against,
+//                  bottom plate with its locating ribs, side walls, the plate's tongue under the toy with the
+//                  sill that carries the kickstand (cheeks, centre knuckle, stop rib), the card's recess
 //   dash()         fixed top of the console: the screen's opening, the front halves of the gear housings
 //   hood()         the removable upper clamp section: lip on the toy's face, rear halves of the gear housings
 //   knob_gear(s), pinion(s), motor_cartridge(s), kickstand(angle), belly_hatch(), side panels, trim
@@ -16,14 +17,15 @@ use <skin_v2.scad>
 use <../../cad/lib/util.scad>
 use <../../cad/fonts/racingsansone/RacingSansOne-Regular.ttf>
 
-cut = "none";        // [D] "none", or a section: "knob" (through the right knob's axis) or "mid" (through the centre line)
+cut = "none";        // [D] "none", or a section: "knob" (through the right knob's axis), "mid" (through the centre line) or "stand" (through the kickstand, beside its centre knuckle)
 cut_slab = 45;       // [D] a section keeps this much behind its plane, so that what lies further away does not show through
 
 // what a section removes: everything in front of its plane (X greater) and everything beyond the slab
 module cutter() {
-    x = cut == "knob" ? knob_x : 0;
-    translate([x, -300, -150]) cube([400, 700, 400]);
-    translate([x - cut_slab - 400, -300, -150]) cube([400, 700, 400]);
+    x = cut == "knob" ? knob_x : cut == "stand" ? 30 : 0;
+    slab = cut == "stand" ? 22 : cut_slab;
+    translate([x, -300, -200]) cube([400, 700, 500]);
+    translate([x - slab - 400, -300, -200]) cube([400, 700, 500]);
 }
 // a part in its colour; with a section active the cut face keeps that colour
 module P(col) {
@@ -36,6 +38,15 @@ module rdisc(r, z0, z1, er) rotate_extrude() hull() {
     translate([0, z0]) square([r, 0.01]);
     translate([0, z1 - 0.01]) square([max(r - er, 0.01), 0.01]);
     translate([r - er, z1 - er]) circle(r = er);
+}
+// a post with a rounded BOTTOM edge
+module rpost(r, z0, z1, er) rotate_extrude() intersection() {
+    hull() {
+        translate([0, z1 - 0.01]) square([r, 0.01]);
+        translate([0, z0]) square([max(r - er, 0.01), 0.01]);
+        translate([r - er, z0 + er]) circle(r = er);
+    }
+    translate([0, z0 - 1]) square([r + 1, z1 - z0 + 2]);
 }
 // a round bar through a list of points
 module tube(pts, d) for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) sphere(d = d, $fn = 16); translate(pts[i + 1]) sphere(d = d, $fn = 16); }
@@ -55,11 +66,11 @@ module rear_cut(grow = 0) translate([0, 0, -100]) linear_extrude(250)
 
 // gear housing over one gear pair: round the knob gear, round the pinion and the motor's top, running out
 // to a point on the dash
-pin_pocket_z0 = motor_face_z - 5;      // [C] the housing and its pocket reach down past the motor's top
+pin_pocket_z0 = pinion_z0 - 8;         // [C] the housing's pocket reaches down through the dash's roof into the console, where the pinion's hub comes up from the motor
 module pontoon(s) hull() {
     translate([s * knob_x, knob_y, 0]) rdisc(pont_r_knob, belt_z, pont_z, pont_edge_r);
     translate([s * knob_x, motor_y, 0]) rdisc(pont_r_pin, pin_pocket_z0, pont_z, pont_edge_r);
-    translate([s * knob_x, -57, dash_z(-57) - 1.5]) sphere(r = 6);
+    translate([s * knob_x, dash_y0 + 9, dash_z(dash_y0 + 9) - 1.5]) sphere(r = 6);
 }
 module upper_all() {
     intersection() { pebble(0); above_belt(); rear_cut(); }
@@ -69,8 +80,8 @@ module upper_all() {
 module cavity() intersection() { pebble(wall); translate([-200, -300, -100]) cube([400, 300 - toy_gap - rear_wall, 300]); }
 // the space the toy takes, with its clearances, open to the rear and upward to the hood's underside
 module toy_pocket() translate([-toy_side - nest_clr_side, -toy_gap, 0]) cube([toy_w + 2 * nest_clr_side, 400, hood_under_z]);
-// the gears' rooms in the dash and the hood: round the knob gear, round the pinion and the motor's top
-// (which stands up into its housing), and the hole the hubcap shows through
+// the gears' rooms in the dash and the hood: round the knob gear, round the pinion, and the hole the hubcap
+// shows through
 module gear_pockets() for (s = [-1, 1]) {
     translate([s * knob_x, knob_y, belt_z - 0.01]) cylinder(r = pont_r_knob - skin, h = pont_z - skin - belt_z);
     translate([s * knob_x, motor_y, pin_pocket_z0]) cylinder(r = pont_r_pin - wall, h = pont_z - wall - pin_pocket_z0);
@@ -153,20 +164,51 @@ module belt_trim() P(c_chrome) difference() {
 }
 
 // ------------------------------------------------------------------------------------------- chassis
-function pan_x() = m14_body / 2 + bay_clr + wall + 0.2;      // half width of the opening under a motor
-function pan_y0() = motor_y - pan_x();
-function pan_y1() = motor_y + m14_body / 2 + bay_clr;        // its rear edge: the motor's rear face (no wall there)
-module pan_opening(s, grow = 0) translate([s * knob_x, 0, belly_z - 1]) linear_extrude(wall + 2)
-    rrect([-pan_x() - grow, pan_y0() - grow], [pan_x() + grow, pan_y1() + grow], 3);
+// The motors hang in two pods under the console. A pod's opening takes the motor cartridge from below; the
+// cartridge has no wall on the outboard side (the side cove is there), so the opening is not symmetric.
+function pan_xi() = mot_body / 2 + bay_clr + wall + 0.2;     // the opening from the motor's axis toward the middle (carrier wall there)
+function pan_xo() = mot_body / 2 + bay_clr + 0.2;            // ... and toward the outside (no carrier wall)
+function pan_y0() = motor_y - pan_xi();                      // its front edge (carrier wall there)
+function pan_y1() = motor_y + mot_body / 2 + bay_clr;        // its rear edge: the motor's rear face (no wall there)
+module pan_2d(s, gx = 0, gy = 0, r = 0.6) translate([s * knob_x, 0]) mirror([s < 0 ? 1 : 0, 0]) rrect([-pan_xi() - gx, pan_y0() - gy], [pan_xo() + gx, pan_y1() + gy], r);
+// the opening through the pod up into the console, and the rebate the pan's two tabs lie in
+module pan_opening(s) {
+    translate([0, 0, pod_z - 1]) linear_extrude(belly_z + wall + 3 - pod_z + 1) pan_2d(s);
+    translate([0, 0, pod_z - 1]) linear_extrude(1 + pan_t + 0.05) pan_2d(s, 0.25, pan_tab, 2.5);
+}
+// a pod: a rounded block under the console round one motor. Its top is inside the body.
+module pod(s) hull() for (x = [-pan_xi() - pod_wall + pod_r, pan_xo() + pod_wall - pod_r], f = [0, 1])
+    translate([s * (knob_x + x), f == 0 ? pan_y0() - pod_end[0] + pod_r : pan_y1() + pod_end[1] - pod_r, 0]) rpost(pod_r, pod_z, belly_z + 14, f == 0 ? pod_r : pod_edge_r);
 module hatch_shape(grow = 0) rrect([-hatch_half_w - grow, hatch_y[0] - grow], [hatch_half_w + grow, hatch_y[1] + grow], 7);
-// the recess the stowed kickstand lies in, flush with the underside: two arms, the foot bar, and room for a
-// fingertip in front of the bar. With `grow` it is the box that closes the recess toward the inside.
+// The sill under the rear of the bottom plate carries the kickstand: two cheeks beside the panel (the feet
+// are under them), a wall behind the tail, a centre knuckle, and the STOP RIB. The rib's sloped face is where
+// the top face of the panel's tail arrives when the panel has opened stand_open: the panel cannot open further.
 function stand_foot_y() = hinge_y - stand_len;
-module stand_channel(grow = 0) translate([0, 0, belly_z - 1]) linear_extrude(1 + stand_sec[1] + 0.3 + grow) {
-    for (s = [-1, 1]) translate([s * stand_arm_x - stand_sec[0] / 2 - 0.4 - grow, stand_foot_y() - 5.4 - grow])
-        square([stand_sec[0] + 0.8 + 2 * grow, stand_len + 5.4 + 8.5]);
-    translate([-stand_arm_x - stand_sec[0] / 2 - 0.4 - grow, stand_foot_y() - 5.4 - grow]) square([2 * stand_arm_x + stand_sec[0] + 0.8 + 2 * grow, 10.8 + 2 * grow]);
-    translate([-11 - grow, stand_foot_y() - 14 - grow]) square([22 + 2 * grow, 14]);
+function plate_under() = -plate_t - hinge_z;                 // the bottom plate's underside above the hinge axis
+// the rib, in (Y, Z) from the hinge axis
+module stop_rib_2d() {
+    a = stand_open; h = stand_t / 2 + stand_stop_clr;
+    zb = stand_t / 2 + 0.35;                                 // its underside: just above the stowed panel
+    r1 = (zb - h * cos(a)) / sin(a);
+    r2 = stand_tail - 0.3;
+    function pt(r) = [-h * sin(a) + r * cos(a), h * cos(a) + r * sin(a)];
+    polygon([pt(r1), pt(r2), [pt(r2)[0], plate_under() + 0.01], [-stand_rib_len, plate_under() + 0.01], [-stand_rib_len, zb]]);
+}
+module sill() {
+    for (s = [-1, 1]) hull() for (x = [cheek_x[0] + 6, cheek_x[1] - 6], y = [cheek_y0 + 6, tongue_y - 6]) translate([s * x, y, 0]) rpost(6, pod_z, -plate_t + 0.01, 3);
+    hull() for (s = [-1, 1]) translate([s * (cheek_x[0] + 1), tongue_y - 1.5, 0]) rpost(1.5, pod_z, -plate_t + 0.01, 1.2);
+    translate([0, hinge_y, hinge_z]) yz(2 * cheek_x[0] + 2) stop_rib_2d();
+    hull() {
+        translate([0, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(r = stand_t / 2 - 0.5, h = stand_knuckle_w, center = true, $fn = 40);
+        translate([-stand_knuckle_w / 2, hinge_y - 12, hinge_z + stand_t / 2 + 0.35]) cube([stand_knuckle_w, 9, 1]);
+    }
+}
+module hinge_bore() translate([0, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(d = stand_pin_d + 0.1, h = 2 * cheek_x[1] - 3, center = true, $fn = 24);
+// pockets of the magnets: in the console's floor (from inside; a skin of 0.4 stays) and in the stop rib's face
+module at_stop_face(x) translate([x, hinge_y, hinge_z]) rotate([stand_open, 0, 0]) translate([0, 7.4, stand_t / 2 + stand_stop_clr]) children();
+module magnet_pockets() {
+    for (s = [-1, 1]) translate([s * stand_magnet_at[0], hinge_y - stand_magnet_at[1], belly_z + 0.4]) cylinder(d = stand_magnet[0] + 0.2, h = stand_magnet[1] + 3, $fn = 32);
+    for (s = [-1, 1]) at_stop_face(s * 35) translate([0, 0, -0.01]) cylinder(d = stop_magnet[0] + 0.2, h = stop_magnet[1] + 0.1, $fn = 32);
 }
 // the side coves: a recess on each side under the beltline, running forward parallel to it, with a flat
 // floor and its own walls. Left: the power button and, immediately in front of it, the USB socket; right:
@@ -200,25 +242,18 @@ module nest_ribs() {
     // two ribs inside the ridge's side runs: the stops to the left and to the right
     for (s = [-1, 1]) translate([s * (x1 - nest_rib_w / 2) - nest_rib_w / 2, y0, -0.01]) cube([nest_rib_w, 36, nest_rib_h]);
 }
-heel_foot = [84, 68];      // [D] the two feet under the plate's tongue: the toy's weight goes straight down through them
 module chassis() P(c_lower) difference() {
     union() {
         difference() {
-            union() { intersection() { pebble(0); below_belt(); rear_cut(); } tongue(); }
-            difference() { cavity(); stand_channel(1.6); }
+            union() { intersection() { pebble(0); below_belt(); rear_cut(); } tongue(); for (s = [-1, 1]) pod(s); }
+            cavity();
             toy_pocket();
         }
         nest_ribs();
         for (s = [-1, 1]) cove_back(s);
         sd_tunnel();
-        // kickstand hinge lugs and the posts of the heel feet under the plate's tongue
-        for (s = [-1, 1], k = [-1, 1]) hull() {
-            translate([s * stand_arm_x + k * (stand_sec[0] / 2 + 2.7), hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(r = 3.6, h = 4, center = true, $fn = 32);
-            translate([s * stand_arm_x + k * (stand_sec[0] / 2 + 2.7) - 2, hinge_y - 5, -plate_t - 0.1]) cube([4, 10, 0.1]);
-        }
-        for (s = [-1, 1]) translate([s * heel_foot[0], heel_foot[1], table_z + foot_h]) cylinder(r1 = 5.5, r2 = 7, h = -plate_t - table_z - foot_h + 0.01);
+        sill();
     }
-    stand_channel();
     for (s = [-1, 1]) { pan_opening(s); cove_cut(s); }
     cove_at(-1) translate([0, 0, -10]) cylinder(d = switch_hole_d, h = 20);
     cove_at(-1, usb_at) translate([0, 0, -10]) linear_extrude(20) usb_2d(0.2);
@@ -229,17 +264,17 @@ module chassis() P(c_lower) difference() {
     for (s = [-1, 1]) { lug(s, lock_y, lock_lug, 0.4); lug(s, front_lug_y, front_lug, 0.4); }
     lock_bore();
     for (s = [-1, 1]) translate([s * (body_half_w - 1.4), lock_y, lock_z]) rotate([0, s * 90, 0]) cylinder(d = lock_head_d + 0.6, h = 10);
+    hinge_bore();
+    magnet_pockets();
 }
 module belly_hatch() P(c_lower) translate([0, 0, belly_z]) linear_extrude(wall) hatch_shape(-0.3);
-// rubber feet: two under the console's front corners, two under the heel posts
-module feet() P(c_dark) {
-    for (s = [-1, 1]) translate([s * 95, -60, table_z]) cylinder(r = 6, h = foot_h + 0.01);
-    for (s = [-1, 1]) translate([s * heel_foot[0], heel_foot[1], table_z]) cylinder(r = 5.5, h = foot_h);
-}
+// rubber feet under the sill's cheeks (the front pair is on the motor cartridges' pans)
+cheek_foot = [(cheek_x[0] + cheek_x[1]) / 2, (cheek_y0 + tongue_y) / 2];      // [C]
+module feet() P(c_dark) for (s = [-1, 1]) translate([s * cheek_foot[0], cheek_foot[1], table_z]) cylinder(r = 6, h = foot_h + 0.01);
 // dome feet on the chin: what the machine stands on when the kickstand is open
 function chin_pad() = let(o = [60, plan_bow_cy - sqrt(plan_bow_r * plan_bow_r - 3600)], d = 4.5,
         e = belt(o[1]), z = e - (e - belly_z) * ell(d / roll_bot_nose)) [o[0], o[1] + d, z];
-module chin_pads() P(c_dark) for (s = [-1, 1]) translate([s * chin_pad()[0], chin_pad()[1], chin_pad()[2]]) sphere(r = stand_sec[1] / 2, $fn = 32);
+module chin_pads() P(c_dark) for (s = [-1, 1]) translate([s * chin_pad()[0], chin_pad()[1], chin_pad()[2]]) sphere(r = chin_r, $fn = 32);
 
 // ------------------------------------------------------------------------------------------- gears
 // (P is always the outermost call, so that a section cuts every part in the machine's coordinates)
@@ -266,69 +301,86 @@ module knob_gear(s) {
 }
 module pinion(s) P(c_pinion) at_motor(s) difference() {
     union() {
-        translate([0, 0, pinion_z0]) linear_extrude(gear_w_pinion) rotate(-90 + 180 / z_pinion_v2) gear2d(gear_module, z_pinion_v2, gear_pressure, gear_backlash);
+        // a tooth space faces the knob gear's tooth on the line of centres: half a pitch of turn for an even tooth count, none for an odd one
+        translate([0, 0, pinion_z0]) linear_extrude(gear_w_pinion) rotate(-90 + (z_pinion_v2 % 2 == 0 ? 180 / z_pinion_v2 : 0)) gear2d(gear_module, z_pinion_v2, gear_pressure, gear_backlash);
         translate([0, 0, motor_face_z + 3]) cylinder(r = 6.5, h = pinion_z0 - motor_face_z - 3 + 0.01);
     }
-    translate([0, 0, motor_face_z]) cylinder(d = m14_shaft_d + 0.2, h = 40);
+    translate([0, 0, motor_face_z]) cylinder(d = mot_shaft_d + 0.2, h = 40);
 }
 
 // ------------------------------------------------------------------------------------------- motor cartridge
-// carrier (plate on the motor's face, three walls down to the pan), the pan that closes the belly, the motor.
-// It leaves downward with its pinion; the leads leave through a notch in the wall toward the middle.
+// carrier (plate on the motor's face, a front wall and a wall toward the middle down to the pan), the pan
+// that closes the pod, the motor. It leaves downward with its pinion; the leads leave through a notch in the
+// wall toward the middle. No wall on the outboard side (the side cove's back is there) or at the rear.
+module mside(s) mirror([s < 0 ? 1 : 0, 0, 0]) children();      // the cartridge is drawn for the right side
 module motor_cartridge(s) {
-    px = pan_x() - 0.2;
+    xi = pan_xi() - 0.2;          // the carrier toward the middle, wall included
+    xo = pan_xo() - 0.2;          // ... and outboard: the motor's side and its clearance
     y0 = pan_y0() - motor_y;      // the cartridge in the motor's frame
     y1 = pan_y1() - motor_y;
-    P("#8792a0") at_motor(s) {
+    P("#8792a0") at_motor(s) mside(s) {
         difference() {
-            // the plate on the motor's face: round, to stand inside the gear housing
-            intersection() {
-                translate([0, 0, motor_face_z]) linear_extrude(2.5) rrect([-px, y0 + 0.2], [px, y1 - 0.1], 3);
-                cylinder(r = pont_r_pin - wall - 0.4, h = 100);
-            }
-            translate([0, 0, motor_face_z - 1]) cylinder(d = m14_boss_d + 0.6, h = 5);
-            for (a = [-1, 1], b = [-1, 1]) translate([a * m14_hole_pitch / 2, b * m14_hole_pitch / 2, motor_face_z - 1]) cylinder(d = 3.3, h = 5);
+            translate([0, 0, motor_face_z]) linear_extrude(2.5) rrect([-xi, y0 + 0.2], [xo, y1 - 0.1], 3);
+            translate([0, 0, motor_face_z - 1]) cylinder(d = mot_boss_d + 0.6, h = 5);
+            for (a = [-1, 1], b = [-1, 1]) translate([a * mot_hole_pitch / 2, b * mot_hole_pitch / 2, motor_face_z - 1]) cylinder(d = 3.3, h = 5);
         }
-        // three walls from the pan up to the plate; their corners stop under the dash
         difference() {
-            intersection() {
-                difference() {
-                    translate([0, 0, belly_z + pan_t - 0.01]) linear_extrude(motor_face_z - belly_z - pan_t + 0.02) rrect([-px, y0 + 0.2], [px, y1 - 0.1], 3);
-                    translate([0, 0, belly_z]) linear_extrude(motor_face_z - belly_z + 1) translate([-px + wall, y0 + 0.2 + wall]) square([2 * (px - wall), 100]);
-                }
-                union() { cylinder(r = pont_r_pin - wall - 0.4, h = 100); translate([-50, -100, belly_z]) cube([100, 200, pin_pocket_z0 - 1 - belly_z]); }
+            translate([0, 0, pod_z + pan_t - 0.01]) linear_extrude(motor_face_z - pod_z - pan_t + 0.02) difference() {
+                rrect([-xi, y0 + 0.2], [xo, y1 - 0.1], 3);
+                translate([-xi + wall, y0 + 0.2 + wall]) square([100, 100]);
             }
-            translate([-s * (px - wall / 2), 0, belly_z + pan_t + 5]) cube([wall + 2, 12, 10], center = true);
+            translate([-(xi - wall / 2), 0, belly_z + wall + 6]) cube([wall + 2, 12, 10], center = true);
         }
-        translate([0, 0, belly_z]) linear_extrude(pan_t) rrect([-pan_x() + 0.3, y0 + 0.3], [pan_x() - 0.3, y1 - 0.3], 2.7);
+        translate([0, 0, pod_z]) linear_extrude(pan_t) rrect([-pan_xi() + 0.3, y0 - pan_tab + 0.3], [pan_xo() - 0.3, y1 + pan_tab - 0.3], 2.5);
     }
-    P(c_motor) at_motor(s) translate([-m14_body / 2, -m14_body / 2, motor_bot_z]) cube([m14_body, m14_body, m14_len]);
-    P(c_steel) at_motor(s) {
-        translate([0, 0, motor_face_z]) cylinder(d = m14_boss_d, h = m14_boss_h);
-        translate([0, 0, motor_face_z]) cylinder(d = m14_shaft_d, h = m14_shaft_len);
-        for (a = [-1, 1], b = [-1, 1]) translate([a * m14_hole_pitch / 2, b * m14_hole_pitch / 2, motor_face_z + 2.5]) cylinder(d = 5.5, h = 2);
-        // the pan's screws
-        for (a = [-1, 1], y = [y0 + 5, y1 - 6]) translate([a * (pan_x() - 4.5), y, belly_z - 0.4]) cylinder(d = 5.5, h = 0.6);
+    P(c_motor) at_motor(s) translate([-mot_body / 2, -mot_body / 2, motor_bot_z]) cube([mot_body, mot_body, mot_len]);
+    P(c_steel) at_motor(s) mside(s) {
+        translate([0, 0, motor_face_z]) cylinder(d = mot_boss_d, h = mot_boss_h);
+        translate([0, 0, motor_face_z]) cylinder(d = mot_shaft_d, h = mot_shaft_len);
+        for (a = [-1, 1], b = [-1, 1]) translate([a * mot_hole_pitch / 2, b * mot_hole_pitch / 2, motor_face_z + 2.5]) cylinder(d = 5.5, h = 2);
+        // the pan's screws, two in each tab
+        for (x = [-12, 12], y = [y0 - pan_tab / 2, y1 + pan_tab / 2]) translate([x, y, pod_z - 0.4]) cylinder(d = 5.5, h = 0.6);
     }
+    // the front pair of feet is on the pans
+    P(c_dark) at_motor(s) translate([0, 0, table_z]) cylinder(r = 8, h = foot_h + 0.01);
 }
 
 // ------------------------------------------------------------------------------------------- kickstand
-// angle 0: stowed in its recess, flush with the underside; stand_open: open. Behind the hinge each arm has a
-// heel whose slanted face lies against the bottom plate's underside when the stand is open: the hard stop.
-function heel_c() = -plate_t - hinge_z - stand_stop_clr;       // the heel's face from the hinge axis
-function heel_y(z) = (heel_c() - z * cos(stand_open)) / sin(stand_open);
-module kickstand(angle = 0) translate([0, hinge_y, hinge_z]) rotate([angle, 0, 0]) translate([0, -hinge_y, -hinge_z]) P(c_chrome) {
-    t = stand_sec[1];
-    for (s = [-1, 1]) {
-        hull() {
-            translate([s * stand_arm_x, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(d = t, h = stand_sec[0], center = true, $fn = 32);
-            translate([s * stand_arm_x, stand_foot_y(), hinge_z]) scale([stand_sec[0] / t, stand_sec[0] / t, 1]) sphere(d = t, $fn = 32);
+// A solid panel between the motor pods. angle 0: stowed, flush with the pods' undersides, held by two
+// magnets in the console's floor; stand_open: open, its tail against the stop rib (lib: sill()), held there
+// by two more magnets. One steel pin through both cheeks, the centre knuckle and the panel.
+module tail_2d() polygon([[0, stand_t / 2], [stand_tail, stand_t / 2], [stand_tail, stand_t / 2 - stand_tail_tip], [0, -stand_t / 2]]);
+module at_hinge(angle) translate([0, hinge_y, hinge_z]) rotate([angle, 0, 0]) children();
+module kickstand(angle = 0) at_hinge(angle) {
+    hw = stand_w / 2;
+    P(c_stand) difference() {
+        union() {
+            hull() for (x = [-1, 1], y = [0, -stand_len]) translate([x * (hw - stand_t / 2), y, 0]) sphere(d = stand_t, $fn = 40);
+            rotate([0, 90, 0]) cylinder(d = stand_t, h = stand_w, center = true, $fn = 48);
+            yz(stand_w) tail_2d();
         }
-        translate([s * stand_arm_x, hinge_y, hinge_z]) yz(stand_sec[0]) polygon([[0, -t / 2], [heel_y(-t / 2), -t / 2], [heel_y(t / 2), t / 2], [0, t / 2]]);
+        // the notch the centre knuckle stands in, the pin's bore, the magnets' pockets
+        translate([-stand_knuckle_w / 2 - 0.5, -14, -30]) cube([stand_knuckle_w + 1, 14 + stand_tail + 1, 60]);
+        rotate([0, 90, 0]) cylinder(d = stand_pin_d + 0.3, h = stand_w + 2, center = true, $fn = 24);
+        for (s = [-1, 1]) translate([s * stand_magnet_at[0], -stand_magnet_at[1], stand_t / 2 - stand_magnet[1]]) cylinder(d = stand_magnet[0] + 0.2, h = stand_magnet[1] + 1, $fn = 32);
+        for (s = [-1, 1]) translate([s * 35, 7.4, stand_t / 2 - stop_magnet[1]]) cylinder(d = stop_magnet[0] + 0.2, h = stop_magnet[1] + 1, $fn = 32);
     }
-    hull() for (s = [-1, 1]) translate([s * stand_arm_x, stand_foot_y(), hinge_z]) scale([stand_sec[0] / t, stand_sec[0] / t, 1]) sphere(d = t, $fn = 32);
+    // the rubber sleeve on the foot edge
+    P(c_dark) difference() {
+        hull() for (x = [-1, 1]) translate([x * (hw - 16), -stand_len, 0]) sphere(d = stand_t + 2 * stand_grip, $fn = 40);
+        translate([-hw, -stand_len + 2.2, -20]) cube([2 * hw, 40, 40]);
+    }
+    P(c_steel) {
+        for (s = [-1, 1]) translate([s * stand_magnet_at[0], -stand_magnet_at[1], stand_t / 2 - stand_magnet[1]]) cylinder(d = stand_magnet[0], h = stand_magnet[1] - 0.05, $fn = 32);
+        for (s = [-1, 1]) translate([s * 35, 7.4, stand_t / 2 - stop_magnet[1]]) cylinder(d = stop_magnet[0], h = stop_magnet[1] - 0.05, $fn = 32);
+    }
 }
-module hinge_pins() P(c_steel) for (s = [-1, 1]) translate([s * stand_arm_x, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(d = 3, h = stand_sec[0] + 12, center = true, $fn = 20);
+// the pin, and the magnets that stay in the body
+module hinge_pins() P(c_steel) {
+    translate([0, hinge_y, hinge_z]) rotate([0, 90, 0]) cylinder(d = stand_pin_d, h = 2 * cheek_x[1] - 4, center = true, $fn = 24);
+    for (s = [-1, 1]) translate([s * stand_magnet_at[0], hinge_y - stand_magnet_at[1], belly_z + 0.4]) cylinder(d = stand_magnet[0], h = stand_magnet[1], $fn = 32);
+    for (s = [-1, 1]) at_stop_face(s * 35) cylinder(d = stop_magnet[0], h = stop_magnet[1], $fn = 32);
+}
 
 // ------------------------------------------------------------------------------------------- side panels
 // left (s = -1): the power button and the USB panel socket; right (s = 1): the barrel jack. Each on the flat
@@ -375,7 +427,7 @@ module screen_image() on_dash() translate([0, 0, -cyd_recess - 0.1]) {
     }
 }
 // electronics on the belly hatch (typical module sizes: A-11). mod_at: a corner of the layout, [X, Y]
-mod_at = [-47, -42];      // [D]
+mod_at = [-47, -40];      // [D]
 function mod_z() = belly_z + wall + 3;            // on 3 mm standoffs
 module at_mod() translate([mod_at[0], mod_at[1], mod_z()]) children();
 module modules_ref() {
@@ -388,29 +440,32 @@ module modules_ref() {
     P("#b02a2a") at_mod() for (y = [0, 16.5]) translate([79, y, 0]) cube([mod_a4988[0], mod_a4988[1], 1.6]);      // two A4988
     P("#c9ccd1") at_mod() for (y = [0, 16.5]) translate([84, y + 3, 3]) cube([9, 9, mod_a4988[2] - 5]);
 }
-// cables. USB: from the right-angle plug at the display board's right end, down behind the card's recess,
-// across on the box of the kickstand's recess (held by clips) to the socket in the left cove. 12 V: from the
-// jack in the right cove across the same way to the button in the left cove, and back to the terminal strip.
-// The motors' leads and the bus to the display board.
+// cables, lying on the console's floor. USB: from the right-angle plug at the display board's right end, down
+// behind the card's recess, across in front of the motors (held by two clips) to the socket in the left cove.
+// 12 V: from the jack in the right cove across the same way to the button in the left cove, and back to the
+// terminal strip. The motors' leads and the bus to the display board.
 module cables_ref() {
     zm = mod_z() + 2.5;
-    zb = belly_z + stand_sec[1] + 0.3 + 1.6;       // top of the box of the kickstand's recess: the cables lie on it
+    zb = belly_z + wall;                           // the console's floor
+    fy = motor_front_y;                            // the motors' front faces: these cables cross in front of them
+    ci = knob_x - pan_xi();                        // the cartridges' faces toward the middle
     pz = usb_plug_z0() + usb_plug[2] / 2;
     px = cyd_pcb_l / 2 + 0.6 + usb_plug[0] / 2;
     fx = body_half_w - cove_floor_in;              // the coves' floors
     u = cove_pt(usb_at);
-    P("#16181b") tube([dash_pt([px, usb_plug_y0() + 1, pz]), dash_pt([px, usb_plug_y0() - 6, pz - 3]), [40, -55, zb + 2.2], [-50, -55, zb + 2.2], [-82, -58, 2],
+    P("#16181b") tube([dash_pt([px, usb_plug_y0() + 1, pz]), dash_pt([px, usb_plug_y0() - 6, pz - 3]), [40, fy - 16.5, zb + 2.2], [-50, fy - 16.5, zb + 2.2], [-82, fy - 19.5, 2],
         [-(fx - wall - usb_socket[2] - 4), u[0], u[1]], [-(fx - wall - usb_socket[2]), u[0], u[1]]], usb_cable_d);
-    P(c_lower) for (x = [-36, 30]) translate([x - 3, -58.5, zb + 0.01]) difference() { cube([6, 7, 5.2]); translate([-1, 3.5, 2.3]) rotate([0, 90, 0]) cylinder(d = usb_cable_d + 0.4, h = 8, $fn = 20); translate([-1, 2.6, 3]) cube([8, 1.8, 4]); }
+    P(c_lower) for (x = [-36, 30]) translate([x - 3, fy - 20, zb + 0.01]) difference() { cube([6, 7, 5.2]); translate([-1, 3.5, 2.3]) rotate([0, 90, 0]) cylinder(d = usb_cable_d + 0.4, h = 8, $fn = 20); translate([-1, 2.6, 3]) cube([8, 1.8, 4]); }
     jr = [fx - jack_body_len, cove_c[0], cove_c[1]];
     br = [-(fx - switch_body_depth), cove_c[0], cove_c[1]];
-    P("#c0392b") tube([jr + [0, 1.2, 0], [74, -49.5, 3], [50, -48.5, zb + 1.4], [-50, -48.5, zb + 1.4], [-74, -50, 3], br + [0, -1.5, 0]], 2.2);
-    P("#c0392b") tube([br + [0, 1.5, 0], [-72, -45.5, 4], [-61, -30, 2], [-52, -16, 3], [mod_at[0] + 4, mod_at[1] + 27, zm + 6]], 2.2);
-    P("#1c1c1c") tube([jr + [0, -1.2, 0], [74, -47, 3], [50, -46, zb + 1.4], [-40, -46, zb + 1.4], [-51, -40, 1], [-51, -20, 2], [mod_at[0] + 4, mod_at[1] + 30, zm + 6]], 2.2);
-    // the motors' leads: out of the cartridges toward the middle, over the kickstand's recess, to the drivers
-    mx = knob_x - pan_x() - 1;
-    P("#7f8790") tube([[mx, motor_y, -3], [mx - 6, motor_y + 2, 2], [mod_at[0] + 79 + mod_a4988[0] + 1, mod_at[1] + 22, zm + 3.5]], 3);
-    P("#7f8790") tube([[-mx, motor_y, -3], [-mx + 6, motor_y + 8, 3], [-58, -6.5, 4], [44, -6.5, 4], [mod_at[0] + 79 + mod_a4988[0] + 1, mod_at[1] + 8, zm + 3.5]], 3);
+    P("#c0392b") tube([jr + [0, 1.2, 0], [74, fy - 11, 3], [50, fy - 10, zb + 1.4], [-50, fy - 10, zb + 1.4], [-74, fy - 11.5, 3], br + [0, -1.5, 0]], 2.2);
+    P("#c0392b") tube([br + [0, 1.5, 0], [-78, fy - 7, 4], [-(ci - 5), fy - 5, 2], [-(ci - 8), -30, 2], [-52, -16, 3], [mod_at[0] + 4, mod_at[1] + 27, zm + 6]], 2.2);
+    P("#1c1c1c") tube([jr + [0, -1.2, 0], [74, fy - 8.5, 3], [50, fy - 7.5, zb + 1.4], [-40, fy - 7.5, zb + 1.4], [-51, -38, 1], [-51, -18, 2], [mod_at[0] + 4, mod_at[1] + 30, zm + 6]], 2.2);
+    // the motors' leads: out of the cartridges toward the middle, to the drivers
+    mx = ci - 1;
+    lz = belly_z + wall + 6;                       // the notch in the cartridge's wall
+    P("#7f8790") tube([[mx, motor_y, lz], [mx - 6, motor_y + 2, lz + 3], [mod_at[0] + 79 + mod_a4988[0] + 1, mod_at[1] + 22, zm + 3.5]], 3);
+    P("#7f8790") tube([[-mx, motor_y, lz], [-mx + 6, motor_y + 8, lz + 4], [-58, -5.6, 4], [44, -5.6, 4], [mod_at[0] + 79 + mod_a4988[0] + 1, mod_at[1] + 8, zm + 3.5]], 3);
     // the bus and 5 V from the modules up to the display board's connectors
     P("#d9d2c0") tube([[mod_at[0] + 60, mod_at[1] + 10, zm + 1], [mod_at[0] + 60, mod_at[1] + 12, zm + 10], dash_pt([10, 4, -cyd_recess - cyd_lcd_h - cyd_pcb_t - cyd_back_h - 2])], 2.6);
 }

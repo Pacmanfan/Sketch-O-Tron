@@ -1,6 +1,7 @@
 // Sketch-O-Tron V2 mechanical redesign — central configuration. CONCEPT MODEL ON ASSUMED VALUES.
 // Specification: docs/PHYSICAL_DESIGN_SPEC_V2.md (the owner's brief, verbatim). Requirement: SOT-MECH-011.
-// Requests: REQ-CHAT-20261205-023 (audit, skeleton), REQ-CHAT-20261207-002 (the concept model).
+// Requests: REQ-CHAT-20261205-023 (audit, skeleton), REQ-CHAT-20261207-002 (the concept model),
+// REQ-CHAT-20261208-001 (the concept redrawn on the owned motors, with a heavier kickstand).
 //
 // What this file is: the shared parameters of V2: its reference geometry, its layout study and, since
 // 2026-12-07, the complete concept model (assembly_v2.scad). The owner then asked for the whole design and
@@ -137,9 +138,17 @@ jack_body_len    = 25.0;    // [V] = V1 jack_body_len  depth needed behind the p
 jack_nut_af      = 14.0;    // [A] = V1 jack_nut_af  assumed (A-10, M-F2: its nut across flats)
 
 /* [V2 concept model: the motor and gear pair it is drawn with] */
-m14_len          = 34.0;    // [A] body length of the motor drawn: the 34 mm NEMA 14 class (StepperOnline 14HS13-0804S in motor_comparison.md: best electrical fit at 12 V). A-06; the motor is chosen only after the knob torque is measured (M-B, M-C)
-m14_shaft_len    = 12.5;    // [A] shaft above the mounting face, boss included: the sold shaft (24 mm) SHORTENED. A-06: with the sold shaft the motor hangs 11.5 mm lower. A 26 mm motor with its sold 20.5 mm shaft has the same overall length (46.5)
-z_pinion_v2      = 30;      // [D] pinion teeth: the pair gear_calculations.md gives for a NEMA 14 in front of the toy under a covered knob gear
+// The owner's decision of 2026-12-08: "the same motors that we're using now - the nema 17 size instead of the
+// smaller 14 ones". The concept is drawn with the OWNED motor as measured; its shaft is not shortened.
+// A NEMA 14 fits the same bay on a carrier of its own (smaller body, same axis, same pinion).
+mot_body         = m17_body;       // [D] the motor drawn: the owned motor's body ([V] above)
+mot_len          = m17_len;        // [D] its length ([V])
+mot_boss_d       = m17_boss_d;     // [D] its boss ([V])
+mot_boss_h       = m17_boss_h;     // [D]
+mot_shaft_d      = m17_shaft_d;    // [D] its shaft ([V])
+mot_shaft_len    = m17_boss_h + m17_shaft_len;  // [C] shaft end above the mounting face: boss and shaft as measured (22), NOT shortened
+mot_hole_pitch   = m17_hole_pitch; // [D] its mounting holes: the NEMA 17 value, [P] above (never measured: M-C5)
+z_pinion_v2      = 37;      // [D] pinion teeth: the fewest that put the owned motor's body in front of the toy (centre distance 43 >= 42.74, gear_calculations.md sections 3 and 7)
 z_knob_v2        = 49;      // [D] knob gear teeth: as V1, so the knob gear keeps its size and its place against the window
 gear_helix_v2    = 0;       // [D] SPUR teeth (V1: 25 degree herringbone). The knob gear now sits on the knob alone and the pinion on the motor: two height datums. A herringbone pair would force them to one height and lift the gear off the knob; spur teeth let the toy with its gears drop in from above and a motor leave from below
 gear_w_knob      = 7.0;     // [D] face width of the knob gear (= V1's gear_w)
@@ -151,7 +160,7 @@ hub_top          = 6.1;     // [D] top of the cap above the knob's top (the cap'
 
 /* [V2 concept model: plan outline of the body] */
 body_half_w      = 125.0;   // [D] half the overall width (250 mm: fits a 256 mm bed, A-12)
-plan_side_y0     = -57.5;   // [D] the straight side runs forward to here: room for the side panels forward of the motors
+plan_side_y0     = -64.3;   // [D] the straight side runs forward to here: room for the side panels forward of the motors (6.8 further than with the NEMA 14: the owned motor's front face is that much further forward)
 plan_corner_r    = 15.0;    // [D] plan radius of the front corners
 plan_bow_r       = 1100;    // [D] radius of the bowed front
 plan_rear_y      = 70;      // [D] rear of the untrimmed surface (cut back to the collar's rear edge)
@@ -165,11 +174,17 @@ belt_z_nose      = 11.5;    // [D] beltline height at the nose
 belt_drop        = 5.0;     // [D] in front of the toy the beltline runs parallel to the dash, this far below it: the top's shell (wall) stays above it everywhere
 belt_knee        = 3.0;     // [D] rounding of the beltline's knee where it leaves the level
 belly_step       = [-1.5, 7.5]; // [D] the underside steps up from the console's belly to the bottom plate between these lines (behind the motors)
-pan_t            = 2.4;     // [D] the motor cartridge's pan under the motor; the console's underside (belly_z, computed) is flush with it
+belly_z          = -10.7;   // [D] underside of the console between the motor pods (the depth the electronics need; as the first concept)
+pan_t            = 2.4;     // [D] the motor cartridge's pan under the motor: it closes the pod, flush with the pod's underside
+pan_tab          = 5.6;     // [D] the pan's front and rear tabs: two screws each into the pod's end walls
+pod_wall         = 6.0;     // [D] side walls of the pods the motors hang in, under the console
+pod_end          = [14.0, 9.0]; // [D] their front and rear walls (they take the pan's screws): thickness at the front, at the rear
+pod_r            = 8.0;     // [D] their corner radius in plan; at the front also the radius of the bottom edge (a rounded prow)
+pod_edge_r       = 3.0;     // [D] radius of their bottom edge at the sides and the rear
 plate_t          = 3.5;     // [D] bottom plate under the toy
-tongue_y         = 84;      // [D] the bottom plate runs this far back under the toy (support and kickstand hinge); the upper parts stop at the window
-foot_h           = 1.5;     // [D] stick-on feet under the console
-dash_y0          = -66;     // [D] the dash plane passes through (dash_y0, dash_z0) ...
+tongue_y         = 95;      // [D] the bottom plate runs this far back under the toy (support, and the sill that carries the kickstand); the upper parts stop at the window
+foot_h           = 1.5;     // [D] stick-on feet under the pods and the sill
+dash_y0          = -72.8;   // [D] the dash plane passes through (dash_y0, dash_z0) ... (6.8 further forward, with the motors' front faces; it levels at the crest 6 mm in front of the hood's seam)
 dash_z0          = 19.0;    // [D]
 dash_angle       = 18.0;    // [D] ... rising toward the toy at this angle: the screen's tilt toward the user. It meets the hood's level top at the seam
 crest_blend      = 2.0;     // [D] rounding where the dash plane meets the level top (clear of the display's frame)
@@ -199,10 +214,10 @@ hood_felt_y      = 34.0;    // [D] front edge of the felt strip under the hood: 
 hood_felt        = [124.0, 7.0]; // [D] its length across the toy and its width
 hood_beam_y      = 8.0;     // [D] the hood is a shell from its front beam (to here) back to the beam that carries the felt
 hatch_half_w     = 55.0;    // [D] electronics hatch in the belly: half width ...
-hatch_y          = [-43, -9]; // [D] ... and its extent
+hatch_y          = [-41, -7]; // [D] ... and its extent
 
 /* [V2 concept model: electronics, connectors] */
-cyd_yc           = -40.0;   // [D] centre of the CYD on the dash plane
+cyd_yc           = -46.8;   // [D] centre of the CYD on the dash plane (moved forward with the nose, so that the card's recess stays as short)
 cyd_recess       = 0.8;     // [D] the LCD's top below the dash surface
 cyd_window       = [59.5, 45.0]; // [A] opening over the display (the 2.8 inch panel's active area 57.6 x 43.2 and a margin; A-08, M-E4)
 sd_card_out      = 2.5;     // [A] a latched microSD card stands this far past the board's edge (A-09, M-E3)
@@ -210,7 +225,7 @@ usb_plug         = [10, 16, 7];  // [A] right-angle micro-USB plug at the CYD: h
 usb_cable_d      = 3.5;     // [A] the internal extension's cable (A-07)
 usb_panel        = [12.0, 6.5]; // [A] opening of the USB panel socket in the left cove: long side, short side (A-07)
 usb_socket       = [9.0, 14.0, 18.0]; // [A] its body behind the wall: across the short side, across the long side, depth (A-07)
-cove_c           = [-48.5, 8.0]; // [D] the side coves' rear centre, Y and Z: the power button on the left, the barrel jack on the right. Forward of the motors: the deep bodies clear the motor cartridges
+cove_c           = [-55.3, 8.0]; // [D] the side coves' rear centre, Y and Z: the power button on the left, the barrel jack on the right. Forward of the motors: the deep bodies clear the motor cartridges
 cove_r           = 9.0;     // [D] half the coves' height: the button's collar with a margin, under the beltline's trim
 cove_len         = 12.0;    // [D] between a cove's end centres. It runs forward and down, parallel to the beltline
 usb_at           = 12.4;    // [D] the USB socket's centre, this far forward of the button's along the left cove: immediately next to it
@@ -225,17 +240,33 @@ mod_mcp          = [26.0, 17.0, 9.0];  // [A] MCP23017 module (typical, A-11)
 mod_lm2596       = [43.2, 21.0, 14.0]; // [A] LM2596 module (typical, A-11)
 
 /* [V2 concept model: kickstand] */
-stand_len        = 128.0;   // [D] hinge to the foot bar
-stand_arm_x      = 62.5;    // [D] its two arms: between the electronics hatch and the motor cartridges
-stand_sec        = [10.0, 6.0]; // [D] arm section: width, thickness
-stand_stop_clr   = 0.15;    // [D] the arms' heels stay this far under the bottom plate at stand_open; the stop closes about 1 degree later
+// Owner, 2026-12-08: "the kickstand needs to be thicker and sturdier. It also needs a way to ensure it doesn't
+// swing too wide open." A solid panel on one steel pin through three knuckles; behind the hinge the panel
+// has a tail that meets a rib under the bottom plate over its whole width: the opening limit.
+stand_len        = 132.0;   // [D] hinge axis to the axis of the foot edge
+stand_w          = 127.0;   // [D] width of the panel: it lies between the motor pods
+stand_t          = 11.0;    // [D] its thickness (the first concept's arms were 10 x 6)
+stand_pin_d      = 4.0;     // [D] hinge pin: one steel rod through both cheeks of the sill, the centre knuckle and the panel
+stand_knuckle_w  = 12.0;    // [D] width of the centre knuckle, which hangs from the stop rib into a notch of the panel
+stand_tail       = 11.5;    // [D] the tail behind the hinge: its top face is the stop face
+stand_tail_tip   = 3.0;     // [D] thickness of the tail at its end
+stand_rib_len    = 16.0;    // [D] the stop rib under the bottom plate reaches this far forward of the hinge
+stand_stop_clr   = 0.15;    // [D] in the model the tail stays this far off the rib at stand_open; the stop closes about 1 degree later
 stand_open       = 55.0;    // [A] opening angle at the hard stop: gives the display angle the model reports (A-13: the angle wanted is the owner's, M-G1)
+stand_grip       = 0.3;     // [D] the rubber sleeve on the foot edge stands this far out of the panel
+stand_magnet     = [8.0, 2.0]; // [D] magnets that hold the panel stowed (in the panel and in the console's floor): diameter, thickness
+stop_magnet      = [6.0, 2.0]; // [D] magnets that hold it open (in the tail and in the stop rib)
+stand_magnet_at  = [40.0, 126.5]; // [D] the stowed pair: X either side, distance from the hinge
+cheek_x          = [64.5, 86.0];  // [D] the sill's two cheeks beside the panel: from, to (X)
+cheek_y0         = 66.0;    // [D] ... and their front
+chin_r           = 4.0;     // [D] radius of the two dome feet on the chin
 toy_mass         = 0.50;    // [A] kg, for the stand's balance (A-13, M-A11)
-machine_mass     = 0.90;    // [A] kg without the toy, estimated from the parts (A-13, M-G2)
+machine_mass     = 1.15;    // [A] kg without the toy, estimated from the parts with two motors of 0.28 kg (A-13, M-G2)
 
 /* [V2 concept model: colours of the pictures (a proposal; any pair of filaments)] */
 c_upper   = "#38b6ad";   // [D] dash, hood and gear housings: turquoise
 c_lower   = "#f1e7cf";   // [D] chassis: ivory
+c_stand   = "#38b6ad";   // [D] kickstand panel: the upper colour, so that it reads as one part under the ivory body
 c_chrome  = "#d5dade";   // [D] trim, bezels, fastener heads (bright silver filament or paint)
 c_cap     = "#f6efe0";   // [D] hubcaps
 c_accent  = "#c8102e";   // [D] indicator dots, button
@@ -289,24 +320,25 @@ function deck_top_for(len, f) = f + len + deck_t;       // [C]
 steps_rev_v1 = 360 / m17_step_deg * step_division;      // [C] step events per motor revolution, as wired
 
 // --- the concept model's derived values
-cd_v2        = gear_module * (z_pinion_v2 + z_knob_v2) / 2;   // [C] centre distance of the V2 pair (39.5)
+cd_v2        = gear_module * (z_pinion_v2 + z_knob_v2) / 2;   // [C] centre distance of the V2 pair (43)
 motor_y      = knob_y - cd_v2;                           // [C] motor axis: straight in front of its knob
+motor_front_y = motor_y - mot_body / 2;                  // [C] the motors' front faces
 gear_z0      = z_face + gear_face_gap;                   // [C] underside of the knob gear
 gear_z1      = gear_z0 + gear_w_knob;                    // [C]
 pinion_z0    = gear_z0 - (gear_w_pinion - gear_w_knob) / 2;  // [C]
 pinion_z1    = pinion_z0 + gear_w_pinion;                // [C]
-shaft_top    = pinion_z1 + 0.5;                          // [C] shaft end just above the pinion
-motor_face_z = shaft_top - m14_shaft_len;                // [C] the motor's mounting face
-motor_bot_z  = motor_face_z - m14_len;                   // [C] the motor's bottom
-belly_z      = motor_bot_z - 0.3 - pan_t;                // [C] underside of the console: flush with the motor cartridges' pans
-table_z      = belly_z - foot_h;                         // [C] the table, with the machine flat
+shaft_top    = pont_z - wall - 0.6;                      // [C] the shaft runs through the pinion and ends just under the gear housing's roof: the motor hangs as high as the housing allows
+motor_face_z = shaft_top - mot_shaft_len;                // [C] the motor's mounting face
+motor_bot_z  = motor_face_z - mot_len;                   // [C] the motor's bottom
+pod_z        = motor_bot_z - 0.3 - pan_t;                // [C] underside of the motor pods: flush with the cartridges' pans
+table_z      = pod_z - foot_h;                           // [C] the table, with the machine flat
 belt_z       = z_face + belt_gap;                        // [C] beltline height beside the toy
 collar_rear_y = window_y0 - collar_end_gap;              // [C] rear edge of the hood and of the side walls
 plan_bow_cy  = plan_side_y0 + sqrt(pow(plan_bow_r - plan_corner_r, 2) - pow(body_half_w - plan_corner_r, 2));   // [C] centre of the front bow
 nose_y       = plan_bow_cy - plan_bow_r;                 // [C] the nose (front centre)
 pont_r_knob  = tip_r(gear_module, z_knob_v2) + gear_clear + skin;     // [C] gear housing round the knob gear (28.5): inside the window corner
-pont_r_pin   = max(tip_r(gear_module, z_pinion_v2) + gear_clear, m14_body / sqrt(2) + bay_clr) + wall;   // [C] ... and round the pinion and the motor's top, whose corners reach further than the pinion
+pont_r_pin   = tip_r(gear_module, z_pinion_v2) + gear_clear + wall;   // [C] ... and round the pinion (the motor's top is below the beltline, inside the chassis)
 hood_under_z = z_face + hood_gap;                        // [C] underside of the hood over the toy's face
 hub_top_z    = z_knob_top + hub_top;                     // [C] top of the hubcaps
-hinge_y      = tongue_y - 8;                             // [C] kickstand hinge axis: under the rear edge of the bottom plate, which reaches over the arms' heels
-hinge_z      = belly_z + stand_sec[1] / 2;               // [C] ... at the height that lays the stowed stand flush with the console's underside
+hinge_y      = tongue_y - 15;                            // [C] kickstand hinge axis: in the sill under the rear of the bottom plate
+hinge_z      = pod_z + stand_t / 2;                      // [C] ... at the height that lays the stowed panel flush with the pods' undersides

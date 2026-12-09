@@ -15,6 +15,11 @@ The choice needs the knob torques (`measurements_required.md`, M-B) and the owne
 rating (M-C1, M-C4). Until both exist, the owned motor stays the reference, and the V2 motor
 mounts are to take either size.
 
+**Decided, 2026-12-08.** The owner chose the owned motors for V2 (REQ-CHAT-20261208-001: "the
+same motors that we're using now - the nema 17 size instead of the smaller 14 ones"). The
+comparison below is kept as the record of what was looked at. The concept's motor bays take
+the owned motor; a NEMA 14 would fit the same bay on a carrier of its own (not drawn).
+
 ## The operating point today
 
 From `gear_calculations.md`: the drawing runs at 120 units/s, which is 480 half-steps/s. At the

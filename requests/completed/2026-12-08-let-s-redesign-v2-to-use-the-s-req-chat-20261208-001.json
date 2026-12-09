@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261208-001",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-08T20:14:57-05:00",
+  "created_utc": "2026-12-09T01:14:57+00:00",
+  "id_date": "2026-12-08",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "let's redesign v2 to use the same motors that we're using now - the nema 17 size instead of the smaller 14 ones. the kickstand needs to be thicker and sturdier. It also needs a way to ensure it doesn't swing too wide open. update designs and show again.",
+  "file": "requests/inbox/2026-12-08-let-s-redesign-v2-to-use-the-s-req-chat-20261208-001.md",
+  "attachments": [],
+  "context": "Owner, 2026-12-08, after seeing the V2 concept model and its renderings (REQ-CHAT-20261207-002, WORK-000136, hardware/cad_v2/). This settles the open motor decision of concept_v2.md section 12 item 1: V2 is drawn with the owned motors (measured 41.75 mm square, 37.75 mm long, shaft 5 x 20 mm, boss 22 x 2 mm), not NEMA 14. Still a concept on stated assumptions: nothing printable.",
+  "text_sha256": "1128dbaafc33f9347c9de33dd672e188b3e300da04a245450a43bb50f1632347",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "BUG",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests BUG: request statement is framed as bug: doesn't)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "doesn't",
+        "strength": "strong",
+        "note": "",
+        "sentence": "It also needs a way to ensure it doesn't swing too wide open. update designs and show again."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000139"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T01:56:08.779248+00:00",
+    "by": "agent-dev-20261208201500-fe188f",
+    "gates": [
+      {
+        "work": "WORK-000139",
+        "at": "2026-12-09T01:56:08.542665+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "1cf2bc1ca24f36c4d5b23b3d0a0c30246947b130ba7e283095de5b32ae124534",
+        "test_runs": [
+          "20261208T204552-3220032"
+        ]
+      }
+    ]
+  }
+}

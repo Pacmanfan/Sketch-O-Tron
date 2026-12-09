@@ -1,0 +1,57 @@
+{
+ "work": "WORK-000139",
+ "runs": [
+  {
+   "at": "2026-12-09T01:56:00.081851+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000139",
+   "request": "2026-12-08-let-s-redesign-v2-to-use-the-s-req-chat-20261208-001.md",
+   "request_id": "REQ-CHAT-20261208-001",
+   "request_fingerprint": "1cf2bc1ca24f36c4d5b23b3d0a0c30246947b130ba7e283095de5b32ae124534",
+   "request_code_paths": [
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [
+    "20261208T204552-3220032"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000151"
+   ],
+   "head": "5224683353bb8b0eb34ef2922725fa6be8286fbf",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  },
+  {
+   "at": "2026-12-09T01:56:08.542665+00:00",
+   "verdict": "PASS",
+   "gate_version": 4,
+   "work": "WORK-000139",
+   "request": "2026-12-08-let-s-redesign-v2-to-use-the-s-req-chat-20261208-001.md",
+   "request_id": "REQ-CHAT-20261208-001",
+   "request_fingerprint": "1cf2bc1ca24f36c4d5b23b3d0a0c30246947b130ba7e283095de5b32ae124534",
+   "request_code_paths": [
+    "scripts/test_manifest.json"
+   ],
+   "test_runs": [
+    "20261208T204552-3220032"
+   ],
+   "superseded_test_runs": [],
+   "evidence": [
+    "VER-000151"
+   ],
+   "head": "5224683353bb8b0eb34ef2922725fa6be8286fbf",
+   "agent_id": "agent-dev-20261208201500-fe188f",
+   "fails": [],
+   "warns": [
+    "4 unowned change(s) in the tree (not this request's; never committed by it)"
+   ],
+   "passes": 13
+  }
+ ]
+}

@@ -221,7 +221,7 @@ def check_renders():
 
 
 CONCEPT_SCENES = [("assembled", {}), ("display", {}), ("open", {}), ("nest", {}), ("exploded", {}), ("internals", {}),
-                  ("section", {"cut": "knob"}), ("section", {"cut": "mid"})]
+                  ("section", {"cut": "knob"}), ("section", {"cut": "mid"}), ("section", {"cut": "stand", "stand": 55})]
 # scene "check": the volume two groups of parts share must be empty (assembly_v2.scad says what each compares)
 CONCEPT_CHECKS = {
     "window": "nothing stands over the drawing window",
@@ -234,7 +234,9 @@ CONCEPT_CHECKS = {
     "panels": "the power button, the USB socket and the jack clear the body, the motors, the board, the modules and the kickstand",
     "locks": "the hood's fasteners sit in their bores and counterbores",
     "cables": "the cables' routes are free",
-    "stand": "the kickstand swings free from stowed to open",
+    "stand": "the kickstand swings free from stowed to open (five positions), round its pin and its magnets",
+    "table": "on its kickstand, only the chin's dome feet and the foot edge's sleeve reach the table",
+    "flat": "lying flat, only the feet reach the table",
     "hood_off": "the hood lifts straight off",
     "toy_out": "the toy lifts straight out with its knob gears",
     "motor_out": "a motor cartridge leaves downward with its pinion",
@@ -260,11 +262,11 @@ def check_concept():
     rows, figures = [], []
     with tempfile.TemporaryDirectory() as tmp:
         for scene, defs in CONCEPT_SCENES:
-            tag = scene + ("/" + defs["cut"] if defs else "")
+            tag = scene + ("/" + str(defs["cut"]) if defs else "")
             ok, text = scad("assembly_v2.scad", Path(tmp) / "scene.stl", dict(defs, scene=scene), ["--export-format=binstl"])
             rows.append((f"scene {tag}", ok, "evaluates" if ok else text.strip()[-300:]))
             if scene == "assembled":
-                figures = re.findall(r'ECHO: "((?:STAND|HEIGHTS) .*)"', text)
+                figures = re.findall(r'ECHO: "((?:STAND|HEIGHTS|DRIVE) .*)"', text)
         for chk, what in CONCEPT_CHECKS.items():
             out = Path(tmp) / f"chk_{chk}.stl"
             out.unlink(missing_ok=True)
@@ -351,17 +353,19 @@ CONCEPT_VIEWS = {
     "v2_left": ("assembled", {"ground": "true"}, (90, 270), True, "Left side: power button and USB"),
     "v2_right": ("assembled", {"ground": "true"}, (90, 90), True, "Right side: barrel jack"),
     "v2_top": ("assembled", {}, (0, 0), True, "Top"),
-    "v2_bottom": ("assembled", {}, (180, 0), True, "Bottom: motor cartridges, electronics hatch, kickstand stowed"),
+    "v2_bottom": ("assembled", {}, (180, 0), True, "Bottom: the two motor pods with their cartridges, the kickstand panel stowed between them, the sill"),
     "v2_rear_three_quarter": ("assembled", {}, (62, 155), False, "Three-quarter view from the rear"),
     "v2_clamp_open": ("open", {}, (62, 325), False, "Clamping interface: hood lifted off, the toy on its way out"),
     "v2_clamp_nest": ("nest", {}, (48, 160), False, "The toy's nest: bottom plate, locating ribs, side walls"),
-    "v2_section_knob": ("section", {"cut": "knob"}, (90, 90), True, "Section through a knob: clamp, gear pair, motor cartridge"),
+    "v2_section_knob": ("section", {"cut": "knob"}, (90, 90), True, "Section through a knob: clamp, gear pair, the owned motor in its pod"),
     "v2_section_mid": ("section", {"cut": "mid"}, (90, 90), True, "Section through the centre line: display, electronics, hood lip"),
     "v2_motor_gears": ("internals", {}, "95,-5,20,52,0,35,330", False, "Motor and gear arrangement (dash and hood removed)"),
     "v2_cable_routing": ("internals", {}, (0, 0), True, "Display board and cable routing (dash and hood removed)"),
     "v2_kickstand_deployed": ("display", {"ground": "true"}, (78, 55), False, "On the kickstand"),
     "v2_kickstand_side": ("display", {"ground": "true"}, (90, 90), True, "On the kickstand, from the right"),
-    "v2_kickstand_stowed": ("assembled", {}, (128, 205), False, "Kickstand stowed, seen from below and behind"),
+    "v2_kickstand_rear": ("display", {"ground": "true"}, (70, 150), False, "On the kickstand, from behind: the panel, the sill, its cheeks and the centre knuckle"),
+    "v2_kickstand_stop": ("section", {"cut": "stand", "stand": 55}, "30,78,-12,90,0,90,175", True, "The opening limit: the panel's tail against the stop rib under the bottom plate (section)"),
+    "v2_kickstand_stowed": ("assembled", {}, (128, 205), False, "Kickstand stowed between the motor pods, seen from below and behind"),
     "v2_exploded": ("exploded", {}, (66, 328), False, "Exploded view"),
 }
 RENDER_SIZE = (2000, 1400)

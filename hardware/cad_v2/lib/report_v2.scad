@@ -101,6 +101,24 @@ module report_v2() {
                 " mm hole and its nut or collar (PLACEHOLDER ", switch_nut_d, " mm) in this room: ", room >= switch_nut_d + 2 ? "it fits" : "it does not fit",
                 " without moving the front face"));
     }
+
+    // ---------------------------------------------------------------- 7. the concept model's pair: the owned motor
+    s7 = "7. The concept model's gear pair, with the owned motor (owner's decision, 2026-12-08)";
+    i_v2 = z_knob_v2 / z_pinion_v2;
+    spu  = steps_per_unit * i_v2 / i_v1;
+    z_min_spur = ceil(2 / pow(sin(gear_pressure), 2));
+    row(s7, "teeth, motor pinion : knob gear", str(z_pinion_v2, " : ", z_knob_v2), "", "module 1, 20 degree pressure angle, SPUR teeth (the toy lifts out with its knob gears; a motor leaves downward)");
+    row(s7, "reduction (motor turns per knob turn)", r3(i_v2), "", str("V1: ", r3(i_v1), "; knob torque x ", r3(i_v2 / i_v1), " with the same motor, before gear losses"));
+    chk(s7, "centre distance against the smallest that keeps the motor in front of the toy", str(cd_v2, " >= ", r3(cd_min_front(mot_body))), "mm", cd_v2 >= cd_min_front(mot_body),
+        str("the motor's rear face is ", r3(-(motor_y + mot_body / 2)), " mm in front of the toy's front edge; rests on the REFERENCE knob position knob_y"));
+    chk(s7, "knob gear inside the covered limit of section 3", str(z_knob_v2, " <= ", zc), "", z_knob_v2 <= zc, "rests on the ASSUMED window position (A-01)");
+    chk(s7, "pinion teeth against the fewest without undercut (spur)", str(z_pinion_v2, " >= ", z_min_spur), "", z_pinion_v2 >= z_min_spur, "2 / sin^2(20 deg)");
+    row(s7, "step events per knob turn", r2(ev_rev * i_v2), "", str("V1: ", r2(ev_knob), " (1.8 deg ASSUMED step angle, half step)"));
+    row(s7, "steps per drawing unit that keep a unit the same length", r3(spu), "", str("now ", steps_per_unit, "; or keep ", steps_per_unit, " and calibrate the area again (it comes out ", round(area_units[0] * i_v2 / i_v1), " x ", round(area_units[1] * i_v2 / i_v1), " units)"));
+    chk(s7, str("step rate at ", speed_max, " units/s with the unit kept the same length"), round(speed_max * spu), "ev/s", speed_max * spu <= lag_rate, str("the executor ran without lag up to ", lag_rate, " ev/s (2026-12-02)"));
+    row(s7, "motor, boss and shaft as measured", r2(mot_len + mot_shaft_len), "mm", str("from the gear housing's roof down: face at Z ", r2(motor_face_z), ", bottom at Z ", r2(motor_bot_z), " (Z = 0 is the toy's lowest point); the shaft is not shortened"));
+    row(s7, "motor pods below the console's underside", r2(belly_z - pod_z), "mm", str("pods at Z ", r2(pod_z), ", console at Z ", belly_z, "; table to the toy's lowest point ", r2(-table_z), " mm"));
+    row(s7, "body in front of the motor's front face", r2(motor_front_y - nose_y), "mm", "the side coves (power button and USB on the left, jack on the right) and the front corners need this room");
 }
 
 report_v2();

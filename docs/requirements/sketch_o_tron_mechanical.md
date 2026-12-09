@@ -382,18 +382,33 @@ developed as follows:
   group by group: nothing over the drawing window; the toy, its knobs and
   the gears free of the body; motors, display board, modules, connectors,
   fasteners and cables in their places; the kickstand free through its
-  swing; the hood lifting straight off, the toy lifting straight out with
-  its knob gears, a motor cartridge leaving downward. Each intersection is
-  empty. These are statements about the model, not about the toy or a
-  printed part.
+  swing, round its pin and its magnets; standing on its kickstand and lying
+  flat, only the feet reaching the table; the hood lifting straight off, the
+  toy lifting straight out with its knob gears, a motor cartridge leaving
+  downward. Each intersection is empty. These are statements about the
+  model, not about the toy or a printed part.
 * **Motors and gears from evidence.** Gear ratios, angular resolution and
   step rates are calculated from verified values; motor candidates are
-  compared on published data and chosen only after the knob torques are
-  measured. The existing motor stays an option: the motor mounts are
-  modular. The concept of 2026-12-07 draws its motor cartridges and its body
-  for a NEMA 14 motor (assumption A-06); the owned motor does not fit that
-  body as drawn. This is recorded as an open decision of the owner
-  (`concept_v2.md`, section 12), not as a choice of motor.
+  compared on published data. **V2 uses the owned motors** (the owner's
+  decision of 2026-12-08, REQ-CHAT-20261208-001: "the same motors that we're
+  using now - the nema 17 size instead of the smaller 14 ones"). The concept
+  is drawn with the motor as measured, its shaft not shortened; the gear
+  pair is the highest single-stage reduction that keeps that motor in front
+  of the toy, and the generated calculations fail if it does not fit. The
+  motor mounts stay modular: each motor is carried by a cartridge that
+  leaves downward, and a smaller motor fits the same bay on a carrier of its
+  own. The first concept (2026-12-07) was drawn for a NEMA 14 motor; that
+  drawing is superseded.
+* **A kickstand that cannot open too far** (the owner, 2026-12-08: "the
+  kickstand needs to be thicker and sturdier. It also needs a way to ensure
+  it doesn't swing too wide open"). The stand's opening is limited by a
+  positive stop that is part of the body: a face of the stand meets a face
+  of the chassis, and the stand cannot pass it. Friction, a detent or a
+  magnet alone is not the limit. The stand carries the machine on a metal
+  pin held in more than two places, and it is held in both its stowed and
+  its open position. The model reports the display angle, the load on the
+  foot and what the stop holds; these are calculations on assumed masses
+  until the machine is weighed.
 * **What V2 changes in the V1 requirements.** By the owner's brief, adopting
   V2 supersedes SOT-MECH-002 (the toy lies flat: V2 adds a kickstand),
   SOT-MECH-004 (switch and jack in the front face, no outside USB access: V2

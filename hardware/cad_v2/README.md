@@ -10,7 +10,8 @@ The V2 redesign the owner specified in `docs/PHYSICAL_DESIGN_SPEC_V2.md`:
 * a folding kickstand.
 
 Requirement **SOT-MECH-011**; requests REQ-CHAT-20261205-023 (audit, measurement list, layout
-study) and REQ-CHAT-20261207-002 (concept model and pictures).
+study), REQ-CHAT-20261207-002 (concept model and pictures) and REQ-CHAT-20261208-001 (the
+concept redrawn on the owned motors, with a heavier kickstand).
 
 **Status: Milestone 1 (audit) done. A complete concept model exists, drawn partly on assumed
 values. Nothing to print.** On 2026-12-07 the owner asked for the whole machine with
@@ -18,6 +19,11 @@ renderings and allowed assumptions for the missing measurements. The model is a 
 look at and to decide on: every assumed value is tagged `[A]` and listed in
 `documentation/assumptions_v2.md` with the measurement that replaces it. No printable part is
 exported while the model rests on an assumed or placeholder value.
+
+**2026-12-08: the owner chose the owned motors** (NEMA 17 size) over NEMA 14, and asked for a
+thicker kickstand that cannot open too far. The concept is redrawn: 37 : 49 gears, the motors
+in two pods under the console, a solid kickstand panel on a steel pin with a stop rib in the
+chassis. `documentation/concept_v2.md`, section 0, lists what changed.
 
 ![V2 concept](exports/renders/v2_three_quarter.png)
 
@@ -30,8 +36,8 @@ exported while the model rests on an assumed or placeholder value.
 | `documentation/assumptions_v2.md` | Every assumed value, the measurement that replaces it and what changes if it is wrong |
 | `documentation/audit_v1_baseline.md` | **The audit** (brief section 2): inventory, layout, gear ratio, interfaces, known problems, where the CAD, docs, firmware and prototype disagree, what works, what V2 must fix |
 | `documentation/measurements_required.md` | Every measurement and physical test V2 needs: where, how, which tool, what it decides |
-| `documentation/gear_calculations.md` | Generated: the ratio, resolution, step rates, the layout limits on the ratio, the heights the motor sets, the room for side connectors |
-| `documentation/motor_comparison.md` | The owned motor against NEMA 14 candidates, from published data; the decision rule |
+| `documentation/gear_calculations.md` | Generated: the ratio, resolution, step rates, the layout limits on the ratio, the heights the motor sets, the room for side connectors, and the concept's own pair with the owned motor (section 7) |
+| `documentation/motor_comparison.md` | The owned motor against NEMA 14 candidates, from published data; the owner's decision of 2026-12-08 for the owned motor |
 | `documentation/layout_options.md` | Where the motors, the USB, the side connectors, the collar and the kickstand can go, and which measurement each decision waits for |
 
 ## Build
@@ -41,7 +47,7 @@ python3 hardware/cad_v2/build_v2.py check   # tags, values mirrored from V1, fir
                                             # reference renders, the concept model's scenes and its
                                             # interference checks, no printable file, V1 frozen parts unchanged
 python3 hardware/cad_v2/build_v2.py views   # exports/previews/v2_*.png (the layout study)
-python3 hardware/cad_v2/build_v2.py renders # exports/renders/v2_*.png (the concept model, 19 pictures)
+python3 hardware/cad_v2/build_v2.py renders # exports/renders/v2_*.png (the concept model, 21 pictures)
 python3 hardware/cad_v2/build_v2.py renders v2_front v2_left   # only these
 ```
 

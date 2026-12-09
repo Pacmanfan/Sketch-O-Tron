@@ -18,6 +18,11 @@ concept was then drawn with each waiting measurement filled by a stated assumpti
 `concept_v2.md` (topology A, NEMA 14, 30 : 49) and `assumptions_v2.md`. Where this study says
 "waits for M-…", the concept has assumed a value; the decision itself still waits.
 
+**Status, 2026-12-08.** The owner decided the motor question: V2 uses the owned motors
+(REQ-CHAT-20261208-001). The concept is redrawn with them: topology A, 37 : 49 at 43 mm, the
+motors in two pods under the console. Section 1's NEMA 14 options are kept as the study they
+were; they are no longer the plan.
+
 ![motor options](../exports/previews/v2_motor_options.png)
 
 ## 1. Where the motors can go (brief 5.1, 5.3)
